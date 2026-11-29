@@ -64,7 +64,8 @@ const save = (m) => { mkdirSync(dirname(FILE), { recursive: true }); writeFileSy
 
 export function sync({ duplicates = null } = {}) {
   const m = load(), head = git('rev-parse', '--short', 'HEAD');
-  const files = git('ls-files').split('\n').filter((f) => SCOPE.test(f));
+  // auch neue, noch nicht eingecheckte Dateien (ohne Ignorierte), damit eine Prüfung vor dem Commit eingetragen werden kann
+  const files = [...new Set([...git('ls-files').split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter((f) => SCOPE.test(f));
   const tests = files.filter((f) => TEST.test(f));
   const seen = new Set();
   const dup = new Map();

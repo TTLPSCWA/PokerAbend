@@ -80,7 +80,7 @@
     },
     {
       "path": "server/index.js",
-      "sha256": "2cd6f46aff732cda0463bfbba96b8bac764cf71da0a00c405afb4cee211e0a12"
+      "sha256": "b999ceb374048896dea41195bcecb719910f52d4dda878e120adc0081e8e668a"
     },
     {
       "path": "server/party-program.js",

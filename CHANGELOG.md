@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.5 – 29. November 2026
+
+- Technische Aufräumarbeiten ohne sichtbare Änderung: Das Speichern und Laden der Tische und ihrer Verläufe liegt in einem eigenen, getesteten Servermodul.
+
 ## 3.34.4 – 29. November 2026
 
 - Technische Aufräumarbeiten ohne sichtbare Änderung: Die Wiederherstellung von Tischen nach einem Neustart steht für alle rundenbasierten Spiele an einer gemeinsamen Stelle; ein Test prüft für alle 115 Spiel- und Variantentypen, dass gespeicherte Tische unverändert zurückkommen.

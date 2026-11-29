@@ -4,7 +4,7 @@ import './env.js'; // .env zuerst einlesen – alles danach liest process.env
 import express from 'express';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
-import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, unlinkSync, copyFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { randomBytes, createHash } from 'node:crypto';
 import { createRanked } from './ranked.js';
@@ -20,6 +20,7 @@ import { createAdmin } from './admin.js';
 import { buildCatalog } from './admin-catalog.js';
 import { createDataBackup } from './backup.js';
 import { createLobbyFeed } from './lobby-feed.js';
+import { createRoomStore } from './room-store.js';
 import { sortGames, CATEGORY_LABELS } from '../games/game-sort.js';
 import { createAdminTools } from './admin-tools.js';
 import { resolvedRoadmap } from '../games/roadmap.js';
@@ -92,7 +93,7 @@ function archiveReview(room, { stopped = false, restoring = false } = {}) {
   if (['party-brett', 'survival-abend'].includes(p.config.mode)) return;
   try { reviews?.capture(room, { restoring }); } catch (error) { console.error('Abend-Rückblick konnte nicht gespeichert werden:', error.message); }
 }
-const SAVE_FILE = join(DATA_DIR, 'rooms.json');
+const roomStore = createRoomStore(DATA_DIR); // Dateien rooms.json und history-<CODE>.json (server/room-store.js)
 const MAX_ROOMS = Number(process.env.MAX_ROOMS || 50);
 const ROOM_TTL_MIN = 30; // Notbremse: Tische ohne Verbindung werden spätestens nach 30 Minuten geschlossen
 const AWAY_MIN = Number(process.env.PLAYER_TIMEOUT_MIN || 5); // wer so lange offline ist, fliegt raus
@@ -534,25 +535,15 @@ meRouter = createMeAPI({ accounts, leaderboard, achievements, games: Object.valu
   exportIdle: idle.accountStates, secure: isSecure, trustProxy: TRUST_PROXY, onChange: () => save() });
 
 // ---------- Speichern ----------
-// Verlauf pro Tisch in eigener Datei – der Spielstand bleibt klein, der Verlauf wird nur bei Änderungen geschrieben
-const historyFile = (code) => join(DATA_DIR, `history-${code}.json`); // Codes bestehen nur aus A–Z und 2–9
-function saveHistory(r) {
-  if (!r.historyDirty) return;
-  writeFileSync(historyFile(r.code) + '.tmp', JSON.stringify(r.log));
-  renameSync(historyFile(r.code) + '.tmp', historyFile(r.code));
-  r.historyDirty = false;
-}
-function dropHistory(code) { try { unlinkSync(historyFile(code)); } catch { /* gab keine */ } }
+// Dateien: server/room-store.js. Hier bleibt, WAS gespeichert wird und wann.
 let saveTimer = null;
 achievements.backfill(); accounts.save();
 // QC-02: ein gemeinsamer Schreibvorgang für save() (verzögert) und saveNow() (sofort, z. B. beim Beenden)
 function writeState() {
-  mkdirSync(DATA_DIR, { recursive: true });
   // Nur Räume ohne laufende Runde haben einen sauberen Stand – alle anderen bleiben beim letzten Stand
   for (const r of rooms.values()) { if (!r.busy || r.persistMidGame) r.lastSnapshot = snapshotOf(r); else if (r.lastSnapshot) { r.lastSnapshot.unlisted = !!r.unlisted; r.lastSnapshot.cardWorld = r.cardWorld || null; } } // Privat-Schalter und Kartenwelt gelten auch mitten in der Runde
-  writeFileSync(SAVE_FILE + '.tmp', JSON.stringify([...rooms.values()].map((r) => r.lastSnapshot).filter(Boolean)));
-  renameSync(SAVE_FILE + '.tmp', SAVE_FILE);
-  for (const r of rooms.values()) saveHistory(r);
+  roomStore.writeSnapshots([...rooms.values()].map((r) => r.lastSnapshot).filter(Boolean));
+  for (const r of rooms.values()) roomStore.writeHistory(r);
   leaderboard.save();
   accounts.save();
   discord?.save();
@@ -565,9 +556,10 @@ function save() {
 }
 
 function load() {
-  if (!existsSync(SAVE_FILE)) return true;
+  const saved = roomStore.readSnapshots();
+  if (!saved.ok) return false;
   try {
-    for (const d of JSON.parse(readFileSync(SAVE_FILE, 'utf8'))) {
+    for (const d of saved.list) {
       const game = GAMES[d.game || DEFAULT_GAME];
       if (!game) { console.error(`Raum ${d.code}: unbekanntes Spiel ${d.game}`); continue; }
       if (!codes.claim(d.code, game.id)) continue; // doppelter Code in der Datei: zweiten Raum nicht laden
@@ -585,31 +577,20 @@ function load() {
       attachSurvival(r);
       r.lastSnapshot = d;
       archiveReview(r, { restoring: true });
-      if (existsSync(historyFile(r.code))) {
-        try { r.loadHistory(JSON.parse(readFileSync(historyFile(r.code), 'utf8'))); r.say('Server neu gestartet – Host startet weiter'); }
+      const history = roomStore.readHistory(r.code);
+      if (history) {
+        try { r.loadHistory(history); r.say('Server neu gestartet – Host startet weiter'); }
         catch (e) { console.error(`Verlauf ${r.code} nicht lesbar:`, e.message); }
       }
       rooms.set(r.code, r);
     }
-    console.log(`${rooms.size} Tisch(e) wiederhergestellt`);
+    if (saved.existed) console.log(`${rooms.size} Tisch(e) wiederhergestellt`);
     return true;
   } catch (e) {
-    console.error('Laden fehlgeschlagen:', e.message);
-    // Die nächste Speicherung ersetzt die Datei: vorher sichern, falls sie nur teilweise lesbar war
-    try { copyFileSync(SAVE_FILE, `${SAVE_FILE}.unlesbar-${new Date().toISOString().replace(/[:.]/g, '-')}`); }
-    catch (error) { console.error('Sicherung von rooms.json fehlgeschlagen:', error.message); }
+    // Die nächste Speicherung ersetzt die Datei: vorher sichern, falls sie nur teilweise verwertbar war
+    roomStore.preserveUnreadable(e);
     return false;
   }
-}
-
-// Verlaufsdateien ohne zugehörigen Raum (nach Absturz oder Tisch-Schließen mitten im Speichern) räumen wir beim Start auf
-function removeOrphanHistory() {
-  try {
-    for (const name of readdirSync(DATA_DIR)) {
-      const m = /^history-([A-Z0-9]+)\.json(\.tmp)?$/.exec(name);
-      if (m && (m[2] || !rooms.has(m[1]))) unlinkSync(join(DATA_DIR, name));
-    }
-  } catch { /* Datenordner fehlt noch: nichts aufzuräumen */ }
 }
 
 // Meldungen eines Raums: mit data.to nur an diesen Spieler (z. B. Anstupsen), sonst alle neu zeichnen
@@ -852,7 +833,7 @@ function closeRoom(room) {
   room.dispose();
   rooms.delete(room.code);
   codes.release(room.code);
-  dropHistory(room.code);
+  roomStore.dropHistory(room.code);
   scheduleLobby();
   presence.changed();
   save();
@@ -1200,7 +1181,7 @@ for (const g of Object.values(GAMES)) {
   if (clash.length) throw new Error(`Spiel ${g.id}: Ereignisse ${clash.join(', ')} gehören der Plattform`);
 }
 
-if (load()) removeOrphanHistory(); // nach einem Lesefehler bleiben alle Verlaufsdateien liegen
+if (load()) roomStore.removeOrphans((code) => rooms.has(code)); // nach einem Lesefehler bleiben alle Verlaufsdateien liegen
 http.listen(PORT, restoreCheck ? '127.0.0.1' : privateMonopoly?.host, () => {
   console.log(`Spieleabend läuft auf http://localhost:${http.address().port}${privateMonopoly ? ' (private lokale Theme-Vorschau)' : ''}`);
 });
