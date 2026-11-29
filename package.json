@@ -1,6 +1,6 @@
 {
   "name": "pokerabend",
-  "version": "3.34.0",
+  "version": "3.34.1",
   "description": "Spieleabend für die Freundesgruppe – Karten-, Würfel-, Brett- und Partyspiele im Browser, dazu lokale Einzelspieler",
   "type": "module",
   "main": "server/index.js",
@@ -8,6 +8,7 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "test:fast": "node scripts/test-fast.mjs",
+    "audit:duplicates": "node scripts/audit-duplicates.mjs",
     "monopoly:theme-build": "node scripts/build-monopoly-theme.mjs",
     "monopoly:theme-verify": "node scripts/verify-monopoly-theme.mjs",
     "test": "node --test \"test/*.test.js\"",

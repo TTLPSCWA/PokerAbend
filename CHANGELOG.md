@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.1 – 29. November 2026
+
+- Technische Aufräumarbeiten ohne sichtbare Änderung: Der Schutz schreibender Anfragen liegt jetzt an einer gemeinsamen Stelle statt in sechs Kopien, und der Server speichert seinen Zustand über einen gemeinsamen Ablauf. Neues Prüfskript `npm run audit:duplicates` findet kopierten Code.
+
 ## 3.34.0 – 29. November 2026
 
 - **Texas Hold’em** zeigt einen modellierten Clubtisch, abgerundete Karten und geprägte Chipstapel. Die Detailkamera hält Gemeinschaftskarten auch bei maximaler Annäherung im Bild.

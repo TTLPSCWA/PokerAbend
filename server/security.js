@@ -126,6 +126,17 @@ export function securityHeaders(res, secure, { wasmWorker = false } = {}) {
 }
 
 // Nur Verbindungen von der eigenen Seite (gegen fremde Webseiten, die Sockets aufmachen)
+// QC-FULL-AUDIT-REFACTOR-01 (QC-01): gemeinsamer Schreibschutz der JSON-Schnittstellen. Schreibende Anfragen kommen nur von der eigenen
+// Seite (Origin passt, X-Requested-With: spieleabend) und als JSON; `bodyless` nennt Methoden ohne Rumpf (z. B. DELETE), die kein JSON brauchen.
+// Gibt true zurück, wenn die Anfrage abgewiesen und schon beantwortet wurde.
+const READS = ['GET', 'HEAD'];
+export function rejectUnsafeWrite(req, res, { message = 'Diese Aktion muss von der Spieleabend-Seite kommen', bodyless = [] } = {}) {
+  if (READS.includes(req.method)) return false;
+  if (!sameOrigin(req) || req.headers['x-requested-with'] !== 'spieleabend') { res.status(403).json({ error: message }); return true; }
+  if (!bodyless.includes(req.method) && !req.is('application/json')) { res.status(415).json({ error: 'Bitte JSON senden' }); return true; }
+  return false;
+}
+
 export function sameOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true; // Nicht-Browser-Clients senden oft keinen Origin – die brauchen trotzdem das Cookie

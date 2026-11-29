@@ -1,6 +1,6 @@
 import express from 'express';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { parseCookies, sameOrigin, clientIp, limiter } from './security.js';
+import { parseCookies, rejectUnsafeWrite, clientIp, limiter } from './security.js';
 import { createPlanStore, PLAN_ID } from './evening-plans.js';
 import { normalizeProgram, programDefaults, programOptions } from './party-program.js';
 
@@ -20,8 +20,7 @@ export function createPlanAPI({ dir, games, secret, secure = () => false, trustP
   router.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!['GET', 'HEAD'].includes(req.method)) {
-      if (!sameOrigin(req) || req.headers['x-requested-with'] !== 'spieleabend') return res.status(403).json({ error: 'Diese Aktion muss von der Spieleabend-Seite kommen' });
-      if (!req.is('application/json')) return res.status(415).json({ error: 'Bitte JSON senden' });
+      if (rejectUnsafeWrite(req, res)) return;
       const limit = req.method === 'POST' && req.path === '/' ? creates : changes;
       if (!limit.hit(clientIp(req, trustProxy))) return res.status(429).json({ error: 'Zu viele Anfragen. Bitte versuche es später erneut' });
     }

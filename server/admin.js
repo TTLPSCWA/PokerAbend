@@ -5,7 +5,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseCookies, sameOrigin, clientIp, limiter } from './security.js';
+import { parseCookies, rejectUnsafeWrite, clientIp, limiter } from './security.js';
 import { maintenance, MAX_UPDATE_MINUTES } from './maintenance.js';
 import { dataFiles } from './ops.js';
 
@@ -41,8 +41,7 @@ export function createAdmin({ password, secret, dataDir, secure = () => false, t
 
   const api = express.Router();
   api.use((req, res, next) => {
-    if (!['GET', 'HEAD'].includes(req.method) && (!sameOrigin(req) || req.headers['x-requested-with'] !== 'spieleabend')) return res.status(403).json({ error: 'Diese Aktion muss von der Admin-Seite kommen' });
-    if (!['GET', 'HEAD', 'DELETE'].includes(req.method) && !req.is('application/json')) return res.status(415).json({ error: 'Bitte JSON senden' });
+    if (rejectUnsafeWrite(req, res, { message: 'Diese Aktion muss von der Admin-Seite kommen', bodyless: ['DELETE'] })) return;
     next();
   });
   api.use(express.json({ limit: '8kb' }));

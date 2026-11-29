@@ -1,7 +1,7 @@
 // /api/me: Einstellungen (V2-05/V2-15), Datenexport und Löschen. Alles bezieht sich auf das signierte Gast-Cookie (req.accountId);
 // der Client nennt nie eine Konto-ID. Einstellungen sind reine Anzeige – sie ändern nie Rechte, Regeln oder die Privatsphäre (die liegt in /api/profile/privacy).
 import express from 'express';
-import { sameOrigin, clientIp, limiter } from './security.js';
+import { rejectUnsafeWrite, clientIp, limiter } from './security.js';
 import { GUEST_COOKIE } from './identity.js';
 import { patchProblem, SETTINGS_DEFAULTS } from './settings.js';
 
@@ -13,8 +13,7 @@ export function createMeAPI({ accounts, leaderboard, achievements, games, erase,
   const names = new Map(games.map((g) => [g.id, g.name]));
   router.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!['GET', 'HEAD'].includes(req.method) && (!sameOrigin(req) || req.headers['x-requested-with'] !== 'spieleabend')) return res.status(403).json({ error: 'Diese Aktion muss von der Spieleabend-Seite kommen' });
-    if (!['GET', 'HEAD'].includes(req.method) && !req.is('application/json')) return res.status(415).json({ error: 'Bitte JSON senden' });
+    if (rejectUnsafeWrite(req, res)) return;
     next();
   });
   router.use(express.json({ limit: '2kb' }));

@@ -2,7 +2,7 @@
 // Quelle sind ausschließlich echte Serverdaten (Konto, Bestenliste, Rundenablage, Erfolge) – nie Clientangaben.
 // Nie nach außen: Konto-ID, Discord-ID, Tokens, Cookies. Die Game-ID ist öffentlich und kein Geheimnis.
 import express from 'express';
-import { sameOrigin, clientIp, limiter } from './security.js';
+import { rejectUnsafeWrite, clientIp, limiter } from './security.js';
 import { GAME_ID, PRIVACY_KEYS } from './account-store.js';
 
 const RECENT = 10, FAVORITES = 3;
@@ -59,8 +59,7 @@ export function createProfileAPI({ profiles, accounts, competitionAllowed = () =
   const router = express.Router(), hits = limiter({ windowMs: 60000, max: 60 }), writes = limiter({ windowMs: 60000, max: 20 });
   router.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!['GET', 'HEAD'].includes(req.method) && (!sameOrigin(req) || req.headers['x-requested-with'] !== 'spieleabend')) return res.status(403).json({ error: 'Diese Aktion muss von der Spieleabend-Seite kommen' });
-    if (!['GET', 'HEAD'].includes(req.method) && !req.is('application/json')) return res.status(415).json({ error: 'Bitte JSON senden' });
+    if (rejectUnsafeWrite(req, res)) return;
     next();
   });
   router.use(express.json({ limit: '1kb' }));

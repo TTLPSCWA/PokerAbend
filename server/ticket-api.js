@@ -1,6 +1,6 @@
 import express from 'express';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { parseCookies, sameOrigin, clientIp, limiter } from './security.js';
+import { parseCookies, rejectUnsafeWrite, clientIp, limiter } from './security.js';
 import { createTicketStore, ticketError, TICKET_STATUS, TICKET_TYPES } from './tickets.js';
 
 const VISITOR = 'pa_ticket_visitor', ADMIN = 'pa_ticket_admin';
@@ -42,8 +42,7 @@ export function createTicketAPI({ dir, games, secret, adminPassword = '', secure
   catch (e) { unavailable = true; console.error('Ticket-Board:', e.message); }
   router.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!['GET', 'HEAD'].includes(req.method) && (!sameOrigin(req) || req.headers['x-requested-with'] !== 'spieleabend')) return res.status(403).json({ error: 'Diese Aktion muss von der Spieleabend-Seite kommen' });
-    if (!['GET', 'HEAD', 'DELETE'].includes(req.method) && !req.is('application/json')) return res.status(415).json({ error: 'Bitte JSON senden' });
+    if (rejectUnsafeWrite(req, res, { bodyless: ['DELETE'] })) return;
     next();
   });
   router.use(express.json({ limit: '16kb' }));

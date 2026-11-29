@@ -544,21 +544,22 @@ function saveHistory(r) {
 function dropHistory(code) { try { unlinkSync(historyFile(code)); } catch { /* gab keine */ } }
 let saveTimer = null;
 achievements.backfill(); accounts.save();
+// QC-02: ein gemeinsamer Schreibvorgang für save() (verzögert) und saveNow() (sofort, z. B. beim Beenden)
+function writeState() {
+  mkdirSync(DATA_DIR, { recursive: true });
+  // Nur Räume ohne laufende Runde haben einen sauberen Stand – alle anderen bleiben beim letzten Stand
+  for (const r of rooms.values()) { if (!r.busy || r.persistMidGame) r.lastSnapshot = snapshotOf(r); else if (r.lastSnapshot) { r.lastSnapshot.unlisted = !!r.unlisted; r.lastSnapshot.cardWorld = r.cardWorld || null; } } // Privat-Schalter und Kartenwelt gelten auch mitten in der Runde
+  writeFileSync(SAVE_FILE + '.tmp', JSON.stringify([...rooms.values()].map((r) => r.lastSnapshot).filter(Boolean)));
+  renameSync(SAVE_FILE + '.tmp', SAVE_FILE);
+  for (const r of rooms.values()) saveHistory(r);
+  leaderboard.save();
+  accounts.save();
+  discord?.save();
+}
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try {
-      mkdirSync(DATA_DIR, { recursive: true });
-      // Nur Räume ohne laufende Runde haben einen sauberen Stand – alle anderen bleiben beim letzten Stand
-      for (const r of rooms.values()) { if (!r.busy || r.persistMidGame) r.lastSnapshot = snapshotOf(r); else if (r.lastSnapshot) { r.lastSnapshot.unlisted = !!r.unlisted; r.lastSnapshot.cardWorld = r.cardWorld || null; } } // Privat-Schalter und Kartenwelt gelten auch mitten in der Runde
-      const data = [...rooms.values()].map((r) => r.lastSnapshot).filter(Boolean);
-      writeFileSync(SAVE_FILE + '.tmp', JSON.stringify(data));
-      renameSync(SAVE_FILE + '.tmp', SAVE_FILE);
-      for (const r of rooms.values()) saveHistory(r);
-      leaderboard.save();
-      accounts.save();
-      discord?.save();
-    } catch (e) { console.error('Speichern fehlgeschlagen:', e.message); }
+    try { writeState(); } catch (e) { console.error('Speichern fehlgeschlagen:', e.message); }
   }, 300);
 }
 
@@ -1291,16 +1292,7 @@ setInterval(() => {
 }, 2000).unref();
 
 function saveNow() {
-  for (const r of rooms.values()) { if (!r.busy || r.persistMidGame) r.lastSnapshot = snapshotOf(r); else if (r.lastSnapshot) { r.lastSnapshot.unlisted = !!r.unlisted; r.lastSnapshot.cardWorld = r.cardWorld || null; } } // Privat-Schalter und Kartenwelt gelten auch mitten in der Runde
-  try {
-    mkdirSync(DATA_DIR, { recursive: true });
-    writeFileSync(SAVE_FILE + '.tmp', JSON.stringify([...rooms.values()].map((r) => r.lastSnapshot).filter(Boolean)));
-    renameSync(SAVE_FILE + '.tmp', SAVE_FILE);
-    for (const r of rooms.values()) saveHistory(r);
-    leaderboard.save();
-    accounts.save();
-    discord?.save();
-  } catch (e) { console.error('Speichern fehlgeschlagen:', e.message); }
+  try { writeState(); } catch (e) { console.error('Speichern fehlgeschlagen:', e.message); }
 }
 let shuttingDown = false;
 // Alles speichern, allen Verbindungen Bescheid geben, dann beenden. Die Browser verbinden sich nach dem Neustart selbst neu.

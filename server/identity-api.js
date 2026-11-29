@@ -1,7 +1,7 @@
 // /api/identity: Game-ID anzeigen, zweites Gerät verbinden, alte Statistik übernehmen.
 // Alles bezieht sich auf das signierte Gast-Cookie (req.accountId); der Client nennt nie eine Konto-ID.
 import express from 'express';
-import { sameOrigin, clientIp, limiter } from './security.js';
+import { rejectUnsafeWrite, clientIp, limiter } from './security.js';
 import { GUEST_COOKIE, LINK_CODE_MINUTES } from './identity.js';
 
 const MAX_CLAIMS_PER_ACCOUNT = 10;
@@ -15,8 +15,7 @@ export function createIdentityAPI({ identity, accounts, leaderboard, secure = ()
 
   router.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!['GET', 'HEAD'].includes(req.method) && (!sameOrigin(req) || req.headers['x-requested-with'] !== 'spieleabend')) return res.status(403).json({ error: 'Diese Aktion muss von der Spieleabend-Seite kommen' });
-    if (!['GET', 'HEAD'].includes(req.method) && !req.is('application/json')) return res.status(415).json({ error: 'Bitte JSON senden' });
+    if (rejectUnsafeWrite(req, res)) return;
     next();
   });
   router.use(express.json({ limit: '2kb' }));
