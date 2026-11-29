@@ -55,7 +55,7 @@ export function findDuplicates(files = sourceFiles(), window = WINDOW) {
   blocks.length = 0; blocks.push(...unique);
   blocks.sort((a, b) => b.lines * b.copies.length - a.lines * a.copies.length);
   const files_ = new Set(blocks.map((b) => b.file));
-  return { window, files: files.length, duplicateBlocks: blocks.length, filesWithDuplicates: files_.size, duplicatedLines: blocks.reduce((s, b) => s + b.lines, 0), top: blocks.slice(0, TOP) };
+  return { window, files: files.length, duplicateBlocks: blocks.length, filesWithDuplicates: files_.size, duplicatedLines: blocks.reduce((s, b) => s + b.lines, 0), top: blocks.slice(0, TOP), all: blocks };
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {

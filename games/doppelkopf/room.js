@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { TurnRoom } from '../../server/turn-room.js';
+import { TrickSeriesRoom } from '../trick-series-room.js';
 import { shuffle } from '../poker/engine/cards.js';
 import { decide } from './bot.js';
 import {
@@ -9,7 +9,7 @@ import {
 const SERIES = [4, 8, 12, 16, 24].map((n) => ({ value: n, label: `${n} Spiele` }));
 const SOLO_NAME = { queens: 'Damensolo', jacks: 'Bubensolo', plain: 'Fleischlos', c: 'Kreuzsolo', s: 'Piksolo', h: 'Herzsolo', d: 'Karosolo' };
 
-export class Room extends TurnRoom {
+export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot-Fälligkeit: games/trick-series-room.js
   static OPTIONS = [
     { key: 'deals', label: 'Spiele pro Serie', type: 'select', values: SERIES },
     { key: 'nines', label: 'Mit Neunen (48 statt 40 Karten)', type: 'bool' },
@@ -37,13 +37,6 @@ export class Room extends TurnRoom {
     if (this.stage === 'reserve') return this.pos[this.res.i];
     return this.stage === 'play' ? this.turnId : null;
   }
-  setupRound() {
-    this.reset();
-    this.base = [...this.order];
-    this.totals = Object.fromEntries(this.order.map((id) => [id, 0]));
-    this.beginDeal();
-  }
-  onTurnStart() {}
   beginDeal() {
     this.dealNo++; this.dealKey = randomUUID(); this.revision++;
     const n = (this.dealNo - 1) % 4;
@@ -60,15 +53,6 @@ export class Room extends TurnRoom {
     this.turn = this.order.indexOf(this.currentId);
   }
 
-  check(id, d, stage) {
-    if (this.gamePaused) throw new Error('Das Spiel ist angehalten');
-    if (this.phase !== 'playing' || !this.order.includes(id)) throw new Error('Du spielst nicht in dieser Partie');
-    if (!d || d.key !== this.dealKey) throw new Error('Dieses Spiel ist nicht mehr aktuell');
-    if (this.stage !== stage) throw new Error('Das geht gerade nicht');
-    if (this.currentId !== id) throw new Error('Du bist nicht dran');
-    if (d.revision !== this.revision) throw new Error('Dieser Spielstand ist nicht mehr aktuell');
-  }
-  bump(id, text) { this.revision++; if (text) this.act(id, text); const at = this.order.indexOf(this.currentId); if (at >= 0) this.turn = at; }
 
   // ---------- Vorbehalt: gesund, Hochzeit oder Solo ----------
   reserve(id, d) {
@@ -195,29 +179,8 @@ export class Room extends TurnRoom {
     };
     this.afterDeal();
   }
-  afterDeal() {
-    this.stage = 'deal-over'; this.revision++;
-    if (this.dealNo >= this.settings.deals) {
-      const best = Math.max(...Object.values(this.totals));
-      this.stage = 'match-over';
-      this.finishRound(this.order.filter((id) => this.totals[id] === best), 'Serie beendet – die meisten Punkte gewinnen', { ...this.totals });
-    }
-  }
-  nextDeal(id) {
-    this.requireHost(id);
-    if (this.gamePaused) throw new Error('Das Spiel ist angehalten');
-    if (this.phase !== 'playing' || this.stage !== 'deal-over') throw new Error('Dieses Spiel ist noch nicht beendet');
-    this.beginDeal();
-    this.act(id, 'Nächstes Spiel');
-  }
-  onDropOut(p) { this.order = this.order.filter((i) => i !== p.id); this.stage = 'match-over'; this.finishRound([], 'Serie wegen Aussteigen abgebrochen – keine Wertung'); }
 
   // ---------- Bots und Zeit ----------
-  botDue() {
-    if (this.phase !== 'playing') return null;
-    const id = this.currentId;
-    return id && this.players.get(id)?.bot ? id : null;
-  }
   botStep(id, rng = Math.random) {
     const action = decide(this.gameView(id), id, 'medium', rng);
     return this[action.method](id, ...action.args);
@@ -266,6 +229,4 @@ export class Room extends TurnRoom {
       lastDeal: over && this.lastDeal ? structuredClone(this.lastDeal) : null,
     };
   }
-  onAbort() { this.reset(); }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

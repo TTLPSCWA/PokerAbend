@@ -19,6 +19,7 @@ import { versionInfo, createAdminLog, createClientErrors, createSystemSampler, c
 import { createAdmin } from './admin.js';
 import { buildCatalog } from './admin-catalog.js';
 import { createDataBackup } from './backup.js';
+import { createLobbyFeed } from './lobby-feed.js';
 import { sortGames, CATEGORY_LABELS } from '../games/game-sort.js';
 import { createAdminTools } from './admin-tools.js';
 import { resolvedRoadmap } from '../games/roadmap.js';
@@ -813,46 +814,9 @@ function broadcast(room) {
   scheduleLobby();
 }
 
-// ---------- Offene Tische (Startseite) ----------
-// Pro Tisch nur: Spiel, Code, Host, wer sitzt (Name, Avatar), Plätze, Stand. Keine Tokens, IDs, Karten oder Spielstände.
-// Private Tische (Host-Schalter) und Tische ohne einen verbundenen Menschen fehlen. Wer die Liste abonniert, bekommt Änderungen höchstens einmal pro Sekunde.
-// V2-04: Game-ID nur für registrierte Menschen, die ihr Profil nicht versteckt haben (sonst gibt es nichts anzuklicken)
-function publicGameId(room, seat) {
-  if (seat.bot) return {};
-  const p = [...room.players.values()].find((x) => !x.bot && !x.kicked && x.name === seat.name), a = p?.accountId && accounts.get(p.accountId);
-  return a && accounts.isRegistered(a.id) && !accounts.privacyOf(a.id).hidden ? { gameId: a.gameId } : {};
-}
-function lobbyList() {
-  const out = [];
-  for (const r of rooms.values()) {
-    if (r.unlisted || r.abandoned) continue;
-    if (![...r.players.values()].some((p) => !p.bot && !p.kicked && p.connected)) continue;
-    const info = r.lobbyInfo?.();
-    if (!info) continue;
-    const game = GAMES[r.game];
-    const host = r.players.get(r.hostId);
-    out.push({
-      code: r.code, game: r.game, gameName: game.name, category: game.category || 'karten',
-      host: host ? { name: host.name, avatar: host.avatar } : null,
-      seats: info.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, ...publicGameId(r, s) })), max: info.max, watchers: info.watchers, status: info.status,
-    });
-  }
-  return out.sort((a, b) => a.gameName.localeCompare(b.gameName, 'de') || a.code.localeCompare(b.code));
-}
-let lobbyTimer = null;
-let lobbyLast = '';
-function scheduleLobby() {
-  if (lobbyTimer) return;
-  lobbyTimer = setTimeout(() => {
-    lobbyTimer = null;
-    const list = lobbyList();
-    const json = JSON.stringify(list);
-    if (json === lobbyLast) return;
-    lobbyLast = json;
-    io.to('lobby').emit('lobby', list);
-  }, 1000);
-  lobbyTimer.unref?.();
-}
+// ---------- Offene Tische (Startseite): server/lobby-feed.js ----------
+const lobbyFeed = createLobbyFeed({ rooms, games: GAMES, accounts, emit: (list) => io.to('lobby').emit('lobby', list) });
+const lobbyList = lobbyFeed.list, scheduleLobby = lobbyFeed.schedule;
 
 function getRoom(code) {
   const r = rooms.get(normalize(code));
