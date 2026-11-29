@@ -71,5 +71,4 @@ export class Room extends TurnRoom {
   onDropOut(p) { const winner = this.order.find((id) => id !== p.id); if (winner) this.finishRound([winner], `${this.name(winner)} gewinnt durch Aufgabe.`, { [winner]: 1 }); }
   publicPlayer(p) { return { color: this.colors[p.id] ?? null }; }
   gameView(id) { return { board: [...this.board], size: this.size, colors: { ...this.colors }, path: [...this.path], last: this.last, canSwap: this.phase === 'playing' && this.canSwap(id), legal: this.phase === 'playing' && this.currentId === id ? this.board.flatMap((v, i) => v === null ? [i] : []) : [] }; }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

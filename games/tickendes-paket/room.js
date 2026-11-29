@@ -101,5 +101,4 @@ export class Room extends TurnRoom {
       fuseLeft: this.settings.visibleFuse && this.fuseEndsAt ? Math.max(0, this.fuseEndsAt - this.clock.now()) : null, // nur beim sichtbaren Countdown
     };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

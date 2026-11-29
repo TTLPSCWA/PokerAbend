@@ -82,5 +82,4 @@ export class SoloRoom extends PartyRoom {
   }
 
   onAbort() { super.onAbort(); this.subs = {}; this.reveal = null; }
-  static restore(data, onChange) { return PartyRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

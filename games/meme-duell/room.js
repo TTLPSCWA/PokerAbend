@@ -57,10 +57,6 @@ export class MemeDuelRoom extends PartyRoom {
       classics:true, gaming:true, everyday:true, absurd:true, community:true, trending:true};
   }
 
-  static restore(data, onChange) {
-    return PartyRoom.restoreInto(new this(data.code, data.settings, onChange), data);
-  }
-
   get flow() { return ['write', 'vote', 'reveal']; }
   get stamp() { return this.roundNo + ':' + this.q + ':' + this.stage; }
 

@@ -268,6 +268,10 @@ export class TurnRoom extends BaseRoom {
   saveExtra() { return null; }
   loadExtra() {}
 
+  // QC-08: gemeinsame Wiederherstellung aller rundenbasierten Räume. Vorher stand dieselbe Zeile in 67 Raumklassen;
+  // `new this` erzeugt die jeweilige Unterklasse, Zustandsdetails liest restoreInto() bzw. loadExtra() der Unterklasse.
+  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
+
   static restoreInto(r, data) {
     r.hostId = data.hostId;
     r.roundNo = Number(data.roundNo) || 0;

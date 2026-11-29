@@ -213,5 +213,4 @@ export class Room extends TurnRoom {
   }
 
   // Zwischen den Spielen gibt es nichts zu speichern außer Punkten (Leben gelten nur für ein Spiel)
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

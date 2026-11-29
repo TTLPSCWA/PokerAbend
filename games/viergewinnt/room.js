@@ -154,5 +154,4 @@ export class Room extends TurnRoom {
     return { board: [...this.board], colors: { ...this.colors }, win: this.win, last: this.last, cols: this.cols, rows: this.rows, need: this.need,
       canPop: this.variant === 'pop-out' && this.currentId === viewerId ? Array.from({ length: this.cols }, (_, c) => c).filter((c) => this.board[(this.rows - 1) * this.cols + c] === viewerId) : [] };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

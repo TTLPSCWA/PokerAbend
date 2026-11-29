@@ -173,5 +173,4 @@ export class Room extends TurnRoom {
       canBank: this.phase === 'playing' && this.canBank(this.currentId),
     };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

@@ -440,5 +440,4 @@ export class Room extends TurnRoom {
     v.categories = Object.fromEntries(Object.entries(CATALOG).map(([k, c]) => [k, c.name]));
     return v;
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

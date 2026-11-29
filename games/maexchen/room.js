@@ -131,5 +131,4 @@ export class Room extends TurnRoom {
     };
   }
 
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

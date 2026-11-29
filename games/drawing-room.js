@@ -33,7 +33,6 @@ export class DrawingRoom extends PartyRoom {
     return { pts: this.gamePts[p.id] || 0, ready: this.stage === 'write' && this.order.includes(p.id) && this.isReady(p.id) };
   }
   gameView(id) { return { ...super.gameView(id), key: this.stateKey }; }
-  static restore(data, onChange) { return PartyRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }
 
 export class KritzelRoom extends DrawingRoom {

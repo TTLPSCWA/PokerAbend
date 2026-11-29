@@ -27,5 +27,4 @@ export class Room extends TurnRoom {
   onDropOut(p) { this.health[p.id] = 0; if (this.alive.length === 1) { const winner = this.alive[0]; this.finishRound([winner], `${this.name(winner)} gewinnt das Duell.`, { [winner]: 1 }); } }
   publicPlayer(p) { return { health: this.health[p.id] ?? null, eliminated: this.phase === 'playing' && this.health[p.id] <= 0 }; }
   gameView(id) { return { health: { ...this.health }, last: this.lastAttack ? { ...this.lastAttack, attack: [...this.lastAttack.attack], defence: [...this.lastAttack.defence] } : null, attacks: this.attacks, pressure: Math.floor(this.attacks / 10), targets: this.phase === 'playing' && this.currentId === id ? this.alive.filter((p) => p !== id) : [] }; }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

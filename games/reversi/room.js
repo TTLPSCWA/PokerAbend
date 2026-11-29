@@ -108,5 +108,4 @@ export class Room extends TurnRoom {
       legal: this.phase === 'playing' && this.currentId === viewerId ? legalMoves(this.board, viewerId) : [],
     };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

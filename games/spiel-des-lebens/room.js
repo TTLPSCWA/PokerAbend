@@ -150,5 +150,4 @@ export class Room extends TurnRoom {
     return this.choose(id, 'spin');
   }
   onTimeout(id) { if (id) this.botMove(id); }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

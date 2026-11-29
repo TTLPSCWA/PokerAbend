@@ -410,5 +410,4 @@ export class Room extends TurnRoom {
 
   saveExtra() { return { stacks: this.stacks, bought: this.bought, rebuyCount: this.rebuyCount, bank: this.bank }; }
   loadExtra(x) { this.stacks = x.stacks || {}; this.bought = x.bought || {}; this.rebuyCount = x.rebuyCount || {}; this.bank = x.bank || 0; }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

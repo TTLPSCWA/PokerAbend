@@ -126,5 +126,4 @@ export class Room extends PartyRoom {
     }
     return { prompt: this.cur.q, promptEn: this.cur.en, results: this.results, gains: this.gains };
   }
-  static restore(data, onChange) { return PartyRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

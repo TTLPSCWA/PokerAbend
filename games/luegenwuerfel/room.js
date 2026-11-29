@@ -86,5 +86,4 @@ export class Room extends TurnRoom {
       bid: this.bid, total: this.total(), reveal: this.reveal, wild: this.settings.wild, deal: this.deal,
     };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

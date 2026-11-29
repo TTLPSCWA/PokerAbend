@@ -115,5 +115,4 @@ export class Room extends TurnRoom {
       canPass: this.phase === 'playing' && this.currentId === viewerId && !this.playable(viewerId).length && !this.stock.length,
     };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

@@ -141,5 +141,4 @@ export class Room extends TurnRoom {
       options: mine && this.rolls ? this.options(viewerId) : null,
     };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

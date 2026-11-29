@@ -186,7 +186,6 @@ export class Room extends TurnRoom {
     };
   }
 
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }
 export class ShortRoom extends Room {
   static OPTIONS = [{ key: 'stockSize', label: 'Karten im kurzen Spielstapel', type: 'number', min: 5, max: 15 }];

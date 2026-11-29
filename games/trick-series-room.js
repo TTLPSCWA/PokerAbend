@@ -50,5 +50,4 @@ export class TrickSeriesRoom extends TurnRoom {
     return id && this.players.get(id)?.bot ? id : null;
   }
 
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

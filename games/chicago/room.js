@@ -96,5 +96,4 @@ export class Room extends TurnRoom {
       stage: this.stage, contenders: [...this.contenders], history: this.history.slice(-ROUNDS),
     };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

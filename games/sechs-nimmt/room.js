@@ -119,7 +119,6 @@ export class Room extends TurnRoom {
       allowed: this.stage === 'row' ? this.allowed(this.queue[this.index].card) : [], recent: this.recent,
       pool: this.settings.tactics ? [...this.pool] : null };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }
 
 export function botMove(room, id) {

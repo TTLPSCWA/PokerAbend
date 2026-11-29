@@ -116,7 +116,6 @@ export class Room extends TurnRoom {
   view(id) { return { ...super.view(id), xChoice: this.seats.includes(this.xChoice) ? this.xChoice : null }; }
   saveExtra() { return { xChoice: this.xChoice }; }
   loadExtra(extra) { this.xChoice = this.seats.includes(extra.xChoice) ? extra.xChoice : null; }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }
 
 // Ausschließlich die persönliche Ansicht verwenden. Detektiv-Bots sehen Mr. X nicht.

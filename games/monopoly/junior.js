@@ -83,5 +83,4 @@ export class JuniorRoom extends TurnRoom {
   saveExtra() { return { tokens: this.tokens }; }
   loadExtra(x) { this.tokens = x.tokens || {}; }
   view(id) { return { ...super.view(id), monopolyBoards: [], monopolyTokens: this.tokens }; }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

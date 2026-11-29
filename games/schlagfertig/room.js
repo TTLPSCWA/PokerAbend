@@ -171,5 +171,4 @@ export class Room extends PartyRoom {
     }
     return { ...base, results: this.results, gains: this.gains };
   }
-  static restore(data, onChange) { return PartyRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

@@ -213,7 +213,6 @@ export class Room extends TurnRoom {
       discard: this.discard.slice(-1), actions: this.actions, actor: this.actor, step: this.step, pending: this.pending ? structuredClone(this.pending) : null,
       assets: this.assets(id), totals: Object.fromEntries(this.order.map((p) => [p, this.publicPlayer(this.players.get(p))])) };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }
 
 export function paymentCards(room, id) {

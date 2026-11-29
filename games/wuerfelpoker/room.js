@@ -125,5 +125,4 @@ export class Room extends TurnRoom {
       current: this.throws ? CATEGORIES[evaluate(this.dice)[0]] : null,
     };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

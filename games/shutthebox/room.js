@@ -160,5 +160,4 @@ export class Room extends TurnRoom {
       canOneDie: mine && !this.pending && this.canOneDie(viewerId),
     };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

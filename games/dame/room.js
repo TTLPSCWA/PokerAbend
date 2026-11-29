@@ -139,5 +139,4 @@ export class Room extends TurnRoom {
       mustJump: mine && Object.values(this.options(viewerId)).some((l) => l.some((m) => m.over !== null)),
     };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

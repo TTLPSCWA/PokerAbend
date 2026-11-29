@@ -163,7 +163,6 @@ export class Room extends TurnRoom {
       flying: cur ? this.flying(cur) : false,
     };
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }
 
 // Strategie: jeden erlaubten Zug eine Ebene tief bewerten – Mühle schließen, keine gegnerische Mühle zulassen,
