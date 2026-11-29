@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.3 – 29. November 2026
+
+- Werwolf und Tickendes Paket fragen ihre Countdown-Anzeigen nur noch während einer eigenen Partie ab statt dauerhaft im Hintergrund.
+
 ## 3.34.2 – 29. November 2026
 
 - Technische Aufräumarbeiten ohne sichtbare Änderung: Skat und Doppelkopf teilen ihren Serienablauf in einer gemeinsamen Basis, die Liste offener Tische ist ein eigenes Servermodul, und ein Test hält die doppelt geführten Inhalte der Workshop- und Challenge-Spiele synchron. Neue Audit-Abdeckungsmatrix (`npm run audit:coverage`).

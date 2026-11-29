@@ -71,8 +71,9 @@
     if (!text) return;
     send('answer', { text }).then((r) => { if (r?.ok) { input.value = ''; sfx?.('card'); } else if (r?.error) toast(r.error, true); });
   });
-  // Sichtbarer Zünder: Sekunden herunterzählen
+  // Sichtbarer Zünder: Sekunden herunterzählen (nur während einer Partie; sonst keine DOM-Abfrage alle 250 ms)
   setInterval(() => {
+    if (session?.game !== 'tickendes-paket') return;
     document.querySelectorAll('[data-fuse]').forEach((el) => { el.textContent = `${Math.max(0, Math.ceil((Number(el.dataset.fuse) - gameNow(kit.S)) / 1000))} s`; });
   }, 250);
   void kit; void cd;
