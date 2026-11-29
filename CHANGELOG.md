@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.0 – 29. November 2026
+
+- **Texas Hold’em** zeigt einen modellierten Clubtisch, abgerundete Karten und geprägte Chipstapel. Die Detailkamera hält Gemeinschaftskarten auch bei maximaler Annäherung im Bild.
+- **Kniffel** verwendet ein Walnuss-Tablett und gerundete Würfel mit eingelassenen Augen. Die Reihenfolge entspricht dem Punkteblatt. Würfel lassen sich auch beim Scrollen auf Touch-Geräten sicher halten.
+- Beide Spiele bieten drei Grafikprofile oder eine automatische Auswahl. Die Grafikdateien werden lokal ausgeliefert. Die Ansichten verlinken die Grafiknachweise und bei einem Ladefehler bleibt 2D erreichbar.
+
 ## 3.33.1 – 28. November 2026
 
 - Die 3D-Ansichten für Hold’em und Kniffel melden feste Fehlercodes, falls WebGL, Assets, Physik oder das Rendering ausfallen.

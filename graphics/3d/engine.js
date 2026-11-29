@@ -15,6 +15,14 @@ export { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.
 export { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder.js';
 export { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder.js';
 export { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+export { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
+export { CubeTexture } from '@babylonjs/core/Materials/Textures/cubeTexture.js';
+export { HDRCubeTexture } from '@babylonjs/core/Materials/Textures/hdrCubeTexture.js';
+export { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+export { enableLocalImageBitmaps, loadLocalGlb } from './glb.js';
+import { registerTextureLoader } from '@babylonjs/core/Materials/Textures/Loaders/textureLoaderManager.js';
+import { _ENVTextureLoader } from '@babylonjs/core/Materials/Textures/Loaders/envTextureLoader.js';
+registerTextureLoader('.env', () => new _ENVTextureLoader());
 export { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
 export { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 import '@babylonjs/core/Engines/Extensions/engine.dynamicTexture.js';

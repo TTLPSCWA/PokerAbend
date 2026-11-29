@@ -18,6 +18,7 @@ const [engine, worker, notices] = await Promise.all([
   build({...buildOptions, absWorkingDir:root, entryPoints:[join(source,'physics-worker.js')], format:'iife'}),
   Promise.all([
     ['@babylonjs/core Apache-2.0', '@babylonjs/core/license.md', '@babylonjs/core/NOTICE.md'],
+    ['@babylonjs/loaders Apache-2.0', '@babylonjs/loaders/license.md'],
     ['@babylonjs/havok MIT', '@babylonjs/havok/LICENSE'],
   ].map(async ([title, ...files]) => [title, ...(await Promise.all(files.map(file => readFile(join(dependencies,file),'utf8'))))].join('\n\n'))),
 ]);

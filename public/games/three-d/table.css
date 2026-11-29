@@ -7,3 +7,7 @@
 .td-controls :focus-visible { outline:2px solid #f0d69e; outline-offset:2px; }
 .td-status:empty { display:none; }
 .td-status { margin:.25rem 0; text-align:center; color:#f1e8d0; }
+
+.td-quality { display:inline-flex; align-items:center; gap:.35rem; font-size:.86rem; color:#f1e8d0; }
+.td-quality select { min-block-size:44px; }
+.td-credit { color:#ecd9aa; font-size:.84rem; padding:.4rem; }

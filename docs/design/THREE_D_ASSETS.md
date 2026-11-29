@@ -14,15 +14,15 @@ Die Prototypgrößen betragen 1.547.947 Bytes JavaScript für die Seite (362.653
 
 Quellen für die Komponenten und Lizenztexte sind [Babylon.js](https://github.com/BabylonJS/Babylon.js/blob/master/license.md), [Havok](https://github.com/BabylonJS/havok) und [Content Security Policy Level 3](https://www.w3.org/TR/CSP3/#integration-with-webassembly).
 
-## Gestaltung Poker
+## 3D-QUALITY-01
 
-Warmer Holzrand, ein schmaler Messingring und ruhiger grüner Filz. Elfenbeinfarbene Karten und beleuchtete Keramikchips setzen sich vom Tisch ab. Die vorhandene Poker-Filztextur gibt die Körnung vor. Die Blickpunkte entlang der Tischachse lassen Karten und Pot im Zentrum.
+Hold’em verwendet ein importiertes Clubtischmodell mit gepolsterter Reling, ein abgerundetes Kartenmodell und geprägte Chipmodelle. Die App zeichnet Kartenaufdrucke und Chipwerte zur aktuellen Partie. Die Detailkamera hält die sichtbaren Gemeinschaftskarten im Bild. Fremde verdeckte Karten bleiben ohne Rang oder Farbe.
 
-## Gestaltung Kniffel
+Kniffel verwendet ein importiertes Walnuss-Tablett und gerundete Würfel mit eingelassenen Augen. Die Physik berechnet die Flugbahn. Der bestätigte Würfelwert und die Halteauswahl stammen weiterhin vom Server. Die Darstellung ordnet die Würfel so an wie die 2D-Bedienelemente. Die Halteauswahl bleibt auch dann am berührten Würfel, wenn sich das Canvas zwischen Antippen und Loslassen verschiebt.
 
-Gebürstetes Nussbaumholz, grünes Einlegefilz und elfenbeinfarbene Würfel mit eingelassenen dunklen Augen. Das Punkteblatt erhält eine warme Papierfarbe und bleibt unter dem Tablett. Der Zierstreifen trennt Ablage und Rollfläche. Das 2D-Layout übernimmt dieselbe Palette.
+Die Grafikprofile begrenzen Auflösung, Schatten und Materialdetails. Auto wählt abhängig vom Eingabegerät. Das höchste Profil nutzt zusätzlich eine vorberechnete Lichtumgebung. Bei Geräte- oder Ladeproblemen bleibt 2D erreichbar.
 
-Für beide Szenen stammen Holzmaserung und Geometrie aus dem versionierten Projektgenerator. Die Dateigröße pro prozeduralem Asset bezeichnet dessen gemeinsamen Generator. Dreieckszahlen und Texturauflösung bezeichnen die Detailstufe mit der größten Geometrie.
+Das [Grafikregister](ART_LICENSES.md#3d-quality-01) führt jede Datei mit Quelle, Lizenz, Änderungen, Größe und Prüfsumme. Selbstständige GLB-Dateien dürfen ausschließlich lokale Modellbestandteile und eingebettete Rasterbilder referenzieren. Modell-, Textur- und Lichtdateien werden erst für die eingeschaltete Ansicht abgerufen. Die bisherige prozedurale Geometrie bleibt für unveränderte Inhalte im Katalog.
 
 ## Betrieb und Verwendung
 
@@ -32,7 +32,7 @@ Die 3D-Schaltfläche öffnet die Darstellung direkt im Tisch. Zwei Klicks wechse
 
 Kniffel zeigt die Schale über dem Punkteblatt und legt gehaltene Würfel auf der hinteren Ablage ab. Der Worker berechnet kurzlebige visuelle Körper. Das Ergebnis und die Hold-Auswahl kommen aus dem bestätigten Spielzustand. Nach der Animation richtet die Darstellung jeden Würfel auf seinen bestätigten Wert aus. Triple und die beiden vorhandenen Hausregeln sind im Hostdialog erklärt. Die scrollbare Würfelschale gibt den gerenderten Babylon-Frame über einen sichtbaren Canvas aus. Das trennt die WebGL-Zeichenfläche von der Seitendarstellung und hält die Würfel auch in WebKit sichtbar.
 
-Der Client entlädt Canvas, Beobachter, Texturen und Worker beim Verlassen oder Wechseln. Auf verdeckten Tabs hält der Renderloop an. Geräte mit anhaltend niedriger Bildrate reduzieren zuerst die Auflösung. Bei fehlendem WebGL2, verlorenen Grafik-Kontexten oder fehlender Kniffel-Physik bleibt 2D nutzbar. Die Einstellung „Ruhig“ und die Systemeinstellung für reduzierte Bewegung verwenden 2D. Fremde verdeckte Karten werden als Rückseiten ohne ihren Wert an den Renderer weitergegeben.
+Der Client entlädt Canvas, Beobachter, Texturen und Worker beim Verlassen oder Wechseln. Auf verdeckten Tabs hält der Renderloop an. Bei unveränderter Szene bleiben die zuletzt gezeichneten Pixel bestehen. Änderungen an Spielzustand, Kamera oder Canvas-Größe und laufende Animationen lösen neue Bilder aus. Die Framezeit erfasst fortlaufend gezeichnete Bilder. Geräte mit anhaltend niedriger Bildrate während dieser Phasen reduzieren zuerst die Auflösung. In Poker werden Chip-Materialien, ihre geklonten Texturen und Schattenregistrierungen freigegeben, wenn keine Stapel oder Fluganimationen sie mehr nutzen. Bei fehlendem WebGL2, verlorenen Grafik-Kontexten oder fehlender Kniffel-Physik bleibt 2D nutzbar. Die Einstellung „Ruhig“ und die Systemeinstellung für reduzierte Bewegung verwenden 2D. Fremde verdeckte Karten werden als Rückseiten ohne ihren Wert an den Renderer weitergegeben.
 
 Der Renderer setzt bei Fehlern feste lokale Diagnosecodes am Szenenelement und in der Browserkonsole. Die Codes unterscheiden Abruf und Referenz von Assets, WebGL2-Kontext, Babylon-Start, Havok-Start, Rendering, Zeitlimits und Kontextverlust. Sie enthalten keine Spielernamen, URLs, Browserkennung oder Exception-Texte. Der [Firefox-CI-Nachweis](../crossbrowser-qa.md#firefox-3d-im-linux-workflow) erklärt die Linux-Grafikumgebung.
 

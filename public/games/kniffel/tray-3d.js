@@ -1,54 +1,77 @@
 import { cameraRig, createTableView } from '/games/three-d/table.js';
 import { DIE_FACES, rollChanged } from '/games/three-d/model.js';
 
-function surface(B,scene,color,shine=.13) {
-  const material=new B.StandardMaterial('dice material',scene);
-  material.diffuseColor=B.Color3.FromHexString(color);
-  material.specularColor=new B.Color3(shine,shine,shine);
-  material.backFaceCulling=false;
+function surface(B,scene,name,color,roughness,metallic=0) {
+  const material=new B.PBRMaterial(name,scene);
+  material.albedoColor=B.Color3.FromHexString(color).toLinearSpace();
+  material.roughness=roughness;
+  material.metallic=metallic;
   return material;
 }
 
-function diceScene({B,scene,canvas,physics,asset,low,fail}) {
-  asset('kniffel-ivory-die','procedural');
-  asset('shared-wood-grain','procedural');
-  scene.clearColor=new B.Color4(.063,.095,.08,1);
-  const fill=new B.HemisphericLight('soft light',new B.Vector3(0,1,0),scene);
-  fill.intensity=.69;
-  const key=new B.DirectionalLight('window light',new B.Vector3(-.8,-1,.48),scene);
+async function diceScene({B,scene,canvas,physics,modelAsset,thumbnail,environment,profile,low,fail}) {
+  const [tray,die,cloth,grain,roughness,reflections]=await Promise.all([
+    modelAsset('kniffel-studio-tray'),modelAsset('kniffel-resin-die'),
+    thumbnail('cloth-felt-color',{scale:6}),
+    profile.detail?thumbnail('cloth-felt-normal',{scale:6,gamma:false}):null,
+    profile.detail?thumbnail('cloth-felt-arm',{scale:6,gamma:false}):null,
+    profile.environment?environment('studio-room-reflections'):null,
+  ]);
+  scene.clearColor=new B.Color4(.042,.064,.055,1);
+  scene.environmentTexture=reflections;
+  scene.environmentIntensity=.42;
+  const fill=new B.HemisphericLight('cool room fill',new B.Vector3(.3,1,.43),scene);
+  fill.diffuse=B.Color3.FromHexString('#d3e4f6');
+  fill.intensity=.74;
+  const key=new B.DirectionalLight('warm window light',new B.Vector3(-.65,-1,.43),scene);
   key.position.set(4,7,-5);
-  key.intensity=.81;
-  const shadows=new B.ShadowGenerator(low?512:1024,key);
+  key.diffuse=B.Color3.FromHexString('#ffdfb3');
+  key.intensity=1.73;
+  const shadows=new B.ShadowGenerator(profile.shadows,key);
   shadows.usePercentageCloserFiltering=!low;
-  const wood=surface(B,scene,'#c18c56');
-  wood.diffuseTexture=B.buildWoodTexture(scene);
-  const felt=surface(B,scene,'#245b43',0);
-  const pad=surface(B,scene,'#41664c',0);
-  const brass=surface(B,scene,'#c49b57',.35);
-  const ivory=surface(B,scene,'#f6ead3',.26);
-  const ink=surface(B,scene,'#212520',0);
+  shadows.bias=.0008;
+  shadows.normalBias=.033;
+  tray.addAllToScene();
+  const furniture=new B.TransformNode('walnut tray model',scene);
+  furniture.scaling.set(21.836,5.4,16.475);
+  for(const root of tray.rootNodes)root.parent=furniture;
+  for(const mesh of tray.meshes){mesh.isPickable=false;mesh.receiveShadows=true;}
+  const felt=surface(B,scene,'wool playing surface','#ffffff',.96);
+  felt.albedoTexture=cloth;
+  felt.bumpTexture=grain;
+  if(grain)grain.level=.24;
+  felt.metallicTexture=roughness;
+  felt.useRoughnessFromMetallicTextureGreen=true;
+  felt.useRoughnessFromMetallicTextureAlpha=false;
+  const pad=felt.clone('soft holding shelf');
+  pad.albedoColor=B.Color3.FromHexString('#a1ac92');
+  const brass=surface(B,scene,'brushed brass','#c5a072',.50,.46);
   function box(name,width,height,depth,position,material) {
     const mesh=B.CreateBox(name,{width,height,depth},scene);
     mesh.position.copyFromFloats(...position);
     mesh.material=material;
     mesh.isPickable=false;
-    return mesh;
+    mesh.receiveShadows=true;
   }
-  box('tray plinth',9.6,.32,5,[0,-.24,0],wood);
-  box('rolling surface',9.1,.12,4.48,[0,-.06,0],felt).receiveShadows=true;
-  box('holding shelf',8.9,.06,1.50,[0,.025,-1.38],pad).receiveShadows=true;
-  box('shelf edge',9,.09,.075,[0,.045,-.53],brass);
-  for(const side of [-1,1]){
-    box('tray side',.24,.34,5,[side*4.7,.02,0],wood);
-    box('tray end',9.54,.34,.24,[0,.02,side*2.39],wood);
-  }
+  box('wool lining',9.08,.042,4.52,[0,-.014,0],felt);
+  box('holding shelf',8.90,.052,1.48,[0,.018,-1.38],pad);
+  box('shelf edge',8.96,.077,.069,[0,.037,-.555],brass);
+  const dieMesh=die.meshes.find(mesh=>mesh.getTotalVertices()>0);
+  const printed=dieMesh.material;
+  printed.roughness=.48;
+  printed.metallic=0;
+  if(!profile.detail)printed.bumpTexture=null;
+  const blank=surface(B,scene,'unrolled ivory','#e9dab8',.48);
   const dice=Array.from({length:5},(_,i)=>{
-    const {shell,marks}=B.buildDie('ivory die',scene,{low});
-    shell.material=ivory;
-    marks.material=ink;
-    shell.metadata={pick:i+1};
-    shadows.addShadowCaster(shell,false);
-    return {shell,marks};
+    const shell=new B.Mesh('ivory die',scene);
+    shell.isPickable=false;
+    const copy=die.instantiateModelsToScene(name=>name+' '+i,false,{doNotInstantiate:true});
+    for(const root of copy.rootNodes)root.parent=shell;
+    const mesh=shell.getChildMeshes().find(part=>part.getTotalVertices()>0);
+    mesh.metadata={pick:i+1};
+    mesh.isPickable=true;
+    shadows.addShadowCaster(mesh,false);
+    return {shell,showFaces(value){mesh.material=value?printed:blank;}};
   });
   const up=new Map(DIE_FACES.map(face=>[face.value,B.Quaternion.RotationAxis(new B.Vector3(...face.axis),face.angle)]));
   const defaults={alpha:Math.PI/2,beta:.73,radius:low ? 10.2 : 8.25,target:[0,0,-.2]};
@@ -56,17 +79,17 @@ function diceScene({B,scene,canvas,physics,asset,low,fail}) {
   let model, generation=0, animation=null, pending=false;
   function rest(index,held,value) {
     return {
-      position:new B.Vector3((index-2)*1.51,held ? .48 : .41,held ? -1.43 : .72),
+      position:new B.Vector3((2-index)*1.51,held ? .48 : .41,held ? -1.43 : .72),
       rotation:(up.get(value)||B.Quaternion.Identity()).clone(),
     };
   }
   function applyRest(next,retain=new Set()) {
-    dice.forEach(({shell,marks},i)=>{
+    dice.forEach(({shell,showFaces},i)=>{
       if(retain.has(i))return;
       const pose=rest(i,next.held[i],next.values[i]);
       shell.position.copyFrom(pose.position);
       shell.rotationQuaternion=pose.rotation;
-      marks.setEnabled(next.values[i]>0);
+      showFaces(next.values[i]>0);
     });
   }
   return {
@@ -90,13 +113,14 @@ function diceScene({B,scene,canvas,physics,asset,low,fail}) {
         if(stamp!==generation)return;
         pending=false;
         if(!reply?.transforms||reply.transforms.length!==reply.steps*indices.length*7){fail(reply?.error || 'physics-output');return;}
-        for(const i of indices)dice[i].marks.setEnabled(true);
-        animation={reply,indices,start:performance.now(),stamp};
+        for(const i of indices)dice[i].showFaces(true);
+        animation={reply,indices,start:null,stamp};
       });
     },
     frame(now) {
-      rig.tick(now);
-      if(!animation)return;
+      const moving=rig.tick(now);
+      if(!animation)return moving;
+      animation.start ??= now;
       const {reply,indices,start,stamp}=animation;
       if(stamp!==generation){animation=null;return;}
       const elapsed=now-start;
@@ -107,12 +131,16 @@ function diceScene({B,scene,canvas,physics,asset,low,fail}) {
         const offset=(sample*indices.length+j)*7;
         const pose=rest(index,model.held[index],model.values[index]);
         const simulated=B.Vector3.FromArray(reply.transforms,offset);
+        simulated.x=-simulated.x;
         const orientation=B.Quaternion.FromArray(reply.transforms,offset+3);
+        orientation.y=-orientation.y;
+        orientation.z=-orientation.z;
         const {shell}=dice[index];
         shell.position.copyFrom(B.Vector3.Lerp(simulated,pose.position,blend));
         shell.rotationQuaternion=B.Quaternion.Slerp(orientation,pose.rotation,blend);
       }
       if(blend===1){animation=null;applyRest(model);}
+      return true;
     },
     action(name) {
       if(name==='near')rig.go({...defaults,beta:.57,radius:7.1});

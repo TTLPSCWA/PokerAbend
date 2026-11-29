@@ -35,6 +35,11 @@ $('#game-root').innerHTML = I18n.html`<div id="game" class="game" hidden>
         <button type="button" class="btn btn-sm" data-poker-angle="seat">Mein Platz</button>
         <button type="button" class="btn btn-sm" data-poker-angle="board">Gemeinschaftskarten</button>
         <button type="button" class="btn btn-sm" data-poker-angle="pot">Pot</button>
+        <label class="td-quality"><span>Grafik</span> <select class="input" data-3d-quality>
+          <option value="auto">Auto</option><option value="high">Hoch</option>
+          <option value="medium">Mittel</option><option value="low">Sparsam</option>
+        </select></label>
+        <a class="td-credit" href="/assets/3d/credits.html" target="_blank" rel="noopener">Grafiknachweise</a>
       </div>
       <details class="poker-3d-inspect" id="poker-chip-inspect" hidden>
         <summary>Chipstapel ansehen</summary>
@@ -132,6 +137,7 @@ let actionSeq = 0;
 let poker3DView, poker3DFrame, poker3DImport;
 let poker3DStatus = 'idle';
 let chipSelection = [];
+const pokerQualityKey = 'poker:three-d:quality:poker';
 const poker3DActive = () => session?.game === 'poker' && !parked && !$('#game-root').hidden &&
   !!S?.code && S.code === session.code && store.get('poker:three-d:poker',false) && !motionOff();
 
@@ -222,7 +228,14 @@ function syncPoker3D() {
   };
   const model = poker3DFrame.frameForPoker(S,prefs,text);
   refreshPokerStacks(model,poker3DFrame.pokerChips);
-  poker3DView.sync($('#poker-3d-stage'),model);
+  const quality = $('#poker-3d-angles [data-3d-quality]');
+  quality.value = store.get(pokerQualityKey,'auto');
+  quality.labels[0].querySelector('span').textContent=I18n.content('Grafik','Graphics');
+  quality.options[1].textContent=I18n.content('Hoch','High');
+  quality.options[2].textContent=I18n.content('Mittel','Medium');
+  quality.options[3].textContent=I18n.content('Sparsam','Low');
+  $('#poker-3d-angles .td-credit').textContent=I18n.content('Grafiknachweise','Asset credits');
+  poker3DView.sync($('#poker-3d-stage'),model,quality.value);
 }
 $('#poker-view3d').addEventListener('click',()=>{
   const enabled = poker3DStatus !== 'ready' && poker3DStatus !== 'loading';
@@ -233,6 +246,10 @@ $('#poker-view3d').addEventListener('click',()=>{
 $('#poker-3d-angles').addEventListener('click',event=>{
   const action=event.target.closest('[data-poker-angle]')?.dataset.pokerAngle;
   if(action)poker3DView?.action(action);
+});
+document.querySelector('#poker-3d-angles [data-3d-quality]').addEventListener('change',event=>{
+  store.set(pokerQualityKey,event.target.value);
+  syncPoker3D();
 });
 $('#poker-chip-select').addEventListener('change',event=>showPokerStack(event.target.value,true));
 $('#poker-three').addEventListener('keydown',event=>{

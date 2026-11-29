@@ -10,7 +10,7 @@ Meme-Duell und Slot Arcade sind im Spielkatalog registriert. Die zugehörigen De
 
 ## 3D-Tische für Hold’em und Kniffel
 
-Der gesonderte Auftrag 3D-POKER-KNIFFEL-01 und das Teilpaket ASSET-3D-01 sind in der [3D-Dokumentation](../design/THREE_D_ASSETS.md) belegt. Die bestehenden VIS-, EXP- und ART-Pakete behalten ihren eigenen Abnahmestand.
+Der gesonderte Auftrag 3D-POKER-KNIFFEL-01 und das Teilpaket ASSET-3D-01 sind in der [3D-Dokumentation](../design/THREE_D_ASSETS.md) belegt. 3D-QUALITY-01 ergänzt importierte Modelle, Materialien und Grafikprofile. Die bestehende [3D-Dokumentation](../design/THREE_D_ASSETS.md#3d-quality-01) verzeichnet Quellen und Nachweise. Die bestehenden VIS-, EXP- und ART-Pakete behalten ihren eigenen Abnahmestand.
 
 ## Verwendung
 

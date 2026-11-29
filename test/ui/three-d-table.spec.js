@@ -142,6 +142,44 @@ async function accepted(page,event,data={}) {
   expect(reply.ok,reply.error).toBe(true);
 }
 
+test('3D Holdem frees chip resources after repeated blind cycles and leaving the scene', async ({page,app},info) => {
+  await openRoom(page,app,'poker');
+  await page.locator('[data-sit]').first().click();
+  await expect.poll(()=>page.evaluate(()=>Number.isInteger(lastState.you.seat))).toBe(true);
+  await page.locator('#poker-view3d').click();
+  const stage=page.locator('#poker-3d-stage');
+  await stageReady(stage);
+  const capture=()=>page.evaluate(async ()=>{
+    const {Engine}=await import('/assets/3d/generated/engine.mjs');
+    const scene=Engine.LastCreatedScene;
+    const shadowMap=scene.lights.find(light=>light.getShadowGenerator())?.getShadowGenerator().getShadowMap();
+    return {
+      blind:lastState.blinds.bb,stack:lastState.seats[lastState.you.seat].stack,
+      meshes:scene.meshes.length,materials:scene.materials.length,textures:scene.textures.length,
+      medallions:scene.textures.filter(texture=>texture.name==='chip medallion').length,
+      shadowCasters:shadowMap?.renderList.length ?? 0,
+    };
+  });
+  const initial=await capture();
+  expect(initial.medallions).toBeGreaterThan(0);
+  const readings=[];
+  for(const changes of [[103,109,113,127,131,137,139],[149,151,157,163,167,173,179],[181,191,193,197,199,211]]) {
+    for(const blind of [...changes,initial.blind]) {
+      await accepted(page,'settings',{bigBlind:blind});
+      await expect.poll(()=>page.evaluate(()=>lastState.blinds.bb)).toBe(blind);
+      readings.push(await capture());
+    }
+  }
+  await info.attach('poker-resource-cycles',{contentType:'application/json',body:Buffer.from(JSON.stringify({initial,readings},null,2))});
+  expect(readings.filter(reading=>reading.blind===initial.blind)).toEqual([initial,initial,initial]);
+  await page.locator('#poker-view3d').click();
+  await expect(stage.locator('canvas')).toHaveCount(0);
+  expect(await page.evaluate(async ()=>{
+    const {Engine}=await import('/assets/3d/generated/engine.mjs');
+    return Engine.Instances.length;
+  })).toBe(0);
+});
+
 test('3D Holdem shows a real side pot to a spectator and resumes the same hand', async ({page,app,browser},info) => {
   test.setTimeout(95000);
   await openRoom(page,app,'poker');
@@ -175,6 +213,7 @@ test('3D Holdem shows a real side pot to a spectator and resumes the same hand',
     await expect.poll(()=>page.evaluate(()=>lastState.hand.pots)).toEqual([3000,4000]);
 
     const spectator=await peer('Robin',false);
+    await spectator.bringToFront();
     await spectator.locator('#poker-view3d').click();
     const publicStage=spectator.locator('#poker-3d-stage');
     await stageReady(publicStage);
@@ -186,8 +225,50 @@ test('3D Holdem shows a real side pot to a spectator and resumes the same hand',
     await spectator.locator('#poker-chip-inspect summary').click();
     await spectator.locator('#poker-chip-select').selectOption('pot-1');
     await expect(spectator.locator('#poker-chip-details')).toContainText(/= 4[.\s,]?000/);
+    await expect.poll(()=>spectator.evaluate(async ()=>{
+      const {Engine}=await import('/assets/3d/generated/engine.mjs');
+      const scene=Engine.LastCreatedScene;
+      if (!scene || scene.isDisposed) return null;
+      return {
+        hand:lastState.hand.street,
+        cards:scene.transformNodes.filter(node=>node.name==='community card').length,
+        beta:Number(scene.activeCamera.beta.toFixed(3)),
+        stage:document.querySelector('#poker-3d-stage').dataset.sceneState,
+      };
+    })).toEqual({hand:'turn',cards:4,beta:.62,stage:'ready'});
     await reportStage(publicStage,info);
     await spectator.screenshot({path:info.outputPath('poker-3d-side-pot-spectator.png')});
+    for (const viewport of [{width:320,height:568},{width:640,height:360}]) {
+      await spectator.setViewportSize(viewport);
+      for (const angle of ['home','board','pot','chip']) {
+        if (angle === 'chip') await spectator.locator('#poker-chip-select').selectOption('pot-0');
+        else await spectator.locator('[data-poker-angle="'+angle+'"]').click();
+        await expect.poll(()=>spectator.evaluate(async ()=>{
+          const {Engine}=await import('/assets/3d/generated/engine.mjs');
+          const camera=Engine.LastCreatedScene.activeCamera;
+          return camera.beta;
+        })).toBeCloseTo({home:.72,board:.49,pot:.64,chip:.62}[angle],2);
+        await spectator.evaluate(async ()=>{
+          const {Engine}=await import('/assets/3d/generated/engine.mjs');
+          Engine.LastCreatedScene.activeCamera.radius=2.7;
+        });
+        await expect.poll(()=>spectator.evaluate(async ()=>{
+          const {Engine,Matrix,Vector3}=await import('/assets/3d/generated/engine.mjs');
+          const scene=Engine.LastCreatedScene;
+          const engine=scene.getEngine();
+          const width=engine.getRenderWidth(),height=engine.getRenderHeight();
+          const frame=scene.activeCamera.viewport.toGlobal(width,height);
+          const cards=scene.transformNodes.filter(card=>card.name==='community card');
+          return {
+            count:cards.length,
+            inside:cards.every(card=>card.getChildMeshes().every(mesh=>mesh.getBoundingInfo().boundingBox.vectorsWorld.every(corner=>{
+              const point=Vector3.Project(corner,Matrix.Identity(),scene.getTransformMatrix(),frame);
+              return point.x>width*.01 && point.x<width*.99 && point.y>height*.01 && point.y<height*.99;
+            }))),
+          };
+        })).toEqual({count:4,inside:true});
+      }
+    }
     await spectator.close();
 
     await page.locator('#poker-view3d').click();
@@ -275,15 +356,15 @@ test('3D Kniffel holds server dice, preserves the sheet on reconnect and complet
   await expect.poll(()=>page.evaluate(async ()=>{
     const {Engine}=await import('/assets/3d/generated/engine.mjs');
     const die=Engine.LastCreatedScene.meshes.find(mesh=>mesh.metadata?.pick===1);
-    return die.position.asArray().map(value=>Number(value.toFixed(2)));
-  })).toEqual([-3.02,.41,.72]);
+    return die.getAbsolutePosition().asArray().map(value=>Number(value.toFixed(2)));
+  })).toEqual([3.02,.41,.72]);
   const hit = await stage.evaluate(async stage=>{
     const {Engine,Matrix,Vector3}=await import('/assets/3d/generated/engine.mjs');
     const scene=Engine.LastCreatedScene;
     const die=scene.meshes.find(mesh=>mesh.metadata?.pick===1);
     const canvas=stage.querySelector('canvas');
     const viewport=scene.activeCamera.viewport.toGlobal(canvas.width,canvas.height);
-    const point=Vector3.Project(die.position,Matrix.Identity(),scene.getTransformMatrix(),viewport);
+    const point=Vector3.Project(Vector3.Zero(),die.getWorldMatrix(),scene.getTransformMatrix(),viewport);
     return {x:point.x*canvas.clientWidth/canvas.width,y:point.y*canvas.clientHeight/canvas.height};
   });
   if (info.project.use.hasTouch) await stage.locator('canvas').tap({position:hit});
@@ -366,6 +447,26 @@ test('Kniffel Triple keeps weighted scores and remains playable when WebGL2 is u
   await expect.poll(()=>page.evaluate(()=>lastState.g.columnSheets[lastState.you.id][2].chance)).toBe(pts);
   await expect.poll(()=>page.evaluate(()=>lastState.players.find(p=>p.id===lastState.you.id).total)).toBe(pts*3);
   await page.screenshot({path:info.outputPath('kniffel-2d-triple.png')});
+});
+
+test('a damaged local dice model leaves the active 2D round playable', async ({page,app}) => {
+  await page.addInitScript(()=>{
+    const fetchLocal=window.fetch.bind(window);
+    window.fetch=(url,init)=>{
+      if(new URL(url instanceof Request ? url.url : url,location.href).pathname!=='/assets/3d/quality/kniffel-die.glb') return fetchLocal(url,init);
+      window.damagedDiceModelRequested=true;
+      return Promise.resolve(new Response('incomplete GLB',{headers:{'Content-Type':'model/gltf-binary'}}));
+    };
+  });
+  await openRoom(page,app,'kniffel');
+  await startKniffel(page);
+  await page.locator('#kniffel-view3d').click();
+  const stage=page.locator('#kniffel-3d-stage');
+  await expect(stage).toHaveAttribute('data-scene-failure','model-load');
+  expect(await page.evaluate(()=>window.damagedDiceModelRequested)).toBe(true);
+  await expect(stage.locator('canvas')).toHaveCount(0);
+  await page.locator('.kn-roll').click();
+  await expect.poll(()=>page.evaluate(()=>lastState.g.rolls)).toBe(1);
 });
 
 test('a lost 3D context releases the canvas and leaves the active Kniffel turn playable', async ({page,app}) => {

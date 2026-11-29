@@ -24,6 +24,7 @@
 
   let dice3D, dice3DImport, rollPending;
   let dice3DState = 'idle';
+  const graphicsKey = 'poker:three-d:quality:kniffel';
   const uses3D = () => store.get('poker:three-d:kniffel',false);
   const trayActive = () => session?.game === 'kniffel' && !parked && !$('#game-root').hidden && uses3D() && !motionOff();
   const tx3 = (de,en) => I18n.content(de,en);
@@ -71,7 +72,8 @@
       values:g.dice.slice(0,5),
       held:g.held.map((held,i)=>canKeep ? keep.has(i) : held),
       paused:!!S.gamePaused || S.phase !== 'playing',
-    });
+    },store.get(graphicsKey,'auto'));
+    $('#kniffel-3d-angles [data-3d-quality]').value = store.get(graphicsKey,'auto');
     trayStatus(dice3D.state);
   }
   function trayExtras() {
@@ -80,11 +82,21 @@
       '<div class="td-controls kn-3d-angles" id="kniffel-3d-angles" hidden>' +
       '<button type="button" class="btn btn-sm" data-g="home3d">'+tx3('Ausgangsposition','Reset view')+'</button>' +
       '<button type="button" class="btn btn-sm" data-g="near3d">'+tx3('Nahansicht','Close-up')+'</button>' +
+      '<label class="td-quality">'+tx3('Grafik','Graphics')+' <select class="input" data-3d-quality><option value="auto">Auto</option>'+
+      '<option value="high">'+tx3('Hoch','High')+'</option><option value="medium">'+tx3('Mittel','Medium')+'</option>'+
+      '<option value="low">'+tx3('Sparsam','Low')+'</option></select></label>'+
+      '<a class="td-credit" href="/assets/3d/credits.html" target="_blank" rel="noopener">'+tx3('Grafiknachweise','Asset credits')+'</a>'+
       '<span class="kn-hold-note">'+tx3('Halteablage hinter der Messingleiste','Held dice behind the brass rail')+'</span></div>' +
       '<small class="td-status" id="kniffel-3d-status" role="status"></small>';
   }
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{
     if(session?.game==='kniffel'&&!parked)kit.render();
+  });
+
+  document.addEventListener('change',event=>{
+    if(!event.target.matches('#kniffel-3d-angles [data-3d-quality]'))return;
+    store.set(graphicsKey,event.target.value);
+    rerenderAt('[data-3d-quality]');
   });
 
   function rollAction(g, myTurn) {

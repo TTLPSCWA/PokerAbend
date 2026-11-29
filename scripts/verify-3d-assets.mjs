@@ -3,9 +3,11 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { inspectLocalGlb } from '../graphics/3d/glb.js';
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const manifestPath = 'public/assets/3d/manifest.json';
-const assetPath = /^\/(?:assets\/3d\/|games\/poker\/art\/)(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(webp|png)$/;
+const assetPath = /^\/(?:assets\/3d\/|games\/poker\/art\/)(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(webp|png|glb|env)$/;
 const licenses = new Set(['LicenseRef-SpieleAbend-Own', 'CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0']);
 const games = new Set(['poker', 'kniffel']);
 const category = new Set(['materials', 'cards', 'chips', 'dice', 'tables']);
@@ -35,6 +37,52 @@ function imageSize(format, data) {
     return [data.readUInt32BE(16), data.readUInt32BE(20)];
   }
   return null;
+}
+
+function jpegSize(data) {
+  if (data.readUInt16BE(0) !== 0xffd8) return null;
+  for (let offset = 2; offset + 8 < data.length;) {
+    if (data[offset++] !== 0xff) return null;
+    const marker = data[offset++];
+    if (marker === 0xff) { offset--; continue; }
+    if ([0xc0,0xc1,0xc2,0xc3].includes(marker)) return [data.readUInt16BE(offset+5),data.readUInt16BE(offset+3)];
+    if (marker === 0xda || marker === 0xd9) return null;
+    const length = data.readUInt16BE(offset);
+    if (length < 2) return null;
+    offset += length;
+  }
+  return null;
+}
+
+export function modelStatistics(data) {
+  const document=inspectLocalGlb(data);
+  const offset=28+data.readUInt32LE(12);
+  const triangles=(document.meshes||[]).flatMap(mesh=>mesh.primitives).reduce((sum,part)=>{
+    const count=document.accessors?.[part.indices ?? part.attributes?.POSITION]?.count;
+    if ((part.mode ?? 4)!==4 || !Number.isInteger(count) || count<3 || count%3) throw Error('invalid triangle mesh');
+    return sum+count/3;
+  },0);
+  const texturePixels=(document.images||[]).reduce((sum,image)=>{
+    const area=document.bufferViews?.[image.bufferView];
+    if (!area || area.byteLength<12) throw Error('invalid embedded image view');
+    const start=offset+(area.byteOffset??0);
+    const bytes=data.subarray(start,start+area.byteLength);
+    const size=image.mimeType==='image/jpeg'?jpegSize(bytes):imageSize('png',bytes);
+    if (!size || size.some(n=>n<1||n>1024)) throw Error('invalid embedded image size');
+    return sum+size[0]*size[1];
+  },0);
+  return {triangles,materials:document.materials?.length??0,texturePixels};
+}
+
+function environmentWidth(data) {
+  if (!data.subarray(0,8).equals(Buffer.from('86168796f6d69636','hex'))) return 0;
+  const end=data.indexOf(0,8);
+  if (end<=8) return 0;
+  const info=JSON.parse(data.toString('utf8',8,end));
+  if (![1,2].includes(info.version)||!Array.isArray(info.specular?.mipmaps)) return 0;
+  if (!info.specular.mipmaps.every(mip=>Number.isSafeInteger(mip.position) && Number.isSafeInteger(mip.length) &&
+      mip.position>=0 && mip.length>0 && end+1+mip.position+mip.length<=data.length)) return 0;
+  return info.width;
 }
 
 export function verify3dAssets({ repo = root, manifest = JSON.parse(readFileSync(join(repo, manifestPath), 'utf8')) } = {}) {
@@ -75,13 +123,31 @@ export function verify3dAssets({ repo = root, manifest = JSON.parse(readFileSync
       continue;
     }
     const extension = typeof asset.uri === 'string' && asset.uri.match(assetPath)?.[1];
-    if (!extension || asset.kind !== 'texture' || extension !== asset.format || asset.mimeType !== 'image/' + extension) fail('invalid local URI or MIME type');
+    const kind={glb:'model',env:'environment'}[extension]||'texture';
+    const mime={glb:'model/gltf-binary',env:'application/octet-stream'}[extension]||'image/'+extension;
+    if (!extension || asset.kind!==kind || extension!==asset.format || asset.mimeType!==mime) fail('invalid local URI or MIME type');
+    if (asset.license!=='LicenseRef-SpieleAbend-Own' && (!/^https:\/\//.test(asset.licenseUrl||'') ||
+        !/^https:\/\//.test(asset.downloadUrl||'') || !/^[0-9a-f]{64}$/.test(asset.sourceSha256||'') ||
+        !asset.changes || !Array.isArray(asset.channels))) fail('missing external provenance');
     const file = realpathSync(join(publicDir, asset.uri.slice(1)));
     const rel = relative(publicDir, file);
     if (!rel || rel.startsWith('..') || isAbsolute(rel)) fail('file resolves outside public');
     const data = readFileSync(file);
-    if (data.length < 1 || data.length > 256 * 1024 || data.length !== asset.bytes) fail('invalid byte size');
+    const limit=kind==='model'?768*1024:256*1024;
+    if (data.length < 1 || data.length > limit || data.length !== asset.bytes) fail('invalid byte size');
     if (createHash('sha256').update(data).digest('hex') !== asset.sha256) fail('SHA-256 mismatch');
+    if (kind==='model') {
+      const stats=modelStatistics(data);
+      if (stats.triangles<1 || stats.triangles>10000 || stats.materials>12 ||
+          Object.keys(stats).some(key=>stats[key]!==asset[key])) fail('invalid model statistics');
+      continue;
+    }
+    if (kind==='environment') {
+      const width=environmentWidth(data);
+      if (![32,64,128,256].includes(width)||width*width*6!==asset.texturePixels||
+          asset.triangles!==0||asset.materials!==0) fail('invalid environment dimensions');
+      continue;
+    }
     const size = imageSize(extension, data);
     if (!size || size.some(n => n < 1 || n > 1024) || size[0] * size[1] !== asset.texturePixels ||
         asset.triangles !== 0 || asset.materials !== 0) fail('invalid texture data or dimensions');

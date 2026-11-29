@@ -9,39 +9,54 @@ const decorate = (B, scene, color) => {
   return material;
 };
 
-async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
-  asset('poker-table-oval','procedural');
-  asset('poker-chip-standard','procedural');
-  asset('shared-wood-grain','procedural');
-  scene.clearColor = new B.Color4(.055,.075,.069,1);
-  scene.ambientColor = new B.Color3(.24,.27,.22);
-  const sky = new B.HemisphericLight('ambient',new B.Vector3(0,1,-.4),scene);
-  sky.intensity = .84;
-  const light = new B.DirectionalLight('room light',new B.Vector3(-.7,-1,.48),scene);
-  light.position.set(6,8,-5);
-  light.intensity = .74;
-  const shadows = new B.ShadowGenerator(low?512:1024,light);
-  shadows.usePercentageCloserFiltering = !low;
-  const table = B.buildPokerTable('club table',scene,{low});
-  const wood = B.buildWoodTexture(scene);
-  wood.uScale = 2;
-  table.rail.material = decorate(B,scene,'#c79971');
-  table.rail.material.diffuseTexture = wood;
-  table.base.material = decorate(B,scene,'#42281f');
-  table.inlay.material = decorate(B,scene,'#c4a262');
-  table.felt.material = decorate(B,scene,'#c9d1be');
-  const source = await image('poker-table-felt');
-  const felt = new B.DynamicTexture('subtle felt',{width:256,height:256},scene,true);
-  const grain = felt.getContext();
-  grain.fillStyle = '#386e53';
-  grain.fillRect(0,0,256,256);
-  grain.globalAlpha = .23;
-  for(const y of [0,128])for(const x of [0,128])grain.drawImage(source,x,y,128,128);
-  felt.update();
-  felt.uScale = felt.vScale = 2;
-  table.felt.material.diffuseTexture = felt;
-  table.felt.receiveShadows = true;
-
+async function pokerScene({B,scene,canvas,physics,modelAsset,thumbnail,environment,profile,low}) {
+  const [tableModel,chipModel,cardModel,reflections,cloth,grain,roughness]=await Promise.all([
+    modelAsset('club-poker-table'),modelAsset('club-poker-chip'),modelAsset('club-poker-card'),
+    profile.environment?environment('studio-room-reflections'):null,
+    thumbnail('cloth-felt-color',{scale:7}),
+    profile.detail?thumbnail('cloth-felt-normal',{scale:7,gamma:false}):null,
+    profile.detail?thumbnail('cloth-felt-arm',{scale:7,gamma:false}):null,
+  ]);
+  scene.clearColor=new B.Color4(.038,.052,.049,1);
+  scene.environmentTexture=reflections;
+  scene.environmentIntensity=.46;
+  scene.imageProcessingConfiguration.exposure=1.07;
+  const fill=new B.HemisphericLight('cool room fill',new B.Vector3(.27,1,.6),scene);
+  fill.diffuse=B.Color3.FromHexString('#c4d8ee');
+  fill.groundColor=B.Color3.FromHexString('#6f5645');
+  fill.intensity=.66;
+  const keyLight=new B.DirectionalLight('warm table light',new B.Vector3(-.68,-1,.43),scene);
+  keyLight.diffuse=B.Color3.FromHexString('#ffddaa');
+  keyLight.position.set(5,8,-5);
+  keyLight.intensity=2.05;
+  const shadows=new B.ShadowGenerator(profile.shadows,keyLight);
+  shadows.usePercentageCloserFiltering=!low;
+  shadows.bias=.0008;
+  shadows.normalBias=.045;
+  tableModel.addAllToScene();
+  const tableRoot=new B.TransformNode('club table model',scene);
+  tableRoot.scaling.set(5.26,1.57,6.04);
+  tableRoot.position.y=-.098;
+  for(const root of tableModel.rootNodes)root.parent=tableRoot;
+  for(const mesh of tableModel.meshes){
+    mesh.isPickable=false;
+    if(!mesh.getTotalVertices())continue;
+    mesh.receiveShadows=true;
+    if(!profile.detail && mesh.material)mesh.material.bumpTexture=null;
+    if(mesh.material?.name==='table-felt'){
+      const material=mesh.material;
+      material.albedoTexture=cloth;
+      material.albedoColor=B.Color3.White();
+      material.bumpTexture=grain;
+      if(grain)grain.level=.26;
+      material.metallicTexture=roughness;
+      material.metallic=0;
+      material.roughness=.96;
+      material.useRoughnessFromMetallicTextureGreen=true;
+      material.useRoughnessFromMetallicTextureAlpha=false;
+    }
+    if(mesh.material?.name==='table-rail')mesh.material.roughness=.56;
+  }
   const normal = {alpha:Math.PI/2,beta:.72,radius:low ? 14.2 : 11.4,target:[0,0,0]};
   const rig = cameraRig(B,scene,canvas,normal,{min:2.7,max:23,x:6,z:4});
   let scenery;
@@ -49,17 +64,91 @@ async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
   let counter = 0;
   let viewBefore;
   let inspector;
+  const framedCards=[];
   const entries = new Map();
   const moving = new Map();
   const pickup = new Map();
   const cards = new Map();
-  const prototypes = CHIP_INKS.map(color => {
-    const base = B.buildPokerChip('chip prototype',scene,{low});
-    base.material = decorate(B,scene,color);
-    base.isVisible = false;
-    base.isPickable = false;
-    return base;
-  });
+  function shapes(container) {
+    container.addAllToScene();
+    const parts=container.meshes.filter(mesh=>mesh.getTotalVertices()>0);
+    for(const mesh of parts){
+      mesh.parent=null;
+      mesh.position.set(0,0,0);
+      mesh.rotationQuaternion=null;
+      mesh.rotation.set(0,0,0);
+      mesh.isVisible=false;
+      mesh.isPickable=false;
+    }
+    return parts;
+  }
+  const chipShapes=shapes(chipModel);
+  const cardShapes=shapes(cardModel);
+  const editions=new Map();
+  const cardEdge=new B.PBRMaterial('pressed card stock',scene);
+  cardEdge.albedoColor=B.Color3.FromHexString('#efe3c7').toLinearSpace();
+  cardEdge.roughness=.61;
+  cardEdge.metallic=0;
+  function chipPrint(color,value) {
+    const texture=new B.DynamicTexture('chip medallion',{width:256,height:256},scene,true);
+    const ctx=texture.getContext();
+    ctx.fillStyle=color;
+    ctx.fillRect(0,0,256,256);
+    ctx.strokeStyle='#e8d0a0';
+    const ring=(radius,width)=>{ctx.lineWidth=width;ctx.beginPath();ctx.arc(128,128,radius,0,Math.PI*2);ctx.stroke();};
+    ring(108,3);ring(96,2);ring(69,2);
+    for(let i=0;i<8;i++){
+      ctx.save();ctx.translate(128,128);ctx.rotate(i*Math.PI/4);
+      ctx.fillStyle='#e9dab7';ctx.fillRect(-9,-124,18,18);ctx.restore();
+    }
+    ctx.fillStyle='#15221f';
+    ctx.beginPath();ctx.arc(128,128,65,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#f0e2bf';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='700 48px Georgia, serif';
+    ctx.fillText(String(value),128,133,115);
+    texture.update();
+    return texture;
+  }
+  function chipPrototypes(kind,value) {
+    const id=kind+':'+value;
+    if(editions.has(id))return editions.get(id).prototypes;
+    const color=CHIP_INKS[kind];
+    const medallion=chipPrint(color,value);
+    const ownedMaps=new Set();
+    const prototypes=chipShapes.map(source=>{
+      const face=source.name.includes('chip-face');
+      const piece=source.clone('chip '+id,null,true);
+      const paint=source.material.clone('chip glaze '+id);
+      const sourceMaps=new Set(source.material.getActiveTextures());
+      for(const texture of paint.getActiveTextures()) if(!sourceMaps.has(texture)) ownedMaps.add(texture);
+      paint.albedoColor=face?B.Color3.White():B.Color3.FromHexString(color).toLinearSpace().scale(1.32);
+      paint.roughness=.65;
+      paint.metallic=.04;
+      if(!profile.detail)paint.bumpTexture=null;
+      if(face){
+        paint.albedoTexture=medallion;
+        paint.emissiveColor=B.Color3.FromHexString('#28261c').toLinearSpace();
+      }
+      piece.material=paint;
+      piece.scaling.set(8.86,15.4,8.86);
+      piece.isVisible=false;
+      return piece;
+    });
+    editions.set(id,{prototypes,medallion,ownedMaps});
+    return prototypes;
+  }
+  function placeChip(kind,value,pick=null) {
+    const group=new B.TransformNode('chip placement',scene);
+    for(const base of chipPrototypes(kind,value)){
+      const mesh=base.createInstance('inlaid chip');
+      mesh.parent=group;
+      mesh.isPickable=!!pick;
+      if(pick)mesh.metadata={pick};
+      mesh.receiveShadows=true;
+      if(!low)shadows.addShadowCaster(mesh,false);
+    }
+    return group;
+  }
 
   function graphic(draw,width,height) {
     const image = new B.DynamicTexture('print',{width,height},scene,true);
@@ -95,18 +184,33 @@ async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
     if (old) clearEntry(old);
     entries.set(key,{signature,...build()});
   }
+  function disposeNode(node) {
+    moving.delete(node);
+    shadows.removeShadowCaster(node);
+    node.dispose();
+  }
   function clearEntry(entry) {
-    for (const node of entry.nodes) {
-      moving.delete(node);
-      shadows.removeShadowCaster(node);
-      node.dispose();
-    }
+    entry.nodes.forEach(disposeNode);
     entry.print?.pigment.dispose(false,true);
+  }
+  function releaseUnusedEditions() {
+    for (const [id,{prototypes,medallion,ownedMaps}] of editions) {
+      if (prototypes.some(prototype=>prototype.instances.length)) continue;
+      for (const prototype of prototypes) {
+        prototype.material.dispose();
+        prototype.dispose();
+      }
+      medallion.dispose();
+      for (const texture of ownedMaps) texture.dispose();
+      editions.delete(id);
+    }
   }
   function card(seen,key,face,pos,preference,animate,index) {
     setItem(seen,key,JSON.stringify([face,pos,preference]),()=>{
-      const card = flat(.89 * preference.size,1.22 * preference.size);
-      card.material = printing(String(face) + preference.four,(ctx,w,h)=>{
+      const card=new B.TransformNode(key.startsWith('board-')?'community card':'dealt playing card',scene);
+      card.scaling.set(14.12*preference.size,21,13.86*preference.size);
+      card.rotation.y=Math.PI;
+      const front = printing(String(face) + preference.four,(ctx,w,h)=>{
         ctx.fillStyle = face ? '#f7f3e7' : '#254940';
         ctx.fillRect(0,0,w,h);
         ctx.strokeStyle = face ? '#bfb59d' : '#c3aa70';
@@ -129,7 +233,20 @@ async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
           ctx.strokeRect(-23,-23,46,46);
         }
       },192,256);
-      if (animate) landed(card,pos,[4.8,.06,-1.6],310 + index * 55);
+      const back=printing('physical-back',(ctx,w,h)=>{
+        ctx.fillStyle='#1b3833';ctx.fillRect(0,0,w,h);
+        ctx.strokeStyle='#dec582';ctx.lineWidth=6;ctx.strokeRect(10,10,w-20,h-20);
+        ctx.lineWidth=2;
+        for(let x=-h;x<w;x+=16){ctx.beginPath();ctx.moveTo(x,14);ctx.lineTo(x+h,h-14);ctx.stroke();}
+      },192,256);
+      for(const source of cardShapes){
+        const piece=source.clone('card sheet',card,true);
+        piece.isVisible=true;
+        piece.isPickable=false;
+        piece.receiveShadows=true;
+        piece.material=source.name.includes('card-front')?front:source.name.includes('card-back')?back:cardEdge;
+      }
+      if (animate) landed(card,pos,[4.8,.24,-1.6],310 + index * 55);
       else landed(card,pos);
       return {nodes:[card]};
     });
@@ -162,13 +279,11 @@ async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
     pickup.set(key,info);
     setItem(seen,key,JSON.stringify([amount,blind,pos]),()=>{
       const nodes = [];
-      values.forEach(({count,kind},index)=>{
+      values.forEach(({count,kind,value},index)=>{
         const height = Math.min(low?2:4,1 + Math.floor(Math.log10(count)));
         for (let level=0;level<height;level++) {
-          const chip = prototypes[kind].createInstance('chip');
-          const end = [pos[0] + index * .32,pos[1] + level*.074,pos[2]];
-          chip.metadata = {pick:key};
-          chip.isPickable = true;
+          const chip=placeChip(kind,value,key);
+          const end=[pos[0]+index*.35,pos[1]+level*.051,pos[2]];
           if (animate) landed(chip,end,[pos[0] - .7,.7,pos[2]+.6],390 + level*35);
           else landed(chip,end);
           nodes.push(chip);
@@ -185,7 +300,7 @@ async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
   }
   let pulse = [];
   function chipsFly(from,to,stamp) {
-    const tokens = Array.from({length:3},()=>prototypes[1].createInstance('visual flight'));
+    const tokens=Array.from({length:3},()=>placeChip(1,20*(viewBefore?.blind||1)));
     pulse.push({tokens,from,to,start:performance.now(),stamp,frames:null});
     physics('chips',[1,2,3]).then(reply => {
       const flight = pulse.find(f => f.stamp === stamp);
@@ -193,10 +308,35 @@ async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
     });
   }
 
+  function addFrameCorners(x,y,z,halfWidth,halfDepth) {
+    for (const dx of [-halfWidth,halfWidth]) for (const dz of [-halfDepth,halfDepth]) {
+      framedCards.push([x+dx,y,z+dz]);
+    }
+  }
+
+  function containCards() {
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
+    const {camera}=rig;
+    const {alpha,beta,target,fov}=camera;
+    const cx=Math.cos(alpha),sx=Math.sin(alpha),cb=Math.cos(beta),sb=Math.sin(beta);
+    const vertical=Math.tan(fov/2)*.88;
+    const horizontal=vertical*canvas.clientWidth/canvas.clientHeight;
+    let minRadius=2.7;
+    for(const [px,py,pz] of framedCards){
+      const x=px-target.x,y=py-target.y,z=pz-target.z;
+      const forward=cx*sb*x+cb*y+sx*sb*z;
+      const across=sx*x-cx*z;
+      const up=-cx*cb*x+sb*y-sx*cb*z;
+      minRadius=Math.max(minRadius,forward+Math.max(Math.abs(across)/horizontal,Math.abs(up)/vertical)+.06);
+    }
+    camera.lowerRadiusLimit=Math.min(minRadius,camera.upperRadiusLimit);
+    camera.radius=Math.max(camera.radius,camera.lowerRadiusLimit);
+  }
+
   return {
     update({view,preference,text}) {
       const signature = JSON.stringify({view,preference,text});
-      if (signature === scenery) return;
+      if (signature === scenery) return false;
       scenery = signature;
       const seen = new Set();
       pickup.clear();
@@ -206,13 +346,16 @@ async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
       if (view.paused || !sameRoom) {
         for (const [node,move] of moving) node.position.copyFromFloats(...move.end);
         moving.clear();
-        for (const f of pulse) f.tokens.forEach(token=>token.dispose());
+        for (const f of pulse) f.tokens.forEach(disposeNode);
         pulse = [];
       }
-      const darker = preference.theme === 'night';
-      table.felt.material.diffuseColor = B.Color3.FromHexString(darker ? '#a0b4ab' : '#c9d1be');
+      scene.environmentIntensity=preference.theme==='night'?.34:.46;
+      framedCards.length=0;
       view.board.forEach((face,i)=>{
-        if(face) card(seen,'board-'+i,face,[(i-2)*1.23,.035,.04],preference,
+        if (!face) return;
+        const center=(2-i)*1.23;
+        addFrameCorners(center,.035,.04,.46*preference.size,.63*preference.size);
+        card(seen,'board-'+i,face,[center,.035,.04],preference,
           animate && (viewBefore?.hand !== view.hand || !viewBefore.board[i]),i);
       });
       for (const [i,seat] of view.seats.entries()) {
@@ -221,6 +364,9 @@ async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
         const inward = [x*.70,z*.63];
         label(seen,'seat-'+i,[x,.035,z],seat.name,i === view.turn);
         if (i === view.button) label(seen,'dealer',[x*.78,.045,z*.78],'D',true);
+        if (i === view.mySeat && preference.seatCards && seat.cards.some(Boolean)) {
+          addFrameCorners(inward[0],.045,inward[1],.26+.30*preference.size,.41*preference.size);
+        }
         if (i !== view.mySeat || preference.seatCards) {
           seat.cards.forEach((face,k)=>card(seen,'seat-card-'+i+'-'+k,face,[inward[0]+(k-.5)*.52,.045,inward[1]],
             {...preference,size:.64 * preference.size},animate && (viewBefore.hand !== view.hand || !viewBefore.seats[i]?.cards.length),k));
@@ -240,6 +386,7 @@ async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
         label(seen,'pot-label-'+i,[pos[0],.02,pos[2]-.28],title,true);
       });
       for (const [key,entry] of entries) if (!seen.has(key)) { clearEntry(entry); entries.delete(key); }
+      releaseUnusedEditions();
       viewBefore = view;
     },
     action(name) {
@@ -249,11 +396,13 @@ async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
       if (name === 'pot') rig.go({...normal,beta:.64,radius:6.4,target:[0,.12,-1]});
       if (pickup.has(name)) {
         inspector = pickup.get(name);
-        rig.go({...normal,beta:.62,radius:3.9,target:[inspector.pos[0],.07,inspector.pos[2]]});
+        const offset=framedCards.length?.62:1;
+        rig.go({...normal,beta:.62,radius:3.9,target:[inspector.pos[0]*offset,.07,inspector.pos[2]*offset]});
       }
     },
     frame(now) {
-      rig.tick(now);
+      const flying=rig.tick(now) || moving.size>0 || pulse.length>0;
+      containCards();
       for (const [node,move] of moving) {
         const p = Math.min(1,(now - move.start) / move.duration);
         const t = p * p * (3 - 2 * p);
@@ -261,17 +410,20 @@ async function pokerScene({B,scene,canvas,physics,image,asset,low}) {
         node.position.copyFromFloats(...v);
         if (p === 1) moving.delete(node);
       }
+      const previousFlights=pulse.length;
       pulse = pulse.filter(({tokens,from,to,start,frames})=>{
         const p = Math.min(1,(now-start)/560);
+        if (p === 1) { tokens.forEach(disposeNode); return false; }
         tokens.forEach((chip,i)=>{
-          if (p === 1) { chip.dispose(); return; }
           const offset = frames ? (Math.min(frames.steps-1,Math.floor(p * frames.steps)) * tokens.length + i) * 7 : -1;
           const height = offset >= 0 ? frames.transforms[offset+1] * .33 : Math.sin(Math.PI*p) * .47;
           chip.position.set(from[0]+(to[0]-from[0])*p+i*.12,.105+height,from[2]+(to[2]-from[2])*p);
           chip.rotationQuaternion = offset >= 0 ? B.Quaternion.FromArray(frames.transforms,offset+3) : null;
         });
-        return p < 1;
+        return true;
       });
+      if(pulse.length!==previousFlights) releaseUnusedEditions();
+      return flying;
     },
   };
 }
