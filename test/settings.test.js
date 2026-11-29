@@ -11,6 +11,12 @@ import { createLeaderboard } from '../server/leaderboard.js';
 import { SETTINGS_DEFAULTS, sanitizeSettings, mergeSettings, patchProblem, isDefault, CATEGORIES, BLOCKS } from '../server/settings.js';
 import { createIdentity } from '../server/identity.js';
 import { freePort } from './free-port.js';
+// Wartet, bis ein Wert eintritt (statt fester Pausen): gleiche Aussage, aber nicht länger als nötig und ohne Zeit-Wackler
+const eventually = async (read, expected, message = '', timeout = 8000) => {
+  const end = Date.now() + timeout; let value;
+  do { value = await read(); if (value === expected) return; await new Promise((r) => setTimeout(r, 100)); } while (Date.now() < end);
+  assert.equal(value, expected, message);
+};
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), D = 'd'.repeat(32);
 const NOW = Date.now();
@@ -163,17 +169,16 @@ test('Server: „Online zeigen“ ist eine Freigabe des Kontos und gilt serverse
     const online = async () => (await watcher.ask('lobby', {})).presence.online.map((p) => p.name);
     assert.equal((await anna.ask('presence', { name: 'Anna', avatar: '🦊', visible: true, active: true })).accepted, true);
     assert.equal((await ben.ask('presence', { name: 'Ben', avatar: '🦊', visible: true, active: true })).accepted, true);
-    await new Promise((r) => setTimeout(r, 2300));
-    assert.deepEqual((await online()).sort(), ['Anna', 'Ben']);
+    await eventually(async () => (await online()).sort().join(), 'Anna,Ben');
     const annaBrowser = browser(A);
     assert.equal((await annaBrowser.post('/api/profile/privacy', { showOnline: false })).status, 200);
     await anna.ask('presence', { name: 'Anna', avatar: '🦊', visible: true, active: true }); // der Browser behauptet „sichtbar“
-    await new Promise((r) => setTimeout(r, 2300));
+    await eventually(async () => (await online()).join(), 'Ben', 'Anna bleibt verborgen');
+    await new Promise((r) => setTimeout(r, 1200)); // und bleibt es auch über den nächsten Präsenz-Takt
     assert.deepEqual(await online(), ['Ben'], 'Anna bleibt verborgen');
     assert.equal((await annaBrowser.post('/api/profile/privacy', { showOnline: true })).status, 200);
     await anna.ask('presence', { name: 'Anna', avatar: '🦊', visible: true, active: true });
-    await new Promise((r) => setTimeout(r, 2300));
-    assert.deepEqual((await online()).sort(), ['Anna', 'Ben']);
+    await eventually(async () => (await online()).sort().join(), 'Anna,Ben');
   } finally { for (const s of sockets) s.close(); }
 });
 
@@ -205,8 +210,9 @@ test('Server: Löschen braucht die Game-ID, räumt auf, anonymisiert Runden und 
   const again = await visit(), fresh = await (await again.get('/api/profile/me')).json();
   assert.notEqual(fresh.gameId, '#AAAA'); assert.equal(fresh.stats.played, 0, 'ein neuer Besuch beginnt leer');
   // Nach einem Neustart steht nichts mehr von Anna in den Dateien
-  await new Promise((r) => setTimeout(r, 1500));
-  const files = ['accounts.json', 'leaderboard.json'].map((f) => { try { return readFileSync(join(dataDir, f), 'utf8'); } catch { return ''; } }).join('');
+  const stored = () => ['accounts.json', 'leaderboard.json'].map((f) => { try { return readFileSync(join(dataDir, f), 'utf8'); } catch { return ''; } }).join('');
+  await eventually(() => ['AnnaDiscord', '#AAAA', 'AltAnna'].some((gone) => stored().includes(gone)), false, 'Speichern abgeschlossen');
+  const files = stored();
   for (const gone of ['AnnaDiscord', '#AAAA', 'AltAnna']) assert.ok(!files.includes(gone), `${gone} steht noch in den Daten`);
 });
 

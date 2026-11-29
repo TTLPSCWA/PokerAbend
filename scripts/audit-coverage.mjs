@@ -38,7 +38,11 @@ const TEST = /^test\/|\.(test|spec)\.m?js$/;
 const SCOPE = /\.(m?js|cjs|css|html)$/;
 
 export function areaOf(path) {
-  if (TEST.test(path)) return 'test';
+  // Testcode ist ein eigener Analysebereich (Lauf 3): Node-Tests, Browser-Specs und Testhilfen getrennt
+  if (TEST.test(path)) {
+    if (/\.spec\.m?js$|^test\/ui\//.test(path)) return /helpers|audit|capture|measure|config/.test(path) ? 'test/hilfen' : 'test/browser';
+    return /^test\/(helpers\/|[^/]*(fake|helper|audit|free-port))/.test(path) ? 'test/hilfen' : 'test/node';
+  }
   const rules = [
     [/^server\/idle\//, 'server/idle'], [/^server\/admin/, 'server/admin'], [/^server\//, 'server'],
     [/^games\/singleplayer\//, 'games/singleplayer'], [/^games\/[^/]+\/engine\//, 'games/engine'], [/^games\/[^/]+\/(room|rules|bot)/, 'games/room'], [/^games\//, 'games'],
@@ -79,12 +83,15 @@ export function sync({ duplicates = null } = {}) {
     const base = { sha256: hash, area: areaOf(path), lines: text.split('\n').length, deps: depsOf(path, text), tests: TEST.test(path) ? [] : testsFor(path, tests) };
     if (!prev) {
       added++;
-      m.files[path] = { ...base, status: excluded ? 'ausgeschlossen' : TEST.test(path) ? 'ausgeschlossen' : 'automatisiert-vorgeprueft',
-        reason: excluded?.[1] || (TEST.test(path) ? 'Testcode: kein Refactoring-Ziel; wird zusammen mit der geprüften Produktdatei mitgeprüft' : undefined),
+      m.files[path] = { ...base, status: excluded ? 'ausgeschlossen' : 'automatisiert-vorgeprueft',
+        reason: excluded?.[1],
         findings: dup.get(path) || [], potential: dup.has(path) ? 'mittel' : null, measures: [], testStatus: null, checkedCommit: null, checkedBy: null, precheckedCommit: head };
       continue;
     }
     Object.assign(prev, { area: base.area, lines: base.lines, deps: base.deps, tests: base.tests });
+    // Lauf 3: früher pauschal ausgeschlossener Testcode wird eigener Analysebereich; eingefrorene Vergleichsstände bleiben ausgeschlossen
+    if (prev.status === 'ausgeschlossen' && /^Testcode/.test(prev.reason || '') && !excluded) { prev.status = 'automatisiert-vorgeprueft'; delete prev.reason; }
+    if (excluded && prev.status === 'ausgeschlossen') prev.reason = excluded[1];
     if (prev.sha256 !== hash) {
       changed++;
       if (DONE.has(prev.status) && prev.status !== 'ausgeschlossen') { prev.previousStatus = prev.status; prev.status = 'geaendert-seit-pruefung'; }
@@ -108,7 +115,10 @@ export function report() {
     const a = (area[f.area] ||= { total: 0, done: 0 }); a.total++; if (DONE.has(f.status)) a.done++;
   }
   const relevant = Object.values(m.files).filter((f) => f.status !== 'ausgeschlossen');
-  return { head: m.head, total: Object.keys(m.files).length, relevant: relevant.length, analysed: relevant.filter((f) => DONE.has(f.status)).length, byStatus: by, byArea: area };
+  const part = (list) => { const done = list.filter((f) => DONE.has(f.status)); const lines = (l) => l.reduce((s, f) => s + (f.lines || 0), 0); return { files: list.length, analysed: done.length, percent: list.length ? Math.round((done.length / list.length) * 1000) / 10 : 0, lines: lines(list), analysedLines: lines(done) }; };
+  const isTest = (f) => f.area.startsWith('test');
+  const reasons = {}; for (const f of Object.values(m.files)) if (f.status === 'ausgeschlossen') reasons[f.reason || '–'] = (reasons[f.reason || '–'] || 0) + 1;
+  return { head: m.head, total: Object.keys(m.files).length, relevant: relevant.length, analysed: relevant.filter((f) => DONE.has(f.status)).length, product: part(relevant.filter((f) => !isTest(f))), tests: part(relevant.filter(isTest)), excludedReasons: reasons, byStatus: by, byArea: area };
 }
 
 export function set(target, opts) {
@@ -139,7 +149,7 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('scripts/audit-coverage.mjs'))
   } else if (cmd === 'report') {
     const r = report();
     if (process.argv.includes('--json')) console.log(JSON.stringify(r, null, 2));
-    else { console.log(`Stand ${r.head}: ${r.analysed} von ${r.relevant} relevanten Dateien inhaltlich bewertet (${r.total} insgesamt)`); console.table(r.byStatus); console.table(r.byArea); }
+    else { console.log(`Stand ${r.head}: ${r.analysed} von ${r.relevant} relevanten Dateien inhaltlich bewertet (${r.total} insgesamt)`); console.log(`Produktcode: ${r.product.analysed}/${r.product.files} Dateien (${r.product.percent} %), ${r.product.analysedLines}/${r.product.lines} Zeilen · Testcode: ${r.tests.analysed}/${r.tests.files} Dateien (${r.tests.percent} %)`); console.table(r.excludedReasons); console.table(r.byStatus); console.table(r.byArea); }
   } else if (cmd === 'set') {
     console.log(set(target, { status: opt('status'), finding: opt('finding'), measure: opt('measure'), potential: opt('potential'), tests: opt('tests'), note: opt('note'), by: opt('by') }) + ' Datei(en) aktualisiert');
   } else if (cmd === 'list') {
