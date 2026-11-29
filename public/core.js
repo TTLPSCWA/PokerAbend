@@ -107,7 +107,6 @@ document.addEventListener('click', (e) => {
 // ---------- Hilfen ----------
 const avatarHTML = (p) => esc(p?.avatar || '🙂');
 const motionOff = () => prefs.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
 let toastTimer;
 function toast(text, bad = false) {
   const t = $('#toast');
@@ -221,7 +220,6 @@ window.Sound = {
   samplesReady: () => soundEngine?.samplesReady ?? 0,
 };
 function beep(freq = 660, ms = 120, vol = 0.05, type = 'sine') { return soundCall('beep', freq, ms, vol, type); }
-function noise(sec, freq, vol, type = 'bandpass', q = 1) { return soundCall('noise', sec, freq, vol, type, q); }
 const SFX = Object.fromEntries(['card', 'draw', 'shuffle', 'dice', 'call', 'catch', 'hit', 'skip', 'drum', 'chips', 'splash', 'done', 'win', 'end'].map(name => [name, () => Sound.play(name)]));
 const sfx = (name) => SFX[name]?.();
 

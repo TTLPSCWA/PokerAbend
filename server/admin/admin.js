@@ -73,6 +73,8 @@ async function loadTickets() {
     <td>${esc(t.author.name)}${tag(t.author.gameId)}</td><td><select aria-label="Status #${t.id}">${Object.entries(data.statuses).map(([k, v]) => `<option value="${k}"${k === t.status ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></td>
     <td class="row"><button type="button" data-ticket-save="${t.id}">Speichern</button><button class="ghost" type="button" data-ticket-comment="${t.id}">Kommentieren</button><button class="danger" type="button" data-ticket-delete="${t.id}" data-label="${esc(t.title)}">Löschen</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Keine Tickets.</p>';
 }
+// Rubriken wie in der Spielebibliothek (eine Tabelle für Liste und Sammelaktionen)
+const CATEGORY_TITLES = { karten: 'Kartenspiele', wuerfel: 'Würfelspiele', brett: 'Brettspiele', party: 'Partyspiele', einzelspieler: 'Einzelspieler', idle: 'Idle-Games' };
 const SOURCE = { admin: 'Admin-Einstellung', env: '.env', standard: 'Standard' };
 let featureState = null;
 function renderFeatures() {
@@ -81,7 +83,7 @@ function renderFeatures() {
     <td><b class="${f.value ? 'good' : 'bad'}">${f.value ? 'an' : 'aus'}</b></td><td>${esc(SOURCE[f.source])}${f.source === 'admin' ? `<br><span class="muted">sonst: ${f.baseline ? 'an' : 'aus'}</span>` : ''}</td>
     <td class="row"><button class="${f.value ? 'danger' : ''}" type="button" data-flag="${esc(f.name)}" data-value="${f.value ? 0 : 1}" data-label="${esc(f.label)}">${f.value ? 'Ausschalten' : 'Einschalten'}</button>${f.source === 'admin' ? `<button class="ghost" type="button" data-flag="${esc(f.name)}" data-value="reset" data-label="${esc(f.label)}">Zurücksetzen</button>` : ''}</td></tr>`).join('')}</tbody></table>`;
   const q = $('#feature-filter').value.trim().toLowerCase(), view = $('#feature-view').value, only = $('#feature-cat')?.value || '';
-  const CAT = { karten: 'Kartenspiele', wuerfel: 'Würfelspiele', brett: 'Brettspiele', party: 'Partyspiele', einzelspieler: 'Einzelspieler', idle: 'Idle-Games' };
+  const CAT = CATEGORY_TITLES;
   const KIND = { multiplayer: 'Mehrspieler', solo: 'Einzelspieler', idle: 'Idle' };
   const open = new Set([...document.querySelectorAll('#feature-games details[open]')].map((d) => d.dataset.cat));
   const searching = !!q || view !== 'all' || !!only;
@@ -108,7 +110,7 @@ $('#mod-features').addEventListener('click', async (e) => {
     e.preventDefault();
     const on = bulk.dataset.bulk === 'on', cat = bulk.dataset.cat;
     const ids = featureState.games.filter((g) => !cat || g.category === cat).map((g) => g.id);
-    const label = cat ? 'Kategorie „' + ({ karten: 'Kartenspiele', wuerfel: 'Würfelspiele', brett: 'Brettspiele', party: 'Partyspiele', einzelspieler: 'Einzelspieler', idle: 'Idle-Games' })[cat] + '“' : 'Alle Spiele';
+    const label = cat ? 'Kategorie „' + CATEGORY_TITLES[cat] + '“' : 'Alle Spiele';
     if (!await confirmDialog(label + (on ? ' einblenden?' : ' ausblenden?'), ids.length + ' Spiele werden ' + (on ? 'wieder sichtbar' : 'aus den Listen genommen. Laufende Tische spielen weiter, neue lassen sich nicht anlegen') + '. Spielstände und Daten bleiben erhalten.', on ? 'Einblenden' : 'Ausblenden')) return;
     try { featureState = await call('/features/games', 'POST', { ids, value: on }); renderFeatures(); say(label + ': ' + (on ? 'eingeblendet' : 'ausgeblendet')); } catch (err) { bad(err); }
     return;
@@ -162,7 +164,7 @@ function dangerDialog({ title, lines = [], phrase = '', password = false, ok = '
     d.showModal();
   });
 }
-const fmtDate = (t) => (t ? new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–');
+const fmtDate = fmtDay; // gleiche Darstellung wie oben (QC: früher doppelt definiert)
 
 // ---- Spielerverwaltung
 const picked = new Set();

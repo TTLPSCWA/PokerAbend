@@ -24,12 +24,15 @@ const POKER_OPTIONS = [
   { key: 'turnTime', label: 'Sekunden pro Zug (0 = ohne)', type: 'number', min: 0, max: 300 },
 ];
 export const programOptions = (game, variant = 'classic') => ['poker', 'omaha'].includes(game.id) ? POKER_OPTIONS : game.variants?.find((v) => v.id === variant)?.options || game.options || [];
-export const programDefaults = () => Object.fromEntries(eveningGames().map((game) => {
+// Standardwerte hängen nur vom (festen) Spielkatalog ab: einmal berechnen statt bei jedem /me-Aufruf 96 Wegwerf-Räume zu erzeugen.
+// Aufrufer lesen die Werte nur bzw. kopieren sie per Spread; deshalb ist das Objekt eingefroren.
+let defaultsCache = null;
+export const programDefaults = () => (defaultsCache ||= Object.freeze(Object.fromEntries(eveningGames().map((game) => {
   const room = game.create('DEFAULTS', {}, () => {});
-  const settings = Object.fromEntries(programOptions(game).map((o) => [o.key, room.settings[o.key]]));
+  const settings = Object.freeze(Object.fromEntries(programOptions(game).map((o) => [o.key, room.settings[o.key]])));
   room.dispose();
   return [game.id, settings];
-}));
+}))));
 export const programActive = (room) => ['running', 'between'].includes(room.partyProgram?.status);
 const clone = (value) => JSON.parse(JSON.stringify(value));
 

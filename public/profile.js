@@ -32,20 +32,13 @@ const Profile = (() => {
     dlg = document.createElement('dialog');
     dlg.id = 'player-profile-dlg'; dlg.className = 'dlg player-profile-dlg'; dlg.setAttribute('aria-labelledby', 'player-profile-title');
     dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-profile-close]')) dlg.close(); });
-    dlg.addEventListener('change', async (e) => {
-      const input = e.target.closest('[data-profile-privacy]'); if (!input) return;
-      input.disabled = true;
-      try { current = await call('/privacy', { [input.dataset.profilePrivacy]: input.checked }); show(current); }
-      catch (error) { input.checked = !input.checked; input.disabled = false; toast(error.message, true); }
-    });
     document.body.append(dlg);
     return dlg;
   }
-  function show(p, focusKey) {
+  function show(p) {
     const d = frame();
     d.innerHTML = `<div class="profile-body">${render(p)}<div class="profile-actions"><button type="button" class="btn" data-profile-close>${esc(tx('Schließen', 'Close'))}</button></div></div>`;
     if (!d.open) d.showModal();
-    if (focusKey) d.querySelector(`[data-profile-privacy="${focusKey}"]`)?.focus();
   }
   async function open(id) {
     const mine = ++token, d = frame();

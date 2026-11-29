@@ -1,7 +1,7 @@
 import { createIdleEngine, quantity, requireIdle, sameFields, timestamp } from '../../public/idle/engine.js';
 import { phasesFor } from '../../public/idle/progression.js';
 import {
-  audiences, depth, fit, genres, licensees, platforms, publishers, research, roles, sizes, starters, studioCosts, topics, trophies,
+  audiences, depth, genres, licensees, platforms, publishers, research, roles, sizes, starters, studioCosts, topics, trophies,
 } from './studio-config.js';
 import {
   archiveKeep, booking, coins, cumulative, leaseWork, marketEnd, marketPotential, maxOpenMarkets,

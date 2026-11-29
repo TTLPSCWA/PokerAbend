@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.6 – 29. November 2026
+
+- Technische Aufräumarbeiten ohne sichtbare Änderung: ungenutzte Hilfsfunktionen und toter Profil-Code entfernt, doppelte Hilfen der Adminseite zusammengelegt. Die Standardwerte für das Abendprogramm werden einmal berechnet statt bei jedem Seitenaufruf (vorher rund 2 ms je Aufruf).
+
 ## 3.34.5 – 29. November 2026
 
 - Technische Aufräumarbeiten ohne sichtbare Änderung: Das Speichern und Laden der Tische und ihrer Verläufe liegt in einem eigenen, getesteten Servermodul.

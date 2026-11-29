@@ -84,7 +84,7 @@
     },
     {
       "path": "server/party-program.js",
-      "sha256": "55231acfcce95b2a260c6170b48cc639fdb86bf7c362e0704444db816638655d"
+      "sha256": "bbe557c21fa47ea56b8dfc3fcb5ae91d1e093e31d18ad77c77ac7eb22ebfee84"
     },
     {
       "path": "test/backlog07-proof.test.js",
