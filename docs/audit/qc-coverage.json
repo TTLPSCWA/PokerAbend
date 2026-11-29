@@ -27346,13 +27346,15 @@
    "tests": [
     "test/trick-series-room.test.js"
    ],
-   "status": "automatisiert-vorgeprueft",
+   "status": "refactoring-umgesetzt",
    "findings": [],
    "potential": null,
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": null,
-   "checkedBy": null,
+   "measures": [
+    "QC-04: gemeinsame Serienbasis (1bdbda4)"
+   ],
+   "testStatus": "test/trick-series-room.test.js, skat/doppelkopf Tests",
+   "checkedCommit": "b84b74e",
+   "checkedBy": "claude",
    "precheckedCommit": "1bdbda4"
   },
   "scripts/audit-compare-methods.mjs": {
@@ -27401,13 +27403,15 @@
    "tests": [
     "test/lobby-feed.test.js"
    ],
-   "status": "automatisiert-vorgeprueft",
+   "status": "refactoring-umgesetzt",
    "findings": [],
    "potential": null,
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": null,
-   "checkedBy": null,
+   "measures": [
+    "QC-07: aus server/index.js herausgelöst (1bdbda4)"
+   ],
+   "testStatus": "test/lobby-feed.test.js",
+   "checkedCommit": "b84b74e",
+   "checkedBy": "claude",
    "precheckedCommit": "1bdbda4"
   },
   "test/content-parity.test.js": {
