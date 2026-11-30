@@ -24,6 +24,8 @@ export default {
   create: (code, settings, onChange) => new Room(code, settings, onChange),
   restore: (data, onChange) => Room.restore(data, onChange),
 
+  // In der gemeinsamen Pause erlaubt (server/pause-policy.js): „freeze“ schaltet nur die Pause selbst um.
+  pauseSafe: ['freeze'],
   // Ereignisse vom Browser: (room, player, payload). Fehler gehen als Antwort zurück, danach bekommen alle den neuen Stand.
   events: {
     sit: (room, p, { seat }) => room.sit(p.id, Number(seat)),

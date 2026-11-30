@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test from 'node:test';import {evidenceSource} from './evidence-sources.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -41,7 +41,8 @@ test('VIS-108: independent feature package, 107 game packages unchanged, origina
 test('Party feature sources: current tested integration plus archived original sources, without Git or rewriting historic evidence', () => {
   const a = json('games/party-brett/source-audit.json');
   assert.match(a.baseline_commit, /^[a-f0-9]{40}$/);
-  for (const s of a.current_sources) assert.equal(hash(read(s.path).toString('utf8').replaceAll('\r\n','\n')), s.sha256, s.path);
+  // QC-09: Auch die nachgezogenen Integrationsstände sind historische Belege: geprüft wird ihr archivierter Stand, nicht die Live-Datei
+  for (const s of a.current_sources) evidenceSource(s);
   for (const s of a.previous_shared_sources) assert.equal(hash(read(s.archive).toString('utf8').replaceAll('\r\n','\n')), s.sha256, s.archive);
   for (const path of ['server/index.js','server/party-program.js','public/index.html','public/i18n-en.js','games/index.js']) assert.ok(a.previous_shared_sources.some((s) => s.path === path));
 });

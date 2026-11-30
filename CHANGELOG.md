@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.9 – 30. November 2026
+
+- Fehlerbehebung Spielpause: Wer während einer Pause den Tisch verlässt oder vom Host entfernt wird, ist sofort weg, beendet aber keine Runde mehr und löst keine Wertung aus; das geschieht erst, wenn der Host fortsetzt. Der Host kann in der Pause Mitspieler entfernen. Eine Pause zählt nicht mehr als Abwesenheit.
+- Technische Verbesserungen ohne sichtbare Änderung: Nachweise prüfen ihre archivierten Quellstände statt der aktuellen Dateien, die Release-Prüfung und die Schiffe-Prüfungen sind genauer.
+
 ## 3.34.8 – 30. November 2026
 
 - Fehlerbehebung Städtehandel und Wer bin ich?: Spielernamen in den Hinweisen („… ist am Zug“, „… macht dir ein Angebot“, „Schreib einen Begriff für …“) werden als Text angezeigt und nicht mehr als HTML ausgewertet.

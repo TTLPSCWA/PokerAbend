@@ -1,6 +1,6 @@
 {
   "name": "pokerabend",
-  "version": "3.34.8",
+  "version": "3.34.9",
   "description": "Spieleabend für die Freundesgruppe – Karten-, Würfel-, Brett- und Partyspiele im Browser, dazu lokale Einzelspieler",
   "type": "module",
   "main": "server/index.js",

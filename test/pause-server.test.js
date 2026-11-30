@@ -71,3 +71,24 @@ for (const game of ['maumau', 'schaetzmeister', 'pfeilfieber', 'kronenjagd']) {
     } finally { a.disconnect(); b.disconnect(); watcher.disconnect(); }
   });
 }
+
+test('QC-12: Entfernen in der Pause ist erlaubt, wirkt aufs Spiel aber erst nach dem Fortsetzen', async () => {
+  const a = client(), b = client();
+  try {
+    const created = await a.ask('create', { game: 'maumau', name: 'Anna' }); assert.ok(created.ok, created.error);
+    assert.ok((await b.ask('join', { code: created.code, name: 'Ben' })).ok);
+    await a.ask('sit'); await b.ask('sit'); assert.ok((await a.ask('start')).ok);
+    await until(() => b.state?.phase === 'playing');
+    const ben = b.state.you.id;
+    const kicked = new Promise((resolve) => b.once('kicked', () => resolve(true)));
+    assert.ok((await a.ask('gamePause', { paused: true })).ok);
+    const result = await a.ask('kick', { id: ben });
+    assert.ok(result.ok, result.error);
+    assert.equal(await kicked, true, 'Ben erfährt sofort, dass er entfernt wurde');
+    await until(() => a.state.gamePaused);
+    assert.equal(a.state.phase, 'playing', 'in der Pause endet die Runde nicht');
+    assert.equal(a.state.result, null);
+    assert.ok((await a.ask('gamePause', { paused: false })).ok);
+    await until(() => a.state.phase === 'over');
+  } finally { a.disconnect(); b.disconnect(); }
+});

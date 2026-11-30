@@ -49,7 +49,9 @@ export class BaseRoom {
     if (typeof value !== 'boolean') throw new Error('Bitte Pause oder Weiterspielen wählen');
     if (value === this.gamePaused) return;
     if (value && !this.busy && !this.started) throw new Error('Gerade läuft kein Spiel');
+    const pausedFor = value ? 0 : Date.now() - this.clock.pausedAt;
     this.clock.setPaused(value);
+    if (!value) this.resumeAfterPause(pausedFor);
     this.onGamePause(value);
     this.say(value ? 'Der Host hat das Spiel für alle angehalten' : 'Der Host setzt das Spiel fort', 'warn');
   }
@@ -97,9 +99,21 @@ export class BaseRoom {
     if (!p || p.kicked) return;
     this.say(message || `${p.name} wurde vom Tisch entfernt`);
     if (this.hostId === id) this.transferHost();
-    // Läuft noch eine Runde, verschwindet er erst danach (das Spiel räumt dann auf)
+    // QC-12: In der Pause sofort weg vom Tisch, die Spielwirkung (Aussteigen, Fold, Rundenende) erst beim Fortsetzen
+    if (this.gamePaused) { p.kicked = true; p.leaveOnResume = true; return; }
+    this.leaveSeat(p);
+  }
+  // Läuft noch eine Runde, verschwindet er erst danach (das Spiel räumt dann auf)
+  leaveSeat(p) {
     if (this.leaveGame(p)) { p.kicked = true; return; }
-    this.players.delete(id);
+    this.players.delete(p.id);
+  }
+  // Nach der Pause: aufgeschobene Abgänge ausführen; die Pause zählt nicht als Wegbleiben (sonst entfernt dropAway sofort nach dem Fortsetzen)
+  resumeAfterPause(pausedFor) {
+    for (const p of [...this.players.values()]) {
+      if (!p.connected && p.offlineSince) p.offlineSince += pausedFor;
+      if (p.leaveOnResume) { delete p.leaveOnResume; this.leaveSeat(p); }
+    }
   }
 
   // Wer länger als ms offline ist, fliegt mit allen Daten raus. Ist es der Host, übernimmt jemand anderes.

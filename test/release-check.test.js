@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync, readdirSync, readFileSync, statSync, utimesSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync, readdirSync, readFileSync, statSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +15,30 @@ const gitBash = join(process.env.ProgramFiles || 'C:/Program Files', 'Git', 'bin
 const shell = process.platform === 'win32' && existsSync(gitBash) ? gitBash : 'bash';
 const probe = spawnSync(shell, ['-c', 'command -v tar >/dev/null && echo bash-ok'], { encoding: 'utf8', timeout: 5000 });
 const HAS_BASH = probe.status === 0 && probe.stdout.includes('bash-ok');
+// Reine Kommentarzeilen (auch eingerückte) dürfen verbotene Befehle erwähnen; Code und Code mit angehängtem Kommentar werden geprüft.
+const stripShellComments = (source) => source.replace(/^[ \t]*#.*$/gm, '');
+const FORBIDDEN_WRITES = [/docker compose (?:--env-file "[$]ENV_FILE" )?(?:[$]COMPOSE_FILES )?(up|down|pull|restart|stop|rm|exec|run|build|create|kill)[ ]/, /docker (rm|stop|kill|pull|push|rmi|build|volume rm|system prune|network rm|exec)[ ]/, /[ ;]rm -rf?[ ]/, /[ ;]mv [^ ]/, /sed -i/, /> *"?[$]ENV_FILE/];
+const writes = (source) => FORBIDDEN_WRITES.filter((re) => re.test(stripShellComments(source))).map(String);
+
+test('Schreibverbot-Prüfung: erkennt Verstöße im Code, ignoriert nur reine Kommentarzeilen', () => {
+  // Verstöße im Code, auch eingerückt, nach Kommentarzeilen oder mit angehängtem Kommentar
+  const lines = (...l) => l.join('\n') + '\n';
+  assert.equal(writes(lines('docker compose up -d')).length, 1);
+  assert.equal(writes(lines('if true; then', '  docker compose --env-file "$ENV_FILE" down ', 'fi')).length, 1);
+  assert.equal(writes(lines('# Kopf', '  docker rm -f x # aufräumen')).length, 1);
+  assert.equal(writes(lines('echo ok; rm -rf /tmp/x')).length, 1);
+  assert.equal(writes(lines('sed -i s/a/b/ f')).length, 1);
+  assert.equal(writes(lines('echo x > "$ENV_FILE"')).length, 1);
+  assert.equal(writes(lines('x=1', '#', '  mv a b')).length, 1);
+  // Reine Kommentarzeilen am Zeilenanfang und eingerückt (früher wurden eingerückte fälschlich mitgeprüft)
+  assert.deepEqual(writes(lines('# nach "docker compose up -d": Healthcheck')), []);
+  assert.deepEqual(writes(lines('  # docker rm alt; rm -rf egal', '\t# sed -i nie')), []);
+  // Lesende Befehle bleiben erlaubt
+  assert.deepEqual(writes(lines('docker image inspect x', 'docker compose config', 'docker run --rm img node -v')), []);
+  // Das echte Skript enthält keine Schreibbefehle (läuft auch ohne bash)
+  assert.deepEqual(writes(readFileSync(join(root, 'scripts', 'release-check.sh'), 'utf8')), []);
+});
+
 const skip = HAS_BASH ? false : 'bash oder tar nicht verfügbar';
 const posix = (p) => p.split('\\').join('/');
 
@@ -127,12 +151,8 @@ test('Nur prüfen, nichts verändern: .env, Sicherungsordner und Repository-Ordn
   assert.equal(snapshot(backup), backupBefore);
   assert.equal(snapshot(join(root, 'scripts')), repoBefore);
   const source = readFileSync(join(root, 'scripts', 'release-check.sh'), 'utf8');
-  const code = source.replace(/^s*#.*$/gm, '');
   // Nur lesende Docker-Befehle: image inspect, info, context show, run --rm (Version lesen), inspect, compose config/ps
-  for (const forbidden of [/docker compose (?:--env-file "[$]ENV_FILE" )?(?:[$]COMPOSE_FILES )?(up|down|pull|restart|stop|rm|exec|run|build|create|kill)[ ]/, /docker (rm|stop|kill|pull|push|rmi|build|volume rm|system prune|network rm|exec)[ ]/, /[ ;]rm -rf?[ ]/, /[ ;]mv [^ ]/, /sed -i/, /> *"?[$]ENV_FILE/]) {
-    assert.doesNotMatch(code, forbidden, String(forbidden));
-  }
-  mkdirSync(join(tmpdir(), 'rc-done'), { recursive: true });
+  for (const forbidden of FORBIDDEN_WRITES) assert.doesNotMatch(stripShellComments(source), forbidden, String(forbidden));
 });
 
 test('Release-Abnahme verlangt die angeforderte Build-Identität auch bei HTTP 200', { skip }, () => {

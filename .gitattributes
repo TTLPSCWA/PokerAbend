@@ -1,3 +1,4 @@
 *.sh text eol=lf
 .githooks/* text eol=lf
 games/wortjagd/*.txt text eol=lf
+test/fixtures/source-archive/** -text

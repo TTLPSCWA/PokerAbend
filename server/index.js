@@ -42,6 +42,7 @@ import { createIdentityAPI } from './identity-api.js';
 import { backupBeforeIdentityMigration } from './data-migration.js';
 import { createDiscordAuth, discordConfig } from './auth-discord.js';
 import { addBot, removeBot, setBotDifficulty, createBotRunner } from './bots.js';
+import { assertAllowedDuringPause } from './pause-policy.js';
 import {botMetadata,savedBotLevel} from '../games/bot-levels.js';
 import { BOTS } from '../games/bots.js';
 import { configureBoards, boardStore } from '../games/monopoly/boards.js';
@@ -912,8 +913,8 @@ io.on('connection', (socket) => {
           player = room?.players.get(socket.data.playerId);
           if (!room || !player) throw new Error('Du bist an keinem Tisch');
         }
-        // Auch direkte Socket-Aufrufe dürfen die gemeinsame Pause nicht umgehen.
-        if (room?.gamePaused && !['gamePause', 'freeze', 'park', 'leave', 'closeTable', 'abortRound', 'makeHost', 'unlisted', 'setCardWorld'].includes(event)) throw new Error('Das Spiel ist angehalten – der Host setzt es fort');
+        // Auch direkte Socket-Aufrufe dürfen die gemeinsame Pause nicht umgehen (Regel: server/pause-policy.js).
+        assertAllowedDuringPause(room, event, room && GAMES[room.game]);
         // Nur Objekte sind gültige Nutzdaten; alles andere (Zahlen, Text, Listen, null) wird zu einem leeren Objekt
         const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
         const res = fn(data, room, player);
@@ -1102,7 +1103,7 @@ io.on('connection', (socket) => {
     return { closed: true };
   }, { needRoom: true });
 
-  on('kick', ({ id }, room, p) => { room.requireHost(p.id); if (id === p.id) throw new Error('Du kannst dich nicht selbst entfernen'); const target = room.players.get(id); room.remove(id); if (target?.socketId && !room.players.has(id)) io.to(target.socketId).emit('kicked'); });
+  on('kick', ({ id }, room, p) => { room.requireHost(p.id); if (id === p.id) throw new Error('Du kannst dich nicht selbst entfernen'); const target = room.players.get(id); room.remove(id); if (target?.socketId && (!room.players.has(id) || target.leaveOnResume)) io.to(target.socketId).emit('kicked'); });
   on('makeHost', ({ id }, room, p) => { room.requireHost(p.id); const t = room.players.get(id); if (!t || t.bot) throw new Error('Ein Mensch muss Host bleiben'); room.hostId = id; room.say(`${t.name} ist jetzt Host`); });
   on('addBot', ({difficulty='medium'}, room, p) => { if (programActive(room)) throw new Error('Während des Programms bleiben die Mitspieler fest'); addBot(room, p.id, difficulty); });
   on('setBotDifficulty', ({id,difficulty},room,p)=>{if(programActive(room))throw new Error('Beende zuerst das Abendprogramm');setBotDifficulty(room,p.id,id,difficulty);});

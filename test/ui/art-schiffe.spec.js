@@ -10,6 +10,10 @@ const DIR = 'docs/design/art/ART-013';
 const SKIN_IDS = SKINS.map((s) => s.id);
 const H = (cell) => ({ cell, horizontal: true });
 const FLEET_B = [H(5), H(25), H(45), H(65), H(85)]; // Ben: 5er A6…, 4er, 3er, 3er, 2er (Zeilen 1, 3, 5, 7, 9 ab Spalte F)
+const SIZES = [5, 4, 3, 3, 2];
+// Alle Zellen eines Schiffs von Ben und ihre Koordinate wie im Spielprotokoll (Spalte A–J, Zeile 1–10; Zelle 85 = „F9“)
+const shipCells = (i) => Array.from({ length: SIZES[i] }, (_, k) => FLEET_B[i].cell + k);
+const coord = (cell) => String.fromCharCode(65 + (cell % 10)) + (Math.floor(cell / 10) + 1);
 const capture = async (page, info, name) => {
   let path = info.outputPath(`${name}.png`);
   if (process.env.ART_CAPTURE === '1') { mkdirSync(DIR, { recursive: true }); path = `${DIR}/${name}-${info.project.name}.png`; }
@@ -60,8 +64,12 @@ async function noShipLeak(page, ben) {
   expect(r.images, 'Zielmeer: ein Bild je versenktem Schiff, sonst keins').toBe(r.sunk);
   expect(r.vessels).toBe(r.sunk);
   expect(r.shipCells, 'Zielmeer: nur versenkte Zellen als Schiff markiert').toBe(r.sunkCells);
-  const unsunk = FLEET_B.filter((s) => !JSON.parse(r.state).g.seas[Object.keys(JSON.parse(r.state).g.seas).find((x) => x !== JSON.parse(r.state).you.id)].sunk.some((x) => x.cells.includes(s.cell)));
-  for (const s of unsunk) expect(r.state, `Position ${s.cell} nicht in den Daten`).not.toMatch(new RegExp(`"cells":\[[^\]]*\b${s.cell}\b`));
+  const state = JSON.parse(r.state), foe = Object.keys(state.g.seas).find((x) => x !== state.you.id);
+  // Im Meer des Gegners stehen Zellen nur für versenkte Schiffe; die eigene Flotte darf der Betrachter natürlich kennen.
+  // (Früher stand hier ein RegExp aus einem normalen Template-String: \b und \[ verloren ihre Bedeutung, die Prüfung konnte nie anschlagen.)
+  const sea = state.g.seas[foe], sunkCells = new Set(sea.sunk.flatMap((x) => x.cells));
+  const known = [...(sea.ships || []), ...sea.sunk].flatMap((x) => x.cells || []);
+  for (const i of FLEET_B.keys()) for (const cell of shipCells(i)) if (!sunkCells.has(cell)) expect(known, `Position ${cell} nicht in den Daten`).not.toContain(cell);
   await expectNoLeak(page, { peers: [ben.view()], requireSecrets: false });
 }
 
@@ -336,7 +344,11 @@ test.describe('Taktik-Konsole', () => {
       await expect(page.locator('.sv-foe-fleet .sv-fl.dead small')).toHaveText(/VERNICHTET/);
       // Die Gegnerflotte verrät keine Lage: kein Hinweis auf Zellen in der Liste, nur Name, Zustand und die Schiffsklasse als Bild
       const panel = await page.locator('.sv-foe-fleet').innerHTML();
-      for (const s of FLEET_B) expect(panel).not.toMatch(new RegExp('\b' + s.cell + '\b'));
+      // Keine Koordinate und kein Zellindex eines Schiffs (nackte Zahlen wären mehrdeutig: die Liste nennt Schiffsgrößen wie --n:5)
+      for (const cell of [...FLEET_B.keys()].flatMap(shipCells)) {
+        expect(panel).not.toMatch(new RegExp(String.raw`\b${coord(cell)}\b`));
+        expect(panel).not.toMatch(new RegExp(String.raw`data-[a-z-]*="${cell}"`));
+      }
       await noShipLeak(page, ben);
       await capture(page, info, 'space-konsole');
     } finally { await ben.close(); }
