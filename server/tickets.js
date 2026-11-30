@@ -1,5 +1,6 @@
 // Persistentes Ticket-Board. Browser-Identitäten sind privat; Namen verleihen keine Rechte.
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { writeFileAtomic } from './atomic-file.js';
 import { rebindIds, rebindGameIds } from './rebind.js';
 import { GAME_ID } from './account-store.js';
 import { join } from 'node:path';
@@ -34,8 +35,7 @@ const fields = (data, games) => {
   return { title, description, type: data.type, game };
 };
 function atomic(file, state) {
-  writeFileSync(file + '.tmp', JSON.stringify(state, null, 2), { mode: 0o600 });
-  renameSync(file + '.tmp', file);
+  writeFileAtomic(file, JSON.stringify(state, null, 2), { mode: 0o600 });
 }
 function validSaved(state, games) {
   if (state?.version !== 1 || !Array.isArray(state.tickets) || state.tickets.length > MAX_TICKETS || !Number.isSafeInteger(state.nextId) || state.nextId < 1) return false;

@@ -1,5 +1,6 @@
 // Betrieb: Version, Admin-Protokoll, Browser-Fehler und Systemwerte für die Admin-Seite.
-import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { writeFileAtomic } from './atomic-file.js';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanText } from './security.js';
@@ -54,8 +55,7 @@ export function createAdminLog(dir) {
       if (!writable) return;
       try {
         mkdirSync(dir, { recursive: true });
-        writeFileSync(file + '.tmp', JSON.stringify(entries));
-        renameSync(file + '.tmp', file);
+        writeFileAtomic(file, JSON.stringify(entries));
       } catch (error) { console.error('Admin-Protokoll nicht gespeichert:', error.message); }
     },
     recent(n = 50) { return entries.slice(-n).reverse(); },

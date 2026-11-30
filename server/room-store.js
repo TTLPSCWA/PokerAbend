@@ -2,13 +2,14 @@
 // Zuständig nur für Dateien: Tischstände in rooms.json, Verlauf je Tisch in history-<CODE>.json, Sicherung unlesbarer Dateien
 // und das Aufräumen verwaister Verlaufsdateien. Was ein Tischstand fachlich bedeutet (Spiel, Ranked, Programme, Konten),
 // entscheidet weiterhin server/index.js. Alle Schreibvorgänge sind atomar (temporäre Datei, dann Umbenennen).
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 
 export function createRoomStore(dir, { file = 'rooms.json', log = console } = {}) {
   const saveFile = join(dir, file);
   const historyFile = (code) => join(dir, `history-${code}.json`); // Codes bestehen nur aus A–Z und 2–9
-  const atomic = (path, value) => { writeFileSync(path + '.tmp', JSON.stringify(value)); renameSync(path + '.tmp', path); };
+  const atomic = (path, value) => writeFileAtomic(path, JSON.stringify(value));
   return {
     saveFile,
     /** Tischstände schreiben (bereits fertige Snapshots, in Reihenfolge) */

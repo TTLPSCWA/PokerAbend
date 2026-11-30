@@ -1,5 +1,6 @@
 // Archiviert ausschließlich öffentliche Wertungen, keine Raum-Tokens, Hände, Rollen oder Freitext-Spielzüge.
-import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 import { cleanText } from './security.js';
 import { AVATARS } from './base-room.js';
@@ -81,7 +82,7 @@ export function createReviewStore({ dir, games, now = Date.now, gameIdOf = () =>
     if (new Set(rows.map((r) => r.id)).size !== rows.length) throw new Error('Doppelte Archiv-ID');
   }
   function write(next) {
-    mkdirSync(dir, { recursive: true }); writeFileSync(file + '.tmp', JSON.stringify({ version: 1, evenings: next }), { mode: 0o600 }); renameSync(file + '.tmp', file); rows = next;
+    mkdirSync(dir, { recursive: true }); writeFileAtomic(file, JSON.stringify({ version: 1, evenings: next }), { mode: 0o600 }); rows = next;
   }
   return {
     capture(room, { restoring = false } = {}) {

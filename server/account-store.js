@@ -2,7 +2,8 @@
 // Ein Konto entsteht ohne E-Mail und Passwort beim ersten Besuch eines Browsers. Bots sind nie Konten.
 // Format versioniert (schemaVersion); eine unlesbare Datei wird vor dem Überschreiben gesichert.
 import { randomBytes, randomInt } from 'node:crypto';
-import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
+import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 import { cleanName } from './security.js';
 import { sanitizeSettings, mergeSettings } from './settings.js';
@@ -72,8 +73,7 @@ export function createAccountStore(dir, { now = Date.now, onChange = () => {}, b
   function save({ flush = false } = {}) {
     if (!dirty) return;
     mkdirSync(dir, { recursive: true });
-    writeFileSync(file + '.tmp', JSON.stringify(state), { mode: 0o600, flush });
-    renameSync(file + '.tmp', file);
+    writeFileAtomic(file, JSON.stringify(state), { mode: 0o600, flush });
     dirty = false;
   }
 

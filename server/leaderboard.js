@@ -3,7 +3,8 @@
 // eine Namensänderung behält die Statistik. Einträge ohne Konto (alter Bestand, Clients ohne Cookie) bleiben unter dem Namen liegen
 // (Groß/Klein egal, Leerzeichen am Rand egal) und lassen sich einmalig einem Konto zuordnen (claimedBy) – das ist umkehrbar.
 // Eine Partie ist beim Poker eine Hand (Punkte = gewonnene/verlorene Chips), sonst eine Runde (Punkte der Runde).
-import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
+import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 import { scoreKey } from '../games/variants.js';
 import { ACCOUNT_ID } from './account-store.js';
@@ -255,8 +256,7 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
       if (!(r.rounds || r.entries || r.counters)) return r;
       mkdirSync(dataDir, { recursive: true });
       draft.schemaVersion = LEADERBOARD_SCHEMA;
-      writeFileSync(file + '.tmp', JSON.stringify(draft));
-      renameSync(file + '.tmp', file);
+      writeFileAtomic(file, JSON.stringify(draft));
       data.rounds = draft.rounds; data.players = draft.players; dirty = false;
       return r;
     },
@@ -310,8 +310,7 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
       if (!dirty) return;
       mkdirSync(dataDir, { recursive: true });
       data.schemaVersion = LEADERBOARD_SCHEMA;
-      writeFileSync(file + '.tmp', JSON.stringify(data));
-      renameSync(file + '.tmp', file);
+      writeFileAtomic(file, JSON.stringify(data));
       dirty = false;
     },
   };

@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.14 – 30. November 2026
+
+- Technische Verbesserung ohne sichtbare Änderung: Alle Datendateien werden über eine gemeinsame Funktion sicher geschrieben; ist eine Datei kurz gesperrt (z. B. unter Windows durch Virenscanner oder Sicherung), wird erneut versucht, statt den Stand bis zur nächsten Änderung ungespeichert zu lassen.
+
 ## 3.34.13 – 30. November 2026
 
 - Technische Aufräumarbeiten ohne sichtbare Änderung: Tischübersicht im Adminbereich und die Frage „läuft noch eine Runde?“ vor einem Update liegen in einem eigenen, getesteten Servermodul. Roadmap-Prüfungen verändern beim Testen keine Dateien mehr.

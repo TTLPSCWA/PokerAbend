@@ -1,5 +1,6 @@
 // Terminfindung und Spielewahl: Namen sind Anzeige, Rechte gehören zur Browser-Kennung.
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { writeFileAtomic } from './atomic-file.js';
 import { rebindIds, rebindGameIds } from './rebind.js';
 import { GAME_ID } from './account-store.js';
 import { join } from 'node:path';
@@ -18,7 +19,7 @@ const text = (v, max, min = 0) => {
   if (typeof v !== 'string' || v.length > max || cleanText(v, max).length < min) fail(`Bitte ${min} bis ${max} Zeichen eingeben`);
   return v.replace(/\r\n?/g, '\n').split('\n').map((s) => cleanText(s, max)).join('\n').trim();
 };
-const atomic = (file, state) => { writeFileSync(file + '.tmp', JSON.stringify(state), { mode: 0o600 }); renameSync(file + '.tmp', file); };
+const atomic = (file, state) => writeFileAtomic(file, JSON.stringify(state), { mode: 0o600 });
 const unique = (a) => new Set(a).size === a.length;
 
 export function createPlanStore({ dir, games, now = Date.now, persist = atomic }) {

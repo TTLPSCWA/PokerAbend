@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 import { CARDS } from '../games/meme-duell/catalog.js';
 
@@ -23,8 +24,7 @@ export function createMemePackLibrary(dir, { fetchCatalog = globalThis.fetch, no
   let retryAt = 0;
   function save(next) {
     mkdirSync(dir, { recursive:true });
-    writeFileSync(file+'.tmp', JSON.stringify(next,null,2), { mode:0o600 });
-    renameSync(file+'.tmp',file);
+    writeFileAtomic(file, JSON.stringify(next,null,2), { mode:0o600 });
     data = next;
   }
   function create(input) {

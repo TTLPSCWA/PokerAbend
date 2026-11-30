@@ -7,7 +7,8 @@
 //
 // Ausschalten ändert nie Daten: Konten, Ergebnisse, Tische und Verläufe bleiben erhalten. Laufende Tische eines abgeschalteten Spiels
 // werden nicht abgebrochen; es lassen sich nur keine neuen anlegen und das Spiel verschwindet aus den Listen.
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 import { sortGames } from '../games/game-sort.js';
 
@@ -54,8 +55,7 @@ export function createFeatures({ dir, env = process.env, knownGames = [], gameMe
   }
   const persist = () => {
     if (!file) return;
-    writeFileSync(file + '.tmp', JSON.stringify({ version: 1, flags: saved.flags, games: saved.games }, null, 2), { mode: 0o600 });
-    renameSync(file + '.tmp', file);
+    writeFileAtomic(file, JSON.stringify({ version: 1, flags: saved.flags, games: saved.games }, null, 2), { mode: 0o600 });
   };
 
   const flagSource = (name) => (name in saved.flags ? 'admin' : envFlag[name] !== null ? 'env' : 'standard');

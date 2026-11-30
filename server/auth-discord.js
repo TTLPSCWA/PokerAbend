@@ -8,7 +8,8 @@
 // Discord nicht erreichbar → niemand wird ausgesperrt; nur eine bestätigte Nicht-Mitgliedschaft nimmt den Zugang.
 import express from 'express';
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
-import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
+import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 import { parseCookies, sameOrigin, clientIp, limiter, safeNext, cleanName } from './security.js';
 
@@ -302,8 +303,7 @@ export function createDiscordAuth({ config, secret, dataDir, accounts, identity,
       if (!dirty) return;
       for (const [h, s] of Object.entries(sessions)) if (s.expires <= now()) delete sessions[h];
       mkdirSync(dataDir, { recursive: true });
-      writeFileSync(file + '.tmp', JSON.stringify({ schemaVersion: 1, sessions }), { mode: 0o600 });
-      renameSync(file + '.tmp', file);
+      writeFileAtomic(file, JSON.stringify({ schemaVersion: 1, sessions }), { mode: 0o600 });
       dirty = false;
     },
   };
