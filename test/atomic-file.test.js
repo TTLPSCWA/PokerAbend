@@ -13,10 +13,12 @@ test('schreibt den Inhalt vollständig, ohne .tmp-Rest, und setzt die Rechte', (
   const dir = mkdtempSync(join(tmpdir(), 'atomic-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, 'state.json');
   writeFileAtomic(file, '{"a":1}', { mode: 0o600 });
-  writeFileAtomic(file, '{"a":2}');
+  // Rechte gelten für die jeweils geschriebene Datei (Aufrufer mit vertraulichen Daten geben mode bei jedem Schreiben mit)
+  if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600);
+  writeFileAtomic(file, '{"a":2}', { mode: 0o600 });
   assert.equal(readFileSync(file, 'utf8'), '{"a":2}');
   assert.equal(existsSync(file + '.tmp'), false);
-  if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600);
+  if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600, 'auch nach dem Ersetzen');
 });
 
 test('kurz gesperrtes Ziel (EPERM wie unter Windows): erneuter Versuch statt verlorener Speicherung; andere Fehler sofort', (t) => {
