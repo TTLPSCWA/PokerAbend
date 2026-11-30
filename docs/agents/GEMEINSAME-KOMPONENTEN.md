@@ -1,0 +1,52 @@
+# Gemeinsame Komponenten und Sicherheitskorrekturen
+
+Verbindlich für Claude Code, Codex und weitere Agenten. Ergänzt `AGENTS.md` und `CLAUDE.md`. Freigaberegeln und Main-Only-Workflow bleiben davon unberührt.
+
+## Vor jeder neuen Funktion: Gibt es das schon zentral?
+
+Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fall abdeckt. Neue Spiele und Funktionen nutzen sie, statt sie zu kopieren. Wer eine nötige Abweichung findet, begründet sie im Code.
+
+| Aufgabe | Gemeinsame Stelle | Wächter |
+| --- | --- | --- |
+| Raum wiederherstellen | `TurnRoom.restore` / `restoreInto` (`server/turn-room.js`) | `test/room-restore.test.js` verbietet Kopien |
+| Tische speichern und laden | `server/room-store.js` | `test/room-store.test.js` |
+| Spielpause: was erlaubt ist | `server/pause-policy.js`, aufgeschobene Abgänge in `BaseRoom` | `test/pause-policy.test.js`, `test/pause-server.test.js` |
+| Timer, die die Pause beachten | `this.clock` (`server/room-clock.js`), nie direkt `setTimeout` im Raum | `test/game-pause.test.js` |
+| Stichspiel-Serien | `games/trick-series-room.js` | `test/trick-series-room.test.js` |
+| JSON-Schreibschutz | `rejectUnsafeWrite` | `test/write-guard.test.js` |
+| Spielerlisten sortieren | `games/game-sort.js` | – |
+| Nachweise mit Quell-Prüfsummen | `test/evidence-sources.js`, `scripts/archive-evidence-sources.mjs` ([Verfahren](../audit/NACHWEISE.md)) | `test/evidence-source-policy.test.js` |
+| Spielernamen im Client | `esc()`, `BacklogKit.name`, Ausgaben von `hint()` sind HTML | `test/client-hint-escape.test.js` |
+| Doppelter Code | `npm run audit:duplicates`, `scripts/audit-compare-methods.mjs` | – |
+
+Abschlussprüfung jedes Auftrags: Wurde etwas neu geschrieben, das eine dieser Stellen schon kann? Wenn ja, die gemeinsame Stelle nutzen oder die Abweichung begründen.
+
+## Sicherheitskorrekturen
+
+**Kategorie A – eindeutige lokale Sicherheitskorrektur.** Darf ohne gesonderte Freigabe umgesetzt werden, wenn Fachlogik, Sicherheitsarchitektur und Berechtigungen unverändert bleiben. Beispiele:
+- fehlendes HTML-Escaping und unsichere DOM-Ausgabe
+- fehlende, bereits vorgesehene Eingabeprüfung
+- vertrauliche Angaben in Fehlermeldungen
+- fehlerhafte Ressourcenbereinigung
+- lokale Umgehung einer schon festgelegten Schutzmaßnahme
+
+Für Kategorie A gilt:
+- Der Fehler ist reproduzierbar.
+- Das Schutzprinzip ist eindeutig.
+- Die Auswirkungen sind untersucht.
+- Ein Regressionstest liegt vor.
+- Die Änderung ist separat dokumentiert (Changelog, Laufprotokoll).
+
+**Kategorie B – Sicherheitsarchitektur und Fachentscheidungen.** Nur mit ausdrücklicher Freigabe. Dazu gehören:
+- Authentifizierung, Sitzungsdauer, Token und Schlüssel
+- Reconnect-Konzept, WebSocket-Authentifizierung
+- Berechtigungs- und Adminmodell
+- API-Sicherheitsarchitektur, Verschlüsselung und Hashing
+- laufende `SEC-*`-Aufgaben
+- Infrastruktur und Produktivserver
+
+Eine Änderung der Kategorie B wird nie als Refactoring oder lokale Fehlerkorrektur ausgegeben.
+
+## Regelfehler in Spielen
+
+Eindeutige Implementierungsfehler und unbeabsichtigte Zustandsfehler (z. B. Hänger nach einem Ausstieg) dürfen mit Reproduktion und Regressionstest korrigiert werden (Beispiel: `test/qc13-regeln.test.js`). Bewusste Varianten bleiben unverändert. Erkennbar sind sie an Tests, README-Abweichungen oder Regeltexten. Bei mehrdeutigen Regeln wird eine Entscheidungsvorlage erstellt.

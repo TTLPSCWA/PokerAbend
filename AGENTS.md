@@ -27,6 +27,15 @@ Diese Regel ersetzt frühere Feature-Branch-Anweisungen. Wenn direkte Änderunge
 - Nach Abschluss Ergebnisse, Tests, Commits und offene Übergaben protokollieren, eigene Reservierungen freigeben und den abgeschlossenen Auftrag archivieren. Befehle und Wiederherstellung bei Abbruch stehen in [Koordination](docs/agents/KOORDINATION.md).
 - Abschlussprüfung Wartungs-Prompts: Hat die Änderung Auswirkungen auf bestehende Audit-, Refactoring-, Wartungs- oder Vault-Bereinigungs-Prompts (z. B. `QC-FULL-AUDIT-REFACTOR-01`, `VAULT-CLEANUP-01`)? Falls ja: betroffenen Master-Prompt über das „Wartungs- und Audit-Register“ im Vault bestimmen, Anforderungen prüfen und ergänzen, überholte technische Angaben aktualisieren, die Prompt-Version erhöhen und die Änderung mit Datum, Softwareversion, Commit und Agent dokumentieren. Ohne Vault-Schreibfreigabe die Änderung per `note` an den zuständigen Vault-Agenten übergeben. Koordination und Main-Only-Workflow bleiben unverändert.
 
+## Gemeinsame Komponenten, Sicherheitskorrekturen und Regelfehler
+
+Verbindlich nach [GEMEINSAME-KOMPONENTEN.md](docs/agents/GEMEINSAME-KOMPONENTEN.md):
+
+- Vor neuer Logik vorhandene gemeinsame Komponenten nutzen (Wiederherstellung, Persistenz, Pause, Uhr, Nachweise, Escaping). Die Abschlussprüfung jedes Auftrags fragt danach.
+- Sicherheitskorrekturen der Kategorie A (eindeutig, lokal, mit Reproduktion und Regressionstest) sind ohne gesonderte Freigabe zulässig.
+- Kategorie B (Authentifizierung, Sitzungen, Token, Berechtigungen, API- und WebSocket-Sicherheit, `SEC-*`-Aufgaben, Infrastruktur) bleibt freigabepflichtig und wird nie als Refactoring ausgegeben.
+- Eindeutige Regel- und Zustandsfehler in Spielen dürfen mit Regressionstest korrigiert werden. Bewusste Varianten bleiben unverändert.
+
 ## Planung, Umfang und Sicherheit
 
 - Einstieg: `docs/roadmap/README.md`; zentrale maschinenlesbare Planung: `docs/roadmap/plan.json`.
