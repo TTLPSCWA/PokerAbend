@@ -66,5 +66,4 @@ export class Room extends PartyRoom {
   stageView(viewerId){return {roundKey:this.roundKey,series:[...this.cur.series],holes:this.cur.answer.length,mine:this.answers[viewerId]?[...this.answers[viewerId].value]:null,reveal:this.stage==='reveal'?this.reveal:null};}
   botStep(id,rng=Math.random){if(this.stage!=='write'||this.answers[id])return;const view=this.gameView(id),guess=inferNext(view.series,view.holes);if(rng()>.7)guess[0]++;this.guess(id,guess.join(' '),this.q+1,this.roundNo,this.roundKey);}
   fallback(id){this.botStep(id);}
-  static restore(data,onChange){return PartyRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

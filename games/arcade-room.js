@@ -4,7 +4,6 @@
 // der Server rechnet sie höchstens um die selbst gemessene Verzögerung (LAG_CAP) zurück und nie in die Zukunft.
 import { randomBytes } from 'node:crypto';
 import { PartyArenaRoom } from './party-arena-room.js';
-import { TurnRoom } from '../server/turn-room.js';
 import { ARENA, STEP_MS, COUNTDOWN_MS, INPUT_TTL } from './realtime-room.js';
 import { arcadeIntent } from './arcade-bot.js';
 import {
@@ -122,7 +121,6 @@ export class ArcadeRoom extends PartyArenaRoom {
   gameView(id) { return { ...this.frame(id), inputSeq: this.inputs.get(id)?.seq || 0, cmdSeq: this.cmd.get(id) || 0 }; }
   publicPlayer(p) { return { pts: this.points?.[p.id] || 0, eliminated: this.bodies.find((b) => b.id === p.id)?.alive === false }; }
   onAbort() { super.onAbort(); this.rs = new Map(); this.lag.clear(); this.cmd.clear(); }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }
 
 // ======================================================================================

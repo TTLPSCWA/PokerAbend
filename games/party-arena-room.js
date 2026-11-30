@@ -1,7 +1,6 @@
 // PartyRoom-based simultaneous arenas. Secret assignments never enter public frames.
 import {randomBytes} from 'node:crypto';
 import {PartyRoom} from './party-room.js';
-import {TurnRoom} from '../server/turn-room.js';
 import {shuffle} from '../server/random.js';
 import {ARENA,STEP_MS,COUNTDOWN_MS,INPUT_TTL} from './realtime-room.js';
 import {arenaIntent} from './party-arena-bot.js';
@@ -73,6 +72,5 @@ export class PartyArenaRoom extends PartyRoom {
   stopLoop(){this.clock.clearInterval(this.loop);this.loop=null;}
   onAbort(){this.stopLoop();this.inputs.clear();this.roles.clear();this.bodies=[];this.zones=[];this.stage=null;this.deadline=null;this.runId=null;}
   dispose(){this.stopLoop();super.dispose();}
-  static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }
 export const partyArenaEvents={steer:(room,p,data)=>{room.input(p.id,data);return {frameOnly:true};}};

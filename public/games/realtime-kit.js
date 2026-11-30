@@ -67,7 +67,8 @@ function realtimeGame(def) {
   function release() { keys.clear(); held.clear(); jump = false; def.release?.(); pump(true); }
   const keyMap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', W: 'up', a: 'left', A: 'left', s: 'down', S: 'down', d: 'right', D: 'right' };
   document.addEventListener('keydown', (e) => {
-    if (!mine() || e.target.closest?.('input,textarea,select,dialog,.panel') || !active()) return;
+    // Browser-Kürzel (Strg+W/S/D, Cmd+…, Alt+Pfeil) gehören dem Browser, nicht dem Spiel – wie in arcade-kit.js
+    if (!mine() || e.target.closest?.('input,textarea,select,dialog,.panel') || !active() || e.ctrlKey || e.metaKey || e.altKey) return;
     if (keyMap[e.key]) { e.preventDefault(); if (!keys.has(keyMap[e.key])) { keys.add(keyMap[e.key]); pump(true); } }
     else if (e.code === 'Space' && frame?.jumping) { e.preventDefault(); if (!e.repeat) { jump = true; pump(true); } }
   });

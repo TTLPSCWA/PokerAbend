@@ -30,5 +30,4 @@ export class Room extends TurnRoom {
   publicPlayer(p){const c=this.colors.indexOf(p.id);return {color:c,matchPoints:this.matchPoints[c]||0,pips:c>=0?pipCount(this.board,c):0};}
   gameView(id){const mine=id===this.currentId;return {stage:this.stage,roundKey:this.roundKey,revision:this.revision,board:cloneBoard(this.board),dice:[...this.dice],opening:this.opening?[...this.opening]:[],colors:[...this.colors],matchPoints:[...this.matchPoints],matchTo:this.settings.matchTo,gameNo:this.gameNo,cube:this.cube||1,cubeOwner:this.cubeOwner,crawford:!!this.crawford,pending:this.pending?{...this.pending}:null,lastGame:this.lastGame?{...this.lastGame}:null,legal:mine?this.allowedMoves():[],canUndo:mine&&this.history.length>0,canDouble:mine&&this.mayDouble()};}
   onAbort(){this.stage=null;this.pending=null;this.history=[];this.dice=[];}
-  static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

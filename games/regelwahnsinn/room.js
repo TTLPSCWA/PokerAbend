@@ -1,6 +1,5 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {PartyRoom} from '../party-room.js';
-import {TurnRoom} from '../../server/turn-room.js';
 import {shuffle} from '../../server/random.js';
 import {RULES,expected,normalAnswer} from './rules.js';
 export class Room extends PartyRoom {
@@ -27,5 +26,4 @@ export class Room extends PartyRoom {
  fallback(id){if(this.stage==='write'&&this.order.includes(id)&&!this.answers.has(id))this.submit(id,{key:this.runKey,question:this.questionKey,answer:expected(this.task,this.activeRules)});}
  botStep(id){this.fallback(id);}
  onAbort(){super.onAbort();this.answers.clear();this.task=null;this.activeRules=[];this.runKey=null;this.questionKey=null;}
- static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

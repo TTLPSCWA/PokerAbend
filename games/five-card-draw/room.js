@@ -30,5 +30,4 @@ export class Room extends TurnRoom {
   onAbort(){const t=this.drawTable;if(t?.hand&&!t.hand.done){t.abort();this.lastButton=t.button;for(const p of t.seats.filter(Boolean))this.balances[p.id]=p.stack;}this.drawTable=null;this.handKey=null;}
   saveExtra(){return {balances:{...this.balances},buyIns:{...this.buyIns},lastButton:this.lastButton};}
   loadExtra(e){this.lastButton=Number.isInteger(e?.lastButton)&&e.lastButton>=-1&&e.lastButton<this.opts.maxPlayers?e.lastButton:-1;for(const key of ['balances','buyIns'])this[key]=Object.fromEntries(Object.entries(e?.[key]||{}).filter(([id,n])=>this.players.has(id)&&Number.isSafeInteger(n)&&n>=0&&n<=1000000000));}
-  static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

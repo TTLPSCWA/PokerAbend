@@ -410,6 +410,7 @@ export function leaveGame(s, id) {
   delete s.discard[id];
   if (s.offer) { if (s.offer.from === id) s.offer = null; else delete s.offer.res[id]; }
   s.victims = s.victims.filter((v) => v !== id);
+  if (s.stage === 'steal' && !s.victims.length) s.stage = s.after; // niemand mehr zum Bestehlen: weiter wie nach dem Räuber ohne Opfer
   if (s.army.holder === id) { s.army = { holder: null, n: 0 }; }
   if (s.stage === 'setup') {
     const st = s.setup, before = st.order.slice(0, st.i).filter((p) => p === id).length, current = st.order[st.i] === id;

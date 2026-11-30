@@ -388,7 +388,7 @@ export class Room extends TurnRoom {
     if (this.stage === 'words') { if (this.order.every((x) => this.drafts[x])) this.assignWords(); return; }
     if (this.stage !== 'play') return;
     this.fillMissing();
-    if (this.q?.by === p.id || this.gv?.by === p.id || wasAsker) { this.q = null; this.gv = null; this.sub = 'ask'; this.turnQ = 0; if (!this.eligible(this.currentId)) this.nextAsker(); this.moveNo++; return; }
+    if (this.q?.by === p.id || this.gv?.by === p.id || wasAsker) { if (this.checkEnd()) return; this.q = null; this.gv = null; this.sub = 'ask'; this.turnQ = 0; if (!this.eligible(this.currentId)) this.nextAsker(); this.moveNo++; return; }
     if (this.sub === 'vote' && this.activeVoters(this.q.by).every((x) => this.q.answers[x])) this.resolveQuestion();
     else if (this.sub === 'gvote' && this.activeVoters(this.gv.by).every((x) => x in this.gv.votes)) this.resolveGuess();
     this.checkEnd();

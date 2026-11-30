@@ -128,11 +128,13 @@ export class Room extends TurnRoom {
   saveExtra() { return { progress: this.progress, penalty: this.penalty }; }
   loadExtra(x) { this.progress = x.progress || {}; this.penalty = x.penalty || {}; }
   phaseOf(id) { return this.progress[id] || 1; }
-  partner(id) { const seats = this.seats; return this.variant === 'team' && seats.includes(id) ? seats[(seats.indexOf(id) + 2) % 4] : null; }
+  // Teams werden beim Rundenstart festgehalten; this.seats ändert sich live (Aufstehen, Rauswurf, neue Plätze)
+  partner(id) { const seats = this.teamSeats || this.seats; return this.variant === 'team' && seats.includes(id) ? seats[(seats.indexOf(id) + 2) % 4] : null; }
   validateStart(ids) { if (this.variant === 'team' && ids.length !== 4) throw new Error('Teamspiel braucht vier Spieler'); }
   get phaseLimit() { return this.variant === 'short' ? 5 : 10; }
 
   setupRound() {
+    this.teamSeats = [...this.order];
     if (this.gameOver) this.resetGame();
     this.resetTable();
     let k = 0;

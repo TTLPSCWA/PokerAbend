@@ -57,3 +57,26 @@ for (const id of KEYBOARD_GAMES) {
     expect(after.events.filter((e) => INPUT_EVENTS.includes(e)).length, JSON.stringify(after.events)).toBeGreaterThan(0);
   });
 }
+
+// Browser-Kürzel bleiben beim Browser: Strg/Cmd/Alt plus Steuertaste wird weder abgefangen noch als Spieleingabe gesendet
+for (const id of ['kronenjagd', 'bomben-duell']) {
+  test(`Tastatur ${id}: Strg+D, Strg+W, Cmd+S und Alt+Pfeil gehören dem Browser`, async ({ page, app }, info) => {
+    test.skip(info.project.name !== 'desktop', 'Tastatur nur am PC');
+    test.setTimeout(90000);
+    await login(page, app); await selectGame(page, id); await page.locator('#host-form button[type=submit]').click();
+    await expect.poll(() => page.evaluate(() => typeof lastState !== 'undefined' && !!lastState?.code)).toBe(true);
+    expect((await page.evaluate(() => send('sit'))).ok).toBe(true); expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
+    await page.evaluate(() => { window.__arenaFrame = null; socket.on('arena', (frame) => { window.__arenaFrame = frame; }); });
+    await page.getByRole('button', { name: 'Runde starten', exact: true }).first().click();
+    await expect.poll(() => page.evaluate(() => window.__arenaFrame?.elapsed ?? null), { timeout: 15000 }).toBeGreaterThanOrEqual(0);
+    const result = await page.evaluate(() => {
+      const press = (init) => { const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }); document.body.dispatchEvent(e); document.body.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, ...init })); return e.defaultPrevented; };
+      return {
+        shortcuts: [{ key: 'd', ctrlKey: true }, { key: 'w', ctrlKey: true }, { key: 's', metaKey: true }, { key: 'ArrowLeft', altKey: true }].map(press),
+        plain: press({ key: 'ArrowLeft' }), // Gegenprobe: ohne Modifier steuert die Taste das Spiel
+      };
+    });
+    expect(result.shortcuts).toEqual([false, false, false, false]);
+    expect(result.plain).toBe(true);
+  });
+}

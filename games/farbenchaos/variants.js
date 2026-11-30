@@ -220,5 +220,4 @@ export class VariantRoom extends TurnRoom {
     return this.play(id, card, wish, true, others[0]);
   }
   onTimeout(id) { if (id) this.variantBot(id); }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

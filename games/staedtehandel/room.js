@@ -260,5 +260,4 @@ export class Room extends TurnRoom {
     // Ein Bot-Angebot hat nach dem Neustart keine Uhr mehr: es wird zurückgezogen
     if (this.s.offer && this.players.get(this.s.offer.from)?.bot) this.s.offer = null;
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

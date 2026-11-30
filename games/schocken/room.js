@@ -186,6 +186,11 @@ export class Room extends TurnRoom {
     this.held[p.id] = 0;
     this.passOrder = (this.passOrder || []).filter((x) => x !== p.id);
   }
+  // Waren nach dem Ausstieg alle Übrigen schon fertig, wird der Durchgang sofort ausgewertet
+  dropOut(p, message) {
+    super.dropOut(p, message);
+    if (this.phase === 'playing' && this.passOrder.length && this.passOrder.every((x) => this.done.has(x))) this.evaluate();
+  }
 
   publicPlayer(p) { return { deckel: this.held[p.id] ?? 0 }; }
 

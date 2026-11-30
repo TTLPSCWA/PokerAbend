@@ -2,6 +2,22 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.10 – 30. November 2026
+
+- Fehlerbehebung Domino: Bei einer blockierten Partie zu dritt oder mehr bekommt der Gewinner jetzt die richtige Summe der Unterschiede.
+- Fehlerbehebung Spiel des Lebens: Steigt der aktive Spieler aus, geht es beim nächsten aktiven Spieler weiter (vorher konnte die Partie hängen bleiben, wenn jemand im Ruhestand nachrückte). Kredite aufnehmen und tilgen startet die Zuguhr des Aktiven nicht mehr neu.
+- Fehlerbehebung Doppelagent: Wer aussteigt, zählt nicht mehr für Endwertung und Sieger.
+- Fehlerbehebung Schocken: Steigt der Letzte eines Durchgangs aus, wird sofort ausgewertet.
+- Fehlerbehebung Städtehandel: Verlassen alle möglichen Opfer das Spiel, geht es nach dem Räuber normal weiter statt zu hängen.
+- Fehlerbehebung Wer bin ich?: Steigt der Fragende aus und ist nur noch ein Ratender übrig, endet die Runde.
+- Fehlerbehebung Werwolf: Steigt ein schon toter Jäger während seines Schusses aus, geht es sofort weiter.
+- Fehlerbehebung Zehn Etappen (Team): Der Partner eines Aussteigers gewinnt nicht mehr fälschlich mit.
+- Fehlerbehebung Gebietskampf: Die Zugzählung beginnt bei 1.
+- Fehlerbehebung Exploding Deck: Steigt der letzte noch fehlende Reagierer aus, wird die Aktion sofort aufgelöst.
+- Fehlerbehebung Sechs nimmt! und Monopoly Deal: Nach einem Rundenabbruch hat die neue Runde wieder eine Zuguhr.
+- Fehlerbehebung Echtzeitspiele: Browser-Kürzel wie Strg+W, Strg+S oder Strg+D werden nicht mehr als Spielsteuerung abgefangen.
+- Technische Aufräumarbeiten ohne sichtbare Änderung: die letzten 28 Kopien der Tisch-Wiederherstellung entfernt.
+
 ## 3.34.9 – 30. November 2026
 
 - Fehlerbehebung Spielpause: Wer während einer Pause den Tisch verlässt oder vom Host entfernt wird, ist sofort weg, beendet aber keine Runde mehr und löst keine Wertung aus; das geschieht erst, wenn der Host fortsetzt. Der Host kann in der Pause Mitspieler entfernen. Eine Pause zählt nicht mehr als Abwesenheit.

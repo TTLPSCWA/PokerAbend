@@ -22,6 +22,7 @@ export class Room extends TurnRoom {
   }
   setupRound() {
     this.s = R.newGame({ players: this.order, mapId: this.settings.map, mode: this.settings.mode, cardBonus: this.settings.cardBonus }, this.rng);
+    this.s.turnNo = 0; // der erste onTurnStart() direkt nach setupRound zählt auf 1
     this.say(`Karte: ${MAPS[this.settings.map].label} · ${this.settings.mode === 'mission' ? 'Geheime Missionen' : 'Weltherrschaft'}`);
   }
   onTurnStart() {
@@ -145,5 +146,4 @@ export class Room extends TurnRoom {
     this.s = x.s; this.order = x.order || []; this.turn = x.turn || 0; this.phase = x.phase === 'over' ? 'over' : 'playing';
     this.roundPlayers = x.roundPlayers || [...this.order]; this.result = x.result || null; this.moveNo = x.moveNo || 0;
   }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

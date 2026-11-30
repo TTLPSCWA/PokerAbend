@@ -40,10 +40,7 @@ test('Spielstände ohne optionale Felder (älteres Format) lassen sich weiter la
 test('keine Raumklasse legt wieder eine eigene Kopie der Standard-Wiederherstellung an', () => {
   const files = execFileSync('git', ['ls-files', 'games'], { encoding: 'utf8' }).split('\n').filter((f) => f.endsWith('.js') && !/\.(test|spec)\.js$|fixtures/.test(f));
   const copy = /static restore\(data, ?onChange\) ?\{\s*return \w+\.restoreInto\(new this\(data\.code, ?data\.settings, ?onChange\), ?data\);?\s*\}/;
-  // Ausnahme: Dateien, deren exakter Quelltext in Abnahme-Nachweisen (Screenshots ↔ SHA-256) festgehalten ist, bleiben unverändert,
-  // damit die Nachweise gültig bleiben. Ihre Kopie ist wirkungsgleich mit TurnRoom.restore (siehe erster Test).
-  const evidence = execFileSync('git', ['grep', '-l', '-F', '"games/', '--', 'docs/**/*.json', 'test/**/*.json', 'games/**/*.json', ':!docs/audit/qc-coverage.json'], { encoding: 'utf8' })
-    .split('\n').filter(Boolean).map((f) => readFileSync(f, 'utf8')).join('\n');
-  const offenders = files.filter((f) => copy.test(readFileSync(f, 'utf8')) && !evidence.includes(`"${f}"`));
-  assert.deepEqual(offenders, [], 'Standard steht in TurnRoom.restore; nur echte Sonderfälle (z. B. Monopoly) und nachweisgebundene Dateien behalten eine eigene Zeile');
+  // Seit QC-09 belegen Nachweise archivierte Stände (test/evidence-sources.js); es gibt keine Ausnahme mehr für nachweisgebundene Dateien.
+  const offenders = files.filter((f) => copy.test(readFileSync(f, 'utf8')));
+  assert.deepEqual(offenders, [], 'Standard steht in TurnRoom.restore; nur echte Sonderfälle (z. B. Monopoly, Poker) behalten eine eigene Wiederherstellung');
 });

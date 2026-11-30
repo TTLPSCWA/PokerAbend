@@ -32,5 +32,4 @@ export class Room extends PartyRoom {
   botStep(id,rng=Math.random){if(this.stage!=='write'||this.bids[id]!==undefined)return;const view=this.gameView(id),left=this.total-this.q,average=view.chips/Math.max(1,left),bid=Math.max(0,Math.min(view.chips,Math.round(average*(view.count/3)+(rng()-.5)*3)));this.bid(id,bid,this.q+1,this.roundKey);}
   fallback(id){this.botStep(id);}
   onAbort(){super.onAbort();this.coins={};this.bids={};this.reveal=null;}
-  static restore(data,onChange){return PartyRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

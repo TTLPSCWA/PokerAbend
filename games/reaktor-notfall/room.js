@@ -65,5 +65,4 @@ export class Room extends PartyRoom {
  }
  fallback(id){this.botStep(id);}
  onAbort(){super.onAbort();this.proposals=new Map();this.solved=false;this.failed=false;this.runKey=null;this.questionKey=null;this.botSeen=new Map();}
- static restore(data,onChange){return PartyRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

@@ -43,5 +43,4 @@ export class Room extends TurnRoom {
       story:over?this.sentences.map((s)=>({...s})):null};
   }
   onAbort(){this.sentences=[];this.total=0;}
-  static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

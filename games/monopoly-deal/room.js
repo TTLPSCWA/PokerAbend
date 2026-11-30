@@ -206,7 +206,7 @@ export class Room extends TurnRoom {
     else if (this.pending?.target === p.id) { this.pending.index++; this.nextTarget(); }
     this.moveNo++;
   }
-  onAbort() { this.dispose(); this.pending = null; }
+  onAbort() { this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; this.timerKey = null; this.deadline = null; this.pending = null; }
   publicPlayer(p) { return { cards: this.hands[p.id]?.length || 0, money: (this.bank[p.id] || []).reduce((s, c) => s + CARDS[c].value, 0), full: new Set(this.sets[p.id]?.filter(complete).map((g) => g.color)).size }; }
   gameView(id) {
     return { hand: this.hands[id]?.slice() || null, bank: structuredClone(this.bank), sets: structuredClone(this.sets), deck: this.deck.length,

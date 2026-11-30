@@ -310,6 +310,7 @@ export class Room extends TurnRoom {
 
   // Wer aussteigt, stirbt (ohne Rolle zu verraten, der Jäger schießt nicht mehr)
   onDropOut(p) {
+    if (this.hunter === p.id) this.hunter = null; // auch ein schon toter Jäger im Schuss-Schritt schießt nicht mehr
     if (this.alive.has(p.id)) {
       this.alive.delete(p.id);
       this.deaths.push({ id: p.id, day: this.day, cause: 'weg', role: this.roles[p.id] });

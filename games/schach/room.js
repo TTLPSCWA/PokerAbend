@@ -30,5 +30,4 @@ export class Room extends TurnRoom {
   onDropOut(p){if(this.phase==='playing')this.end(p.id===this.order[0]?'b':'w','resignation');}
   dropOut(p,message){if(!this.order.includes(p.id))return;if(message)this.say(message);this.onDropOut(p);this.order=this.order.filter(id=>id!==p.id);}
   onAbort(){this.clock.clearTimeout(this.turnTimer);this.history=[];this.offer=null;}
-  static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

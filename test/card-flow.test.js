@@ -111,7 +111,8 @@ test('QA-CARD-FLOW-01 Phase 10: Ziehen nur einmal, Abwerfen beendet den Zug, ver
   const drawn = everyone(r, [a, b], watcher);
   rejectsUnchanged(r, [a, b], watcher, () => r.drawCard(a, 'deck'));
   assert.deepEqual(everyone(r, [a, b], watcher), drawn);
-  const card = r.hands[a][0].id;
+  // Eine gewöhnliche Karte abwerfen: Aussetzen-Karten verlangen ein Ziel, die Hand ist ungeseedet gemischt (früher zufällig rot)
+  const card = r.hands[a].find((c) => c.c !== 's').id;
   r.throwAway(a, card);
   assert.equal(r.currentId, b);
   rejectsUnchanged(r, [a, b], watcher, () => r.throwAway(a, r.hands[a][0].id), /nicht dran/);

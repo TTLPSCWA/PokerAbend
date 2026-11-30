@@ -93,7 +93,7 @@ export class Room extends TurnRoom {
     this.say(`Blockiert – ${this.order.map((id) => `${this.name(id)} ${eyes[id]}`).join(' · ')}`, 'cards');
     if (best.length > 1) return this.finishRound([], 'Das Spiel ist blockiert – unentschieden');
     const w = best[0];
-    const pts = this.order.filter((p) => p !== w).reduce((s, p) => s + eyes[p], 0) - low;
+    const pts = this.order.filter((p) => p !== w).reduce((s, p) => s + eyes[p] - low, 0);
     this.finishRound([w], `Blockiert: ${this.name(w)} hat die wenigsten Augen (${low}) und bekommt ${pts}`, { [w]: pts });
   }
 

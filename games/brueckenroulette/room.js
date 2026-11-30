@@ -50,5 +50,4 @@ export class Room extends PartyRoom {
  fallback(id){this.botStep(id);}
  publicPlayer(p){return {...super.publicPlayer(p),lost:this.lost[p.id]??0};}
  onAbort(){super.onAbort();this.choices=new Map();this.outcome=null;this.lost={};this.runKey=null;this.questionKey=null;}
- static restore(data,onChange){return PartyRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

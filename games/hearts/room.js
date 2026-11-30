@@ -28,5 +28,4 @@ export class Room extends TurnRoom {
   publicPlayer(p){return {cards:this.hands[p.id]?.length||0,matchPoints:this.totals[p.id]||0,taken:this.captured[p.id]?.reduce((n,c)=>n+penalty(c),0)||0,ready:!!this.passes[p.id]};}
   gameView(id){return {stage:this.stage,dealKey:this.dealKey,revision:this.revision,dealNo:this.dealNo,players:this.order.length,handSize:this.handSize,hand:this.hands[id]?[...this.hands[id]]:null,passed:!!this.passes[id],received:this.stage==='play'?[...(this.received?.[id]||[])]:[],offset:this.offset,trick:this.trick.map(p=>({...p})),trickNo:this.trickNo,broken:this.broken,legal:this.allowed(id),totals:{...this.totals},lastTrick:this.lastTrick?structuredClone(this.lastTrick):null,lastDeal:this.lastDeal?structuredClone(this.lastDeal):null};}
   onAbort(){this.hands={};this.passes={};this.trick=[];this.received={};this.stage=null;}
-  static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

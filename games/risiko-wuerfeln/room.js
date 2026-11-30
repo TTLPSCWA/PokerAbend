@@ -29,5 +29,4 @@ export class Room extends TurnRoom {
   publicPlayer(p){return {banked:this.banked[p.id]||0};}
   gameView(){return {pot:this.pot,banked:{...this.banked},target:this.settings.target,lastRoll:this.lastRoll,lastBust:this.lastBust};}
   onAbort(){this.banked={};this.pot=0;this.lastRoll=null;this.lastBust=null;}
-  static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

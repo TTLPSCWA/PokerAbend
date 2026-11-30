@@ -22,5 +22,4 @@ export class Room extends TurnRoom{
  publicPlayer(p){return {ready:!!this.hidden[p.id],treasures:this.caught?.[p.id]||0,out:this.stage!=='hide'&&!this.active?.has(p.id)};}
  gameView(id){return {key:this.key,revision:this.revision,stage:this.stage,count:this.settings.treasures,hints:this.settings.hints,ready:!!this.hidden[id],own:this.hidden[id]?[...this.hidden[id]]:null,islands:this.order.map(p=>({id:p,active:this.active.has(p),ready:!!this.hidden[p],remaining:this.settings.treasures-this.shots[p].filter(s=>s.hit).length,shots:this.shots[p].map(s=>({...s}))})),caught:{...this.caught}};}
  onAbort(){this.hidden={};this.shots={};this.stage=null;this.key=null;}
- static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

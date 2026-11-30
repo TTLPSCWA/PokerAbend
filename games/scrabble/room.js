@@ -35,5 +35,4 @@ export class Room extends TurnRoom {
   onDropOut(){this.onAbort();this.finishRound([],'Partie wegen Aussteigen abgebrochen – keine Wertung');}
   onAbort(){this.clock.clearTimeout(this.reviewTimer);this.reviewTimer=null;this.reviewDeadline=null;this.pending=null;this.board=emptyBoard();this.racks={};this.bag=[];this.points={};this.stage='place';this.revision++;}
   dispose(){this.clock.clearTimeout(this.reviewTimer);super.dispose();}
-  static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

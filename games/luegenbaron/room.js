@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';import {randomUUID} from 'node:crypto';import {PartyRoom,partyOptions,cleanAnswer} from '../party-room.js';import {TurnRoom} from '../../server/turn-room.js';import {shuffle} from '../../server/random.js';import {normalise,isTruth} from './normalise.js';import {decide} from './bot.js';
+import {readFileSync} from 'node:fs';import {randomUUID} from 'node:crypto';import {PartyRoom,partyOptions,cleanAnswer} from '../party-room.js';import {shuffle} from '../../server/random.js';import {normalise,isTruth} from './normalise.js';import {decide} from './bot.js';
 export const FACTS=JSON.parse(readFileSync(new URL('./facts.json',import.meta.url),'utf8'));
 export class Room extends PartyRoom{
   static OPTIONS=[...partyOptions().filter(o=>o.key!=='spectators'),{key:'customOnly',label:'Nur eigene Fragen',type:'bool'}];
@@ -21,5 +21,4 @@ export class Room extends PartyRoom{
   botStep(id,rng=Math.random){const level=this.players.get(id)?.botDifficulty||'medium';for(let attempt=0;attempt<30;attempt++){const a=decide(this.gameView(id),id,level,rng,attempt);try{return this[a.method](id,...a.args);}catch(error){if(error.code!=='TRUTH')throw error;}}throw Error('Keine passende Bot-Lüge gefunden');}
   fallback(id){if(!this.waiting().includes(id))return;return this.botStep(id);}
   onAbort(){super.onAbort();this.answers={};this.votes={};this.options=[];this.reveal=null;this.key=null;}
-  static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

@@ -26,5 +26,4 @@ export class Room extends PartyRoom {
   botDue(){if(this.phase!=='playing'||this.stage!=='write')return null;return this.order.filter((id)=>this.players.get(id)?.bot&&!this.hunts[id].finished).sort((a,b)=>this.hunts[a].rolls-this.hunts[b].rolls)[0]||null;}
   botStep(id){const view=this.gameView(id),h=view.mine;if(this.stage!=='write'||!h||h.finished||this.clock.now()<h.nextAt)return;this.throwDice(id,matchingDice(h.dice,view.target),h.revision,this.q+1,this.roundKey);}
   fallback(id){this.botStep(id);}
-  static restore(data,onChange){return PartyRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

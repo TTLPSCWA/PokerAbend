@@ -100,7 +100,7 @@ export class Room extends TurnRoom {
     else if (this.stage === 'row') this.takeRow(this.currentId, cheapestRow(this.rows, this.allowed(this.queue[this.index].card)));
     else if (this.stage === 'reveal') this.resolve();
   }
-  onAbort() { this.dispose(); }
+  onAbort() { this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; this.timerKey = null; this.deadline = null; }
   dropOut(p, message) {
     const i = this.order.indexOf(p.id); if (i < 0) return;
     if (message) this.say(message);

@@ -19,5 +19,4 @@ export class Room extends TurnRoom{
  publicPlayer(p){return {collected:this.collected?.[p.id]||0,remaining:this.tasks?.[p.id]?.length-(this.collected?.[p.id]||0)||0,position:this.positions?.[p.id]??null};}
  gameView(id){return {key:this.key,revision:this.revision,stage:this.stage,board:this.board.map(t=>({...t})),spare:{...this.spare},positions:{...this.positions},homes:{...this.homes},task:this.tasks?.[id]?this.tasks[id][this.collected[id]]??null:null,hasTask:!!this.tasks?.[id],legal:this.currentId===id&&this.stage==='move'?reachable(this.board,this.positions[id]):[],lastShift:this.lastShift?{...this.lastShift}:null};}
  onAbort(){this.tasks={};this.board=[];this.stage=null;this.key=null;}
- static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }

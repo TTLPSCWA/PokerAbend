@@ -137,5 +137,4 @@ export class Room extends MauMau {
     this.finishRound([id], `${this.winText(this.name(id))} +${total} Punkte`, { [id]: total });
   }
 
-  static restore(data, onChange) { return MauMau.restoreInto(new this(data.code, data.settings, onChange), data); }
 }

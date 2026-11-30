@@ -213,7 +213,6 @@ export class RealtimeRoom extends TurnRoom {
   stopLoop() { this.clock.clearInterval(this.loop); this.loop = null; }
   onAbort() { this.stopLoop(); this.inputs.clear(); this.deadline = null; this.bodies = []; this.runId = null; }
   dispose() { this.stopLoop(); super.dispose(); }
-  static restore(data, onChange) { return TurnRoom.restoreInto(new this(data.code, data.settings, onChange), data); }
 }
 
 export class FloorRoom extends RealtimeRoom {

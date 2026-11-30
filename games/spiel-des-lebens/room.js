@@ -15,12 +15,17 @@ export class Room extends TurnRoom {
     this.lifeDeck = shuffle(Array.from({ length: 100 }, (_, i) => (1 + i % 5) * 50000)); this.eventDeck = shuffle(EVENTS.map((_, i) => i));
     this.retirementOrder = []; this.lastSpin = null; this.spinNo = 0; this.lastMove = null; this.moveSerial = 0; this.choice = null; this.lastEvent = null; this.breakdown = null;
   }
-  onTurnStart() { this.lastEvent = null; this.choice = this.people[this.currentId]?.started ? null : { kind: 'start', owner: this.currentId }; this.step = this.choice ? 'choose' : 'spin'; }
+  onTurnStart() {
+    // Nach einem Ausstieg rückt evtl. jemand im Ruhestand nach: bis zum nächsten aktiven Spieler weiterreichen
+    for (let k = 0; k < this.order.length && (this.people[this.currentId]?.retired || this.people[this.currentId]?.out); k++) this.turn = (this.turn + 1) % this.order.length;
+    this.lastEvent = null; this.choice = this.people[this.currentId]?.started ? null : { kind: 'start', owner: this.currentId }; this.step = this.choice ? 'choose' : 'spin'; }
   member(id) { if (this.phase !== 'playing' || !this.order.includes(id) || this.people[id]?.out || this.people[id]?.retired) throw new Error('Du bist gerade nicht aktiv'); return this.people[id]; }
   field(id) { return this.fields.get(this.people[id].position); }
   spin(reason = '') { const value = this.spinValue(); if (!Number.isInteger(value) || value < 1 || value > 10) throw new Error('Ungültiges Drehrad-Ergebnis'); this.lastSpin = { n: ++this.spinNo, value, reason }; return value; }
-  borrow(id, units = 1) { const p = this.member(id); if (!unitsValid(units)) throw new Error('Wähle 1–20 Kredite zu je 50.000'); p.money += units * 50000; p.loans += units; this.act(id, `nimmt ${units * 50000} Kredit auf`); }
-  repay(id, units = 1) { const p = this.member(id); if (!unitsValid(units) || units > p.loans || units * 60000 > p.money) throw new Error('Tilgung kostet 60.000 je offenem Kredit'); p.money -= units * 60000; p.loans -= units; this.act(id, `tilgt ${units} Kredit${units === 1 ? '' : 'e'}`); }
+  borrow(id, units = 1) { const p = this.member(id); if (!unitsValid(units)) throw new Error('Wähle 1–20 Kredite zu je 50.000'); p.money += units * 50000; p.loans += units; this.bankAct(id, `nimmt ${units * 50000} Kredit auf`); }
+  // Bankgeschäfte sind kein Zug: Sprechblase ja, aber die Zuguhr des Aktiven nicht neu starten (moveNo bleibt)
+  bankAct(id, text) { const n = this.moveNo; this.act(id, text); this.moveNo = n; }
+  repay(id, units = 1) { const p = this.member(id); if (!unitsValid(units) || units > p.loans || units * 60000 > p.money) throw new Error('Tilgung kostet 60.000 je offenem Kredit'); p.money -= units * 60000; p.loans -= units; this.bankAct(id, `tilgt ${units} Kredit${units === 1 ? '' : 'e'}`); }
   pay(id, amount, event = false) {
     const p = this.people[id], job = JOBS.find((j) => j.id === p.job);
     if (event && job?.ability === 'cost') amount = Math.max(0, amount - job.bonus);

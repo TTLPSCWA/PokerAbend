@@ -31,5 +31,4 @@ export class Room extends TurnRoom {
   publicPlayer(p){return {damage:this.contributions[p.id]||0};}
   gameView(){return {roundKey:this.roundKey,revision:this.revision,dice:[...this.dice],rolls:this.rolls,hp:this.hp,maxHp:this.maxHp,monster:this.monster?{...this.monster}:null,of:this.settings.monsters,last:this.last?{...this.last,dice:[...this.last.dice]}:null};}
   onAbort(){this.dice=[];this.rolls=0;this.monster=null;this.hp=0;this.last=null;}
-  static restore(data,onChange){return TurnRoom.restoreInto(new this(data.code,data.settings,onChange),data);}
 }
