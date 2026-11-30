@@ -714,6 +714,9 @@ function raiseInner(v) {
 
 // Timer und Countdown laufen ohne komplettes Neuzeichnen
 function tick() {
+  // P-03: Ohne sichtbaren Pokertisch (Startseite, anderes Spiel, geparkt) keine DOM-Abfragen je Frame
+  const table = $('#game'); // gibt es nur, solange Poker eingehängt ist
+  if (!S || !table || table.hidden) { requestAnimationFrame(tick); return; }
   const seat = $('.seat.turn');
   const fg = seat?.querySelector('.ring-fg');
   if (fg) {

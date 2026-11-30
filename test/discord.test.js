@@ -1,49 +1,49 @@
 // V2-02 Discord-Anmeldung gegen einen nachgebauten Discord-Server (kein echtes Discord, keine echten Secrets).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { freePort } from './free-port.js';
 import { discordConfig } from '../server/auth-discord.js';
 import { fakeDiscord, GUILD, CLIENT, SECRET } from './discord-fake.js';
+import { startServer } from './helpers/server.js';
+import { socketClients, until as untilState, wait } from './helpers/socket.js';
+import { cookieBrowser, handshake, savedJson } from './helpers/http.js';
 
 const PASSWORD = 'gruppe-passwort';
 
 // ---------- Server und „Browser“ ----------
-async function startApp(extra = {}, dataDir = mkdtempSync(join(tmpdir(), 'discord-app-'))) {
+// Begründet fester Port: PUBLIC_URL (und damit die Redirect-URI) muss vor dem Start feststehen
+async function startApp(extra = {}, dataDir) {
   const port = await freePort(), url = `http://localhost:${port}`;
-  const proc = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: PASSWORD, ADMIN_PASSWORD: 'adminpw', CREATE_LIMIT: '500', SESSION_SECRET: 'test-session-secret', PUBLIC_URL: url, ...extra }, stdio: 'pipe' });
-  let log = '';
-  proc.stderr.on('data', (d) => { log += d; });
-  await new Promise((res, rej) => { proc.stdout.on('data', (d) => { log += d; if (String(d).includes('läuft')) res(); }); proc.on('exit', (c) => rej(new Error('Server beendet: ' + c + log))); });
-  proc.removeAllListeners('exit');
-  return { url, proc, dataDir, log: () => log, stop: () => new Promise((r) => { proc.once('exit', r); proc.kill(); }) };
+  const server = await startServer({ dataDir, prefix: 'discord-app-', env: { PORT: String(port), SITE_PASSWORD: PASSWORD, ADMIN_PASSWORD: 'adminpw', SESSION_SECRET: 'test-session-secret', PUBLIC_URL: url, ...extra } });
+  return { url: server.url, dataDir: server.dataDir, log: server.output, stop: server.stop };
 }
 function browser(app) {
-  const jar = {};
-  const take = (res) => { for (const c of res.headers.getSetCookie()) { const [kv, ...attrs] = c.split(';'); const i = kv.indexOf('='), name = kv.slice(0, i), value = decodeURIComponent(kv.slice(i + 1)); if (/Max-Age=0/i.test(attrs.join(';')) || value === '') delete jar[name]; else jar[name] = value; } };
-  const header = () => Object.entries(jar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ');
-  const b = {
-    jar, header,
-    async get(path, abs = false, method = 'GET') { const res = await fetch(abs ? path : app.url + path, { method, headers: { cookie: header() }, redirect: 'manual' }); take(res); return res; },
-    async post(path, body = {}, extra = {}, method = 'POST') { const res = await fetch(app.url + path, { method, headers: { cookie: header(), 'content-type': 'application/json', 'x-requested-with': 'spieleabend', ...extra }, body: JSON.stringify(body), redirect: 'manual' }); take(res); return res; },
-    async password() { const res = await fetch(app.url + '/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: header() }, body: new URLSearchParams({ password: PASSWORD }) }); take(res); assert.equal(res.status, 303); await b.get('/'); return b; },
+  const b = cookieBrowser(app.url);
+  Object.assign(b, {
+    async password() { assert.equal((await b.login(PASSWORD)).status, 303); await b.get('/'); return b; },
     inside: async () => (await b.get('/')).status === 200,
     // Kompletter Discord-Weg: Start → bei Discord bestätigen → Rücksprung; liefert die letzte Antwort
     async discord(fake, { user, path = '/auth/discord/login?next=%2Fspiel', approve = true } = {}) {
       const start = await b.get(path);
       assert.equal(start.status, 303, 'Weiterleitung zu Discord');
       const back = fake.authorize(start.headers.get('location'), { user, approve });
-      return b.get(back.pathname + back.search + (back.hash || ''), false);
+      return b.get(back.pathname + back.search + (back.hash || ''));
     },
-  };
+  });
   return b;
 }
 const identityOf = async (b) => (await b.get('/api/identity')).json();
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 6000) { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return; await wait(100); } throw new Error('Zeitüberschreitung'); }
+// Zustandswarten mit den bisherigen Fristen (Standard 6 s, Takt 100 ms – schont die Rate-Limits)
+const until = (fn, ms = 6000) => untilState(fn, { timeout: ms, interval: 100 });
+// Sockets mit den Cookies eines Browsers
+let target;
+const clients = socketClients(() => target);
+after(() => clients.closeAll());
+const socketOf = (app, b, options = {}) => { target = app.url; return clients({ headers: b?.header() ? { cookie: b.header() } : undefined, ...options }); };
 
 let fake, app;
 before(async () => {
@@ -54,7 +54,7 @@ before(async () => {
   writeFileSync(join(dir, 'leaderboard.json'), JSON.stringify({ players: { oma: { name: 'Oma', games: { maumau: { played: 6, wins: 5, points: 0, months: {} } } } } }));
   app = await startApp({ DISCORD_CLIENT_ID: CLIENT, DISCORD_CLIENT_SECRET: SECRET, DISCORD_GUILD_ID: GUILD, DISCORD_API_BASE: fake.base + '/api', DISCORD_AUTHORIZE_URL: fake.base + '/oauth2/authorize', DISCORD_RECHECK_MIN: '0.02', DISCORD_RATE_MAX: '1000' }, dir);
 });
-after(async () => { await app?.stop(); fake?.server.close(); });
+after(async () => { await app?.stop({ keepData: false }); fake?.server.close(); });
 
 // ---------- Konfiguration ----------
 test('Konfiguration: ohne Client-ID, Secret oder PUBLIC_URL ist Discord aus; Zugang nur mit Server-ID', () => {
@@ -152,9 +152,10 @@ test('Nicht-Mitglied, Abbruch, gefälschter und wiederverwendeter state, abgelau
   assert.match(forged.headers.get('location'), /discord=state/);
   // Replay: derselbe Rücksprung zweimal
   const start = await b.get('/auth/discord/login'), back = fake.authorize(start.headers.get('location'), { user: '100000000000000001' });
-  const url = back.pathname + back.search, savedCookie = b.header();
+  const url = back.pathname + back.search, savedOauth = b.jar.pa_oauth;
+  assert.ok(savedOauth, 'der Start setzt das state-Cookie');
   assert.equal((await b.get(url)).status, 303); assert.ok(await b.inside());
-  const replay = browser(app); replay.jar.pa_oauth = savedCookie.match(/pa_oauth=([^;]*)/)?.[1] ? decodeURIComponent(savedCookie.match(/pa_oauth=([^;]*)/)[1]) : '';
+  const replay = browser(app); replay.jar.pa_oauth = savedOauth;
   assert.match((await replay.get(url)).headers.get('location'), /discord=state/, 'wiederverwendeter state');
   assert.ok(!(await replay.inside()));
   // state aus einem anderen Browser (Angreifer schickt dem Opfer seinen Link): das Cookie fehlt
@@ -211,6 +212,7 @@ test('Mitgliedschaft wird neu geprüft: Austritt nimmt den Discord-Zugang, Passw
   assert.ok(await only.inside());
   // Discord nicht erreichbar: nach Ablauf der Frist bleibt der Zugang
   fake.down = true;
+  // bewusst feste Zeit (Negativnachweis): über die Prüffrist (1,2 s) hinaus bleibt der Zugang bestehen
   try { await wait(1500); for (let i = 0; i < 3; i++) { assert.ok(await only.inside(), 'Ausfall sperrt nicht aus'); await wait(300); } } finally { fake.down = false; }
   // Austritt aus dem Server
   fake.members.delete('100000000000000002');
@@ -255,24 +257,25 @@ test('Logout, überall abmelden, Rotation, Admin: Sitzungen werden widerrufen, D
 
 test('Sitzungen: nur als Hash gespeichert, Refresh-Token verschlüsselt, Sockets verlangen eine gültige Anmeldung', async () => {
   const b = browser(app); await b.discord(fake, { user: '100000000000000001' });
-  await wait(700);
+  // Warten, bis die neue Sitzung (als Hash) gespeichert ist
+  const token = decodeURIComponent(b.jar.pa_discord), hash = createHash('sha256').update(token).digest('hex');
+  await savedJson(app.dataDir, 'discord-sessions.json', (data) => !!data.sessions?.[hash], { message: 'Sitzung wird nicht gespeichert' });
   const file = readFileSync(join(app.dataDir, 'discord-sessions.json'), 'utf8');
-  assert.ok(!file.includes(b.jar.pa_discord), 'das Cookie-Token steht nicht im Klartext');
+  assert.ok(!file.includes(token), 'das Cookie-Token steht nicht im Klartext');
   assert.ok(!/RT-[0-9a-f]{12}|AT-[0-9a-f]{12}/.test(file), 'Provider-Tokens stehen nicht im Klartext');
   assert.ok(!file.includes(SECRET));
-  const { io } = await import('socket.io-client');
-  const connect = (cookie) => new Promise((resolve) => { const s = io(app.url, { transports: ['websocket'], reconnection: false, forceNew: true, extraHeaders: cookie ? { cookie } : {} }); s.on('connect', () => { s.close(); resolve(true); }); s.on('connect_error', () => { s.close(); resolve(false); }); });
-  assert.equal(await connect(''), false); assert.equal(await connect(b.header()), true);
+  const connect = async (who) => { const s = socketOf(app, who); const { ok } = await handshake(s); s.close(); return ok; };
+  assert.equal(await connect(null), false); assert.equal(await connect(b), true);
 });
 
 test('K04 (SEC-SOCKET-01): Discord-Logout und „überall abmelden“ trennen offene Sockets ohne Gruppenpasswort sofort', async () => {
-  const { io } = await import('socket.io-client');
-  const open = (b) => new Promise((resolve, reject) => {
-    const s = io(app.url, { transports: ['websocket'], reconnection: false, forceNew: true, extraHeaders: { cookie: b.header() } });
+  const open = async (b) => {
+    const s = socketOf(app, b, { track: [] });
     s.expired = false; s.on('auth-expired', () => { s.expired = true; });
-    s.on('connect', () => resolve(s)); s.on('connect_error', (e) => reject(e));
-  });
-  const ask = (s, event) => s.timeout(3000).emitWithAck(event, {});
+    const r = await handshake(s); assert.ok(r.ok, 'Socket-Verbindung: ' + r.error);
+    return s;
+  };
+  const ask = (s, event) => s.ask(event, {}, { timeout: 3000 });
   const one = browser(app), two = browser(app), three = browser(app), withPassword = await browser(app).password();
   await one.discord(fake, { user: '100000000000000002' });
   await two.discord(fake, { user: '100000000000000004' });
@@ -326,7 +329,7 @@ test('A01/A03/A05/A08–A11: Exklusive Module, Link, Export und Kontozugriff am 
       '/api/evenings', '/api/evenings/synthetic', '/api/evenings/synthetic/export', '/api/identity/legacy'];
     for (const path of deniedPaths) {
       for (const method of ['GET', 'HEAD']) {
-        const denied = await guest.get(path, false, method);
+        const denied = await guest.fetch(path, { method });
         assert.equal(denied.status, 403, `${method} ${path}`);
         assert.equal(denied.headers.get('content-disposition'), null);
         assert.equal(denied.headers.get('cache-control'), 'no-store');
@@ -334,7 +337,7 @@ test('A01/A03/A05/A08–A11: Exklusive Module, Link, Export und Kontozugriff am 
       }
     }
     for (const [method, path] of [['POST', '/api/tickets'], ['PUT', planPath + '/vote'], ['PATCH', planPath], ['DELETE', planPath], ['POST', '/api/identity/claim']]) {
-      assert.equal((await guest.post(path, {}, {}, method)).status, 403, `${method} ${path}`);
+      assert.equal((await guest.send(method, path, {})).status, 403, `${method} ${path}`);
     }
     for (const path of ['/api/tickets', '/api/plans', planPath, '/api/leaderboard', '/api/ranked', '/api/evenings', '/api/identity/legacy']) {
       assert.equal((await member.get(path)).status, 200, path);
@@ -425,7 +428,7 @@ test('A03/A06/A17: optionale Rolle, Provider-Ausfall, bestätigter Entzug und En
       assert.match((await failed.discord(fake, { user: who })).headers.get('location'), /discord=failed/);
       assert.equal((await failed.get('/api/tickets')).status, 403);
       assert.equal(failed.jar.pa_discord, undefined);
-      await wait(650);
+      await wait(650); // bewusst feste Zeit (Negativnachweis): nach der Prüffrist (0,6 s) sperrt der Ausfall nicht aus
       assert.equal((await b.get('/api/tickets')).status, 200);
     } finally { fake.down = false; }
 
@@ -445,21 +448,18 @@ test('A03/A06/A17: optionale Rolle, Provider-Ausfall, bestätigter Entzug und En
 });
 
 test('A12–A14: Socket-Spiel bleibt nach Logout spielbar, die neue Sitzung wertet die Runde nicht auf', async () => {
-  const { io } = await import('socket.io-client');
   const server = await startApp({
     DISCORD_CLIENT_ID: CLIENT, DISCORD_CLIENT_SECRET: SECRET,
     DISCORD_API_BASE: fake.base + '/api', DISCORD_AUTHORIZE_URL: fake.base + '/oauth2/authorize',
   });
-  const sockets = [];
+  // Jede Aktion muss gelingen
   const connect = (b) => {
-    const socket = io(server.url, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { cookie: b.header() } });
-    socket.on('state', (state) => { socket.state = state; });
+    const socket = socketOf(server, b), ask = socket.ask;
     socket.ask = async (event, payload = {}) => {
-      const answer = await socket.timeout(4000).emitWithAck(event, payload);
+      const answer = await ask(event, payload, { timeout: 4000 });
       assert.equal(answer.ok, true, `${event}: ${answer.error}`);
       return answer;
     };
-    sockets.push(socket);
     return socket;
   };
   const finish = async (players) => {
@@ -499,7 +499,7 @@ test('A12–A14: Socket-Spiel bleibt nach Logout spielbar, die neue Sitzung wert
     await finish([host, reconnected]);
     assert.deepEqual(await summary(), { ranked: 1, notRanked: 1, reasons: { gast: 1 } });
   } finally {
-    sockets.forEach((socket) => socket.close());
+    clients.closeAll();
     await server.stop();
   }
 });
@@ -521,13 +521,13 @@ test('A04: abgelaufene und inaktive Sitzungen im Altbestand sperren Module trotz
     await until(() => {
       try { saved = JSON.parse(readFileSync(file, 'utf8')); return Object.keys(saved.sessions).length === 2; } catch { return false; }
     });
-  } finally { await server.stop(); }
+  } finally { await server.stop({ keepData: true }); }
   const [expired, idle] = Object.values(saved.sessions);
   expired.expires = Date.now() - 1000;
   idle.lastSeen = Date.now() - 15 * 86400000;
   writeFileSync(file, JSON.stringify(saved));
 
-  const restored = await startApp(config, server.dataDir);
+  const restored = await startApp(config, server.dataDir); // Neustart mit denselben Daten (fester Port wegen PUBLIC_URL)
   try {
     for (const previous of users) {
       const b = browser(restored);
@@ -541,22 +541,19 @@ test('A04: abgelaufene und inaktive Sitzungen im Altbestand sperren Module trotz
         assert.equal(response.headers.get('content-disposition'), null);
       }
     }
-  } finally { await restored.stop(); }
+  } finally { await restored.stop({ keepData: false }); }
 });
 
 test('SEC-DISCORD-UI-01: Abendprogramm planen per Socket nur mit aktiver Discord-Sitzung, solange die Exklusivität gilt', async () => {
-  const { io } = await import('socket.io-client');
   const entries = { mode: 'playlist', entries: [{ game: 'schaetzmeister', settings: { rounds: 1 } }] };
   for (const exclusive of [true, false]) {
     const server = await startApp({
       DISCORD_EXCLUSIVE_MODULES: exclusive ? 'on' : 'off', DISCORD_CLIENT_ID: CLIENT, DISCORD_CLIENT_SECRET: SECRET,
       DISCORD_API_BASE: fake.base + '/api', DISCORD_AUTHORIZE_URL: fake.base + '/oauth2/authorize',
     });
-    const sockets = [];
     const open = async (b, name) => {
-      const socket = io(server.url, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { cookie: b.header() } });
-      sockets.push(socket);
-      const created = await socket.timeout(4000).emitWithAck('create', { game: 'schaetzmeister', name });
+      const socket = socketOf(server, b, { track: [] });
+      const created = await socket.ask('create', { game: 'schaetzmeister', name }, { timeout: 4000 });
       assert.equal(created.ok, true, created.error);
       return socket;
     };
@@ -564,16 +561,16 @@ test('SEC-DISCORD-UI-01: Abendprogramm planen per Socket nur mit aktiver Discord
       const guest = await browser(server).password(), member = await browser(server).password();
       await member.discord(fake, { user: '100000000000000001' });
       const guestSocket = await open(guest, 'Gast'), memberSocket = await open(member, 'Mitglied');
-      const plain = await guestSocket.timeout(4000).emitWithAck('programSave', entries);
+      const plain = await guestSocket.ask('programSave', entries, { timeout: 4000 });
       assert.equal(plain.ok, !exclusive, `Passwort-Login ohne Discord, exklusiv=${exclusive}: ${plain.error}`);
       if (exclusive) assert.match(plain.error, /Discord/);
-      const linked = await memberSocket.timeout(4000).emitWithAck('programSave', entries);
+      const linked = await memberSocket.ask('programSave', entries, { timeout: 4000 });
       assert.equal(linked.ok, true, linked.error);
       if (exclusive) { // Sitzung endet während des Spiels: der Zugriff entfällt sofort
         await member.post('/auth/discord/logout');
-        const after = await memberSocket.timeout(4000).emitWithAck('programSave', entries).catch(() => ({ ok: false }));
+        const after = await memberSocket.ask('programSave', entries, { timeout: 4000 }); // eine fehlende Antwort zählt als Fehler
         assert.equal(after.ok, false);
       }
-    } finally { sockets.forEach((s) => s.close()); await server.stop(); }
+    } finally { clients.closeAll(); await server.stop(); }
   }
 });

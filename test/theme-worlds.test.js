@@ -1,11 +1,10 @@
 // ART-W0: zentrale Themenwelten-Registry und serverseitige Weltauswahl. Die Kartenwelten (ART-T) bleiben in Daten und Verhalten gleich.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
+import { startServer, savedRooms } from './helpers/server.js';
+import { socketClients, wait, until as untilState } from './helpers/socket.js';
 import { GAMES } from '../games/index.js';
 import { WORLDS, CARD_WORLD_GAMES, worldOf, worldsFor } from '../public/games/card-worlds/worlds.js';
 import { createRegistry, validateWorld, themeRegistry, BUILTIN, KINDS, EFFECTS } from '../public/games/theme-worlds/registry.js';
@@ -77,33 +76,18 @@ test('Auswahl: kompatible Welt wird gefunden, inkompatible, unbekannte und nicht
 });
 
 // ---------- Server: Rechte, Räume, späte Spieler, Wiederverbindung, Neustart ----------
-let URL, server;
-const dataDir = mkdtempSync(join(tmpdir(), 'theme-worlds-'));
-const clients = [];
-async function startServer() {
-  server = spawn(process.execPath, ['--input-type=module', '-e', `
-    const {http}=await import('./server/index.js');
-    const ready=()=>console.log('TEST_READY:'+http.address().port);
-    if(http.listening)ready();else http.once('listening',ready);
-  `], { env: { ...process.env, PORT: '0', DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '500' }, stdio: 'pipe' });
-  let output = '';
-  URL = await new Promise((res, rej) => {
-    const timer = setTimeout(() => rej(new Error(output)), 15000);
-    server.stderr.on('data', (d) => { output += d; });
-    server.stdout.on('data', (d) => { output += d; const m = output.match(/TEST_READY:(\d+)/); if (m) { clearTimeout(timer); res('http://localhost:' + m[1]); } });
-  });
-}
-const stopServer = () => new Promise((res) => { server.once('exit', res); server.kill(); });
-before(startServer);
-after(() => { clients.forEach((c) => c.close()); server.kill(); });
+let server, dataDir;
+before(async () => { server = await startServer({ prefix: 'theme-worlds-' }); dataDir = server.dataDir; });
+// Nach dem Neustart gehört das Datenverzeichnis nicht mehr dem neuen Serverobjekt: ausdrücklich löschen
+after(() => server.stop({ keepData: false }));
+const connect = socketClients(() => server.url);
+after(() => connect.closeAll());
 function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false });
-  s.state = null; s.states = 0; s.on('state', (st) => { s.state = st; s.states++; });
-  s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r));
-  clients.push(s); return s;
+  const s = connect();
+  s.states = 0; s.on('state', () => { s.states++; });
+  return s;
 }
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 5000) { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return; await wait(25); } throw new Error('Zeitüberschreitung'); }
+const until = (fn, ms = 5000) => untilState(fn, ms); // bisherige Frist dieser Datei beibehalten
 
 test('Server: zwei Räume gleichzeitig – Raum A beeinflusst Raum B nicht; nur der Host wählt; Gäste und Späte sehen die Welt', async () => {
   const hostA = client(), guestA = client(), hostB = client(), guestB = client();
@@ -117,16 +101,16 @@ test('Server: zwei Räume gleichzeitig – Raum A beeinflusst Raum B nicht; nur 
   // Gast darf nicht wählen – weder im eigenen noch (über den eigenen Raum) im fremden Raum
   const before_ = guestA.state.cardWorld;
   assert.equal((await guestA.ask('setCardWorld', { world: 'U-01' })).ok, false); assert.equal((await guestA.ask('setCardWorld', { world: '' })).ok, false);
-  await wait(150); assert.equal(guestA.state.cardWorld, before_); assert.equal(hostB.state.cardWorld, 'U-04');
+  await wait(150); /* Negativnachweis: auch verspätet ändert sich nichts */ assert.equal(guestA.state.cardWorld, before_); assert.equal(hostB.state.cardWorld, 'U-04');
   // Wechsel in A ändert B nicht
   const statesB = guestB.states;
   assert.ok((await hostA.ask('setCardWorld', { world: 'X-02' })).ok); await until(() => guestA.state.cardWorld === 'X-02');
-  await wait(150); assert.equal(guestB.state.cardWorld, 'U-04'); assert.equal(guestB.states, statesB, 'Raum B bekommt keinen Stand aus Raum A');
+  await wait(150); /* Negativnachweis: Raum B darf in dieser Zeit nichts bekommen */ assert.equal(guestB.state.cardWorld, 'U-04'); assert.equal(guestB.states, statesB, 'Raum B bekommt keinen Stand aus Raum A');
   // Spät beitretende Spielerin bekommt sofort den aktuellen Zustand
   const late = client(); assert.ok((await late.ask('join', { code: a.code, name: 'Lena' })).ok); await until(() => late.state); assert.equal(late.state.cardWorld, 'X-02');
   // Inkompatibel (Skip-Bo-Welt in UNO), unbekannt, falscher Typ: abgelehnt, Welt bleibt
   for (const world of ['SB-01', 'gibts-nicht', 42, { id: 'X-01' }, 'x'.repeat(500)]) assert.equal((await hostA.ask('setCardWorld', { world })).ok, false, JSON.stringify(world).slice(0, 20));
-  await wait(100); assert.equal(hostA.state.cardWorld, 'X-02');
+  await wait(100); /* Negativnachweis */ assert.equal(hostA.state.cardWorld, 'X-02');
   // Protokoll nennt die Kartenwelt wie bisher
   assert.ok(hostA.state.log.some((l) => /Kartenwelt: /.test(l.text)));
 });
@@ -141,13 +125,15 @@ test('Server: Wiederverbindung mit Token und Neustart stellen die Welt her; unbe
   host.disconnect(); const again = client();
   assert.ok((await again.ask('join', { code: a.code, token: a.token })).ok); await until(() => again.state); assert.equal(again.state.cardWorld, 'X-05');
   // Neustart: gespeicherte Welten bleiben; eine unbekannte ID (z. B. nach Entfernen einer Welt) ergibt Standard
-  await until(() => { try { const list = JSON.parse(readFileSync(join(dataDir, 'rooms.json'), 'utf8')); return list.find((r) => r.code === a.code)?.cardWorld === 'X-05' && list.find((r) => r.code === b.code)?.cardWorld === 'P-03'; } catch { return false; } });
-  clients.forEach((c) => c.close()); clients.length = 0;
-  await stopServer();
+  await savedRooms(dataDir, (list) => list.find((r) => r.code === a.code)?.cardWorld === 'X-05' && list.find((r) => r.code === b.code)?.cardWorld === 'P-03',
+    { timeout: 5000, message: 'Kartenwelten werden nicht gespeichert' });
+  connect.closeAll();
+  await server.stop({ keepData: true });
+  // Erst nach dem Prozessende lesen und schreiben: der Server schreibt rooms.json nicht mehr
   const file = join(dataDir, 'rooms.json'), list = JSON.parse(readFileSync(file, 'utf8'));
   list.find((r) => r.code === b.code).cardWorld = 'TW-ENTFERNT';
   writeFileSync(file, JSON.stringify(list));
-  await startServer();
+  server = await startServer({ dataDir });
   const r1 = client(), r2 = client();
   assert.ok((await r1.ask('join', { code: a.code, token: a.token })).ok); assert.ok((await r2.ask('join', { code: b.code, token: b.token })).ok);
   await until(() => r1.state && r2.state);

@@ -1,11 +1,9 @@
 // V2-17 (Admin-Moderation) und V2-07 (Tickets, Planungen, Rückblicke, Presence an die Spieler-Identität).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
 import { createAccountStore } from '../server/account-store.js';
 import { createIdentity, GUEST_COOKIE } from '../server/identity.js';
 import { createLeaderboard } from '../server/leaderboard.js';
@@ -15,7 +13,8 @@ import { createReviewStore, reviewFromRoom } from '../server/evening-reviews.js'
 import { createPresence } from '../server/presence.js';
 import { rebindGameIds } from '../server/rebind.js';
 import { GAMES } from '../games/index.js';
-import { freePort } from './free-port.js';
+import { startServer } from './helpers/server.js';
+import { socketClients } from './helpers/socket.js';
 
 const SECRET = 'test-secret-v2-17-07', ADMIN = 'admin-v2-17-pw';
 const ANNA = 'a1'.repeat(16), BEN = 'b2'.repeat(16), CARA = 'c3'.repeat(16), OLD = 'd4'.repeat(32 / 2);
@@ -40,16 +39,26 @@ function seed(dir) {
     stations: [{ index: 0, game: 'maumau', gameName: 'Mau-Mau', at: 2, scoreLabel: 'Punkte', lowWins: false, values: [{ player: 'p0', raw: 3, points: 5, won: true }, { player: 'p1', raw: 1, points: 2, won: false }] }] });
   writeFileSync(join(dir, 'evening-reviews.json'), JSON.stringify({ version: 1, evenings: [review(REVIEW, 'Öffentlicher Abend', false), review(PRIVATE_REVIEW, 'Privater Abend', true)] }));
 }
-async function start() {
-  const port = await freePort(); URL = `http://localhost:${port}`;
-  server = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '500', SESSION_SECRET: SECRET, ADMIN_PASSWORD: ADMIN, TICKET_ADMIN_PASSWORD: 'ticket-admin-pw', TRUST_PROXY: '1' }, stdio: 'pipe' });
-  await new Promise((res, rej) => { server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); }); server.on('exit', (c) => rej(new Error('Server beendet: ' + c))); });
-  server.removeAllListeners('exit');
-}
-before(async () => { dataDir = mkdtempSync(join(tmpdir(), 'v2-17-07-')); seed(dataDir); await start(); });
-after(() => { sockets.forEach((s) => s.close()); server?.kill(); });
+// Reihenfolge: Die Servertests teilen sich einen Server und bauen bewusst aufeinander auf (node:test führt die Tests einer Datei
+// nacheinander in Dateireihenfolge aus). Abhängig sind: „Spieler zusammenführen“ verschmilzt Cara mit Ben (darum muss der
+// V2-07-Tickettest mit Cara davor laufen) und der Ticket-/Protokolltest erwartet die Protokolleinträge der vorherigen Tests
+// (Anmeldung fehlgeschlagen, Rückblick/Partie aus- und eingeblendet). Neue Servertests nur hinten anfügen oder eigene Daten nutzen.
+before(async () => {
+  dataDir = mkdtempSync(join(tmpdir(), 'v2-17-07-')); seed(dataDir);
+  server = await startServer({ dataDir, env: { SESSION_SECRET: SECRET, ADMIN_PASSWORD: ADMIN, TICKET_ADMIN_PASSWORD: 'ticket-admin-pw', TRUST_PROXY: '1' } });
+  URL = server.url;
+});
+after(() => server?.stop({ keepData: false }));
 
-const sockets = [];
+const sockets = socketClients(() => URL);
+after(() => sockets.closeAll());
+// Verbindungsaufbau mit Frist und Fehlerweitergabe (vorher: Promise ohne Timeout, ein Verbindungsfehler hing bis zum Testabbruch)
+const connected = (s, timeout = 5000) => new Promise((resolve, reject) => {
+  if (s.connected) return resolve();
+  const timer = setTimeout(() => reject(new Error(`Socket verbindet nicht in ${timeout} ms`)), timeout);
+  s.once('connect', () => { clearTimeout(timer); resolve(); });
+  s.once('connect_error', (e) => { clearTimeout(timer); reject(e); });
+});
 let ipCounter = 0;
 function browser(accountId = null) {
   const jar = {}, ip = `10.1.0.${++ipCounter}`; // jeder „Browser“ hat eine eigene Adresse, damit sich die Limits der Tests nicht überlagern
@@ -60,7 +69,7 @@ function browser(accountId = null) {
   const b = { jar,
     get: (p) => send('GET', p), post: (p, body = {}, extra) => send('POST', p, body, extra), patch: (p, body = {}) => send('PATCH', p, body), del: (p) => send('DELETE', p),
     json: async (res) => ({ status: res.status, data: await res.json().catch(() => ({})) }),
-    socket() { const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { cookie: header() } }); s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r)); sockets.push(s); return s; } };
+    socket() { return sockets({ headers: { cookie: header() }, track: [] }); } };
   return b;
 }
 async function admin() { const b = browser(); assert.equal((await b.post('/admin/api/login', { password: ADMIN })).status, 200); return b; }
@@ -133,8 +142,8 @@ test('V2-17: eine falsche Partie ausblenden nimmt sie aus Bestenliste, Profilzah
 // ---------- V2-17 + V2-07: Spieler zusammenführen, Tickets ----------
 test('V2-07: Ticket und Planung nehmen Name, Avatar und Spieler-ID vom Konto statt aus der Anfrage; gleicher Name gibt keine Rechte', async () => {
   const anna = browser(ANNA), fake = browser(CARA);
-  const s = anna.socket(); await new Promise((r) => s.on('connect', r)); await s.ask('presence', { name: 'Anna', avatar: '🦊', visible: true });
-  const c = fake.socket(); await new Promise((r) => c.on('connect', r)); await c.ask('presence', { name: 'Cara', avatar: '🦊', visible: true });
+  const s = anna.socket(); await connected(s); await s.ask('presence', { name: 'Anna', avatar: '🦊', visible: true });
+  const c = fake.socket(); await connected(c); await c.ask('presence', { name: 'Cara', avatar: '🦊', visible: true });
   const made = await anna.json(await anna.post('/api/tickets', { name: 'Chef der Welt', avatar: '🐲', title: 'Neues Ticket von Anna', description: 'Eine Beschreibung mit genug Zeichen.', type: 'bug', game: '' }));
   assert.equal(made.status, 201);
   assert.equal(made.data.ticket.author.name, 'Anna', 'der freie Name aus der Anfrage zählt mit Konto nicht');

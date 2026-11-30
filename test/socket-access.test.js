@@ -2,19 +2,16 @@
 // regelmäßig neu geprüft. Testfälle K01–K03 und K05–K08 (K04 Discord: test/discord.test.js).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { createHash, createHmac } from 'node:crypto';
-import { io } from 'socket.io-client';
 import { createSocketAccess, ACCESS_EXPIRED } from '../server/socket-access.js';
-import { freePort } from './free-port.js';
+import { startServer, savedRooms } from './helpers/server.js';
+import { socketClients, wait, until as untilState } from './helpers/socket.js';
+import { cookieBrowser, handshake } from './helpers/http.js';
 
 const PASSWORD = 'Socket2026';
 const SECRET = 'socket-access-test-secret';
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 6000) { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return; await wait(50); } throw new Error('Zeitüberschreitung'); }
+// Zustandswarten mit den bisherigen Fristen (Standard 6 s, Takt 50 ms)
+const until = (fn, ms = 6000) => untilState(fn, { timeout: ms, interval: 50 });
 
 // ---------- Unit: Modul ohne Server ----------
 function fakeSocket(cookieValid = true) {
@@ -65,22 +62,13 @@ test('Modul: Sweep, gezielter Widerruf, Fehler in der Prüfung sperren, sweepSoo
 });
 
 // ---------- Integration: echter Server ----------
-async function startServer(env = {}, dataDir = mkdtempSync(join(tmpdir(), 'socket-access-'))) {
-  const port = await freePort(), url = `http://localhost:${port}`;
-  const proc = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: PASSWORD, SESSION_SECRET: SECRET, SOCKET_ACCESS_SWEEP_MS: '300', CREATE_LIMIT: '500', ...env },
-    stdio: 'pipe',
-  });
-  let log = '';
-  proc.stderr.on('data', (d) => { log += d; });
-  await new Promise((res, rej) => { proc.stdout.on('data', (d) => { log += d; if (String(d).includes('läuft')) res(); }); proc.on('exit', (c) => rej(new Error('Server beendet: ' + c + log))); });
-  proc.removeAllListeners('exit');
-  const exited = new Promise((r) => proc.once('exit', r));
-  return { url, dataDir, stop: () => { if (proc.exitCode === null && !proc.killed) proc.kill(); return exited; } };
-}
+// Testserver mit Gruppenpasswort und kurzem Prüfdurchlauf (300 ms); env ergänzt bzw. überschreibt
+const start = (env = {}) => startServer({ prefix: 'socket-access-', env: { SITE_PASSWORD: PASSWORD, SESSION_SECRET: SECRET, SOCKET_ACCESS_SWEEP_MS: '300', ...env } });
+// Frische Gruppenanmeldung; liefert „pa_auth=…“
 const login = async (app) => {
-  const r = await fetch(app.url + '/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ password: PASSWORD }) });
-  return r.headers.get('set-cookie').split(';')[0];
+  const b = cookieBrowser(app.url);
+  assert.equal((await b.login(PASSWORD)).status, 303);
+  return `pa_auth=${b.jar.pa_auth}`;
 };
 // Gruppen-Cookie mit selbst gewähltem Ablauf, im Format von server/security.js (Test kennt Passwort und Secret)
 function cookieUntil(exp) {
@@ -88,25 +76,22 @@ function cookieUntil(exp) {
   const sig = createHmac('sha256', SECRET).update(`${exp}.${tag}`).digest('base64url');
   return `pa_auth=${encodeURIComponent(`${exp}.${sig}`)}`;
 }
-const sockets = [];
-function connect(app, cookie) {
-  return new Promise((resolve) => {
-    const s = io(app.url, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: cookie ? { cookie } : {} });
-    sockets.push(s);
-    s.expired = false; s.reactions = [];
-    s.on('auth-expired', () => { s.expired = true; });
-    s.on('state', (st) => { s.state = st; });
-    s.on('reaction', (r) => s.reactions.push(r));
-    s.ask = (event, payload = {}) => s.timeout(3000).emitWithAck(event, payload).catch(() => ({ ok: false, error: 'keine Antwort' }));
-    s.on('connect', () => resolve({ ok: true, s }));
-    s.on('connect_error', (e) => resolve({ ok: false, error: e.message, s }));
-  });
+let target;
+const clients = socketClients(() => target);
+// Verbindung zu app mit Cookie; liefert das Handshake-Ergebnis { ok, error, s }
+async function connect(app, cookie) {
+  target = app.url;
+  const s = clients({ headers: cookie ? { cookie } : undefined });
+  s.expired = false; s.reactions = [];
+  s.on('auth-expired', () => { s.expired = true; });
+  s.on('reaction', (r) => s.reactions.push(r));
+  return { ...(await handshake(s)), s };
 }
 const open = async (app, cookie) => { const r = await connect(app, cookie); assert.equal(r.ok, true, 'Verbindung: ' + r.error); return r.s; };
 
 let app;
-before(async () => { app = await startServer(); });
-after(async () => { sockets.forEach((s) => s.close()); await app?.stop(); });
+before(async () => { app = await start(); });
+after(async () => { clients.closeAll(); await app?.stop(); });
 
 test('Basis und Handshake: gültige Verbindung spielt; ohne, mit abgelaufenem oder gefälschtem Cookie keine Verbindung', async () => {
   const cookie = await login(app);
@@ -120,7 +105,7 @@ test('Basis und Handshake: gültige Verbindung spielt; ohne, mit abgelaufenem od
 
 test('K02: nach Ablauf wird jedes Ereignis abgelehnt – Spielereignis, history, react, clientError', async () => {
   // eigener Server ohne kurzen Durchlauf: hier wird nur die Prüfung je Paket nachgewiesen (K03 prüft den Durchlauf)
-  const perPacket = await startServer({ SOCKET_ACCESS_SWEEP_MS: '600000' });
+  const perPacket = await start({ SOCKET_ACCESS_SWEEP_MS: '600000' });
   try {
     const expires = Date.now() + 6000, short = cookieUntil(expires);
     const host = await open(perPacket, short);
@@ -131,7 +116,7 @@ test('K02: nach Ablauf wird jedes Ereignis abgelehnt – Spielereignis, history,
     // gleiche (bald abgelaufene) Anmeldung, weitere Verbindungen, die alle am Tisch sitzen
     const viaHistory = await open(perPacket, short), viaReact = await open(perPacket, short), viaError = await open(perPacket, short);
     for (const [s, name] of [[viaHistory, 'H'], [viaReact, 'R'], [viaError, 'E']]) assert.equal((await s.ask('join', { code: table.code, name })).ok, true);
-    await wait(Math.max(0, expires - Date.now()) + 150);
+    await wait(Math.max(0, expires - Date.now()) + 150); // bewusst feste Zeit: Ablauf des Cookies abwarten
     const lobby = await host.ask('lobby');
     assert.equal(lobby.ok, false); assert.equal(lobby.code, ACCESS_EXPIRED);
     const history = await viaHistory.ask('history');
@@ -139,7 +124,7 @@ test('K02: nach Ablauf wird jedes Ereignis abgelehnt – Spielereignis, history,
     viaReact.emit('react', { text: 'GG' });
     viaError.emit('clientError', { message: 'Test', where: 'socket-access' });
     for (const s of [host, viaHistory, viaReact, viaError]) await until(() => s.expired && !s.connected);
-    await wait(200);
+    await wait(200); // bewusst feste Zeit (Negativnachweis): es kommt keine Reaktion an
     assert.deepEqual(observer.reactions, [], 'die abgelaufene Verbindung konnte keine Reaktion senden');
   } finally { await perPacket.stop(); }
 });
@@ -158,7 +143,7 @@ test('K03: ruhige Verbindung wird nach Ablauf getrennt; Platz und Spielstand ble
 });
 
 test('K01/K05: Logout sperrt alle offenen Verbindungen dieser Anmeldung sofort; andere Anmeldungen bleiben', async () => {
-  const mine = await login(app); await wait(5);
+  const mine = await login(app); await wait(5); // bewusst: anderer Zeitstempel, damit sich die Cookies unterscheiden
   const other = await login(app);
   assert.notEqual(mine, other);
   const tabA = await open(app, mine), tabB = await open(app, mine), elsewhere = await open(app, other);
@@ -171,7 +156,7 @@ test('K01/K05: Logout sperrt alle offenen Verbindungen dieser Anmeldung sofort; 
 
 test('K01b: Logout in Tab 2 sperrt auch Tab 1 desselben Browsers, obwohl dessen Cookie-Wert älter ist', async () => {
   const v1 = await login(app);
-  await wait(5);
+  await wait(5); // bewusst: anderer Zeitstempel für das neu ausgestellte Cookie
   const page = await fetch(app.url + '/', { redirect: 'manual', headers: { cookie: v1 } }); // Seitenaufruf: neues Cookie und Gastidentität
   const set = page.headers.getSetCookie();
   const v2 = set.find((c) => c.startsWith('pa_auth=')).split(';')[0];
@@ -205,39 +190,35 @@ test('K07: nach Neuanmeldung übernimmt der Spieler seinen Platz mit dem Token; 
 });
 
 test('Neustart: Räume und Platz-Tokens bleiben, gültige Anmeldungen funktionieren weiter', async () => {
-  const restartable = await startServer();
+  let restartable = await start();
   try {
     const cookie = await login(restartable);
     const host = await open(restartable, cookie);
     const table = await host.ask('create', { game: 'viergewinnt', name: 'Vor dem Neustart' });
-    await wait(600); // Speichern ist entprellt
+    await savedRooms(restartable.dataDir, (rooms) => rooms.some((r) => r.code === table.code)); // Speichern ist entprellt
     host.close();
-    await restartable.stop();
-    const again = await startServer({}, restartable.dataDir);
-    try {
-      const s = await open(again, cookie);
-      const back = await s.ask('join', { code: table.code, token: table.token });
-      assert.equal(back.ok, true, back.error); assert.equal(back.token, table.token);
-    } finally { await again.stop(); }
-  } finally { await restartable.stop().catch(() => {}); }
+    restartable = await restartable.restart();
+    const s = await open(restartable, cookie);
+    const back = await s.ask('join', { code: table.code, token: table.token });
+    assert.equal(back.ok, true, back.error); assert.equal(back.token, table.token);
+  } finally { await restartable.stop(); }
 });
 
 test('K06: nach Passwortwechsel und Neustart öffnet ein altes Gruppen-Cookie keine Verbindung mehr', async () => {
-  const before = await startServer();
+  const before = await start();
   const cookie = await login(before);
-  await before.stop();
-  const changed = await startServer({ SITE_PASSWORD: PASSWORD + '-neu' }, before.dataDir);
+  const changed = await before.restart({ env: { SITE_PASSWORD: PASSWORD + '-neu' } });
   try {
     assert.equal((await connect(changed, cookie)).ok, false);
   } finally { await changed.stop(); }
 });
 
 test('K08: ohne Gruppenpasswort (offener Modus) bleibt alles wie bisher', async () => {
-  const openApp = await startServer({ SITE_PASSWORD: '' });
+  const openApp = await start({ SITE_PASSWORD: '' });
   try {
     const s = await open(openApp, '');
     assert.equal((await s.ask('create', { game: 'viergewinnt', name: 'Offen' })).ok, true);
-    await wait(800);
+    await wait(800); // bewusst feste Zeit (Negativnachweis): mehrere Prüfdurchläufe à 300 ms trennen nicht
     assert.equal(s.connected, true); assert.equal(s.expired, false);
     assert.equal((await s.ask('lobby')).ok, true);
   } finally { await openApp.stop(); }

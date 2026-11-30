@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.12 – 30. November 2026
+
+- Technische Verbesserung ohne sichtbare Änderung: Die Poker-Seite fragt ihre Uhren nicht mehr bei jedem Bildaufbau ab, solange kein Pokertisch angezeigt wird. Alle Servertests nutzen gemeinsame Testhelfer.
+
 ## 3.34.11 – 30. November 2026
 
 - Fehlerbehebung Schach: Kann eine Brettwelt ihre Bilder nicht laden, erscheinen keine schwarzen Ornamente mehr auf den Figuren; das Brett fällt vollständig auf das Standardaussehen zurück.

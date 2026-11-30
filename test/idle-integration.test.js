@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fakeDiscord, CLIENT, SECRET } from './discord-fake.js';
 import { freePort } from './free-port.js';
+import { cookieBrowser } from './helpers/http.js';
 
 const game = '/api/idle/fixture-idle';
 const epoch = 1_790_000_000_000;
@@ -44,6 +45,8 @@ function temp(t) {
   return dir;
 }
 
+// Eigener Start statt helpers/server.js (begründet): Loader-Hook ersetzt Module, die Uhr wird per IPC gesteuert, Stoppen
+// beendet geordnet und erwartete Startfehler (failure) werden ausgewertet. Mit Discord fester Port wegen PUBLIC_URL.
 async function start(dir, { modules = true, keys = initialKeys, at = epoch, discord, failure } = {}) {
   // The test process controls the clock. Use the normal registry for the cross-game case.
   const real = modules === 'real';
@@ -116,35 +119,17 @@ async function start(dir, { modules = true, keys = initialKeys, at = epoch, disc
   };
 }
 
+// Browser mit Cookie-Topf (gemeinsamer Helfer); initial: übernommene Cookies eines anderen Browsers (Kopie)
 function browser(server, initial = {}) {
-  const cookies = { ...initial };
-  async function request(path, { method = 'GET', body, headers = {} } = {}) {
-    const cookie = Object.entries(cookies).map(([name, value]) => name + '=' + value).join('; ');
-    const res = await fetch(server.url + path, { method, body, redirect: 'manual', headers: { cookie, ...headers } });
-    for (const entry of res.headers.getSetCookie()) {
-      const [kv, ...attributes] = entry.split(';');
-      const idx = kv.indexOf('=');
-      const name = kv.slice(0, idx);
-      if (attributes.some((attr) => /max-age=0/i.test(attr))) delete cookies[name];
-      else cookies[name] = kv.slice(idx + 1);
-    }
-    return res;
-  }
-  const get = (path, headers) => request(path, { headers });
-  const post = (path, value = {}, headers) => request(path, { method: 'POST', body: JSON.stringify(value),
-    headers: { 'content-type': 'application/json', 'x-requested-with': 'spieleabend', ...headers } });
-  return {
-    cookies, get, post,
-    async login() {
-      const login = await request('/login', { method: 'POST',
-        body: new URLSearchParams({ password: sitePassword }), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
-      assert.equal(login.status, 303);
-      assert.equal((await get('/')).status, 200);
-      return this;
-    },
+  const b = cookieBrowser(server.url, { cookies: initial });
+  const siteLogin = b.login;
+  b.login = async () => {
+    assert.equal((await siteLogin(sitePassword)).status, 303);
+    assert.equal((await b.get('/')).status, 200);
+    return b;
   };
+  return b;
 }
-
 async function expectJSON(response, status = 200, code) {
   const data = await response.json();
   assert.equal(response.status, status, JSON.stringify(data));
@@ -177,7 +162,7 @@ test('QA-IDLE-01: drei echte Module halten Saves, Leases, Geräte und Signaturen
     const owner = await browser(app).login();
     const other = await browser(app).login();
     const later = await browser(app).login();
-    const sameTab = browser(app, owner.cookies);
+    const sameTab = browser(app, owner.jar);
     const call = (who, id, tail = '', body) =>
       body === undefined ? who.get(paths[id] + tail) : who.post(paths[id] + tail, body);
     const sessions = {};
@@ -224,9 +209,9 @@ test('QA-IDLE-01: drei echte Module halten Saves, Leases, Geräte und Signaturen
     const future = epoch + 3650 * 86_400_000;
     await app.stop();
     app = await start(dir, { modules: 'real', at: future, keys: keyring(nextKey.id, nextKey, oldKey) });
-    const sameOwner = browser(app, owner.cookies);
-    const otherAfter = browser(app, other.cookies);
-    const nextDevice = browser(app, later.cookies);
+    const sameOwner = browser(app, owner.jar);
+    const otherAfter = browser(app, other.jar);
+    const nextDevice = browser(app, later.jar);
     const expected = {
       spielhalle: (v) => v.phase.id === 'SH-P2' && BigInt(v.data.guests) > 1n,
       studio: (v) => v.data.projects.some(({ stage, plan }) => stage === 'gate' && plan.name === 'Probeprojekt'),
@@ -281,7 +266,7 @@ test('Gast-Savepoints, GET-Vorschau, explizite Tab-Übernahme, alte Revision und
   try {
     await expectJSON(await browser(app).get('/api/idle'), 401, 'site-access-required');
     const writer = await browser(app).login();
-    const onlySite = browser(app, { pa_auth: writer.cookies.pa_auth });
+    const onlySite = browser(app, { pa_auth: writer.jar.pa_auth });
     await expectJSON(await onlySite.get('/api/idle'), 401, 'invalid-account');
     const catalog = await writer.get('/api/idle');
     assert.equal(catalog.headers.get('cache-control'), 'no-store');
@@ -294,7 +279,7 @@ test('Gast-Savepoints, GET-Vorschau, explizite Tab-Übernahme, alte Revision und
     assert.equal(initial.savedAt, null);
     assert.equal(Object.hasOwn(initial, 'token'), false);
     let session = await open(writer);
-    const tab = browser(app, writer.cookies);
+    const tab = browser(app, writer.jar);
     const readonly = await open(tab);
     assert.equal(readonly.readOnly, true);
     assert.equal(Object.hasOwn(readonly, 'token'), false);
@@ -352,12 +337,12 @@ test('Neustart, persistiertes ACK, zehn Jahre Offline-Zeit und Vorgängerschlüs
     const request = operation(session, 'restart-save');
     const saved = await expectJSON(await guest.post(game + '/export', request));
     const old = Buffer.from(saved.file.split('.')[1], 'base64url').toString('utf8');
-    assert.ok(!old.includes(guest.cookies.pa_guest) && !old.includes(session.token) && !old.includes(oldKey.key));
+    assert.ok(!old.includes(guest.jar.pa_guest) && !old.includes(session.token) && !old.includes(oldKey.key));
     await app.clock(epoch + 8000);
     await expectJSON(await guest.post(game + '/actions', { ...operation({ ...session, revision: 1 }, 'lost'), action: { spend: '7' } }));
     await app.stop();
     app = await start(dir, { at: epoch + 10 * year, keys: keyring(nextKey.id, nextKey, oldKey) });
-    const returned = browser(app, guest.cookies);
+    const returned = browser(app, guest.jar);
     const duplicate = await expectJSON(await returned.post(game + '/save', request));
     assert.deepEqual(duplicate, { revision: 1, savedAt: epoch + 6000 });
     assert.deepEqual(await expectJSON(await returned.post(game + '/export', request)), saved,
@@ -369,7 +354,7 @@ test('Neustart, persistiertes ACK, zehn Jahre Offline-Zeit und Vorgängerschlüs
     assert.ok((await expectJSON(await returned.get(game + '/export'))).file.startsWith('next.'));
     await app.stop();
     app = await start(dir, { keys: keyring(nextKey.id, nextKey), at: epoch + 10 * year });
-    const second = browser(app, guest.cookies);
+    const second = browser(app, guest.jar);
     await expectJSON(await second.post(game + '/export', request), 409, 'export-key-retired');
     const fresh = await open(second);
     await expectJSON(await second.post(game + '/import/preview', { token: fresh.token, file: saved.file }), 400, 'unknown-key');
@@ -386,14 +371,14 @@ test('Fehlende und ungültige Schlüssel sperren die API. Eine zweite Instanz wi
     await start(dir, { failure: /storage-writer-exists/ });
     await app.stop();
     app = await start(dir, { keys: keyring(nextKey.id, { ...nextKey, key: '1234' }) });
-    const reloaded = await browser(app, b.cookies).login();
+    const reloaded = await browser(app, b.jar).login();
     await expectJSON(await reloaded.post(game + '/session'), 503, 'idle-unavailable');
     await app.stop(true);
     await start(dir, { failure: /storage-writer-exists/ });
     // Simulate operator recovery only after both child processes have exited.
     rmdirSync(join(dir, 'idle', '.writer'));
     app = await start(dir);
-    assert.equal((await open(await browser(app, b.cookies).login())).revision, 0);
+    assert.equal((await open(await browser(app, b.jar).login())).revision, 0);
   } finally { await app.stop(); }
 });
 
@@ -404,7 +389,7 @@ test('Gerätewechsel übernimmt einen einzigen Stand, bewahrt zwei Konfliktstän
     const source = await browser(app).login();
     const target = await browser(app).login();
     const other = await browser(app).login();
-    const sourceBeforeLink = { ...source.cookies };
+    const sourceBeforeLink = { ...source.jar };
     const sourceSession = await open(source);
     const otherSession = await open(other);
     await app.clock(epoch + 7000);
@@ -433,17 +418,17 @@ test('Gerätewechsel übernimmt einen einzigen Stand, bewahrt zwei Konfliktstän
     });
     await app.stop();
     app = await start(dir, { at: epoch + 7000 });
-    const restarted = browser(app, target.cookies);
+    const restarted = browser(app, target.jar);
     assert.equal((await expectJSON(await restarted.get(game))).view.data.units, '6');
     assert.equal((await expectJSON(await browser(app, sourceBeforeLink).get(game))).revision, 2);
     await expectJSON(await restarted.post('/api/me/delete', { confirm: targetId }));
     assert.equal(readdirSync(inventory(dir)).length, 1, 'der fremde Stand bleibt, der Alias-Stand wurde gelöscht');
     await expectJSON(await browser(app, sourceBeforeLink).get(game), 401, 'invalid-account');
-    assert.equal((await expectJSON(await browser(app, other.cookies).get(game))).revision, 1);
+    assert.equal((await expectJSON(await browser(app, other.jar).get(game))).revision, 1);
     await app.stop();
     app = await start(dir, { at: epoch + 7000 });
     await expectJSON(await browser(app, sourceBeforeLink).get(game), 401, 'invalid-account');
-    await expectJSON(await browser(app, target.cookies).get(game), 401, 'invalid-account');
+    await expectJSON(await browser(app, target.jar).get(game), 401, 'invalid-account');
     assert.equal(readdirSync(inventory(dir)).length, 1);
   } finally { await app.stop(); }
 });
@@ -467,7 +452,7 @@ test('Fehlgeschlagener Konto-Commit lässt beide Konten getrennt. Ohne Spielregi
     assert.equal((await expectJSON(await target.get(game))).revision, 0);
     await app.stop();
     app = await start(dir, { modules: false });
-    const owner = browser(app, source.cookies);
+    const owner = browser(app, source.jar);
     assert.equal((await owner.get(game)).status, 404);
     assert.equal((await expectJSON(await owner.get('/api/me/export'))).idleSaves[0].revision, 1);
     await expectJSON(await owner.post('/api/me/delete', { confirm: fromId }));
@@ -513,7 +498,7 @@ test('Bestandsdaten ohne lesbares Konto-Verzeichnis sperren den Start bis zur ko
     assert.deepEqual(readFileSync(record), contents);
     writeFileSync(accountFile, accounts);
     app = await start(dir);
-    assert.equal((await expectJSON(await browser(app, owner.cookies).get(game))).revision, 1);
+    assert.equal((await expectJSON(await browser(app, owner.jar).get(game))).revision, 1);
   } finally { await app.stop(); }
 });
 
@@ -522,8 +507,8 @@ test('B08: Kontolöschung entwertet eine offene Importvorschau und die vorherige
   let app = await start(dir);
   try {
     const owner = await browser(app).login();
-    const anotherDevice = browser(app, owner.cookies);
-    const oldCookies = { ...owner.cookies };
+    const anotherDevice = browser(app, owner.jar);
+    const oldCookies = { ...owner.jar };
     const identity = await expectJSON(await owner.get('/api/identity'));
     const session = await open(owner);
     const saved = await expectJSON(await owner.post(game + '/export', operation(session, 'b08-saved')));
@@ -558,7 +543,7 @@ test('B08: Neustart verwirft eine noch unbestätigte Importvorschau und erhält 
     const preview = await expectJSON(await owner.post(game + '/import/preview', { token: session.token, file: saved.file }));
     await app.stop();
     app = await start(dir);
-    const returned = browser(app, owner.cookies);
+    const returned = browser(app, owner.jar);
     const newSession = await open(returned);
     assert.equal(newSession.revision, saved.revision);
     await expectJSON(await returned.post(game + '/import/confirm', {
