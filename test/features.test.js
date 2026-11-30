@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
+import { socketClients, connected } from './helpers/socket.js';
 import { createFeatures, parseSwitch, parseGameList, FLAGS, FLAG_NAMES } from '../server/features.js';
 import { createRanked, rankedReason } from '../server/ranked.js';
 
@@ -128,8 +128,11 @@ async function visitor() {
   const call = async (method, path, body, headers = {}) => { const res = await fetch(BASE + path, { method, redirect: 'manual', headers: { cookie: cookie(), 'x-forwarded-for': ip, origin: BASE, 'x-requested-with': 'spieleabend', ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) }); take(res); return res; };
   return { jar, cookie, ip, get: (p, h) => call('GET', p, undefined, h), post: (p, b = {}, h) => call('POST', p, b, h) };
 }
-const socketOf = (v) => new Promise((res, rej) => { const s = io(BASE, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { cookie: v.cookie(), 'x-forwarded-for': v.ip } }); s.on('connect', () => res(s)); s.on('connect_error', rej); });
-const ask = (s, event, data) => new Promise((res) => { const t = setTimeout(() => res({ ok: false, error: 'keine Antwort' }), 3000); s.emit(event, data, (r) => { clearTimeout(t); res(r); }); });
+// Gemeinsame Socket-Helfer: fehlende Antwort ist ein Fehler (früher als { ok: false } gewertet und damit wie eine Ablehnung)
+const sockets = socketClients(() => BASE);
+after(() => sockets.closeAll());
+const socketOf = (v) => connected(sockets({ headers: { cookie: v.cookie(), 'x-forwarded-for': v.ip }, track: [] }));
+const ask = (s, event, data) => s.ask(event, data, { timeout: 3000 });
 
 test('Server: /me blendet abgeschaltete Spiele aus und meldet die Schalter; Tische dafür lassen sich nicht anlegen', async () => {
   const v = await visitor();

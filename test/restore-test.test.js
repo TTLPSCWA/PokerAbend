@@ -8,7 +8,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { io } from 'socket.io-client';
+import { socketClients, connected } from './helpers/socket.js';
 import { createLeaderboard } from '../server/leaderboard.js';
 import { extractRestoreArchive } from '../scripts/restore-archive.mjs';
 import { launchRestoreCheck } from '../scripts/restore-test.mjs';
@@ -39,9 +39,9 @@ async function realisticData(t) {
   const login = await check.request('/login', { method: 'POST', body: new URLSearchParams({ password: check.password }) });
   const cookie = login.headers.getSetCookie()[0]?.split(';')[0];
   assert.equal(login.status, 303);
-  const socket = io(check.url, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { cookie } });
+  const sockets = socketClients(check.url), socket = await connected(sockets({ headers: { cookie }, track: [] }));
   try {
-  const ask = (event, data) => new Promise((resolve) => socket.timeout(5000).emit(event, data, (e, r) => resolve(e ? { ok: false } : r)));
+  const ask = (event, data) => socket.ask(event, data); // fehlende Antwort ist ein Fehler, keine Ablehnung
   assert.ok((await ask('create', { game: 'viergewinnt', name: 'Anna' })).ok);
   const ticket = await check.request('/api/tickets', { method: 'POST', headers: { cookie, 'content-type': 'application/json', 'x-requested-with': 'spieleabend' }, body: JSON.stringify({ title: 'Sicherung testen', type: 'idea', description: 'Ein Ticket für den Wiederherstellungs-Test.', name: 'Anna', avatar: '🦉' }) });
   assert.equal(ticket.status, 201);

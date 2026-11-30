@@ -17,6 +17,16 @@ export async function until(check, options = {}) {
   }
 }
 
+// Wartet mit Frist, bis ein Client verbunden ist; ein Verbindungsfehler (z. B. abgelehnter Handshake) wird als Fehler gemeldet
+export function connected(s, timeout = 5000) {
+  if (s.connected) return Promise.resolve(s);
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Keine Verbindung nach ${timeout} ms`)), timeout);
+    s.once('connect', () => { clearTimeout(timer); resolve(s); });
+    s.once('connect_error', (error) => { clearTimeout(timer); reject(error); });
+  });
+}
+
 // Eine Gruppe von Clients je Testdatei; closeAll() im after()-Haken schließt alle, auch nach Fehlschlägen.
 export function socketClients(urlOf) {
   const all = new Set();

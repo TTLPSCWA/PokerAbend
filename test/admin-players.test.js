@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
+import { socketClients, connected } from './helpers/socket.js';
 import { createLeaderboard } from '../server/leaderboard.js';
 import { createDataBackup } from '../server/backup.js';
 
@@ -35,8 +35,11 @@ async function visitor(admin = false) {
   return v;
 }
 const gameIdOf = async (v) => (await (await v.get('/api/identity')).json()).gameId;
-const socketOf = (v) => new Promise((res, rej) => { const s = io(BASE, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { cookie: v.cookie(), 'x-forwarded-for': v.ip } }); s.on('connect', () => res(s)); s.on('connect_error', rej); });
-const ask = (s, event, data) => new Promise((res) => { const t = setTimeout(() => res({ ok: false, error: 'keine Antwort' }), 3000); s.emit(event, data, (r) => { clearTimeout(t); res(r); }); });
+// Gemeinsame Socket-Helfer: fehlende Antwort ist ein Fehler (früher als { ok: false } gewertet und damit wie eine Ablehnung)
+const sockets = socketClients(() => BASE);
+after(() => sockets.closeAll());
+const socketOf = (v) => connected(sockets({ headers: { cookie: v.cookie(), 'x-forwarded-for': v.ip }, track: [] }));
+const ask = (s, event, data) => s.ask(event, data, { timeout: 3000 });
 
 test('Spieler-API: nur mit Admin-Anmeldung und Herkunftsschutz', async () => {
   const anon = await visitor();
