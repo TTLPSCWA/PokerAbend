@@ -11,8 +11,6 @@ export const skatDeck = () => [...RANKS].flatMap((r) => [...SUITS].map((s) => r 
 export const cardPoints = (c) => POINTS[c[0]];
 export const sumPoints = (cards) => cards.reduce((n, c) => n + cardPoints(c), 0);
 export const cardName = (c) => `${{ c: 'Kreuz', s: 'Pik', h: 'Herz', d: 'Karo' }[c[1]]} ${{ 7: 'Sieben', 8: 'Acht', 9: 'Neun', T: 'Zehn', J: 'Bube', Q: 'Dame', K: 'König', A: 'Ass' }[c[0]]}`;
-export const rankOf = (c) => c[0];
-export const suitOf = (c) => c[1];
 
 // Mögliche Reizwerte: alle Spielwerte (Grundwert × 2 … ) plus die vier Nullspiele
 export const BIDS = (() => {
@@ -60,12 +58,14 @@ export function legalCards(hand, trick, g) {
   const lead = effSuit(trick[0].card, g), follow = hand.filter((c) => effSuit(c, g) === lead);
   return follow.length ? follow : [...hand];
 }
+// Sticht Karte a die bisher höchste Karte b? (Trumpf schlägt Farbe, sonst Stärke innerhalb der Farbe)
+export function beats(a, b, g) {
+  const x = effSuit(a, g), y = effSuit(b, g);
+  return x === y ? strength(a, g) > strength(b, g) : x === 't';
+}
 export function trickWinner(trick, g) {
   let best = trick[0];
-  for (const play of trick.slice(1)) {
-    const a = effSuit(play.card, g), b = effSuit(best.card, g);
-    if (a === b ? strength(play.card, g) > strength(best.card, g) : a === 't') best = play;
-  }
+  for (const play of trick.slice(1)) if (beats(play.card, best.card, g)) best = play;
   return best.id;
 }
 

@@ -7,7 +7,6 @@ import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
 
 export const HAND = 7;
-export const tileKey = (a, b) => `${Math.min(a, b)}-${Math.max(a, b)}`;
 export const pips = (t) => t.split('-').reduce((s, x) => s + Number(x), 0);
 export const allTiles = () => { const l = []; for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) l.push(`${a}-${b}`); return l; };
 const sides = (t) => t.split('-').map(Number);
@@ -107,12 +106,13 @@ export class Room extends TurnRoom {
   publicPlayer(p) { return { tiles: this.hands[p.id]?.length ?? 0 }; }
   gameView(viewerId) {
     const mine = this.hands[viewerId];
+    const turn = this.phase === 'playing' && this.currentId === viewerId, playable = turn ? this.playable(viewerId) : [];
     return {
       chain: this.chain.map((t) => [...t]), ends: this.ends, stock: this.stock.length, starter: this.chain.length ? null : this.starter,
       hand: mine ? [...mine] : null,
-      playable: this.phase === 'playing' && this.currentId === viewerId ? this.playable(viewerId) : [],
-      canDraw: this.phase === 'playing' && this.currentId === viewerId && !this.playable(viewerId).length && this.stock.length > 0,
-      canPass: this.phase === 'playing' && this.currentId === viewerId && !this.playable(viewerId).length && !this.stock.length,
+      playable,
+      canDraw: turn && !playable.length && this.stock.length > 0,
+      canPass: turn && !playable.length && !this.stock.length,
     };
   }
 }

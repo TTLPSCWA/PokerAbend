@@ -253,11 +253,12 @@
       <li>${tx('Längste Handelsstraße ab 5 Abschnitten und größte Rittermacht ab 3 Rittern geben je 2 Punkte.', 'Longest road from 5 segments and largest army from 3 knights give 2 points each.')}</li></ul>`;
     },
     playerInfo(p) { return p.out ? tx('ausgestiegen', 'left') : p.vp !== undefined ? `${p.vp} ${tx('Punkte', 'pts')} · ${p.cards} ${tx('Karten', 'cards')}` : ''; },
+    // hint() liefert HTML (kit.js): Spielernamen escapen (QC-FULL-AUDIT-REFACTOR-01, XSS-Befund)
     hint(S, mine) {
       const g = S.g, me = S.you?.id;
       if (g.discard?.[me]) return tx(`Wirf ${g.discard[me]} Karten ab.`, `Discard ${g.discard[me]} cards.`);
-      if (g.offer && g.offer.from !== me && g.offer.res[me] === null) return tx(`${nameOf(S, g.offer.from)} macht dir ein Angebot.`, `${nameOf(S, g.offer.from)} made you an offer.`);
-      if (!mine) return g.stage === 'discard' ? tx('Es wird abgeworfen …', 'Players are discarding …') : tx(`${nameOf(S, S.turnId)} ist am Zug.`, `${nameOf(S, S.turnId)} is playing.`);
+      if (g.offer && g.offer.from !== me && g.offer.res[me] === null) return tx(`${esc(nameOf(S, g.offer.from))} macht dir ein Angebot.`, `${esc(nameOf(S, g.offer.from))} made you an offer.`);
+      if (!mine) return g.stage === 'discard' ? tx('Es wird abgeworfen …', 'Players are discarding …') : tx(`${esc(nameOf(S, S.turnId))} ist am Zug.`, `${esc(nameOf(S, S.turnId))} is playing.`);
       if (g.stage === 'setup') return g.setup.step === 'settlement' ? tx('Tippe einen markierten Platz für deine Siedlung an.', 'Tap a highlighted spot for your settlement.') : tx('Setze jetzt eine Straße an deine neue Siedlung.', 'Now place a road next to your new settlement.');
       if (g.stage === 'roll') return tx('Würfle, um Rohstoffe zu bekommen.', 'Roll the dice to collect resources.');
       if (g.stage === 'discard') return tx('Warte, bis alle abgeworfen haben.', 'Waiting for everyone to discard.');

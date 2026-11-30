@@ -100,8 +100,8 @@
       const g = S.g;
       if (!g || S.phase !== 'playing') return '';
       if (!inGame(S)) return 'Du schaust zu – du siehst alle Zettel';
-      if (g.stage === 'words') return g.myTarget ? I18n.html`Schreib einen Begriff für ${pl(S, g.myTarget)?.name ?? '?'} – wer ihn bekommt, weiß nicht, von wem er kommt` : 'Begriffe werden geschrieben';
-      if (g.hintReq?.by === S.you.id) return I18n.html`Schreib einen kurzen Tipp für ${pl(S, g.hintReq.for)?.name ?? '?'}`;
+      if (g.stage === 'words') return g.myTarget ? I18n.html`Schreib einen Begriff für ${nm(S, g.myTarget)} – wer ihn bekommt, weiß nicht, von wem er kommt` : 'Begriffe werden geschrieben';
+      if (g.hintReq?.by === S.you.id) return I18n.html`Schreib einen kurzen Tipp für ${nm(S, g.hintReq.for)}`;
       if (g.sub === 'vote') return g.q?.by === S.you.id ? 'Die anderen antworten gerade' : 'Antworte: Ja, Nein oder Weiß nicht';
       if (g.sub === 'gvote') return g.gv?.by === S.you.id ? 'Die anderen stimmen ab' : 'Zählt der Tipp?';
       if (g.solved.includes(S.you.id)) return 'Du hast es geschafft – jetzt antwortest du nur noch';

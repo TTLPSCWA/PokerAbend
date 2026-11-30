@@ -39,7 +39,8 @@ function ctx(g, id) {
 }
 
 const have = (g, r) => g.hand[r] || 0;
-const afford = (g, cost) => RES.every((r) => have(g, r) >= (cost[r] || 0));
+// Der Räuber steht auf einem ertragreichen Feld (Zahl mit mindestens vier Chancen) an einem eigenen Gebäude.
+const robberBlocks = (c, g, id) => Object.entries(g.buildings).some(([v, b]) => b.o === id && c.vhex[v].includes(g.robber) && pipsOf(c.hexes[g.robber].num) >= 4);
 const missing = (g, cost) => Object.fromEntries(RES.map((r) => [r, Math.max(0, (cost[r] || 0) - have(g, r))]));
 const surplusOver = (g, need) => Object.fromEntries(RES.map((r) => [r, Math.max(0, have(g, r) - (need[r] || 0))]));
 
@@ -65,8 +66,6 @@ function pickRoad(c, g, id, level, rng, list) {
     let score = 0;
     for (const v of [a, b]) {
       if (c.bld(v)) continue;
-      const own = Object.entries(g.buildings).some(([k, bb]) => Number(k) === v && bb.o === id);
-      if (own) continue;
       if (c.free(v)) score = Math.max(score, c.value(v, level));
       for (const w of c.adj[v]) if (c.free(w)) score = Math.max(score, c.value(w, level) * 0.7);
     }
@@ -156,7 +155,7 @@ export function strategy(o, level, ctx0) {
       const knight = g.devPlayable.ritter > 0 && !g.devPlayed;
       if (knight && level !== 'easy') {
         // Der Räuber blockiert eines meiner Felder: vor dem Würfeln vertreiben
-        const blocked = Object.entries(g.buildings).some(([v, b]) => b.o === id && c.vhex[v].includes(g.robber) && pipsOf(c.hexes[g.robber].num) >= 4);
+        const blocked = robberBlocks(c, g, id);
         if (blocked) return act('ssPlay', { card: 'ritter' });
       }
       return act('ssRoll');
@@ -186,7 +185,7 @@ export function strategy(o, level, ctx0) {
   const knightOn = g.devPlayable.ritter > 0 && !g.devPlayed;
   if (!g.devPlayed && level !== 'easy') {
     if (knightOn) {
-      const blocked = Object.entries(g.buildings).some(([v, b]) => b.o === id && c.vhex[v].includes(g.robber) && pipsOf(c.hexes[g.robber].num) >= 4);
+      const blocked = robberBlocks(c, g, id);
       if (blocked || (level === 'hard' && g.knights[me] === 2 && g.army.holder !== me)) return act('ssPlay', { card: 'ritter' });
     }
     if (level === 'hard' && g.devPlayable.strassenbau > 0 && g.left.road >= 2 && g.legal.road.length >= 2 && !can.settlement) return act('ssPlay', { card: 'strassenbau' });

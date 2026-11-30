@@ -97,7 +97,7 @@ export class Room extends TurnRoom {
   }
   onTimeout() {
     if (this.stage === 'pick') for (const id of this.order) { if (this.chosen[id] === undefined) this.choose(id, this.hands[id][randomInt(this.hands[id].length)]); }
-    else if (this.stage === 'row') this.takeRow(this.currentId, this.allowed(this.queue[this.index].card).sort((a, b) => rowPoints(this.rows[a]) - rowPoints(this.rows[b]))[0]);
+    else if (this.stage === 'row') this.takeRow(this.currentId, cheapestRow(this.rows, this.allowed(this.queue[this.index].card)));
     else if (this.stage === 'reveal') this.resolve();
   }
   onAbort() { this.dispose(); }
@@ -121,9 +121,12 @@ export class Room extends TurnRoom {
   }
 }
 
+// Reihe mit den wenigsten Hornochsen unter den erlaubten (Zeitablauf und Bot wählen gleich).
+const cheapestRow = (rows, allowed) => [...allowed].sort((a, b) => rowPoints(rows[a]) - rowPoints(rows[b]))[0];
+
 export function botMove(room, id) {
   const g = room.gameView(id);
-  if (g.stage === 'row') return room.takeRow(id, g.allowed.sort((a, b) => rowPoints(g.rows[a]) - rowPoints(g.rows[b]))[0]);
+  if (g.stage === 'row') return room.takeRow(id, cheapestRow(g.rows, g.allowed));
   const cost = (c) => {
     const lower = g.rows.filter((r) => r.at(-1) < c).sort((a, b) => b.at(-1) - a.at(-1));
     if (!lower.length) return Math.min(...g.rows.map(rowPoints)) + 2;

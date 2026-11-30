@@ -1,5 +1,5 @@
 // Skat-Computerspieler. Er sieht nur, was seine Spieleransicht (gameView) enthält: eigene Karten, öffentlich gespielte Karten, Reizstand.
-import { BIDS, skatDeck, sumPoints, cardPoints, isTrump, effSuit, strength, trickWinner, minimumValue, NULL_VALUE } from './rules.js';
+import { BIDS, skatDeck, sumPoints, cardPoints, isTrump, strength, trickWinner, beats, minimumValue, NULL_VALUE } from './rules.js';
 
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 const JACK_WEIGHT = { Jc: 6, Js: 5.5, Jh: 5, Jd: 4.5 };
@@ -60,10 +60,6 @@ function unseenCards(g, id) {
   const known = new Set([...(g.hand || []), ...g.played.map((p) => p.card), ...(g.pressed || []), ...(g.open || [])]);
   return skatDeck().filter((c) => !known.has(c));
 }
-const beats = (a, b, game) => {
-  const x = effSuit(a, game), y = effSuit(b, game);
-  return x === y ? strength(a, game) > strength(b, game) : x === 't';
-};
 
 function choosePlay(g, id, level, rng) {
   const legal = g.legal, game = g.game;

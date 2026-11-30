@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.8 – 30. November 2026
+
+- Fehlerbehebung Städtehandel und Wer bin ich?: Spielernamen in den Hinweisen („… ist am Zug“, „… macht dir ein Angebot“, „Schreib einen Begriff für …“) werden als Text angezeigt und nicht mehr als HTML ausgewertet.
+- Technische Aufräumarbeiten ohne sichtbare Änderung in Sechs nimmt!, Skat, Dame, Domino und beim Städtehandel-Bot: doppelte Berechnungen zusammengefasst, toter Code entfernt.
+
 ## 3.34.7 – 30. November 2026
 
 - Fehlerbehebung Gebietskampf: Ein Spielername mit Sonderzeichen wird im Hinweis „… ist am Zug“ jetzt als Text angezeigt und nicht mehr als HTML ausgewertet.

@@ -69,7 +69,7 @@ export function botMove(board, color, chain, rng = Math.random) {
       const promo = !isKing(piece) && ((color === 'w' && Math.floor(m.to / SIZE) === 0) || (color === 'b' && Math.floor(m.to / SIZE) === SIZE - 1));
       if (promo) v += 6;
       if (!isKing(piece)) v += (color === 'w' ? SIZE - Math.floor(m.to / SIZE) : Math.floor(m.to / SIZE)) * 0.3;
-      if (Object.keys(legal(b2, foe)).some((f) => legal(b2, foe)[f].some((x) => x.over === m.to))) v -= 7; // würde geschlagen
+      if (Object.values(legal(b2, foe)).some((moves) => moves.some((x) => x.over === m.to))) v -= 7; // würde geschlagen
       if (!best || v > best.v) best = { v, from: Number(from), to: m.to };
     }
   }
