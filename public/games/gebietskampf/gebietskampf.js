@@ -174,7 +174,8 @@
     playerInfo(p) { return p.out ? tx('ausgeschieden', 'eliminated') : p.terr !== undefined ? `${p.terr} ${tx('Gebiete', 'terr.')} · ${p.troops} ${tx('Truppen', 'armies')}` : ''; },
     hint(S, mine) {
       const g = S.g;
-      if (!mine) return tx(`${nameOf(S, S.turnId)} ist am Zug.`, `${nameOf(S, S.turnId)} is playing.`);
+      // hint() liefert HTML (kit.js): Spielernamen müssen escapt werden (QC-FULL-AUDIT-REFACTOR-01, XSS-Befund)
+      if (!mine) return tx(`${esc(nameOf(S, S.turnId))} ist am Zug.`, `${esc(nameOf(S, S.turnId))} is playing.`);
       if (g.needTrade) return tx('Du hast zu viele Karten – tausche einen Satz ein.', 'You hold too many cards – trade a set.');
       if (g.pending) return tx('Gebiet erobert! Wie viele Truppen ziehen nach?', 'Territory conquered! How many armies move in?');
       if (g.stage === 'reinforce') return g.reserve ? tx(`Tippe eigene Gebiete an, um ${g.reserve} Truppen zu verteilen.`, `Tap your territories to place ${g.reserve} armies.`) : tx('Verstärkung verteilt – weiter zum Angriff.', 'Reinforcements placed – on to the attack.');

@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.7 – 30. November 2026
+
+- Fehlerbehebung Gebietskampf: Ein Spielername mit Sonderzeichen wird im Hinweis „… ist am Zug“ jetzt als Text angezeigt und nicht mehr als HTML ausgewertet.
+
 ## 3.34.6 – 29. November 2026
 
 - Technische Aufräumarbeiten ohne sichtbare Änderung: ungenutzte Hilfsfunktionen und toter Profil-Code entfernt, doppelte Hilfen der Adminseite zusammengelegt. Die Standardwerte für das Abendprogramm werden einmal berechnet statt bei jedem Seitenaufruf (vorher rund 2 ms je Aufruf).
