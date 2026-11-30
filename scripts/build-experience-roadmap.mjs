@@ -1,5 +1,8 @@
 // Erzeugt docs/design/game-experience-roadmap.json aus GAME_EXPERIENCE_ROADMAP.md (Quelle ist die Markdown-Datei).
 import { readFileSync, writeFileSync } from 'node:fs';
+// --stdout: Ergebnis nur ausgeben (Prüfung in Tests ohne Arbeitsbaum zu verändern), sonst Datei schreiben
+const STDOUT = process.argv.includes('--stdout');
+const emit = (path, text) => (STDOUT ? process.stdout.write(text) : writeFileSync(path, text));
 const md = readFileSync('docs/design/GAME_EXPERIENCE_ROADMAP.md', 'utf8').replaceAll('\r\n','\n');
 const vis = JSON.parse(readFileSync('docs/design/game-visual-roadmap.json', 'utf8'));
 const visId = Object.fromEntries(vis.packages.map((p) => [p.game_id, p.id]));
@@ -31,9 +34,9 @@ const packages = md.split('\n#### ').slice(1).map((block) => {
   }
   return entry;
 });
-writeFileSync('docs/design/game-experience-roadmap.json', JSON.stringify({
+emit('docs/design/game-experience-roadmap.json', JSON.stringify({
   schema_version: 1, source: 'docs/design/GAME_EXPERIENCE_ROADMAP.md', generator: 'scripts/build-experience-roadmap.mjs',
   status_policy: 'Ein Paket wird erst nach ausdrücklicher Freigabe seiner ID umgesetzt; danach status, implementation_commit und Nachweise eintragen. Alle übrigen Pakete sind nur geplant.',
   foundation, packages,
 }, null, 2) + '\n');
-console.log(`${foundation.length} Fundament-Pakete, ${packages.length} Spielpakete`);
+if (!STDOUT) console.log(`${foundation.length} Fundament-Pakete, ${packages.length} Spielpakete`);

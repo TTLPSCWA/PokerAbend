@@ -1,5 +1,8 @@
 // Erzeugt docs/design/game-art-roadmap.json aus GAME_ART_ROADMAP.md (Quelle ist die Markdown-Datei).
 import { readFileSync, writeFileSync } from 'node:fs';
+// --stdout: Ergebnis nur ausgeben (Prüfung in Tests ohne Arbeitsbaum zu verändern), sonst Datei schreiben
+const STDOUT = process.argv.includes('--stdout');
+const emit = (path, text) => (STDOUT ? process.stdout.write(text) : writeFileSync(path, text));
 const md = readFileSync('docs/design/GAME_ART_ROADMAP.md', 'utf8').replaceAll('\r\n','\n');
 const vis = JSON.parse(readFileSync('docs/design/game-visual-roadmap.json', 'utf8'));
 const visId = Object.fromEntries(vis.packages.map((p) => [p.game_id, p.id]));
@@ -58,9 +61,9 @@ const packages = blocks.filter((b) => !b.startsWith('ART-T') && !b.startsWith('A
   }
   return entry;
 });
-writeFileSync('docs/design/game-art-roadmap.json', JSON.stringify({
+emit('docs/design/game-art-roadmap.json', JSON.stringify({
   schema_version: 1, source: 'docs/design/GAME_ART_ROADMAP.md', generator: 'scripts/build-art-roadmap.mjs',
   status_policy: 'Ein Paket wird erst nach ausdrücklicher Freigabe seiner ID umgesetzt; danach status, implementation_commit und Nachweise eintragen. Alle übrigen Pakete sind nur geplant.',
   licenses: 'docs/design/ART_LICENSES.md', packages, world_packages: worldPackages, theme_packages: themePackages,
 }, null, 2) + '\n');
-console.log(`${packages.length} ART-Pakete, ${worldPackages.length} Kartenwelt-Pakete, ${themePackages.length} Themenwelt-Pakete`);
+if (!STDOUT) console.log(`${packages.length} ART-Pakete, ${worldPackages.length} Kartenwelt-Pakete, ${themePackages.length} Themenwelt-Pakete`);

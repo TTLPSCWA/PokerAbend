@@ -70,7 +70,8 @@ test('Drei Spieler spielen eine Hand – Karten bleiben geheim, Chips stimmen', 
   assert.equal(total, 3000, 'Keine Chips erzeugt oder vernichtet');
   assert.ok(a.state.hand.result.pots.length >= 1);
 
-  // Reconnect mit Token: gleicher Platz, gleiche Chips
+  // Reconnect mit Token: gleicher Platz, gleiche Chips. Erst Bens Stand nach Handende abwarten (sonst ist er evtl. noch der vor dem Showdown)
+  await until(() => b.state.hand?.done && b.state.seats[3].stack === a.state.seats[3].stack);
   const stackBefore = b.state.seats[3].stack;
   b.disconnect();
   await until(() => a.state.seats[3].connected === false);

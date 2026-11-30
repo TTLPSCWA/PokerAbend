@@ -21,8 +21,8 @@ test('ART-Nummern folgen den VIS-Nummern, jedes Paket hat Ziel und Material', ()
 
 test('game-art-roadmap.json ist aus der Markdown-Quelle erzeugt und aktuell', () => {
   const before = readFileSync('docs/design/game-art-roadmap.json', 'utf8').replace(/\r\n/g, '\n'); // Inhaltsabweichungen bleiben Fehler; CRLF/LF ist nur Checkout-Formatierung.
-  execFileSync(process.execPath, ['scripts/build-art-roadmap.mjs']);
-  assert.equal(readFileSync('docs/design/game-art-roadmap.json', 'utf8'), before, 'node scripts/build-art-roadmap.mjs ausführen');
+  // T-07: Generator nur ausgeben lassen – der Test verändert den Arbeitsbaum nicht mehr
+  assert.equal(execFileSync(process.execPath, ['scripts/build-art-roadmap.mjs', '--stdout'], { encoding: 'utf8' }), before, 'node scripts/build-art-roadmap.mjs ausführen');
 });
 
 test('Abgeschlossene ART-Pakete tragen Commit und vorhandene Nachweise', () => {

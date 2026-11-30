@@ -31,8 +31,8 @@ test('EXP-Nummern folgen den VIS-Nummern, jedes Paket hat Welt, Sound, Animation
 
 test('game-experience-roadmap.json ist aus der Markdown-Quelle erzeugt und aktuell', () => {
   const before = readFileSync('docs/design/game-experience-roadmap.json', 'utf8').replace(/\r\n/g, '\n'); // Windows-Checkout und Generator dürfen unterschiedliche Zeilenenden haben.
-  execFileSync(process.execPath, ['scripts/build-experience-roadmap.mjs']);
-  assert.equal(readFileSync('docs/design/game-experience-roadmap.json', 'utf8'), before, 'node scripts/build-experience-roadmap.mjs ausführen');
+  // T-07: Generator nur ausgeben lassen – der Test verändert den Arbeitsbaum nicht mehr
+  assert.equal(execFileSync(process.execPath, ['scripts/build-experience-roadmap.mjs', '--stdout'], { encoding: 'utf8' }), before, 'node scripts/build-experience-roadmap.mjs ausführen');
 });
 
 test('Abgeschlossene EXP-Fundamente tragen einen dokumentierten Commit und vorhandene Nachweise', () => {

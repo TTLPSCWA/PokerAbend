@@ -43,6 +43,7 @@ import { backupBeforeIdentityMigration } from './data-migration.js';
 import { createDiscordAuth, discordConfig } from './auth-discord.js';
 import { addBot, removeBot, setBotDifficulty, createBotRunner } from './bots.js';
 import { assertAllowedDuringPause } from './pause-policy.js';
+import { roomOverview, onlinePlayers, updateDrain } from './admin-rooms.js';
 import {botMetadata,savedBotLevel} from '../games/bot-levels.js';
 import { BOTS } from '../games/bots.js';
 import { configureBoards, boardStore } from '../games/monopoly/boards.js';
@@ -1188,20 +1189,8 @@ http.listen(PORT, restoreCheck ? '127.0.0.1' : privateMonopoly?.host, () => {
 });
 
 // ---------- Admin-Hilfen ----------
-function adminRooms() {
-  return [...rooms.values()].map((r) => {
-    const humans = [...r.players.values()].filter((p) => !p.bot && !p.kicked);
-    return {
-      code: r.code, game: r.game, gameName: GAMES[r.game]?.name || r.game, private: !!r.unlisted,
-      humans: humans.length, online: humans.filter((p) => p.connected).length, bots: [...r.players.values()].filter((p) => p.bot && !p.kicked).length,
-      names: humans.map((p) => p.name), openedAt: r.openedAt || Date.now(), lastActivity: r.lastActivity, busy: !!r.busy, paused: !!r.gamePaused,
-    };
-  }).sort((a, b) => b.lastActivity - a.lastActivity);
-}
-function adminOnline() {
-  const players = [...rooms.values()].reduce((n, r) => n + [...r.players.values()].filter((p) => !p.bot && p.connected).length, 0);
-  return { connections: io.of('/').sockets.size, players };
-}
+const adminRooms = () => roomOverview(rooms, GAMES);
+const adminOnline = () => ({ connections: io.of('/').sockets.size, players: onlinePlayers(rooms) });
 function adminCloseRoom(code) {
   const room = rooms.get(code);
   if (!room) return null;
@@ -1230,11 +1219,8 @@ setInterval(() => {
   const now = Date.now();
   if (!maintenance.due(now)) return;
   if (!updateDueSent) { updateDueSent = true; io.emit('maintenance', maintenance.state(now)); }
-  const running = [...rooms.values()].some((r) => r.busy && [...r.players.values()].some((p) => !p.bot && p.connected));
-  if (!running || now >= maintenance.at + UPDATE_DRAIN_MAX_MIN * 60000) {
-    adminLog.add('Update: Server beendet', running ? 'Frist für laufende Runden abgelaufen' : 'keine Runde mehr aktiv');
-    shutdown('update');
-  }
+  const drain = updateDrain(rooms, { due: maintenance.at, now, drainMs: UPDATE_DRAIN_MAX_MIN * 60000 });
+  if (drain.shutdown) { adminLog.add('Update: Server beendet', drain.reason); shutdown('update'); }
 }, 2000).unref();
 
 function saveNow() {
