@@ -1,6 +1,6 @@
 // EXP-004 UNO: Kartenklatschen, Zieh-Rascheln mit Fächer, fliegende Strafkarten, Pfeilring, Wunsch-Drehscheibe, Stapel-Schlacht.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, send, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, send, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'farbenchaos', { guests: ['Ben', 'Cleo'], ...options });
@@ -49,7 +49,7 @@ test('EXP-004: Kartenklatschen, Ziehen mit Fächer, Pfeilring, Drehscheibe, Auss
     await soundLog(page); await recordAnimations(page);
     expect(await scene(page, 'reverse')).toBe(true);
     await expectSound(page, 'reverse'); await expect(page.locator('.xp-uno-ring')).toBeAttached();
-    await page.waitForTimeout(300); await evidence(page, info, 'EXP-004', 'richtungswechsel');
+    await settled(page); await evidence(page, info, 'EXP-004', 'richtungswechsel');
     expect(await scene(page, 'wish')).toBe(true);
     await expectSound(page, 'wish'); await expect(page.locator('.xp-uno-disc')).toBeAttached();
     expect(await scene(page, 'skip')).toBe(true);
@@ -75,7 +75,7 @@ test('EXP-004: Stapel-Schlacht – Zähler wächst, der Schwall fliegt Karte fü
     expect(await scene(page, 'chain3')).toBe(true);
     await expect(page.locator('.xp-uno-count')).toContainText('+6!');
     await expect(page.locator('.kg-piles')).toHaveAttribute('data-xp', 'stapel');
-    await page.waitForTimeout(250); await evidence(page, info, 'EXP-004', 'stapel');
+    await settled(page); await evidence(page, info, 'EXP-004', 'stapel');
     expect(await scene(page, 'swell')).toBe(true);
     await expect(page.locator('.xp-fly')).toHaveCount(6);
     await expectSound(page, 'draw'); await expectSound(page, 'highlight');
@@ -84,7 +84,7 @@ test('EXP-004: Stapel-Schlacht – Zähler wächst, der Schwall fliegt Karte fü
     const fly = (await animations(page)).filter((a) => /xp-fly/.test(a.target));
     expect(new Set(fly.map((a) => a.delay)).size).toBe(6); // nacheinander, nicht als Block
     expectOnlyTransformOpacity(fly);
-    await page.waitForTimeout(350); await evidence(page, info, 'EXP-004', 'schwall');
+    await settled(page); await evidence(page, info, 'EXP-004', 'schwall');
     // Der nächste bestätigte Zustand räumt alles weg (kein Rückstau).
     await ok(page, 'gamePause', { paused: true });
     await expect(page.locator('.xp-plaque')).toHaveCount(0); await expect(page.locator('.xp-fly')).toHaveCount(0);
@@ -102,7 +102,7 @@ test('EXP-004: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
     for (const a of (await animations(page)).filter((a) => !/kg-piles/.test(a.target))) expect(a.duration, JSON.stringify(a)).toBeLessThanOrEqual(150);
     expect(await page.evaluate(() => JSON.stringify(lastState.players.map((p) => Object.keys(p))))).not.toContain('hand');
     await page.reload(); await expect(page.locator('.kg-piles')).toBeVisible();
-    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400);
+    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect((await sounds(page)).filter((e) => e !== 'turn')).toEqual([]); expect(await animations(page)).toEqual([]);
     const { watcher, close: leave } = await watch(page, app, browser);
     try { await expect(watcher.locator('.kg-piles')).toBeVisible(); await expect(watcher.locator('.xp-plaque')).toHaveCount(0); expect(await watcher.evaluate(() => lastState.g.hand)).toBeNull(); } finally { await leave(); }

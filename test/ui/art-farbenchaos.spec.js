@@ -1,6 +1,6 @@
 // ART-004 UNO: Karten mit Glanz, Papierrand und Kartenkante, Ablage- und Nachziehstapel mit sichtbarer Stapelhöhe,
 // Spieltisch mit Struktur. Alle fünf Welten (Classic, Flip, No Mercy, All Wild, Spuknacht) behalten ihre Farben.
-import { test, expect, openTable } from './card-ux-helpers.js';
+import { test, expect, openTable, drawn } from './card-ux-helpers.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const DIR = 'docs/design/art/ART-004';
@@ -18,7 +18,7 @@ for (const variant of VARIANTS) {
     const room = await openTable(page, browser, app, info, 'farbenchaos', variant, 3);
     try {
       await expect(page.locator('.kg-hand .kc-fc').first()).toBeVisible();
-      await page.waitForTimeout(700);
+      await drawn(page);
       if (process.env.ART_BEFORE) { await capture(page, info, `before-${variant}`); return; }
       await expect(page.locator('.kg-farbenchaos')).toHaveAttribute('data-art-uno', '');
       // Kartenfront: Glanz auf dem Innenrahmen und mehrlagige Papierkante (keine Bilder aus dem Netz).

@@ -114,7 +114,7 @@ test('ART-W1: fehlende Welt-Datei → Standardoptik, Spiel bleibt bedienbar; Jun
     await page.waitForFunction(() => typeof ThemeWorlds !== 'undefined' && document.querySelector('#kg'));
     await page.evaluate(() => ThemeWorlds.ready);
     expect((await page.evaluate(() => send('setCardWorld', { world: 'TW-01' }))).ok).toBe(true); // Spiel-Ebene erlaubt, Darstellung gilt nicht für Junior
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(400); // bewusst: Negativnachweis – die Darstellung greift nicht
     await expect(page.locator('body')).not.toHaveAttribute('data-theme-world', /./);
     await page.locator('#kg-nav-host').click();
     await expect(page.locator('#kg-panel [data-card-world-pick="TW-01"]')).toHaveCount(0);

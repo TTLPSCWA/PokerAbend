@@ -61,6 +61,12 @@ export async function recordAnimations(page) {
   });
 }
 export const animations = (page) => page.evaluate(() => window.__xpAnimations || []);
+/** Ruhiges Bild statt fester Pause: alle kurzen, endlichen Web-Animationen und Übergänge sind beendet
+ *  (Endlos-Animationen und lange Zeitbalken über `maxMs` zählen nicht). */
+export const settled = (page, maxMs = 3000) => page.waitForFunction((maxMs) => document.getAnimations().every((a) => {
+  const t = a.effect?.getComputedTiming?.();
+  return a.playState !== 'running' || !t || !Number.isFinite(t.endTime) || t.endTime > maxMs;
+}), maxMs);
 export function expectOnlyTransformOpacity(list) {
   for (const a of list) expect(a.props.every((p) => p === 'transform' || p === 'opacity'), JSON.stringify(a)).toBe(true);
 }

@@ -2,6 +2,7 @@
 // Gilt nur für Hold'em (#game[data-art-poker]); Omaha nutzt dieselben Dateien und bleibt unverändert.
 import { test, expect, login, selectGame } from './helpers.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { settled } from './exp-helpers.js';
 
 const DIR = 'docs/design/art/ART-002';
 const capture = async (page, info, name) => {
@@ -49,7 +50,7 @@ test('ART-002: Hold\'em-Tisch mit Holzkante und Filz, scharfe SVG-Chips mit echt
     await expect(page.locator('#game')).toHaveAttribute('data-art-poker', '');
     const stacks = page.locator('.bet .stack:visible, .pot-box .stack:visible');
     await expect(stacks.first()).toBeVisible();
-    await page.waitForTimeout(600);
+    await settled(page);
     // Jeder Chip ist ein SVG-Bild (bleibt bei jeder Größe scharf), kein Farbverlauf mehr.
     const chips = await page.locator('.bet .chip:visible, .pot-box .chip:visible, .p-stack .chip:visible, .me-chips .chip:visible').evaluateAll((els) => els.map((el) => {
       const s = getComputedStyle(el), r = el.getBoundingClientRect();
@@ -75,7 +76,7 @@ test('ART-002: Hold\'em-Tisch mit Holzkante und Filz, scharfe SVG-Chips mit echt
     // Flop: Einsätze fliegen in den Pot, der Pot-Stapel wächst.
     await act(pages, (L) => ({ type: L.canCheck ? 'check' : 'call' }));
     await expect(page.locator('#board .card')).toHaveCount(3);
-    await page.waitForTimeout(900);
+    await settled(page);
     await capture(page, info, 'flop');
     // Kosten: Bildrate bei 4× gedrosselter CPU mit und ohne neue Optik beim Austeilen der nächsten Straße.
     if (info.project.name === 'desktop') {

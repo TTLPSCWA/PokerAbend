@@ -1,6 +1,6 @@
 // EXP-001 Scotland Yard: Ticketklänge, Fahrt entlang der Linie, Tageszeit, Auftauchen im Nebel, Festnahme als Highlight.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const turnPage = async (pages) => { for (const p of pages) if (await p.evaluate(() => lastState.turnId === lastState.you.id)) return p; return null; };
 // Wer am Zug ist, fährt zur ersten erlaubten Haltestelle. Liefert Seite, Rolle und Ticket.
@@ -75,7 +75,7 @@ test('EXP-001: Auftauchen im Nebel und Festnahme mit Handschellen und Stempel', 
     await expect(page.locator('.xp-sy-fog')).toBeAttached();
     await expect(page.locator('.sy-map')).toHaveAttribute('data-xp', 'auftauchen');
     expectOnlyTransformOpacity(await animations(page));
-    await page.waitForTimeout(500); await evidence(page, info, 'EXP-001', 'auftauchen');
+    await settled(page); await evidence(page, info, 'EXP-001', 'auftauchen');
     await soundLog(page);
     expect(await arrestScene(page)).toBe(true);
     await expect(page.locator('.sy-map')).toHaveAttribute('data-xp', 'festnahme');
@@ -84,7 +84,7 @@ test('EXP-001: Auftauchen im Nebel und Festnahme mit Handschellen und Stempel', 
     const arrestAnimations = (await animations(page)).filter(animation => animation.target.includes('sy-piece'));
     expect(arrestAnimations.some(animation => animation.duration === 2000)).toBe(true);
     expectOnlyTransformOpacity(await animations(page));
-    await page.waitForTimeout(350); await evidence(page, info, 'EXP-001', 'festnahme');
+    await settled(page); await evidence(page, info, 'EXP-001', 'festnahme');
     // Der nächste bestätigte Zustand räumt alles weg (kein Rückstau).
     await ok(page, 'gamePause', { paused: true });
     await expect(page.locator('.xp-plaque')).toHaveCount(0); await expect(page.locator('.xp-sy-fog')).toHaveCount(0);
@@ -106,7 +106,7 @@ test('EXP-001: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
     await expect(page.locator('.xp-plaque.xp-sy-stamp')).toHaveCount(1);
     for (const a of await animations(page)) expect(a.duration, JSON.stringify(a)).toBeLessThanOrEqual(150);
     await page.reload(); await expect(page.locator('.sy-map')).toBeVisible();
-    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400);
+    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect(await sounds(page)).toEqual([]); expect(await animations(page)).toEqual([]);
     await expect(page.locator('.sy-map')).toHaveAttribute('data-xp-time', 'tag');
     const { watcher, close: leave } = await watch(page, app, browser);

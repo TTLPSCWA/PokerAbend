@@ -22,7 +22,7 @@ async function resume(page){await page.locator('.sp-paused [data-action=pause]')
 async function english(page,info,id,text){await page.evaluate(()=>I18n.select('en'));await page.locator('.sp-details').first().locator('summary').click();await expect(page.locator('.sp-details').first()).toContainText(text);await shot(page,info,id+'-english');expect(await overflow(page)).toBe(true);}
 async function pauseReload(page,id,info){
   await page.locator('.sp-common [data-action=pause]').click();await expect(page.locator('.sp-paused')).toBeVisible();
-  const before=await saved(page,id);await page.waitForTimeout(250);expect(await saved(page,id)).toEqual(before);
+  const before=await saved(page,id);await page.waitForTimeout(250);/* bewusst: Negativnachweis – in der Pause ändert sich nichts */expect(await saved(page,id)).toEqual(before);
   await shot(page,info,id+'-paused');await page.reload();await expect(page.locator(`[data-solo="${id}"]`)).toBeVisible();await expect(page.locator('.sp-paused')).toBeVisible();
   const after=await saved(page,id);expect(after.elapsedMs).toBe(before.elapsedMs);expect(after.paused).toBe(true);
 }

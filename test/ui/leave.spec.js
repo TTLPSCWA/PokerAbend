@@ -1,6 +1,7 @@
 // Home-Knopf (Platz behalten / Tisch verlassen) und Host-Menü „Spiel beenden“.
 // Läuft mit: npx playwright test test/ui/leave.spec.js --project=mobil   (390 × 844, Touch)
 import { test, expect } from './helpers.js';
+import { settled } from './exp-helpers.js';
 
 async function start(page, app, name = 'Anna') {
   await page.addInitScript((n) => {
@@ -33,7 +34,7 @@ test('Home-Knopf: Platz behalten → Tisch unter „Weiterspielen“ → zurück
   const code = await host(page, 'maumau');
   await page.locator('#kg [data-home="open"]').click();
   await expect(page.locator('#home-dlg')).toBeVisible();
-  await page.waitForTimeout(300);
+  await settled(page);
   await page.screenshot({ path: test.info().outputPath('home-dialog.png') });
   await page.getByRole('button', { name: 'Platz behalten' }).click();
   await expect(page.locator('#hub')).toBeVisible();

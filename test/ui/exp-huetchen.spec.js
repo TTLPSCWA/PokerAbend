@@ -1,6 +1,6 @@
 // EXP-007 Mensch ärgere Dich nicht: Würfel, hüpfende Figuren, Rauswurf im Bogen, drei Sechsen als Highlight.
 import { test, expect, expectSound, expectNoLeak, waitForServerView } from './helpers.js';
-import { openTable, watch, ok, send, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, send, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const turnPage = async (pages) => { for (const p of pages) if (await p.evaluate(() => lastState.turnId === lastState.you.id)) return p; return null; };
 // Würfelt reihum, bis jemand eine Figur ziehen darf, und zieht sie. Liefert die Seite, die gezogen hat.
@@ -9,8 +9,10 @@ async function playUntilMove(pages, onRoll) {
     let p; await expect.poll(async () => !!(p = await turnPage(pages))).toBe(true);
     const g = await p.evaluate(() => lastState.g);
     if (g.rolled && g.options.length) { await ok(p, 'move', { piece: g.options[0] }); return p; }
+    // Der Wurf kommt als neuer Serverzustand an, bevor reihum weiter geprüft wird.
+    await p.evaluate(() => { window.__hbSeen = lastState; });
     await ok(p, 'roll'); await onRoll?.(p);
-    await p.waitForTimeout(60);
+    await p.waitForFunction(() => lastState !== window.__hbSeen);
   }
   throw Error('Keine Sechs in 80 Würfen');
 }
@@ -47,7 +49,7 @@ test('EXP-007: Würfel- und Figurenklang, Hüpfen nur mit transform, Rauswurf im
     expect(await sounds(page)).not.toContain('beep');
     const real = await animations(page);
     // Rauswurf (Darstellung auf dem bestätigten Tisch): schlagende Figur hüpft, geschlagene fliegt zurück, Plopp und Grummeln.
-    await page.waitForTimeout(700); await soundLog(page); await recordAnimations(page);
+    await settled(page); await soundLog(page); await recordAnimations(page);
     expect(await captureScene(page)).toBe(true);
     await expectSound(page, 'plop'); await expectSound(page, 'grumble');
     const seen = await animations(page);
@@ -72,7 +74,7 @@ test('EXP-007: drei Sechsen – Konfetti am eigenen Haus und „Glückspilz“-P
     await expectSound(page, 'highlight'); await expectSound(page, 'six');
     await expect(page.locator('.hb-board')).toHaveAttribute('data-xp', 'glueckspilz');
     await expect(page.locator('.xp-plaque svg')).toBeVisible();
-    await page.waitForTimeout(450);
+    await settled(page);
     await evidence(page, info, 'EXP-007', 'glueckspilz');
     // Der nächste bestätigte Zustand räumt alles weg (kein Rückstau).
     await ok(page, 'gamePause', { paused: true });
@@ -93,7 +95,7 @@ test('EXP-007: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
     await expect(page.locator('.xp-plaque')).toHaveCount(1);
     await expect(page.locator('.xp-confetti')).toHaveCount(0);
     await page.reload(); await expect(page.locator('.hb-board')).toBeVisible();
-    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400);
+    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect(await sounds(page)).toEqual([]); expect(await animations(page)).toEqual([]);
     const { watcher, close: leave } = await watch(page, app, browser);
     try { await expect(watcher.locator('.hb-board')).toBeVisible(); await expect(watcher.locator('.xp-plaque')).toHaveCount(0); } finally { await leave(); }

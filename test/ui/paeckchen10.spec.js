@@ -12,6 +12,11 @@ const cases = [
   ['spiel-des-lebens', 'classic', '.life-map'], ['spiel-des-lebens', 'short', '.life-map'],
 ];
 
+// Takt der Warteschleife: nächster Serverzustand (Bot, Timer) oder spätestens nach `ms` erneut prüfen.
+const nextTick = async (page, ms) => {
+  await page.evaluate(() => { window.__tickSeen = lastState; window.__tickAt = performance.now(); });
+  await page.waitForFunction((ms) => lastState !== window.__tickSeen || performance.now() - window.__tickAt > ms, ms);
+};
 async function host(page, app, game, variant) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await login(page, app); await selectGame(page, game);
   await page.locator('#host-variant').selectOption(variant); await page.locator('#host-form button[type=submit]').click();
@@ -53,7 +58,7 @@ for (const [game, variant, selector, count] of cases) test(`P10 ${game}/${varian
   }
   if (game === 'spiel-des-lebens') {
     for (let k = 0; k < 20 && !(await page.evaluate(() => lastState.g.spin)); k++) {
-      if (await page.evaluate(() => lastState.turnId === lastState.you.id)) await action(page, game); else await page.waitForTimeout(150);
+      if (await page.evaluate(() => lastState.turnId === lastState.you.id)) await action(page, game); else await nextTick(page, 150);
     }
     await expect.poll(() => page.evaluate(() => lastState.g.spin?.value || 0)).toBeGreaterThan(0);
     await expect(page.locator('.life-car.own')).toBeVisible();
@@ -62,7 +67,7 @@ for (const [game, variant, selector, count] of cases) test(`P10 ${game}/${varian
     const played = await page.evaluate(() => lastState.moves.some((m) => /^Bot /.test(m.n)));
     if (played) break;
     const mine = await page.evaluate(() => lastState.turnId === lastState.you.id || lastState.g?.step === 'place');
-    if (mine) await action(page, game); else await page.waitForTimeout(200);
+    if (mine) await action(page, game); else await nextTick(page, 200);
   }
   await expect.poll(() => page.evaluate(() => lastState.moves.some((m) => /^Bot /.test(m.n))), { timeout: 10000 }).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

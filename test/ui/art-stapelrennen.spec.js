@@ -1,6 +1,7 @@
 // ART-009 Skip-Bo: Karten mit Papierkante und Glanz, Bau-, Ablage- und Spielstapel mit sichtbarer Stapelhöhe,
 // Werkbank mit Struktur. Klassisch und Team-Variante; die Farbcodierung 1–4 blau, 5–8 grün, 9–12 rot bleibt.
 import { test, expect, openTable, configure } from './card-ux-helpers.js';
+import { settled } from './exp-helpers.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const DIR = 'docs/design/art/ART-009';
@@ -20,8 +21,8 @@ for (const variant of VARIANTS) {
       // Szene mit belegten Baureihen, eigenen Ablagen und Spielstapel (feste Testkarten).
       await configure(page, app, room.code, { hand: [1, 2, 8, 0, 12], build: [3, 1, 7, 11] });
       await expect(page.locator('.kg-hand .kc-st').first()).toBeVisible();
-      await page.waitForTimeout(700);
-      if (process.env.ART_BEFORE) { await capture(page, info, `before-${variant}`); await page.locator('.st-mine').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await capture(page, info, `before-${variant}-mine`); return; }
+      await settled(page); // Karten und Auslagen sind fertig eingeblendet
+      if (process.env.ART_BEFORE) { await capture(page, info, `before-${variant}`); await page.locator('.st-mine').scrollIntoViewIfNeeded(); await settled(page); await capture(page, info, `before-${variant}-mine`); return; }
       await expect(page.locator('.kg-stapelrennen')).toHaveAttribute('data-art-skipbo', '');
       // Kartenfront: Glanz auf dem Innenrahmen und mehrlagige Papierkante (keine Bilder aus dem Netz).
       // Karten: Glanz als Hintergrundschicht, mehrlagige Papierkante (an einer Baureihe, nicht gewählt).
@@ -39,7 +40,7 @@ for (const variant of VARIANTS) {
       // Lesbarkeit: Wert und Ecken bleiben sichtbar und groß genug.
       const value = await page.locator('.kg-hand .kc-st .v').first().evaluate((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, o: getComputedStyle(el).opacity }; });
       expect(value.h).toBeGreaterThan(10); expect(Number(value.o)).toBe(1);
-      await capture(page, info, `table-${variant}`); await page.locator('.st-mine').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await capture(page, info, `table-${variant}-mine`);
+      await capture(page, info, `table-${variant}`); await page.locator('.st-mine').scrollIntoViewIfNeeded(); await settled(page); await capture(page, info, `table-${variant}-mine`);
       // Kosten: Bildrate mit und ohne neue Optik bei 4× gedrosselter CPU, während die Hand neu gezeichnet wird.
       if (variant === 'classic' && info.project.name === 'desktop') {
         const cdp = await page.context().newCDPSession(page);

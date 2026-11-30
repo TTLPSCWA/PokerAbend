@@ -1,6 +1,6 @@
 // EXP-003 Mau-Mau: Kartenschnippen, 7er-Kette zählt hoch, die 8 lässt einschlafen, Löffel klirrt bei „Mau“, Highlight „Mau-Mau!“.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, send, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, send, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'maumau', { guests: ['Ben', 'Cleo'], ...options });
@@ -46,7 +46,7 @@ test('EXP-003: Küchentisch, Kartenschnippen, Ziehen mit Fächer, 7er-Kette, Ein
     await expectSound(page, 'seven'); await expect(page.locator('.xp-mm-count')).toContainText('+2');
     expect(await scene(page, 'seven2')).toBe(true);
     await expect(page.locator('.xp-mm-count.is-stacked')).toContainText('+4'); await expect(page.locator('.xp-mm-count')).toHaveCount(1);
-    await page.waitForTimeout(250); await evidence(page, info, 'EXP-003', 'siebenerkette');
+    await settled(page); await evidence(page, info, 'EXP-003', 'siebenerkette');
     expect(await scene(page, 'eight')).toBe(true);
     await expectSound(page, 'sleep'); await expect(page.locator('[data-xp="schlaf"]')).toHaveCount(1); await expect(page.locator('.xp-mm-sleep')).toContainText('z z z');
     expect(await scene(page, 'mau')).toBe(true);
@@ -71,7 +71,7 @@ test('EXP-003: „Mau-Mau!“ – Doppelklirr, Tasse hüpft, Herz-Stempel', asyn
     await expect(page.locator('.xp-mm-stamp')).toContainText('♥ Mau-Mau!');
     await expect.poll(async () => (await animations(page)).filter((a) => /xp-mm-(cup|drop)/.test(a.target)).length).toBe(2);
     expectOnlyTransformOpacity(await animations(page));
-    await page.waitForTimeout(150); await evidence(page, info, 'EXP-003', 'maumau');
+    await settled(page); await evidence(page, info, 'EXP-003', 'maumau');
     await ok(page, 'gamePause', { paused: true });
     await expect(page.locator('.xp-plaque')).toHaveCount(0);
     await ok(page, 'gamePause', { paused: false });
@@ -88,7 +88,7 @@ test('EXP-003: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
     await expect(page.locator('.xp-mm-stamp')).toHaveCount(1);
     for (const a of await animations(page)) expect(a.duration, JSON.stringify(a)).toBeLessThanOrEqual(150);
     await page.reload(); await expect(page.locator('.kg-piles')).toBeVisible();
-    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400);
+    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect((await sounds(page)).filter((e) => e !== 'turn')).toEqual([]); expect(await animations(page)).toEqual([]);
     await expect(page.locator('.xp-mm-cup')).toBeVisible();
     const { watcher, close: leave } = await watch(page, app, browser);

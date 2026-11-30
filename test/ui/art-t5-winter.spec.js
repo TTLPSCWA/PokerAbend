@@ -2,7 +2,7 @@
 // Prüft je Welt und Spiel: Weltbild auf den Karten, Wert im Medaillon innerhalb der Karte, Schneefall läuft,
 // lässt sich ausschalten (bleibt pro Gerät gespeichert) und blockiert keine Eingabe.
 // ART_CAPTURE=1 legt Bildschirmfotos unter test-results/art-t5/ ab (Übersichten: docs/design/art/ART-T5/).
-import { test, expect, openTable, emit, configure } from './card-ux-helpers.js';
+import { test, expect, openTable, emit, configure, drawn } from './card-ux-helpers.js';
 import { mkdirSync } from 'node:fs';
 import { worldsFor } from '../../public/games/card-worlds/worlds.js';
 
@@ -27,8 +27,7 @@ for (const game of Object.keys(CARD)) {
       for (const w of worlds) {
         await emit(page, 'setCardWorld', { world: w.id });
         await expect(page.locator('body')).toHaveAttribute('data-card-world', w.id);
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(200);
+        await drawn(page); // Welt gezeichnet: Schriften, Kartenbilder, Übergänge
         const cards = page.locator(`.kg-hand ${CARD[game]}`);
         await expect(cards.first()).toBeVisible();
         const faces = await cards.evaluateAll((els) => els.map((el) => {

@@ -41,7 +41,7 @@ test('Winterwelt: erstes Betreten, Verlassen mit Musik, verspäteter Raumstand n
 
     // A: Ein vorher empfangener Raumstand wird danach noch verarbeitet (verspätete Nachricht)
     await page.evaluate(() => socket.listeners('state').forEach((f) => f(window.__alterStand)));
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(500); // bewusst: Negativnachweis – der verspätete Raumstand bringt nichts zurück
     await gone(page);
   } finally {
     await page.evaluate(() => { try { localStorage.removeItem('cwMusic'); } catch {} }).catch(() => {});

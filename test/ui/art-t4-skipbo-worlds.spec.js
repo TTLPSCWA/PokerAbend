@@ -1,7 +1,7 @@
 // ART-T4 (Teil Skip-Bo): Feinschliff der übrigen sieben Skip-Bo-Welten SB-02, SB-03, SB-05, SB-06, SB-07, SB-08, SB-10.
 // Prüft Bauplätze der Welt (Grund, Rand, Leiste, leerer Platz mit Weltbild), lesbare Beschriftung (Kontrast), Joker, Weltbild auf den Karten.
 // ART_CAPTURE=1 legt Bildschirmfotos unter test-results/art-t4/ ab (Übersichten: docs/design/art/ART-T4/).
-import { test, expect, openTable, emit, configure } from './card-ux-helpers.js';
+import { test, expect, openTable, emit, configure, drawn } from './card-ux-helpers.js';
 import { mkdirSync } from 'node:fs';
 
 const SHOTS = 'test-results/art-t4', WORLDS = ['SB-02', 'SB-03', 'SB-05', 'SB-06', 'SB-07', 'SB-08', 'SB-10'];
@@ -16,8 +16,7 @@ test('ART-T4 Skip-Bo: sieben Welten mit Bauplätzen und Joker', async ({ page, b
     for (const id of WORLDS) {
       await emit(page, 'setCardWorld', { world: id });
       await expect(page.locator('body')).toHaveAttribute('data-card-world', id);
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(200);
+      await drawn(page); // Welt gezeichnet: Schriften, Kartenbilder, Übergänge
       const slots = await page.locator('.st-build').evaluateAll((els) => els.map((el) => {
         const s = getComputedStyle(el), p = el.querySelector('progress'), e = el.querySelector('.kc-empty');
         return { bg: s.backgroundImage, border: s.borderTopWidth, text: getComputedStyle(el.querySelector('small')).color, need: getComputedStyle(el.querySelector('.st-need')).color, pH: p.getBoundingClientRect().height, empty: e ? getComputedStyle(e).backgroundImage : null };

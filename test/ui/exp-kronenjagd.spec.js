@@ -1,6 +1,6 @@
 // EXP-042 Kronenjagd: Burghof im Canvas, eigene Krone, Fanfare beim Kronengewinn, Highlight nach 30 Sekunden Herrschaft.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, soundLog, sounds, evidence, canvasBudget, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, soundLog, sounds, evidence, canvasBudget, fpsEvidence, settled } from './exp-helpers.js';
 
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'kronenjagd', { guests: ['Ben'], settings: { playSecs: 90 }, ...options });
@@ -36,7 +36,7 @@ test('EXP-042: Burghof, Fanfare beim Kronengewinn, eigene Krone im Canvas, 30 Se
     await expectSound(page, 'crown');               // Fanfare für den Fänger
     await expectSound(others[0], 'steal');          // die anderen hören nur den Wechsel
     expect(await sounds(page)).not.toContain('lost');
-    await page.waitForTimeout(700);                 // Sprungbogen ist gelandet
+    // bis der Sprungbogen gelandet ist, trägt der Kopf die Krone erst an der Zielstelle
     await expect.poll(async () => { const [r, g, b] = await crownPixel(page); return r > 170 && g > 120 && b < 140; }).toBe(true);
     await evidence(page, info, 'EXP-042', 'krone');
     await soundLog(page);
@@ -44,9 +44,9 @@ test('EXP-042: Burghof, Fanfare beim Kronengewinn, eigene Krone im Canvas, 30 Se
     await expectSound(page, 'highlight');
     await expect(page.locator('#kg')).toHaveAttribute('data-xp', 'thronsaal');
     await expect(page.locator('.xp-plaque.xp-kj-reign')).toContainText('30 Sekunden gekrönt!');
-    await page.waitForTimeout(500); await evidence(page, info, 'EXP-042', 'thronsaal');
+    await settled(page); await evidence(page, info, 'EXP-042', 'thronsaal');
     // Dieselbe Herrschaft wird nur einmal gefeiert.
-    await soundLog(page); await reignScene(page); await page.waitForTimeout(300);
+    await soundLog(page); await reignScene(page); await page.waitForTimeout(300); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect(await sounds(page)).not.toContain('highlight');
     expect(await sounds(page)).not.toContain('beep');
     await expectNoLeak(page, { requireSecrets: false });
@@ -64,7 +64,7 @@ test('EXP-042: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
     await expect(page.locator('.xp-plaque.xp-kj-reign')).toHaveCount(1); // Schriftzug ja, Wehen nein
     expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getTiming().duration > 150).length)).toBe(0);
     await page.reload(); await expect(page.locator('#rt-canvas')).toBeVisible();
-    await soundLog(page); await page.waitForTimeout(600);
+    await soundLog(page); await page.waitForTimeout(600); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect((await sounds(page)).filter((e) => e !== 'count')).toEqual([]);
     await expect(page.locator('.xp-plaque')).toHaveCount(0);
     const { watcher, close: leave } = await watch(page, app, browser);

@@ -22,4 +22,17 @@ export async function openTable(page,browser,app,info,game,variant='classic',pla
   await add('Sebastian');if(variant==='team'||players>=3)await add('Cem');if(variant==='team'||players>=4)await add('Dana');await emit(page,'start');await expect.poll(()=>page.evaluate(()=>lastState.phase)).toBe('playing');
   return {code,guests,add,async close(){for(const context of contexts)await context.close();expect(errors).toEqual([]);}};
 }
+/** Tisch fertig gezeichnet statt fester Pause: Schriften geladen, Hintergrundbilder (Kartenwelten) dekodiert,
+ *  kurze endliche Übergänge beendet (Endlos- und Zeitbalken-Animationen über 3 s zählen nicht), danach zwei Bilder. */
+export async function drawn(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const urls = new Set();
+    for (const el of document.querySelectorAll('body, body *')) for (const m of getComputedStyle(el).backgroundImage.matchAll(/url\("?([^")]+)"?\)/g)) urls.add(m[1]);
+    // Ein nicht ladbares Bild prüft der jeweilige Test selbst; hier geht es nur ums Abwarten.
+    await Promise.all([...urls].map((src) => { const img = new Image(); img.src = src; return img.decode().catch(() => null); }));
+  });
+  await page.waitForFunction(() => document.getAnimations().every((a) => { const t = a.effect?.getComputedTiming?.(); return a.playState !== 'running' || !t || !Number.isFinite(t.endTime) || t.endTime > 3000; }));
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
 export async function configure(page,app,code,data){const expected=await app.fixture(code,data);await expect.poll(()=>page.evaluate(()=>JSON.stringify(lastState.g))).toBe(JSON.stringify(expected.g));await expect.poll(()=>page.evaluate(()=>lastState.turnId)).toBe(expected.turn);}

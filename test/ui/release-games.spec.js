@@ -9,6 +9,8 @@ const ids = Object.keys(GAMES).filter((id) => !selected || selected.includes(id)
 const humanOnly = new Set(['wer-bin-ich','kritzelpost','bildunterschrift','malen-raten']);
 const emit = async (p,event,data={}) => { const r = await p.evaluate(([e,d])=>send(e,d),[event,data]); expect(r?.ok,`${event}: ${r?.error}`).toBe(true); return r; };
 const state = (p) => p.evaluate(() => lastState);
+// Takt der Fahr-Schleifen: nächster Zustand (Bot, Timer, eigene Aktion) oder spätestens nach `ms` erneut prüfen.
+const nextTick = async (p, ms) => { await p.evaluate(() => { window.__relSeen = lastState; window.__relAt = performance.now(); }); await p.waitForFunction((ms) => lastState !== window.__relSeen || performance.now() - window.__relAt > ms, ms); };
 const finished = (s) => s.hand ? s.hand.done : s.phase === 'over' || (['hearts','skat','doppelkopf'].includes(s.game) && s.g?.stage === 'deal-over') || (s.game === 'backgammon' && s.g?.stage === 'between');
 async function humanRound(id, peers) {
   const host=peers[0];
@@ -37,7 +39,7 @@ async function humanRound(id, peers) {
         }else if(g.stage==='write'&&g.canWrite&&!g.ready&&id!=='malen-raten')await emit(p,'answer',{key:g.key,text:'A release test picture'});
       }
     }
-    await host.waitForTimeout(100);
+    await nextTick(host, 100);
   }
   throw Error('Multi-context round did not finish');
 }
@@ -78,7 +80,7 @@ for (const id of ids) test(`Release ${id}: legal full round, rules, English, tar
     await emit(page,'start');report.checks.started=true;
     const initial=await state(page);report.samples.push({stage:'playing',...await measure(page)});
     await emit(page,'gamePause',{paused:true});
-    const paused=await state(page);await page.waitForTimeout(250);const after=await state(page);
+    const paused=await state(page);await page.waitForTimeout(250);/* bewusst: Negativnachweis – in der Pause ändert sich nichts */const after=await state(page);
     report.checks.pause=after.gamePaused===true&&after.roundNo===paused.roundNo&&after.turnId===paused.turnId;
     const identity=paused.you.id;await page.reload();
     await expect.poll(()=>page.evaluate(()=>lastState?.you?.id)).toBe(identity);
@@ -86,7 +88,8 @@ for (const id of ids) test(`Release ${id}: legal full round, rules, English, tar
     await emit(page,'gamePause',{paused:false});
     await page.evaluate(()=>I18n.select('en'));
     await page.evaluate(()=>window.gameRulesReady);
-    await page.waitForTimeout(300);
+    await expect(page.locator('html')).toHaveAttribute('lang','en');
+    await page.evaluate(()=>new Promise((r)=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     report.samples.push({stage:'english',...await measure(page)});
     report.englishText=await page.locator('#game-root').innerText();
     // Existing help/Rules entry points; no source mutation or injected renderer.
@@ -118,7 +121,7 @@ for (const id of ids) test(`Release ${id}: legal full round, rules, English, tar
       const s=await state(page),drive=await app.control(code);
       if(drive.report?.errors.length)throw Error('Automation action: '+JSON.stringify(drive.report.errors));
       if(finished(s)){report.checks.ended=true;report.result=s.result||s.hand?.result;break;}
-      await page.waitForTimeout(250);
+      await nextTick(page, 250);
     }
     await app.control(code,false);
     report.driver=(await app.control(code)).report;

@@ -1,6 +1,7 @@
 // ART-008 Phase 10: Karten mit Papierkante und Glanz, ausgelegte Phasen als echte Kartenreihen, Stapel mit Höhe,
 // Tisch mit Struktur. Klassisch, Kurz und Team; die vier Kartenfarben, Joker und Aussetzen bleiben erkennbar.
 import { test, expect, openTable, configure } from './card-ux-helpers.js';
+import { settled } from './exp-helpers.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const DIR = 'docs/design/art/ART-008';
@@ -20,8 +21,8 @@ for (const variant of VARIANTS) {
       // Szene: eigene Phase ausgelegt (Drilling + Folge), gemischte Hand mit Joker und Aussetzen (feste Testkarten).
       await configure(page, app, room.code, { hand: ['y7', 'j0', 'r2', 's0', 'g9', 'b12'], laid: [{ type: 'set', cards: ['r7', 'g7', 'b7'], vals: [7, 7, 7] }, { type: 'run', cards: ['r3', 'g4', 'b5', 'y6'], vals: [3, 4, 5, 6] }] });
       await expect(page.locator('.kg-hand .kc-ze').first()).toBeVisible();
-      await page.waitForTimeout(700);
-      if (process.env.ART_BEFORE) { await capture(page, info, `before-${variant}`); await page.locator('.ze-public').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await capture(page, info, `before-${variant}-laid`); return; }
+      await settled(page); // Karten und Auslagen sind fertig eingeblendet
+      if (process.env.ART_BEFORE) { await capture(page, info, `before-${variant}`); await page.locator('.ze-public').scrollIntoViewIfNeeded(); await settled(page); await capture(page, info, `before-${variant}-laid`); return; }
       await expect(page.locator('.kg-zehnetappen')).toHaveAttribute('data-art-phase10', '');
       // Kartenfront: Glanz auf dem Innenrahmen und mehrlagige Papierkante (keine Bilder aus dem Netz).
       // Karten: Glanz als Hintergrundschicht, mehrlagige Papierkante (an einer ausgelegten Karte).
@@ -41,7 +42,7 @@ for (const variant of VARIANTS) {
       // Lesbarkeit: Wert und Ecken bleiben sichtbar und groß genug.
       const value = await page.locator('.kg-hand .kc-ze .v').first().evaluate((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, o: getComputedStyle(el).opacity }; });
       expect(value.h).toBeGreaterThan(10); expect(Number(value.o)).toBe(1);
-      await capture(page, info, `table-${variant}`); await page.locator('.ze-public').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await capture(page, info, `table-${variant}-laid`);
+      await capture(page, info, `table-${variant}`); await page.locator('.ze-public').scrollIntoViewIfNeeded(); await settled(page); await capture(page, info, `table-${variant}-laid`);
       // Kosten: Bildrate mit und ohne neue Optik bei 4× gedrosselter CPU, während die Hand neu gezeichnet wird.
       if (variant === 'classic' && info.project.name === 'desktop') {
         const cdp = await page.context().newCDPSession(page);

@@ -1,6 +1,6 @@
 // EXP-079 Schubsarena: Eisscholle im Wasser, Sumo-Gürtel, Stoß-Wumms, Rutschen, Platsch, Highlight „Doppelschubser!“.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, soundLog, sounds, evidence, canvasBudget, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, soundLog, sounds, evidence, canvasBudget, fpsEvidence, settled } from './exp-helpers.js';
 
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'schubsarena', { guests: ['Ben'], settings: { playSecs: 120 }, ...options });
@@ -22,7 +22,7 @@ async function shove(page) {
       for (const k of down) if (!want.has(k)) await page.keyboard.up(keys[k]);
       for (const k of want) if (!down.has(k)) await page.keyboard.down(keys[k]);
       down = want;
-      if (Math.hypot(other.x - me.x, other.y - me.y) < 70) { const before = me.pushAt; await page.keyboard.press('Space'); await page.waitForTimeout(150); pushed = (await bodies(page)).me.pushAt > before; }
+      if (Math.hypot(other.x - me.x, other.y - me.y) < 70) { const before = me.pushAt, tick = await page.evaluate(() => window.testFrame.tick); await page.keyboard.press('Space'); await page.waitForFunction((tick) => window.testFrame.tick >= tick + 4, tick); pushed = (await bodies(page)).me.pushAt > before; }
     }
     return pushed;
   }, { timeout: 20000, intervals: [100] }).toBe(true);
@@ -54,7 +54,7 @@ test('EXP-079: Eisscholle und Wasser im Canvas, Stoß-Wumms und Rutschen, Doppel
     await expectSound(page, 'splash'); await expectSound(page, 'highlight');
     await expect(page.locator('#kg')).toHaveAttribute('data-xp', 'doppelschubser');
     await expect(page.locator('.xp-plaque.xp-sa-double')).toContainText('Doppelschubser!');
-    await page.waitForTimeout(250); await evidence(page, info, 'EXP-079', 'doppelschubser');
+    await settled(page); await evidence(page, info, 'EXP-079', 'doppelschubser');
     expect(await sounds(page)).not.toContain('beep');
     await expectNoLeak(page, { requireSecrets: false });
     await fpsEvidence(info, 'EXP-079', await canvasBudget(page, 'schubsarena'));
@@ -75,7 +75,7 @@ test('EXP-079: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
     await expect(page.locator('.xp-plaque.xp-sa-double')).toHaveCount(1);
     expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getTiming().duration > 150).length)).toBe(0);
     await page.reload(); await expect(page.locator('#rt-canvas')).toBeVisible();
-    await soundLog(page); await page.waitForTimeout(600);
+    await soundLog(page); await page.waitForTimeout(600); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect((await sounds(page)).filter((e) => !['count', 'shove', 'slide', 'crack'].includes(e))).toEqual([]);
     await expect(page.locator('.xp-plaque')).toHaveCount(0);
     const { watcher, close: leave } = await watch(page, app, browser);

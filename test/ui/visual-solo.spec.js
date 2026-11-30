@@ -2,6 +2,8 @@
 // Zustände: Start, Spiel, Pause, Wiederladen, Englisch, sechs Größen ohne seitliches Überlaufen. Screenshots: VIS_P1_CAPTURE=1 → docs/design/screenshots/<spiel>/ (JPEG).
 import { test, expect, login } from './helpers.js';
 import { mkdirSync } from 'node:fs';
+import { resize } from './responsive-measure.js';
+import { settled } from './exp-helpers.js';
 
 const VIEWPORTS = [[1920, 1080], [1440, 900], [768, 1024], [390, 844], [360, 800], [900, 450]];
 const GAMES = { snake: '.snake-field', memory: '.memory-field', minesweeper: '.mine-field', nonogramm: '.ng-field', sokoban: '.warehouse-field', 'block-puzzle': '.bp-board', solitaire: '.sol-board', 'mahjong-solitaire': '.mj-board', 'match-3': '.m3-board' };
@@ -22,13 +24,13 @@ for (const id of only) {
     await shot('start');
     await page.locator('[data-setup] button[type=submit]').click();
     await expect(page.locator(GAMES[id]).first()).toBeVisible();
-    await page.waitForTimeout(500);
+    await settled(page); // Aufbau-Übergänge sind beendet
     await shot('playing');
     expect(await overflow(page), 'kein seitliches Überlaufen').toBe(true);
-    await page.locator('.sp-common [data-action=pause]').click(); await page.waitForTimeout(300); await shot('paused');
+    await page.locator('.sp-common [data-action=pause]').click(); await expect(page.locator('.sp-paused')).toBeVisible(); await settled(page); await shot('paused');
     await page.reload(); await expect(page.locator(`[data-solo="${id}"]`)).toBeVisible(); await shot('reconnect');
     if (info.project.name === 'desktop') for (const [width, height] of VIEWPORTS) {
-      await page.setViewportSize({ width, height }); await page.waitForTimeout(200);
+      await resize(page, { width, height });
       expect(await overflow(page), `${width}x${height}`).toBe(true); await shot(`table-${width}x${height}`);
     }
     await page.setViewportSize(info.project.name === 'desktop' ? { width: 1440, height: 900 } : page.viewportSize());

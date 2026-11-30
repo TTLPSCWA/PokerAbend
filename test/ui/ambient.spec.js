@@ -47,7 +47,7 @@ test('EXP-F5 Lobby-Leben: Hinsetzen rückt den Stuhl, Aufstehen verblasst, Neula
     await guest.evaluate((c) => joinAndEnter(c, 'watch'), code);
     await expect.poll(() => guest.evaluate(() => lastState?.code)).toBe(code);
     const guestId = await guest.evaluate(() => lastState.you.id);
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(300); // bewusst: Negativnachweis – Zuschauen löst keinen Sitz-Klang aus
     expect(await page.evaluate(() => __soundLog.filter((e) => e.event === 'seat').length), 'Zuschauen ist kein Hinsetzen').toBe(0);
     expect((await guest.evaluate(() => send('sit'))).ok).toBe(true);
     await expect(page.locator(`[data-pid="${guestId}"][data-seat-joined]`).first()).toBeVisible();
@@ -62,7 +62,7 @@ test('EXP-F5 Lobby-Leben: Hinsetzen rückt den Stuhl, Aufstehen verblasst, Neula
     await page.reload();
     await expect.poll(() => page.evaluate(() => typeof lastState !== 'undefined' && lastState?.code)).toBe(code);
     await page.evaluate(() => { window.__soundLog = []; });
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(500); // bewusst: Negativnachweis – nach dem Neuladen kein Sitz-/Aufsteh-Klang
     expect(await page.evaluate(() => __soundLog.filter((e) => ['seat', 'stand'].includes(e.event)).length)).toBe(0);
     await expect(page.locator('[data-seat-joined]')).toHaveCount(0);
   } finally { await context.close(); }

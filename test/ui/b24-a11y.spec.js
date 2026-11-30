@@ -3,9 +3,8 @@
 // Safe Areas über die CDP-Emulation von Chrome, Schriftgröße über eine echte Firefox-Einstellung
 // (Projekt „firefox-grossschrift“ in b24-browsers.config.js). Echte Geräte ersetzt das nicht.
 import { test, expect, login } from './helpers.js';
-import { VIEWPORTS, measureLayout } from './responsive-measure.js';
-
-const emit = (page, event, data = {}) => page.evaluate(([e, d]) => send(e, d), [event, data]);
+import { VIEWPORTS, measureLayout, resize } from './responsive-measure.js';
+import { emit } from './card-ux-helpers.js';
 const problems = (m) => ({ overflow: m.overflow, clipped: m.clipped, covered: m.covered, unreachable: m.unreachable, empty: m.empty });
 const clean = { overflow: false, clipped: [], covered: [], unreachable: [], empty: [] };
 const project = (info) => info.project.name;
@@ -17,8 +16,8 @@ async function startGame(page, id, players) {
   await page.locator('#host-form button[type=submit]').click();
   await expect.poll(() => page.evaluate(() => lastState?.game)).toBe(id);
   await emit(page, 'sit', id === 'poker' ? { seat: 0 } : {});
-  for (let i = 1; i < players; i++) expect((await emit(page, 'addBot'))?.ok).toBe(true);
-  expect((await emit(page, 'start'))?.ok).toBe(true);
+  for (let i = 1; i < players; i++) await emit(page, 'addBot');
+  await emit(page, 'start');
   await expect.poll(() => page.evaluate(() => lastState?.phase)).not.toBe('lobby');
 }
 
@@ -70,8 +69,7 @@ test('B24 A11y Touchziele: Bedienelemente in Leiste, Kopf und Aktionsleiste sind
   await page.setViewportSize({ width: 390, height: 844 });
   await startGame(page, 'maumau', 3);
   for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
-    await page.setViewportSize(size);
-    await page.waitForTimeout(150);
+    await resize(page, size);
     await check(`Mau-Mau ${size.width}`, '.topbar button, .topbar a, #kg-dock button');
   }
 });
@@ -91,7 +89,8 @@ test('B24 A11y Safe Areas: Notch und Home-Indikator verdecken weder Tableiste no
   expect(await lowest('#hub-tabbar .tab-item')).toBeLessThanOrEqual(844 - inset.bottom + 1);
   expect(await highest('.hub-top button, .hub-top .hub-brand')).toBeGreaterThanOrEqual(inset.top - 1);
   await startGame(page, 'maumau', 3);
-  await page.waitForTimeout(300);
+  await expect(page.locator('#kg-dock button').first()).toBeVisible();
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   expect(await lowest('#kg-dock button')).toBeLessThanOrEqual(844 - inset.bottom + 1);
 });
 
@@ -103,15 +102,13 @@ test('B24 A11y Bildschirmtastatur und dynamische Höhe: Eingabe und Aktionsleist
   // Android verkleinert beim Öffnen der Tastatur den Layout-Viewport; das bildet die Höhenänderung nach.
   const search = page.locator('#hub-search-slot input').first();
   await search.focus();
-  await page.setViewportSize({ width: 390, height: 420 });
-  await page.waitForTimeout(250);
+  await resize(page, { width: 390, height: 420 });
   await expect(search).toBeFocused();
   await expect(search).toBeInViewport();
   await page.setViewportSize({ width: 390, height: 844 });
   await startGame(page, 'maumau', 3);
   for (const height of [844, 640, 480, 360]) {
-    await page.setViewportSize({ width: 390, height });
-    await page.waitForTimeout(150);
+    await resize(page, { width: 390, height });
     const dock = await page.locator('#kg-dock').boundingBox();
     expect(dock.y + dock.height, `Aktionsleiste bei Höhe ${height}`).toBeLessThanOrEqual(height + 1);
     expect(problems(await page.evaluate(measureLayout)), `Mau-Mau 390×${height}`).toEqual(clean);
@@ -129,16 +126,14 @@ test('B24 A11y vergrößerte Standardschrift: Startseite und Spiel ohne Überbre
   for (const hash of ['#start', '#spiele']) {
     await page.evaluate((h) => { location.hash = h; }, hash);
     for (const vp of sizes) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.waitForTimeout(150);
+      await resize(page, { width: vp.width, height: vp.height });
       expect(problems(await page.evaluate(measureLayout)), `Hub ${hash} @ ${vp.key}`).toEqual(clean);
     }
   }
   await page.setViewportSize({ width: 1280, height: 720 });
   await startGame(page, 'maumau', 3);
   for (const vp of sizes) {
-    await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.waitForTimeout(150);
+    await resize(page, { width: vp.width, height: vp.height });
     expect(problems(await page.evaluate(measureLayout)), `Mau-Mau @ ${vp.key}`).toEqual(clean);
   }
 });

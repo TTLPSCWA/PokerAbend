@@ -1,7 +1,7 @@
 // ART-T2b: Feinschliff der Skip-Bo-Pilotwelten SB-09 Burgenbau, SB-01 Montagewerk 12, SB-04 Orbitalstation.
 // Prüft Baureihen als Bauplätze der Welt (Bauplatz-Namen, Fortschritt, leerer Platz mit Weltmotiv), Joker, Rückseite, Tisch.
 // ART_CAPTURE=1 legt Bildschirmfotos unter docs/design/art/ART-T2b/ ab.
-import { test, expect, openTable, emit, configure } from './card-ux-helpers.js';
+import { test, expect, openTable, emit, configure, drawn } from './card-ux-helpers.js';
 import { mkdirSync } from 'node:fs';
 
 const DIR = 'docs/design/art/ART-T2b', PILOTS = ['SB-09', 'SB-01', 'SB-04'];
@@ -14,8 +14,7 @@ for (const id of PILOTS) {
       await configure(page, app, room.code, { hand: [1, 2, 8, 0, 12] });
       await emit(page, 'setCardWorld', { world: id });
       await expect(page.locator('body')).toHaveAttribute('data-card-world', id);
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(300);
+      await drawn(page); // Welt gezeichnet: Schriften, Kartenbilder, Übergänge
       // Baureihen sind Bauplätze der Welt: eigener Hintergrund, Rand und Leiste in der Weltfarbe, lesbare Beschriftung
       const slots = await page.locator('.st-build').evaluateAll((els) => els.map((el) => {
         const s = getComputedStyle(el), p = el.querySelector('progress'), c = getComputedStyle(el.querySelector('.st-need')), e = el.querySelector('.kc-empty');

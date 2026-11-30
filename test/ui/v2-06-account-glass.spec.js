@@ -3,6 +3,7 @@
 // Screenshots: V206_CAPTURE=before|after → docs/design/screenshots/v2-06/<label>/ (JPEG, desktop + mobil).
 import { test, expect, login } from './helpers.js';
 import { mkdirSync } from 'node:fs';
+import { settled } from './exp-helpers.js';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), D = 'd'.repeat(32);
 const NOW = Date.now(), month = new Date(NOW).toISOString().slice(0, 7);
@@ -63,7 +64,7 @@ async function shot(page, info, name) {
 async function openPage(page, hash, ready) {
   await page.evaluate((h) => { location.hash = h; }, hash);
   await expect(page.locator(ready).first()).toBeVisible();
-  await page.waitForTimeout(250);
+  await settled(page); // Einblend-Übergänge beendet, bevor Kontrast und Größe gemessen werden
 }
 
 const VIEWS = [
@@ -90,7 +91,7 @@ for (const theme of ['classic', 'night']) {
     await page.locator('#lbp-game').selectOption('maumau');
     await page.locator('.lb-table [data-profile="#AAAA"]').click();
     await expect(page.locator('#player-profile-dlg')).toBeVisible();
-    await page.waitForTimeout(200);
+    await settled(page); // Öffnungsanimation des Dialogs beendet
     const fits = await page.locator('#player-profile-dlg').evaluate((el) => { const b = el.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 1 && b.top >= 0 && b.bottom <= innerHeight + 1; });
     expect(fits, 'Profil-Dialog passt in den Bildschirm').toBe(true);
     if (theme === 'classic') await shot(page, info, 'profil');
@@ -121,7 +122,7 @@ test('Admin-Seite: gleiche Farben, Abstände und Schrift wie der Hub, Kontrast u
     await page.locator('#pw').fill('Admin-UI-Test');
     await page.getByRole('button', { name: 'Anmelden' }).click();
     await expect(page.locator('#app')).toBeVisible();
-    await page.waitForTimeout(300);
+    await settled(page);
     expect(await overflow(page)).toBe(true);
     await shot(page, info, 'admin');
     const report = await contrastReport(page, 'body');

@@ -4,7 +4,7 @@
 // UNO-Varianten mit eigener Gestaltung bleiben unverändert, und die Bildrate bleibt im Rahmen.
 // ART_CAPTURE=1 legt Bildschirmfotos aller Welten unter test-results/art-t1/ ab (Übersichtsbilder für die Doku:
 // docs/design/art/ART-T1/README.md) und die Messung unter docs/design/art/ART-T1/fps-desktop.json.
-import { test, expect, openTable, emit } from './card-ux-helpers.js';
+import { test, expect, openTable, emit, drawn } from './card-ux-helpers.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { worldsFor } from '../../public/games/card-worlds/worlds.js';
 
@@ -46,8 +46,7 @@ for (const game of ['farbenchaos', 'stapelrennen', 'zehnetappen']) {
         await expect(page.locator('body')).toHaveAttribute('data-card-world', w.id);
         await expect(page.locator('body')).toHaveAttribute('data-cw-frame', w.frame);
         await check(page, game);
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(150);
+        await drawn(page); // Welt gezeichnet: Schriften, Kartenbilder, Übergänge
         await capture(page, info, `${game}-${w.id}`);
       }
       // Gäste sehen dieselbe Welt

@@ -1,6 +1,7 @@
 // Päckchen 4 im Browser: Mogeln, Präsident, Durak und Omaha hosten, Bots dazu, starten – keine Skriptfehler, Screenshots.
 // Läuft mit: npx playwright test test/ui/paeckchen4.spec.js   (desktop 1440 × 900 und mobil 390 × 844)
 import { test, expect } from './helpers.js';
+import { settled } from './exp-helpers.js';
 
 async function start(page, app, name = 'Anna') {
   await page.addInitScript((n) => {
@@ -40,7 +41,7 @@ for (const [id, bots] of [['mogeln', 2], ['praesident', 2], ['durak', 1]]) {
     await page.locator('.panel-head [data-kit="close"]').click();
     await page.getByRole('button', { name: /starten/ }).first().click();
     await expect(page.locator('.kg-hand .kc').first()).toBeVisible();
-    await page.waitForTimeout(1500);
+    await settled(page);
     await page.screenshot({ path: testInfo.outputPath(`${id}-${testInfo.project.name}.png`) });
     expect(errors).toEqual([]);
   });
@@ -61,7 +62,7 @@ test('omaha: Poker-Oberfläche mit vier Karten, Pot-Limit', async ({ page, app }
   await page.getByRole('button', { name: /Spiel starten/ }).first().click();
   await expect(page.locator('#dock .cards .card').first()).toBeVisible();
   await expect(page.locator('#dock .cards .card')).toHaveCount(4);
-  await page.waitForTimeout(800);
+  await settled(page);
   await page.screenshot({ path: testInfo.outputPath(`omaha-${testInfo.project.name}.png`) });
   expect(errors).toEqual([]);
 });

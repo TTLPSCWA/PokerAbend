@@ -113,7 +113,7 @@ test('ART-W0: fehlende Welt-Assets fallen auf Standard zurück; eine Welt andere
     await page.evaluate(() => ThemeWorlds.apply({ ...lastState, cardWorld: 'TW-ANDERS' }));
     await expect(page.locator('#cw-snow')).toHaveCount(1); await expect(page.locator('body')).toHaveAttribute('data-theme-kind', 'generic');
     await expect(page.locator('body')).not.toHaveAttribute('data-card-world', /./);
-    await page.waitForTimeout(400); expect((await status(page)).world).toBe('TW-ANDERS');
+    await page.waitForTimeout(400); /* bewusst: Negativnachweis – die Welt bleibt bestehen */ expect((await status(page)).world).toBe('TW-ANDERS');
     // Zurück zum echten Raumstand (Standard): alles weg; echte Registry wieder aktiv
     await page.evaluate(async () => { ThemeWorlds.useRegistry((await import('/games/theme-worlds/registry.js')).themeRegistry()); ThemeWorlds.apply(lastState); });
     await nothingLeft(page);

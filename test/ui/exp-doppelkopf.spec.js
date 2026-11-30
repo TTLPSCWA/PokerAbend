@@ -1,6 +1,6 @@
 // EXP-087 Doppelkopf: Vereinsheim, Re-/Kontra-Aufsteller, Ansagen als Messington, Stich zum Gewinner, Fuchs-Plakette, „Doko!“.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const startBots = async (page, app, browser) => {
   const table = await openTable(page, app, browser, 'doppelkopf', { reduced: true });
@@ -105,7 +105,7 @@ test('EXP-087: Aufsteller und Rundenzettel, Ansage als Messington, Stich zum Gew
     expect(shown.highlighted).toBe(shown.cards);
     await expectSound(page, 're'); await expectSound(page, 'flip'); await expectSound(page, 'horn'); await expectSound(page, 'highlight');
     expectOnlyTransformOpacity(await animations(page));
-    await page.waitForTimeout(600); await evidence(page, info, 'EXP-087', 'doko');
+    await settled(page); await evidence(page, info, 'EXP-087', 'doko');
     await ok(page, 'gamePause', { paused: false });
     expect(await sounds(page)).not.toContain('beep');
     await expectNoLeak(page, { requireSecrets: false });
@@ -131,7 +131,7 @@ test('EXP-087: Aufsteller verraten keine Partei, „Animationen reduzieren“, N
     for (const a of await animations(page)) expect(a.duration, JSON.stringify(a)).toBeLessThanOrEqual(150);
     await ok(page, 'gamePause', { paused: false });
     await page.reload(); await expect(page.locator('.dk-world')).toBeVisible();
-    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400);
+    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect((await sounds(page)).filter((e) => !['turn', 'beep', 'card', 'sweep', 'flip', 're', 'kontra'].includes(e))).toEqual([]); // Bots spielen weiter
     await expect(page.locator('.xp-plaque')).toHaveCount(0);
     const { watcher, close: leave } = await watch(page, app, browser);

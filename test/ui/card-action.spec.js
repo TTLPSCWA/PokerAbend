@@ -23,7 +23,7 @@ test('CARD-ACTION-01 Skip-Bo: zweites Fenster desselben Kontos – alte Aktion s
     await second.evaluate((code) => joinAndEnter(code), room.code);
     await ready(second);
     await expect(page.getByText('Du spielst gerade in einem anderen Tab weiter')).toBeVisible();
-    await page.waitForTimeout(2500); // der Verbindungswächter läuft im Sekundentakt
+    await page.waitForTimeout(2500); // bewusst: Negativnachweis über mehrere Wächter-Takte, der ersetzte Tab verbindet sich nicht neu – der Verbindungswächter läuft im Sekundentakt
     // Fenster 2 legt die 1 auf Reihe 0 – danach liegt die 2 auf Index 0 und Reihe 1 erwartet eine 2
     const before = await hand(second);
     await second.locator('.kg-hand [data-i="0"]').click();
@@ -74,7 +74,7 @@ test('CARD-ACTION-02 Blackjack: Doppelklick auf „Karte“ zieht genau eine Kar
   expect(sent).toBe(true);
   await page.locator('[data-g=hit]').dblclick();
   await expect.poll(() => page.evaluate(() => lastState.g.hands[lastState.you.id][0].cards.length)).toBe(3);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(500); // bewusst: Negativnachweis – der Doppelklick zieht keine zweite Karte
   expect(await page.evaluate(() => lastState.g.hands[lastState.you.id][0].cards.length)).toBe(3);
   expect(await page.evaluate(() => window.bjEmits.length)).toBe(1);
   expect(await page.evaluate(() => window.bjEmits[0])).toEqual({ hand: 0, cards: 2 });

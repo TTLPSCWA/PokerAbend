@@ -5,6 +5,7 @@
 import { test, expect, login, selectGame, expectNoLeak } from './helpers.js';
 import { mkdirSync } from 'node:fs';
 import { POKER_GAMES, CLASSIC_GAMES, DECK_WORLD_IDS } from '../../public/games/theme-worlds/deck-worlds.js';
+import { settled } from './exp-helpers.js';
 
 const DIR = 'docs/design/art/ART-W4';
 const shot = async (p, name, info) => { if (process.env.ART_W4_CAPTURE !== '1') return; mkdirSync(DIR, { recursive: true }); await p.screenshot({ path: `${DIR}/${name}-${info.project.name}.jpg`, type: 'jpeg', quality: 66 }); };
@@ -120,7 +121,7 @@ test('ART-W4 Poker: Auswahl, Gast, Geheimhaltung, späte Zuschauerin, Neuladen, 
     const roomB = await browser.newContext({ ...info.project.use }); others.push(roomB);
     const bp = await roomB.newPage(); await pokerHost(bp, app, 'poker', 'Dora'); await bp.evaluate(() => ThemeWorlds.ready);
     const bStandard = await probe(bp); expect(bStandard.world).toBeNull();
-    await pickPoker(page, 'TW-13'); await expectWorld(ben.p, 'TW-13', standard); await bp.waitForTimeout(300); expect(await probe(bp)).toEqual(bStandard);
+    await pickPoker(page, 'TW-13'); await expectWorld(ben.p, 'TW-13', standard); await bp.waitForTimeout(300); /* bewusst: Negativnachweis – der andere Raum bleibt unverändert */ expect(await probe(bp)).toEqual(bStandard);
     // Mehrfacher Wechsel mit Standard
     for (const id of ['TW-03', '', 'TW-14', 'TW-01', '']) { await pickPoker(page, id); if (id) await expectWorld(page, id, standard); else await expectStandard(page, standard); }
     await expectStandard(ben.p, standard);
@@ -200,7 +201,7 @@ for (const game of [...POKER_GAMES, ...CLASSIC_GAMES].filter((g) => !['poker', '
         await expect.poll(() => page.evaluate(() => lastState.phase), { timeout: 15000 }).toBe('playing');
       }
       await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
-      await page.waitForTimeout(400);
+      await settled(page);
       const standard = await probe(page);
       for (const id of worldsOf(game)) {
         expect((await page.evaluate((w) => send('setCardWorld', { world: w }), id)).ok).toBe(true);

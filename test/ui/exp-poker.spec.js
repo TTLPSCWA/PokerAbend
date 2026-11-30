@@ -1,6 +1,6 @@
 // EXP-002 Texas Hold'em: Chips, Check, Fold, All-in, Karten vom Dealer-Button, gestaffeltes Board, All-in-Showdown.
 import { test, expect, login, selectGame, expectSound, expectNoLeak } from './helpers.js';
-import { soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, calm } from './exp-helpers.js';
+import { soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, calm, settled } from './exp-helpers.js';
 
 // Zwei Menschen am Tisch (Heads-up); liefert beide Seiten.
 async function table(page, app, browser, info, { reduced = false, game = 'poker' } = {}) {
@@ -53,7 +53,7 @@ test('EXP-002: Mischen und Austeilen vom Dealer-Button, Chips, Check, All-in-Sho
     await expectSound(page, 'highlight', { timeout: 5000 });
     expectOnlyTransformOpacity(await animations(page));
     expect(await sounds(page)).not.toContain('beep');
-    await page.waitForTimeout(900); await evidence(page, info, 'EXP-002', 'showdown');
+    await settled(page); await evidence(page, info, 'EXP-002', 'showdown');
     await expect(page.locator('#game')).not.toHaveAttribute('data-xp', 'showdown', { timeout: 5000 }); // das Licht kommt von selbst zurück
     await expectNoLeak(page, { requireSecrets: false });
     // Messung am stehenden Showdown (die nächste Hand startet in diesem Test nicht von selbst).
@@ -70,7 +70,7 @@ test('EXP-002: „Animationen reduzieren“, Fold, Neuladen ohne Rückstau; ande
     await recordAnimations(page); await soundLog(page);
     await begin(page);
     await expectSound(page, 'shuffle');
-    await page.waitForTimeout(500);
+    await settled(page); // das Austeilen ist fertig animiert
     for (const a of await animations(page)) expect(a.duration, JSON.stringify(a)).toBeLessThanOrEqual(150);
     // Der Gegner sieht nie fremde Karten: nur Kartenrücken am anderen Platz.
     expect(await other.evaluate(() => lastState.seats.filter((s) => s && s.id !== lastState.you.id).every((s) => !s.cards || s.cards.every((c) => c === '??')))).toBe(true);
@@ -80,7 +80,7 @@ test('EXP-002: „Animationen reduzieren“, Fold, Neuladen ohne Rückstau; ande
     await expect(page.locator('#game')).not.toHaveAttribute('data-xp', 'showdown');
     await page.reload(); await expect(page.locator('#dock')).toBeVisible(); await expect.poll(() => page.evaluate(() => typeof lastState !== 'undefined' && !!lastState?.hand)).toBe(true);
     const hand = await page.evaluate(() => lastState.hand.no);
-    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(500);
+    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(500); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     // Solange keine neue Hand begonnen hat, bleibt es nach dem Neuladen still.
     if (await page.evaluate(() => lastState.hand.no) === hand) { expect((await sounds(page)).filter((e) => e !== 'turn')).toEqual([]); expect(await animations(page)).toEqual([]); }
   } finally { await close(); }

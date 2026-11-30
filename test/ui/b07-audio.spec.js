@@ -39,7 +39,7 @@ test('B07 Audio Spiel-Kit: zweiter Ersatz-Zugton entfällt nach Verbindungsabbru
   await page.evaluate(() => { window.__beeps = []; window.__cut = true; });
   expect((await emit(page, 'drop', { col: 6 }))?.ok).toBe(true);
   await expect.poll(() => count(page, FIRST), { timeout: 15000 }).toBe(1);
-  await page.waitForTimeout(400); // deutlich länger als der Abstand von 140 ms
+  await page.waitForTimeout(400); // bewusst: Negativnachweis, die Verbindung bleibt getrennt – deutlich länger als der Abstand von 140 ms
   expect(await page.evaluate(() => socket.connected)).toBe(false);
   expect(await count(page, SECOND)).toBe(0);
   await page.evaluate(() => socket.connect());
@@ -56,7 +56,7 @@ test('B07 Audio Poker: zweiter Zugton entfällt nach Verbindungsabbruch', async 
   // Der Zugton kann vor der Startbestätigung eintreffen und trennt dann die Verbindung: nicht auf die Antwort warten.
   await page.evaluate(() => { window.__cut = true; send('start'); });
   await expect.poll(() => count(page, FIRST), { timeout: 20000 }).toBe(1);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(400); // bewusst: Negativnachweis – die Verbindung bleibt getrennt
   expect(await page.evaluate(() => socket.connected)).toBe(false);
   expect(await count(page, SECOND)).toBe(0);
   await page.evaluate(() => socket.connect());

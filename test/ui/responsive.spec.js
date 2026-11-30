@@ -3,7 +3,7 @@
 // Größenwechsel während einer laufenden Partie. Der lange Gesamtlauf über alle
 // Spiele steht in b24-responsive-audit.spec.js (B24_AUDIT=1).
 import { test, expect, login, selectGame } from './helpers.js';
-import { VIEWPORTS, measureLayout } from './responsive-measure.js';
+import { VIEWPORTS, measureLayout, resize } from './responsive-measure.js';
 
 const emit = (page, event, data = {}) => page.evaluate(([e, d]) => send(e, d), [event, data]);
 const problems = (m) => ({ overflow: m.overflow, clipped: m.clipped, covered: m.covered, unreachable: m.unreachable, empty: m.empty });
@@ -12,8 +12,7 @@ const clean = { overflow: false, clipped: [], covered: [], unreachable: [], empt
 // Zieht die Seite durch alle Viewports und misst nach jedem Wechsel.
 async function sweep(page, label, check) {
   for (const vp of VIEWPORTS) {
-    await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.waitForTimeout(150);
+    await resize(page, { width: vp.width, height: vp.height });
     const m = await page.evaluate(measureLayout);
     expect(problems(m), `${label} @ ${vp.key}`).toEqual(clean);
     if (check) await check(vp);
@@ -65,8 +64,7 @@ test('B24 Dialoge: geöffnete Dialoge bleiben nach Größenwechsel vollständig 
   const dlg = page.locator('#profile-dlg');
   await expect(dlg).toBeVisible();
   for (const vp of VIEWPORTS) {
-    await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.waitForTimeout(120);
+    await resize(page, { width: vp.width, height: vp.height });
     const box = await dlg.boundingBox();
     expect(box.x, vp.key).toBeGreaterThanOrEqual(0);
     expect(box.y, vp.key).toBeGreaterThanOrEqual(0);
@@ -85,8 +83,7 @@ test('B24 Dialoge: geöffnete Dialoge bleiben nach Größenwechsel vollständig 
   const host = page.locator('#host-dlg');
   await expect(host).toBeVisible();
   for (const size of [{ width: 390, height: 844 }, { width: 640, height: 360 }, { width: 3440, height: 1440 }]) {
-    await page.setViewportSize(size);
-    await page.waitForTimeout(120);
+    await resize(page, size);
     const submit = page.locator('#host-form button[type=submit]');
     await submit.scrollIntoViewIfNeeded();
     await expect(submit).toBeInViewport();
@@ -148,8 +145,7 @@ test('B24 Lange Namen und Englisch: Kartenspiel bleibt auf schmalen Geräten ohn
   for (let i = 0; i < 4; i++) await emit(page, 'addBot');
   await emit(page, 'start');
   for (const vp of VIEWPORTS.filter((v) => v.width <= 1024)) {
-    await page.setViewportSize({ width: vp.width, height: vp.height });
-    await page.waitForTimeout(150);
+    await resize(page, { width: vp.width, height: vp.height });
     const m = await page.evaluate(measureLayout);
     expect(problems(m), `Englisch/lange Namen @ ${vp.key}`).toEqual(clean);
   }

@@ -140,7 +140,7 @@ test('Spiel A spielen → Hub → Spiel B betreten → Zurück: kein schwarzer B
   await page.goBack();
   await expect(page.locator('#hub')).toBeVisible();
   await expect(page.locator('#game-root')).toBeHidden();
-  await page.waitForTimeout(3500); // der Wächter darf nichts melden
+  await page.waitForTimeout(3500); // bewusst: Negativnachweis über mehrere Wächter-Takte – der Wächter darf nichts melden
   await expect(page.locator('#lost')).toBeHidden();
   expect(new URL(page.url()).searchParams.get('t')).toBeNull();
 });

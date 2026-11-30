@@ -1,7 +1,7 @@
 // ART-T2a: Feinschliff der UNO-Pilotwelten U-04, U-01, U-02.
 // Prüft Aktionskarten (Aussetzen, Richtungswechsel, +2, Farbwahl, +4), Rückseite, Tisch und Handy.
 // ART_CAPTURE=1 legt Bildschirmfotos unter docs/design/art/ART-T2a/ ab.
-import { test, expect, openTable, emit, configure } from './card-ux-helpers.js';
+import { test, expect, openTable, emit, configure, drawn } from './card-ux-helpers.js';
 import { mkdirSync } from 'node:fs';
 
 const DIR = 'docs/design/art/ART-T2a', PILOTS = ['U-04', 'U-01', 'U-02'];
@@ -15,8 +15,7 @@ for (const id of PILOTS) {
       await configure(page, app, room.code, { top: '7b', hand: HAND });
       await emit(page, 'setCardWorld', { world: id });
       await expect(page.locator('body')).toHaveAttribute('data-card-world', id);
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(300);
+      await drawn(page); // Welt gezeichnet: Schriften, Kartenbilder, Übergänge
       const cards = page.locator('.kg-hand .kc-fc');
       await expect(cards).toHaveCount(HAND.length);
       // Jede Karte: Wert im Medaillon sichtbar und innerhalb der Karte, Weltbild vorhanden

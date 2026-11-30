@@ -19,6 +19,15 @@ export const VIEWPORTS = [
   { key: 'zoom200-960x540', width: 960, height: 540, zoom: true },
 ];
 
+// Größe setzen und auf das neue Layout warten statt einer festen Pause: Fenster hat die Größe, die
+// Responsive-Schicht (public/responsive.js, rechnet im nächsten Bild) hat sie übernommen, zwei Bilder sind gezeichnet.
+export async function resize(page, size) {
+  await page.setViewportSize(size);
+  await page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height
+    && (!window.Responsive || (Responsive.width === width && Responsive.height === height)), { width: size.width, height: size.height });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+
 // Läuft im Browser (page.evaluate). Muss in sich geschlossen bleiben.
 // overflow:  horizontales Seiten-Scrollen
 // clipped:   sichtbare, bedienbare Elemente, die über den Viewport-Rand oder

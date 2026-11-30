@@ -1,6 +1,6 @@
 // EXP-081 Doppelagent: Schreibmaschine, Anklage dreht die Akten um, Enthüllung mit Sonnenbrille, „Mission erfüllt“ als Highlight.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'doppelagent', { guests: ['Ben', 'Cleo'], ...options });
@@ -51,7 +51,7 @@ test('EXP-081: Akte, Schreibmaschine, Anklage dreht die Akten um, Enthüllung mi
     expectOnlyTransformOpacity(await animations(page));
     expect(await sounds(page)).not.toContain('beep');
     await expectNoLeak(page, { requireSecrets: false });
-    await page.waitForTimeout(1200); await evidence(page, info, 'EXP-081', 'enthuellung');
+    await settled(page); await evidence(page, info, 'EXP-081', 'enthuellung');
     await close(); // Messung ohne weitere Browser
     await fpsEvidence(info, 'EXP-081', await smoothReplay(page, 'doppelagent', { gap: 1300 }));
   } finally { await close(); }
@@ -67,7 +67,7 @@ test('EXP-081: Agent errät den Ort – Postkarte fliegt ins Bild, „Mission er
     await expect(page.locator('#kg')).toHaveAttribute('data-xp', 'mission');
     await expectSound(page, 'reveal'); await expectSound(page, 'highlight');
     expectOnlyTransformOpacity(await animations(page));
-    await page.waitForTimeout(900); await evidence(page, info, 'EXP-081', 'mission');
+    await settled(page); await evidence(page, info, 'EXP-081', 'mission');
     // Die Postkarte verschwindet von selbst; der nächste Zustand räumt ohnehin alles weg.
     await ok(page, 'next');
     await expect(page.locator('.xp-da-postcard')).toHaveCount(0);
@@ -88,7 +88,7 @@ test('EXP-081: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
     await expect(page.locator('.xp-da-agent')).toBeVisible();
     for (const a of await animations(page)) expect(a.duration, JSON.stringify(a)).toBeLessThanOrEqual(150);
     await page.reload(); await expect(page.locator('.da-world')).toBeVisible();
-    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400);
+    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect(await sounds(page)).toEqual([]); expect(await animations(page)).toEqual([]);
     await expect(page.locator('.xp-da-agent')).toBeVisible(); // Endzustand der Enthüllung steht sofort
     await expect(page.locator('.xp-da-postcard')).toHaveCount(0);

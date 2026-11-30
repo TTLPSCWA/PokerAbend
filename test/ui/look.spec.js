@@ -1,6 +1,7 @@
 // „Ansehen“: Skip-Bo-Stapelansicht (Ablagen aller, Baureihen mit Folge) und Schließen per Esc / Klick daneben.
 // Läuft mit: npx playwright test test/ui/look.spec.js   (desktop 1440 × 900 und mobil 390 × 844)
 import { test, expect } from './helpers.js';
+import { settled } from './exp-helpers.js';
 
 async function start(page, app, name = 'Anna') {
   await page.addInitScript((n) => {
@@ -50,7 +51,7 @@ test('Skip-Bo: Lupe öffnet Ablagen und Baureihen, Esc und Klick daneben schlie�
   await expect(dlg).toContainText('Ablagen von Bot 1');
   await expect(dlg).toContainText('nächste: 1');
   await expect(dlg.getByText('Handkarten')).toHaveCount(0);
-  await page.waitForTimeout(400); // Einblend-Animation abwarten
+  await settled(page); // Einblend-Animation abgeschlossen
   await page.screenshot({ path: testInfo.outputPath(`skipbo-ansehen-${testInfo.project.name}.png`) });
   await page.keyboard.press('Escape');
   await expect(dlg).toBeHidden();

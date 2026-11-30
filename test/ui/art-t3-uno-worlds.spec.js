@@ -1,7 +1,7 @@
 // ART-T3: Feinschliff der übrigen sieben UNO-Welten U-03, U-05, U-06, U-07, U-08, U-09, U-10.
 // Prüft Aktionskarten (Streifen, Symbol im Medaillon), Rückseite mit Zahlenmarke, Weltbild auf allen Karten.
 // ART_CAPTURE=1 legt Bildschirmfotos unter test-results/art-t3/ ab (Übersichten: docs/design/art/ART-T3/).
-import { test, expect, openTable, emit, configure } from './card-ux-helpers.js';
+import { test, expect, openTable, emit, configure, drawn } from './card-ux-helpers.js';
 import { mkdirSync } from 'node:fs';
 
 const SHOTS = 'test-results/art-t3', WORLDS = ['U-03', 'U-05', 'U-06', 'U-07', 'U-08', 'U-09', 'U-10'];
@@ -16,8 +16,7 @@ test('ART-T3 UNO: sieben Welten mit Aktionskarten und Rückseite', async ({ page
     for (const id of WORLDS) {
       await emit(page, 'setCardWorld', { world: id });
       await expect(page.locator('body')).toHaveAttribute('data-card-world', id);
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(200);
+      await drawn(page); // Welt gezeichnet: Schriften, Kartenbilder, Übergänge
       const cards = page.locator('.kg-hand .kc-fc');
       await expect(cards).toHaveCount(HAND.length);
       const faces = await cards.evaluateAll((els) => els.map((el) => {

@@ -7,6 +7,11 @@ import { mkdirSync } from 'node:fs';
 const VIEWPORTS = [[1920, 1080], [1440, 900], [768, 1024], [390, 844], [360, 800], [900, 450]];
 const send = (page, event, data = {}) => page.evaluate(([e, d]) => send(e, d), [event, data]);
 const state = (page) => page.evaluate(() => ({ phase: lastState.phase, turn: lastState.turnId, me: lastState.you.id, g: lastState.g, players: lastState.players }));
+// Takt der Warteschleife: nächster Serverzustand (Bot, Timer) oder spätestens nach `ms` erneut prüfen.
+const nextTick = async (page, ms) => {
+  await page.evaluate(() => { window.__tickSeen = lastState; window.__tickAt = performance.now(); });
+  await page.waitForFunction((ms) => lastState !== window.__tickSeen || performance.now() - window.__tickAt > ms, ms);
+};
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 const myTurn = (page) => expect.poll(() => state(page).then((s) => s.turn === s.me && s.phase === 'playing'), { timeout: 60000 }).toBe(true);
 const stage = (page, st) => expect.poll(() => state(page).then((s) => s.g.stage), { timeout: 60000 }).toBe(st);
@@ -87,11 +92,11 @@ test('Städtehandel: Aufbau, Würfeln, Bauen, Handel, Zuschauer, Pause, Reconnec
         const rest = { ...s.g.hand }, cards = {}; let n = s.g.discard[s.me];
         for (const r of Object.keys(rest)) while (n > 0 && rest[r] > 0) { rest[r]--; cards[r] = (cards[r] || 0) + 1; n--; }
         await send(page, 'ssDiscard', { cards });
-      } else if (s.g.stage === 'discard') await page.waitForTimeout(500);
+      } else if (s.g.stage === 'discard') await nextTick(page, 500);
       else if (s.g.stage === 'robber') await page.locator('.st-hex.pick .st-pickhex').first().click();
       else if (s.g.stage === 'steal') await page.locator('[data-g=st-steal]').first().click();
       else if (s.g.stage === 'main') break;
-      else await page.waitForTimeout(200);
+      else await nextTick(page, 200);
     }
     const s = await state(page);
     if (s.g.stage !== 'main' || s.turn !== s.me) continue;

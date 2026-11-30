@@ -1,6 +1,6 @@
 // EXP-036 Werwolf: Nacht- und Morgenklang, Dämmerung, Holztafeln, umdrehende Tafel beim Ausscheiden, Vollmond oder Sonne am Ende.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const start = async (page, app, browser, options = {}) => {
   // The audio and presentation cases need a real first dawn. Optional roles can
@@ -59,7 +59,8 @@ test('EXP-036: Nachtklang, Holztafel mit Zeichen, Dämmerung nur mit transform/o
 test('EXP-036: Tafel dreht sich beim Ausscheiden, Gong bei der Hinrichtung, Vollmond und Sonne am Ende', async ({ page, app, browser }, info) => {
   const { close } = await start(page, app, browser);
   try {
-    await untilDay(page); await page.waitForTimeout(1300); // am Tag bleibt der Tisch ruhig, bis jemand abstimmen lässt
+    // am Tag bleibt der Tisch ruhig, bis jemand abstimmen lässt: Morgenklang gespielt, Dämmerung beendet
+    await untilDay(page); await page.waitForTimeout(1300); // bewusst: nach dem Morgengrauen kommen noch Serverzustände (Bots); jeder neue Zustand räumt die Szene ab
     await soundLog(page); await recordAnimations(page);
     expect(await deathScene(page)).toBe(true);
     await expect(page.locator('.xp-ww-card')).toHaveCount(2);
@@ -75,11 +76,11 @@ test('EXP-036: Tafel dreht sich beim Ausscheiden, Gong bei der Hinrichtung, Voll
     await expect(page.locator('#kg')).toHaveAttribute('data-xp', 'vollmond');
     await expect(page.locator('.xp-ww-finale.is-moon')).toContainText('Die Werwölfe gewinnen');
     await expectSound(page, 'end');
-    await page.waitForTimeout(1600); await evidence(page, info, 'EXP-036', 'vollmond');
+    await settled(page); await evidence(page, info, 'EXP-036', 'vollmond');
     expect(await endScene(page, 'dorf')).toBe(true);
     await expect(page.locator('.xp-ww-finale.is-sun')).toContainText('Das Dorf gewinnt');
     await expectSound(page, 'highlight');
-    await page.waitForTimeout(1600); await evidence(page, info, 'EXP-036', 'sonne');
+    await settled(page); await evidence(page, info, 'EXP-036', 'sonne');
     // Der nächste bestätigte Zustand räumt alles weg (kein Rückstau).
     await ok(page, 'gamePause', { paused: true });
     await expect(page.locator('.xp-plaque')).toHaveCount(0); await expect(page.locator('.xp-ww-card')).toHaveCount(0);
@@ -92,7 +93,7 @@ test('EXP-036: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
   const { close } = await start(page, app, browser, { reduced: true });
   try {
     await expectSound(page, 'night');
-    await untilDay(page); await page.waitForTimeout(400);
+    await untilDay(page); await page.waitForTimeout(400); // bewusst: nach dem Morgengrauen kommen noch Serverzustände (Bots); jeder neue Zustand räumt die Szene ab
     await recordAnimations(page);
     expect(await deathScene(page)).toBe(true);
     await expect(page.locator('.xp-ww-card.is-turned')).toHaveCount(2);
@@ -100,7 +101,7 @@ test('EXP-036: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
     await expect(page.locator('.xp-ww-finale')).toHaveCount(1);
     for (const a of await animations(page)) expect(a.duration, JSON.stringify(a)).toBeLessThanOrEqual(150);
     await page.reload(); await expect(page.locator('.ww-village')).toBeVisible();
-    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400);
+    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400); // bewusst: Negativnachweis – nach dem Neuladen kein Ton und keine Bewegung
     expect(await sounds(page)).toEqual([]); expect(await animations(page)).toEqual([]);
     await expect(page.locator('.ww-village')).toHaveAttribute('data-xp-sky', /nacht|tag/);
     const { watcher, close: leave } = await watch(page, app, browser);

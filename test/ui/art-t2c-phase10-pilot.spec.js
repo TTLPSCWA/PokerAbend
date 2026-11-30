@@ -1,6 +1,6 @@
 // ART-T2c: Feinschliff der Phase-10-Pilotwelten P-03 Testkammer X, P-06 Kart-Grand-Prix, P-10 Rhythmus-Tour.
 // ART_CAPTURE=1 legt Bildschirmfotos unter docs/design/art/ART-T2c/ ab.
-import { test, expect, openTable, emit, configure } from './card-ux-helpers.js';
+import { test, expect, openTable, emit, configure, drawn } from './card-ux-helpers.js';
 import { mkdirSync } from 'node:fs';
 
 const DIR = 'docs/design/art/ART-T2c', PILOTS = ['P-03', 'P-06', 'P-10'];
@@ -14,8 +14,7 @@ for (const id of PILOTS) {
       await configure(page, app, room.code, { hand: HAND, phase: 3 });
       await emit(page, 'setCardWorld', { world: id });
       await expect(page.locator('body')).toHaveAttribute('data-card-world', id);
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(300);
+      await drawn(page); // Welt gezeichnet: Schriften, Kartenbilder, Übergänge
       // Phasenanzeige als Reise der Welt: Stationen als Felder, erledigte und aktuelle Station unterscheidbar, Text lesbar
       const trip = await page.locator('.ze-progress').evaluate((el) => {
         const dots = [...el.querySelectorAll('i')], bg = (d) => getComputedStyle(d).backgroundColor;

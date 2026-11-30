@@ -51,7 +51,7 @@ test('Malen & Raten: gemeinsame Pause erhält den Zeichenentwurf und teilt ihn n
     await page.getByRole('button', { name: 'Spiel für alle pausieren', exact: true }).click();
     await expect(ben.locator('#game-pause-banner')).toBeVisible();
     const strokes = await ben.evaluate(() => lastState.g.image.length);
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(700); // bewusst: Negativnachweis – in der Pause kommen keine neuen Striche an
     expect(await ben.evaluate(() => lastState.g.image.length)).toBe(strokes);
     await expect(page.locator('.draw-meter')).toContainText('1/60 Striche');
     await page.locator('#game-pause-banner').getByRole('button', { name: 'Spiel fortsetzen', exact: true }).click();

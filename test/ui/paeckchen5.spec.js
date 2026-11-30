@@ -1,6 +1,7 @@
 // Päckchen 5 im Browser: Würfelpoker, Lügenwürfel, Chicago, Reversi, Dame und Domino hosten, Bot dazu, starten – keine Skriptfehler, Screenshots.
 // Läuft mit: npx playwright test test/ui/paeckchen5.spec.js   (desktop 1440 × 900 und mobil 390 × 844)
 import { test, expect } from './helpers.js';
+import { settled } from './exp-helpers.js';
 
 async function start(page, app, name = 'Anna') {
   await page.addInitScript((n) => {
@@ -40,7 +41,7 @@ for (const [id, bots] of [['wuerfelpoker', 1], ['luegenwuerfel', 1], ['chicago',
     await page.locator('.panel-head [data-kit="close"]').click();
     await page.getByRole('button', { name: /starten/ }).first().click();
     await expect(page.locator('.kg-main .kg-table')).toBeVisible();
-    await page.waitForTimeout(1500);
+    await settled(page);
     await page.screenshot({ path: testInfo.outputPath(`${id}-${testInfo.project.name}.png`) });
     expect(errors).toEqual([]);
   });

@@ -1,6 +1,6 @@
 // EXP-038 Kritzelpost: Stempel beim Abgeben, Umschlag je Schritt, Postsirene, abspulende Ketten, „Zugestellt!“ als Highlight.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'kritzelpost', { guests: ['Ben', 'Cleo'], ...options });
@@ -44,7 +44,7 @@ test('EXP-038: Stempel, Umschlag, Sirene, Kette spult ab, „Zugestellt!“ mit 
     expectOnlyTransformOpacity(seen);
     expect(await sounds(page)).toContain('envelope'); // Schritt 2 und 3 kamen als Umschlag an
     expect(await sounds(page)).not.toContain('beep');
-    await page.waitForTimeout(500); await evidence(page, info, 'EXP-038', 'zugestellt');
+    await settled(page); await evidence(page, info, 'EXP-038', 'zugestellt');
     await expectNoLeak(page, { requireSecrets: false });
     await close(); // Messung ohne weitere Browser
     await fpsEvidence(info, 'EXP-038', await smoothReplay(page, 'kritzelpost', { gap: 1800 }));
@@ -72,7 +72,7 @@ test('EXP-038: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
     await expect(page.locator('.xp-plaque')).toHaveCount(0);
     for (const a of await animations(page)) expect(a.duration, JSON.stringify(a)).toBeLessThanOrEqual(150);
     await page.reload(); await expect(page.locator('.draw-chains')).toBeVisible();
-    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400);
+    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect(await sounds(page)).toEqual([]); expect(await animations(page)).toEqual([]);
   } finally { await close(); }
 });

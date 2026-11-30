@@ -1,6 +1,7 @@
 // Päckchen 6 im Browser: Zahlenzoo, Gedächtnisküche, Pfeilfieber, Sortierstation, Tickendes Paket und Werwolf hosten, Bots dazu, starten, kurz spielen – keine Skriptfehler, Screenshots.
 // Läuft mit: npx playwright test test/ui/paeckchen6.spec.js   (desktop 1440 × 900 und mobil 390 × 844)
 import { test, expect } from './helpers.js';
+import { settled } from './exp-helpers.js';
 
 async function start(page, app, name = 'Anna') {
   await page.addInitScript((n) => {
@@ -30,7 +31,7 @@ const SPIELE = [
   ['zahlenzoo', 2, async (page) => { await expect(page.locator('#so-area')).toBeVisible(); await page.locator('.pk-input').fill('3'); await page.getByRole('button', { name: 'Antworten' }).click(); await expect(page.locator('.so-wait')).toContainText(/Wertung|Abgegeben/); }],
   ['gedaechtnis-kueche', 2, async (page) => { await expect(page.locator('#so-area')).toBeVisible(); await expect(page.locator('[data-g="gk-tap"]').first()).toBeVisible({ timeout: 8000 }); await page.locator('[data-g="gk-tap"]').first().click(); }],
   ['pfeilfieber', 2, async (page) => { await expect(page.locator('.pf-btn').first()).toBeVisible(); await page.locator('.pf-btn').first().dispatchEvent('pointerdown'); await expect(page.locator('.pf-info')).toContainText('Fehler'); }],
-  ['sortierstation', 2, async (page) => { await expect(page.locator('.ss-box').first()).toBeVisible(); await page.waitForTimeout(700); await page.locator('.ss-box').first().click(); }],
+  ['sortierstation', 2, async (page) => { await expect(page.locator('.ss-box').first()).toBeVisible(); await settled(page); await page.locator('.ss-box').first().click(); }],
   ['tickendes-paket', 3, async (page) => { await expect(page.locator('.tp-prompt')).toBeVisible(); }],
   ['werwolf', 6, async (page) => { await expect(page.locator('.ww-role')).toBeVisible(); }],
 ];
@@ -52,7 +53,7 @@ for (const [id, players, act] of SPIELE) {
     await page.locator('.panel-head [data-kit="close"]').click();
     await page.getByRole('button', { name: /starten/ }).first().click();
     await act(page);
-    await page.waitForTimeout(600);
+    await settled(page);
     await page.screenshot({ path: testInfo.outputPath(`${id}-${testInfo.project.name}.png`) });
     expect(errors).toEqual([]);
   });

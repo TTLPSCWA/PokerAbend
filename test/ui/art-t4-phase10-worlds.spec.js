@@ -1,7 +1,7 @@
 // ART-T4 (Teil Phase 10): Feinschliff der übrigen sieben Phase-10-Welten P-01, P-02, P-04, P-05, P-07, P-08, P-09.
 // Prüft Phasenanzeige als Reise (zehn Stationen unterscheidbar), Phasentext mit Kontrast, Joker und Aussetzen, Rückseite, Planungsfelder.
 // ART_CAPTURE=1 legt Bildschirmfotos unter test-results/art-t4/ ab (Übersichten: docs/design/art/ART-T4/).
-import { test, expect, openTable, emit, configure } from './card-ux-helpers.js';
+import { test, expect, openTable, emit, configure, drawn } from './card-ux-helpers.js';
 import { mkdirSync } from 'node:fs';
 
 const SHOTS = 'test-results/art-t4', WORLDS = ['P-01', 'P-02', 'P-04', 'P-05', 'P-07', 'P-08', 'P-09'];
@@ -18,8 +18,7 @@ test('ART-T4 Phase 10: sieben Welten mit Reise, Joker und Rückseite', async ({ 
     for (const id of WORLDS) {
       await emit(page, 'setCardWorld', { world: id });
       await expect(page.locator('body')).toHaveAttribute('data-card-world', id);
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(200);
+      await drawn(page); // Welt gezeichnet: Schriften, Kartenbilder, Übergänge
       const trip = await page.locator('.ze-progress').evaluate((el) => {
         const dots = [...el.querySelectorAll('i')], bg = (d) => getComputedStyle(d).backgroundColor;
         return { n: dots.length, w: dots[0].getBoundingClientRect().width, done: bg(el.querySelector('i.done')), now: bg(el.querySelector('i.now')), todo: bg(dots.at(-2)) };

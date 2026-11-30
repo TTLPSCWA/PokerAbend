@@ -39,7 +39,7 @@ async function finish(p,id){
  }
  if(id==='wellenwacht'){
   await tap(p,'[data-action=speed]');
-  for(let i=0;i<600;i++){const s=await saved(p,id);if(s.status!=='playing')return;if(!s.active)await tap(p,'[data-action=wave]');await p.waitForTimeout(300);}throw Error('Defense time budget exhausted');
+  for(let i=0;i<600;i++){const s=await saved(p,id);if(s.status!=='playing')return;if(!s.active)await tap(p,'[data-action=wave]');await p.waitForTimeout(300);/* bewusst: Takt einer in Echtzeit laufenden Simulation (Stand nur im localStorage, kein Serverzustand) */}throw Error('Defense time budget exhausted');
  }
  if(id==='block-puzzle'){
   for(let step=0;step<500;step++){
@@ -79,7 +79,7 @@ for(const id of ids)test(`Release solo ${id}: fresh game to natural end, pause, 
  try{
   await login(page,app);await page.evaluate(id=>{location.hash='#solo/'+id;},id);await expect(page.locator(`[data-solo="${id}"]`)).toBeVisible();
   await start(page,id==='block-puzzle'?'hard':id==='wellenwacht'?'hard':'easy');r.checks.started=true;
-  await tap(page,'.sp-common [data-action=pause]');const before=await saved(page,id);await page.waitForTimeout(250);expect(await saved(page,id)).toEqual(before);r.checks.pause=true;
+  await tap(page,'.sp-common [data-action=pause]');const before=await saved(page,id);await page.waitForTimeout(250);/* bewusst: Negativnachweis – in der Pause ändert sich nichts */expect(await saved(page,id)).toEqual(before);r.checks.pause=true;
   await page.reload();await expect(page.locator('.sp-paused')).toBeVisible();const after=await saved(page,id);expect(after.paused).toBe(true);r.checks.reconnect=true;
   await page.evaluate(()=>I18n.select('en'));await tap(page,'.sp-paused [data-action=pause]');r.englishText=await page.locator('[data-solo]').innerText();
   r.samples.push({stage:'playing',...await measure(page)});await page.screenshot({path:dir+'/playing.png',fullPage:true});

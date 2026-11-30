@@ -76,7 +76,7 @@ test('ART-W2 Kniffel: Auswahl, Synchronisierung, Halten, Wechsel, Standard, zwei
     const bp = await roomB.newPage(); await host(bp, app, 'kniffel', { name: 'Dora' });
     await bp.evaluate(() => ThemeWorlds.ready);
     const bStandard = await probe(bp); expect(bStandard.world).toBeNull();
-    await pick(page, 'TW-09'); await expectWorld(ben.p, 'TW-09'); await bp.waitForTimeout(300); expect(await probe(bp)).toEqual(bStandard);
+    await pick(page, 'TW-09'); await expectWorld(ben.p, 'TW-09'); await bp.waitForTimeout(300); /* bewusst: Negativnachweis – der andere Raum bleibt unverändert */ expect(await probe(bp)).toEqual(bStandard);
     // Mehrfacher Wechsel, dann Standard: alles wie vorher
     for (const id of ['TW-14', '', 'TW-11', 'TW-13', '']) { await pick(page, id); if (id) await expectWorld(page, id); else await expectStandard(page, standard); }
     await expectStandard(ben.p, standard);

@@ -1,11 +1,17 @@
 // EXP-088 Schach: Klang, Bewegung, Highlight (Schachmatt), reduzierte Bewegung, Neuladen und Zuschauen.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay } from './exp-helpers.js';
+import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, settled } from './exp-helpers.js';
 import { writeFileSync, mkdirSync } from 'node:fs';
 
 const move = async (target, from, to) => {
   await expect.poll(() => target.evaluate(() => lastState.turnId === lastState.you.id)).toBe(true);
   await ok(target, 'move', await target.evaluate(({ from, to }) => ({ from, to, key: lastState.g.key, revision: lastState.g.revision }), { from, to }));
+};
+// Die Seite zeigt den Zug: die Gegenseite ist dran, und die endlichen Übergänge (Gleiten, Schlagen) sind beendet.
+const shown = async (page, mover) => {
+  const next = await mover.evaluate(() => lastState.players.find((p) => p.seated && p.id !== lastState.you.id).id);
+  await expect.poll(() => page.evaluate(() => lastState.turnId)).toBe(next);
+  await settled(page);
 };
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'schach', { guests: ['Ben'], ...options });
@@ -40,7 +46,7 @@ test('EXP-088: Palette, Zug-, Schlag- und Schach-Klang; Figuren gleiten nur mit 
     expect(await sounds(white)).not.toContain('beep');
     // Bewegungsbudget: ein gegnerischer Zug gleitet flüssig (4× gedrosselte CPU).
     await move(white, 'f1', 'e2');
-    await move(black, 'e5', 'e2'); await page.waitForTimeout(500);
+    await move(black, 'e5', 'e2'); await shown(page, black);
     await expectNoLeak(page, { requireSecrets: false });
     await close(); // die Messung läuft ohne zweiten Browser auf derselben Maschine
     const metrics = await smoothReplay(page, 'schach');
@@ -61,7 +67,7 @@ test('EXP-088: Schachmatt – König kippt, Brett dimmt, Ergebnisfenster wartet;
     await expect(page.locator('.ch-cell.xp-mating')).toHaveAttribute('data-square', 'h4');
     await expect(page.locator('.kg-over')).toHaveCSS('opacity', '0');
     await expectSound(page, 'highlight');
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(900); // bewusst: Nachweisbild mitten im zeitgesteuerten Highlight (König gekippt, Ergebnis noch verborgen)
     await evidence(page, info, 'EXP-088', 'schachmatt');
     // Nach dem Highlight erscheint das Ergebnis mit der Siegerbühne.
     await expect(page.locator('#kg')).not.toHaveClass(/xp-hold/, { timeout: 4000 });
@@ -77,7 +83,7 @@ test('EXP-088: Schachmatt – König kippt, Brett dimmt, Ergebnisfenster wartet;
     await soundLog(page);
     await expect(page.locator('#kg')).not.toHaveClass(/xp-hold/);
     await expect(page.locator('.kg-over')).toBeVisible();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(400); // bewusst: Negativnachweis – nach dem Neuladen kommt kein (verzögerter) Ton
     expect(await sounds(page)).toEqual([]);
     // Zuschauer sehen dasselbe Mattbild ohne Animation.
     const { watcher, close: leave } = await watch(page, app, browser);
@@ -104,8 +110,10 @@ test('EXP-088: „Animationen reduzieren“ – höchstens 150 ms, kein Warten v
 test('EXP-088: Pause – Zustand springt ohne Bewegung; Rochade bewegt König und Turm gemeinsam', async ({ page, app, browser }) => {
   const { white, black, close } = await start(page, app, browser);
   try {
-    for (const [w, b] of [[['e2', 'e4'], ['e7', 'e5']], [['g1', 'f3'], ['b8', 'c6']], [['f1', 'c4'], ['f8', 'c5']]]) { await move(white, ...w); await move(black, ...b); }
-    await page.waitForTimeout(500); // Klänge des letzten Zugs (leicht verzögert) sind verklungen
+    for (const [w, b] of [[['e2', 'e4'], ['e7', 'e5']], [['g1', 'f3'], ['b8', 'c6']]]) { await move(white, ...w); await move(black, ...b); }
+    await move(white, 'f1', 'c4'); await shown(page, white);
+    // Der (leicht verzögerte) Klang des letzten Zugs ist gespielt, bevor die Aufzeichnung neu beginnt.
+    await soundLog(page); await move(black, 'f8', 'c5'); await expectSound(page, 'piece'); await shown(page, black);
     await recordAnimations(page); await soundLog(page);
     await expect.poll(() => white.evaluate(() => lastState.turnId === lastState.you.id)).toBe(true);
     const castle = await white.evaluate(() => { const m = lastState.g.legal.find((m) => m.castle); return { from: m.from, to: m.to, castle: m.castle, key: lastState.g.key, revision: lastState.g.revision }; });
@@ -117,7 +125,7 @@ test('EXP-088: Pause – Zustand springt ohne Bewegung; Rochade bewegt König un
     // Gemeinsame Pause: kein Animationsrückstau, nichts läuft nach.
     await ok(page, 'gamePause', { paused: true }); await recordAnimations(page);
     await ok(page, 'gamePause', { paused: false });
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(300); // bewusst: Negativnachweis – nach dem Fortsetzen läuft keine Animation nach
     expect(await animations(page)).toEqual([]);
   } finally { await close(); }
 });
@@ -127,10 +135,12 @@ test('EXP-Kit: Siegerfeier ohne Highlight startet sofort und übersteht das dopp
   try {
     await move(white, 'e2', 'e4');
     await soundLog(black);
+    // Zählt die bei Schwarz angekommenen Endzustände (das Rundenende kommt zweimal).
+    await black.evaluate(() => { window.__overStates = 0; socket.on('state', (st) => { if (st.phase === 'over') window.__overStates++; }); });
     await ok(white, 'resign');
     await expect(black.locator('.kg-over')).toBeVisible();
     await expect(black.locator('#kg')).not.toHaveClass(/xp-hold/);
-    await black.waitForTimeout(450); // der zweite, gleiche Endzustand ist längst da
+    await expect.poll(() => black.evaluate(() => window.__overStates)).toBeGreaterThanOrEqual(2); // der zweite, gleiche Endzustand ist angekommen
     expect(await black.locator('.kg-over .winner-paper').count()).toBeGreaterThan(0);
     expect(await black.evaluate(() => document.getAnimations().length)).toBeGreaterThan(0);
     await expectSound(black, 'win');

@@ -2,6 +2,7 @@
 // Der Zustand wird nach dem Anlegen eines echten Tisches mit gebautem Spielstand überschrieben (nur Anzeige; der Server entscheidet und schickt den eigenen Begriff nie mit).
 // Läuft mit: npx playwright test test/ui/werbinich.spec.js   (desktop 1440 × 900 und mobil 390 × 844)
 import { test, expect } from './helpers.js';
+import { settled } from './exp-helpers.js';
 
 async function start(page, app) {
   await page.addInitScript(() => {
@@ -95,7 +96,7 @@ test('Erraten: eigener Zettel wird aufgedeckt; Rundenende zeigt alle Begriffe un
   await expect(over).toBeVisible();
   await expect(over.locator('.wb-reveal')).toContainText('Elefant');
   await expect(over.locator('.wb-reveal')).toContainText('Feuerwehrmann');
-  await page.waitForTimeout(500); // Einblendung abwarten
+  await settled(page); // Einblendung abgeschlossen
   await page.screenshot({ path: testInfo.outputPath(`rundenende-${testInfo.project.name}.png`) });
 });
 

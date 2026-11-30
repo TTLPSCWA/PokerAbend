@@ -1,6 +1,6 @@
 // EXP-019 Schlagfertig: Karteikarten, Spot auf der besseren Antwort, Lachen nach Stimmen, Rimshot, Standing Ovation.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'schlagfertig', { guests: ['Ben', 'Cleo', 'Dora'], ...options });
@@ -44,7 +44,7 @@ test('EXP-019: Karteikarten, Spot und Lachen, Rimshot bei Gleichstand, Standing 
     await expect(page.locator('.xp-confetti').first()).toBeAttached();
     expectOnlyTransformOpacity(await animations(page));
     expect(await sounds(page)).not.toContain('beep');
-    await page.waitForTimeout(400); await evidence(page, info, 'EXP-019', 'ovation');
+    await settled(page); await evidence(page, info, 'EXP-019', 'ovation');
     await expectNoLeak(page, { requireSecrets: false });
     await close(); // Messung ohne weitere Browser
     await fpsEvidence(info, 'EXP-019', await smoothReplay(page, 'schlagfertig', { gap: 2600 }));
@@ -66,7 +66,7 @@ test('EXP-019: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
     await expect(page.locator('.xp-plaque.xp-sl-ovation')).toHaveCount(1);
     for (const a of await animations(page)) expect(a.duration, JSON.stringify(a)).toBeLessThanOrEqual(150);
     await page.reload(); await expect(page.locator('.sl-result').first()).toBeVisible();
-    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400);
+    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect(await sounds(page)).toEqual([]); expect(await animations(page)).toEqual([]);
     await expect(page.locator('.sl-card.xp-spot')).toHaveCount(4); // Endzustand steht sofort
     await expect(page.locator('.xp-plaque')).toHaveCount(0);

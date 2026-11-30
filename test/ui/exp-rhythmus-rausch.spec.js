@@ -44,9 +44,9 @@ test('EXP-072: Bühne und Lautsprecher, Beat im Takt, Melodietöne bei echten Tr
     await expectSound(page, 'cheer'); await expectSound(page, 'highlight'); await expectSound(page, 'lane1'); await expectSound(page, 'perfect');
     await expect(page.locator('#kg')).toHaveAttribute('data-xp', 'lichtshow');
     await expect(page.locator('.xp-plaque.xp-rr-combo')).toContainText('50er-Serie!');
-    await page.waitForTimeout(700); await evidence(page, info, 'EXP-072', 'lichtshow');
+    await page.waitForTimeout(700); await evidence(page, info, 'EXP-072', 'lichtshow'); // bewusst: die Lichtshow läuft zeitgesteuert (Töne inklusive); erst danach gilt die Serie als gefeiert
     // Dieselbe Serie wird nur einmal gefeiert.
-    await soundLog(page); await comboScene(page); await page.waitForTimeout(250);
+    await soundLog(page); await comboScene(page); await page.waitForTimeout(250); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect(await sounds(page)).not.toContain('cheer');
     expect(await sounds(page)).not.toContain('beep');
     await expectNoLeak(page, { requireSecrets: false });
@@ -63,7 +63,7 @@ test('EXP-072: „Animationen reduzieren“, Pause ohne Beat, Neuladen und Zusch
     await expect(page.locator('.xp-plaque.xp-rr-combo')).toHaveCount(1);
     expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getTiming().duration > 150).length)).toBe(0);
     // In der Pause schweigt der Beat.
-    await ok(page, 'gamePause', { paused: true }); await page.waitForTimeout(400); await soundLog(page); await page.waitForTimeout(1200);
+    await ok(page, 'gamePause', { paused: true }); await page.waitForTimeout(400); await soundLog(page); await page.waitForTimeout(1200); // bewusst: erst bereits eingeplante Töne ausklingen lassen, dann Negativnachweis – in der Pause kommt kein neuer Ton
     expect((await sounds(page)).filter((e) => ['kick', 'snare', 'hat'].includes(e))).toEqual([]);
     await ok(page, 'gamePause', { paused: false });
     await page.reload(); await expect(page.locator('#rt-canvas')).toBeVisible();

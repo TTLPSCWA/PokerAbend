@@ -1,6 +1,6 @@
 // EXP-094 Reaktor-Notfall: Kontrollraum, Temperatursäule, glühende Rohre, Zischen bei jedem Code, Alarm steigt, Dampf und „Gerettet“.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'reaktor-notfall', { guests: ['Ben'], settings: { heatSecs: 60, penaltySecs: 20, rounds: 2 }, ...options });
@@ -50,9 +50,9 @@ test('EXP-094: Säule und Rohre, Zischen bei echten Codes, Strafe, Alarm mit der
     await expect(page.locator('.xp-plaque.xp-rn-saved')).toContainText('Gerettet');
     await expect(page.locator('.xp-rn-steam').first()).toBeAttached();
     expectOnlyTransformOpacity(await animations(page));
-    await page.waitForTimeout(500); await evidence(page, info, 'EXP-094', 'gerettet');
+    await settled(page); await evidence(page, info, 'EXP-094', 'gerettet');
     // Gelöst mit viel Restzeit: Dampf und Entwarnung, aber kein Highlight.
-    await soundLog(page); expect(await savedScene(page, 30000)).toBe(true); await expectSound(page, 'allclear'); await page.waitForTimeout(1100);
+    await soundLog(page); expect(await savedScene(page, 30000)).toBe(true); await expectSound(page, 'allclear'); await page.waitForTimeout(1100); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect(await sounds(page)).not.toContain('sigh');
     expect(await sounds(page)).not.toContain('beep');
     await expectNoLeak(page, { requireSecrets: false });
@@ -71,7 +71,7 @@ test('EXP-094: Hinweise bleiben privat, „Animationen reduzieren“, Pause ohne
     expect(await savedScene(page, 300)).toBe(true);
     await expect(page.locator('.xp-plaque.xp-rn-saved')).toHaveCount(1);
     for (const a of await animations(page)) expect(a.duration, JSON.stringify(a)).toBeLessThanOrEqual(150);
-    await ok(page, 'gamePause', { paused: true }); await page.waitForTimeout(300); await soundLog(page); await page.waitForTimeout(2800);
+    await ok(page, 'gamePause', { paused: true }); await page.waitForTimeout(300); await soundLog(page); await page.waitForTimeout(2800); // bewusst: erst bereits eingeplante Töne ausklingen lassen, dann Negativnachweis – in der Pause kommt kein neuer Ton
     expect((await sounds(page)).filter((e) => /^alarm/.test(e))).toEqual([]);
     await ok(page, 'gamePause', { paused: false });
     await page.reload(); await expect(page.locator('.rn-panel')).toBeVisible();

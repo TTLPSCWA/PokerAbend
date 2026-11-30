@@ -74,7 +74,7 @@ test('Pfeilfieber: lokale Spielzeit und Eingaben warten und laufen anschließend
   const time = await page.getByRole('progressbar', { name: 'Zeit', exact: true }).getAttribute('aria-valuenow');
   const sequence = await page.locator('.pf-seq').innerHTML();
   await page.keyboard.press('ArrowUp');
-  await page.waitForTimeout(1300);
+  await page.waitForTimeout(1300); // bewusst: Negativnachweis – in der Pause läuft die Zeit nicht weiter
   await expect(page.getByRole('progressbar', { name: 'Zeit', exact: true })).toHaveAttribute('aria-valuenow', time);
   expect(await page.locator('.pf-seq').innerHTML()).toBe(sequence);
   await page.screenshot({ path: info.outputPath('pfeilfieber-pause.png') });
@@ -90,7 +90,7 @@ test('Kronenjagd: Echtzeitframes und Bewegungen halten für alle an', async ({ p
   await expect.poll(() => page.evaluate(() => window.pauseFrames)).toBeGreaterThan(0);
   await pause(page);
   const frames = await page.evaluate(() => window.pauseFrames);
-  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400);
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400); // bewusst: Negativnachweis – in der Pause zeichnet die Szene kein neues Bild
   expect(await page.evaluate(() => window.pauseFrames)).toBe(frames);
   expect((await page.evaluate(() => send('steer', { runId: lastState.g.runId, round: lastState.roundNo, seq: 999, x: 1, y: 0 }))).ok).toBe(false);
   await page.screenshot({ path: info.outputPath('kronenjagd-pause.png') });

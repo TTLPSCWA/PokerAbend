@@ -1,6 +1,6 @@
 // EXP-086 Skat: Gute Stube, Stammtisch-Schild, Reizblock mit Bleistift, Klopfen bei Trumpf, Stich zum Gewinner, Grand Hand.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
-import { openTable, watch, ok, send, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence } from './exp-helpers.js';
+import { openTable, watch, ok, send, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'skat', options);
@@ -53,7 +53,7 @@ test('EXP-086: Stube und Schild, Bleistift beim Reizen, Stiche wandern zum Gewin
     await expect(page.locator('#kg')).toHaveAttribute('data-xp', 'grandhand');
     await expect(page.locator('.xp-plaque.xp-sk-grand')).toContainText('Grand Hand');
     await expect(page.locator('.xp-sk-note')).toHaveText('Grand Hand');
-    await page.waitForTimeout(500); await evidence(page, info, 'EXP-086', 'grandhand');
+    await settled(page); await evidence(page, info, 'EXP-086', 'grandhand');
     await ok(page, 'gamePause', { paused: false });
     expect(await sounds(page)).not.toContain('beep');
     await expectNoLeak(page, { requireSecrets: false });
@@ -75,7 +75,7 @@ test('EXP-086: Skat bleibt verdeckt, „Animationen reduzieren“, Neuladen und 
     for (const a of await animations(page)) expect(a.duration, JSON.stringify(a)).toBeLessThanOrEqual(150);
     expect(await page.evaluate(() => JSON.stringify(lastState.g))).not.toMatch(/"skat":\[/);
     await page.reload(); await expect(page.locator('.sk-world')).toBeVisible();
-    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400);
+    await soundLog(page); await recordAnimations(page); await page.waitForTimeout(400); // bewusst: Negativnachweis – in dieser Zeit kommt kein (verzögerter) Ton und keine neue Bewegung
     expect((await sounds(page)).filter((e) => !['turn', 'beep'].includes(e))).toEqual([]); // „Du bist dran“ darf nach dem Neuladen klingen
     await expect(page.locator('.xp-sk-sign')).toBeVisible();
     const { watcher, close: leave } = await watch(page, app, browser);
