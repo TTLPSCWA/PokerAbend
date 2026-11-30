@@ -98,7 +98,6 @@ function pokerHandEnglish(value) {
   let text=String(value);for(const [de,en] of Object.entries(words))text=text.replace(new RegExp('\\b'+de+'\\b','g'),en);
   return text.replaceAll(' und ',' and ').replaceAll(' über ',' over ').replaceAll(' bis ',' to ').replaceAll(' hoch',' high');
 }
-const HAND_NAME = Object.fromEntries(HANDS.map(([cat, name]) => [cat, name]));
 // Kleiner Balken: Name, Balken, Prozent – die Zahl steht immer dabei (nicht nur die Länge)
 const oddsBar = (name, p) => `<span class="odds-bar"><span class="ob-name">${esc(name)}</span><span class="ob-track"><i style="width:${Math.max(2, Math.min(100, p))}%"></i></span><b>${pct(p)}</b></span>`;
 function pct(p) { return p >= 99.95 ? 'sicher' : p < 1 ? '< 1 %' : Math.round(p) + ' %'; }
@@ -115,7 +114,6 @@ const PREF_DEFAULTS = {
 // Standard-Abstände der Blind-Vorlagen – wie BLIND_PRESETS in games/poker/blinds.js
 const BLIND_DEFAULTS = { fast: { minutes: 6, hands: 8 }, normal: { minutes: 12, hands: 15 }, long: { minutes: 20, hands: 25 }, custom: { minutes: 12, hands: 15 } };
 const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const pctText = (p) => String(p).replace('.', ',') + ' %';
 usePrefs(PREF_DEFAULTS);
 function applyPrefs() {
   document.body.classList.toggle('four', prefs.fourColor);
@@ -438,7 +436,6 @@ function render() {
   $('#room-code').textContent = S.code;
   $('#nav-host').hidden = !S.you?.isHost;
   const h = S.hand;
-  const st = S.settings;
   const b = S.blinds;
   const levels = b.mode !== 'off';
   $('#meta').innerHTML = I18n.html`<div class="blinds"><small>Blinds${levels ? I18n.html` · Level ${b.level}` : ''}</small>${amt(b.sb)} / ${amt(b.bb)}</div>

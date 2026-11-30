@@ -39,8 +39,9 @@ test('Omaha-Tisch: vier Karten je Spieler, Pot-Limit begrenzt die Erhöhung', ()
   const next = t.hand.toAct;
   assert.equal(t.legal(next).maxTo, 350 + (50 + 100 + 350) + (350 - t.hand.players[next].bet));
   // All-in-Taste bedeutet hier das Pot-Limit-Maximum
+  const maxTo = t.legal(next).maxTo; // vor dem Zug ermittelt (danach ist der Spieler all-in und hat keine legalen Züge mehr)
   t.act(next, { type: 'allin' });
-  assert.equal(t.hand.currentBet, t.legal(next)?.maxTo ?? t.hand.currentBet);
+  assert.equal(t.hand.currentBet, maxTo);
 });
 
 test('Hold\'em bleibt No Limit: nichts ändert sich ohne Variante', () => {

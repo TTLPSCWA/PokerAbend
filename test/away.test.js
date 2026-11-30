@@ -1,43 +1,15 @@
 // Weggebliebene Spieler und Host: nach der Frist (hier ≈ 1 s statt 5 min) fliegen sie mit allen Daten raus.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { io } from 'socket.io-client';
-import { freePort } from './free-port.js';
+import { startServer } from './helpers/server.js';
+import { socketClients, wait, until } from './helpers/socket.js';
 
-const PORT = await freePort();
-const URL = `http://localhost:${PORT}`;
-let server;
-
-before(async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'poker-away-'));
-  server = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', PLAYER_TIMEOUT_MIN: '0.02' },
-    stdio: 'pipe',
-  });
-  await new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
-});
-after(() => server.kill());
-
-function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true });
-  s.state = null;
-  s.on('state', (st) => { s.state = st; });
-  s.ask = (ev, data = {}) => new Promise((res) => s.emit(ev, data, res));
-  return s;
-}
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 5000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) { if (fn()) return; await wait(25); }
-  throw new Error('Zeitüberschreitung');
-}
+// Frist PLAYER_TIMEOUT_MIN=0.02 ≈ 1,2 s; der Server prüft alle 500 ms
+let server, URL;
+before(async () => { server = await startServer({ prefix: 'poker-away-', env: { PLAYER_TIMEOUT_MIN: '0.02' } }); URL = server.url; });
+after(() => server.stop());
+const client = socketClients(() => URL);
+after(() => client.closeAll());
 async function table(names) {
   const all = [];
   const host = client();
@@ -72,11 +44,11 @@ test('Kommt rechtzeitig zurück → bleibt mit Platz und Chips', async () => {
   const { code, all: [a, b] } = await table(['Anna', 'Ben']);
   const id = b.state.you.id;
   b.disconnect();
-  await wait(300);
+  await until(() => a.state.standings.some((p) => p.name === 'Ben' && !p.connected));
   const back = client();
   assert.ok((await back.ask('join', { code, token: b.token })).ok);
   await until(() => back.state?.you.id === id);
-  await wait(1800); // länger als die Frist
+  await wait(1800); // bewusst feste Zeit: länger als die Frist (1,2 s) plus Prüftakt – Ben darf trotzdem nicht fliegen
   assert.ok(names(a).includes('Ben'));
   assert.equal(back.state.you.seat, 1);
   a.disconnect(); back.disconnect();
@@ -103,7 +75,7 @@ test('Mitten in der Hand weg → foldet, verschwindet nach der Hand', async () =
     const turn = a.state.hand.toAct;
     const s = turn === 0 ? a : turn === 1 ? b : null;
     if (s) await s.ask('action', { type: 'fold' });
-    await wait(80);
+    await until(() => a.state.hand.done || a.state.hand.toAct !== turn, { message: 'Zug geht nicht weiter' });
   }
   await until(() => a.state.hand.done);
   assert.ok((await a.ask('nextHand')).ok);
@@ -115,8 +87,9 @@ test('Mitten in der Hand weg → foldet, verschwindet nach der Hand', async () =
 test('Alle weg → der Tisch wird gelöscht', async () => {
   const { code, all } = await table(['Anna', 'Ben']);
   for (const s of all) s.disconnect();
-  await wait(3000);
   const late = client();
+  // Entfernen der Spieler und Löschen des leeren Tischs geschehen im selben Prüftakt des Servers
+  await until(async () => (await Promise.all(all.map((s) => late.ask('peek', { code, token: s.token })))).every((r) => !r.found), { timeout: 5000, interval: 250, message: 'Spieler werden nicht entfernt' });
   const r = await late.ask('join', { code, name: 'Lena' });
   assert.equal(r.ok, false);
   assert.match(r.error, /gibt es nicht/);

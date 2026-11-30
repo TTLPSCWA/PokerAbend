@@ -104,7 +104,7 @@ const ThemeWorlds = (() => {
     if (!urls.length) return;
     for (const url of urls) {
       const img = new Image();
-      img.onerror = () => { if (active?.world.id !== world.id) return; failed.add(world.id); stats.fallbacks++; console.warn('Themenwelt ' + world.id + ': Datei fehlt, Standarddesign aktiv (' + url + ')'); apply(last); };
+      img.onerror = () => { if (active?.world.id !== world.id) return; failed.add(world.id); stats.fallbacks++; console.warn('Themenwelt ' + world.id + ': Datei fehlt, Standarddesign aktiv (' + url + ')'); apply(last); document.dispatchEvent(new CustomEvent('themeworld:fallback', { detail: { id: world.id } })); };
       img.src = url;
     }
   }

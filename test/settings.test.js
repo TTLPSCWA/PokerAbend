@@ -1,22 +1,16 @@
 // V2-05/V2-15: Einstellungen am Konto, Datenschutz-Durchsetzung, Export und Löschen mit Anonymisierung.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
 import { createAccountStore } from '../server/account-store.js';
 import { createLeaderboard } from '../server/leaderboard.js';
 import { SETTINGS_DEFAULTS, sanitizeSettings, mergeSettings, patchProblem, isDefault, CATEGORIES, BLOCKS } from '../server/settings.js';
 import { createIdentity } from '../server/identity.js';
-import { freePort } from './free-port.js';
-// Wartet, bis ein Wert eintritt (statt fester Pausen): gleiche Aussage, aber nicht länger als nötig und ohne Zeit-Wackler
-const eventually = async (read, expected, message = '', timeout = 8000) => {
-  const end = Date.now() + timeout; let value;
-  do { value = await read(); if (value === expected) return; await new Promise((r) => setTimeout(r, 100)); } while (Date.now() < end);
-  assert.equal(value, expected, message);
-};
+import { startServer } from './helpers/server.js';
+import { socketClients, until, wait } from './helpers/socket.js';
+import { cookieBrowser, savedJson } from './helpers/http.js';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), D = 'd'.repeat(32);
 const NOW = Date.now();
@@ -111,29 +105,19 @@ test('Bestenliste: Löschen anonymisiert Runden, andere Ergebnisse bleiben, alte
 });
 
 // ---------- Mit dem Server ----------
-let server, URL, dataDir;
+let server, dataDir;
 const SECRET = 'test-secret-settings';
+const url = () => server.url;
 before(async () => {
   dataDir = tmp('settings-server'); seed(dataDir);
-  const port = await freePort(); URL = `http://localhost:${port}`;
-  server = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '500', SESSION_SECRET: SECRET }, stdio: 'pipe' });
-  await new Promise((res, rej) => { server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); }); server.on('exit', (c) => rej(new Error('Server beendet: ' + c))); });
-  server.removeAllListeners('exit');
+  server = await startServer({ dataDir, env: { SESSION_SECRET: SECRET } });
 });
-after(() => server?.kill());
+after(() => server?.stop({ keepData: false }));
 const identity = createIdentity({ secret: SECRET });
-function browser(accountId) {
-  const jar = accountId ? { pa_guest: identity.issue(accountId) } : {};
-  const take = (res) => { for (const c of res.headers.getSetCookie()) { const [kv] = c.split(';'); const i = kv.indexOf('='); const name = kv.slice(0, i); if (/Max-Age=0/i.test(c)) delete jar[name]; else jar[name] = decodeURIComponent(kv.slice(i + 1)); } };
-  const header = () => Object.entries(jar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ');
-  const b = {
-    jar, header,
-    async get(path) { const res = await fetch(URL + path, { headers: { cookie: header() }, redirect: 'manual' }); take(res); return res; },
-    async send(method, path, body = {}, extra = {}) { const res = await fetch(URL + path, { method, headers: { cookie: header(), 'content-type': 'application/json', 'x-requested-with': 'spieleabend', ...extra }, body: JSON.stringify(body) }); take(res); return res; },
-    post: (path, body, extra) => b.send('POST', path, body, extra), put: (path, body, extra) => b.send('PUT', path, body, extra),
-  };
-  return b;
-}
+// Browser mit Cookie-Topf; mit accountId startet er bereits mit einem gültigen Gast-Cookie dieses Kontos
+const browser = (accountId) => cookieBrowser(url, { cookies: accountId ? { pa_guest: encodeURIComponent(identity.issue(accountId)) } : {} });
+const connect = socketClients(url);
+after(() => connect.closeAll());
 const visit = async (id) => { const b = browser(id); await b.get('/'); return b; };
 
 test('Server: Einstellungen lesen, schreiben, zurücksetzen – validiert, mit Herkunftsprüfung und ohne Cookie nicht erreichbar', async () => {
@@ -146,7 +130,7 @@ test('Server: Einstellungen lesen, schreiben, zurücksetzen – validiert, mit H
   for (const bad of [{}, { display: { theme: 'pink' } }, { unbekannt: { a: 1 } }, { hub: { hiddenCategories: ['xyz'] } }, [1]]) assert.equal((await b.put('/api/me/settings', bad)).status, 400, JSON.stringify(bad));
   assert.equal((await b.put('/api/me/settings', { sound: { enabled: false } }, { 'x-requested-with': '' })).status, 403);
   assert.equal((await b.put('/api/me/settings', { sound: { enabled: false } }, { origin: 'https://fremd.example' })).status, 403);
-  assert.equal((await fetch(URL + '/api/me/settings')).status, 409, 'ohne Cookie gibt es keine Einstellungen');
+  assert.equal((await fetch(url() + '/api/me/settings')).status, 409, 'ohne Cookie gibt es keine Einstellungen');
   assert.equal((await (await b.post('/api/me/settings/reset')).json()).updatedAt, 0);
   assert.deepEqual((await (await b.get('/api/me/settings')).json()).settings, SETTINGS_DEFAULTS);
   assert.equal((await b.get('/api/profile/me')).status, 200, 'das Zurücksetzen berührt die Privatsphäre nicht');
@@ -162,24 +146,23 @@ test('Server: Einstellungen gelten auf allen per Code verbundenen Geräten', asy
 });
 
 test('Server: „Online zeigen“ ist eine Freigabe des Kontos und gilt serverseitig, auch wenn der Browser sichtbar meldet', async () => {
-  const sockets = [];
-  const connect = (id) => new Promise((resolve) => { const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { cookie: `pa_guest=${encodeURIComponent(identity.issue(id))}` } }); s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r)); s.on('connect', () => resolve(s)); sockets.push(s); });
-  try {
-    const anna = await connect(A), ben = await connect(B), watcher = await connect('e'.repeat(32));
-    const online = async () => (await watcher.ask('lobby', {})).presence.online.map((p) => p.name);
-    assert.equal((await anna.ask('presence', { name: 'Anna', avatar: '🦊', visible: true, active: true })).accepted, true);
-    assert.equal((await ben.ask('presence', { name: 'Ben', avatar: '🦊', visible: true, active: true })).accepted, true);
-    await eventually(async () => (await online()).sort().join(), 'Anna,Ben');
-    const annaBrowser = browser(A);
-    assert.equal((await annaBrowser.post('/api/profile/privacy', { showOnline: false })).status, 200);
-    await anna.ask('presence', { name: 'Anna', avatar: '🦊', visible: true, active: true }); // der Browser behauptet „sichtbar“
-    await eventually(async () => (await online()).join(), 'Ben', 'Anna bleibt verborgen');
-    await new Promise((r) => setTimeout(r, 1200)); // und bleibt es auch über den nächsten Präsenz-Takt
-    assert.deepEqual(await online(), ['Ben'], 'Anna bleibt verborgen');
-    assert.equal((await annaBrowser.post('/api/profile/privacy', { showOnline: true })).status, 200);
-    await anna.ask('presence', { name: 'Anna', avatar: '🦊', visible: true, active: true });
-    await eventually(async () => (await online()).sort().join(), 'Anna,Ben');
-  } finally { for (const s of sockets) s.close(); }
+  const as = (id) => connect({ headers: { cookie: `pa_guest=${encodeURIComponent(identity.issue(id))}` } });
+  const anna = as(A), ben = as(B), watcher = as('e'.repeat(32));
+  const online = async () => (await watcher.ask('lobby', {})).presence.online.map((p) => p.name);
+  // Wartet, bis die Online-Liste genau so aussieht (Präsenz wird verzögert verteilt)
+  const eventually = (expected, message) => until(async () => (await online()).sort().join() === expected, { timeout: 8000, interval: 100, message });
+  assert.equal((await anna.ask('presence', { name: 'Anna', avatar: '🦊', visible: true, active: true })).accepted, true);
+  assert.equal((await ben.ask('presence', { name: 'Ben', avatar: '🦊', visible: true, active: true })).accepted, true);
+  await eventually('Anna,Ben', 'Anna und Ben erscheinen nicht online');
+  const annaBrowser = browser(A);
+  assert.equal((await annaBrowser.post('/api/profile/privacy', { showOnline: false })).status, 200);
+  await anna.ask('presence', { name: 'Anna', avatar: '🦊', visible: true, active: true }); // der Browser behauptet „sichtbar“
+  await eventually('Ben', 'Anna bleibt verborgen');
+  await wait(1200); // bewusst feste Zeit (Negativnachweis): Anna bleibt auch über den nächsten Präsenz-Takt verborgen
+  assert.deepEqual(await online(), ['Ben'], 'Anna bleibt verborgen');
+  assert.equal((await annaBrowser.post('/api/profile/privacy', { showOnline: true })).status, 200);
+  await anna.ask('presence', { name: 'Anna', avatar: '🦊', visible: true, active: true });
+  await eventually('Anna,Ben', 'Anna erscheint nach der Freigabe nicht wieder');
 });
 
 test('Server: Export enthält alle eigenen Daten, aber keine Namen oder Konten von Mitspielern', async () => {
@@ -192,7 +175,7 @@ test('Server: Export enthält alle eigenen Daten, aber keine Namen oder Konten v
   assert.equal(data.rounds.length, 2); assert.deepEqual(data.rounds.map((r) => r.players), [2, 2]); assert.deepEqual(data.claimedLegacyNames, ['AltAnna']);
   for (const other of [B, 'Ben', 'BenDiscord', '#BBBB']) assert.ok(!text.includes(other), `${other} im Export`);
   assert.ok(!text.includes(A), 'die interne Konto-ID steht nicht im Export');
-  assert.equal((await fetch(URL + '/api/me/export')).status, 409);
+  assert.equal((await fetch(url() + '/api/me/export')).status, 409);
 });
 
 test('Server: Löschen braucht die Game-ID, räumt auf, anonymisiert Runden und verwirft das Cookie', async () => {
@@ -209,11 +192,10 @@ test('Server: Löschen braucht die Game-ID, räumt auf, anonymisiert Runden und 
   assert.deepEqual(await (await ben.get('/api/profile/AAAA')).json(), { available: false, error: 'Dieses Profil ist nicht öffentlich.' });
   const again = await visit(), fresh = await (await again.get('/api/profile/me')).json();
   assert.notEqual(fresh.gameId, '#AAAA'); assert.equal(fresh.stats.played, 0, 'ein neuer Besuch beginnt leer');
-  // Nach einem Neustart steht nichts mehr von Anna in den Dateien
-  const stored = () => ['accounts.json', 'leaderboard.json'].map((f) => { try { return readFileSync(join(dataDir, f), 'utf8'); } catch { return ''; } }).join('');
-  await eventually(() => ['AnnaDiscord', '#AAAA', 'AltAnna'].some((gone) => stored().includes(gone)), false, 'Speichern abgeschlossen');
-  const files = stored();
-  for (const gone of ['AnnaDiscord', '#AAAA', 'AltAnna']) assert.ok(!files.includes(gone), `${gone} steht noch in den Daten`);
+  // Nach dem (verzögerten) Speichern steht nichts mehr von Anna in den Dateien – auch ein Neustart brächte sie nicht zurück
+  const gone = ['AnnaDiscord', '#AAAA', 'AltAnna'], clean = (data) => !gone.some((g) => JSON.stringify(data).includes(g));
+  const files = JSON.stringify([await savedJson(dataDir, 'accounts.json', clean), await savedJson(dataDir, 'leaderboard.json', clean)]);
+  for (const g of gone) assert.ok(!files.includes(g), `${g} steht noch in den Daten`);
 });
 
 // ---------- NAV-01: Sichtbarkeitslisten, Kompatibilität und Übereinstimmung von Server und Browser ----------

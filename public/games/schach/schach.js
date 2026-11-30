@@ -5,7 +5,7 @@
   const paint=(k,black)=>`<g fill="${black?'#332c28':'#f7edcf'}" stroke="${black?'#e4bf82':'#39281c'}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${PIECES[k].replace(/<path d="([^"]*)" fill="none"\/>/g,'<path d="$1" fill="none"/>')}</g>`;
   // Figuren direkt in die Seite einbetten (nicht per <use> aus pieces.svg): Firefox übernimmt CSS-Variablen aus externen SVG-Dateien nicht, dort wurden alle Figuren schwarz.
   // ART-W3: Themenwelt des Tisches kann Zierformen liefern (nur Darstellung, Silhouette bleibt); data-piece für die Welt-Gestaltung
-  const worldArt=S=>{const w=S?.cardWorld&&typeof ThemeWorlds!=='undefined'?ThemeWorlds.worldsFor(S.game).find(x=>x.id===S.cardWorld):null;return w?.art?.chess||null;};
+  const worldArt=S=>{const w=S?.cardWorld&&typeof ThemeWorlds!=='undefined'?ThemeWorlds.worldsFor(S.game).find(x=>x.id===S.cardWorld):null;return w&&!ThemeWorlds.status().failed.includes(w.id)?w.art?.chess||null:null;}; // ausgefallene Welt: keine Ornamente (ihre Farben kommen nur aus dem Welt-CSS)
   const piece=(p,art=null)=>p?`<svg class="ch-piece ${p[0]==='b'?'black':''}" data-piece="${p}" viewBox="0 0 80 80" aria-hidden="true">${paint(p[1],p[0]==='b')}${art?`<g class="tw-ornament">${art.all||''}${art[p[1]]||''}</g>`:''}</svg>`:'';
   const CLOCKS=['none','3+2','5+3','10+0','15+10'];
   // Bedenkzeit gut sichtbar in der Lobby: der Host wählt, alle anderen sehen die Einstellung.
@@ -33,4 +33,5 @@
   const timer=setInterval(()=>{const S=kit.S;if(!document.querySelector('[data-scene="schach"]')){if(!document.querySelector('script[src="/games/schach/schach.js"]'))clearInterval(timer);return;}if(S?.g)document.querySelectorAll('[data-ch-clock]').forEach(el=>el.textContent=clockText(S,el.dataset.chClock));},250);
   // ART-W3: Zierformen der Themenwelt stehen erst nach dem Laden der Registry fest; dann einmal neu zeichnen
   if(typeof ThemeWorlds!=='undefined')ThemeWorlds.ready.then(()=>{if(kit.S?.cardWorld&&document.querySelector('.ch-board'))kit.render();});
+  document.addEventListener('themeworld:fallback',()=>{if(kit.S?.game==='schach'&&document.querySelector('.ch-board'))kit.render();});
 }

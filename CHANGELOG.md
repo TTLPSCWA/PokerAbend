@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.11 – 30. November 2026
+
+- Fehlerbehebung Schach: Kann eine Brettwelt ihre Bilder nicht laden, erscheinen keine schwarzen Ornamente mehr auf den Figuren; das Brett fällt vollständig auf das Standardaussehen zurück.
+- Technische Aufräumarbeiten ohne sichtbare Änderung: ungenutzter Code in Poker, Durak, Schach-Bot und weiteren Spielen entfernt; Servertests nutzen gemeinsame Testhelfer und warten auf Zustände statt auf feste Zeiten.
+
 ## 3.34.10 – 30. November 2026
 
 - Fehlerbehebung Domino: Bei einer blockierten Partie zu dritt oder mehr bekommt der Gewinner jetzt die richtige Summe der Unterschiede.

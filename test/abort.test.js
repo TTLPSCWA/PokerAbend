@@ -1,15 +1,11 @@
 // Runde abbrechen (Host-Menü „Spiel“) und Tisch schließen: kein Wertungseintrag, alles zurück auf den Stand vor der Runde.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { io } from 'socket.io-client';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
 import { seeded, INVARIANTS, PLAN } from './sim-helpers.js';
-import { freePort } from './free-port.js';
+import { startServer } from './helpers/server.js';
+import { socketClients, until } from './helpers/socket.js';
 
 // ---------- Raum-Ebene: in jedem Rundenspiel mitten in der Runde abbrechen ----------
 for (const [id, plan] of Object.entries(PLAN)) {
@@ -104,38 +100,12 @@ test('Abbrechen Poker: Einsätze der Hand gehen zurück, die Chipsumme bleibt gl
 });
 
 // ---------- Mit dem Server: Rechte, Tisch schließen ----------
-const PORT = await freePort();
-const URL = `http://localhost:${PORT}`;
-const dataDir = mkdtempSync(join(tmpdir(), 'poker-abort-'));
-let server;
-before(async () => {
-  server = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '500' }, stdio: 'pipe',
-  });
-  await new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
-});
-after(() => server.kill());
-
-const clients = [];
-function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false });
-  s.state = null; s.closed = null;
-  s.on('state', (st) => { s.state = st; });
-  s.on('closed', (c) => { s.closed = c; });
-  s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r));
-  clients.push(s);
-  return s;
-}
-after(() => clients.forEach((c) => c.close()));
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 4000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) { if (fn()) return; await wait(25); }
-  throw new Error('Zeitüberschreitung');
-}
+let server, URL;
+before(async () => { server = await startServer({ prefix: 'poker-abort-' }); URL = server.url; });
+after(() => server.stop());
+const sockets = socketClients(() => URL);
+after(() => sockets.closeAll());
+const client = () => sockets({ track: ['state', 'closed'] });
 async function table(game, names = ['Anna', 'Ben']) {
   const cs = names.map(() => client());
   const t = await cs[0].ask('create', { game, name: names[0] });

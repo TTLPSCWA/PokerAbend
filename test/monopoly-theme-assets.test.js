@@ -3,7 +3,6 @@
 // (zwei Builds, Wiederverwendung, Qualitätsgrenze) prüft test/ui/monopoly-theme-build.spec.js.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync, existsSync, statSync } from 'node:fs';
 import { createServer, get as httpGet } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -16,7 +15,7 @@ import { verifyBundle, readBundle, webpInfo, pngInfo, sha256 } from '../scripts/
 import { readSpec } from '../scripts/build-monopoly-theme.mjs';
 import { themeAssets, THEME_ASSET_PATH } from '../server/theme-assets.js';
 import { Room } from '../games/monopoly/room.js';
-import { freePort } from './free-port.js';
+import { startServer } from './helpers/server.js';
 
 // PNG-Kopf (IHDR 1000×600, RGBA) mit etwas Inhalt dahinter
 const PNG_HEAD = Buffer.concat([Buffer.from('89504e470d0a1a0a0000000d49484452000003e80000025808060000000000', 'hex'), Buffer.alloc(24)]);
@@ -245,13 +244,11 @@ test('Auslieferung: hashbenannte Theme-Bilder unveränderlich cachebar, alles an
 
 let server, URL_, cookie;
 before(async () => {
-  const port = await freePort(); URL_ = `http://localhost:${port}`;
-  server = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: String(port), DATA_DIR: tmp('mt-data-'), SITE_PASSWORD: 'Flush2026', POKER_NO_DOTENV: '1' }, stdio: 'pipe' });
-  await new Promise((res, rej) => { server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); }); server.on('exit', (c) => rej(new Error('Server beendet: ' + c))); });
+  server = await startServer({ prefix: 'mt-data-', env: { SITE_PASSWORD: 'Flush2026' } }); URL_ = server.url;
   const r = await fetch(URL_ + '/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ password: 'Flush2026', next: '/' }) });
   cookie = r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
 });
-after(() => server?.kill());
+after(() => server?.stop());
 
 test('Echter Server: Theme-Pfad eingehängt, aber bestehende Auslieferung (Skripte, HTML, Monopoly-Dateien, API) behält ihre Cache-Header', async () => {
   const get = (p, init = {}) => fetch(URL_ + p, { redirect: 'manual', ...init, headers: { cookie, ...(init.headers || {}) } });
@@ -260,7 +257,10 @@ test('Echter Server: Theme-Pfad eingehängt, aber bestehende Auslieferung (Skrip
   for (const p of ['/core.js', '/games/monopoly/monopoly.js', '/games/monopoly/themes.js', '/games/monopoly/theme-manifest.js', '/games/schiffe/schiffe.css', '/index.html']) {
     const r = await get(p); assert.equal(r.status, 200, p); assert.equal(r.headers.get('cache-control'), 'public, max-age=0', p + ' behält die bisherige Cache-Regel'); await r.arrayBuffer();
   }
-  assert.equal((await get('/api/health', {})).headers.get('cache-control') !== undefined, true);
+  // API-Antworten bekommen nie den langen Cache der Theme-Dateien (früher: „!== undefined“, das immer wahr war)
+  for (const p of ['/health', '/api/leaderboard?game=maumau']) {
+    const r = await get(p); assert.equal(r.status, 200, p); assert.ok(!(r.headers.get('cache-control') || '').includes('immutable'), p); await r.arrayBuffer();
+  }
   // ohne Anmeldung bleibt auch der Theme-Pfad gesperrt (die Anmeldeprüfung läuft davor)
   const anon = await fetch(URL_ + '/games/monopoly/themes/testbed/assets/board.desktop.0123456789ab.webp', { redirect: 'manual' }); assert.ok([401, 302].includes(anon.status));
   const src = readFileSync(join(import.meta.dirname, '..', 'server', 'index.js'), 'utf8').replace(/\r\n/g, '\n');

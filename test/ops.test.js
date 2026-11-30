@@ -1,22 +1,16 @@
 // Betrieb & Wartung: Update-Ankündigung, sauberes Beenden, Admin-Seite, Browser-Fehler, Version.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
+import { startServer } from './helpers/server.js';
+import { socketClients, wait, until } from './helpers/socket.js';
 import { maintenance, assertNewRoundAllowed, UPDATE_BLOCKED } from '../server/maintenance.js';
 import { versionInfo, cleanClientError, createClientErrors, createAdminLog } from '../server/ops.js';
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version; // gebauter Stand, nicht fest eingetragen
 import { whatsNew, resolvedRoadmap } from '../games/roadmap.js';
 import { GAMES } from '../games/index.js';
-
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-async function until(check, ms = 5000) {
-  for (let waited = 0; waited < ms; waited += 25) { if (await check()) return; await wait(25); }
-  throw new Error('Zustand kommt nicht an');
-}
 
 // ---------- Bausteine ohne Server ----------
 test('Update-Ankündigung: prüft Minuten, zählt herunter und sperrt neue Runden bis zur Rücknahme', () => {
@@ -128,23 +122,18 @@ test('Was ist neu: neueste erledigte Einträge zuerst, Betrieb & Wartung enthalt
 
 // ---------- Mit echtem Server ----------
 const GROUP = 'Gruppe-Test', ADMIN = 'Admin-Test-Passwort';
-async function startServer(env = {}) {
-  const dataDir = mkdtempSync(join(tmpdir(), 'ops-'));
-  const child = spawn(process.execPath, ['--input-type=module', '-e', `
-    const { http } = await import('./server/index.js');
-    const ready = () => console.log('OPS_READY:' + http.address().port);
-    if (http.listening) ready(); else http.once('listening', ready);
-    process.stdin.on('data', (d) => { if (String(d).includes('TERM')) process.emit('SIGTERM'); }); // Signal-Handler auch unter Windows prüfbar
-  `], { env: { ...process.env, PORT: '0', DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: GROUP, ADMIN_PASSWORD: '', CREATE_LIMIT: '30', ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
-  let output = '';
-  child.stderr.on('data', (d) => { output += d; });
-  const exited = new Promise((resolve) => child.once('exit', (code) => resolve(code)));
-  const url = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Testserver startet nicht: ' + output)), 15000);
-    child.stdout.on('data', (d) => { output += d; const m = String(d).match(/OPS_READY:(\d+)/); if (m) { clearTimeout(timer); resolve('http://localhost:' + m[1]); } });
-    child.once('exit', (code) => { clearTimeout(timer); reject(new Error('Testserver beendet: ' + code + ' ' + output)); });
-  });
-  const server = { url, dataDir, child, exited, output: () => output, stop: () => child.kill() };
+// Signal-Handler auch unter Windows prüfbar: „TERM“ auf stdin löst die registrierten SIGTERM-Handler aus.
+// Der gemeinsame Startcode kennt das nicht, daher als vorgeladenes Modul über NODE_OPTIONS.
+const TERM_ON_STDIN = `--import=data:text/javascript,${encodeURIComponent("process.stdin.on('data', (d) => { if (String(d).includes('TERM')) process.emit('SIGTERM'); });")}`;
+async function opsServer(env = {}) {
+  const server = await startServer({ prefix: 'ops-', env: { SITE_PASSWORD: GROUP, ADMIN_PASSWORD: '', CREATE_LIMIT: '30', NODE_OPTIONS: TERM_ON_STDIN, ...env } });
+  const child = server.process;
+  server.child = child;
+  // Exit-Code des Prozesses (sofort gesetzt, falls er schon beendet ist)
+  server.exited = new Promise((resolve) => (child.exitCode !== null ? resolve(child.exitCode) : child.once('exit', (code) => resolve(code))));
+  server.clients = socketClients(server.url);
+  const stop = server.stop;
+  server.stop = async () => { server.clients.closeAll(); await stop(); };
   server.cookie = await siteCookie(server);
   return server;
 }
@@ -161,17 +150,15 @@ async function adminLogin(server, password = ADMIN) {
   return { res, cookie: set ? `${server.cookie}; ${set.split(';')[0]}` : null };
 }
 function client(server) {
-  const socket = io(server.url, { transports: ['websocket'], forceNew: true, extraHeaders: { cookie: server.cookie }, reconnection: false });
+  const socket = server.clients({ headers: { cookie: server.cookie } });
   socket.events = [];
   for (const event of ['maintenance', 'restarting', 'version']) socket.on(event, (data) => socket.events.push({ event, data }));
-  socket.on('state', (state) => { socket.state = state; });
-  socket.ask = (event, data = {}) => new Promise((resolve) => socket.timeout(5000).emit(event, data, (error, result) => resolve(error ? { ok: false, error: error.message } : result)));
   return socket;
 }
 const seen = (socket, event) => socket.events.filter((e) => e.event === event);
 
 test('/admin ist ohne ADMIN_PASSWORD aus; /health nennt Version und Commit', async () => {
-  const server = await startServer({ APP_COMMIT: '0123456789abcdef0123456789abcdef01234567' });
+  const server = await opsServer({ APP_COMMIT: '0123456789abcdef0123456789abcdef01234567' });
   try {
     assert.equal((await fetch(server.url + '/admin', { headers: { cookie: server.cookie } })).status, 404);
     assert.equal((await fetch(server.url + '/admin/api/status', { headers: { cookie: server.cookie } })).status, 404);
@@ -189,11 +176,11 @@ test('/admin ist ohne ADMIN_PASSWORD aus; /health nennt Version und Commit', asy
     await until(() => seen(s, 'version').length);
     assert.equal(seen(s, 'version')[0].data.version, VERSION);
     s.disconnect();
-  } finally { server.stop(); }
+  } finally { await server.stop(); }
 });
 
 test('/admin: Gruppenpasswort reicht nicht; ohne oder mit falschem Passwort gesperrt; Rate-Limit', async () => {
-  const server = await startServer({ ADMIN_PASSWORD: ADMIN });
+  const server = await opsServer({ ADMIN_PASSWORD: ADMIN });
   try {
     assert.equal((await fetch(server.url + '/admin', { redirect: 'manual' })).status, 302, 'ohne Gruppen-Anmeldung zur Passwortseite');
     assert.equal((await fetch(server.url + '/admin', { headers: { cookie: server.cookie } })).status, 200, 'Seite selbst enthält keine Daten');
@@ -214,17 +201,22 @@ test('/admin: Gruppenpasswort reicht nicht; ohne oder mit falschem Passwort gesp
     assert.equal(status.status, 200);
     const data = await status.json();
     assert.equal(data.version, VERSION);
-    assert.ok(Array.isArray(data.rooms) && data.system.memory.rss > 0 && data.data.files.length >= 0);
+    assert.ok(Array.isArray(data.rooms) && data.system.memory.rss > 0);
+    // Datendateien: früher „files.length >= 0“ (immer wahr). Die Anmeldung hat admin-log.json geschrieben; Liste nach Größe sortiert, Summe stimmt.
+    const files = data.data.files;
+    assert.ok(files.some((f) => f.name === 'admin-log.json' && f.size > 0), JSON.stringify(files));
+    assert.deepEqual(files.map((f) => f.size), files.map((f) => f.size).sort((x, y) => y - x));
+    assert.equal(data.data.total, files.reduce((sum, f) => sum + f.size, 0));
     // Rate-Limit: acht Fehlversuche, dann gesperrt – auch mit dem richtigen Passwort
     for (let i = 0; i < 8; i++) assert.equal((await adminLogin(server, 'falsch' + i)).res.status, 401);
     const blocked = await adminLogin(server, ADMIN);
     assert.equal(blocked.res.status, 429);
     assert.ok(Number(blocked.res.headers.get('retry-after')) > 0);
-  } finally { server.stop(); }
+  } finally { await server.stop(); }
 });
 
 test('/admin: Aktionen verlangen Admin-Cookie, Herkunfts-Header und landen im Protokoll; Raum schließen wirft alle raus', async () => {
-  const server = await startServer({ ADMIN_PASSWORD: ADMIN });
+  const server = await opsServer({ ADMIN_PASSWORD: ADMIN });
   const a = client(server), b = client(server);
   try {
     const { cookie } = await adminLogin(server);
@@ -251,11 +243,11 @@ test('/admin: Aktionen verlangen Admin-Cookie, Herkunfts-Header und landen im Pr
     assert.ok(JSON.parse(readFileSync(join(server.dataDir, 'admin-log.json'), 'utf8')).length >= 2);
     // ungültige Minuten
     for (const minutes of [0, 500, 'x']) assert.equal((await adminCall(server, '/update', { method: 'POST', body: { minutes }, cookie })).status, 400);
-  } finally { a.disconnect(); b.disconnect(); server.stop(); }
+  } finally { a.disconnect(); b.disconnect(); await server.stop(); }
 });
 
 test('Update-Ankündigung per Admin: Banner für alle, neue Runden gesperrt, laufende endet normal, danach speichern und beenden', async () => {
-  const server = await startServer({ ADMIN_PASSWORD: ADMIN });
+  const server = await opsServer({ ADMIN_PASSWORD: ADMIN });
   const a = client(server), b = client(server);
   try {
     const { cookie } = await adminLogin(server);
@@ -277,27 +269,31 @@ test('Update-Ankündigung per Admin: Banner für alle, neue Runden gesperrt, lau
       const blocked = await a.ask(event); assert.equal(blocked.ok, false, event); assert.match(blocked.error, /Update/, event);
     }
     // Die laufende Runde läuft über die Frist hinaus weiter – der Server wartet
-    await wait(4500);
+    await wait(4500); // bewusst feste Zeit (Negativnachweis): deutlich über die Frist von 3 s hinaus darf der Server nicht beenden
     assert.equal(server.child.exitCode, null, 'Server beendet nicht mitten in der Runde');
     assert.equal(a.state.phase, 'playing');
     assert.ok(seen(a, 'maintenance').at(-1).data.due);
-    // Die Runde wird normal zu Ende gespielt
+    // Die Runde wird normal zu Ende gespielt; nach jedem Zug auf den neuen Stand warten
+    let placed = a.state.g.board.filter(Boolean).length;
     for (let i = 0; i < 12 && a.state.phase === 'playing'; i++) {
-      for (const [socket, col] of [[a, 0], [b, 1]]) await socket.ask('drop', { col });
-      await wait(30);
+      for (const [socket, col] of [[a, 0], [b, 1]]) {
+        if (a.state.phase !== 'playing') break;
+        if ((await socket.ask('drop', { col })).ok) placed++;
+        await until(() => a.state.phase !== 'playing' || a.state.g.board.filter(Boolean).length === placed, { message: 'Zug kommt nicht an' });
+      }
     }
-    await until(() => a.state.phase !== 'playing');
+    assert.notEqual(a.state.phase, 'playing');
     assert.equal(await Promise.race([server.exited, wait(8000).then(() => 'timeout')]), 0, 'nach dem Rundenende sauber beendet');
     assert.ok(seen(a, 'restarting').length && seen(b, 'restarting').length, 'allen Verbindungen Bescheid gesagt');
     assert.match(seen(a, 'restarting')[0].data.text, /Server startet neu/);
     const saved = JSON.parse(readFileSync(join(server.dataDir, 'rooms.json'), 'utf8'));
     assert.ok(saved.some((room) => room.code === created.code), 'Tisch gespeichert');
     assert.ok(JSON.parse(readFileSync(join(server.dataDir, 'admin-log.json'), 'utf8')).some((e) => e.action === 'Update: Server beendet'));
-  } finally { a.disconnect(); b.disconnect(); server.stop(); }
+  } finally { a.disconnect(); b.disconnect(); await server.stop(); }
 });
 
 test('Update-Ankündigung: lässt sich zurücknehmen, danach starten Runden wieder', async () => {
-  const server = await startServer({ ADMIN_PASSWORD: ADMIN });
+  const server = await opsServer({ ADMIN_PASSWORD: ADMIN });
   const a = client(server), b = client(server);
   try {
     const { cookie } = await adminLogin(server);
@@ -311,11 +307,11 @@ test('Update-Ankündigung: lässt sich zurücknehmen, danach starten Runden wied
     await until(() => seen(a, 'maintenance').at(-1).data === null);
     assert.ok((await a.ask('start')).ok);
     assert.equal(server.child.exitCode, null);
-  } finally { a.disconnect(); b.disconnect(); server.stop(); }
+  } finally { a.disconnect(); b.disconnect(); await server.stop(); }
 });
 
 test('SIGTERM: alles wird gespeichert, Verbindungen erfahren vom Neustart, Prozess endet mit 0', async () => {
-  const server = await startServer();
+  const server = await opsServer();
   const a = client(server);
   try {
     const created = await a.ask('create', { game: 'viergewinnt', name: 'Anna' }); assert.ok(created.ok, created.error);
@@ -325,11 +321,11 @@ test('SIGTERM: alles wird gespeichert, Verbindungen erfahren vom Neustart, Proze
     assert.match(seen(a, 'restarting')[0].data.text, /gleich wieder da/);
     const saved = JSON.parse(readFileSync(join(server.dataDir, 'rooms.json'), 'utf8'));
     assert.ok(saved.some((room) => room.code === created.code));
-  } finally { a.disconnect(); server.stop(); }
+  } finally { a.disconnect(); await server.stop(); }
 });
 
 test('Browser-Fehler: höchstens 10 pro Minute, gekürzt, ohne Namen, gruppiert nach Meldung und Spiel', async () => {
-  const server = await startServer({ ADMIN_PASSWORD: ADMIN });
+  const server = await opsServer({ ADMIN_PASSWORD: ADMIN });
   const a = client(server), noRoom = client(server);
   try {
     const { cookie } = await adminLogin(server);
@@ -339,7 +335,9 @@ test('Browser-Fehler: höchstens 10 pro Minute, gekürzt, ohne Namen, gruppiert 
     noRoom.emit('clientError', { message: 'Hub kaputt', game: 'hub' });
     noRoom.emit('clientError', { message: 'Solo kaputt', game: 'sudoku' });
     noRoom.emit('clientError', { message: 'Falsch markiert', game: '__proto__' });
-    await until(async () => (await (await adminCall(server, '/status', { cookie })).json()).errors.length >= 4);
+    // Auf den Endzustand warten statt auf die ersten Gruppen: Pakete einer Verbindung verarbeitet der Server der Reihe nach,
+    // eine Antwort auf ein späteres Paket heißt also, dass alle Fehlermeldungen davor (auch die verworfenen) durch sind.
+    for (const socket of [a, noRoom]) assert.equal((await socket.ask('peek', {})).found, false);
     const errors = (await (await adminCall(server, '/status', { cookie })).json()).errors;
     const boom = errors.find((e) => e.message.startsWith('Boom'));
     assert.equal(boom.count, 10, 'zehn von fünfzehn kommen durch');
@@ -352,5 +350,5 @@ test('Browser-Fehler: höchstens 10 pro Minute, gekürzt, ohne Namen, gruppiert 
     assert.equal(errors.find((e) => e.message === 'Solo kaputt').game, 'sudoku');
     assert.equal(errors.find((e) => e.message === 'Falsch markiert').game, 'hub');
     assert.equal(errors.length, 4, 'ungültige Pakete werden ignoriert');
-  } finally { a.disconnect(); noRoom.disconnect(); server.stop(); }
+  } finally { a.disconnect(); noRoom.disconnect(); await server.stop(); }
 });

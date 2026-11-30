@@ -1,18 +1,17 @@
 // V2-03: Ranked-Ergebnisse und historische Bestenlisten – Wertung, Bot-/Gast-Ausschluss, Idempotenz, Migration, Server-Schnittstelle.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
 import { createLeaderboard } from '../server/leaderboard.js';
 import { createAccountStore } from '../server/account-store.js';
 import { rankedReason, createRanked } from '../server/ranked.js';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
 import { seeded } from './sim-helpers.js';
-import { freePort } from './free-port.js';
+import { startServer } from './helpers/server.js';
+import { socketClients, until } from './helpers/socket.js';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32);
 const ID1 = '0123456789abcdef', ID2 = 'fedcba9876543210', ID3 = '1111111111111111';
@@ -314,37 +313,31 @@ test('Anzeige: Vorschau und eingefrorener Stand für die Spieler', () => {
 });
 
 // ---------- Mit dem Server: /api/ranked und Zustand ----------
-const PORT = await freePort();
 const dataDir = tmp('ranked-srv-');
 const now = Date.now();
 writeFileSync(join(dataDir, 'leaderboard.json'), JSON.stringify({ schemaVersion: 3, players: { [A]: { name: 'Anna', games: {}, accountId: A }, [B]: { name: 'Ben', games: {}, accountId: B }, alt: { name: 'Alt', games: { maumau: { played: 2, wins: 2, points: 0, months: { '2026-10': { played: 2, wins: 2, points: 0 } } } } } }, rounds: {
   [ID1]: { id: ID1, game: 'maumau', variant: 'classic', at: now, ranked: true, reason: '', players: [{ a: A, n: 'Anna', bot: false, win: true, pts: 0, place: 1 }, { a: B, n: 'Ben', bot: false, win: false, pts: 5, place: 2 }] },
   [ID2]: { id: ID2, game: 'maumau', variant: 'classic', at: now, ranked: false, reason: 'bots', players: [{ a: A, n: 'Anna', bot: false, win: true, pts: 0, place: 1 }, { a: null, n: 'Computer', bot: true, win: false, pts: 5, place: 2 }] },
 } }));
-let server;
-before(async () => {
-  server = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '500' }, stdio: 'pipe' });
-  await new Promise((res, rej) => { server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); }); server.on('exit', (c) => rej(new Error('Server beendet: ' + c))); });
-});
-after(() => server.kill());
-const clients = [];
-after(() => clients.forEach((c) => c.close()));
-const client = () => { const s = io(`http://localhost:${PORT}`, { transports: ['websocket'], forceNew: true, reconnection: false }); s.state = null; s.on('state', (st) => { s.state = st; }); s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r)); clients.push(s); return s; };
-const until = async (fn, ms = 4000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return; await new Promise((r) => setTimeout(r, 25)); } throw new Error('Zeitüberschreitung'); };
+let server, URL;
+before(async () => { server = await startServer({ dataDir }); URL = server.url; });
+after(() => server.stop({ keepData: false }));
+const client = socketClients(() => URL);
+after(() => client.closeAll());
 
 test('Server: /api/ranked liefert nur qualifizierte Ergebnisse, Zusammenfassung und gültige Filter', async () => {
-  const res = await fetch(`http://localhost:${PORT}/api/ranked?game=maumau&period=week`);
+  const res = await fetch(`${URL}/api/ranked?game=maumau&period=week`);
   const body = await res.json();
   assert.equal(body.view, 'ranked'); assert.equal(body.game, 'maumau'); assert.equal(body.period, 'week');
   assert.deepEqual(body.rows.map((r) => [r.name, r.played, r.wins]), [['Anna', 1, 1], ['Ben', 1, 0]]);
   assert.deepEqual(body.summary, { ranked: 1, notRanked: 1, reasons: { bots: 1 } });
-  const all = await (await fetch(`http://localhost:${PORT}/api/ranked?game=all&period=nonsense`)).json();
+  const all = await (await fetch(`${URL}/api/ranked?game=all&period=nonsense`)).json();
   assert.equal(all.game, 'all'); assert.equal(all.period, 'all'); assert.equal(all.rows[0].points, null);
-  const unknown = await (await fetch(`http://localhost:${PORT}/api/ranked?game=gibtsnicht`)).json();
+  const unknown = await (await fetch(`${URL}/api/ranked?game=gibtsnicht`)).json();
   assert.equal(unknown.game, 'all');
-  const none = await (await fetch(`http://localhost:${PORT}/api/ranked?game=schocken`)).json();
+  const none = await (await fetch(`${URL}/api/ranked?game=schocken`)).json();
   assert.deepEqual(none.rows, []);
-  const history = await (await fetch(`http://localhost:${PORT}/api/leaderboard?game=maumau`)).json();
+  const history = await (await fetch(`${URL}/api/leaderboard?game=maumau`)).json();
   assert.equal(history.rows.find((r) => r.name === 'Alt').played, 2, 'historische Namensstatistik bleibt erreichbar');
 });
 

@@ -1,13 +1,12 @@
 // Raumcodes: zentral vergeben, nie doppelt – auch nicht zwischen verschiedenen Spielarten und nach einem Neustart.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
 import { createCodes, CODE_CHARS, CODE_LENGTH } from '../server/codes.js';
-import { freePort } from './free-port.js';
+import { startServer } from './helpers/server.js';
+import { socketClients } from './helpers/socket.js';
 
 test('Codes haben das richtige Format und sind eindeutig', () => {
   const codes = createCodes();
@@ -49,9 +48,7 @@ test('Wenn wirklich kein Code frei ist, gibt es einen Fehler statt einer Endloss
 });
 
 // ---------- Mit Server: gespeicherte Tische belegen ihre Codes ----------
-const PORT = await freePort();
-const URL = `http://localhost:${PORT}`;
-let server;
+let server, URL;
 const saved = (code, name) => ({
   code, settings: {}, hostId: 'h', button: 0, handNo: 3, log: [],
   players: [{ id: 'h', token: 'tok-' + name, name, avatar: '🦊', seat: null, chips: 10000, buyIn: 10000, rebuys: 0 }],
@@ -61,37 +58,32 @@ before(async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'poker-codes-'));
   // Kaputte Datei mit doppeltem Code: der zweite Tisch darf den ersten nicht überschreiben
   writeFileSync(join(dataDir, 'rooms.json'), JSON.stringify([saved('KLMNP', 'Erste'), saved('KLMNP', 'Zweite'), saved('QRSTU', 'Dritte')]));
-  server = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '' },
-    stdio: 'pipe',
-  });
-  await new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
+  server = await startServer({ dataDir });
+  URL = server.url;
 });
-after(() => server.kill());
+after(() => server.stop({ keepData: false }));
+const client = socketClients(() => URL);
+after(() => client.closeAll());
 
 test('Gespeicherte Tische: doppelter Code wird nur einmal geladen', async () => {
-  const s = io(URL, { transports: ['websocket'], forceNew: true });
-  const ask = (ev, d) => new Promise((r) => s.emit(ev, d, r));
-  const one = await ask('join', { code: 'KLMNP', token: 'tok-Erste' });
+  const s = client();
+  const one = await s.ask('join', { code: 'KLMNP', token: 'tok-Erste' });
   assert.ok(one.ok, one.error);
   s.disconnect();
-  const s2 = io(URL, { transports: ['websocket'], forceNew: true });
-  const two = await new Promise((r) => s2.emit('join', { code: 'KLMNP', token: 'tok-Zweite', name: 'Neu' }, r));
+  const s2 = client();
+  const two = await s2.ask('join', { code: 'KLMNP', token: 'tok-Zweite', name: 'Neu' });
   assert.ok(two.ok);
   assert.notEqual(two.token, 'tok-Zweite', 'der zweite Tisch mit gleichem Code wurde nicht geladen');
-  const three = await new Promise((r) => s2.emit('join', { code: 'qrstu', token: 'tok-Dritte' }, r));
+  const three = await s2.ask('join', { code: 'qrstu', token: 'tok-Dritte' });
   assert.ok(three.ok, 'Code-Eingabe ist unabhängig von Groß/Klein');
   s2.disconnect();
 });
 
 test('Neue Tische bekommen nie einen schon belegten Code', async () => {
-  const s = io(URL, { transports: ['websocket'], forceNew: true });
+  const s = client();
   const got = new Set(['KLMNP', 'QRSTU']);
   for (let i = 0; i < 5; i++) {
-    const r = await new Promise((res) => s.emit('create', { name: 'Host' + i }, res));
+    const r = await s.ask('create', { name: 'Host' + i });
     assert.ok(r.ok, r.error);
     assert.ok(!got.has(r.code), 'doppelt: ' + r.code);
     got.add(r.code);

@@ -202,7 +202,8 @@ test('Dame: Schlagzwang, Mehrfachsprung bleibt beim selben Stein, Dame wird gekr
   // Dame schlägt aus der Ferne
   const K = Array(64).fill(null);
   K[56] = 'W'; K[35] = 'b';
-  assert.deepEqual(jumps(K, 56, 'W').map((m) => m.to).sort((p, q) => p - q), [28, 21, 14, 7].sort((p, q) => p - q).filter(() => false).concat(jumps(K, 56, 'W').map((m) => m.to)).sort((p, q) => p - q));
+  // Die Dame überspringt den Stein auf 35 aus der Ferne und darf auf jedem freien Feld dahinter landen (vorher verglich die Prüfung das Ergebnis mit sich selbst)
+  assert.deepEqual(jumps(K, 56, 'W').map((m) => m.to).sort((p, q) => p - q), [7, 14, 21, 28]);
   assert.ok(jumps(K, 56, 'W').every((m) => m.over === 35), 'schlägt genau den einen Stein');
   assert.ok(jumps(K, 56, 'W').length >= 1);
   void y; void ids;

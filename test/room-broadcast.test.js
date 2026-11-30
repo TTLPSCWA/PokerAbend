@@ -1,57 +1,23 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { once } from 'node:events';
 import test from 'node:test';
-import { setTimeout as delay } from 'node:timers/promises';
-import { io } from 'socket.io-client';
+import { startServer } from './helpers/server.js';
+import { socketClients, until } from './helpers/socket.js';
 
 async function openServer(t) {
-  const child = spawn(process.execPath, ['--input-type=module', '-e', `
-    const { http } = await import('./server/index.js');
-    const ready = () => console.log('ROOM_TEST_PORT:' + http.address().port);
-    if (http.listening) ready(); else http.once('listening', ready);
-  `], {
-    env: { ...process.env, PORT: '0', POKER_NO_DOTENV: '1', SITE_PASSWORD: '',
-      DATA_DIR: mkdtempSync(join(tmpdir(), 'room-broadcast-')) },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  const clients = [];
+  const server = await startServer({ prefix: 'room-broadcast-' });
+  const connect = socketClients(server.url);
   t.after(async () => {
-    for (const socket of clients) socket.disconnect();
-    if (child.exitCode === null && child.signalCode === null) {
-      const stopped = once(child, 'exit');
-      child.kill();
-      await stopped;
-    }
-  });
-  const url = await new Promise((resolve, reject) => {
-    let stdout = '';
-    let stderr = '';
-    const timer = setTimeout(() => reject(new Error('Room server did not start: ' + stderr)), 15000);
-    child.stderr.on('data', data => { stderr += data; });
-    child.once('error', error => { clearTimeout(timer); reject(error); });
-    child.once('exit', code => { clearTimeout(timer); reject(new Error('Room server exited: ' + code)); });
-    child.stdout.on('data', data => {
-      stdout += data;
-      const port = stdout.match(/ROOM_TEST_PORT:(\d+)/)?.[1];
-      if (port) {
-        clearTimeout(timer);
-        resolve('http://127.0.0.1:' + port);
-      }
-    });
+    connect.closeAll();
+    await server.stop();
   });
   return () => {
-    const socket = io(url, { transports: ['websocket'], forceNew: true, reconnection: false });
-    clients.push(socket);
+    const socket = connect({ track: [] });
     const client = { view: null, presence: null, views: [] };
     socket.on('state', state => { client.view = state; client.views.push(state); });
     socket.on('presence', list => { client.presence = list; });
     client.disconnect = () => socket.disconnect();
     client.send = async (event, payload = {}) => {
-      const reply = await socket.timeout(6000).emitWithAck(event, payload);
+      const reply = await socket.ask(event, payload, { timeout: 6000 });
       assert.equal(reply.ok, true, reply.error);
       return reply;
     };
@@ -60,13 +26,9 @@ async function openServer(t) {
 }
 
 async function waitFor(read, accepts, message) {
-  const deadline = Date.now() + 6000;
-  while (Date.now() < deadline) {
-    const value = read();
-    if (value && accepts(value)) return value;
-    await delay(25);
-  }
-  assert.fail(message);
+  let value;
+  await until(() => { value = read(); return !!(value && accepts(value)); }, { timeout: 6000, interval: 25, message });
+  return value;
 }
 
 test('ordinary room broadcast schedules one real Hold’em bot action and sends complete metadata to viewers', async t => {

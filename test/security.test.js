@@ -1,32 +1,16 @@
 // Sicherheit: Seitenpasswort, Cookie, Origin-Check und Rate-Limits.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { io } from 'socket.io-client';
 import { createAuth } from '../server/security.js';
-import { freePort } from './free-port.js';
 import { GAMES } from '../games/index.js';
 import { sortGames } from '../games/game-sort.js';
+import { startServer } from './helpers/server.js';
+import { socketClients } from './helpers/socket.js';
+import { handshake } from './helpers/http.js';
 
-const PORT = await freePort();
-const URL = `http://localhost:${PORT}`;
-let server;
-
-before(async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'poker-sec-'));
-  server = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, SITE_PASSWORD: 'Flush2026', POKER_NO_DOTENV: '1' },
-    stdio: 'pipe',
-  });
-  await new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
-});
-after(() => server.kill());
+let server, URL;
+before(async () => { server = await startServer({ prefix: 'poker-sec-', env: { SITE_PASSWORD: 'Flush2026' } }); URL = server.url; });
+after(() => server.stop());
 
 const get = (path, cookie) => fetch(URL + path, { redirect: 'manual', headers: cookie ? { cookie } : {} });
 const login = (password, extra = {}) => fetch(URL + '/login', {
@@ -34,11 +18,10 @@ const login = (password, extra = {}) => fetch(URL + '/login', {
   headers: { 'content-type': 'application/x-www-form-urlencoded', ...extra },
   body: new URLSearchParams({ password, next: '/?t=ABCDE' }),
 });
-const connect = (opts) => new Promise((res) => {
-  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false, ...opts });
-  s.on('connect', () => res({ ok: true, s }));
-  s.on('connect_error', (e) => res({ ok: false, error: e.message, s }));
-});
+const client = socketClients(() => URL);
+after(() => client.closeAll());
+// Verbindung aufbauen und das Ergebnis des Handshakes abwarten: { ok, error, s }
+const connect = async ({ extraHeaders } = {}) => { const s = client({ headers: extraHeaders }); return { ...(await handshake(s)), s }; };
 
 let cookie;
 
@@ -148,16 +131,15 @@ test('Abmelden löscht das Cookie und führt zur Passwort-Seite', async () => {
 
 test('Tisch-Codes raten wird gebremst', async () => {
   const c = await connect({ extraHeaders: { cookie } });
-  const ask = (ev, d) => new Promise((r) => c.s.emit(ev, d, r));
   let last;
-  for (let i = 0; i < 22; i++) last = await ask('join', { code: 'ZZZZ' + (i % 9), name: 'X' });
+  for (let i = 0; i < 22; i++) last = await c.s.ask('join', { code: 'ZZZZ' + (i % 9), name: 'X' });
   assert.match(last.error, /Zu viele falsche Codes/);
   c.s.close();
 });
 
 test('Event-Flut wird abgewiesen, Server läuft weiter', async () => {
   const c = await connect({ extraHeaders: { cookie } });
-  const replies = await Promise.all(Array.from({ length: 80 }, () => new Promise((r) => c.s.emit('stand', {}, r))));
+  const replies = await Promise.all(Array.from({ length: 80 }, () => c.s.ask('stand', {})));
   assert.ok(replies.some((r) => /zu viele Anfragen/.test(r.error)));
   // Kaputte Pakete bringen den Server nicht zum Absturz
   c.s.emit('react', null);

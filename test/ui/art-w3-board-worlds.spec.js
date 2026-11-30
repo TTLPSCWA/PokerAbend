@@ -140,7 +140,7 @@ test('ART-W3: fehlende Welt-Datei → Standard; reduzierte Bewegung; Mobil ohne 
     await page.evaluate(() => send('start')); await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
     if (browserName !== 'webkit') await ben.p.route('**/games/theme-worlds/board/dark-tw-08.svg', (r) => r.fulfill({ status: 404, body: '' })); // WebKit leitet Bildanfragen nicht über page.route
     await pick(page, 'TW-08'); await expectWorld(page, 'schach', 'TW-08');
-    if (browserName !== 'webkit') { await expect.poll(() => ben.p.evaluate(() => ThemeWorlds.status().failed)).toContain('TW-08'); await expect(ben.p.locator('body')).not.toHaveAttribute('data-theme-world', /./); await expect(ben.p.locator('#kg .tw-ornament')).toHaveCount(0).catch(() => {}); }
+    if (browserName !== 'webkit') { await expect.poll(() => ben.p.evaluate(() => ThemeWorlds.status().failed)).toContain('TW-08'); await expect(ben.p.locator('body')).not.toHaveAttribute('data-theme-world', /./); await expect(ben.p.locator('#kg .tw-ornament')).toHaveCount(0); } // vorher durch .catch wirkungslos
     expect((await probe(page, 'schach')).anim).toBe(0); // reduzierte Bewegung: nichts läuft am Brett
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     const cell = await page.locator('#kg .ch-cell').first().boundingBox(); expect(cell.width).toBeGreaterThanOrEqual(38);

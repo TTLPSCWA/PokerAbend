@@ -1,11 +1,9 @@
 // V2-01 Plattformidentität: Gast-Cookie, Game-ID, Geräte verbinden, Übernahme alter Statistiken, Migration, Bots, Raumbindung.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
 import { createAccountStore, GAME_ID, CODE_ALPHABET } from '../server/account-store.js';
 import { createIdentity, GUEST_COOKIE } from '../server/identity.js';
 import { createLeaderboard } from '../server/leaderboard.js';
@@ -17,7 +15,9 @@ import { createBoardStore } from '../games/monopoly/boards.js';
 import { BaseRoom } from '../server/base-room.js';
 import { addBot } from '../server/bots.js';
 import { GAMES } from '../games/index.js';
-import { freePort } from './free-port.js';
+import { startServer, savedRooms } from './helpers/server.js';
+import { socketClients, until } from './helpers/socket.js';
+import { cookieBrowser, savedJson } from './helpers/http.js';
 
 const tmp = (name) => mkdtempSync(join(tmpdir(), `${name}-`));
 const quiet = (fn) => { const e = console.error; console.error = () => {}; try { return fn(); } finally { console.error = e; } };
@@ -235,48 +235,27 @@ test('BaseRoom: Menschen behalten ihre IDs, Namen bleiben Pflicht', () => {
 });
 
 // ---------- Echter Server ----------
-let server, URL, dataDir, port;
-const SECRET = 'test-secret-identity';
-async function startServer() {
-  port = port || await freePort(); URL = `http://localhost:${port}`;
-  server = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '500', SESSION_SECRET: SECRET, ADMIN_PASSWORD: 'adminpw' }, stdio: 'pipe' });
-  await new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
-  server.removeAllListeners('exit');
-}
-const stopServer = () => new Promise((res) => { server.once('exit', res); server.kill('SIGTERM'); });
+let server, dataDir;
+const url = () => server.url;
 before(async () => {
   dataDir = tmp('identity-server');
   writeFileSync(join(dataDir, 'leaderboard.json'), JSON.stringify({ players: { oma: { name: 'Oma', games: { maumau: { played: 6, wins: 5, points: 0, months: {} } } } } }));
-  await startServer();
+  server = await startServer({ dataDir, env: { SESSION_SECRET: 'test-secret-identity', ADMIN_PASSWORD: 'adminpw' } });
 });
-after(() => server?.kill());
+after(() => server?.stop({ keepData: false }));
 
-const sockets = [];
-after(() => sockets.forEach((s) => s.close()));
-// Ein „Browser“: Cookie-Topf plus Aufrufe
+const connect = socketClients(url);
+after(() => connect.closeAll());
+// Ein „Browser“: Cookie-Topf plus Aufrufe, dazu Sockets mit seinen Cookies
 function browser() {
-  const jar = {};
-  const take = (res) => { for (const c of res.headers.getSetCookie()) { const [kv] = c.split(';'); const i = kv.indexOf('='); jar[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } };
-  const header = () => Object.entries(jar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ');
-  const b = {
-    jar, header,
-    async get(path) { const res = await fetch(URL + path, { headers: { cookie: header() }, redirect: 'manual' }); take(res); return res; },
-    async post(path, body = {}, extra = {}) { const res = await fetch(URL + path, { method: 'POST', headers: { cookie: header(), 'content-type': 'application/json', 'x-requested-with': 'spieleabend', ...extra }, body: JSON.stringify(body) }); take(res); return res; },
-    async me() { return (await b.get('/api/identity')).json(); },
-    socket() {
-      const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: header() ? { cookie: header() } : {} });
-      s.state = null; s.on('state', (st) => { s.state = st; });
-      s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r));
-      sockets.push(s); return s;
-    },
-  };
+  const b = cookieBrowser(url);
+  b.me = () => b.json('/api/identity');
+  b.socket = () => connect(b.header() ? { headers: { cookie: b.header() } } : {});
   return b;
 }
-const until = async (fn, ms = 4000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return; await new Promise((r) => setTimeout(r, 20)); } throw new Error('Zeitüberschreitung'); };
 async function visit() { const b = browser(); await b.get('/'); return b; }
+// Verzögertes Speichern abwarten: der Neustart beendet hart, dabei speichert der Server nicht
+const accountSaved = (b) => { const id = b.jar[GUEST_COOKIE].split('.')[0]; return savedJson(dataDir, 'accounts.json', (a) => !!a.accounts?.[id], { message: 'Konto wird nicht gespeichert' }); };
 
 test('Server: der erste Seitenaufruf vergibt Cookie und Game-ID, Reload und Neustart behalten sie', async () => {
   const b = await visit();
@@ -287,8 +266,8 @@ test('Server: der erste Seitenaufruf vergibt Cookie und Game-ID, Reload und Neus
   assert.ok(!JSON.stringify(first).includes(b.jar[GUEST_COOKIE].split('.')[0]), 'die interne ID steht nicht in der Antwort');
   const setCookie = (await b.get('/')).headers.getSetCookie().find((c) => c.startsWith('pa_guest='));
   assert.match(setCookie, /HttpOnly/); assert.match(setCookie, /SameSite=Lax/);
-  await new Promise((r) => setTimeout(r, 600)); // verzögertes Speichern abwarten (SIGTERM speichert unter Windows nicht)
-  await stopServer(); await startServer();
+  await accountSaved(b);
+  server = await server.restart();
   assert.equal((await b.me()).gameId, first.gameId, 'nach Neustart derselbe');
   const accounts = JSON.parse(readFileSync(join(dataDir, 'accounts.json'), 'utf8'));
   assert.equal(accounts.schemaVersion, 1); assert.ok(Object.keys(accounts.accounts).length >= 1);
@@ -304,7 +283,7 @@ test('Server: gefälschtes oder fremd signiertes Cookie gibt keine Identität', 
     assert.notEqual(body.gameId, mine.gameId, 'Fälschung bekommt nicht die Identität');
     assert.notEqual(b.jar[GUEST_COOKIE], forged, 'es wird ein neues, echtes Cookie ausgestellt');
   }
-  const noHeader = await fetch(URL + '/api/identity/claim', { method: 'POST', headers: { cookie: real.header(), 'content-type': 'application/json' }, body: '{}' });
+  const noHeader = await fetch(url() + '/api/identity/claim', { method: 'POST', headers: { cookie: real.header(), 'content-type': 'application/json' }, body: '{}' });
   assert.equal(noHeader.status, 403, 'ohne Seitenkopf keine Schreibaktion');
 });
 
@@ -345,8 +324,7 @@ test('Server: Statistik hängt am Konto – gleiche Namen sind zwei Personen, Um
     assert.ok(r.ok, JSON.stringify(r));
   }
   let board;
-  await until(async () => true);
-  for (let i = 0; i < 50; i++) { board = await (await fetch(`${URL}/api/leaderboard?game=viergewinnt`)).json(); if (board.rows.length === 2) break; await new Promise((r) => setTimeout(r, 40)); }
+  await until(async () => (board = await (await fetch(`${url()}/api/leaderboard?game=viergewinnt`)).json()).rows.length === 2, { message: 'Bestenliste zeigt die Runde nicht' });
   assert.equal(board.rows.length, 2, 'Zoe und Zoe 2 sind zwei Zeilen'); assert.equal(board.rows.filter((r) => r.wins === 1).length, 1);
   const winner = players[first], winnerBrowser = first === 0 ? x : y;
   await winner.ask('leave');
@@ -373,9 +351,9 @@ test('Server: Reconnect über die Konto-ID, fremdes Token gilt nicht, Bindung ü
   assert.ok(stolen.ok && stolen.token !== created.token, 'mit fremdem Cookie hilft das Token nicht – es gibt einen eigenen Platz');
   thief.close(); back.close();
   const second = x.socket(); const c2 = await second.ask('create', { game: 'maumau', name: 'Rita' }); assert.ok(c2.ok);
-  await new Promise((r) => setTimeout(r, 600));
-  await stopServer(); await startServer();
-  const rooms = JSON.parse(readFileSync(join(dataDir, 'rooms.json'), 'utf8'));
+  const rooms = await savedRooms(dataDir, (list) => list.some((r) => r.code === c2.code));
+  await accountSaved(x); await accountSaved(intruder);
+  server = await server.restart();
   const saved = rooms.find((r) => r.code === c2.code);
   assert.ok(saved && Object.keys(saved.playerAccounts).length === 1, 'Konto-Bindung gespeichert');
   assert.ok(rooms.every((r) => Object.keys(r.playerAccounts || {}).every((pid) => !pid.startsWith('bot_'))), 'Bots stehen nie in den Konto-Bindungen');
@@ -386,10 +364,9 @@ test('Server: Reconnect über die Konto-ID, fremdes Token gilt nicht, Bindung ü
 });
 
 test('Server: Clients ohne Cookie spielen wie bisher (alte Tokens, Namen)', async () => {
-  const connect = () => { const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false }); sockets.push(s); return (ev, d) => new Promise((r) => s.emit(ev, d, r)); };
-  const created = await connect()('create', { game: 'maumau', name: 'Ohne' });
+  const created = await connect().ask('create', { game: 'maumau', name: 'Ohne' });
   assert.ok(created.ok);
-  const rejoin = await connect()('join', { code: created.code, token: created.token });
+  const rejoin = await connect().ask('join', { code: created.code, token: created.token });
   assert.ok(rejoin.ok && rejoin.token === created.token);
 });
 
@@ -401,7 +378,7 @@ test('Server: alte Statistik übernehmen – erster gewinnt, Verwaltung kann zur
   assert.equal((await a.post('/api/identity/claim', { name: 'oma' })).status, 200);
   assert.equal((await b.post('/api/identity/claim', { name: 'Oma' })).status, 409, 'wer zuerst übernimmt, bekommt sie');
   assert.equal((await a.me()).claimed[0], 'Oma');
-  const board = await (await fetch(`${URL}/api/leaderboard?game=maumau`)).json();
+  const board = await (await fetch(`${url()}/api/leaderboard?game=maumau`)).json();
   assert.ok(board.rows.some((r) => r.played === 6 && r.wins === 5));
   const admin = browser();
   assert.equal((await admin.post('/admin/api/login', { password: 'adminpw' })).status, 200);

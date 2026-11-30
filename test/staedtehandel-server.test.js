@@ -2,43 +2,19 @@
 // und Wiedereinstieg mit dem gespeicherten Token. Prüft, dass nach dem Neustart weitergespielt wird (Bots übernehmen wieder).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
-import { freePort } from './free-port.js';
+import { startServer, savedRooms } from './helpers/server.js';
+import { socketClients, until as untilState } from './helpers/socket.js';
 
-const PORT = await freePort();
-const URL = `http://localhost:${PORT}`;
-const dataDir = mkdtempSync(join(tmpdir(), 'staedtehandel-'));
-let server;
-function start() {
-  server = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '' }, stdio: 'pipe',
-  });
-  return new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
-}
-const stopServer = () => new Promise((res) => { server.removeAllListeners('exit'); server.on('exit', res); server.kill(); });
-before(start);
-after(() => server.kill());
-
-function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false });
-  s.state = null;
-  s.on('state', (st) => { s.state = st; });
-  s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r));
-  return s;
-}
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 8000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) { if (await fn()) return; await wait(25); }
-  throw new Error('Zeitüberschreitung');
-}
+let server, dataDir;
+before(async () => { server = await startServer({ prefix: 'staedtehandel-' }); dataDir = server.dataDir; });
+// Nach dem Neustart gehört das Datenverzeichnis nicht mehr dem neuen Serverobjekt: ausdrücklich löschen
+after(() => server.stop({ keepData: false }));
+const client = socketClients(() => server.url);
+after(() => client.closeAll());
+const until = (fn, ms = 8000) => untilState(fn, ms); // bisherige Standardfrist dieser Datei beibehalten
+// Nur lesen, wenn der Server beendet ist (sonst savedRooms verwenden, siehe helpers/server.js)
 const saved = (code) => { try { return JSON.parse(readFileSync(join(dataDir, 'rooms.json'), 'utf8')).find((r) => r.code === code); } catch { return null; } };
 async function discardIfRequired(c) {
   const g = c.state?.g, id = c.state?.you.id;
@@ -72,10 +48,13 @@ test('Städtehandel: Spielstand mitten im Spiel überlebt einen Serverneustart, 
     const at = (kind === 'settlement' ? g.legal.settlement : g.legal.road)[0];
     const r = await a.ask('ssBuild', { kind, at });
     assert.equal(r.ok, true, r.error);
+    // statt fester 120 ms: warten, bis der eigene Bau im Stand angekommen ist (sonst wäre turnId/legal beim nächsten Schritt veraltet)
+    const me = a.state.you.id;
+    await until(() => (kind === 'settlement' ? a.state.g.buildings[at]?.o === me : a.state.g.roads[at] === me), { timeout: 8000, message: `eigener Bau (${kind}) kommt nicht an` });
     return true;
   };
   // zwei Siedlungen + zwei Straßen für den Menschen
-  for (let i = 0; i < 4; i++) { await place(); await wait(120); }
+  for (let i = 0; i < 4; i++) await place();
   await until(() => a.state.g.stage !== 'setup', 40000);
   // Ein paar eigene Züge: Würfeln und beenden, bis genug passiert ist
   for (let turn = 0; turn < 3; turn++) {
@@ -85,25 +64,25 @@ test('Städtehandel: Spielstand mitten im Spiel überlebt einen Serverneustart, 
     if (a.state.g.stage === 'roll') assert.equal((await a.ask('ssRoll')).ok, true);
     await until(() => a.state.turnId !== a.state.you.id || ['main', 'robber', 'discard', 'steal'].includes(a.state.g.stage), 15000);
     for (let i = 0; i < 6 && a.state.turnId === a.state.you.id; i++) {
-      const g = a.state.g;
+      const g = a.state.g, prev = a.state;
       if (g.stage === 'discard' && g.discard[a.state.you.id]) await discardIfRequired(a);
       else if (g.stage === 'robber') await a.ask('ssRobber', { hex: g.legal.robber[0] });
       else if (g.stage === 'steal') await a.ask('ssSteal', { victim: g.legal.victims[0] });
       else if (g.stage === 'main') { assert.equal((await a.ask('ssEnd')).ok, true); break; }
-      await wait(150);
+      // statt fester 150 ms: auf den nächsten Spielstand warten, bevor die Stufe erneut gelesen wird
+      await until(() => a.state !== prev, { timeout: 15000, message: 'kein neuer Spielstand nach dem Zug' });
     }
   }
   // Der Server hat den Spielstand mitten im Spiel gespeichert
   const before = a.state;
-  await until(() => { const s = saved(created.code); return s?.extra?.s?.turnNo >= 1 && s.extra.s.stage !== 'setup'; }, 10000);
-  const onDisk = saved(created.code);
+  const onDisk = (await savedRooms(dataDir, (rooms) => { const s = rooms.find((r) => r.code === created.code); return s?.extra?.s?.turnNo >= 1 && s.extra.s.stage !== 'setup'; },
+    { timeout: 10000, message: 'Spielstand mitten im Spiel wird nicht gespeichert' })).find((r) => r.code === created.code);
   assert.equal(onDisk.extra.phase, 'playing');
   assert.ok(Array.isArray(onDisk.extra.s.deck), 'der Kartenstapel liegt nur im Speicherstand, nie in der Ansicht');
   assert.ok(!JSON.stringify(before.g).includes('"deck"'));
   const token = created.token;
   a.disconnect();
-  await wait(300);
-  await stopServer();
+  await server.stop({ keepData: true }); // wartet auf das Prozessende (ersetzt die feste Wartezeit davor)
   // Referenzstand erst lesen, wenn der Serverprozess beendet ist: Die Bots spielen bis zuletzt weiter und der Server speichert
   // mitten im Spiel. Eine Datei, die schon vor dem Beenden gelesen wurde, kann deshalb älter sein als der Stand, den der Neustart lädt.
   const finalDisk = saved(created.code); // letzter gespeicherter Stand: das, was der Neustart zurückbekommen muss
@@ -112,7 +91,8 @@ test('Städtehandel: Spielstand mitten im Spiel überlebt einen Serverneustart, 
   assert.equal(finalDisk.extra.phase, 'playing');
   assert.ok(finalDisk.extra.s.turnNo >= onDisk.extra.s.turnNo, 'der Speicherstand geht nicht zurück');
   for (const [vertex, building] of Object.entries(onDisk.extra.s.buildings)) assert.equal(finalDisk.extra.s.buildings[vertex]?.o, building.o, 'einmal gesicherte Gebäude bleiben beim selben Besitzer');
-  for (let k = 0; ; k++) { try { await start(); break; } catch (e) { if (k >= 4) throw e; await wait(300); } }
+  // Neustart auf demselben Datenverzeichnis; freier Port vom System, daher kein Wiederholen mehr nötig
+  server = await startServer({ dataDir });
 
   const again = client();
   const joined = await again.ask('join', { code: created.code, token });

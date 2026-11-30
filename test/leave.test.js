@@ -1,50 +1,16 @@
 // Raum verlassen: „Platz behalten“ (park) und „Tisch verlassen“ (leave) – mit und ohne laufende Runde, letzter Spieler schließt den Raum.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
 
-let URL;
-const dataDir = mkdtempSync(join(tmpdir(), 'poker-leave-'));
-let server;
-before(async () => {
-  server = spawn(process.execPath, ['--input-type=module', '-e', `
-    const { http } = await import('./server/index.js');
-    const ready = () => console.log('LEAVE_READY:' + http.address().port);
-    if (http.listening) ready(); else http.once('listening', ready);
-  `], {
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '500' }, stdio: 'pipe',
-  });
-  let output = '';
-  await new Promise((res, rej) => {
-    const timer = setTimeout(() => rej(new Error('Testserver startet nicht: ' + output)), 12000);
-    server.stderr.on('data', (d) => { output += d; });
-    server.stdout.on('data', (d) => { output += d; const match = output.match(/LEAVE_READY:(\d+)/); if (match) { URL = 'http://localhost:' + match[1]; clearTimeout(timer); res(); } });
-    server.once('error', (e) => { clearTimeout(timer); rej(e); });
-    server.once('exit', (c) => { clearTimeout(timer); rej(new Error(`Server beendet (${c}): ${output}`)); });
-  });
-});
-after(() => server.kill());
+import { startServer } from './helpers/server.js';
+import { socketClients, wait, until } from './helpers/socket.js';
 
-const clients = [];
-function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false });
-  s.state = null;
-  s.on('state', (st) => { s.state = st; });
-  s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r));
-  clients.push(s);
-  return s;
-}
-after(() => clients.forEach((c) => c.close()));
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 4000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) { if (fn()) return; await wait(25); }
-  throw new Error('Zeitüberschreitung');
-}
+let server, URL;
+before(async () => { server = await startServer({ prefix: 'poker-leave-' }); URL = server.url; });
+after(() => server.stop());
+const client = socketClients(() => URL);
+after(() => client.closeAll());
 const peek = (c, t) => c.ask('peek', { code: t.code, token: t.token });
 
 async function table(game = 'maumau', names = ['Anna', 'Ben']) {

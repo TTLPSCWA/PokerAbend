@@ -86,7 +86,7 @@ test('Mäxchen: Reihenfolge, nichts anzuzweifeln, Geltenlassen nur bei Mäxchen,
   r.stand(a); // Ansager weg → keine offene Ansage mehr
   assert.equal(r.last, null);
   assert.equal(r.currentId, b);
-  assert.ok(c);
+  assert.deepEqual(r.order, [b, c], 'Carla bleibt in der Runde, nur der Ansager ist weg');
 });
 
 // ---------- Schocken ----------

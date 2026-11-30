@@ -1,13 +1,11 @@
 // Verlauf: Kategorien für die Filter, Hände als Gruppen, 500 Hände, übersteht einen Neustart.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
 import { Room, HISTORY_HANDS } from '../games/poker/room.js';
-import { freePort } from './free-port.js';
+import { startServer, savedRooms } from './helpers/server.js';
+import { socketClients, until } from './helpers/socket.js';
 
 function room(names = ['Anna', 'Ben']) {
   const r = new Room('TESTX', { autoNext: false, turnTime: 0 }, () => {});
@@ -65,43 +63,20 @@ test('Alter Spielstand: Einträge ohne Nummer und Kategorie werden übernommen',
 });
 
 // ---------- Mit Server: ganzer Verlauf auf Anfrage, übersteht einen Neustart ----------
-const PORT = await freePort();
-const URL = `http://localhost:${PORT}`;
-const dataDir = mkdtempSync(join(tmpdir(), 'poker-hist-'));
 let server;
-function start() {
-  server = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '' }, stdio: 'pipe',
-  });
-  return new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
-}
-const stopServer = () => new Promise((res) => { server.removeAllListeners('exit'); server.on('exit', res); server.kill(); });
-before(start);
-after(() => server.kill());
-
-function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false });
-  s.state = null;
-  s.on('state', (st) => { s.state = st; });
-  s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r));
-  return s;
-}
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 4000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) { if (fn()) return; await wait(25); }
-  throw new Error('Zeitüberschreitung');
-}
+before(async () => { server = await startServer({ prefix: 'poker-hist-' }); });
+after(() => server.stop());
+const client = socketClients(() => server.url); // nach dem Neustart neuer Port
+after(() => client.closeAll());
 
 test('Ganzer Verlauf per „history“, auch nach einem Neustart', async () => {
   const a = client(); const b = client();
   const c = await a.ask('create', { name: 'Anna', settings: { autoNext: false } });
+  assert.ok(c.ok, c.error);
   const j = await b.ask('join', { code: c.code, name: 'Ben' });
-  await a.ask('sit', { seat: 0 }); await b.ask('sit', { seat: 1 });
-  await a.ask('start');
+  assert.ok(j.ok, j.error);
+  assert.ok((await a.ask('sit', { seat: 0 })).ok); assert.ok((await b.ask('sit', { seat: 1 })).ok);
+  assert.ok((await a.ask('start')).ok);
   for (const s of [a, b]) s.emit('react', { text: 'GG' });
   // Reaktionen haben keine Antwort – warten, bis beide im Verlauf stehen (sonst zählt der Test unten falsch)
   await until(() => (a.state?.log || []).filter((l) => l.cat === 'react').length === 2);
@@ -121,17 +96,14 @@ test('Ganzer Verlauf per „history“, auch nach einem Neustart', async () => {
   assert.equal((await x.ask('history', {})).ok, false);
   // Existing files can still contain a snapshot from before Ben joined or the
   // hand ended. Wait for the completed debounced save, not an arbitrary delay.
-  await until(() => {
-    try {
-      const saved = JSON.parse(readFileSync(join(dataDir, 'rooms.json'), 'utf8')).find((r) => r.code === c.code);
-      const history = JSON.parse(readFileSync(join(dataDir, `history-${c.code}.json`), 'utf8'));
-      return saved?.handNo === 1 && saved.players.some((p) => p.token === j.token) && history.some((e) => e.cat === 'win');
-    } catch { return false; }
-  }, 5000);
+  const historySaved = () => { try { return JSON.parse(readFileSync(join(server.dataDir, `history-${c.code}.json`), 'utf8')).some((e) => e.cat === 'win'); } catch { return false; } };
+  await savedRooms(server.dataDir, (rooms) => {
+    const saved = rooms.find((r) => r.code === c.code);
+    return saved?.handNo === 1 && saved.players.some((p) => p.token === j.token) && historySaved();
+  }, { message: 'Tisch und Verlauf werden nicht gespeichert' });
   for (const s of [a, b, x]) s.disconnect();
-  await stopServer();
-  // Windows gibt den Port manchmal erst kurz nach dem Beenden frei
-  for (let k = 0; ; k++) { try { await start(); break; } catch (e) { if (k >= 4) throw e; await wait(300); } }
+  // Neustart mit denselben Daten: wartet auf das Prozessende, der neue Server bekommt einen freien Port
+  server = await server.restart();
   const again = client();
   const joined = await again.ask('join', { code: c.code, token: j.token });
   assert.equal(joined.ok, true, joined.error);

@@ -501,7 +501,7 @@ test('CORE-015: Altfelder neben aktuellen Feldern und fremde Versionen werden ab
     }
     for (const version of [[current.stateVersion + 1, current.rulesVersion], [current.stateVersion, current.rulesVersion + 1], [0, 0]]) {
       const foreign = { ...structuredClone(current), stateVersion: version[0], rulesVersion: version[1] };
-      assert.throws(() => engine.validate(foreign), { code: version[0] ? 'unsupported-version' : 'unsupported-version' });
+      assert.throws(() => engine.validate(foreign), { code: 'unsupported-version' });
     }
   }
   // Lebenszeit- und verfügbare Beträge bleiben getrennt: Ausgaben senken nur den verfügbaren Bestand.

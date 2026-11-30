@@ -2,7 +2,6 @@
 'use strict';
 {
   const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
-  let cd = null; // Rest-Countdown beim sichtbaren Zünder: { endsAt, el }
 
   const kit = kitGame({
     id: 'tickendes-paket',
@@ -76,5 +75,5 @@
     if (session?.game !== 'tickendes-paket') return;
     document.querySelectorAll('[data-fuse]').forEach((el) => { el.textContent = `${Math.max(0, Math.ceil((Number(el.dataset.fuse) - gameNow(kit.S)) / 1000))} s`; });
   }, 250);
-  void kit; void cd;
+  void kit;
 }

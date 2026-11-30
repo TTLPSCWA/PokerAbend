@@ -370,7 +370,9 @@ test('Massentest: 300 Runden mit zufälligen Antworten und Rateversuchen enden i
     assert.equal(r.phase, 'over', `Runde ${g} endet nicht`);
     assert.ok(r.result.text);
     const solvedPts = r.solved.map((id) => r.result.points[id]);
-    assert.deepEqual([...solvedPts].sort((x, y) => y - x).length, solvedPts.length);
+    // Wer seinen Begriff erraten hat, bekommt Punkte (mindestens 100) und liegt vor allen, die ihn nicht erraten haben
+    for (const pts of solvedPts) assert.ok(pts >= 100, `Runde ${g}: ${pts}`);
+    for (const id of r.order.filter((x) => !r.solved.includes(x))) assert.ok(solvedPts.every((pts) => pts > (r.result.points[id] || 0)), `Runde ${g}`);
     for (const id of ids) assert.ok(r.result.points[id] >= 0);
     r.dispose();
   }

@@ -1,46 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as wait } from 'node:timers/promises';
-import { io } from 'socket.io-client';
+import { startServer, savedRooms } from './helpers/server.js';
+import { socketClients, until } from './helpers/socket.js';
 
-async function until(fn, ms = 6000) {
-  const deadline = Date.now() + ms;
-  while (Date.now() < deadline) { if (fn()) return; await wait(20); }
-  throw new Error('Zeitüberschreitung');
-}
-async function start(dataDir, password = '') {
-  const child = spawn(process.execPath, ['--input-type=module', '-e', `
-    const { http } = await import('./server/index.js');
-    const ready = () => console.log('PROGRAM_READY:' + http.address().port);
-    if (http.listening) ready(); else http.once('listening', ready);
-  `], { env: { ...process.env, PORT: '0', DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: password }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let output = '';
-  const url = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(output)), 12000);
-    child.stderr.on('data', (d) => { output += d; });
-    child.once('error', (e) => { clearTimeout(timer); reject(e); });
-    child.once('exit', (code) => { clearTimeout(timer); reject(new Error(`Server beendet (${code}): ${output}`)); });
-    child.stdout.on('data', (d) => { output += d; const match = output.match(/PROGRAM_READY:(\d+)/); if (match) { clearTimeout(timer); resolve('http://localhost:' + match[1]); } });
-  });
-  return { url, stop: async () => { if (child.exitCode === null && child.signalCode === null) { const exited = new Promise((resolve) => child.once('exit', resolve)); child.kill(); await exited; } } };
-}
-async function client(url) {
-  const socket = io(url, { transports: ['websocket'], forceNew: true, reconnection: false });
-  socket.state = null;
+// Je Testserver eine Client-Gruppe; nach einem Neustart (neuer Port) eine neue
+function client(server) {
+  server.sockets ??= socketClients(server.url);
+  const socket = server.sockets();
   socket.achievementEvents = [];
   socket.on('achievements', (data) => socket.achievementEvents.push(data));
-  socket.on('state', (S) => { socket.state = S; });
-  socket.ask = (event, data = {}) => new Promise((resolve, reject) => socket.timeout(5000).emit(event, data, (err, reply) => err ? reject(err) : resolve(reply)));
-  await new Promise((resolve, reject) => { socket.once('connect', resolve); socket.once('connect_error', reject); });
   return socket;
 }
+// Windows-sicher auf den gespeicherten Programmstand warten (Dateiereignis statt 20-ms-Takt, sonst EPERM beim Umbenennen)
+const programSaved = (server, status) => savedRooms(server.dataDir, (rooms) => rooms[0]?.partyProgram?.status === status, { message: `Programmstand „${status}“ wird nicht gespeichert` });
 
 test('Rückblick-API verlangt Gruppenanmeldung und stellt beschädigte Archive nicht als leere Liste dar', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'review-auth-')); let server = await start(dir, 'Review-Testpasswort');
+  let server = await startServer({ prefix: 'review-auth-', env: { SITE_PASSWORD: 'Review-Testpasswort' } }); const dir = server.dataDir;
   try {
     for (const path of ['/api/evenings', '/api/evenings/00000000-0000-0000-0000-000000000000', '/api/evenings/00000000-0000-0000-0000-000000000000/export', '/api/achievements?name=Anna', '/api/achievements/players']) {
       const r = await fetch(server.url + path, { redirect: 'manual' }); assert.equal(r.status, 302); assert.match(r.headers.get('location'), /^\/login/);
@@ -51,17 +28,17 @@ test('Rückblick-API verlangt Gruppenanmeldung und stellt beschädigte Archive n
     assert.equal((await listing.json()).total, 0);
     const badges = await fetch(server.url + '/api/achievements?name=Anna', { headers: { Cookie: cookie } }); assert.equal(badges.status, 200); assert.equal(badges.headers.get('cache-control'), 'no-store'); assert.equal((await badges.json()).unlocked, 0);
     assert.equal((await fetch(server.url + '/api/achievements?name=' + 'a'.repeat(17), { headers: { Cookie: cookie } })).status, 400);
-    await server.stop(); writeFileSync(join(dir, 'evening-reviews.json'), '{broken'); server = await start(dir);
+    await server.stop({ keepData: true }); writeFileSync(join(dir, 'evening-reviews.json'), '{broken'); server = await startServer({ dataDir: dir });
     assert.equal((await fetch(server.url + '/api/evenings')).status, 503);
     assert.equal(readFileSync(join(dir, 'evening-reviews.json'), 'utf8'), '{broken');
     assert.equal((await fetch(server.url + '/health')).status, 200);
-  } finally { await server.stop(); }
+  } finally { await server.stop({ keepData: false }); }
 });
 
 test('Rückblick: abgebrochene Station zählt nicht; Tischschluss während nächster Partie archiviert den Zwischenstand', async () => {
-  const server = await start(mkdtempSync(join(tmpdir(), 'review-partial-'))), clients = [];
+  const server = await startServer({ prefix: 'review-partial-' }), clients = [];
   try {
-    const a = await client(server.url), b = await client(server.url); clients.push(a, b);
+    const a = client(server), b = client(server); clients.push(a, b);
     const created = await a.ask('create', { game: 'zahlenzoo', name: 'Anna' }); await b.ask('join', { code: created.code, name: 'Ben' });
     await a.ask('sit'); await b.ask('sit');
     await a.ask('programSave', { mode: 'abend', entries: [{ game: 'zahlenzoo', settings: { rounds: 1 } }, { game: 'viergewinnt' }] });
@@ -78,11 +55,10 @@ test('Rückblick: abgebrochene Station zählt nicht; Tischschluss während näch
 });
 
 test('Programm über WebSocket: Rechte, Spielwechsel, Tokens, Speichern, Neustart, Wiederholung und Siegerehrung', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'party-program-'));
-  let server = await start(dir);
+  let server = await startServer({ prefix: 'party-program-' });
   const clients = [];
   try {
-    let a = await client(server.url), b = await client(server.url), z = await client(server.url); clients.push(a, b, z);
+    let a = client(server), b = client(server), z = client(server); clients.push(a, b, z);
     const created = await a.ask('create', { game: 'schaetzmeister', name: 'Anna' });
     const joined = await b.ask('join', { code: created.code, name: 'Ben' });
     await z.ask('join', { code: created.code, name: 'Zoe' });
@@ -114,10 +90,9 @@ test('Programm über WebSocket: Rechte, Spielwechsel, Tokens, Speichern, Neustar
     assert.equal((await getReview()).stations.length, 1);
     await a.ask('unlisted', { value: true });
     assert.equal((await getReview()).private, true);
-    await until(() => { try { return JSON.parse(readFileSync(join(dir, 'rooms.json'), 'utf8'))[0]?.partyProgram?.status === 'between'; } catch { return false; } });
-    a.close(); b.close(); z.close(); await server.stop();
-    server = await start(dir);
-    a = await client(server.url); b = await client(server.url); clients.push(a, b);
+    await programSaved(server, 'between');
+    a.close(); b.close(); z.close(); server = await server.restart();
+    a = client(server); b = client(server); clients.push(a, b);
     assert.ok((await a.ask('join', { code: created.code, token: created.token })).ok);
     assert.ok((await b.ask('join', { code: created.code, token: joined.token })).ok);
     assert.equal(a.state.partyProgram.results.length, 1);
@@ -149,15 +124,15 @@ test('Programm über WebSocket: Rechte, Spielwechsel, Tokens, Speichern, Neustar
     assert.ok((await a.ask('switchGame', { game: 'maumau' })).ok);
     assert.ok((await a.ask('closeTable')).ok);
     assert.equal((await getReview()).status, 'done', 'fertiger Abend bleibt auch beim Schließen abgeschlossen');
-    a.close(); b.close(); await server.stop(); server = await start(dir);
+    a.close(); b.close(); server = await server.restart();
     assert.deepEqual((await getReview()).winners, ['Anna']);
   } finally { clients.forEach((socket) => socket.close()); await server.stop(); }
 });
 
 test('Abend-Modus über WebSocket: Brett → Poker → Omaha → Karten, Neustart, feste Teilnehmer und Chip-Schutz', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'evening-program-')); let server = await start(dir); const clients = [];
+  let server = await startServer({ prefix: 'evening-program-' }); const clients = [];
   try {
-    let a = await client(server.url), b = await client(server.url), z = await client(server.url); clients.push(a, b, z);
+    let a = client(server), b = client(server), z = client(server); clients.push(a, b, z);
     const created = await a.ask('create', { game: 'poker', name: 'Anna' }), joined = await b.ask('join', { code: created.code, name: 'Ben' });
     await z.ask('join', { code: created.code, name: 'Zoe' }); await a.ask('sit', { seat: 0 }); await b.ask('sit', { seat: 1 });
     const ids = [a.state.you.id, b.state.you.id];
@@ -173,9 +148,9 @@ test('Abend-Modus über WebSocket: Brett → Poker → Omaha → Karten, Neustar
     }
     await until(() => a.state.partyProgram.status === 'between');
     assert.equal(a.state.partyProgram.standings.find((p) => p.id === ids[0]).points, 2);
-    await until(() => { try { return JSON.parse(readFileSync(join(dir, 'rooms.json'), 'utf8'))[0]?.partyProgram?.status === 'between'; } catch { return false; } });
-    a.close(); b.close(); z.close(); await server.stop(); server = await start(dir);
-    a = await client(server.url); b = await client(server.url); clients.push(a, b);
+    await programSaved(server, 'between');
+    a.close(); b.close(); z.close(); server = await server.restart();
+    a = client(server); b = client(server); clients.push(a, b);
     await a.ask('join', { code: created.code, token: created.token }); await b.ask('join', { code: created.code, token: joined.token });
     for (const [game, stack] of [['poker', 1000], ['omaha', 2000]]) {
       assert.ok((await a.ask('programNext')).ok); await until(() => a.state.game === game && a.state.hand && !a.state.hand.done);

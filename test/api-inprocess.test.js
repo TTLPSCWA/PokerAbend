@@ -197,7 +197,7 @@ test('Admin-Anmeldung wird nach zu vielen Fehlversuchen gesperrt (Retry-After), 
 test('Öffentliche Lese-Wege: Gesundheit, Neuigkeiten, Roadmap, Bestenliste, Erfolge und Wochen-/Spielwahl ohne Serverfehler', async () => {
   const b = await visitor();
   const health = await json(await fetch(BASE + '/health'));
-  assert.equal(health.ok ?? health.status ?? true, health.ok ?? health.status ?? true);
+  assert.equal(health.ok, true); assert.match(String(health.version), /^\d+\.\d+\.\d+$/);
   for (const path of ['/api/whats-new', '/roadmap', '/api/leaderboard', '/api/leaderboard?period=week&game=poker', '/api/ranked', '/api/ranked?game=poker&period=month', '/api/achievements', '/api/achievements/players', '/api/evenings', '/me', '/api/nicht-da']) {
     const r = await b.get(path); noServerError(r, path); await r.text();
   }

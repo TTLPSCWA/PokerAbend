@@ -2,32 +2,22 @@
 // Läuft mit einem echten Server, ohne produktive Secrets (alle Passwörter sind Testwerte).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { io } from 'socket.io-client';
+import { readFileSync } from 'node:fs';
 import { GAMES, gameEvents } from '../games/index.js';
-import { freePort } from './free-port.js';
+import { startServer } from './helpers/server.js';
+import { socketClients } from './helpers/socket.js';
+import { cookieBrowser, handshake } from './helpers/http.js';
 
-const PORT = await freePort();
-const BASE = `http://localhost:${PORT}`;
-let server, siteCookie = '';
+let server, BASE, siteCookie = '';
 
 before(async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'poker-secrev-'));
-  server = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, SITE_PASSWORD: 'Review2026', ADMIN_PASSWORD: 'Admin-Review-2026', TICKET_ADMIN_PASSWORD: 'Ticket-Review-2026', TRUST_PROXY: '1', CREATE_LIMIT: '200', POKER_NO_DOTENV: '1' },
-    stdio: 'pipe',
-  });
-  await new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
-  const r = await fetch(BASE + '/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': '10.0.0.1' }, body: new URLSearchParams({ password: 'Review2026', next: '/' }) });
-  siteCookie = (r.headers.getSetCookie?.() || []).map((c) => c.split(';')[0]).join('; ');
+  server = await startServer({ prefix: 'poker-secrev-', env: { SITE_PASSWORD: 'Review2026', ADMIN_PASSWORD: 'Admin-Review-2026', TICKET_ADMIN_PASSWORD: 'Ticket-Review-2026', TRUST_PROXY: '1', CREATE_LIMIT: '200' } });
+  BASE = server.url;
+  const site = cookieBrowser(BASE);
+  assert.equal((await site.login('Review2026', { next: '/', headers: { 'x-forwarded-for': '10.0.0.1' } })).status, 303);
+  siteCookie = site.header();
 });
-after(() => server.kill());
+after(() => server.stop());
 
 const get = (path, { cookie = siteCookie, headers = {} } = {}) => fetch(BASE + path, { redirect: 'manual', headers: { ...(cookie ? { cookie } : {}), ...headers } });
 const setCookies = (r) => r.headers.getSetCookie?.() || [];
@@ -84,7 +74,10 @@ test('Cookie-Flags: Seitenpasswort-, Gast- und Admin-Cookie sind HttpOnly mit Sa
 test('Admin-Schutz: ohne Seitenpasswort keine Seite, ohne Admin-Anmeldung keine Daten und keine Aktion – für jede Admin-Schnittstelle', async () => {
   const noSite = await get('/admin', { cookie: '' });
   assert.ok([301, 302, 401, 403].includes(noSite.status), `ohne Seitenpasswort: ${noSite.status}`);
-  assert.equal(noSite.headers.get('x-robots-tag')?.includes('noindex') || noSite.status !== 200, true);
+  // Die Admin-Seite selbst (mit Seitenpasswort erreichbar) wird nicht indexiert
+  const page = await get('/admin');
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('x-robots-tag') || '', /noindex/);
   // Alle Admin-Routen aus dem Quelltext: ohne Admin-Cookie müssen sie ablehnen
   const source = readFileSync(new URL('../server/admin.js', import.meta.url), 'utf8');
   const routes = [...source.matchAll(/api\.(get|post|patch|delete)\('([^']+)'/g)].map((m) => [m[1].toUpperCase(), m[2]]).filter(([, p]) => p !== '/login' && p !== '/logout');
@@ -103,11 +96,11 @@ test('Admin-Schutz: ohne Seitenpasswort keine Seite, ohne Admin-Anmeldung keine 
   assert.equal(foreign.status, 403);
 });
 
-const connect = () => new Promise((res, rej) => {
-  const s = io(BASE, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { cookie: siteCookie } });
-  s.on('connect', () => res(s)); s.on('connect_error', rej);
-});
-const ask = (s, event, data) => new Promise((res) => { const t = setTimeout(() => res({ ok: false, error: 'keine Antwort' }), 400); s.emit(event, data, (r) => { clearTimeout(t); res(r); }); });
+const client = socketClients(() => BASE);
+after(() => client.closeAll());
+const connect = async () => { const s = client({ headers: { cookie: siteCookie }, track: [] }); const r = await handshake(s); assert.ok(r.ok, 'Socket-Verbindung: ' + r.error); return s; };
+// Eine fehlende Antwort zählt als Fehler (null), nie als „abgelehnt“
+const ask = (s, event, data) => s.ask(event, data, { timeout: 2000 }).catch(() => null);
 
 test('Socket-Ereignisse: falsche Datentypen in Nutzdaten liefern nur „Ungültige Eingabe“ oder Spielregel-Fehler – nie Programmtext – und der Server bleibt stabil', async () => {
   const JUNK = [undefined, null, 0, -1, 1e999, 'x', '', 'a'.repeat(5000), [], [1, 2, 3], {}, { cards: 5, card: {}, cell: 'x', n: [], col: null, text: { a: 1 }, id: [], target: {}, amount: 'viel', value: () => 1 }, { __proto__: { polluted: true } }, JSON.parse('{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}}}')];
@@ -116,7 +109,9 @@ test('Socket-Ereignisse: falsche Datentypen in Nutzdaten liefern nur „Ungülti
   const created = await ask(s, 'create', { game: 'maumau', name: 'Anna', avatar: '🦊' });
   assert.ok(created.ok, JSON.stringify(created));
   const source = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
-  const core = [...source.matchAll(/\bon\('([a-zA-Z]+)'/g)].map((m) => m[1]);
+  // Nur Client-Ereignisse mit Antwort: Handler des on()-Wrappers plus „history“. Nicht: io.on('connection'), socket.on('error'),
+  // Prozess-Ereignisse sowie clientError/react (bewusst ohne Antwort). Früher mitgezählt und nur unauffällig, weil „keine Antwort“ als Erfolg galt.
+  const core = [...[...source.matchAll(/(?<![.\w])on\('([a-zA-Z]+)'/g)].map((m) => m[1]), 'history'];
   const events = [...new Set([...core, ...gameEvents()])].filter((e) => !['create', 'join', 'leave', 'closeTable', 'disconnect'].includes(e));
   assert.ok(events.length > 40, `zu wenige Ereignisse gefunden (${events.length})`);
   const bad = [];
@@ -132,7 +127,7 @@ test('Socket-Ereignisse: falsche Datentypen in Nutzdaten liefern nur „Ungülti
     used++;
     const reply = await ask(current, event, junk);
     if (reply && reply.ok === false && typeof reply.error === 'string' && INTERNAL.test(reply.error) && !/zu viele Anfragen/.test(reply.error)) bad.push(`${event}: ${reply.error}`);
-    if (!reply || typeof reply.ok !== 'boolean') bad.push(`${event}: Antwort ohne ok-Feld`);
+    if (!reply || typeof reply.ok !== 'boolean') bad.push(`${event}: ${reply ? 'Antwort ohne ok-Feld' : 'keine Antwort'}`);
   }
   assert.deepEqual(bad.slice(0, 10), [], `${bad.length} Ereignisse verraten Interna oder antworten nicht`);
   current?.close(); s.close();
@@ -170,10 +165,17 @@ test('Allgemeines API-Limit: Dauerabfragen einer Adresse werden mit 429 und Retr
 test('Gast-Konten werden nicht unbegrenzt angelegt: zu viele Seitenaufrufe ohne Cookie von einer Adresse → 429', async () => {
   const ip = '10.7.7.7';
   let blocked = null;
-  for (let i = 0; i < 80 && !blocked; i++) { const r = await get('/', { headers: { 'x-forwarded-for': ip, accept: 'text/html' } }); if (r.status === 429) blocked = r; }
+  let guest = '';
+  for (let i = 0; i < 80 && !blocked; i++) {
+    const r = await get('/', { headers: { 'x-forwarded-for': ip, accept: 'text/html' } });
+    if (r.status === 429) blocked = r;
+    guest ||= setCookies(r).find((c) => c.startsWith('pa_guest='))?.split(';')[0] || '';
+  }
   assert.ok(blocked, 'nach spätestens 80 Aufrufen kommt 429');
-  const withCookie = (await get('/', { headers: { 'x-forwarded-for': ip, accept: 'text/html' } }));
-  assert.ok([200, 429].includes(withCookie.status));
+  // Wer schon ein Gast-Cookie hat, legt kein neues Konto an und kommt von derselben Adresse weiter auf die Seite
+  assert.ok(guest, 'vor der Sperre wurde ein Gast-Cookie ausgegeben');
+  const withCookie = await get('/', { cookie: `${siteCookie}; ${guest}`, headers: { 'x-forwarded-for': ip, accept: 'text/html' } });
+  assert.equal(withCookie.status, 200);
 });
 
 // ---- Datenschutz: die Seite ist erreichbar, zweisprachig und stimmt mit den Zahlen im Code überein ----

@@ -104,7 +104,7 @@ test('Kritzelpost: kompletter Durchgang bis zum Spielende, jede Kette hat so vie
   assert.ok(ids.every((id) => r.gamePts[id] >= 300), 'jeder Beitrag zählt 100 Punkte');
   r.next(ids[0]);
   assert.notEqual(r.phase, 'playing', 'nach der Auflösung ist die Partie zu Ende');
-  assert.ok(r.winners?.length || r.lastResult || r.phase !== 'playing');
+  assert.ok(r.result?.winners?.length, 'es gibt Gewinner');
 });
 test('Bildunterschrift: Zeichnende*r darf nicht unterschreiben oder für sich stimmen, Abstimmung nur mit gültiger Wahl', () => {
   const { r, ids } = table(CaptionRoom, 'bildunterschrift', 3);

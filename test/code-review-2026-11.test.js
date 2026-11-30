@@ -1,12 +1,11 @@
 // Regressionstests der Code-Review vom 01.11.2026 (docs/code-review-2026-11-01.md).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
+import { startServer } from './helpers/server.js';
+import { socketClients } from './helpers/socket.js';
 import { createLeaderboard } from '../server/leaderboard.js';
 import { createPresence } from '../server/presence.js';
 import { GAMES } from '../games/index.js';
@@ -66,25 +65,11 @@ test('Zeichenspiele: der Abstimm-Befehl ist nur dort wirksam, wo es ihn gibt', (
 });
 
 // ---------- echter Server ----------
-const freePort = () => new Promise((resolve, reject) => {
-  const probe = createServer(); probe.once('error', reject);
-  probe.listen(0, () => { const { port } = probe.address(); probe.close(() => resolve(port)); });
-});
 let server, URL;
-before(async () => {
-  const port = await freePort(); URL = `http://localhost:${port}`;
-  server = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: String(port), DATA_DIR: mkdtempSync(join(tmpdir(), 'review-')), POKER_NO_DOTENV: '1' }, stdio: 'pipe' });
-  await new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
-});
-after(() => server?.kill());
-function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true });
-  s.ask = (ev, data = {}) => new Promise((res) => s.emit(ev, data, res));
-  return s;
-}
+before(async () => { server = await startServer({ prefix: 'review-' }); URL = server.url; });
+after(() => server?.stop());
+const client = socketClients(() => URL);
+after(() => client.closeAll());
 
 test('Server: Objekt-Eigenschaftsnamen sind keine Spiele (switchGame, create, Bestenliste)', async () => {
   const a = client();

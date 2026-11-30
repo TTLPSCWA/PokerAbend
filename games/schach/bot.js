@@ -7,7 +7,7 @@ export function strategy(o,level,c){
   const pos=Position.from(o.g.position),legal=o.g.legal;
   if(level==='easy'&&c.rng()<.55)return command(o.g,c.pick(legal));
   const sort=moves=>moves.sort((a,b)=>(VALUES[b.captured]||0)+(b.promotion?800:0)-(VALUES[a.captured]||0)-(a.promotion?800:0));
-  function search(p,depth,alpha,beta,ply){c.check();if(!depth)return p.chess.isCheckmate()?-100000+ply:evaluate(p);const moves=p.legal();if(!moves.length)return p.chess.isCheck()?-100000+ply:0;if(p.chess.isInsufficientMaterial())return 0;if(!depth)return evaluate(p);let best=-Infinity;for(const move of sort(moves)){const next=p.clone();next.playLegal(move);const v=-search(next,depth-1,-beta,-alpha,ply+1);best=Math.max(best,v);alpha=Math.max(alpha,v);if(alpha>=beta)break;}return best;}
+  function search(p,depth,alpha,beta,ply){c.check();if(!depth)return p.chess.isCheckmate()?-100000+ply:evaluate(p);const moves=p.legal();if(!moves.length)return p.chess.isCheck()?-100000+ply:0;if(p.chess.isInsufficientMaterial())return 0;let best=-Infinity;for(const move of sort(moves)){const next=p.clone();next.playLegal(move);const v=-search(next,depth-1,-beta,-alpha,ply+1);best=Math.max(best,v);alpha=Math.max(alpha,v);if(alpha>=beta)break;}return best;}
   const limit=level==='hard'?7:level==='medium'?4:1;
   for(let depth=1;depth<=limit;depth++){let score=-Infinity,best=legal[0];for(const move of sort([...legal])){c.check();const next=pos.clone();next.playLegal(move);const value=-search(next,depth-1,-Infinity,Infinity,1);if(value>score){score=value;best=move;}if(depth===1)c.best(command(o.g,best));}c.best(command(o.g,best));if(score>=99900)break;}
   return c.result;

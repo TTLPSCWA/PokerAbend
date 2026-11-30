@@ -130,7 +130,6 @@ test('Historie, alte Links, Browser-Verlauf und NAV-01-Schalter', async ({ page,
   expect(await page.evaluate(() => [...document.querySelectorAll('#side-nav a, #hub-tabbar a, #hub-menu-nav a')].map((a) => a.getAttribute('href')))).not.toContain('#roadmap');
   await go(page, '#roadmap');
   await expect(page.locator('.pubroad-section')).toHaveCount(6);
-  await page.locator('[data-set-list="hub.hiddenBlocks"][data-value="roadmap"]').count();
 });
 
 test('Handyansicht: eine Spalte, kein seitliches Überlaufen, Karten lesbar', async ({ page, app }, info) => {

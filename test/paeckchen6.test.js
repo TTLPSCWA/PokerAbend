@@ -57,7 +57,9 @@ test('Gedächtnisküche: Rezept wird länger, erster Fehler beendet, rückwärts
   assert.equal(GK.score(r, { taps: [] }, {}).pts, 0);
   const rev = GK.makeRound(42, 2, { reverse: true });
   assert.deepEqual(rev.expected, [...rev.seq].reverse());
-  assert.equal(GK.score(rev, { taps: rev.seq }, {}).pts, rev.seq[0] === rev.seq.at(-1) && rev.seq[1] === rev.seq.at(-2) ? 50 : GK.score(rev, { taps: rev.seq }, {}).pts);
+  // Rückwärts: die erwartete (umgekehrte) Folge bringt volle Punkte, die Vorwärtsfolge nicht (vorher verglich der else-Zweig den Wert mit sich selbst)
+  assert.equal(GK.score(rev, { taps: rev.expected }, { elapsedMs: 0 }).pts, 5 * 10 + 20 + 10);
+  if (rev.seq.join() !== rev.expected.join()) assert.ok(GK.score(rev, { taps: rev.seq }, { elapsedMs: 0 }).pts < 5 * 10 + 20 + 10);
 });
 
 test('Pfeilfieber: Nachspielen zählt Folgen und Fehler, zu schnelle und gesperrte Eingaben zählen nicht', () => {

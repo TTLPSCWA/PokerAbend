@@ -1,40 +1,16 @@
 // Integrationstest: echter Server, drei Spieler über Socket.IO.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { io } from 'socket.io-client';
-import { freePort } from './free-port.js';
+import { startServer } from './helpers/server.js';
+import { socketClients, wait, until as untilState } from './helpers/socket.js';
 
-const PORT = await freePort();
-const URL = `http://localhost:${PORT}`;
-let server;
-
-before(async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'poker-'));
-  server = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, POKER_NO_DOTENV: '1' }, stdio: 'pipe' });
-  await new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
-});
-after(() => server.kill());
-
-function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true });
-  s.state = null;
-  s.on('state', (st) => { s.state = st; });
-  s.ask = (ev, data = {}) => new Promise((res) => s.emit(ev, data, res));
-  return s;
-}
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 3000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) { if (fn()) return; await wait(20); }
-  throw new Error('Zeitüberschreitung');
-}
+let server, URL;
+// startServer setzt SITE_PASSWORD bewusst leer (früher wurde ein gesetztes SITE_PASSWORD aus der Umgebung übernommen)
+before(async () => { server = await startServer({ prefix: 'poker-server-' }); URL = server.url; });
+after(() => server.stop());
+const client = socketClients(() => URL);
+after(() => client.closeAll());
+const until = (fn, ms = 3000) => untilState(fn, ms); // bisherige Frist dieser Datei beibehalten
 
 test('Drei Spieler spielen eine Hand – Karten bleiben geheim, Chips stimmen', async () => {
   const a = client(); const b = client(); const c = client();
@@ -76,7 +52,7 @@ test('Drei Spieler spielen eine Hand – Karten bleiben geheim, Chips stimmen', 
   await actor.ask('action', { type: 'call', id: 'x1' });
   const afterFirst = actor.state.log.length;
   await actor.ask('action', { type: 'call', id: 'x1' });
-  await wait(50);
+  await wait(50); // Negativnachweis: die Wiederholung darf auch verspätet keinen Logeintrag erzeugen
   assert.equal(actor.state.log.length, afterFirst);
 
   // Alle checken/callen bis die Hand vorbei ist
@@ -84,8 +60,10 @@ test('Drei Spieler spielen eine Hand – Karten bleiben geheim, Chips stimmen', 
   while (!a.state.hand.done && guard++ < 30) {
     const s = bySeat[a.state.hand.toAct];
     await until(() => s.state.legal);
+    const lastLog = a.state.log.at(-1)?.n;
     await s.ask('action', { type: s.state.legal.canCheck ? 'check' : 'call', id: 'g' + guard });
-    await wait(30);
+    // statt fester 30 ms: warten, bis Annas Stand die Aktion enthält (sonst wäre toAct veraltet)
+    await until(() => a.state.hand.done || a.state.log.at(-1)?.n !== lastLog);
   }
   await until(() => a.state.hand.done);
   const total = a.state.seats.filter(Boolean).reduce((x, s) => x + s.stack, 0);
@@ -143,7 +121,7 @@ test('Host hält an: Timer steht, niemand kann handeln, danach geht es weiter', 
   const actor = a.state.hand.toAct === 0 ? a : b;
   const r = await actor.ask('action', { type: 'call' });
   assert.equal(r.ok, false, 'Während der Pause geht keine Aktion');
-  await wait(1500); // länger als die Zugzeit
+  await wait(1500); // bewusst erhalten: echter Zug-Timer (1 s) – Negativnachweis, dass er während des Anhaltens nicht abläuft
   assert.equal(a.state.hand.done, false, 'Timer läuft nicht ab');
   assert.ok(!a.state.log.some((l) => l.text.includes('Zeit abgelaufen')));
   assert.ok((await a.ask('freeze')).ok);

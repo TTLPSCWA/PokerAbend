@@ -78,7 +78,8 @@ function drive(id, { seed = 1 } = {}) {
         assert.ok(v && typeof v === 'object', `${label}: Ansicht für ${who.slice(0, 4)} fehlt`);
         const text = JSON.stringify(v); // muss serialisierbar sein (Socket-Versand)
         assert.ok(text.length < 1_500_000, `${label}: Ansicht unvernünftig groß (${text.length} Zeichen)`);
-        assert.ok(!/undefined|NaN|\[object Object\]/.test(text.replace(/"[^"]*"/g, '"s"')) || true);
+        // Keine nicht-endlichen Zahlen (JSON macht daraus still null) und keine versehentlich zu Text gewordenen Werte (vorher durch „|| true“ wirkungslos)
+        JSON.stringify(v, (key, x) => { if (typeof x === 'number') assert.ok(Number.isFinite(x), `${label}: ${key} = ${x}`); if (typeof x === 'string') assert.ok(!/^(undefined|NaN)$|\[object Object\]/.test(x), `${label}: ${key} = ${x}`); return x; });
       }
       report.checks++;
     };

@@ -1,7 +1,6 @@
 // V2-04: Spielerprofile, Freigaben und Erfolge-Grundgerüst – Konto-Daten, Profilansicht, Schnittstelle, Datenschutz.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,7 +9,10 @@ import { createLeaderboard } from '../server/leaderboard.js';
 import { createAchievements } from '../server/achievements.js';
 import { createProfiles, normalizeGameId } from '../server/profile.js';
 import { GAMES } from '../games/index.js';
-import { freePort } from './free-port.js';
+import { createIdentity } from '../server/identity.js';
+import { startServer } from './helpers/server.js';
+import { socketClients, until } from './helpers/socket.js';
+import { cookieBrowser } from './helpers/http.js';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32), D = 'd'.repeat(32);
 const tmp = (p = 'profile-') => mkdtempSync(join(tmpdir(), p));
@@ -139,24 +141,16 @@ test('Game-ID-Eingabe wird normalisiert und streng geprüft', () => {
 });
 
 // ---------- Mit dem Server ----------
-let server, URL, dataDir;
+let server;
+const url = () => server.url;
 before(async () => {
-  dataDir = tmp('profile-server'); seed(dataDir);
-  const port = await freePort(); URL = `http://localhost:${port}`;
-  server = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '500', SESSION_SECRET: 'test-secret-profile' }, stdio: 'pipe' });
-  await new Promise((res, rej) => { server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); }); server.on('exit', (c) => rej(new Error('Server beendet: ' + c))); });
-  server.removeAllListeners('exit');
+  const dataDir = tmp('profile-server'); seed(dataDir);
+  server = await startServer({ dataDir, env: { SESSION_SECRET: 'test-secret-profile' } });
 });
-after(() => server?.kill());
-function browser() {
-  const jar = {};
-  const take = (res) => { for (const c of res.headers.getSetCookie()) { const [kv] = c.split(';'); const i = kv.indexOf('='); jar[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } };
-  const header = () => Object.entries(jar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ');
-  return {
-    async get(path) { const res = await fetch(URL + path, { headers: { cookie: header() }, redirect: 'manual' }); take(res); return res; },
-    async post(path, body = {}, extra = {}) { const res = await fetch(URL + path, { method: 'POST', headers: { cookie: header(), 'content-type': 'application/json', 'x-requested-with': 'spieleabend', ...extra }, body: JSON.stringify(body) }); take(res); return res; },
-  };
-}
+after(() => server?.stop({ keepData: false }));
+const browser = () => cookieBrowser(url);
+const connect = socketClients(url);
+after(() => connect.closeAll());
 
 test('Server: öffentliches Profil nur mit erlaubten Feldern; Gast, versteckt, unbekannt und ungültig sind nicht verfügbar', async () => {
   const b = browser(); await b.get('/');
@@ -191,7 +185,7 @@ test('Server: eigenes Profil, Freigaben ändern nur mit Herkunftsprüfung und g�
   assert.equal(ok.status, 200);
   const after = await ok.json(); assert.equal(after.privacy.showStats, false); assert.equal(after.privacy.showDiscord, true);
   assert.equal((await (await me.get('/api/profile/me')).json()).privacy.showStats, false, 'bleibt gespeichert');
-  assert.equal((await fetch(URL + '/api/profile/me')).status, 409, 'ohne Cookie gibt es kein eigenes Profil');
+  assert.equal((await fetch(url() + '/api/profile/me')).status, 409, 'ohne Cookie gibt es kein eigenes Profil');
 });
 
 test('Server: Bestenliste und offene Tische liefern Game-IDs nur für öffentliche Profile', async () => {
@@ -210,30 +204,24 @@ test('Server: Abfragen sind begrenzt (Rate-Limit je Adresse)', async () => {
 });
 
 test('Server: offene Tische nennen die Game-ID nur für registrierte, nicht versteckte Menschen', async () => {
-  const { io } = await import('socket.io-client');
-  const { createIdentity } = await import('../server/identity.js');
   const identity = createIdentity({ secret: 'test-secret-profile' });
-  const connect = (accountId) => new Promise((resolve) => {
-    const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { cookie: `pa_guest=${encodeURIComponent(identity.issue(accountId))}` } });
-    s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r));
-    s.on('connect', () => resolve(s));
-  });
+  const as = (accountId) => connect({ headers: { cookie: `pa_guest=${encodeURIComponent(identity.issue(accountId))}` } });
   const sockets = [];
-  try {
-    for (const [id, name, game] of [[A, 'Anna', 'viergewinnt'], [B, 'Ben', 'reversi'], [C, 'Cara', 'dame']]) {
-      const s = await connect(id); sockets.push(s);
-      assert.ok((await s.ask('create', { game, name })).ok);
-    }
-    const watcher = await connect('e'.repeat(32)); sockets.push(watcher);
-    const { tables } = await watcher.ask('lobby', {});
-    const hosts = Object.fromEntries(tables.map((t) => [t.host.name, t]));
-    assert.ok(hosts.Anna && hosts.Ben && hosts.Cara);
-    // Die Gastgeber sitzen noch nicht; sie setzen sich hin, damit die Plätze in der Liste stehen
-    for (const [s, n] of [[sockets[0], 'Anna'], [sockets[1], 'Ben'], [sockets[2], 'Cara']]) assert.ok((await s.ask('sit', {})).ok, n);
-    await new Promise((r) => setTimeout(r, 1300));
-    const again = (await watcher.ask('lobby', {})).tables, seat = (n) => again.flatMap((t) => t.seats).find((x) => x.name === n);
-    assert.equal(seat('Anna').gameId, '#AAAA');
-    assert.equal(seat('Ben').gameId, undefined, 'Gast ohne Discord: kein Link');
-    assert.equal(seat('Cara').gameId, undefined, 'verstecktes Profil: kein Link');
-  } finally { for (const s of sockets) s.close(); }
+  for (const [id, name, game] of [[A, 'Anna', 'viergewinnt'], [B, 'Ben', 'reversi'], [C, 'Cara', 'dame']]) {
+    const s = as(id); sockets.push(s);
+    assert.ok((await s.ask('create', { game, name })).ok);
+  }
+  const watcher = as('e'.repeat(32));
+  const { tables } = await watcher.ask('lobby', {});
+  const hosts = Object.fromEntries(tables.map((t) => [t.host.name, t]));
+  assert.ok(hosts.Anna && hosts.Ben && hosts.Cara);
+  // Die Gastgeber sitzen noch nicht; sie setzen sich hin, damit die Plätze in der Liste stehen
+  for (const [s, n] of [[sockets[0], 'Anna'], [sockets[1], 'Ben'], [sockets[2], 'Cara']]) assert.ok((await s.ask('sit', {})).ok, n);
+  // Warten, bis die Tischliste alle drei Plätze zeigt (statt fester 1,3 s)
+  let again = [];
+  const seat = (n) => again.flatMap((t) => t.seats).find((x) => x.name === n);
+  await until(async () => { again = (await watcher.ask('lobby', {})).tables; return ['Anna', 'Ben', 'Cara'].every(seat); }, { timeout: 5000, interval: 100, message: 'Plätze erscheinen nicht in der Tischliste' });
+  assert.equal(seat('Anna').gameId, '#AAAA');
+  assert.equal(seat('Ben').gameId, undefined, 'Gast ohne Discord: kein Link');
+  assert.equal(seat('Cara').gameId, undefined, 'verstecktes Profil: kein Link');
 });

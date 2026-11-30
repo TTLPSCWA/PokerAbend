@@ -1,38 +1,15 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
 
-let server, url;
-before(async () => {
-  server = spawn(process.execPath, ['--input-type=module', '-e', `
-    const { http } = await import('./server/index.js');
-    const ready = () => console.log('PAUSE_READY:' + http.address().port);
-    if (http.listening) ready(); else http.once('listening', ready);
-  `], { env: { ...process.env, PORT: '0', DATA_DIR: mkdtempSync(join(tmpdir(), 'pause-')), POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '20' }, stdio: 'pipe' });
-  url = await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('Testserver startet nicht')), 15000);
-    server.once('error', reject);
-    server.once('exit', () => { clearTimeout(timeout); reject(new Error('Testserver beendet')); });
-    server.stdout.on('data', (data) => { const match = String(data).match(/PAUSE_READY:(\d+)/); if (match) { clearTimeout(timeout); resolve('http://localhost:' + match[1]); } });
-  });
-});
-after(() => server?.kill());
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-async function until(check) {
-  for (let n = 0; n < 150; n++) { if (check()) return; await wait(20); }
-  throw new Error('Zustand kommt nicht an');
-}
-function client() {
-  const socket = io(url, { transports: ['websocket'], forceNew: true });
-  socket.on('state', (state) => { socket.state = state; });
-  socket.ask = (event, data = {}) => new Promise((resolve) => socket.timeout(5000).emit(event, data, (error, result) => resolve(error ? { ok: false, error: error.message } : result)));
-  return socket;
-}
+import { startServer } from './helpers/server.js';
+import { socketClients, wait, until } from './helpers/socket.js';
 
+let server, URL;
+before(async () => { server = await startServer({ prefix: 'poker-pause-', env: { CREATE_LIMIT: "20" } }); URL = server.url; });
+after(() => server.stop());
+const client = socketClients(() => URL);
+after(() => client.closeAll());
 for (const game of ['maumau', 'schaetzmeister', 'pfeilfieber', 'kronenjagd']) {
   test(`${game}: Host-Pause gilt über Socket für alle, Reconnect und Hostwechsel`, async () => {
     const a = client(), b = client(), watcher = client();

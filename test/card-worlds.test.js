@@ -1,11 +1,9 @@
 // ART-T1 Kartenwelten: Daten, erzeugte Bilder/Variablen und die Host-Auswahl am Server.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { io } from 'socket.io-client';
+import { existsSync, readFileSync } from 'node:fs';
+import { startServer, savedRooms } from './helpers/server.js';
+import { socketClients, until } from './helpers/socket.js';
 import { WORLDS, FONTS, CARD_WORLD_GAMES, worldsFor, worldOf, roles, hue } from '../public/games/card-worlds/worlds.js';
 import { M } from '../scripts/card-worlds/motifs.mjs';
 
@@ -66,30 +64,10 @@ test('Erzeugte Bilder, Variablen und Schriften liegen vor (node scripts/build-ca
 
 // ---------- Server: Auswahl, Rechte, Spielwechsel, Speichern ----------
 let URL, server;
-const dataDir = mkdtempSync(join(tmpdir(), 'card-worlds-'));
-before(async () => {
-  server = spawn(process.execPath, ['--input-type=module', '-e', `
-    const {http}=await import('./server/index.js');
-    const ready=()=>console.log('TEST_READY:'+http.address().port);
-    if(http.listening)ready();else http.once('listening',ready);
-  `], { env: { ...process.env, PORT: '0', DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '500' }, stdio: 'pipe' });
-  let output = '';
-  URL = await new Promise((res, rej) => {
-    const timer = setTimeout(() => rej(new Error(output)), 15000);
-    server.stderr.on('data', (d) => { output += d; });
-    server.stdout.on('data', (d) => { output += d; const m = output.match(/TEST_READY:(\d+)/); if (m) { clearTimeout(timer); res('http://localhost:' + m[1]); } });
-  });
-});
-const clients = [];
-after(() => { clients.forEach((c) => c.close()); server.kill(); });
-function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false });
-  s.state = null; s.on('state', (st) => { s.state = st; });
-  s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r));
-  clients.push(s); return s;
-}
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 4000) { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return; await wait(25); } throw new Error('Zeitüberschreitung'); }
+before(async () => { server = await startServer({ prefix: 'card-worlds-' }); URL = server.url; });
+after(() => server.stop());
+const client = socketClients(() => URL);
+after(() => client.closeAll());
 
 test('Server: nur der Host wählt, ungültige Welten werden abgelehnt, alle sehen die Welt', async () => {
   const host = client(), guest = client();
@@ -105,7 +83,7 @@ test('Server: nur der Host wählt, ungültige Welten werden abgelehnt, alle sehe
   assert.ok((await host.ask('setCardWorld', { world: 'U-04' })).ok);
   await until(() => guest.state?.cardWorld === 'U-04');
   // Gespeichert (rooms.json), damit ein Neustart die Welt behält
-  await until(() => { try { return JSON.parse(readFileSync(join(dataDir, 'rooms.json'), 'utf8')).find((r) => r.code === t.code)?.cardWorld === 'U-04'; } catch { return false; } });
+  await savedRooms(server.dataDir, (rooms) => rooms.find((r) => r.code === t.code)?.cardWorld === 'U-04', { message: 'Kartenwelt wird nicht gespeichert' });
   // Spielwechsel: UNO-Welt gilt in Skip-Bo nicht, Winterwelt bleibt
   assert.ok((await host.ask('switchGame', { game: 'stapelrennen' })).ok);
   await until(() => host.state?.game === 'stapelrennen');

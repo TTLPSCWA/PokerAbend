@@ -60,7 +60,6 @@ export class Room extends TurnRoom {
     if (!this.hands[id]?.length) return false;
     if (this.board.length >= this.limit) return false;
     if (!this.taking && this.undefended() >= this.hands[this.defender].length) return false;
-    if (this.taking && this.board.length >= this.limit) return false;
     if (!this.board.length) return true;
     const ranks = this.ranksOnTable();
     return this.hands[id].some((c) => ranks.has(c[0]));

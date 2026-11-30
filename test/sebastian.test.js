@@ -2,41 +2,17 @@
 // Eigener Server, damit das Limit für neue Tische nicht mit server.test.js kollidiert.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { io } from 'socket.io-client';
 import { isSebastian } from '../games/poker/sebastian.js';
-import { freePort } from './free-port.js';
+import { startServer } from './helpers/server.js';
+import { socketClients, wait, until as untilState } from './helpers/socket.js';
 
-const PORT = await freePort();
-const URL = `http://localhost:${PORT}`;
-let server;
-
-before(async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'poker-'));
-  server = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, POKER_NO_DOTENV: '1' }, stdio: 'pipe' });
-  await new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
-});
-after(() => server.kill());
-
-function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true });
-  s.state = null;
-  s.on('state', (st) => { s.state = st; });
-  s.ask = (ev, data = {}) => new Promise((res) => s.emit(ev, data, res));
-  return s;
-}
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 3000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) { if (fn()) return; await wait(20); }
-  throw new Error('Zeitüberschreitung');
-}
+let server, URL;
+// startServer setzt SITE_PASSWORD bewusst leer (früher wurde ein gesetztes SITE_PASSWORD aus der Umgebung übernommen)
+before(async () => { server = await startServer({ prefix: 'poker-sebastian-' }); URL = server.url; });
+after(() => server.stop());
+const client = socketClients(() => URL);
+after(() => client.closeAll());
+const until = (fn, ms = 3000) => untilState(fn, ms); // bisherige Frist dieser Datei beibehalten
 
 
 test('Sebastian-Namen werden erkannt', () => {
@@ -116,7 +92,7 @@ test('Sebastian: in einem anderen Raum erscheint nichts', async () => {
   const two = await table3(['Max', 'Seb']);
   await one.all[1].ask('sitOut', { value: true });
   await until(() => sebIds(one.all[0]).length === 1);
-  await wait(200);
+  await wait(200); // Negativnachweis: in Raum 2 darf in dieser Zeit nichts ankommen
   assert.equal(sebIds(two.all[0]).length, 0, 'Raum 2 bleibt leer');
   for (const s of [...one.all, ...two.all]) s.disconnect();
 });

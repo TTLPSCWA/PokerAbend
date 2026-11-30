@@ -1,57 +1,22 @@
 // Startseite (Hub): Namensvorschlag beim Beitreten, offene Tische (ohne Geheimes), Beitritt per Klick.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { io } from 'socket.io-client';
 import { GAMES } from '../games/index.js';
+import { startServer, savedRooms } from './helpers/server.js';
+import { socketClients, wait, until } from './helpers/socket.js';
 
-let URL;
-const dataDir = mkdtempSync(join(tmpdir(), 'poker-hub-'));
-let server;
-async function startTestServer(dir,createLimit='500') {
-  const child=spawn(process.execPath,['--input-type=module','-e',`
-    const {http}=await import('./server/index.js');
-    const ready=()=>console.log('TEST_READY:'+http.address().port);
-    if(http.listening)ready();else http.once('listening',ready);
-  `],{
-    env: { ...process.env, PORT:'0', DATA_DIR:dir, POKER_NO_DOTENV:'1', SITE_PASSWORD:'', CREATE_LIMIT:createLimit }, stdio:'pipe',
-  });
-  let output='';
-  const url=await new Promise((res,rej)=>{
-    const timer=setTimeout(()=>{child.kill();rej(new Error('Serverstart zu langsam: '+output));},15000);
-    child.stderr.on('data',(d)=>{output+=d;});
-    child.stdout.on('data',(d)=>{output+=d;const match=output.match(/TEST_READY:(\d+)/);if(match){clearTimeout(timer);res('http://localhost:'+match[1]);}});
-    child.once('error',(e)=>{clearTimeout(timer);rej(e);});
-    child.once('exit',(c)=>{clearTimeout(timer);rej(new Error('Server beendet: '+c+' '+output));});
-  });
-  return {process:child,url};
-}
-before(async () => {
-  // The OS allocates a free port; abort.test.js may run in parallel in the old range.
-  const started=await startTestServer(dataDir);server=started.process;URL=started.url;
-});
-after(() => server.kill());
+let server, URL;
+before(async () => { server = await startServer({ prefix: 'poker-hub-' }); URL = server.url; });
+after(() => server.stop());
 
-const clients = [];
+const connect = socketClients(() => URL);
 function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false });
-  s.state = null; s.lobby = null; s.lobbyCount = 0;
-  s.on('state', (st) => { s.state = st; });
+  const s = connect();
+  s.lobby = null; s.lobbyCount = 0;
   s.on('lobby', (l) => { s.lobby = l; s.lobbyCount++; });
-  s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r));
-  clients.push(s);
   return s;
 }
-after(() => clients.forEach((c) => c.close()));
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 4000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) { if (fn()) return; await wait(25); }
-  throw new Error('Zeitüberschreitung');
-}
+after(() => connect.closeAll());
 
 test('Name am Tisch vergeben: der Server schlägt einen freien vor („Tobi 2“), statt nur abzulehnen', async () => {
   const a = client(); const b = client(); const c = client();
@@ -173,22 +138,16 @@ test('Rate-Limit: Dauerfeuer auf die Liste wird gebremst', async () => {
 });
 
 test('Privat-Schalter übersteht einen Neustart; Spielwechsel behält ihn', async () => {
-  let restartUrl;
-  const dir = mkdtempSync(join(tmpdir(), 'poker-hub2-'));
-  const start = async () => {
-    const started=await startTestServer(dir,'6');restartUrl=started.url;return started.process;
-  };
-  const connect = () => { const s = io(restartUrl, { transports: ['websocket'], forceNew: true, reconnection: false }); s.state = null; s.on('state', (st) => { s.state = st; }); s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r)); return s; };
-  let p = await start();
+  let p = await startServer({ prefix: 'poker-hub2-', env: { CREATE_LIMIT: '6' } });
+  const connect = socketClients(() => p.url);
   const host = connect();
   const t = await host.ask('create', { game: 'maumau', name: 'Rita' });
   await host.ask('unlisted', { value: true });
   await host.ask('switchGame', { game: 'farbenchaos' });
-  await wait(700); // Speichern ist um 300 ms verzögert
+  // Speichern ist verzögert: auf den gespeicherten Stand warten statt auf eine feste Zeit
+  await savedRooms(p.dataDir, (rooms) => rooms.some((r) => r.code === t.code && r.game === 'farbenchaos' && r.unlisted === true));
   host.close();
-  p.kill();
-  await wait(300);
-  p = await start();
+  p = await p.restart(); // wartet auf das Prozessende, dann Start mit denselben Daten
   try {
     const sub = connect();
     const r = await sub.ask('lobby');
@@ -201,8 +160,8 @@ test('Privat-Schalter übersteht einen Neustart; Spielwechsel behält ihn', asyn
     assert.equal(back.state.unlisted, true, 'bleibt privat');
     const watcher = connect();
     assert.ok((await watcher.ask('lobby')).tables.every((x) => x.code !== t.code), 'auch mit Mensch online nicht gelistet');
-    [sub, back, watcher].forEach((c) => c.close());
-  } finally { p.kill(); }
+    connect.closeAll();
+  } finally { connect.closeAll(); await p.stop(); }
 });
 
 // ---------- Spielmetadaten für die Spieleliste ----------

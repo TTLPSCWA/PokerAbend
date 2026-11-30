@@ -2,14 +2,13 @@
 // PUB-T01 sechs Abschnitte · T02 interne Zuordnung · T03 Whitelist · T04 Produktivbeleg (P1) · T05 Historie · T06 DE/EN · T07 HTTP und Kompatibilität · T08 Zusammenspiel mit Index/Betrieb · T09 Regression (Suite).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AREAS, FORBIDDEN, SECTIONS, compareVersions, isPublished, loadPublicRoadmap, publicRoadmap, validatePublicRoadmap } from '../games/public-roadmap.js';
 import { ROADMAP, resolvedRoadmap, whatsNew } from '../games/roadmap.js';
 import { buildProofFor, production as PROD, productionProof } from './fixtures/roadmap-build-proof.js';
+import { startServer } from './helpers/server.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (f) => readFileSync(join(root, f), 'utf8');
@@ -204,24 +203,8 @@ test('Validierung: Abschnitte, Status, Pausiert und Als Nächstes verlangen Bele
 });
 
 // ---------- HTTP gegen einen echten Server ----------
-async function startServer() {
-  const child = spawn(process.execPath, ['--input-type=module', '-e', `
-    const { http } = await import('./server/index.js');
-    const ready = () => console.log('PUB_READY:' + http.address().port);
-    if (http.listening) ready(); else http.once('listening', ready);`], {
-    cwd: root, env: { ...process.env, PORT: '0', POKER_NO_DOTENV: '1', SITE_PASSWORD: '', ADMIN_PASSWORD: '', DATA_DIR: mkdtempSync(join(tmpdir(), 'pub-')) }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let output = '';
-  child.stderr.on('data', (d) => { output += d; });
-  const url = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Testserver startet nicht: ' + output)), 15000);
-    child.stdout.on('data', (d) => { const m = String(d).match(/PUB_READY:(\d+)/); if (m) { clearTimeout(timer); resolve('http://localhost:' + m[1]); } });
-    child.once('exit', (code) => { clearTimeout(timer); reject(new Error('Testserver beendet: ' + code + ' ' + output)); });
-  });
-  return { url, stop: () => child.kill() };
-}
-
 test('PUB-T07: /api/roadmap liefert ohne Freigabe nichts, /roadmap und /api/whats-new bleiben unverändert erreichbar', async () => {
-  const server = await startServer();
+  const server = await startServer({ prefix: 'pub-', env: { ADMIN_PASSWORD: '' } });
   try {
     const pub = await fetch(server.url + '/api/roadmap');
     assert.equal(pub.status, 200);
@@ -238,7 +221,7 @@ test('PUB-T07: /api/roadmap liefert ohne Freigabe nichts, /roadmap und /api/what
     const news = await (await fetch(server.url + '/api/whats-new')).json();
     assert.ok(Array.isArray(news.releases) && news.releases.length > 0 && news.releases.every((r) => r.version && r.items.length));
     assert.ok(news.version && news.commit !== undefined);
-  } finally { server.stop(); }
+  } finally { await server.stop(); }
 });
 
 test('PUB-T08: der Container enthält die kuratierte Datei; der Index führt sie als Quelle', () => {

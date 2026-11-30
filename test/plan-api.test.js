@@ -1,43 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { normalizeProgram } from '../server/party-program.js';
+import { startServer } from './helpers/server.js';
+import { cookieBrowser } from './helpers/http.js';
 
 const password = 'Planung-Testpasswort';
-async function start(dir) {
-  const child = spawn(process.execPath, ['--input-type=module', '-e', `
-    const { http } = await import('./server/index.js');
-    const ready = () => console.log('PLAN_READY:' + http.address().port);
-    if (http.listening) ready(); else http.once('listening', ready);
-  `], { env: { ...process.env, PORT: '0', DATA_DIR: dir, POKER_NO_DOTENV: '1', SITE_PASSWORD: password, TRUST_PROXY: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let output = '';
-  const url = await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Testserver: ' + output)), 12000);
-    child.stderr.on('data', (d) => { output += d; }); child.once('error', (error) => { clearTimeout(timer); reject(error); });
-    child.once('exit', (code) => { clearTimeout(timer); reject(new Error(`Server beendet (${code}): ${output}`)); });
-    child.stdout.on('data', (d) => { output += d; const match = output.match(/PLAN_READY:(\d+)/); if (match) { clearTimeout(timer); resolve('http://localhost:' + match[1]); } });
-  });
-  return { url, stop: async () => { if (child.exitCode === null && child.signalCode === null) { const done = new Promise((resolve) => child.once('exit', resolve)); child.kill(); await done; } } };
-}
-function client(url, name = 'Anna') {
-  const jar = new Map();
-  async function raw(path, method = 'GET', data = {}, headers = {}) {
-    const options = { method, redirect: 'manual', headers: { Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; '), ...headers } };
-    if (!['GET', 'HEAD'].includes(method)) { options.headers['Content-Type'] ||= 'application/json'; options.headers['X-Requested-With'] ??= 'spieleabend'; options.body = typeof data === 'string' ? data : JSON.stringify({ name, avatar: '🦉', ...data }); }
-    const res = await fetch(url + path, options);
-    for (const cookie of res.headers.getSetCookie()) { const part = cookie.split(';')[0], i = part.indexOf('='); jar.set(part.slice(0, i), part.slice(i + 1)); }
-    return res;
-  }
-  return { jar, raw, json: async (...args) => { const res = await raw(...args); return { status: res.status, data: await res.json() }; },
-    login: async () => assert.equal((await raw('/login', 'POST', new URLSearchParams({ password }).toString(), { 'Content-Type': 'application/x-www-form-urlencoded' })).status, 303) };
+const ENV = { SITE_PASSWORD: password, TRUST_PROXY: '1' };
+const start = (dataDir) => startServer({ dataDir, prefix: 'plan-api-', env: ENV });
+// Besucher der Planungsseite: Schreibanfragen tragen wie die Seite Name und Avatar im JSON-Körper
+function client(url, name = 'Anna', cookies) {
+  const b = cookieBrowser(url, { cookies });
+  const raw = (path, method = 'GET', data = {}, headers) => (['GET', 'HEAD'].includes(method)
+    ? b.fetch(path, { method, headers })
+    : b.send(method, path, typeof data === 'string' ? data : { name, avatar: '🦉', ...data }, headers));
+  return { jar: b.jar, raw, json: async (...args) => { const res = await raw(...args); return { status: res.status, data: await res.json() }; },
+    login: async () => assert.equal((await b.login(password)).status, 303) };
 }
 const payload = () => ({ title: 'Planungs-Testabend', description: 'Zusammen spielen', slots: [Date.now() + 3 * 86400000], games: ['maumau', 'poker'], private: true });
 
 test('Planungs-API: Gruppenanmeldung, Herkunftsschutz, signierte Kennung, Rechte, Abstimmung und gültiger Programm-Export', async () => {
-  const server = await start(mkdtempSync(join(tmpdir(), 'plan-api-')));
+  const server = await start();
   try {
     const a = client(server.url), b = client(server.url, 'Anna');
     assert.equal((await a.raw('/api/plans')).status, 302); assert.equal((await a.raw('/api/plans', 'POST', payload())).status, 401);
@@ -70,12 +54,11 @@ test('Planungs-API: Gruppenanmeldung, Herkunftsschutz, signierte Kennung, Rechte
     assert.deepEqual(exported.data.config.entries.map((e) => e.game), ['poker', 'maumau']);
     assert.deepEqual(normalizeProgram(exported.data.config), exported.data.config);
     assert.equal((await b.raw('/api/plans/' + id + '/vote', 'PUT', { answers: {}, games: [], voteRevision: 1 })).status, 409);
-    const tampered = client(server.url); for (const [k, v] of a.jar) tampered.jar.set(k, v);
-    tampered.jar.set('pa_plan_visitor', a.jar.get('pa_plan_visitor') + 'x');
+    const tampered = client(server.url, 'Anna', { ...a.jar, pa_plan_visitor: a.jar.pa_plan_visitor + 'x' });
     assert.equal((await tampered.json('/api/plans/' + id)).data.plan.canManage, false);
     assert.equal((await tampered.raw('/api/plans/' + id, 'DELETE', { revision: p.revision })).status, 403);
     const json = JSON.stringify(p);
-    for (const visitor of [a, b]) { const token = decodeURIComponent(visitor.jar.get('pa_plan_visitor')); assert.ok(!json.includes(token)); assert.ok(!json.includes(token.split('.')[0])); }
+    for (const visitor of [a, b]) { const token = decodeURIComponent(visitor.jar.pa_plan_visitor); assert.ok(!json.includes(token)); assert.ok(!json.includes(token.split('.')[0])); }
     assert.equal((await a.raw('/api/plans/not-an-id')).status, 404); assert.equal((await a.raw('/api/plans/' + id + '/unknown')).status, 404);
     assert.equal((await a.raw('/api/plans/' + id, 'DELETE', { revision: p.revision })).status, 200);
     assert.equal((await a.raw('/api/plans/' + id)).status, 404);
@@ -83,20 +66,21 @@ test('Planungs-API: Gruppenanmeldung, Herkunftsschutz, signierte Kennung, Rechte
 });
 
 test('Planungs-API: Eigentum und Stimmen nach Serverneustart; defektes Archiv bleibt unangetastet', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'plan-restart-')); let server = await start(dir);
+  let server = await start(); const dir = server.dataDir;
   try {
     const a = client(server.url); await a.login(); let p = (await a.json('/api/plans', 'POST', payload())).data.plan;
     p = (await a.json('/api/plans/' + p.id + '/vote', 'PUT', { answers: { [p.slots[0].id]: 'yes' }, games: ['maumau'], voteRevision: 0 })).data.plan;
-    await server.stop(); server = await start(dir); const restored = client(server.url); for (const [k, v] of a.jar) restored.jar.set(k, v);
+    server = await server.restart(); const restored = client(server.url, 'Anna', a.jar);
     const view = (await restored.json('/api/plans/' + p.id)).data.plan; assert.equal(view.canManage, true); assert.equal(view.mine.revision, 1); assert.equal(view.slots[0].yes, 1);
-    await server.stop(); const file = join(dir, 'evening-plans.json'); writeFileSync(file, '{broken'); server = await start(dir); const c = client(server.url); await c.login();
+    // Archiv bei gestopptem Server beschädigen, dann mit denselben Daten neu starten
+    await server.stop({ keepData: true }); const file = join(dir, 'evening-plans.json'); writeFileSync(file, '{broken'); server = await start(dir); const c = client(server.url); await c.login();
     assert.equal((await c.raw('/api/plans')).status, 503); assert.equal((await c.raw('/api/plans', 'POST', payload())).status, 503); assert.equal(readFileSync(file, 'utf8'), '{broken');
     assert.equal((await c.raw('/health')).status, 200);
-  } finally { await server.stop(); }
+  } finally { await server.stop({ keepData: false }); }
 });
 
 test('Planungs-API: Mengenbegrenzung für Änderungen und Erstellung; Secure-Cookie hinter HTTPS-Proxy', async () => {
-  const server = await start(mkdtempSync(join(tmpdir(), 'plan-limits-')));
+  const server = await start();
   try {
     const a = client(server.url); await a.login();
     const initial = await a.raw('/api/plans', 'GET', {}, { 'X-Forwarded-Proto': 'https' }); assert.match(initial.headers.get('set-cookie'), /; Secure/);

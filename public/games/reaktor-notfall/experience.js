@@ -21,7 +21,7 @@ export default {
   still(view, x) {
     const g = view.g, panel = x.$('.rn-panel'); if (!g || !panel) return;
     viewAt = performance.now();
-    const heat = g.stage === 'reveal' && g.result?.solved ? heatOf(g) : heatOf(g);
+    const heat = heatOf(g);
     panel.style.setProperty('--xp-heat', heat.toFixed(3));
     // Temperatursäule mit Skala; Kühlrohre über und unter dem Pult.
     if (!panel.querySelector('.xp-rn-column')) panel.insertAdjacentHTML('afterbegin', '<span class="xp-rn-column" aria-hidden="true"><i></i><b></b></span><span class="xp-rn-pipes" aria-hidden="true"><i></i></span>');

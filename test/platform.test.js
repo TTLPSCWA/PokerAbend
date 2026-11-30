@@ -1,43 +1,24 @@
 // Plattform für mehrere Spiele: Spielart beim Erstellen und Beitreten, Ereignisse nur an den Richtigen, Speichern mit Spielart.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { io } from 'socket.io-client';
 import { GAMES, gameList, gameEvents } from '../games/index.js';
 import { BaseRoom } from '../server/base-room.js';
-import { freePort } from './free-port.js';
+import { startServer, savedRooms } from './helpers/server.js';
+import { socketClients, wait, until } from './helpers/socket.js';
 
-const PORT = await freePort();
-const URL = `http://localhost:${PORT}`;
-const dataDir = mkdtempSync(join(tmpdir(), 'poker-platform-'));
-let server;
-before(async () => {
-  server = spawn(process.execPath, ['server/index.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '' }, stdio: 'pipe',
-  });
-  await new Promise((res, rej) => {
-    server.stdout.on('data', (d) => { if (String(d).includes('läuft')) res(); });
-    server.on('exit', (c) => rej(new Error('Server beendet: ' + c)));
-  });
-});
-after(() => server.kill());
+let server, URL, dataDir;
+before(async () => { server = await startServer({ prefix: 'poker-platform-' }); URL = server.url; dataDir = server.dataDir; });
+after(() => server.stop());
 
+const connect = socketClients(() => URL);
+after(() => connect.closeAll());
 function client() {
-  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false });
-  s.state = null; s.nudges = [];
-  s.on('state', (st) => { s.state = st; });
+  const s = connect();
+  s.nudges = [];
   s.on('nudge', (n) => s.nudges.push(n));
-  s.ask = (ev, d = {}) => new Promise((r) => s.emit(ev, d, r));
   return s;
-}
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function until(fn, ms = 4000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) { if (fn()) return; await wait(25); }
-  throw new Error('Zeitüberschreitung');
 }
 
 test('Spielmodule: Beschreibung für die Startseite, eigene Ereignisse, gemeinsame Grundlage', () => {
@@ -80,19 +61,19 @@ test('Anstupsen kommt nur beim Angestupsten an', async () => {
   assert.equal(target.nudges[0].from, others[0].state.you.name);
   assert.ok(target.nudges[0].text);
   assert.equal('to' in target.nudges[0], false);
-  await wait(150);
+  await wait(150); // Negativnachweis: in dieser Zeit darf bei den anderen nichts ankommen
   assert.deepEqual(others.map((s) => s.nudges.length), [0, 0], 'die anderen bekommen nichts');
   // Nach der Hand steht die Spielart im Spielstand
   await target.ask('action', { type: 'fold', id: 'f1' });
-  while (!target.state.hand.done) {
+  await until(async () => {
+    if (target.state.hand.done) return true;
     const s = [a, b, c].find((x) => x.state.legal);
     if (s) await s.ask('action', { type: 'fold', id: 'f' + Math.random() });
-    await wait(30);
-  }
-  await wait(600);
-  const saved = JSON.parse(readFileSync(join(dataDir, 'rooms.json'), 'utf8'));
+    return false;
+  }, { timeout: 8000, message: 'Hand endet nicht' });
+  const saved = await savedRooms(dataDir, (rooms) => rooms.some((x) => x.code === r.code), { message: 'Raum wird nicht gespeichert' });
   assert.equal(saved.find((x) => x.code === r.code).game, 'poker');
-  assert.ok(existsSync(join(dataDir, `history-${r.code}.json`)));
+  await until(() => existsSync(join(dataDir, `history-${r.code}.json`)), { message: 'Verlauf wird nicht gespeichert' });
   for (const s of [a, b, c]) s.disconnect();
 });
 

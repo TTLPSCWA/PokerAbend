@@ -232,7 +232,7 @@ test('Phase 10: Aussetzen trifft den Nächsten, Phase größer auslegen, Aussetz
   first.start(ids[0]);
   assert.equal(first.discard[0].c, 's');
   assert.equal(first.currentId, ids[1], 'Anna setzt aus');
-  assert.ok(b);
+  assert.ok(!r.log.some((l) => l.text === 'Anna lässt Carla aussetzen'), 'das gewählte Ziel wird ignoriert');
 });
 
 test('UNO Erwischen: vergessen kostet erst, wenn jemand meldet – bis der Nächste handelt', () => {
