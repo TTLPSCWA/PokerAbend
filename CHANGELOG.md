@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.16 – 1. Dezember 2026
+
+- Technische Wartung: Die gemeinsame Verarbeitung von Spielaktionen über Socket.IO ist separat testbar. Die aufrufenden Spiele und die Verarbeitung der Aktionen bleiben gleich.
+
 ## 3.34.15 – 1. Dezember 2026
 
 - Doppelagent: Scheidet ein Ermittler endgültig aus, beginnt derselbe Fall ohne zusätzliche Punkte neu. Bei zu wenigen Teilnehmern kehrt der Tisch in die Lobby zurück. Ein kurzer Verbindungsverlust lässt den laufenden Fall bestehen.
