@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.20 – 1. Dezember 2026
+
+- Monopoly und Spiel des Lebens geben die Größenbeobachtung ihrer Bretter beim Parken eines Tisches frei. Bei der Rückkehr zur Partie bleibt die gewählte Brettvergrößerung erhalten.
+
 ## 3.34.19 – 1. Dezember 2026
 
 - Spielstände behalten ihre Kontobindung, wenn das zugehörige Konto fehlt oder unlesbar ist. Die Wiederaufnahme bleibt bis zur Wiederherstellung gesperrt. Berechtigte Admins können den betroffenen Sitz erkennen und entfernen.

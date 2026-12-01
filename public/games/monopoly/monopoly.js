@@ -1,6 +1,6 @@
 'use strict';
 {
-  let data = null, baseData = null, art = null, themed = null, dialogKey = '', zoom = 1, observer = null, viewport = null, animated = 0, animatedRoll = 0;
+  let data = null, baseData = null, art = null, themed = null, dialogKey = '', zoom = 1, stopObserving = null, viewport = null, animated = 0, animatedRoll = 0;
   function useData(S) { if (!baseData) return; const board = baseData.JUNIOR_BOARD; data = S.variant === 'junior' ? { ...baseData, BOARD: board, PROPERTIES: board.filter((f) => f.price).map((f) => f.index), square: baseData.juniorSquare, group: (i) => board.filter((f) => f.color === board[i].color).map((f) => f.index) } : baseData; themed?.sync(S); }
   function coordinates(i, S) { if(themed?.active(S))return themed.coordinates(i); const [row, col] = data.square(i), junior = S.variant === 'junior', classic = S.settings.theme === 'classic' && !junior; const widths = Array(junior ? 7 : 11).fill(1); if (classic) widths[0] = widths[10] = 1.45; const total = widths.reduce((a, b) => a + b); const center = (n) => (widths.slice(0, n).reduce((a, b) => a + b, 0) + widths[n] / 2) / total * 100; return { left: center(col), top: center(row) }; }
   // ART-W1: Darstellungstexte der Themenwelt des Tisches (z. B. Figurennamen); nur Anzeige, Junior ohne Welt
@@ -102,13 +102,16 @@
     if (a.bottom > b.bottom - padding) viewport.scrollTop += a.bottom - b.bottom + padding;
   }
   function afterRender(S) {
-    if (!data) return;
+    if (!data || !session || parked) return;
     themed?.after(S);
     if(themed?.active(S))document.querySelectorAll('.mo-token-picker .kg-acts').forEach(el=>{el.innerHTML=themed.picker(S,el.innerHTML);});
-    if (!data) return;
     if (S.phase !== 'playing' && dialogKey !== 'board-editor') close();
     const next = document.querySelector('.mo-board-viewport');
-    if (next !== viewport) { observer?.disconnect(); viewport = next; if (viewport) { observer = new ResizeObserver(() => { fit(); showOwn(); }); observer.observe(viewport); } }
+    if (next !== viewport) {
+      stopObserving?.();
+      viewport = next;
+      stopObserving = viewport ? Responsive.observe(viewport, () => { fit(); showOwn(); }) : null;
+    }
     fit();
     if (S.g?.rollNo !== animatedRoll) {
       animatedRoll = S.g?.rollNo || 0;
@@ -121,7 +124,7 @@
       if (token && !motionOff() && (!themed?.active(S) || themed.wantsMovement(move))) {
         const frames = themed?.active(S) ? themed.movementFrames(move) : move.path.map((i) => { const at = coordinates(i, S); return { left: at.left + '%', top: at.top + '%' }; });
         const animation = token.animate(frames, { duration: Math.min(2500, Math.max(250, (frames.length - 1) * 95)), easing: 'linear' });
-        if (move.id === S.you?.id) { const follow = () => { if (!token.isConnected || animation.playState !== 'running') return; showOwn(); requestAnimationFrame(follow); }; requestAnimationFrame(follow); }
+        if (move.id === S.you?.id) { const follow = () => { if (!viewport || !token.isConnected || animation.playState !== 'running') return; showOwn(); requestAnimationFrame(follow); }; requestAnimationFrame(follow); }
       }
     }
     showOwn(); pending(S);
@@ -186,6 +189,10 @@
       if (action === 'zoom-in' || action === 'zoom-out') { zoom = Math.max(1, Math.min(2, zoom + (action === 'zoom-in' ? .25 : -.25))); fit(); showOwn(); }
     },
     afterRender,
+    onHide() {
+      stopObserving?.();
+      stopObserving = viewport = null;
+    },
   });
   const thisStatus = (g) => g.debt ? 'Zahlung offen' : g.auction ? 'Versteigerung' : g.trade ? 'Handelsangebot' : { roll: I18n.t('Würfeln'), jail: 'Gefängnis', buy: 'Kaufentscheidung', end: 'Zug abschließen', 'speed-choice': 'Tempowürfel: Ziel wählen' }[g.step];
   document.addEventListener('click', (e) => {

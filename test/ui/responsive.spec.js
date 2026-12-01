@@ -241,3 +241,70 @@ test('B24 Tastatur und Touch: Aktionsleiste ist in kleinen Viewports erreichbar 
   else { await col.focus(); await page.keyboard.press('Enter'); }
   await expect.poll(moves).toBeGreaterThan(n);
 });
+
+for (const [game, viewport, map, sizeProperty] of [
+  ['monopoly', '.mo-board-viewport', '.mo-board', '--mo-size'],
+  ['spiel-des-lebens', '.life-viewport', '.life-map', 'width'],
+]) {
+  test(`Board observers: ${game} releases the viewport and keeps the same zoom and round`, async ({ page, app }, info) => {
+    await page.addInitScript(selector => {
+      const Base = window.ResizeObserver;
+      const watched = new Map(), instances = new Set();
+      window.ResizeObserver = class extends Base {
+        observe(target, options) {
+          if (target.matches(selector)) {
+            if (!watched.has(this)) watched.set(this, new Set());
+            watched.get(this).add(target);
+            instances.add(this);
+          }
+          super.observe(target, options);
+        }
+        unobserve(target) { watched.get(this)?.delete(target); super.unobserve(target); }
+        disconnect() { watched.delete(this); super.disconnect(); }
+      };
+      window.boardObserverCounts = () => ({
+        active: [...watched.values()].reduce((total, targets) => total + targets.size, 0),
+        instances: instances.size,
+      });
+    }, viewport);
+    await login(page, app);
+    await selectGame(page, game);
+    await page.locator('#host-form button[type=submit]').click();
+    for (const event of ['sit', 'addBot', 'start']) expect((await emit(page, event)).ok, event).toBe(true);
+    const board = page.locator(map);
+    await expect(board).toBeVisible();
+    const counts = () => page.evaluate(() => window.boardObserverCounts());
+    const size = () => board.evaluate((element, prop) => Number.parseFloat(element.style.getPropertyValue(prop)), sizeProperty);
+    await expect.poll(async () => (await counts()).active).toBe(1);
+    const width = await size();
+    await page.locator('#kg [data-g=zoom-in]').click();
+    await expect.poll(size).toBeGreaterThan(width);
+    const zoomed = await size();
+    const before = await page.evaluate(() => ({ code: lastState.code, round: lastState.roundNo, me: lastState.you.id }));
+    const readings = { before: await counts() };
+    await page.evaluate(() => current.onPrefs());
+    await page.evaluate(() => parkRoom());
+    await expect(page.locator('#hub')).toBeVisible();
+    // A renderer refresh from settings must not subscribe again while the room is parked.
+    await page.evaluate(() => current.onPrefs());
+    readings.parked = await counts();
+    await info.attach('board-observers-parked', { body: JSON.stringify(readings), contentType: 'application/json' });
+    expect(readings.parked.active).toBe(0);
+    expect(readings.parked.instances).toBe(readings.before.instances);
+
+    await page.evaluate(() => returnToRoom());
+    await expect(board).toBeVisible();
+    await expect.poll(async () => (await counts()).active).toBe(1);
+    expect(await page.evaluate(() => ({ code: lastState.code, round: lastState.roundNo, me: lastState.you.id }))).toEqual(before);
+    await expect.poll(size).toBe(zoomed);
+    await page.locator('#kg [data-g=zoom-out]').click();
+    await expect.poll(size).toBe(width);
+    readings.returned = await counts();
+    expect(readings.returned.instances).toBe(readings.before.instances);
+    await page.evaluate(() => leaveTable());
+    await expect(page.locator('#hub')).toBeVisible();
+    readings.left = await counts();
+    expect(readings.left.active).toBe(0);
+    await info.attach('board-observer-lifecycle', { body: JSON.stringify(readings), contentType: 'application/json' });
+  });
+}

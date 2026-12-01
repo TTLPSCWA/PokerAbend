@@ -1,6 +1,6 @@
 'use strict';
 {
-  let data = null, zoom = 1, viewport = null, observer = null, animatedMove = 0, animatedSpin = 0;
+  let data = null, zoom = 1, viewport = null, stopObserving = null, animatedMove = 0, animatedSpin = 0;
   const colors = ['#da6553', '#4b95bd', '#d2a73d', '#72a168', '#a37aba', '#dc8e48'];
   const money = I18n.formatNumber;
   const name = BacklogKit.name;
@@ -73,15 +73,24 @@
       const rows = S.g?.breakdown; if (!rows) return '';
       return I18n.html`<h3>Endabrechnung</h3>${Object.entries(rows).map(([id, r]) => I18n.html`<details open><summary>${name(S, id)} · ${money(r.total)}</summary><p>Bargeld ${money(r.cash)} + Häuser ${money(r.sales.reduce((n, h) => n + h.value, 0))} + Lebenskarten ${r.life.map(money).join(' + ')} + Kinder ${money(r.children)} − Kredite ${money(r.debt)}</p>${r.sales.map((h) => I18n.html`<p>${esc(data.HOUSES.find((x) => x.id === h.house).name)}: Dreh ${h.spin} → ${money(h.value)}</p>`).join('')}</details>`).join('')}`;
     },
+    onHide() {
+      stopObserving?.();
+      stopObserving = viewport = null;
+    },
     afterRender(S) {
-      if (!data || !S.g) return;
-      const next = document.querySelector('.life-viewport'); if (next !== viewport) { observer?.disconnect(); viewport = next; if (viewport) { observer = new ResizeObserver(fit); observer.observe(viewport); } }
+      if (!data || !S.g || !session || parked) return;
+      const next = document.querySelector('.life-viewport');
+      if (next !== viewport) {
+        stopObserving?.();
+        viewport = next;
+        stopObserving = viewport ? Responsive.observe(viewport, fit) : null;
+      }
       fit();
       if (S.g.spin && S.g.spin.n !== animatedSpin) { animatedSpin = S.g.spin.n; const w = document.querySelector('.life-wheel'); if (w && !motionOff()) { const angle = (11 - S.g.spin.value) * 36; w.animate([{ transform: I18n.html`rotate(${angle - 900}deg)` }, { transform: I18n.html`rotate(${angle}deg)` }], { duration: 950, easing: 'cubic-bezier(.12,.7,.15,1)' }); } }
       const move = S.g.lastMove;
       if (move && move.n !== animatedMove) {
         animatedMove = move.n; const car = viewport?.querySelector(I18n.html`[data-car="${move.id}"]`);
-        if (car && !motionOff()) { const fields = new Map(S.g.board.fields.map((f) => [f.id, f])); const animation = car.animate(move.path.map((id) => { const f = fields.get(id); return { left: `${f.x / 10}%`, top: `${f.y / S.g.board.height * 100}%` }; }), { duration: Math.max(250, (move.path.length - 1) * 130), easing: 'linear' }); if (move.id === S.you?.id) { const track = () => { follow(); if (animation.playState === 'running' && car.isConnected) requestAnimationFrame(track); }; requestAnimationFrame(track); } }
+        if (car && !motionOff()) { const fields = new Map(S.g.board.fields.map((f) => [f.id, f])); const animation = car.animate(move.path.map((id) => { const f = fields.get(id); return { left: `${f.x / 10}%`, top: `${f.y / S.g.board.height * 100}%` }; }), { duration: Math.max(250, (move.path.length - 1) * 130), easing: 'linear' }); if (move.id === S.you?.id) { const track = () => { if (!viewport || !car.isConnected) return; follow(); if (animation.playState === 'running') requestAnimationFrame(track); }; requestAnimationFrame(track); } }
       }
       follow();
     },
