@@ -222,3 +222,50 @@ test('Poker shared chip regression: abort reuses a hand number without reusing t
     await guest.close();
   }
 });
+
+test('Poker clock frames stop while parked and restart for the same hand', async ({ page, app }, info) => {
+  await page.addInitScript(() => {
+    const nativeFrame = window.requestAnimationFrame.bind(window);
+    let clockFrames = 0;
+    window.requestAnimationFrame = (callback) => {
+      if (callback !== window.tick) return nativeFrame(callback);
+      return nativeFrame((time) => { clockFrames++; callback(time); });
+    };
+    window.pokerClockFrames = () => clockFrames;
+  });
+  await login(page, app);
+  await selectGame(page, 'poker');
+  await page.locator('#host-form button[type=submit]').click();
+  await emit(page, 'sit', { seat: 0 });
+  await emit(page, 'settings', { turnTime: 45, autoNext: false });
+  const { code } = await waitForServerView(page, view => view.game === 'poker');
+  const guest = await independentPlayer(app, code, 'Ben', 1);
+  try {
+    await emit(page, 'start');
+    const before = await waitForServerView(page, view => !!view.hand && !view.hand.done);
+    await expect.poll(() => page.locator('.seat.turn .ring-fg').evaluate(circle => Number.parseFloat(circle.style.strokeDashoffset))).toBeGreaterThan(0);
+    const frames = () => page.evaluate(() => window.pokerClockFrames());
+    const beforeFrames = await frames();
+    await expect.poll(frames).toBeGreaterThan(beforeFrames);
+
+    await page.evaluate(() => parkRoom());
+    await expect(page.locator('#hub')).toBeVisible();
+    const interval = await page.evaluate(async () => {
+      const first = window.pokerClockFrames();
+      // Real animation frames demonstrate that the browser is running while the table is parked.
+      for (let i = 0; i < 10; i++) await new Promise(resolve => requestAnimationFrame(resolve));
+      return window.pokerClockFrames() - first;
+    });
+    await info.attach('poker-clock-parked-frames', { body: String(interval), contentType: 'text/plain' });
+    expect(interval).toBe(0);
+    const parkedFrames = await frames();
+
+    await page.evaluate(() => returnToRoom());
+    await expect(page.locator('#game')).toBeVisible();
+    await waitForServerView(page, view => samePokerViewer(before, view));
+    await expect.poll(frames).toBeGreaterThan(parkedFrames);
+    await expect.poll(() => page.locator('.seat.turn .ring-fg').evaluate(circle => Number.parseFloat(circle.style.strokeDashoffset))).toBeGreaterThan(0);
+  } finally {
+    await guest.close();
+  }
+});

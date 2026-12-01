@@ -71,3 +71,7 @@ Die gesamte Auswahl umfasst 167 Fälle (163 beim ersten Lauf, vor dem Fall aus C
 Im Trace von GitHub-Lauf [#295](https://github.com/TTLPSCWA/PokerAbend/actions/runs/46111076238) meldete Firefox bei `getContext('webgl2')` `AllowWebgl2:false`. In einem Linux-Container mit Playwright 1.64.1 scheiterte der unveränderte Test ebenfalls headless. Dieselben Szenen lieferten unter Xvfb sichtbare Pixel mit Mesa-Softwaregrafik.
 
 Der Firefox-Job verwendet deshalb `LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1600x1000x24" npx playwright test -c playwright.crossbrowser.config.js --project="firefox*" --headed`. Der Negativtest prüft weiterhin den 2D-Rückfall, indem er WebGL2 gezielt fehlen lässt. Chromium und WebKit behalten ihre bisherigen Startoptionen.
+
+## GitHub Actions: Browser-Installation
+
+Rauchprobe, Chromium-Shards und Firefox/WebKit installieren Browser und Systempakete über `scripts/install-ci-browsers.sh`. Auf den kurzlebigen Ubuntu-Runnern wiederholt APT fehlgeschlagene Paketdownloads bis zu dreimal. HTTP- und HTTPS-Verbindungen verwenden ein Zeitlimit von 20 Sekunden. Bleibt ein Downloadfehler bestehen, schlägt der Installationsjob weiterhin fehl. Ein solcher Fehler wird anhand des Installationsprotokolls vom Ergebnis der Browser-Tests unterschieden.

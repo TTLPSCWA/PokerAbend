@@ -425,7 +425,7 @@ const RING = 138.2; // Umfang des Timer-Rings (r = 22)
 const ringSVG = '<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-bg" cx="24" cy="24" r="22"/><circle class="ring-fg" cx="24" cy="24" r="22" stroke-dasharray="138.2" stroke-dashoffset="0"/></svg>';
 
 function render() {
-  if (!S || $('#game').hidden) return;
+  if (!S || !pokerTableVisible()) return;
   GameDesign.apply($('#game'), session.game);
   $('#game').classList.toggle('has-program', !!S.partyProgram);
   $('#poker-program').hidden = !S.partyProgram;
@@ -458,6 +458,7 @@ function render() {
   checkGifts();
   renderGamePause(S);
   syncPoker3D();
+  clockFrame ??= requestAnimationFrame(tick);
 }
 
 // Nach dem Showdown: wie die Chancen auf jeder Straße standen (nur gezeigte Hände)
@@ -713,10 +714,13 @@ function raiseInner(v) {
 }
 
 // Timer und Countdown laufen ohne komplettes Neuzeichnen
+let clockFrame = null;
+function pokerTableVisible() {
+  return !!session && !parked && $('#game-root')?.hidden === false && $('#game')?.hidden === false;
+}
 function tick() {
-  // P-03: Ohne sichtbaren Pokertisch (Startseite, anderes Spiel, geparkt) keine DOM-Abfragen je Frame
-  const table = $('#game'); // gibt es nur, solange Poker eingehängt ist
-  if (!S || !table || table.hidden) { requestAnimationFrame(tick); return; }
+  clockFrame = null;
+  if (!S || !pokerTableVisible()) return;
   const seat = $('.seat.turn');
   const fg = seat?.querySelector('.ring-fg');
   if (fg) {
@@ -748,9 +752,8 @@ function tick() {
   }
   const cd = $('[data-countdown]');
   if (cd && S?.nextAt) cd.textContent = Math.max(0, Math.ceil((S.nextAt - gameNow(S)) / 1000));
-  requestAnimationFrame(tick);
+  clockFrame = requestAnimationFrame(tick);
 }
-requestAnimationFrame(tick);
 
 // Töne und Hinweise bei Zustandswechseln
 function cues(a, b) {
@@ -1517,6 +1520,10 @@ $('#copy-link').addEventListener('click', async () => {
 
 // ---------- Anmelden bei core.js ----------
 registerGame('poker', {
+  onHide() {
+    if (clockFrame !== null) cancelAnimationFrame(clockFrame);
+    clockFrame = null;
+  },
   show() {
     $('#game').hidden = false; render();
     // Erste Schritte beim ersten Poker-Abend in diesem Browser

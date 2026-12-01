@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.18 – 1. Dezember 2026
+
+- Die Poker-Tischuhr stoppt beim Parken eines Tisches. Bei der Rückkehr läuft sie mit dem aktuellen Spielstand weiter.
+- Die Browser-Installation in GitHub Actions wiederholt vorübergehend fehlgeschlagene Paketdownloads. Die Browser-Prüfungen laufen mit denselben Vorgaben.
+
 ## 3.34.17 – 1. Dezember 2026
 
 - UNO No Mercy: Wer die letzte Karte regelkonform ausspielt, gewinnt sofort. Eine letzte 7 oder 0 löst keinen Handtausch mehr aus.

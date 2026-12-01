@@ -45,7 +45,7 @@ jobs:
         run: npm run test:fast
 
       - name: Browser für die Rauchprobe installieren
-        run: npx playwright install --with-deps chromium
+        run: bash scripts/install-ci-browsers.sh chromium
 
       - name: Rauchprobe (Startseite, Kartenspiel, Brettspiel, Handy-Ansicht)
         run: npm run test:smoke
@@ -163,7 +163,7 @@ jobs:
         run: npm run build:3d
 
       - name: Browser installieren
-        run: npx playwright install --with-deps chromium
+        run: bash scripts/install-ci-browsers.sh chromium
 
       - name: Browser-Prüfungen – ein Zwölftel (Desktop und Mobil)
         # Derselbe Befehl wie lokal (`npm run test:all`), hier nur der Browser-Teil und ein Zwölftel.
@@ -213,7 +213,7 @@ jobs:
         run: npm run build:3d
 
       - name: Browser installieren
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        run: bash scripts/install-ci-browsers.sh ${{ matrix.browser }}
 
       - name: Gezielte Browser-Prüfungen
         shell: bash
