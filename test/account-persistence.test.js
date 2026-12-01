@@ -29,7 +29,7 @@ test('room checkpoints advance only after accounts and rooms were saved, includi
 
 for (const mode of ['missing', 'invalid', 'partial']) {
   test('unresolved account binding stays locked across saves and restarts (' + mode + ')', async t => {
-    let server = await startServer({ env: { ADMIN_PASSWORD: 'fixture-admin', PLAYER_TIMEOUT_MIN: '0' } });
+    let server = await startServer({ env: { ADMIN_PASSWORD: 'fixture-admin' } });
     const url = () => server.url;
     const client = socketClients(url);
     t.after(async () => { client.closeAll(); await server.stop({ keepData: false }); });
@@ -55,8 +55,10 @@ for (const mode of ['missing', 'invalid', 'partial']) {
     assert.ok(JSON.parse(readFileSync(accountFile, 'utf8')).accounts[reference]);
 
     const replaceAccountFile = async () => {
-      client.closeAll();
       await server.stop({ keepData: true });
+      client.closeAll();
+      const checkpoint = JSON.parse(readFileSync(join(server.dataDir, 'rooms.json'), 'utf8'));
+      assert.ok(checkpoint.some(attached), 'the bound room must still exist before replacing the account file');
       if (mode === 'missing') renameSync(accountFile, accountCopy);
       else {
         writeFileSync(accountCopy, readFileSync(accountFile));
@@ -69,7 +71,9 @@ for (const mode of ['missing', 'invalid', 'partial']) {
     const unauth = cookieBrowser(url);
     assert.equal((await unauth.get('/admin/api/status')).status, 401);
     await loginAdmin();
-    const { blockedSeats } = (await readAdmin()).rooms.find(room => room.code === roomCode);
+    const restored = (await readAdmin()).rooms.find(room => room.code === roomCode);
+    assert.ok(restored, 'the isolated room must restore before testing the blocked seat');
+    const { blockedSeats } = restored;
     assert.equal(blockedSeats.length, 1);
     assert.deepEqual(blockedSeats[0], { id: playerId, name: 'Sitzinhaber', seat: 1, detectedAt: blockedSeats[0].detectedAt });
     assert.ok(blockedSeats[0].detectedAt > 0);

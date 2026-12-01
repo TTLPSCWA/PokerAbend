@@ -93,6 +93,30 @@ export class TurnRoom extends BaseRoom {
   }
   dispose() { this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; super.dispose(); }
 
+  // Phasenspiele bestimmen ihren Schlüssel und die Frist selbst.
+  syncStageTimer(key) {
+    if (key === this.stageKey) return;
+    this.clearStageTimer();
+    this.stageKey = key;
+    if (!key) return;
+    const secs = this.stageSecs();
+    if (!(secs > 0)) return;
+    this.deadline = this.clock.now() + secs * 1000;
+    this.stageTimer = this.clock.setTimeout(() => {
+      this.stageTimer = null;
+      if (this.stageKey !== key) return;
+      try { this.expire(); } catch { /* nichts zu tun */ }
+      this.syncTimer();
+      this.onChange('state');
+    }, secs * 1000);
+    this.stageTimer.unref?.();
+  }
+
+  clearStageTimer() {
+    this.clock.clearTimeout(this.stageTimer);
+    this.stageTimer = this.deadline = this.stageKey = null;
+  }
+
 
   sit(id) {
     const p = this.players.get(id);

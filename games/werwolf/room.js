@@ -203,7 +203,7 @@ export class Room extends TurnRoom {
     else if (!wolves) team = 'dorf';
     else if (wolves >= rest) team = 'wolf';
     if (!team) return false;
-    this.clearTimer();
+    this.clearStageTimer();
     this.winner = team;
     const winners = this.order.filter((id) => (team === 'liebende' ? this.lovers.includes(id) : team === 'wolf' ? this.roles[id] === 'wolf' : this.roles[id] !== 'wolf'));
     const text = team === 'dorf' ? 'Das Dorf gewinnt – alle Werwölfe sind tot!' : team === 'wolf' ? 'Die Werwölfe gewinnen – sie haben das Dorf übernommen!' : 'Die Verliebten gewinnen – gemeinsam gegen alle!';
@@ -288,25 +288,10 @@ export class Room extends TurnRoom {
   afterChange() { if (!this.gamePaused) { this.advanceIfDone(); this.syncTimer(); } }
   syncTimer() {
     const key = this.phase === 'playing' && this.stage && this.stage !== 'over' ? `${this.roundNo}:${this.day}:${this.stage}:${this.step}:${this.hunter}` : null;
-    if (key === this.stageKey) return;
-    this.clearTimer();
-    this.stageKey = key;
-    if (!key) return;
-    const secs = this.stageSecs();
-    if (!(secs > 0)) return;
-    this.deadline = this.clock.now() + secs * 1000;
-    this.stageTimer = this.clock.setTimeout(() => {
-      this.stageTimer = null;
-      if (this.stageKey !== key) return;
-      try { this.expire(); } catch { /* nichts zu tun */ }
-      this.syncTimer();
-      this.onChange('state');
-    }, secs * 1000);
-    this.stageTimer.unref?.();
+    this.syncStageTimer(key);
   }
-  clearTimer() { this.clock.clearTimeout(this.stageTimer); this.stageTimer = null; this.deadline = null; this.stageKey = null; }
-  dispose() { this.clearTimer(); super.dispose(); }
-  onAbort() { this.clearTimer(); this.reset(); }
+  dispose() { this.clearStageTimer(); super.dispose(); }
+  onAbort() { this.clearStageTimer(); this.reset(); }
 
   // Wer aussteigt, stirbt (ohne Rolle zu verraten, der Jäger schießt nicht mehr)
   onDropOut(p) {

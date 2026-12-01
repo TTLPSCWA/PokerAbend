@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.21 – 1. Dezember 2026
+
+- Werwolf und Wer bin ich? nutzen dieselbe Zeitgeberlogik für Spielphasen. Die Regeln für Phasen, Pause und Ablauf gelten wie zuvor.
+- Der Neustarttest für Kontobindungen hält seinen Testtisch bis zur Sicherung offen, damit er zuverlässig die Wiederherstellung prüft.
+
 ## 3.34.20 – 1. Dezember 2026
 
 - Monopoly und Spiel des Lebens geben die Größenbeobachtung ihrer Bretter beim Parken eines Tisches frei. Bei der Rückkehr zur Partie bleibt die gewählte Brettvergrößerung erhalten.

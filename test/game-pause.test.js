@@ -123,3 +123,40 @@ test('Solo-Wertung erhält verstrichene Spielzeit ohne Pause', (t) => {
     assert.equal(scoredMs, 6000);
   } finally { room.dispose(); }
 });
+
+for (const [game, settings] of [
+  ['werwolf', { amor: false, hexe: false, seher: false, jaeger: false }],
+  ['wer-bin-ich', { mode: 'category', cats: ['tiere'], qSecs: 30, limitMin: 5 }],
+]) {
+  test(game + ': Phasenfrist folgt aktiver Spielzeit und endet nach Abbruch', t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 100000 });
+    const { room, host } = setup(GAMES[game], settings);
+    try {
+      const stage = room.stageKey;
+      const timer = room.stageTimer;
+      const limit = room.limitTimer;
+      const delay = room.deadline - room.clock.now();
+      assert.ok(stage && timer && delay > 500);
+      room.afterChange();
+      assert.equal(room.stageTimer, timer, 'Wiederholung verlängert dieselbe Phase nicht');
+      t.mock.timers.tick(500);
+      room.setGamePaused(host.id, true);
+      t.mock.timers.tick(2 * delay);
+      assert.equal(room.stageKey, stage);
+      assert.equal(room.deadline - room.clock.now(), delay - 500);
+      room.setGamePaused(host.id, false);
+      t.mock.timers.tick(delay - 501);
+      assert.equal(room.stageKey, stage);
+      t.mock.timers.tick(1);
+      assert.notEqual(room.stageKey, stage);
+      assert.equal(room.limitTimer, limit);
+      room.abortRound(host.id);
+      t.mock.timers.tick(1000000);
+      assert.equal(room.phase, 'lobby');
+      assert.equal(room.stageTimer, null);
+      assert.equal(room.stageKey, null);
+      assert.equal(room.deadline, null);
+      if (limit) assert.equal(room.limitTimer, null);
+    } finally { room.dispose(); }
+  });
+}

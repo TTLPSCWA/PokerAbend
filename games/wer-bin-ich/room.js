@@ -348,22 +348,13 @@ export class Room extends TurnRoom {
   afterChange() { if (!this.gamePaused) this.syncTimer(); }
   syncTimer() {
     const key = this.phase === 'playing' && this.stage && this.stage !== 'over' ? `${this.roundNo}:${this.stage}:${this.sub}:${this.moveNo}` : null;
-    if (key === this.stageKey) return;
-    this.clock.clearTimeout(this.stageTimer); this.stageTimer = null; this.deadline = null; this.stageKey = key;
-    if (!key) return;
-    const secs = this.stageSecs();
-    if (!(secs > 0)) return;
-    this.deadline = this.clock.now() + secs * 1000;
-    this.stageTimer = this.clock.setTimeout(() => {
-      this.stageTimer = null;
-      if (this.stageKey !== key) return;
-      try { this.expire(); } catch { /* nichts zu tun */ }
-      this.syncTimer();
-      this.onChange('state');
-    }, secs * 1000);
-    this.stageTimer.unref?.();
+    this.syncStageTimer(key);
   }
-  clearTimers() { this.clock.clearTimeout(this.stageTimer); this.clock.clearTimeout(this.limitTimer); this.stageTimer = null; this.limitTimer = null; this.deadline = null; this.stageKey = null; }
+  clearTimers() {
+    this.clearStageTimer();
+    this.clock.clearTimeout(this.limitTimer);
+    this.limitTimer = null;
+  }
   dispose() { this.clearTimers(); super.dispose(); }
   onAbort() { this.clearTimers(); this.reset(); }
 
