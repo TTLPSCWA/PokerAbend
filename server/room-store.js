@@ -6,6 +6,14 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkS
 import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 
+// Die alte Checkpoint-Referenz erst nach erfolgreichem Schreiben der Raumdatei ersetzen.
+export function writeAccountRoomState(accounts, roomStore, rooms, snapshotFor) {
+  const updates = [...rooms].map(room => ({ room, snapshot: snapshotFor(room) }));
+  accounts.save({ flush: true });
+  roomStore.writeSnapshots(updates.map(({ snapshot }) => snapshot).filter(Boolean));
+  for (const { room, snapshot } of updates) room.lastSnapshot = snapshot;
+}
+
 export function createRoomStore(dir, { file = 'rooms.json', log = console } = {}) {
   const saveFile = join(dir, file);
   const historyFile = (code) => join(dir, `history-${code}.json`); // Codes bestehen nur aus A–Z und 2–9

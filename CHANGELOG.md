@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.19 – 1. Dezember 2026
+
+- Spielstände behalten ihre Kontobindung, wenn das zugehörige Konto fehlt oder unlesbar ist. Die Wiederaufnahme bleibt bis zur Wiederherstellung gesperrt. Berechtigte Admins können den betroffenen Sitz erkennen und entfernen.
+- Der Server speichert Kontodaten vor den davon abhängigen Tischständen und versucht fehlgeschlagene Speicherungen erneut.
+
 ## 3.34.18 – 1. Dezember 2026
 
 - Die Poker-Tischuhr stoppt beim Parken eines Tisches. Bei der Rückkehr läuft sie mit dem aktuellen Spielstand weiter.

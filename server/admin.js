@@ -14,7 +14,7 @@ const HOURS = 8;
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'admin');
 const equal = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
 
-export function createAdmin({ password, secret, dataDir, secure = () => false, trustProxy = false, log, errors, system, version, rooms, closeRoom, online, announce, cancelUpdate, claims = () => [], undoClaim = () => null, tools = null, tickets = null, features = null, memePacks = null, catalog = () => ({ pages: [], endpoints: [] }) }) {
+export function createAdmin({ password, secret, dataDir, secure = () => false, trustProxy = false, log, errors, system, version, rooms, closeRoom, removeBlockedSeat = () => null, online, announce, cancelUpdate, claims = () => [], undoClaim = () => null, tools = null, tickets = null, features = null, memePacks = null, catalog = () => ({ pages: [], endpoints: [] }) }) {
   const router = express.Router();
   const pwHash = createHash('sha256').update('admin:' + password).digest('hex');
   const sign = (payload) => createHmac('sha256', secret).update(`admin:${pwHash}:${payload}`).digest('base64url');
@@ -80,6 +80,14 @@ export function createAdmin({ password, secret, dataDir, secure = () => false, t
     const info = closeRoom(String(req.params.code || '').toUpperCase());
     if (!info) return res.status(404).json({ error: 'Diesen Tisch gibt es nicht (mehr)' });
     log.add('Raum geschlossen', `${info.code} (${info.gameName}, ${info.humans} Spieler)`);
+    res.json({ ok: true });
+  });
+  api.post('/rooms/:code/blocked-seat/remove', (req, res) => {
+    const code = String(req.params.code || '').toUpperCase();
+    const id = typeof req.body.id === 'string' ? req.body.id : '';
+    const info = removeBlockedSeat(code, id);
+    if (!info) return res.status(404).json({ error: 'Dieser gesperrte Platz ist nicht mehr vorhanden' });
+    log.add('Gesperrten Platz entfernt', `Raum ${code} · ${info.seat === null ? 'Zuschauerplatz' : 'Sitz ' + info.seat}`);
     res.json({ ok: true });
   });
   // Falsche Zuordnung einer alten Statistik zu einem Konto rückgängig machen (V2-01); der alte Eintrag war nie verändert

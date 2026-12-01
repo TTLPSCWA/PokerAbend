@@ -117,10 +117,10 @@ export class BaseRoom {
   }
 
   // Wer länger als ms offline ist, fliegt mit allen Daten raus. Ist es der Host, übernimmt jemand anderes.
-  dropAway(ms, now = Date.now()) {
+  dropAway(ms, now = Date.now(), preserve = () => false) {
     let dropped = 0;
     for (const p of [...this.players.values()]) {
-      if (p.bot || p.connected || p.kicked || now - (p.offlineSince ?? now) < ms) continue;
+      if (p.bot || p.connected || p.kicked || now - (p.offlineSince ?? now) < ms || preserve(p)) continue;
       this.remove(p.id, `${p.name} war ${Math.round(ms / 60000) || 'ein paar'} Minuten weg und wurde entfernt`);
       dropped++;
     }

@@ -1,6 +1,6 @@
 # Betrieb: Spieleabend aufsetzen, aktualisieren, sichern, reparieren
 
-Stand: Version **3.34.18** (1. Dezember 2026). Eine eigene Build-Stufe erzeugt die [lokalen 3D-Dateien](design/THREE_D_ASSETS.md#betrieb-und-verwendung) für Hold’em und Kniffel. Meme-Duell verwaltet redaktionelle Beiträge im Admin-Bereich und optionale Chart-Metadaten in `meme-packs.json`. Die Datei liegt im Datenverzeichnis, zusammen mit den vorhandenen Sicherungsdaten. [Moderation und Quellen](meme-duell.md#externe-vorlagen). Die technische Monopoly-Anbindung enthält keine privaten Theme-Inhalte. Diese Datei ist die vollständige Betriebsanleitung. Das README beschreibt die Spiele und die Entwicklung, hier steht alles für den Server.
+Stand: Version **3.34.19** (1. Dezember 2026). Eine eigene Build-Stufe erzeugt die [lokalen 3D-Dateien](design/THREE_D_ASSETS.md#betrieb-und-verwendung) für Hold’em und Kniffel. Meme-Duell verwaltet redaktionelle Beiträge im Admin-Bereich und optionale Chart-Metadaten in `meme-packs.json`. Die Datei liegt im Datenverzeichnis, zusammen mit den vorhandenen Sicherungsdaten. [Moderation und Quellen](meme-duell.md#externe-vorlagen). Die technische Monopoly-Anbindung enthält keine privaten Theme-Inhalte. Diese Datei ist die vollständige Betriebsanleitung. Das README beschreibt die Spiele und die Entwicklung, hier steht alles für den Server.
 
 Für einen autorisierten, isolierten Testserver können Betreiber [Die Spielhalle](spielhalle.md), [Game Studio Tycoon](studio.md) und [Factory Empire](factory.md) über ihre getrennten Spielschalter und einen gültigen serverseitigen [Idle-Schlüsselring](idle-engine.md#schlüsselring-und-rotation) verfügbar machen. Die drei Einstellungen sind standardmäßig aus. Der einzelne schreibende Prozess braucht ein eigenes, beschreibbares Datenverzeichnis.
 
@@ -293,6 +293,17 @@ Die Besucher-Roadmap kommt aus der kuratierten Datei `docs/roadmap/public-roadma
 * **Index:** Änderungen an der Besucherdatei oder anderen Planungsquellen verlangen `node scripts/build-roadmap-index.mjs --write` (siehe `docs/roadmap/INDEX.md`).
 
 ## 7. Sichern und Wiederherstellen
+
+### Gesperrten kontogebundenen Platz wiederherstellen
+
+Meldet die Tischübersicht im Adminbereich eine nicht auflösbare Kontobindung, bleibt die gespeicherte Zuordnung erhalten. Die Warnung im Admin-Protokoll enthält den Tisch und den Sitz. Beim Laden wird der Befund je Platz einmal erfasst. Eine Partie mit einem solchen Teilnehmer erhält keinen Eintrag in Bestenliste, Ranked oder Erfolgen.
+
+- Eine gültige Sicherung prüfen, die das ursprüngliche Konto und den zugehörigen Tischstand belegt. Den Wiederherstellungsablauf in einer isolierten Kopie prüfen, bevor eine Sicherung für den laufenden Betrieb übernommen wird. Nach dem Wiederanlauf ist der Platz bei gültiger ursprünglicher Bindung regulär wiederaufnehmbar.
+- Alternativ entfernt der Host den alten Platz über die bestehende Spielfunktion. Im Adminbereich steht für einen gesperrten Platz eine gezielte Entfernung mit Bestätigung bereit. Anschließend kann die Person regulär neu beitreten.
+- Fehlt die Referenz bereits in der Raumdatei, ist keine eindeutige Wiederherstellung aus dem aktuellen Raumzustand möglich. Für eine Zuordnung sind übereinstimmende frühere Sicherungen erforderlich.
+
+Kontodaten werden vor abhängigen Tischständen über die bestehende atomare Dateispeicherung geschrieben. Schlägt der Kontoschreibvorgang fehl, bleibt der letzte gespeicherte Tischstand erhalten. Ein fehlgeschlagener Raumschreibvorgang kann bereits neue Kontodaten hinterlassen. Beide Dateien haben getrennte Commit-Punkte. Alte Referenzen bleiben im Fehlerfall erhalten und werden beim Laden einzeln geprüft. Der Server wiederholt ausstehende Speicherschritte. Scheitert der abschließende Schreibvorgang beim Herunterfahren, signalisiert der Prozess den Fehler über seinen Exitcode.
+
 
 **Was gesichert wird:** das ganze Volume (`/app/data`): Tische, Verläufe, Bestenliste, Konten, Tickets, Planungen, Admin-Protokoll, `secret.key`, `features.json`.
 

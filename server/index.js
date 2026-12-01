@@ -21,7 +21,7 @@ import { createAdmin } from './admin.js';
 import { buildCatalog } from './admin-catalog.js';
 import { createDataBackup } from './backup.js';
 import { createLobbyFeed } from './lobby-feed.js';
-import { createRoomStore } from './room-store.js';
+import { createRoomStore, writeAccountRoomState } from './room-store.js';
 import { sortGames, CATEGORY_LABELS } from '../games/game-sort.js';
 import { createAdminTools } from './admin-tools.js';
 import { resolvedRoadmap } from '../games/roadmap.js';
@@ -43,7 +43,7 @@ import { createIdentityAPI } from './identity-api.js';
 import { backupBeforeIdentityMigration } from './data-migration.js';
 import { createDiscordAuth, discordConfig } from './auth-discord.js';
 import { addBot, removeBot, setBotDifficulty, createBotRunner } from './bots.js';
-import { roomOverview, onlinePlayers, updateDrain } from './admin-rooms.js';
+import { roomOverview, roomSeatNumber, onlinePlayers, updateDrain } from './admin-rooms.js';
 import {botMetadata,savedBotLevel} from '../games/bot-levels.js';
 import { BOTS } from '../games/bots.js';
 import { configureBoards, boardStore } from '../games/monopoly/boards.js';
@@ -376,7 +376,7 @@ if (ADMIN_PASSWORD) {
     system: sampler, version: VERSION, rooms: () => adminRooms(), closeRoom: (code) => adminCloseRoom(code), online: () => adminOnline(),
     announce: (minutes, by) => announceUpdate(minutes, by), cancelUpdate: () => cancelUpdate(), features, memePacks,
     catalog: () => buildCatalog({ app, publicDir: PUBLIC_DIR, categories: Object.entries(CATEGORY_LABELS), mounts: [['/api/me', meRouter], ['/api/profile', profileRouter], ['/auth/discord', discord?.router]], openPaths: [...OPEN, '/login', '/logout', '/health'] }),
-    tickets: ticketAPI.admin, tools: createAdminTools({ reviews, leaderboard, accounts, mergeAccounts, changed: () => { leaderboard.save(); save(); }, erase: eraseAccount, backup: (label) => { saveNow(); accounts.save({ flush: true }); return createDataBackup(DATA_DIR, label); }, idleSaves: (id) => idle.accountStates(id)?.length || 0, gameIds: () => new Set([...Object.keys(GAMES), ...Object.keys(SINGLEPLAYER_GAMES)]),
+    removeBlockedSeat: adminRemoveBlockedSeat, tickets: ticketAPI.admin, tools: createAdminTools({ reviews, leaderboard, accounts, mergeAccounts, changed: () => { leaderboard.save(); save(); }, erase: eraseAccount, backup: (label) => { saveNow(); return createDataBackup(DATA_DIR, label); }, idleSaves: (id) => idle.accountStates(id)?.length || 0, gameIds: () => new Set([...Object.keys(GAMES), ...Object.keys(SINGLEPLAYER_GAMES)]),
       activeAccounts: () => { const out = new Set(); for (const room of rooms.values()) for (const p of room.players.values()) { const a = p.accountId && accounts.get(p.accountId); if (a) out.add(a.id); } return out; } }),
     claims: () => leaderboard.claims().map((c) => ({ key: c.key, name: c.name, by: c.by, gameId: accounts.get(c.claimedBy)?.gameId || '', claimedAt: c.claimedAt })),
     undoClaim: (key) => { const info = leaderboard.unclaim(key); if (!info) return null; save(); return { name: info.name, gameId: accounts.get(info.claimedBy)?.gameId || '' }; },
@@ -539,22 +539,58 @@ meRouter = createMeAPI({ accounts, leaderboard, achievements, games: Object.valu
 // ---------- Speichern ----------
 // Dateien: server/room-store.js. Hier bleibt, WAS gespeichert wird und wann.
 let saveTimer = null;
-achievements.backfill(); accounts.save();
-// QC-02: ein gemeinsamer Schreibvorgang für save() (verzögert) und saveNow() (sofort, z. B. beim Beenden)
+let saveWarning = false;
+// Bereits beendete Sitzplätze aus einem älteren Rundensnapshot sperren, bis der nächste Stand geschrieben ist.
+const retiredSeatTokens = new WeakMap();
+achievements.backfill();
+
 function writeState() {
-  // Nur Räume ohne laufende Runde haben einen sauberen Stand – alle anderen bleiben beim letzten Stand
-  for (const r of rooms.values()) { if (!r.busy || r.persistMidGame) r.lastSnapshot = snapshotOf(r); else if (r.lastSnapshot) { r.lastSnapshot.unlisted = !!r.unlisted; r.lastSnapshot.cardWorld = r.cardWorld || null; } } // Privat-Schalter und Kartenwelt gelten auch mitten in der Runde
-  roomStore.writeSnapshots([...rooms.values()].map((r) => r.lastSnapshot).filter(Boolean));
-  for (const r of rooms.values()) roomStore.writeHistory(r);
+  writeAccountRoomState(accounts, roomStore, rooms.values(), (room) => {
+    if (!room.busy || room.persistMidGame) return snapshotOf(room);
+    if (!room.lastSnapshot) return null;
+    // Sichtbarkeit und Kartenwelt dürfen sich auch während einer Runde ändern.
+    const snapshot = { ...room.lastSnapshot, unlisted: !!room.unlisted, cardWorld: room.cardWorld || null };
+    const retired = retiredSeatTokens.get(room);
+    if (retired) snapshot.players = snapshot.players.map(player =>
+      retired.has(player.id) ? { ...player, token: null } : player);
+    return snapshot;
+  });
+  for (const room of rooms.values()) roomStore.writeHistory(room);
   leaderboard.save();
-  accounts.save();
   discord?.save();
 }
+
+function saveLater() {
+  saveTimer = null;
+  try { saveNow(); }
+  catch { /* saveNow protokolliert und plant den nächsten Versuch. */ }
+}
+
 function save() {
+  if (saveWarning && saveTimer) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try { writeState(); } catch (e) { console.error('Speichern fehlgeschlagen:', e.message); }
-  }, 300);
+  saveTimer = setTimeout(saveLater, 300);
+}
+
+// Eine vorhandene Referenz bleibt bindend, auch wenn gerade kein Konto auflösbar ist.
+function unresolvedSeatAccount(player) {
+  return !!(player && !player.bot && player.accountId && !accounts.resolve(player.accountId));
+}
+
+function hasBlockedSeat(room) {
+  return [...room.players.values()].some(player => !player.kicked && unresolvedSeatAccount(player));
+}
+
+function removeRoomPlayer(room, id, message) {
+  const player = room.players.get(id);
+  if (player && !player.kicked && unresolvedSeatAccount(player)) {
+    player.token = null;
+    // Bei nicht mitten in der Runde gespeicherten Spielen kann der ältere Snapshot noch den Sitz enthalten.
+    const retired = retiredSeatTokens.get(room) || new Set();
+    retired.add(id);
+    retiredSeatTokens.set(room, retired);
+  }
+  room.remove(id, message);
 }
 
 function load() {
@@ -570,8 +606,16 @@ function load() {
       r.unlisted = d.unlisted === true;
       r.cardWorld = worldOf(r.game, d.cardWorld)?.id || null; // ART-T1: nur Darstellung
       for (const [pid, accountId] of Object.entries(d.playerAccounts && typeof d.playerAccounts === 'object' ? d.playerAccounts : {})) {
-        const p = r.players.get(pid), resolved = accounts.resolve(accountId);
-        if (p && !p.bot && resolved) p.accountId = resolved;
+        const player = r.players.get(pid);
+        if (!player || player.bot || typeof accountId !== 'string' || !accountId) continue;
+        player.accountId = accounts.resolve(accountId) || accountId;
+        if (player.token === null) {
+          r.remove(pid); // zurückgehaltener Snapshot eines kontrolliert entfernten Platzes
+        } else if (unresolvedSeatAccount(player)) {
+          player.accountBindingDetectedAt = Date.now();
+          const seat = roomSeatNumber(r, player);
+          adminLog.add('Kontobindung nicht auflösbar', `Raum ${r.code} · ${seat === null ? 'Zuschauerplatz' : 'Sitz ' + seat}`);
+        }
       }
       r.openedAt = Date.now();
       r.partyProgram = restoreProgram(d.partyProgram);
@@ -619,6 +663,12 @@ function onRoomChange(room, kind, data) {
     if (!feature && recordProgramResult(room)) archiveReview(room);
     // Computer-Mitspieler sind keine Personen; Menschen werden über ihr Konto gezählt (ohne Konto: wie früher über den Namen)
     const participants = (data?.entries || []).map((entry,i) => ({ entry, player:room.players.get(data.ids?.[i]) || [...room.players.values()].find(p=>p.name===entry.name) })).filter(p=>p.player && !p.player.bot);
+    if (frozen.blockedAccount || participants.some(({ player }) => unresolvedSeatAccount(player) ||
+      (frozen.accounts[player.id] && !accounts.resolve(frozen.accounts[player.id])))) {
+      ranked.abort(room);
+      save();
+      return;
+    }
     const entries = participants.map(({entry,player})=>({...entry,accountId:frozen.accounts[player.id] || null}));
     const detailOf = (entry) => (entry.accountId ? achievements.detailFor(entry.accountId, entry.name) : achievements.detail(entry.name));
     const before = new Map(entries.map((p) => [p.name, new Set(detailOf(p).badges.filter((b) => b.unlocked).map((b) => b.id))]));
@@ -650,12 +700,19 @@ function onRoomChange(room, kind, data) {
 // playerAccounts: welcher Spieler zu welchem Konto gehört (nur Menschen), damit die Bindung einen Neustart überlebt
 
 // ---------- Ranked-Wertung (V2-03): Logik in server/ranked.js ----------
-const ranked = createRanked({ accounts, leaderboard, enabled: () => features.enabled('ranked'),
+const ranked = createRanked({ accounts, leaderboard, unresolvedSeatAccount, enabled: () => features.enabled('ranked'),
   sessionOf: (player) => io.sockets.sockets.get(player.socketId)?.data.discordSession || null,
   sessionValid: (reference, accountId) => discordOn() && discord.sessionValid(reference, accountId),
   lowWins: (room) => GAME_INFO[scoreKey(room.game, room.variant || 'classic')]?.lowWins, newId: () => randomBytes(8).toString('hex') });
-const accountsOf = (r) => Object.fromEntries([...r.players.values()].filter((p) => p.accountId && !p.bot).map((p) => [p.id, p.accountId]));
-const snapshotOf = (r) => ({ ...r.snapshot(), game: r.game, code: r.code, unlisted: !!r.unlisted, cardWorld: r.cardWorld || null, playerAccounts: accountsOf(r), rankedRound: ranked.snapshot(r), ...(r.partyProgram ? { partyProgram: r.partyProgram } : {}) });
+const snapshotOf = (room) => {
+  const snapshot = room.snapshot();
+  const playerAccounts = Object.fromEntries(snapshot.players.flatMap(({ id }) => {
+    const player = room.players.get(id);
+    return player?.accountId && !player.bot ? [[id, player.accountId]] : [];
+  }));
+  return { ...snapshot, game: room.game, code: room.code, unlisted: !!room.unlisted, cardWorld: room.cardWorld || null,
+    playerAccounts, rankedRound: ranked.snapshot(room), ...(room.partyProgram ? { partyProgram: room.partyProgram } : {}) };
+};
 
 function broadcastFrame(room) {
   if (!room.frame || rooms.get(room.code) !== room) return;
@@ -676,7 +733,7 @@ function switchRoom(old, game, settings = {}, prepare = null) {
   for (const op of old.players.values()) {
     if (op.kicked) continue;
     next.players.set(op.id, { ...next.playerFields(op), id: op.id, token: op.token, name: op.name, avatar: op.avatar,
-      bot: !!op.bot, ...(op.bot?{botDifficulty:savedBotLevel(op)}:{}), connected: op.connected, socketId: op.socketId, offlineSince: op.offlineSince, ...(op.accountId ? { accountId: op.accountId } : {}) });
+      bot: !!op.bot, ...(op.bot?{botDifficulty:savedBotLevel(op)}:{}), connected: op.connected, socketId: op.socketId, offlineSince: op.offlineSince, ...(op.accountId ? { accountId: op.accountId, accountBindingDetectedAt: op.accountBindingDetectedAt } : {}) });
   }
   next.hostId = next.players.has(old.hostId) ? old.hostId : [...next.players.keys()][0];
   next.unlisted = !!old.unlisted;
@@ -855,7 +912,7 @@ const humansIn = (room) => [...room.players.values()].filter((p) => !p.bot && !p
 // Spieler an das Konto der Verbindung binden (nur Menschen; Bots haben nie ein Konto)
 function bindAccount(socket, player) {
   const account = accounts.get(socket.data.accountId);
-  if (!account || player.bot) return;
+  if (!account || player.bot || player.accountId) return;
   player.accountId = account.id;
   accounts.touch(account.id, { name: player.name, avatar: player.avatar });
 }
@@ -935,6 +992,7 @@ io.on('connection', (socket) => {
     // Gehört der Platz zu einem anderen Konto, gilt das Token nicht: kein fremder Platz.
     let p = typeof token === 'string' && token ? room.byToken(token) : null;
     if (p?.bot) throw new Error('Computer-Mitspieler haben keinen Browser-Zugang');
+    if (unresolvedSeatAccount(p)) throw new Error('Dieser Platz kann momentan nicht wiederaufgenommen werden.');
     if (p?.accountId && socket.data.accountId && p.accountId !== socket.data.accountId) p = null;
     if (!p && socket.data.accountId) p = [...room.players.values()].find((x) => !x.bot && !x.kicked && x.accountId === socket.data.accountId) || null;
     if (p) {
@@ -970,7 +1028,7 @@ io.on('connection', (socket) => {
   on('peek', ({ code, token }) => {
     const room = rooms.get(String(code || '').toUpperCase());
     const p = room && typeof token === 'string' && token ? room.byToken(token) : null;
-    if (!p || p.bot || p.kicked) return { reply: { found: false } };
+    if (!p || p.bot || p.kicked || unresolvedSeatAccount(p)) return { reply: { found: false } };
     const info = room.lobbyInfo?.();
     if (!info) return { reply: { found: false } };
     const host = room.players.get(room.hostId);
@@ -1063,7 +1121,7 @@ io.on('connection', (socket) => {
   on('leave', (_d, room, p) => {
     room.remove(p.id, `${p.name} hat den Tisch verlassen`);
     detach(socket, room);
-    if (!humansIn(room).some((h) => h.connected)) { closeRoom(room); return { closed: true }; }
+    if (!humansIn(room).some((h) => h.connected) && !hasBlockedSeat(room)) { closeRoom(room); return { closed: true }; }
     return {};
   });
 
@@ -1078,7 +1136,7 @@ io.on('connection', (socket) => {
     return { closed: true };
   }, { needRoom: true });
 
-  on('kick', ({ id }, room, p) => { room.requireHost(p.id); if (id === p.id) throw new Error('Du kannst dich nicht selbst entfernen'); const target = room.players.get(id); room.remove(id); if (target?.socketId && (!room.players.has(id) || target.leaveOnResume)) io.to(target.socketId).emit('kicked'); });
+  on('kick', ({ id }, room, p) => { room.requireHost(p.id); if (id === p.id) throw new Error('Du kannst dich nicht selbst entfernen'); const target = room.players.get(id); removeRoomPlayer(room, id); if (target?.socketId && (!room.players.has(id) || target.leaveOnResume)) io.to(target.socketId).emit('kicked'); });
   on('makeHost', ({ id }, room, p) => { room.requireHost(p.id); const t = room.players.get(id); if (!t || t.bot) throw new Error('Ein Mensch muss Host bleiben'); room.hostId = id; room.say(`${t.name} ist jetzt Host`); });
   on('addBot', ({difficulty='medium'}, room, p) => { if (programActive(room)) throw new Error('Während des Programms bleiben die Mitspieler fest'); addBot(room, p.id, difficulty); });
   on('setBotDifficulty', ({id,difficulty},room,p)=>{if(programActive(room))throw new Error('Beende zuerst das Abendprogramm');setBotDifficulty(room,p.id,id,difficulty);});
@@ -1134,9 +1192,9 @@ io.on('connection', (socket) => {
 setInterval(() => {
   let changed = false;
   for (const [code, r] of rooms) {
-    if (!r.gamePaused && r.dropAway(AWAY_MIN * 60000)) { r.afterChange(); broadcast(r); changed = true; }
+    if (!r.gamePaused && r.dropAway(AWAY_MIN * 60000, Date.now(), unresolvedSeatAccount)) { r.afterChange(); broadcast(r); changed = true; }
     const anyone = [...r.players.values()].some((p) => p.connected && !p.bot);
-    if (!anyone && (r.abandoned || Date.now() - r.lastActivity > ROOM_TTL_MIN * 60000)) {
+    if (!anyone && !hasBlockedSeat(r) && (r.abandoned || Date.now() - r.lastActivity > ROOM_TTL_MIN * 60000)) {
       closeRoom(r); changed = true;
     }
   }
@@ -1163,7 +1221,18 @@ http.listen(PORT, restoreCheck ? '127.0.0.1' : privateMonopoly?.host, () => {
 });
 
 // ---------- Admin-Hilfen ----------
-const adminRooms = () => roomOverview(rooms, GAMES);
+const adminRooms = () => roomOverview(rooms, GAMES, Date.now(), unresolvedSeatAccount);
+function adminRemoveBlockedSeat(code, id) {
+  const room = rooms.get(code);
+  const player = room?.players.get(id);
+  if (!player || player.kicked || !unresolvedSeatAccount(player)) return null;
+  const seat = roomSeatNumber(room, player);
+  removeRoomPlayer(room, id);
+  room.afterChange();
+  broadcast(room);
+  save();
+  return { seat };
+}
 const adminOnline = () => ({ connections: io.of('/').sockets.size, players: onlinePlayers(rooms) });
 function adminCloseRoom(code) {
   const room = rooms.get(code);
@@ -1198,7 +1267,20 @@ setInterval(() => {
 }, 2000).unref();
 
 function saveNow() {
-  try { writeState(); } catch (e) { console.error('Speichern fehlgeschlagen:', e.message); }
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  try {
+    writeState();
+    saveWarning = false;
+  } catch (error) {
+    if (!saveWarning) {
+      console.error('Speichern fehlgeschlagen:', error.code || error.name);
+      adminLog.add('Spielstand nicht vollständig gespeichert', 'Speichern wird erneut versucht oder muss beim Beenden geprüft werden.');
+    }
+    saveWarning = true;
+    if (!shuttingDown) saveTimer = setTimeout(saveLater, 2000).unref();
+    throw error;
+  }
 }
 let shuttingDown = false;
 // Alles speichern, allen Verbindungen Bescheid geben, dann beenden. Die Browser verbinden sich nach dem Neustart selbst neu.
@@ -1206,9 +1288,11 @@ function shutdown(reason) {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`Server wird beendet (${reason})`);
-  saveNow();
+  let exitCode = 0;
+  try { saveNow(); }
+  catch { exitCode = 1; }
   io.emit('restarting', { text: 'Server startet neu – gleich wieder da' });
-  setTimeout(() => process.exit(0), 400);
+  setTimeout(() => process.exit(exitCode), 400);
 }
 
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => shutdown(sig));

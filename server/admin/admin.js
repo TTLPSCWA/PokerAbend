@@ -29,6 +29,17 @@ const dur = (ms) => { const m = Math.max(0, Math.floor(ms / 60000)); return m < 
 const time = (at) => new Date(at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'medium' });
 const uptime = (s) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return (d ? d + ' T ' : '') + h + ' Std. ' + m + ' Min.'; };
 
+function blockedSeatsHTML(room) {
+  if (!room.blockedSeats?.length) return '';
+  const items = room.blockedSeats.map(({ id, name, seat, detectedAt }) => `<li>
+    ${seat === null ? 'Zuschauerplatz' : 'Sitz ' + esc(seat)} · ${esc(name)}
+    ${detectedAt ? '<span class="muted"> · festgestellt ' + esc(time(detectedAt)) + '</span>' : ''}
+    <button class="danger" type="button" data-remove-blocked-seat="${esc(id)}" data-room-code="${esc(room.code)}">Gesperrten Platz entfernen</button>
+  </li>`).join('');
+  return `<div><p class="bad">Kontobindung nicht auflösbar</p><ul>${items}</ul>
+    <p class="muted">Die Wiederaufnahme ist gesperrt. Ursprüngliches Konto aus einer gültigen Sicherung wiederherstellen oder den Platz entfernen und regulär neu beitreten.</p></div>`;
+}
+
 function render(s) {
   $('#version').textContent = `Version ${s.version}${s.commit ? ' · ' + s.commit.slice(0, 7) : ''}`;
   $('#system').innerHTML = [
@@ -41,7 +52,7 @@ function render(s) {
     : `<p class="muted">Zeigt allen ein Banner. Neue Runden starten nicht mehr, laufende dürfen fertig werden, danach speichert und beendet der Server.</p><form id="update-form" class="row"><input type="number" name="minutes" min="1" max="${s.maxUpdateMinutes}" value="5" required aria-label="Minuten"><span class="muted">Minuten</span><button type="submit">Update ankündigen</button></form>`;
   $('#rooms').innerHTML = s.rooms.length ? `<table><thead><tr><th>Code</th><th>Spiel</th><th>Spieler</th><th>Laufzeit</th><th>Letzte Aktivität</th><th>Status</th><th></th></tr></thead><tbody>${s.rooms.map((r) => `<tr>
     <td><b>${esc(r.code)}</b></td><td>${esc(r.gameName)}${r.private ? ' <span class="muted">(privat)</span>' : ''}</td>
-    <td>${r.humans} (${r.online} online)${r.bots ? ' · ' + r.bots + ' Bot' : ''}<br><span class="muted">${esc(r.names.join(', '))}</span></td>
+    <td>${r.humans} (${r.online} online)${r.bots ? ' · ' + r.bots + ' Bot' : ''}<br><span class="muted">${esc(r.names.join(', '))}</span>${blockedSeatsHTML(r)}</td>
     <td>${dur(s.now - r.openedAt)}</td><td>vor ${dur(s.now - r.lastActivity)}</td><td>${r.busy ? 'Runde läuft' : 'wartet'}${r.paused ? ' · pausiert' : ''}</td>
     <td><button class="danger" type="button" data-close="${esc(r.code)}" data-label="${esc(r.gameName)}">Schließen</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Keine offenen Räume.</p>';
   $('#files').innerHTML = s.data.files.map((f) => `<div class="stat"><span>${esc(f.name)}</span><b>${size(f.size)}</b></div>`).join('') + `<div class="stat"><span class="muted">Gesamt</span><b>${size(s.data.total)}</b></div>`;
@@ -323,6 +334,14 @@ document.addEventListener('click', async (e) => {
   if (b.dataset.close) {
     if (!await confirmDialog('Raum schließen?', `Raum ${b.dataset.close} (${b.dataset.label}) wird sofort geschlossen. Alle Spieler landen auf der Startseite.`, 'Raum schließen')) return;
     try { await call(`/rooms/${encodeURIComponent(b.dataset.close)}/close`, 'POST', {}); say(`Raum ${b.dataset.close} geschlossen`); } catch (err) { say(err.message, true); }
+    load();
+  } else if (b.dataset.removeBlockedSeat) {
+    const { roomCode, removeBlockedSeat } = b.dataset;
+    if (!await confirmDialog('Gesperrten Platz entfernen?', `Raum ${roomCode}. Danach ist ein regulärer Neubeitritt möglich. Ergebnisse und Konten werden keinem anderen Konto zugeordnet.`, 'Platz entfernen')) return;
+    try {
+      await call(`/rooms/${encodeURIComponent(roomCode)}/blocked-seat/remove`, 'POST', { id: removeBlockedSeat });
+      say('Gesperrten Platz entfernt');
+    } catch (error) { bad(error); }
     load();
   } else if (b.dataset.undoClaim) {
     if (!await confirmDialog('Zuordnung rückgängig machen?', `Die alte Statistik „${b.dataset.label}“ gehört danach wieder niemandem und kann neu übernommen werden. Gespielte Partien gehen nicht verloren.`, 'Rückgängig')) return;

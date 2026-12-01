@@ -15,7 +15,7 @@ export function rankedReason(players, { authorized, resolve }) {
 // Verbindet Räume (onChange 'roundStart' / 'roundAbort' / 'result') mit der Rundenablage der Bestenliste.
 // Die Berechtigung wird beim Rundenstart eingefroren; jede eingefrorene Runde wird höchstens einmal verbucht.
 // enabled: Feature-Flag „Ranked“ (V2-10). Aus = jede neue Runde zählt nicht (Grund 'aus'); bisherige Ergebnisse und die Namensstatistik bleiben unberührt.
-export function createRanked({ accounts, leaderboard, lowWins = () => false, newId, enabled = () => true, sessionOf = () => null, sessionValid = () => false }) {
+export function createRanked({ accounts, leaderboard, lowWins = () => false, newId, enabled = () => true, sessionOf = () => null, sessionValid = () => false, unresolvedSeatAccount = () => false }) {
   const resolve = (id) => accounts.resolve(id);
   const reasonOf = (room, ids, refs) => !enabled() ? 'aus' : rankedReason((ids || []).map((id) => room.players.get(id)),
     { authorized: (p) => sessionValid(refs ? refs[p.id] : sessionOf(p), resolve(p.accountId)), resolve });
@@ -23,9 +23,11 @@ export function createRanked({ accounts, leaderboard, lowWins = () => false, new
     .filter((p) => p.seat !== null && p.seat !== undefined && !p.kicked).map((p) => p.id))
     .filter((id) => room.players.has(id));
   const frozenAccounts = (room, ids) => Object.fromEntries(ids.map((id) => [id, resolve(room.players.get(id)?.accountId)]));
+  const hasBlockedAccount = (room, ids) => ids.some(id => unresolvedSeatAccount(room.players.get(id)));
   function checkFrozen(room, frozen) {
     if (frozen.reason) return frozen.reason;
     if (!enabled()) return (frozen.reason = 'aus');
+    if (frozen.blockedAccount) return (frozen.reason = 'teilnehmer');
     for (const id of frozen.ids) {
       const player = room.players.get(id), account = frozen.accounts[id];
       if (!player || player.kicked || player.bot || resolve(player.accountId) !== account || resolve(account) !== account) return (frozen.reason = 'teilnehmer');
@@ -37,7 +39,7 @@ export function createRanked({ accounts, leaderboard, lowWins = () => false, new
     freeze(room, ids) {
       const list = [...new Set((ids || []).filter((id) => room.players.has(id)))];
       const refs = Object.fromEntries(list.map((id) => [id, sessionOf(room.players.get(id))]));
-      room.rankedRound = { id: newId(), ids: list, reason: reasonOf(room, list, refs), accounts: frozenAccounts(room, list), refs };
+      room.rankedRound = { id: newId(), ids: list, reason: reasonOf(room, list, refs), accounts: frozenAccounts(room, list), refs, blockedAccount: hasBlockedAccount(room, list) };
     },
     abort(room) { room.rankedRound = null; },
     reconnect(room, player, ref) {
@@ -48,13 +50,15 @@ export function createRanked({ accounts, leaderboard, lowWins = () => false, new
     },
     snapshot(room) {
       const frozen = room.rankedRound;
-      return frozen ? { id: frozen.id, ids: frozen.ids, accounts: frozen.accounts } : null;
+      return frozen ? { id: frozen.id, ids: frozen.ids, accounts: frozen.accounts,
+        ...(frozen.blockedAccount ? { blockedAccount: true } : {}) } : null;
     },
     restore(room, snapshot) {
       if (!room.busy) return;
       const ids = Array.isArray(snapshot?.ids) ? snapshot.ids.filter((id) => room.players.has(id)) : seated(room);
       const id = /^[a-f0-9]{16}$/.test(snapshot?.id || '') ? snapshot.id : newId();
-      room.rankedRound = { id, ids, accounts: frozenAccounts(room, ids), refs: {}, reason: 'unbekannt' };
+      room.rankedRound = { id, ids, accounts: frozenAccounts(room, ids), refs: {}, reason: 'unbekannt',
+        blockedAccount: snapshot?.blockedAccount === true || hasBlockedAccount(room, ids) };
     },
     state(room) {
       const reason = room.rankedRound ? checkFrozen(room, room.rankedRound) : reasonOf(room, seated(room));

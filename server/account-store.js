@@ -56,14 +56,18 @@ export function createAccountStore(dir, { now = Date.now, onChange = () => {}, b
   // Ein Konto, das in ein anderes aufgegangen ist (zweites Gerät), zeigt auf das Ziel
   function resolve(id) {
     const visited = new Set();
-    while (typeof id === 'string' && !visited.has(id)) {
+    while (typeof id === 'string' && ACCOUNT_ID.test(id) && !visited.has(id)) {
       visited.add(id);
-      const a = state.accounts[id];
-      if (!a?.mergedInto) return a ? id : null;
-      id = a.mergedInto;
+      const account = state.accounts[id];
+      if (account?.id !== id || !GAME_ID.test(account.gameId)) return null;
+      if (!account.mergedInto) return id;
+      id = account.mergedInto;
     }
     return null;
   }
+
+  const activeAccounts = () => Object.entries(state.accounts)
+    .filter(([id]) => resolve(id) === id).map(([, account]) => account);
 
   function members(id) {
     const target = resolve(id);
@@ -207,15 +211,15 @@ export function createAccountStore(dir, { now = Date.now, onChange = () => {}, b
     // V2-17: Verwaltung findet Konten über Game-ID oder Anzeigename. Die interne Konto-ID bleibt beim Server.
     search(query = '', limit = 30) {
       const q = String(query).trim().toLowerCase();
-      return Object.values(state.accounts).filter((a) => !a.mergedInto && (!q || a.gameId.toLowerCase().includes(q) || String(a.name).toLowerCase().includes(q)))
+      return activeAccounts().filter((a) => !q || a.gameId.toLowerCase().includes(q) || String(a.name).toLowerCase().includes(q))
         .sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0)).slice(0, Math.max(1, Math.min(100, Number(limit) | 0 || 30)))
         .map((a) => ({ gameId: a.gameId, name: a.name, avatar: a.avatar, createdAt: a.createdAt, lastSeen: a.lastSeen, registered: this.isRegistered(a.id) }));
     },
     // ADMIN-GAMES-02: alle Konten (ohne zusammengeführte) für die Verwaltung; nur für den Server, nie ungefiltert an den Browser
-    all: () => Object.values(state.accounts).filter((a) => !a.mergedInto),
+    all: activeAccounts,
     audit,
     auditLog: (n = 50) => state.audit.slice(-n).reverse(),
-    count: () => Object.values(state.accounts).filter((a) => !a.mergedInto).length,
+    count: () => activeAccounts().length,
     save,
   };
 }
