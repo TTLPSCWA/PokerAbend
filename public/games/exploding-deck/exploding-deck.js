@@ -1,6 +1,6 @@
 'use strict';
 {
-  const t=(de,en)=>I18n.content(de,en),who=(S,id)=>esc(S.players.find(p=>p.id===id)?.name||'?');
+  const t=I18n.content,who=BacklogKit.name;
   let art=null,selected=[],target='',request='defuse',position=0,context='';
   const label=kind=>art?art.INFO[kind]?.[I18n.language==='en'?'en':'de']||kind:kind;
   const card=(c,interactive=false)=>`<button class="eb-card ${selected.includes(c.id)?'selected':''}" data-card-key="${esc(c.id)}" ${interactive?`data-g="card" data-id="${esc(c.id)}"`:'disabled'} aria-pressed="${selected.includes(c.id)}" aria-label="${esc(label(c.kind))}"><span class="eb-card-icon" style="--ink:${art?.INFO[c.kind]?.colour||'#dbac59'}">${art?.icon(c.kind)||''}</span><b>${esc(label(c.kind))}</b><small>${art?esc(t(...art.INFO[c.kind].hint)):''}</small></button>`;

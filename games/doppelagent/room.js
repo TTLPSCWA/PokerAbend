@@ -11,7 +11,7 @@ export class Room extends TurnRoom{
   available(){return LOCATIONS.filter(x=>!this.excluded.includes(x.id));}
   setLocations(id,ids){this.requireHost(id);if(this.busy)throw Error('Orte nur zwischen den Partien ändern');if(!Array.isArray(ids)||ids.some(x=>!LOCATIONS.some(l=>l.id===x))||new Set(ids).size!==ids.length||ids.length>=LOCATIONS.length)throw Error('Wähle gültige Orte und lasse mindestens einen übrig');this.excluded=[...ids];}
   setupRound(){this.gamePts=Object.fromEntries(this.order.map(id=>[id,0]));this.q=0;this.reveals=[];this.begin();}
-  begin(){this.key=randomUUID();this.q++;const places=this.available();this.location=places[this.randomInt(places.length)];this.spy=this.order[this.randomInt(this.order.length)];const roles=[...this.location.roles];for(let i=roles.length-1;i>0;i--){const j=this.randomInt(i+1);[roles[i],roles[j]]=[roles[j],roles[i]];}let n=0;this.roles=Object.fromEntries(this.order.filter(id=>id!==this.spy).map(id=>[id,roles[n++%roles.length]]));this.asker=this.order[(this.q-1)%this.order.length];this.previous=null;this.target=null;this.transcript=[];this.accusers=new Set();this.voteState=null;this.stage='ask';this.revision++;this.deadline=this.clock.now()+this.settings.minutes*60000;this.summary=null;this.act(null,`Agentenrunde ${this.q}`);}
+  begin(repeat=false){this.key=randomUUID();if(!repeat)this.q++;const places=this.available();this.location=places[this.randomInt(places.length)];this.spy=this.order[this.randomInt(this.order.length)];const roles=[...this.location.roles];for(let i=roles.length-1;i>0;i--){const j=this.randomInt(i+1);[roles[i],roles[j]]=[roles[j],roles[i]];}let n=0;this.roles=Object.fromEntries(this.order.filter(id=>id!==this.spy).map(id=>[id,roles[n++%roles.length]]));this.asker=this.order[(this.q-1)%this.order.length];this.previous=null;this.target=null;this.transcript=[];this.accusers=new Set();this.voteState=null;this.stage='ask';this.revision++;this.deadline=this.clock.now()+this.settings.minutes*60000;this.summary=null;this.act(null,`Agentenrunde ${this.q}`);}
   get currentId(){return this.phase==='playing'?(this.stage==='ask'?this.asker:this.stage==='answer'?this.target:null):null;}
   onTurnStart(){}
   guard(id,d,stage=null){if(this.gamePaused)throw Error('Das Spiel ist angehalten');if(this.phase!=='playing'||!this.order.includes(id)||this.stage==='reveal')throw Error('Du spielst gerade nicht mit');if(d?.key!==this.key)throw Error('Diese Runde ist nicht mehr aktuell');if(this.deadline&&this.clock.now()>=this.deadline)throw Error('Die Zeit ist abgelaufen');if(stage&&this.stage!==stage)throw Error('Diese Stufe ist beendet');}
@@ -35,6 +35,33 @@ export class Room extends TurnRoom{
   gameView(id){const playing=this.phase==='playing'&&this.order.includes(id),reveal=this.stage==='reveal'||this.phase==='over';return {key:this.key,revision:this.revision,stage:this.stage,q:this.q,of:this.settings.rounds,asker:this.asker,target:this.target,previous:this.previous,people:[...this.order],locations:this.available().map(({id,de,en})=>({id,de,en})),excluded:[...this.excluded],secret:playing&&!reveal?(id===this.spy?{spy:true}:{spy:false,location:{de:this.location.de,en:this.location.en},role:{...this.roles[id]},cue:{...this.location.cue}}):null,accused:this.accusers?.has(id)||false,transcript:structuredClone(this.transcript),vote:this.voteState?{id:this.voteState.id,target:this.voteState.target,by:this.voteState.by,mine:this.voteState.votes[id]??null,count:Object.keys(this.voteState.votes).length,canVote:playing&&id!==this.voteState.target&&!Object.hasOwn(this.voteState.votes,id)}:null,summary:reveal?structuredClone(this.summary):null,past:structuredClone(this.reveals.slice(0,this.stage==='reveal'?-1:undefined)),points:{...this.gamePts}};}
   saveExtra(){return {excluded:[...this.excluded]};}loadExtra(extra){this.excluded=(extra?.excluded||[]).filter(id=>LOCATIONS.some(l=>l.id===id)).slice(0,LOCATIONS.length-1);}
   view(id){const v=super.view(id);if(!v.g)v.g=this.gameView(id);return v;}
-  dropOut(p,message){if(!this.order.includes(p.id))return;if(message)this.say(message);if(this.stage!=='reveal')this.resolve(p.id===this.spy?'failed':'timeout');this.order=this.order.filter(id=>id!==p.id);if(this.order.length<3)this.finishGame();}
+  dropOut(player,message){
+    if(!this.order.includes(player.id))return;
+    if(message)this.say(message);
+    const departed=this.order.filter(id=>id===player.id||this.players.get(id)?.kicked);
+    const investigatorLeft=departed.some(id=>id!==this.spy);
+    if(!investigatorLeft&&this.stage!=='reveal')this.resolve('failed');
+    this.order=this.order.filter(id=>!departed.includes(id));
+    if(!investigatorLeft){
+      if(this.order.length<this.opts.minPlayers)this.finishGame();
+      return;
+    }
+    const unfinished=this.stage!=='reveal';
+    if(this.order.length>=this.opts.minPlayers){
+      if(unfinished){
+        this.say('Die Agentenrunde wird ohne Wertung neu begonnen','warn');
+        this.begin(true);
+        this.syncTimer();
+      }
+      return;
+    }
+    this.phase='lobby';
+    this.stage=this.deadline=this.key=this.summary=this.voteState=null;
+    this.location=this.spy=this.asker=this.target=this.previous=null;
+    this.roles={};this.transcript=[];this.accusers=new Set();this.revision++;
+    this.syncTimer();
+    this.onChange('roundAbort');
+    this.say('Agentenpartie abgebrochen: Es fehlen Mitspieler','warn');
+  }
   onAbort(){this.stage=null;this.deadline=null;this.roles={};this.spy=null;this.location=null;this.gamePts={};this.summary=null;this.transcript=[];this.reveals=[];this.voteState=null;}
 }

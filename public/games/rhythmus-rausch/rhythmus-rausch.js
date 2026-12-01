@@ -1,7 +1,7 @@
 'use strict';
 // Szene „Neon-Bühne“: dunkle Bühne, leuchtende Bahnen, Trefferlinie. Alles original mit Canvas/SVG gezeichnet.
 (() => {
-  const tx = (de, en) => I18n.content(de, en);
+  const tx = I18n.content;
   const LINE = 500, SPEED = 520 / 2300, LANE_COLORS = ['#f1d78a', '#7ad7c1', '#ef8196', '#9ab4ff'];
   const GRADE = { p: ['PERFECT', '#ffe27a'], g: ['GOOD', '#8fe3b0'], o: ['OK', '#b8c4d8'], m: ['MISS', '#ff7a8a'] };
   const geometry = (lanes) => { const lw = lanes === 1 ? 240 : 124; return { lw, x0: 450 - lanes * lw / 2 - 40 }; };

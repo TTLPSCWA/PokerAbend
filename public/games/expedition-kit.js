@@ -2,7 +2,7 @@
 // Optional composition around the existing realtime renderer: same sockets,
 // interpolation, keyboard/touch controls and room shell as the existing arenas.
 function expeditionGame(def){
- const tx=(de,en)=>I18n.content(de,en),grid=['mine','maze'].includes(def.kind);
+ const tx=I18n.content,grid=['mine','maze'].includes(def.kind);
  let zoom=false,flagMode=false,seq=0,run=null,current=()=>kit.S?.g,isActive=()=>false,fit=()=>{},stick={x:0,y:0};
  const resetStick=()=>{stick={x:0,y:0};const knob=document.querySelector('#kg [data-ex-stick] i');if(knob)knob.style.transform='translate(-50%,-50%)';};
  const mine=g=>g?.bodies.find(p=>p.id===kit.S?.you?.id);

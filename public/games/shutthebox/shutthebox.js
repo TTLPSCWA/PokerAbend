@@ -4,7 +4,7 @@
 {
   let sel = new Set();
   let selKey = '';
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   // Klappen, die zusammen mit der Auswahl noch zu einer passenden Kombination gehören
   const reachable = (combos) => {
     const fit = combos.filter((c) => [...sel].every((f) => c.includes(f)));

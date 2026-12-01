@@ -3,7 +3,7 @@
   let data = null, zoom = 1, viewport = null, observer = null, animatedMove = 0, animatedSpin = 0;
   const colors = ['#da6553', '#4b95bd', '#d2a73d', '#72a168', '#a37aba', '#dc8e48'];
   const money = (value) => Number(value || 0).toLocaleString(I18n.locale);
-  const name = (S, id) => esc(S.players.find((p) => p.id === id)?.name || '?');
+  const name = BacklogKit.name;
   const car = (p, color) => `<svg viewBox="0 0 80 50" aria-hidden="true"><path d="M5 35V20q0-8 8-8h54q8 0 8 8v15z" fill="${color}" stroke="#3b4640" stroke-width="2"/><rect x="8" y="18" width="15" height="12" rx="3" fill="#c4e8eb"/><circle cx="17" cy="36" r="7" fill="#33423c"/><circle cx="64" cy="36" r="7" fill="#33423c"/>${Array.from({ length: Math.min(8, 1 + (p.partner ? 1 : 0) + p.kids) }, (_, i) => `<circle cx="${29 + i % 4 * 11}" cy="${i < 4 ? 18 : 29}" r="4" fill="${i === 0 ? '#fff5d3' : i === 1 && p.partner ? '#efd0db' : '#b9e3ec'}" stroke="#4c5545"/>`).join('')}</svg>`;
   const label = (kind) => ({ start: 'Studium oder Beruf', job: 'Beruf wählen', house: 'Haus kaufen', wedding: 'Hochzeitsgeschenke', route: 'Weg wählen', chance: 'Glück versuchen' })[kind] || 'Drehen und weiterfahren';
   const icon = (kind) => ({ payday: '$', event: '?', life: '♥', child: '+1', raise: '↑', job: '★', 'risk-event': '!', graduation: 'UNI', wedding: '♥', house: '⌂', family: 'Y', risk: 'Y', retirement: 'Ziel', start: 'Los' })[kind] || '•';

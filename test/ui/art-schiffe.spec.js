@@ -158,10 +158,13 @@ test('ART-013: Sinkbewegung läuft nur ohne reduzierte Bewegung und genau einmal
     await expect.poll(() => page.evaluate(() => lastState.turnId === lastState.you.id)).toBe(true);
     await annaShoots(page, ben, 85);
     await annaShoots(page, ben, 86);
-    await expect(page.locator('.sv-sea:not(.small) .sv-vessel.sinking')).toHaveCount(1);
-    await page.waitForTimeout(1100);
+    const sinking = page.locator('.sv-sea:not(.small) .sv-vessel.sinking img');
+    await expect(sinking).toHaveCount(1);
+    await expect.poll(() => sinking.evaluate((img) => {
+      const animation = img.getAnimations().find((item) => item.animationName?.startsWith('sv-sink'));
+      return animation?.playState;
+    })).toBe('finished');
     await page.evaluate(() => savePrefs()); // erneutes Zeichnen: die Bewegung beginnt nicht von vorn
-    await page.waitForTimeout(100);
     await expect(page.locator('.sv-sea:not(.small) .sv-vessel.sinking')).toHaveCount(0);
     await expect(page.locator('.sv-sea:not(.small) .sv-vessel.wreck')).toHaveCount(1);
   } finally { await ben.close(); }
@@ -176,7 +179,9 @@ for (const skin of SKIN_IDS) test(`ART-013 ${skin}: Bildrate mit der Optik minde
   const session = await page.context().newCDPSession(page);
   try {
     await placeOwn(page);
-    await page.waitForTimeout(1500);
+    const ships = page.locator('.sv-sea.small .sv-vessel img');
+    await expect(ships).toHaveCount(5);
+    await ships.evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
     await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const fps = (on) => page.evaluate((on) => new Promise((resolve) => {
       const el = document.getElementById('kg'); if (on) el.dataset.svSkin = on; else delete el.dataset.svSkin;

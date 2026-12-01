@@ -104,7 +104,10 @@ test('ART-W3 Schach: Auswahl, Gäste, späte Zuschauerin, Neuladen, Markierungen
     await bp.evaluate(() => send('start')); await expect.poll(() => bp.evaluate(() => lastState.phase)).toBe('playing');
     await bp.evaluate(() => ThemeWorlds.ready);
     const bStandard = await probe(bp, 'schach'); expect(bStandard.world).toBeNull();
-    await pick(page, 'TW-08'); await expectWorld(ben.p, 'schach', 'TW-08', standard); await bp.waitForTimeout(300); expect(await probe(bp, 'schach')).toEqual(bStandard);
+    await pick(page, 'TW-08'); await expectWorld(ben.p, 'schach', 'TW-08', standard);
+    // Bewusste Negativprobe: Raum B soll auch nach dem asynchronen Wechsel in Raum A unverändert bleiben.
+    await bp.waitForTimeout(300);
+    expect(await probe(bp, 'schach')).toEqual(bStandard);
     // Mehrfacher Wechsel einschließlich Standard
     for (const id of ['TW-09', '', 'TW-10', 'TW-08', 'TW-09', '']) { await pick(page, id); if (id) { await expectWorld(page, 'schach', id, standard); await expectChessArt(page, id); } else { await expectStandard(page, 'schach', standard); await expect(page.locator('#kg .tw-ornament')).toHaveCount(0); } }
     await expectStandard(ben.p, 'schach', standard);

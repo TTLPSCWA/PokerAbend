@@ -5,7 +5,7 @@
   const RANK_NAME = { A: 'Asse', T: 'Zehner', J: 'Buben', Q: 'Damen', K: 'Könige' };
   const rn = (r) => I18n.language === 'en' ? ({A:'aces',2:'twos',3:'threes',4:'fours',5:'fives',6:'sixes',7:'sevens',8:'eights',9:'nines',T:'tens',J:'jacks',Q:'queens',K:'kings'}[r] || r) : RANK_NAME[r] || I18n.html`${r}er`;
   const ORDER = 'A23456789TJQK';
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const sortHand = (h) => [...h].sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]) || a[1].localeCompare(b[1]));
 
   const kit = kitGame({

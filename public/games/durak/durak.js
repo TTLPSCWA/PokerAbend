@@ -5,7 +5,7 @@
   const RANKS = '6789TJQKA';
   const SIGN = { c: '♣', d: '♦', h: '♥', s: '♠' };
   const SUIT_NAME = { c: 'Kreuz', d: 'Karo', h: 'Herz', s: 'Pik' };
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const idx = (c) => RANKS.indexOf(c[0]);
   const beats = (g, def, atk) => (def[1] === atk[1] ? idx(def) > idx(atk) : def[1] === g.trump && atk[1] !== g.trump);
   const sortHand = (g, h) => [...h].sort((a, b) => (a[1] === g.trump) - (b[1] === g.trump) || 'cdhs'.indexOf(a[1]) - 'cdhs'.indexOf(b[1]) || idx(a) - idx(b));

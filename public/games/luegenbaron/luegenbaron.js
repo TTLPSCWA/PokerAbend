@@ -1,6 +1,6 @@
 'use strict';
 {
-  const t=(de,en)=>I18n.content(de,en),text=o=>esc(t(o.de,o.en)),name=(S,id)=>esc(pkName(S,id));let selected=null,context='';
+  const t=I18n.content,text=o=>esc(t(o.de,o.en)),name=(S,id)=>esc(pkName(S,id));let selected=null,context='';
   function sync(S){if(!S.g)return;const key=S.g.key+':'+S.g.stage;if(context!==key){context=key;selected=null;}if(S.g.myVote)selected=S.g.myVote;}
   const kit=partyGame({id:'luegenbaron',get name(){return t('Lügenbaron','Baron of Bluffs');},terms:{unit:'Frage',write:'Lügen schreiben',vote:'Wahrheit wählen',waitWrite:'schreibt …',waitVote:'wartet …'},
     get short(){return [t('Schreib eine glaubwürdige falsche Antwort zur Lücke. Wahrheit wird abgelehnt.','Write a plausible false answer for the blank. Truth is rejected.'),t('Wähle später die echte Antwort; die eigene Lüge ist gesperrt.','Then choose the true answer; your own lie is disabled.'),t('Wahrheit: 1000 Punkte. Getäuschte Person: 500. Letzte Frage doppelt.','Truth: 1000 points. Each fooled player: 500. Final question doubles both.')];},

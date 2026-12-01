@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {i18nContext} from './i18n-harness.js';
+import {backlogKitFor} from './helpers/client-helpers.js';
 import {copy} from '../public/games/release-rules.js';
 import {describe} from '../games/poker/engine/cards.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function client(id){
- let def;const context=i18nContext({esc,kitGame:d=>{def=d;return {render(){}};},kitShedding:d=>{def=d;},soloGame:d=>{def=d;},WorldKit:{t:(de,en)=>en,head:({title})=>title,chip:()=>''},colorMark:()=>'',isGermanDeck:()=>false,deckCard:()=>'',deckTranslate:s=>s,deckSuitName:s=>s,deckSuitSign:s=>s,deckSuit:s=>s,deckPrefHTML:()=>''},'en');
+ let def;const context=i18nContext({esc,matchMedia:()=>({addEventListener(){}}),BacklogKit:backlogKitFor({esc}),kitGame:d=>{def=d;return {render(){}};},kitShedding:d=>{def=d;},soloGame:d=>{def=d;},WorldKit:{t:(de,en)=>en,head:({title})=>title,chip:()=>''},colorMark:()=>'',isGermanDeck:()=>false,deckCard:()=>'',deckTranslate:s=>s,deckSuitName:s=>s,deckSuitSign:s=>s,deckSuit:s=>s,deckPrefHTML:()=>''},'en');
  for(const [key,value]of Object.entries(copy))if(!Object.hasOwn(context.EN,key))context.EN[key]=value;
  vm.runInContext(readFileSync(new URL(`../public/games/${id}/${id}.js`,import.meta.url),'utf8'),context);return {def,context};
 }
@@ -18,6 +19,17 @@ test('Release English: mill placement, card claims and poker-dice instructions t
  assert.equal(client('praesident').def.hint({...base,g:{table:null}},true),'Lead with one to four cards of the same rank');
  assert.equal(client('wuerfelpoker').def.hint({...base,g:{throws:0,maxThrows:3,limit:0}},true),'Roll! You have up to 3 rolls');
  assert.equal(client('maumau').def.playHint({wish:null,top:'Ah',playable:['Ac','Jd']}),'Play a hearts card or an ace or a jack');
+});
+test('Kniffel score-sheet sections follow the current language in both variants', () => {
+  const { def, context } = client('kniffel');
+  const classic = { g: { sheets: {}, totals: {} } };
+  const triple = { g: { columnSheets: {}, columnTotals: {} } };
+  assert.equal(def.look(classic)[0].title, 'Everyone’s score sheets');
+  assert.equal(def.look(triple)[0].title, 'All three columns');
+  assert.match(def.look(triple)[0].html, /Weighted total/);
+  context.I18n.select('de');
+  assert.equal(def.look(classic)[0].title, 'Punkteblätter aller');
+  assert.equal(def.look(triple)[0].title, 'Alle drei Spalten');
 });
 test('Release English: all three generated zoo question kinds and revealed questions are English',()=>{
  const {def}=client('zahlenzoo');

@@ -14,7 +14,7 @@
   const vText = (v) => (v === 30.5 ? '30½' : String(v));
   let sel = null;          // { side: 'hand' | 'mid', i }
   let closedDeal = 0;      // „Letzter Durchgang“ zugeklappt bis zu diesem Durchgang
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const lives = (p) => I18n.html`<span class="lives" aria-hidden="true">${'♥'.repeat(p.lives || 0)}</span><span class="sr-only">${p.lives} Leben</span>`;
   const badges = (p) => `${p.swimming ? I18n.html('<b class="sw-badge swim">schwimmt</b>') : ''}${p.knocked ? I18n.html('<b class="sw-badge knock">klopft</b>') : ''}`;
 

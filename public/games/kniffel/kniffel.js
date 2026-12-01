@@ -20,14 +20,14 @@
   let column = 0;
   let keepKey = '';
   let quickScores = false;
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
 
   let dice3D, dice3DImport, rollPending;
   let dice3DState = 'idle';
   const graphicsKey = 'poker:three-d:quality:kniffel';
   const uses3D = () => store.get('poker:three-d:kniffel',false);
   const trayActive = () => session?.game === 'kniffel' && !parked && !$('#game-root').hidden && uses3D() && !motionOff();
-  const tx3 = (de,en) => I18n.content(de,en);
+  const tx3 = I18n.content;
   const ttWeighted = () => tx3('Gewichtete Summe','Weighted total');
   function trayStatus(value) {
     dice3DState = value;
@@ -123,14 +123,14 @@
       if (g.columnSheets) {
         const columns = Object.keys(g.columnSheets).flatMap((id) => [0, 1, 2].map((column) => ({ id, column })));
         const row = (f) => `<tr><th>${label(f)}</th>${columns.map(({ id, column }) => `<td class="num">${g.columnSheets[id][column][f] ?? '–'}</td>`).join('')}</tr>`;
-        return [{ title: 'Alle drei Spalten', html: I18n.html`<div class="look-table"><table class="look-big"><thead><tr><th></th>${columns.map(({ id, column }) => `<th>${nameOf(S, id)} ×${column + 1}</th>`).join('')}</tr></thead><tbody>${[...UPPER, ...LOWER].map(row).join('')}<tr><th>Gewichtete Summe</th>${columns.map(({ id, column }) => `<td class="num">${g.columnTotals[id][column].total * (column + 1)}</td>`).join('')}</tr></tbody></table></div>` }];
+        return [{ title: I18n.t('Alle drei Spalten'), html: I18n.html`<div class="look-table"><table class="look-big"><thead><tr><th></th>${columns.map(({ id, column }) => `<th>${nameOf(S, id)} ×${column + 1}</th>`).join('')}</tr></thead><tbody>${[...UPPER, ...LOWER].map(row).join('')}<tr><th>Gewichtete Summe</th>${columns.map(({ id, column }) => `<td class="num">${g.columnTotals[id][column].total * (column + 1)}</td>`).join('')}</tr></tbody></table></div>` }];
       }
       const ids = Object.keys(g.sheets);
       const cell = (id, f) => { const v = g.sheets[id][f]; return `<td class="num">${v === null ? '' : v === 0 ? '–' : v}</td>`; };
       const row = (f) => `<tr><th scope="row">${label(f)}</th>${ids.map((id) => cell(id, f)).join('')}</tr>`;
       const head = ids.map((id) => `<th class="num" scope="col">${nameOf(S, id)}</th>`).join('');
       const sum = (label, fn) => `<tr class="kn-sum"><th scope="row">${label}</th>${ids.map((id) => `<td class="num"><b>${fn(g.totals[id])}</b></td>`).join('')}</tr>`;
-      return [{ title: 'Punkteblätter aller', html: `<div class="look-table"><table class="look-big"><thead><tr><th></th>${head}</tr></thead><tbody>${UPPER.map(row).join('')}${sum(I18n.language === 'en' ? 'Upper total' : 'Summe oben', (t) => t.upper)}${LOWER.map(row).join('')}${sum(I18n.t('Gesamt'), (t) => t.total)}</tbody></table></div>` }];
+      return [{ title: I18n.t('Punkteblätter aller'), html: `<div class="look-table"><table class="look-big"><thead><tr><th></th>${head}</tr></thead><tbody>${UPPER.map(row).join('')}${sum(I18n.language === 'en' ? 'Upper total' : 'Summe oben', (t) => t.upper)}${LOWER.map(row).join('')}${sum(I18n.t('Gesamt'), (t) => t.total)}</tbody></table></div>` }];
     },
     name: 'Kniffel',
     direction: false,

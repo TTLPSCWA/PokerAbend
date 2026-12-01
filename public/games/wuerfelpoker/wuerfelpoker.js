@@ -3,7 +3,7 @@
 {
   let keep = new Set();
   let seen = '';
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const mini = (dice) => `<span class="wp-mini">${dice.map((d) => dieHTML(d, { cls: 'small' })).join('')}</span>`;
 
   const kit = kitGame({

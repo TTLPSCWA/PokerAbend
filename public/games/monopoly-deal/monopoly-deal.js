@@ -1,7 +1,7 @@
 'use strict';
 {
   let rules = null, dialogKey = '', discarded = new Set();
-  const name = (S, id) => esc(S.players.find((p) => p.id === id)?.name || '?');
+  const name = BacklogKit.name;
   const meta = (id) => rules.CARDS[id];
   const colorName = (c) => rules.COLORS[c].name;
   const card = (id, attrs = '', cls = '') => {

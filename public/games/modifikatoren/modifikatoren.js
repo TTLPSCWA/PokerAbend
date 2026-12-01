@@ -1,6 +1,6 @@
 'use strict';
 window.PartyRulesUI = (() => {
-  const t = (de, en) => I18n.content(de, en);
+  const t = I18n.content;
   const label = (rule) => ({ off: t('Aus', 'Off'), double: t('Doppelte Punkte', 'Double points'), reverse: t('Umgekehrte Wertung', 'Reverse scoring'), pressure: t('Zeitdruck', 'Time pressure'), 'double-pressure': t('Doppelte Punkte + Zeitdruck', 'Double points + time pressure'), 'reverse-pressure': t('Umgekehrte Wertung + Zeitdruck', 'Reverse scoring + time pressure') })[rule] || t('Aus', 'Off');
   function html(S) {
     const r = S.partyRules;

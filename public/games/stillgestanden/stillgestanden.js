@@ -1,7 +1,7 @@
 'use strict';
 // Szene „Ampelstrecke“: Dämmerung, Zielband oben, große Ampel links. Alles original mit Canvas/SVG gezeichnet.
 (() => {
-  const tx = (de, en) => I18n.content(de, en);
+  const tx = I18n.content;
   const LIGHT = { green: '#4ac26b', amber: '#f0b429', red: '#e5483f' };
   function lamp(c, y, on, color) {
     c.fillStyle = on ? color : '#2a2a2a'; c.shadowColor = color; c.shadowBlur = on ? 28 : 0;

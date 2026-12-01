@@ -16,6 +16,11 @@
 .rt-up { grid-area:1/2; } .rt-left { grid-area:2/1; } .rt-down { grid-area:3/2; } .rt-right { grid-area:2/3; } .rt-stop { grid-area:2/2; font-size:.8rem!important; }
 .rt-jump { min-height:76px; min-width:100px; touch-action:manipulation; }
 .rt-keyhint { color:#baccc1; font-size:.8rem; line-height:1.6; max-width:170px; }
+/* Gemeinsame Lobby-Geometrie der Party-Arena. Die Farben bleiben beim jeweiligen Spiel. */
+.pa-lobby { border-radius:18px; padding:24px; text-align:center; }
+.pa-lobby .game-art { width:min(100%,340px); height:auto; }
+.pa-lobby h2 { font:700 clamp(24px,4vw,38px) Georgia,serif; }
+:is(.kg-infektionsjagd,.kg-jaeger-schatten,.kg-letzter-schutzplatz) #rt-state { font-size:clamp(12px,2vw,18px); overflow-wrap:anywhere; }
 .kg-broeckelboden .kg-main { background:radial-gradient(ellipse at top,#384b37,#171e21); }
 .kg-kronenjagd .kg-main { background:radial-gradient(ellipse at top,#42305d,#151c27); }
 .kg-laser-huepfer .kg-main { background:radial-gradient(ellipse at top,#243c50,#131c26); }

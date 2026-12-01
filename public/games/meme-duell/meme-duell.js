@@ -20,7 +20,7 @@
     waves: ['#aae6e1','#305076','M23 70q15-24 30 0t30 0 30 0 30 0 M23 90q15-24 30 0t30 0 30 0 30 0 M23 110q15-24 30 0t30 0 30 0 30 0'],
     signal: ['#ffe0a7','#593674','M39 110h16V93H39z M65 110h16V76H65z M91 110h16V58H91z M117 110h16V40h-16z M30 118h109'],
   };
-  const t = (de, en) => I18n.content(de, en);
+  const t = I18n.content;
   const translate = value => Array.isArray(value) ? t(...value) : '';
   const templateId = id => typeof id === 'string' && /-alt$/.test(id) ? id.slice(0, -4) : id;
   const pos = n => Math.max(5, Math.min(95, Number(n) || 50));

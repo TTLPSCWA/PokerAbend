@@ -1,5 +1,5 @@
 'use strict';{
- const tx=(de,en)=>I18n.content(de,en),name=(S,id)=>esc(S.players.find(p=>p.id===id)?.name||'?');let selected=null,bid=null,key='';
+ const tx=I18n.content,name=BacklogKit.name;let selected=null,bid=null,key='';
  const commands=BacklogKit.commands('stichmeister',()=>kit,S=>S.g&&(S.turnId===S.you?.id||S.g.stage==='deal-over'&&S.you?.isHost));
  const kit=kitGame({id:'stichmeister',get name(){return tx('Stichmeister','Trick Forecast');},ring:false,direction:false,
   get short(){return [tx('Vor dem Blatt die eigene Stichzahl ansagen.','Predict your trick count before playing.'),tx('Farbe bedienen; Trumpf schlägt die angespielte Farbe.','Follow suit; trump beats the led suit.'),tx('Jeder Stich gibt 1 Punkt, eine genaue Ansage zusätzlich 10.','Each trick scores 1 point, an exact bid earns 10 extra.')];},

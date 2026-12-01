@@ -1,8 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,readdirSync} from 'node:fs';import {createHash} from 'node:crypto';import vm from 'node:vm';
+import {backlogKitFor} from './helpers/client-helpers.js';
 import {Room} from '../games/schatzinsel/room.js';import {seededRandom} from '../games/bot-strategies/index.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url)),text=p=>read(p).toString('utf8'),manifest=JSON.parse(text('public/games/schatzinsel/asset-manifest.json'));
 function renderer(lang='de'){
- let def;vm.runInNewContext(text('public/games/schatzinsel/schatzinsel.js'),{I18n:{content:(de,en)=>lang==='de'?de:en},esc:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),BacklogKit:{commands:()=>({blocked:S=>!!S.gamePaused,notice:()=>'',run(){}})},document:{addEventListener(){},querySelector:()=>null},kitGame:d=>{def=d;return {render(){}};}});
+ const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+ let def;vm.runInNewContext(text('public/games/schatzinsel/schatzinsel.js'),{I18n:{content:(de,en)=>lang==='de'?de:en},esc,BacklogKit:backlogKitFor({esc,commands:()=>({blocked:S=>!!S.gamePaused,notice:()=>'',run(){}})}),document:{addEventListener(){},querySelector:()=>null},kitGame:d=>{def=d;return {render(){}};}});
  return def;
 }
 function lobby(n,count){const r=new Room('ART',{turnTime:0,treasures:count},()=>{});r.game='schatzinsel';for(let i=0;i<n;i++){const p=r.addPlayer(['Anna','Ben','Clara','David'][i],'◆');p.connected=true;r.sit(p.id);}return r;}

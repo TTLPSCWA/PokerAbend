@@ -34,7 +34,7 @@
   }
   let sel = new Set();
   let selKey = '';
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
 
   const kit = kitGame({
     id: 'zehntausend',

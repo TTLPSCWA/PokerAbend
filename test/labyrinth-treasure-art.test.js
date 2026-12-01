@@ -4,17 +4,19 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {rotate} from '../games/labyrinth-brett/rules.js';
+import {backlogKitFor} from './helpers/client-helpers.js';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const manifest=JSON.parse(read('public/games/labyrinth-brett/asset-manifest.json'));
 const source=read('public/games/labyrinth-brett/labyrinth-brett.js');
 function renderer(language='de') {
   let def, errorHandler;
+  const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
   vm.runInNewContext(source,{
     I18n:{content:(de,en)=>language==='de'?de:en},
-    esc:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),
+    esc,
     GameDesign:{hero:()=>''},
-    BacklogKit:{commands:()=>({blocked:()=>false,notice:()=>''})},
+    BacklogKit:backlogKitFor({esc,commands:()=>({blocked:()=>false,notice:()=>''})}),
     document:{addEventListener:(type,callback,capture)=>{if(type==='error'){assert.equal(capture,true);errorHandler=callback;}else assert.equal(type,'keydown');}},
     kitGame:d=>{def=d;return {render(){}};},
   });

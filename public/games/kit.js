@@ -797,11 +797,11 @@ function kitShedding(opts) {
       const special = opts.specialHint?.(S, myTurn); if (special) return special;
       if (g.forgot && g.forgot !== S.you?.id) return I18n.html`<b>${esc(S.players.find((p) => p.id === g.forgot)?.name ?? '?')} hat „${opts.lastWord.replace('!', '')}“ vergessen</b> – tipp schnell auf „Erwischt!“`;
       if (!myTurn) return I18n.html`${esc(S.players.find((p) => p.id === S.turnId)?.name ?? '?')} ist dran`;
-      if (wishFor) return esc(opts.wishLabel);
+      if (wishFor) return esc(I18n.t(opts.wishLabel));
       if (g.forgot === S.you?.id) return I18n.html`Du hast „${opts.lastWord.replace('!', '')}“ vergessen – schnell nachholen, bevor dich jemand erwischt!`;
       const n = g.playable.length;
       if (g.drawn) return n ? I18n.t('Gezogen – du darfst die Karte gleich legen oder „Weiter“ sagen') : I18n.t('Die gezogene Karte passt nicht – sag „Weiter“');
-      if (g.pending) return n ? I18n.html`${opts.pendingHint(g)} – oder zieh ${g.pending}` : I18n.html`Zieh ${g.pending} Karten`;
+      if (g.pending) return n ? I18n.html`${I18n.t(opts.pendingHint(g))} – oder zieh ${g.pending}` : I18n.html`Zieh ${g.pending} Karten`;
       return n ? opts.playHint(g) : I18n.t('Nichts passt – zieh eine Karte');
     },
     onDrop(src) { if (src.dataset.card) src.click(); }, // Ablage ist das einzige Ziel – Ziehen = Antippen
@@ -842,7 +842,7 @@ function kitShedding(opts) {
         acts = I18n.html`<div class="kg-acts">${S.players.filter((p) => p.inRound && p.id !== S.you.id && !p.eliminated).map((p) => I18n.html`<button class="btn" data-g="target" data-target="${esc(p.id)}">${esc(p.name)} (${p.cards} Karten)</button>`).join('')}<button class="btn btn-ghost" data-g="nowish">Abbrechen</button></div>`;
       } else if (myTurn && wishFor) {
         const wishes = typeof opts.wishes === 'function' ? opts.wishes(S) : opts.wishes;
-        acts = I18n.html`<div class="kg-wishes" role="group" aria-label="${esc(opts.wishLabel)}">${wishes.map(([v, l, cls]) => `<button class="btn wish ${cls}" data-g="wish" data-wish="${v}">${l}</button>`).join('')}</div>
+        acts = I18n.html`<div class="kg-wishes" role="group" aria-label="${esc(I18n.t(opts.wishLabel))}">${wishes.map(([v, l, cls]) => `<button class="btn wish ${cls}" data-g="wish" data-wish="${v}">${l}</button>`).join('')}</div>
           <button class="btn btn-ghost" data-g="nowish">Abbrechen</button>`;
       } else if (myTurn) {
         const call = g.callNeeded && (g.hand || []).length === 2

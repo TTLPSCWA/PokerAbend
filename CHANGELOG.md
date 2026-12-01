@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.15 – 1. Dezember 2026
+
+- Doppelagent: Scheidet ein Ermittler endgültig aus, beginnt derselbe Fall ohne zusätzliche Punkte neu. Bei zu wenigen Teilnehmern kehrt der Tisch in die Lobby zurück. Ein kurzer Verbindungsverlust lässt den laufenden Fall bestehen.
+- Englische Beschriftungen für Kartenauswahl und Ziehregeln, Kniffel-Punkteblätter und Poker. Die Spieloberflächen verwenden gemeinsame Helfer für Spielernamen und Übersetzungen.
+- Browser-Tests für Tastatursteuerung und Schiffe versenken warten auf Spiel- oder Darstellungszustände.
+
 ## 3.34.14 – 30. November 2026
 
 - Technische Verbesserung ohne sichtbare Änderung: Alle Datendateien werden über eine gemeinsame Funktion sicher geschrieben; ist eine Datei kurz gesperrt (z. B. unter Windows durch Virenscanner oder Sicherung), wird erneut versucht, statt den Stand bis zur nächsten Änderung ungespeichert zu lassen.

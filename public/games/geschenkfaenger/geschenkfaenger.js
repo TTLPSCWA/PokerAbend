@@ -1,7 +1,7 @@
 'use strict';
 // Szene „Winterfenster“: Nachthimmel, Schnee, Fensterbrett als Fanglinie. Alles original mit Canvas/SVG gezeichnet.
 (() => {
-  const tx = (de, en) => I18n.content(de, en);
+  const tx = I18n.content;
   const FLOOR = 545, KIND = { small: ['#d6453d', '#f1d78a', 22], big: ['#4a7fd1', '#fff2c8', 30], gold: ['#f0c23b', '#fff6c8', 28] };
   const itemY = (i, t) => -30 + (t - i.t0) * i.speed / 1000;
   function item(ctx, i, y) {

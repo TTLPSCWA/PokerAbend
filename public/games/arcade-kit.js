@@ -3,7 +3,7 @@
 // Gezeichnet wird mit requestAnimationFrame auf einem Canvas; der statische Hintergrund liegt einmal in einem Zwischenbild.
 'use strict';
 function arcadeGame(def) {
-  const tx = (de, en) => I18n.content(de, en);
+  const tx = I18n.content;
   const palette = ['#f4c95b', '#5fc8ee', '#ef8196', '#9bdb8d', '#bc9af4', '#ffa86b', '#75ddc1', '#e8e1c8'];
   const keys = new Set(), held = new Map(), flash = [0, 0, 0, 0];
   let frame = null, previous = null, received = 0, raf = 0, seq = 0, cmdSeq = 0, sentAt = 0, lastSig = '', canvas = null, resize = null, observed = null, bg = null, bgRun = '';

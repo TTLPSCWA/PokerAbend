@@ -2,7 +2,7 @@
 'use strict';
 {
   let pending = null; // Stein, für den noch das Ende gewählt wird
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const half = (n) => `<span class="dn-half" aria-hidden="true">${[...Array(9)].map((_, i) => `<i class="${PIPS[n]?.includes(i) ? 'on' : ''}"></i>`).join('')}</span>`;
   // Stein waagerecht (Kette, Hand): [a, b]
   const tile = (a, b, { cls = '', attrs = '', tag = 'span' } = {}) => I18n.html`<${tag} class="dn-tile ${cls}" ${attrs} ${tag === 'button' ? 'type="button"' : 'role="img"'} aria-label="Stein ${a} zu ${b}">${half(a)}<span class="dn-bar"></span>${half(b)}</${tag}>`;

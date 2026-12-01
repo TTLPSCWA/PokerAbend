@@ -1,7 +1,7 @@
 // Tickendes Paket im Browser (Regeln: games/tickendes-paket/room.js). Wer das Paket hat, tippt ein passendes Wort ein und gibt es weiter.
 'use strict';
 {
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
 
   const kit = kitGame({
     id: 'tickendes-paket',

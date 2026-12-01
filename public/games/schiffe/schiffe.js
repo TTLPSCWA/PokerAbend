@@ -122,7 +122,7 @@
   let horizontal = true;    // Ausrichtung fürs nächste Setzen
   let aim = null;           // Handy: gewähltes Ziel, „Feuer“ schießt
   let volley = new Set(), volleyKey = '';
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const meIn = (S) => S.you && S.g?.seas?.[S.you.id];
   const foeOf = (S, id) => Object.keys(S.g.seas).find((x) => x !== id);
 

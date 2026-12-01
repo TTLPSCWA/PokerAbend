@@ -5,7 +5,7 @@
   const COLOR = ['Rot', 'Gelb'];
   const MARK = ['r', 'y']; // Farbsymbole: Dreieck, Kreis
   let seenLast = null;     // zuletzt gezeigter Stein (für die Fall-Animation)
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const landing = (board, cols, rows, c) => { for (let r = rows - 1; r >= 0; r--) if (board[r * cols + c] === null) return r; return -1; };
   const disc = (color, cls = '', style = '') => `<span class="vg-disc vg-${color} ${cls}" ${style}>${colorMark(MARK[color])}</span>`;
 

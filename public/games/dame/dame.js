@@ -4,7 +4,7 @@
   const COLOR = ['Weiß', 'Schwarz'];
   const MARK = ['y', 'b'];
   let sel = null;
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const cname = (i) => `${'abcdefgh'[i % 8]}${8 - Math.floor(i / 8)}`;
 
   const kit = kitGame({

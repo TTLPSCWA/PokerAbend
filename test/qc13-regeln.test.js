@@ -55,11 +55,92 @@ test('QC-13 Doppelagent: Aussteiger zählt nicht für Partiewertung und Sieger',
   r.guess(spy, { key: r.key, location: r.location.id }); // Agent +4
   r.next(ids[0]);
   r.stand(spy);
+  if (r.stage !== 'reveal') r.guess(r.spy, { key: r.key, location: r.location.id });
   r.next(ids[0]);
   assert.equal(r.phase, 'over');
   assert.ok(!(spy in r.result.points));
   assert.ok(r.result.winners.length > 0);
   assert.ok(!r.result.winners.includes(spy));
+});
+
+function agentTable(t,count){
+  const events=[];
+  const tableState=table(()=>{
+    const r=new Agent('QC13X',{rounds:3},kind=>events.push(kind));
+    r.game='doppelagent';
+    let seed=1;
+    r.randomInt=n=>(seed++*7)%n;
+    return r;
+  },Array.from({length:count},(_,i)=>'Agent'+i),t);
+  return {...tableState,events};
+}
+
+test('Doppelagent retries the same case after an investigator leaves without scoring', t=>{
+  const {r,ids,events}=agentTable(t,5);
+  r.guess(r.spy,{key:r.key,location:r.location.id});
+  const completed=structuredClone(r.reveals);
+  const points={...r.gamePts};
+  r.next(ids[0]);
+  const leaving=ids.find(id=>id!==r.spy&&id!==ids[0]);
+  const key=r.key;
+  r.accuse(ids[0],{key,revision:r.revision,target:leaving});
+  r.stand(leaving);
+  assert.equal(r.phase,'playing');
+  assert.equal(r.stage,'ask');
+  assert.equal(r.q,2);
+  assert.notEqual(r.key,key);
+  assert.equal(r.voteState,null);
+  assert.deepEqual(r.reveals,completed);
+  assert.deepEqual(r.gamePts,points);
+  assert.ok(!r.order.includes(leaving));
+  assert.equal(r.gameView(leaving).secret,null);
+  assert.throws(()=>r.ask(r.asker,{key,revision:r.revision,target:r.order.find(id=>id!==r.asker)}),/nicht mehr aktuell/);
+  assert.equal(events.filter(kind=>kind==='result').length,0);
+  assert.equal(events.filter(kind=>kind==='roundStart').length,1);
+});
+
+test('Doppelagent disconnect grace keeps the case; permanent expiry triggers the same neutral retry',t=>{
+  const {r,ids}=agentTable(t,4);
+  const leaving=ids.find(id=>id!==r.spy&&id!==ids[0]);
+  const p=r.players.get(leaving), key=r.key;
+  p.connected=false;p.offlineSince=1000;
+  assert.equal(r.dropAway(5000,5999),0);
+  assert.equal(r.key,key);
+  p.connected=true;
+  assert.equal(r.dropAway(5000,6000),0);
+  assert.equal(r.key,key);
+  p.connected=false;p.offlineSince=10000;
+  assert.equal(r.dropAway(5000,15000),1);
+  assert.notEqual(r.key,key);
+  assert.equal(r.q,1);
+  assert.equal(r.order.length,3);
+  assert.deepEqual(r.reveals,[]);
+});
+
+test('Doppelagent queued administrative exits cancel without fake winners below minimum',t=>{
+  const {r,ids,events}=agentTable(t,4);
+  r.guess(r.spy,{key:r.key,location:r.location.id});
+  const completed=structuredClone(r.reveals);
+  const points={...r.gamePts};
+  r.next(r.hostId);
+  const key=r.key;
+  const leaving=ids.filter(id=>id!==r.spy&&id!==r.hostId).slice(0,2);
+  assert.equal(leaving.length,2);
+  r.setGamePaused(r.hostId,true);
+  for(const id of leaving)r.remove(id);
+  assert.equal(r.key,key);
+  assert.equal(r.order.length,4);
+  r.setGamePaused(r.hostId,false);
+  assert.equal(r.phase,'lobby');
+  assert.equal(r.turnTimer?.native??null,null);
+  assert.equal(r.key,null);
+  assert.equal(r.result,null);
+  assert.deepEqual(r.reveals,completed);
+  assert.deepEqual(r.gamePts,points);
+  assert.deepEqual(r.scores,{});
+  assert.deepEqual(r.wins,{});
+  assert.equal(events.filter(kind=>kind==='roundAbort').length,1);
+  assert.equal(events.filter(kind=>kind==='result').length,0);
 });
 
 test('QC-13 Schocken: steigt der Letzte eines Durchgangs aus, wird sofort ausgewertet', (t) => {

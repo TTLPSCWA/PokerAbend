@@ -1,7 +1,7 @@
 'use strict';
 // Composition around the established realtime canvas and room shell.
 function challengeGame(def){
- const t=(de,en)=>I18n.content(de,en),kind=def.kind;
+ const t=I18n.content,kind=def.kind;
  let seq=0,run=null,zoom=false,pressed=false,selection=[],current=()=>kit.S?.g,active=()=>false,fit=()=>{},pump=()=>{};
  const me=g=>g?.bodies.find(p=>p.id===kit.S?.you?.id);
  const action=async(data)=>{const g=current();if(!g||!active()||!kit.S.you?.inRound||me(g)?.finished)return;seq=Math.max(seq,kit.S.g?.commandSeq||0)+1;const result=await send('expeditionAction',{runId:g.runId,round:g.round,seq,...data});if(!result?.ok)toast(result?.error?I18n.t(result.error):t('Aktion nicht möglich','Action unavailable'),true);return result;};

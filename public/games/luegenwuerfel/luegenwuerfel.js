@@ -2,7 +2,7 @@
 'use strict';
 {
   let n = 1, face = 1, seenBid = '';
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const higher = (g, a, f) => !g.bid || a > g.bid.n || (a === g.bid.n && f > g.bid.face);
   // Kleinstes mögliche Gebot über dem letzten
   const minimal = (g) => (!g.bid ? { n: 1, face: 1 } : g.bid.face < 6 ? { n: g.bid.n, face: g.bid.face + 1 } : { n: g.bid.n + 1, face: 1 });

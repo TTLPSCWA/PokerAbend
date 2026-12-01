@@ -12,7 +12,7 @@
   for (const m of [1, 3, 5, 7]) MILLS.push([m, m + 8, m + 16]);
   const COLOR = ['Weiß', 'Schwarz'];
   let from = null; // gewählter eigener Stein beim Ziehen
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const pos = (p) => I18n.html`left:${((XY[p][0] + 0.5) / 7) * 100}%;top:${((XY[p][1] + 0.5) / 7) * 100}%`;
   const closes = (board, who, to, src = null) => { const b = [...board]; if (src !== null) b[src] = null; b[to] = who; return MILLS.some((m) => m.includes(to) && m.every((q) => b[q] === who)); };
   const stone = (color) => `<span class="mu-stone mu-${color}" aria-hidden="true"></span>`;

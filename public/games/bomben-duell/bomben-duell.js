@@ -1,7 +1,7 @@
 'use strict';
 // Szene „Sprengwerkstatt“: Pflasterboden, Steinpfeiler, Holzkisten, Lunten. Alles original mit Canvas/SVG gezeichnet.
 (() => {
-  const tx = (de, en) => I18n.content(de, en), T = 60, FUSE = 2200, FLAME = 450;
+  const tx = I18n.content, T = 60, FUSE = 2200, FLAME = 450;
   arcadeGame({
     id: 'bomben-duell', kind: 'bomb', de: 'Bomben-Duell', en: 'Bomb Duel', tag: 'SPRENGWERKSTATT / BLAST WORKSHOP', colors: ['#33261f', '#ff8a3d'],
     brief: ['Bomben legen, Kisten sprengen und rechtzeitig in Deckung gehen.', 'Place bombs, blast crates and take cover in time.'],

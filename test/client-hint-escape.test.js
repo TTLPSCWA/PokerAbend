@@ -24,6 +24,20 @@ function definitionOf(id) {
 }
 
 const players = [{ id: 'me', name: 'Anna' }, { id: 'evil', name: EVIL }];
+
+test('BacklogKit escapes player names and preserves both existing fallback policies', () => {
+  const window = {};
+  vm.runInNewContext(read('public/games/backlog-kit.js'), { window, esc });
+  const S = { players: [...players, { id: 'empty', name: '' }] };
+  for (const getName of [window.BacklogKit.name, window.BacklogKit.nameOf]) {
+    assert.equal(getName(S, 'me'), 'Anna');
+    assert.equal(getName(S, 'evil'), esc(EVIL));
+    assert.equal(getName(S, 'missing'), '?');
+  }
+  assert.equal(window.BacklogKit.name(S, 'empty'), '?');
+  assert.equal(window.BacklogKit.nameOf(S, 'empty'), '');
+});
+
 const noRawTag = (html, label) => { assert.doesNotMatch(String(html), /<img/i, label); assert.match(String(html), /&lt;img/, `${label}: Name erscheint escapt`); };
 
 test('Gebietskampf: Name des Spielers am Zug wird escapt', () => {

@@ -1,7 +1,7 @@
 'use strict';
 // Three new worlds on the established room, canvas and input transport.
 function workshopGame(def){
- const t=(de,en)=>I18n.content(de,en),kind=def.kind;
+ const t=I18n.content,kind=def.kind;
  let seq=0,run=null,draft=null,turn=null,zoom=false,stick={x:0,y:0},current=()=>kit.S?.g,active=()=>false,fit=()=>{};
  const own=g=>g?.bodies.find(p=>p.id===kit.S?.you?.id);
  const release=()=>{stick={x:0,y:0};const knob=document.querySelector('[data-ws-stick] i');if(knob)knob.style.transform='translate(-50%,-50%)';};

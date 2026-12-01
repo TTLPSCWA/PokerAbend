@@ -4,7 +4,7 @@
   let amount = null;   // gewählter Einsatz
   const fmt = (n) => Number(n || 0).toLocaleString(I18n.locale);
   const sign = (n) => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(-n)}` : '±0');
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const card = (c, cls = '') => (c ? frenchCard(c, { cls, attrs: 'disabled tabindex="-1"' }) : backCard());
   const handTotal = (h) => `${h.natural ? 'Blackjack' : h.total > 21 ? I18n.html`${h.total} – über 21` : `${h.soft && h.total < 21 ? 'Soft ' : ''}${h.total}`}`;
 

@@ -3,7 +3,7 @@
 {
   const COLOR = ['Schwarz', 'Weiß'];
   const MARK = ['b', 'y']; // Farbsymbole für die Farbenblind-Hilfe: Raute, Kreis (Weiß)
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const cname = (i) => `${'ABCDEFGH'[i % 8]}${Math.floor(i / 8) + 1}`;
 
   const kit = kitGame({

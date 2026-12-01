@@ -1,7 +1,7 @@
 // Chicago im Browser (Regeln: games/chicago/room.js). Einfach würfeln: Trifft die Summe die Zielzahl der Runde, gibt es diese Punkte.
 'use strict';
 {
-  const nameOf = (S, id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+  const nameOf = BacklogKit.nameOf;
   const pair = (d, cls = '') => `<span class="ch-pair">${d.map((x) => dieHTML(x, { cls })).join('')}</span>`;
 
   const kit = kitGame({

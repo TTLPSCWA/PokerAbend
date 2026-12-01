@@ -1,7 +1,7 @@
 'use strict';
 {
   const tx = (de, en) => I18n.language === 'en' ? en : de;
-  const name = (S, id) => esc(S.players.find((p) => p.id === id)?.name || '?');
+  const name = BacklogKit.name;
   kitGame({
     id: 'wuerfelduell', name: 'Würfelduell', direction: false, ring: false,
     get short() { return [tx('Gegner wählen: Angriffswürfel treffen bei 4–6, Verteidigung blockt bei 5–6.', 'Choose an opponent: attack dice hit on 4–6, defence dice block on 5–6.'), tx('Jeder ungeblockte Treffer kostet ein Leben. Ohne Leben scheidest du aus.', 'Each unblocked hit costs one health. Zero health eliminates you.'), tx('Nach jeweils zehn Angriffen steigt der Zusatzschaden um eins. Wer zuletzt lebt, gewinnt.', 'Every ten attacks, bonus damage increases by one. The last survivor wins.')]; },

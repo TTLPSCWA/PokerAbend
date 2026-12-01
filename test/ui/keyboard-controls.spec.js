@@ -50,8 +50,25 @@ for (const id of KEYBOARD_GAMES) {
       // Nicht von der Host-Wanduhr ableiten, wann die serverseitige Runde Eingaben verarbeitet.
       await expect.poll(() => page.evaluate(() => window.__arenaFrame?.elapsed ?? null), { timeout: 15000 }).toBeGreaterThanOrEqual(0);
     }
-    for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) { await page.keyboard.down(key); await page.waitForTimeout(250); await page.keyboard.up(key); }
-    await page.keyboard.press('Space'); await page.waitForTimeout(300); await page.keyboard.press('Space'); await page.waitForTimeout(400);
+    for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) {
+      const before = await page.evaluate(() => {
+        const { runId, round, elapsed } = window.__arenaFrame;
+        return { runId, round, elapsed };
+      });
+      await page.keyboard.down(key);
+      try {
+        await page.waitForFunction(({ runId, round, elapsed }) => {
+          const frame = window.__arenaFrame;
+          return frame?.runId === runId && frame.round === round && frame.elapsed > elapsed;
+        }, before);
+      } finally {
+        await page.keyboard.up(key);
+      }
+    }
+    for (let press = 0; press < 2; press++) {
+      await page.keyboard.press('Space');
+      await page.evaluate(() => new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))));
+    }
     const after = await page.evaluate((n) => ({ y: scrollY, events: window.__emits.slice(n) }), from);
     expect(after.y, 'Seite darf beim Spielen nicht scrollen').toBe(y0);
     expect(after.events.filter((e) => INPUT_EVENTS.includes(e)).length, JSON.stringify(after.events)).toBeGreaterThan(0);

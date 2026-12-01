@@ -439,7 +439,7 @@ function render() {
   const b = S.blinds;
   const levels = b.mode !== 'off';
   $('#meta').innerHTML = I18n.html`<div class="blinds"><small>Blinds${levels ? I18n.html` · Level ${b.level}` : ''}</small>${amt(b.sb)} / ${amt(b.bb)}</div>
-    <div class="meta-sub">${h ? I18n.html`Hand #${h.no} · ${I18n.language === 'en' && h.street === 'done' ? 'Hand complete' : STREET[h.street]}` : 'Noch keine Hand'}${S.frozen ? I18n.html(' · <b>Angehalten</b>') : S.paused ? I18n.html(' · <b>Pause</b>') : ''}${levels ? blindNote(b) : ''}</div>`;
+    <div class="meta-sub">${h ? I18n.html`Hand #${h.no} · ${I18n.language === 'en' && h.street === 'done' ? 'Hand complete' : STREET[h.street]}` : I18n.t('Noch keine Hand')}${S.frozen ? I18n.html(' · <b>Angehalten</b>') : S.paused ? I18n.html(' · <b>Pause</b>') : ''}${levels ? blindNote(b) : ''}</div>`;
   const fb = $('#freeze-btn');
   fb.hidden = !S.you?.isHost || !S.started;
   fb.classList.toggle('btn-brass', !!S.frozen);
@@ -633,7 +633,7 @@ function renderDock() {
     if (better.length) chances = I18n.html`<span class="odds-bars" aria-label="Chancen bis zum River">${better.map(([cat, name]) => oddsBar(name, S.odds[cat])).join('')}</span>`;
   }
   const showName = prefs.strength && S.strength;
-  const strength = myCards && !foldedMine && (showName || chances) ? I18n.html`<button class="strength" data-panel-open="hands" title="Alle Pokerhände und deine Chancen"><span>${showName ? esc(I18n.language === 'en' ? pokerHandEnglish(S.strength) : S.strength) : 'Deine Chancen'}</span><small>${I18n.language === 'en' && h.street === 'done' ? 'Hand complete' : STREET[h.street]}</small>${chances}</button>` : '';
+  const strength = myCards && !foldedMine && (showName || chances) ? I18n.html`<button class="strength" data-panel-open="hands" title="Alle Pokerhände und deine Chancen"><span>${showName ? esc(I18n.language === 'en' ? pokerHandEnglish(S.strength) : S.strength) : I18n.t('Deine Chancen')}</span><small>${I18n.language === 'en' && h.street === 'done' ? 'Hand complete' : STREET[h.street]}</small>${chances}</button>` : '';
   const myChips = `<span class="me-chips"><span class="chip c5" aria-hidden="true"></span>${amt(me.stack)}${blindMarker(h, mySeat)}</span>`;
   const left = `<div class="mine">${handsBtn()}<div class="cards ${foldedMine ? 'is-folded' : ''}">${cardsHTML}</div><div class="mine-info">${strength}${myChips}</div></div>`;
 

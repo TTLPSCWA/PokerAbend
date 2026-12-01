@@ -1,5 +1,5 @@
 'use strict';{
- const tx=(de,en)=>I18n.content(de,en),name=(S,id)=>esc(S.players.find(p=>p.id===id)?.name||'?');let selected=new Set(),key=null,target=null;
+ const tx=I18n.content,name=BacklogKit.name;let selected=new Set(),key=null,target=null;
  const commands=BacklogKit.commands('schatzinsel',()=>kit,S=>S.g&&S.you?.inRound&&(S.g.stage==='hide'&&!S.g.ready||S.turnId===S.you.id));
  const heat=h=>({hot:tx('heiß','hot'),warm:tx('warm','warm'),cold:tx('kalt','cold')})[h]||tx('kein Schatz','no treasure');
  const renderChoice=cell=>{const old=document.querySelector('.kg-schatzinsel .si-scroll'),left=old?.scrollLeft||0,top=old?.scrollTop||0;kit.render();const next=document.querySelector('.kg-schatzinsel .si-scroll');if(next){next.scrollLeft=left;next.scrollTop=top;next.querySelector(`[data-cell="${cell}"]`)?.focus({preventScroll:true});}};
