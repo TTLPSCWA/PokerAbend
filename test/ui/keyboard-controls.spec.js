@@ -97,3 +97,51 @@ for (const id of ['kronenjagd', 'bomben-duell']) {
     expect(result.plain).toBe(true);
   });
 }
+
+for (const game of ['bomben-duell', 'kronenjagd']) {
+  test(`Arena resources ${game}: park stops input and resize work, returning resumes the same round`, async ({ page, app }) => {
+    await page.addInitScript(() => {
+      const timers = new Set(), observers = new Set();
+      const nativeSet = window.setInterval.bind(window), nativeClear = window.clearInterval.bind(window);
+      window.setInterval = (callback, delay, ...args) => {
+        const id = nativeSet(callback, delay, ...args);
+        if (callback.name === 'pump' && delay === 80) timers.add(id);
+        return id;
+      };
+      window.clearInterval = (id) => { timers.delete(id); nativeClear(id); };
+      const NativeObserver = window.ResizeObserver;
+      window.ResizeObserver = class extends NativeObserver {
+        constructor(callback) {
+          super(callback);
+          this.arenaFit = callback.name === 'fit';
+        }
+        observe(target, options) {
+          if (this.arenaFit && target.id === 'kg-main') observers.add(this);
+          super.observe(target, options);
+        }
+        disconnect() { observers.delete(this); super.disconnect(); }
+      };
+      window.arenaResources = () => ({ pumps: timers.size, observers: observers.size });
+    });
+    await login(page, app);
+    await selectGame(page, game);
+    await page.locator('#host-form button[type=submit]').click();
+    await expect.poll(() => page.evaluate(() => lastState?.phase)).toBe('lobby');
+    const resources = () => page.evaluate(() => window.arenaResources());
+    await expect.poll(resources, { timeout: 5000 }).toEqual({ pumps: 0, observers: 0 });
+    for (const event of ['sit', 'addBot', 'start']) expect((await page.evaluate(e => send(e), event)).ok).toBe(true);
+    await expect(page.locator('#rt-canvas')).toBeVisible();
+    await expect.poll(resources).toEqual({ pumps: 1, observers: 1 });
+    const firstRun = await page.evaluate(() => lastState.g.runId);
+    await page.evaluate(() => parkRoom());
+    await expect(page.locator('#hub')).toBeVisible();
+    await expect.poll(resources).toEqual({ pumps: 0, observers: 0 });
+    await page.evaluate(() => returnToRoom());
+    await expect(page.locator('#rt-canvas')).toBeVisible();
+    await expect.poll(resources).toEqual({ pumps: 1, observers: 1 });
+    expect(await page.evaluate(() => lastState.g.runId)).toBe(firstRun);
+    await page.evaluate(() => leaveTable());
+    await expect(page.locator('#hub')).toBeVisible();
+    await expect.poll(resources).toEqual({ pumps: 0, observers: 0 });
+  });
+}

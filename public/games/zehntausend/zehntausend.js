@@ -1,7 +1,7 @@
 // Zehntausend im Browser (Regeln: games/zehntausend/room.js). Würfel antippen = zum Herauslegen wählen, die Wertung steht sofort daneben.
 'use strict';
 {
-  const fmt = (n) => Number(n || 0).toLocaleString(I18n.locale);
+  const fmt = I18n.formatNumber;
   const base = (f) => (f === 1 ? 1000 : f * 100);
   // Gleiche Wertung wie auf dem Server: beste Aufteilung, jeder Würfel muss punkten (sonst -1)
   function scoreDice(vals, { straight = 2000, threePairs = true } = {}) {

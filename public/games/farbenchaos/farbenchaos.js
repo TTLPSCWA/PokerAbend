@@ -10,6 +10,7 @@
     'halloween-ghosthunt': ['Haunted Investigation', 'Die Geisterjagd beginnt.', 'The ghost hunt begins.', 'Halloween Special – Die Geisterjagd beginnt. Alle Classic-Regeln und wählbaren Hausregeln bleiben erhalten.', 'Halloween Special — the ghost hunt begins. All Classic rules and configurable house rules still apply.'],
   };
   const themeOf = (S) => Object.hasOwn(THEMES, S?.variant) ? S.variant : 'classic';
+  const noMercyLastCard = (S) => S.variant === 'no-mercy' && S.g.hand?.length === 1;
   const variantLabel = (S) => ({ classic: tx('Klassisch', 'Classic'), flip: 'Flip', 'no-mercy': 'No Mercy', 'all-wild': 'All Wild', 'halloween-ghosthunt': tx('Spuknacht', 'Ghost Night') }[themeOf(S)]);
   const variantBrief = (S) => { const t = THEMES[themeOf(S)]; return tx(t[3], t[4]); };
   const COLOR = { r: 'Rot', y: 'Gelb', g: 'Grün', b: 'Blau', w: 'Schwarz', p: 'Pink', t: 'Türkis', o: 'Orange', v: 'Lila' };
@@ -146,8 +147,8 @@
       color: (c) => COLORS.indexOf(c[1]) * 100 + VALS.indexOf(c[0]),
       number: (c) => VALS.indexOf(c[0]) * 10 + COLORS.indexOf(c[1]),
     },
-    needsWish: (c, S) => S.variant !== 'all-wild' && c[1] === 'w' && c[0] !== 'Q',
-    needsTarget: (c, S) => (S.variant === 'no-mercy' || S.settings.sevenZero) && c[0] === '7' || S.variant === 'all-wild' && ['T', 'X'].includes(c[0]),
+    needsWish: (c, S) => !noMercyLastCard(S) && S.variant !== 'all-wild' && c[1] === 'w' && c[0] !== 'Q',
+    needsTarget: (c, S) => !noMercyLastCard(S) && ((S.variant === 'no-mercy' || S.settings.sevenZero) && c[0] === '7' || S.variant === 'all-wild' && ['T', 'X'].includes(c[0])),
     // Farbwahl: vier große Farbkreise (mit Name und Form – nicht nur Farbe)
     wishes: (S) => (S.g.colors || ['r', 'y', 'g', 'b']).map((k) => [k, `<span class="wc-dot">${colorMark(k)}</span><span>${CardInteraction.term(COLOR[k])}</span>`, I18n.html`wish-circle fc-${k}`]),
     seat: (p, S) => p.eliminated ? I18n.html('<span>Ausgeschieden (25 Karten)</span>') : S.g.inactiveHands?.[p.id] ? I18n.html`<div class="uno-backs">${S.g.inactiveHands[p.id].map((c) => card(c, { attrs: 'disabled', cls: 'inactive', inactive: true }, S)).join('')}</div><small>Inaktive Seite · ${p.cards} Karten</small>` : null,
@@ -181,7 +182,8 @@
           'This variant deals seven cards and has no Classic house-rule switches. For custom house rules, choose Classic or Ghost Night.')}</p></section>`;
     },
     house: (S) => ['flip', 'no-mercy', 'all-wild'].includes(S.variant)
-      ? [tx('Sieben Startkarten. Die Variantenregeln sind fest.', 'Seven starting cards. The variant rules are fixed.')]
+      ? [tx('Sieben Startkarten. Die Variantenregeln sind fest.', 'Seven starting cards. The variant rules are fixed.'),
+        ...(S.variant === 'no-mercy' ? [tx('Die letzte gespielte Karte gewinnt sofort, vor jeder Kartenaktion.', 'Playing your last card wins immediately, before its effect.')] : [])]
       : ['Kein Ende bei 500 Punkten – gezählt wird über den Abend'],
     rules: I18n.html`<p>Leg eine Karte mit <b>gleicher Farbe oder gleichem Wert/Symbol</b>. Wer zuerst keine Karten mehr hat, gewinnt die Runde.</p>
       <ul>

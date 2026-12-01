@@ -373,6 +373,7 @@ socket.on('closed', (c) => {
 function leaveGame() {
   roomViewAudit?.invalidate();
   session = null; lastState = null; parked = false;
+  current?.onHide?.();
   $('#game-root').hidden = true;
   if (typeof CardWorlds !== 'undefined') CardWorlds.clear();
 }
@@ -413,6 +414,7 @@ const homeButtonHTML = () => I18n.html`<button class="home-btn" data-home="open"
 function parkRoom() {
   if (!session || parked) return;
   parked = true;
+  current?.onHide?.();
   socket.emit('park', {});
   showHub();
 }
@@ -513,7 +515,7 @@ socket.on('connect_error', async () => {
 // Zugang doch noch gültig (z. B. anderes Gerät), schickt /login sofort zurück. Der Platz-Token bleibt gespeichert, damit
 // „Weiterspielen“ nach der Neuanmeldung den Platz wiederfindet (innerhalb der Offline-Frist).
 socket.on('auth-expired', () => { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); });
-socket.on('replaced', () => { session = null; if (typeof CardWorlds !== 'undefined') CardWorlds.clear(); roomViewAudit?.invalidate(); document.body.innerHTML = I18n.html('<main class="lobby"><div class="lobby-felt"><h1 class="wordmark">Spieleabend</h1><p class="lobby-sub">Du spielst gerade in einem anderen Tab weiter. Diesen Tab kannst du schließen.</p></div></main>'); });
+socket.on('replaced', () => { session = null; if (typeof CardWorlds !== 'undefined') CardWorlds.clear(); current?.onHide?.(); roomViewAudit?.invalidate(); document.body.innerHTML = I18n.html('<main class="lobby"><div class="lobby-felt"><h1 class="wordmark">Spieleabend</h1><p class="lobby-sub">Du spielst gerade in einem anderen Tab weiter. Diesen Tab kannst du schließen.</p></div></main>'); });
 socket.on('kicked', () => { if (session) store.set('poker:session:' + session.code, null); leaveGame(); toast(I18n.t('Der Host hat dich vom Tisch genommen'), true); showLobby(); });
 socket.on('state', (st) => {
   roomViewAudit?.received(st, socket);

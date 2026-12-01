@@ -40,6 +40,34 @@ test('UNO No Mercy confirms penalties, roulette colours and publicly marked elim
     await configure(page,app,room.code,{hand:['Qw','Zw','7r','5g','Rr','Ag','9b']});await playCode(page,'Qw');const target=room.guests[0];await expect(target.locator('[data-g=chooseColor]')).toHaveCount(4);await target.evaluate(()=>I18n.select('en'));await expect(target.locator('[data-g=chooseColor][data-color=b]')).toHaveText('Blue');await target.locator('[data-g=chooseColor][data-color=b]').click();await expect.poll(()=>target.evaluate(()=>lastState.g.colorChoice)).toBeNull();
   }finally{await room.close();}
 });
+for (const [card, players] of [['7r', 2], ['0r', 3]]) {
+  test(`UNO No Mercy ends with a final ${card[0]} and shows the actual winner after reconnect`, async ({ page, browser, app }, info) => {
+    const room = await openTable(page, browser, app, info, 'farbenchaos', 'no-mercy', players);
+    try {
+      await configure(page, app, room.code, { top: '3r', hand: [card], otherCounts: [2, 3] });
+      await watchEmits(page);
+      const winner = await page.evaluate(() => lastState.you.id);
+      await playCode(page, card);
+      await expect(page.locator('#kg-over-title')).toContainText('Anna gewinnt');
+      await expect(page.locator('[data-g=target], [data-g=wish]')).toHaveCount(0);
+      expect(await page.evaluate(() => window.cixEmits.map(({ event }) => event))).toEqual(['play']);
+      const result = await page.evaluate(() => lastState.result);
+      expect(result.winners).toEqual([winner]);
+      expect(Object.keys(result.points)).toEqual([winner]);
+      for (const [index, guest] of room.guests.entries()) {
+        await expect(guest.locator('#kg-over-title')).toContainText('Anna gewinnt');
+        expect(await guest.evaluate(() => lastState.g.hand.length)).toBe(index + 2);
+      }
+      await page.reload();
+      await expect(page.locator('.kg-over tr.won')).toContainText('Anna');
+      expect(await page.evaluate(() => lastState.result)).toEqual(result);
+      expect(await page.evaluate(id => lastState.g.matchScores[id], winner)).toBe(result.points[winner]);
+    } finally {
+      await room.close();
+    }
+  });
+}
+
 test('UNO All Wild uses explicit target choices for swapping and targeted draw',async({page,browser,app},info)=>{
   const room=await openTable(page,browser,app,info,'farbenchaos','all-wild');
   try{

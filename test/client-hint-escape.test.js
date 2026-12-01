@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { backlogKitFor } from './helpers/client-helpers.js';
 import { readFileSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -16,7 +17,7 @@ function definitionOf(id) {
   let def = null;
   const stub = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => '' : stub), apply: () => stub });
   const I18n = { lang: 'de', content: (de) => de, t: (s) => s, html: (parts, ...values) => parts.reduce((s, part, i) => s + part + (i < values.length ? String(values[i] ?? '') : ''), '') };
-  const base = { esc, I18n, console, kitGame: (d) => { def = d; return stub; } };
+  const base = { esc, I18n, console, BacklogKit: backlogKitFor({ esc }), kitGame: (d) => { def = d; return stub; } };
   const sandbox = new Proxy(base, { has: () => true, get: (t, k) => (k in t ? t[k] : k in globalThis ? globalThis[k] : stub) });
   vm.runInNewContext(read(`public/games/${id}/${id}.js`), sandbox);
   assert.ok(def?.hint, `${id}: Definition mit hint() gefunden`);

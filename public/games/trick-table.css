@@ -1,0 +1,160 @@
+/* Shared table, hand and action styles for Skat, Doppelkopf and Hearts. */
+
+.sk-world,
+.dk-world,
+.hr-world {
+  max-width: 1000px !important;
+  margin: auto;
+  gap: 15px !important;
+}
+
+.sk-trick article,
+.dk-trick article,
+.hr-trick article {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+}
+
+.sk-ledger,
+.dk-ledger,
+.hr-ledger {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  justify-content: center;
+  width: 100%;
+}
+
+.sk-ledger b,
+.dk-ledger b,
+.hr-ledger b {
+  grid-column: 1/-1;
+}
+
+.sk-hand .kc,
+.dk-hand .kc,
+.hr-hand .kc {
+  flex: 0 0 58px;
+  width: 58px;
+  height: 80px;
+  font-size: 24px;
+  min-width: 44px;
+  touch-action: manipulation;
+}
+
+.sk-hand .kc.sk-selected,
+.dk-hand .kc.dk-selected,
+.hr-hand .kc.hr-selected {
+  outline: 3px solid #e9c46d;
+  outline-offset: -3px;
+  transform: translateY(-4px);
+  box-shadow: 0 4px 12px #0008;
+}
+
+.sk-hand .kc:focus-visible,
+.dk-hand .kc:focus-visible,
+.hr-hand .kc:focus-visible {
+  outline: 3px solid #a7e3e5;
+  outline-offset: 1px;
+}
+
+.sk-actions .btn,
+.dk-actions .btn,
+.hr-actions .btn {
+  min-height: 44px;
+}
+
+.sk-actions>span,
+.dk-actions>span,
+.hr-actions>span {
+  font-size: 13px;
+}
+
+.sk-lobby,
+.dk-lobby {
+  max-width: 520px;
+  margin: 12px auto;
+  text-align: center;
+  font-size: 13px;
+}
+
+.sk-hand,
+.dk-hand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-height: 176px;
+  overflow: auto;
+  padding: 7px 8px;
+  width: 100%;
+  max-width: 860px;
+  margin: auto;
+}
+
+.sk-hand .kc:disabled,
+.dk-hand .kc:disabled {
+  opacity: .55;
+}
+
+.sk-actions,
+.dk-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px;
+}
+
+.sk-pick,
+.dk-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.sk-result h3,
+.dk-result h3 {
+  font: 600 20px Georgia,serif;
+  margin: 0 0 6px;
+}
+
+.sk-result ul,
+.dk-result ul {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.sk-result li,
+.dk-result li {
+  display: grid;
+  gap: 2px;
+}
+
+@media (max-width: 600px) {
+  .kg-skat .kg-table,
+  .kg-doppelkopf .kg-table,
+  .kg-hearts .kg-table {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kg-skat *, .kg-doppelkopf *, .kg-hearts * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -7,9 +7,8 @@
   let fresh = new Set();     // gerade erratene Zettel (Aufflug-Animation)
   let noteDraft = null;
   const ANS = { ja: 'Ja', nein: 'Nein', weiss: 'Weiß nicht', unklar: 'Unklar' };
-  const pl = (S, id) => S.players.find((p) => p.id === id);
-  const nm = (S, id) => esc(pl(S, id)?.name ?? '?');
-  const noteKey = (S) => I18n.html`wb-note:${S.code}`;
+  const nm = BacklogKit.nameOf;
+  const noteKey = (S) => `wb-note:${S.code}`;
   const inGame = (S) => !!S.you?.inRound;
 
   function noteBox(S) {
@@ -38,14 +37,14 @@
       const text = w ? esc(w) : (g.stage === 'words' ? '…' : '?');
       let status = '';
       if (solved) status = I18n.html`Platz ${place} · ${g.qs[p.id] ?? 0} Fragen`;
-      else if (g.gaveUp.includes(p.id)) status = 'ausgeschieden';
-      else if (p.skipped) status = 'setzt aus';
-      else if (turn) status = 'ist dran';
+      else if (g.gaveUp.includes(p.id)) status = I18n.t('ausgeschieden');
+      else if (p.skipped) status = I18n.t('setzt aus');
+      else if (turn) status = I18n.t('ist dran');
       else status = I18n.html`${g.qs[p.id] ?? 0} Fragen`;
       const ans = p.answered || p.writing ? ' ✓' : '';
       return `<li class="wb-card ${me ? 'me' : ''} ${solved ? 'solved' : ''} ${turn ? 'turn' : ''} ${fresh.has(p.id) ? 'fly' : ''}">
         <span class="wb-who"><span class="wb-av" aria-hidden="true">${avatarHTML(p)}</span><b>${esc(p.name)}${me ? I18n.html(' <small>(du)</small>') : ''}</b></span>
-        <span class="wb-note ${w ? '' : 'blank'} ${w && w.length > 14 ? 'long' : ''}" style="--rot:${rot}deg" aria-label="${w ? I18n.html`Zettel: ${esc(w)}` : 'Zettel: unbekannt'}">${text}</span>
+        <span class="wb-note ${w ? '' : 'blank'} ${w && w.length > 14 ? 'long' : ''}" style="--rot:${rot}deg" aria-label="${w ? I18n.html`Zettel: ${esc(w)}` : I18n.t('Zettel: unbekannt')}">${text}</span>
         <small class="wb-status">${status}${ans}</small></li>`;
     }).join('')}</ul>`;
   }
@@ -56,11 +55,11 @@
     const asker = nm(S, S.turnId);
     if (g.sub === 'vote' && g.q) {
       const n = S.players.filter((p) => p.inRound).length - 1;
-      return I18n.html`<div class="wb-centre big"><small>${asker} fragt</small><b class="wb-q">${g.q.text ? esc(g.q.text) : 'Frage per Voice'}</b><span>${g.q.answered.length} von ${n} haben geantwortet</span></div>`;
+      return I18n.html`<div class="wb-centre big"><small>${asker} fragt</small><b class="wb-q">${g.q.text ? esc(g.q.text) : I18n.t('Frage per Voice')}</b><span>${g.q.answered.length} von ${n} haben geantwortet</span></div>`;
     }
     if (g.sub === 'gvote' && g.gv) return I18n.html`<div class="wb-centre big"><small>${nm(S, g.gv.by)} rät</small><b class="wb-q">„${esc(g.gv.text)}“</b><span>Zählt das? ${g.gv.answered.length} Stimmen</span></div>`;
     const L = g.lastQ;
-    const last = L ? `<div class="wb-result ${L.res}" role="status"><b>${ANS[L.res].toUpperCase()}</b><span>${nm(S, L.by)}${L.text ? `: ${esc(L.text)}` : ''} · ${L.counts.ja}:${L.counts.nein}${L.counts.weiss ? I18n.html` · ${L.counts.weiss}× weiß nicht` : ''}</span></div>` : '';
+    const last = L ? `<div class="wb-result ${L.res}" role="status"><b>${I18n.t(ANS[L.res]).toUpperCase()}</b><span>${nm(S, L.by)}${L.text ? `: ${esc(L.text)}` : ''} · ${L.counts.ja}:${L.counts.nein}${L.counts.weiss ? I18n.html` · ${L.counts.weiss}× weiß nicht` : ''}</span></div>` : '';
     return I18n.html`<div class="wb-centre">${last}<span>${asker} ist dran${g.turnQ ? I18n.html` (${g.turnQ}. Frage in diesem Zug)` : ''}</span></div>`;
   }
 
@@ -90,22 +89,22 @@
     ],
     playerInfo(p, S) {
       if (S.phase !== 'playing') return '';
-      return p.place ? I18n.html`Platz ${p.place}` : p.gaveUp ? 'ausgeschieden' : I18n.html`${p.qs ?? 0} Fragen`;
+      return p.place ? I18n.html`Platz ${p.place}` : p.gaveUp ? I18n.t('ausgeschieden') : I18n.html`${p.qs ?? 0} Fragen`;
     },
     status(S) {
       if (S.phase !== 'playing' || !S.g) return null;
-      return S.g.stage === 'words' ? 'Begriffe schreiben' : { ask: I18n.t('Fragen'), vote: I18n.t('Antworten'), gvote: 'Abstimmung' }[S.g.sub] || null;
+      return S.g.stage === 'words' ? I18n.t('Begriffe schreiben') : { ask: I18n.t('Fragen'), vote: I18n.t('Antworten'), gvote: I18n.t('Abstimmung') }[S.g.sub] || null;
     },
     hint(S, myTurn) {
       const g = S.g;
       if (!g || S.phase !== 'playing') return '';
-      if (!inGame(S)) return 'Du schaust zu – du siehst alle Zettel';
-      if (g.stage === 'words') return g.myTarget ? I18n.html`Schreib einen Begriff für ${nm(S, g.myTarget)} – wer ihn bekommt, weiß nicht, von wem er kommt` : 'Begriffe werden geschrieben';
+      if (!inGame(S)) return I18n.t('Du schaust zu – du siehst alle Zettel');
+      if (g.stage === 'words') return g.myTarget ? I18n.html`Schreib einen Begriff für ${nm(S, g.myTarget)} – wer ihn bekommt, weiß nicht, von wem er kommt` : I18n.t('Begriffe werden geschrieben');
       if (g.hintReq?.by === S.you.id) return I18n.html`Schreib einen kurzen Tipp für ${nm(S, g.hintReq.for)}`;
-      if (g.sub === 'vote') return g.q?.by === S.you.id ? 'Die anderen antworten gerade' : 'Antworte: Ja, Nein oder Weiß nicht';
-      if (g.sub === 'gvote') return g.gv?.by === S.you.id ? 'Die anderen stimmen ab' : 'Zählt der Tipp?';
-      if (g.solved.includes(S.you.id)) return 'Du hast es geschafft – jetzt antwortest du nur noch';
-      return myTurn ? 'Du bist dran: stell deine Frage (per Voice) und tipp „Frage gestellt“ – oder rate' : I18n.html`${nm(S, S.turnId)} ist dran`;
+      if (g.sub === 'vote') return g.q?.by === S.you.id ? I18n.t('Die anderen antworten gerade') : I18n.t('Antworte: Ja, Nein oder Weiß nicht');
+      if (g.sub === 'gvote') return g.gv?.by === S.you.id ? I18n.t('Die anderen stimmen ab') : I18n.t('Zählt der Tipp?');
+      if (g.solved.includes(S.you.id)) return I18n.t('Du hast es geschafft – jetzt antwortest du nur noch');
+      return myTurn ? I18n.t('Du bist dran: stell deine Frage (per Voice) und tipp „Frage gestellt“ – oder rate') : I18n.html`${nm(S, S.turnId)} ist dran`;
     },
     sounds(S, prev) {
       const a = S.g, b = prev.g;
@@ -134,11 +133,11 @@
       const me = S.you.id;
       const host = S.you.isHost ? I18n.html('<button class="btn btn-ghost" data-g="wb-skip" title="Diesen Schritt jetzt beenden">Weiter</button>') : '';
       if (g.stage === 'words') {
-        return I18n.html`<form class="pk-form wb-form" data-wb="word"><label class="sr-only" for="wb-in">Begriff</label><input id="wb-in" class="pk-input" type="text" maxlength="40" value="${esc(g.myDraft ?? '')}" placeholder="Begriff für ${esc(pl(S, g.myTarget)?.name ?? '?')}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn btn-brass pk-send" type="submit">${g.myDraft ? I18n.t('Ändern') : I18n.t('Fertig')}</button></form><div class="kg-acts">${host}</div>`;
+        return I18n.html`<form class="pk-form wb-form" data-wb="word"><label class="sr-only" for="wb-in">Begriff</label><input id="wb-in" class="pk-input" type="text" maxlength="40" value="${esc(g.myDraft ?? '')}" placeholder="Begriff für ${nm(S, g.myTarget)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn btn-brass pk-send" type="submit">${g.myDraft ? I18n.t('Ändern') : I18n.t('Fertig')}</button></form><div class="kg-acts">${host}</div>`;
       }
-      if (g.hintReq?.by === me) return I18n.html`<form class="pk-form wb-form" data-wb="hint"><label class="sr-only" for="wb-in">Tipp</label><input id="wb-in" class="pk-input" type="text" maxlength="80" placeholder="Kurzer Tipp für ${esc(pl(S, g.hintReq.for)?.name ?? '?')} (ohne den Begriff zu verraten)" autocomplete="off" spellcheck="false"><button class="btn btn-brass pk-send" type="submit">Tipp senden</button></form>`;
+      if (g.hintReq?.by === me) return I18n.html`<form class="pk-form wb-form" data-wb="hint"><label class="sr-only" for="wb-in">Tipp</label><input id="wb-in" class="pk-input" type="text" maxlength="80" placeholder="Kurzer Tipp für ${nm(S, g.hintReq.for)} (ohne den Begriff zu verraten)" autocomplete="off" spellcheck="false"><button class="btn btn-brass pk-send" type="submit">Tipp senden</button></form>`;
       if (g.sub === 'vote' && g.q && g.q.by !== me) {
-        return I18n.html`<div class="wb-answers" role="group" aria-label="Antwort">${['ja', 'nein', 'weiss'].map((a) => `<button type="button" class="wb-ans wb-${a} ${g.q.mine === a ? 'on' : ''}" data-g="wb-answer" data-a="${a}" aria-pressed="${g.q.mine === a}">${ANS[a]}</button>`).join('')}</div><div class="kg-acts">${host}</div>`;
+        return I18n.html`<div class="wb-answers" role="group" aria-label="Antwort">${['ja', 'nein', 'weiss'].map((a) => `<button type="button" class="wb-ans wb-${a} ${g.q.mine === a ? 'on' : ''}" data-g="wb-answer" data-a="${a}" aria-pressed="${g.q.mine === a}">${I18n.t(ANS[a])}</button>`).join('')}</div><div class="kg-acts">${host}</div>`;
       }
       if (g.sub === 'gvote' && g.gv && g.gv.by !== me) {
         return I18n.html`<div class="wb-answers" role="group" aria-label="Zählt der Tipp?"><button type="button" class="wb-ans wb-ja ${g.gv.mine === true ? 'on' : ''}" data-g="wb-vote" data-ok="1" aria-pressed="${g.gv.mine === true}">Zählt</button><button type="button" class="wb-ans wb-nein ${g.gv.mine === false ? 'on' : ''}" data-g="wb-vote" data-ok="0" aria-pressed="${g.gv.mine === false}">Zählt nicht</button></div><div class="kg-acts">${host}</div>`;
@@ -208,7 +207,7 @@
     if (!text && kind !== 'ask') { toast(I18n.t('Schreib erst etwas hin'), true); return; }
     const ev = { word: 'wbWord', ask: 'wbAsk', guess: 'wbGuess', hint: 'wbHintWrite' }[kind];
     const r = await send(ev, { text });
-    if (r?.ok) { input.value = ''; sfx?.('card'); if (kind === 'guess') guessMode = false; } else if (r?.error) toast(r.error, true);
+    if (r?.ok) { input.value = ''; sfx?.('card'); if (kind === 'guess') guessMode = false; }
   });
   // Notizen merken, Modus und Kategorien im Host-Menü
   document.addEventListener('input', (e) => {

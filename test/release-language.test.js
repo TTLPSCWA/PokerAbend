@@ -8,7 +8,7 @@ import {copy} from '../public/games/release-rules.js';
 import {describe} from '../games/poker/engine/cards.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function client(id){
- let def;const context=i18nContext({esc,matchMedia:()=>({addEventListener(){}}),BacklogKit:backlogKitFor({esc}),kitGame:d=>{def=d;return {render(){}};},kitShedding:d=>{def=d;},soloGame:d=>{def=d;},WorldKit:{t:(de,en)=>en,head:({title})=>title,chip:()=>''},colorMark:()=>'',isGermanDeck:()=>false,deckCard:()=>'',deckTranslate:s=>s,deckSuitName:s=>s,deckSuitSign:s=>s,deckSuit:s=>s,deckPrefHTML:()=>''},'en');
+ let def;const context=i18nContext({esc,PARTY_IDS:new Set(),matchMedia:()=>({addEventListener(){}}),BacklogKit:backlogKitFor({esc}),kitGame:d=>{def=d;return {render(){}};},kitShedding:d=>{def=d;},soloGame:d=>{def=d;},WorldKit:{t:(de,en)=>en,head:({title})=>title,chip:()=>''},colorMark:()=>'',isGermanDeck:()=>false,deckCard:()=>'',deckTranslate:s=>s,deckSuitName:s=>s,deckSuitSign:s=>s,deckSuit:s=>s,deckPrefHTML:()=>''},'en');
  for(const [key,value]of Object.entries(copy))if(!Object.hasOwn(context.EN,key))context.EN[key]=value;
  vm.runInContext(readFileSync(new URL(`../public/games/${id}/${id}.js`,import.meta.url),'utf8'),context);return {def,context};
 }
@@ -20,6 +20,36 @@ test('Release English: mill placement, card claims and poker-dice instructions t
  assert.equal(client('wuerfelpoker').def.hint({...base,g:{throws:0,maxThrows:3,limit:0}},true),'Roll! You have up to 3 rolls');
  assert.equal(client('maumau').def.playHint({wish:null,top:'Ah',playable:['Ac','Jd']}),'Play a hearts card or an ace or a jack');
 });
+test('Blackjack betting and dealer status follow the live language', () => {
+  const { def, context } = client('blackjack');
+  const S = { phase: 'playing', g: { step: 'bet', bets: {}, dealer: { cards: [] } }, you: { id: 'me', inRound: true }, players: [{ id: 'me', decided: true }] };
+  assert.equal(def.hint(S, true), 'You are sitting out this hand');
+  assert.match(def.dock(S, true), />You are sitting out</);
+  assert.match(def.main(S), />Waiting for bets</);
+  context.I18n.select('de');
+  assert.equal(def.hint(S, true), 'Du setzt diese Hand aus');
+  assert.match(def.main(S), />wartet auf die Einsätze</);
+});
+
+test('Who am I? translates authored answers without changing answer keys or player input', () => {
+  const { def, context } = client('wer-bin-ich');
+  const S = { phase: 'playing', turnId: 'other', you: { id: 'me', inRound: true }, players: [], g: { stage: 'play', sub: 'vote', q: { by: 'other' } } };
+  assert.equal(def.hint(S, false), 'Answer yes, no or don’t know');
+  assert.match(def.dock(S, false), /data-a="weiss"[^>]*>Don’t know</);
+  context.I18n.select('de');
+  assert.match(def.dock(S, false), /data-a="weiss"[^>]*>Weiß nicht</);
+});
+
+test('number formatting preserves existing separators and values when language changes', () => {
+  const { I18n } = i18nContext({}, 'en');
+  for (const language of ['en', 'de', 'en']) {
+    I18n.select(language);
+    for (const value of [0, -0, 1234567.89, -6000.5, '2000.375', Infinity, undefined, 'unknown']) {
+      assert.equal(I18n.formatNumber(value), Number(value || 0).toLocaleString(I18n.locale));
+    }
+  }
+});
+
 test('Kniffel score-sheet sections follow the current language in both variants', () => {
   const { def, context } = client('kniffel');
   const classic = { g: { sheets: {}, totals: {} } };

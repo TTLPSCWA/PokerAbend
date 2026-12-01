@@ -1,10 +1,21 @@
 // Kleine Server-Frames werden interpoliert; kein DOM-Neubau pro Bewegungsbild.
 'use strict';
+function createArenaInputLoop(tick) {
+  let interval = null;
+  return (running) => {
+    if (running && interval === null) interval = setInterval(tick, 80);
+    else if (!running && interval !== null) {
+      clearInterval(interval);
+      interval = null;
+    }
+  };
+}
+
 function realtimeGame(def) {
   const palette = ['#f4c95b', '#5fc8ee', '#ef8196', '#9bdb8d', '#bc9af4', '#ffa86b', '#75ddc1', '#e8e1c8'];
   const keys = new Set(), held = new Map();
   let frame = null, previous = null, received = 0, raf = 0, seq = 0, sentAt = 0, lastVector = '', jump = false, canvas = null, resize = null, observed = null;
-  const mine = () => session?.game === def.id && kit.S?.phase === 'playing';
+  const mine = () => !parked && session?.game === def.id && kit.S?.phase === 'playing';
   const active = () => mine() && !kit.S.gamePaused && !document.hidden && $('#kg-panel')?.hidden !== false && !document.querySelector('dialog[open]');
   const me = () => frame?.bodies.find((p) => p.id === kit.S?.you?.id);
   // Erlebnis-Paket des Spiels (EXP): darf Server-Frames hören und im Canvas mitzeichnen. Ohne Paket bleibt alles wie bisher.
@@ -75,9 +86,9 @@ function realtimeGame(def) {
   document.addEventListener('keyup', (e) => { if (keyMap[e.key] && keys.delete(keyMap[e.key])) pump(true); });
   window.addEventListener('blur', release);
   document.addEventListener('visibilitychange', () => { if (document.hidden) release(); else if (mine() && !raf) raf = requestAnimationFrame(loop); });
-  socket.on('disconnect', () => { keys.clear(); held.clear(); jump = false; def.release?.(); });
-  socket.on('arena', (next) => { if (session?.game === def.id) accept(next); });
-  setInterval(pump, 80);
+  const inputLoop = createArenaInputLoop(pump);
+  socket.on('disconnect', () => { inputLoop(false); keys.clear(); held.clear(); jump = false; def.release?.(); });
+  socket.on('arena', (next) => { if (!parked && session?.game === def.id) accept(next); });
 
   function draw(now) {
     if (!canvas?.isConnected || !frame) return;
@@ -137,7 +148,7 @@ function realtimeGame(def) {
   }
   function loop(now) {
     raf = 0;
-    if (session?.game !== def.id || document.hidden) return;
+    if (parked || session?.game !== def.id || document.hidden) return;
     draw(now);
     if (kit.S?.phase === 'playing') raf = requestAnimationFrame(loop);
   }
@@ -150,10 +161,26 @@ function realtimeGame(def) {
     const height = main.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - wrap.querySelector('.rt-head').offsetHeight - wrap.querySelector('.rt-scores').offsetHeight - gap * 2 - (banner ? banner.offsetHeight + (parseFloat(style.rowGap) || 0) : 0);
     canvas.style.width = I18n.html`${Math.floor(Math.min(wrap.clientWidth, Math.max(90, height) * 1.5))}px`;
   }
+  function hide() {
+    inputLoop(false);
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    resize?.disconnect();
+    observed = canvas = null;
+    keys.clear(); held.clear(); jump = false; def.release?.();
+  }
   function bind() {
+    if (parked) return;
     canvas = $('#rt-canvas');
-    const main = $('#kg-main');
-    if (main !== observed) { resize?.disconnect(); observed = main; resize = new ResizeObserver(fit); if (main) resize.observe(main); }
+    const main = canvas && $('#kg-main');
+    if (main !== observed) {
+      resize?.disconnect();
+      observed = main;
+      if (main) {
+        resize ??= new ResizeObserver(fit);
+        resize.observe(main);
+      }
+    }
     fit();
     if (canvas && !raf) raf = requestAnimationFrame(loop);
     document.querySelectorAll('[data-rt-dir]').forEach((button) => {
@@ -173,7 +200,12 @@ function realtimeGame(def) {
   const kit = kitGame({
     id: def.id, get name(){return def.name;}, ring: false, direction: false, roundWord: I18n.t('Runde'), get short(){return def.short;}, intro: def.intro, lobby:def.lobby,
     get rules(){return def.rules || I18n.html`<h3>${uiText(def.name)}</h3><ul>${def.short.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><p>Pfeiltasten oder WASD zum Bewegen; Richtungsknöpfe am Handy halten. Leertaste oder Sprungknopf zum Springen. Bei Tabwechsel oder fehlenden Eingaben bleibt die Figur stehen; die Runde läuft weiter.</p>`;},
-    onState(S) { seq = Math.max(seq, S.g?.inputSeq || 0); if (S.g) accept(S.g); if (S.gamePaused || S.phase !== 'playing') release(); },
+    onState(S) {
+      seq = Math.max(seq, S.g?.inputSeq || 0);
+      if (S.g) accept(S.g);
+      if (S.gamePaused || S.phase !== 'playing') release();
+      inputLoop(mine() && socket.connected && !S.gamePaused && S.you?.inRound);
+    },
     status: () => I18n.t('Alle spielen gleichzeitig'),
     playerInfo: (p) => I18n.html`${p.pts || 0} Pkt.${p.eliminated ? ' · ausgeschieden' : ''}`,
     hint: (S) => S.you?.inRound ? def.hint : I18n.t('Du schaust zu – beim nächsten Start kannst du mitspielen.'),
@@ -186,6 +218,7 @@ function realtimeGame(def) {
     onClick: (el,S,e) => def.onClick?.(el,S,e),
     dockKey: (S) => `${S.phase}:${S.g?.runId}:${S.you?.inRound}:${S.you?.playing}:${S.you?.isHost}:${S.players.filter((p) => p.seated).length}`,
     afterRender: bind,
+    onHide: hide,
   });
   return kit;
 }

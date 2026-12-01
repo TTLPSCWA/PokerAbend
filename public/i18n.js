@@ -101,6 +101,13 @@ window.I18n = (() => {
     const text = result.toLocaleString('en-US', { useGrouping: false, maximumSignificantDigits: 21 });
     return to === 'de' ? text.replace('.', ',') : text;
   }
+  const locale = () => language === 'en' ? 'en-GB' : 'de-DE';
+  const numberFormats = new Map();
+  function formatNumber(value) {
+    const key = locale();
+    if (!numberFormats.has(key)) numberFormats.set(key, new Intl.NumberFormat(key));
+    return numberFormats.get(key).format(Number(value || 0));
+  }
   const content = (source, english) => language === 'en' && typeof english === 'string' ? english : source;
-  return { t, html, select, selector, staticText, configureGames, content, number, numberDraft, get language() { return language; }, get locale() { return language === 'en' ? 'en-GB' : 'de-DE'; } };
+  return { t, html, select, selector, staticText, configureGames, content, number, numberDraft, formatNumber, get language() { return language; }, get locale() { return locale(); } };
 })();

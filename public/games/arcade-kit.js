@@ -8,7 +8,7 @@ function arcadeGame(def) {
   const keys = new Set(), held = new Map(), flash = [0, 0, 0, 0];
   let frame = null, previous = null, received = 0, raf = 0, seq = 0, cmdSeq = 0, sentAt = 0, lastSig = '', canvas = null, resize = null, observed = null, bg = null, bgRun = '';
   const perf = window.ArcadePerf = window.ArcadePerf || { frames: 0, total: 0, max: 0 };
-  const mine = () => session?.game === def.id && kit.S?.phase === 'playing';
+  const mine = () => !parked && session?.game === def.id && kit.S?.phase === 'playing';
   const active = () => mine() && !kit.S.gamePaused && !document.hidden && $('#kg-panel')?.hidden !== false && !document.querySelector('dialog[open]');
   const me = () => frame?.bodies.find((p) => p.id === kit.S?.you?.id);
   const person = (id) => kit.S.players.find((p) => p.id === id);
@@ -97,9 +97,9 @@ function arcadeGame(def) {
   });
   window.addEventListener('blur', release);
   document.addEventListener('visibilitychange', () => { if (document.hidden) release(); else if (mine() && !raf) raf = requestAnimationFrame(loop); });
-  socket.on('disconnect', () => { keys.clear(); held.clear(); });
-  socket.on('arena', (next) => { if (session?.game === def.id) accept(next); });
-  setInterval(pump, 80);
+  const inputLoop = createArenaInputLoop(pump);
+  socket.on('disconnect', () => { inputLoop(false); keys.clear(); held.clear(); });
+  socket.on('arena', (next) => { if (!parked && session?.game === def.id) accept(next); });
 
   // ----- Zeichnen -----
   function view(now) {
@@ -128,7 +128,7 @@ function arcadeGame(def) {
   }
   function loop(now) {
     raf = 0;
-    if (session?.game !== def.id || document.hidden) return;
+    if (parked || session?.game !== def.id || document.hidden) return;
     draw(now);
     if (kit.S?.phase === 'playing') raf = requestAnimationFrame(loop);
   }
@@ -139,10 +139,26 @@ function arcadeGame(def) {
     const height = main.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - wrap.querySelector('.rt-head').offsetHeight - wrap.querySelector('.rt-scores').offsetHeight - gap * 2 - (banner ? banner.offsetHeight + (parseFloat(style.rowGap) || 0) : 0);
     canvas.style.width = `${Math.floor(Math.min(wrap.clientWidth, Math.max(90, height) * 1.5))}px`;
   }
+  function hide() {
+    inputLoop(false);
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    resize?.disconnect();
+    observed = canvas = null;
+    keys.clear(); held.clear();
+  }
   function bind() {
+    if (parked) return;
     canvas = $('#rt-canvas');
-    const main = $('#kg-main');
-    if (main !== observed) { resize?.disconnect(); observed = main; resize = new ResizeObserver(fit); if (main) resize.observe(main); }
+    const main = canvas && $('#kg-main');
+    if (main !== observed) {
+      resize?.disconnect();
+      observed = main;
+      if (main) {
+        resize ??= new ResizeObserver(fit);
+        resize.observe(main);
+      }
+    }
     fit();
     if (canvas && !raf) raf = requestAnimationFrame(loop);
     const press = (button, fn, end) => {
@@ -170,7 +186,13 @@ function arcadeGame(def) {
     get short() { return def.rules.map((r) => tx(r[0], r[1])); },
     get rules() { return `<h3>${esc(title())}</h3><ul>${def.rules.map((r) => `<li>${esc(tx(r[0], r[1]))}</li>`).join('')}</ul><p>${esc(tx(def.fair[0], def.fair[1]))}</p>`; },
     lobby() { return `<section class="arc-lobby" style="--arc-bg:${def.colors[0]};--arc-accent:${def.colors[1]}">${def.scene}<p class="arc-tag">${esc(def.tag)}</p><h2>${esc(title())}</h2><p>${esc(tx(def.brief[0], def.brief[1]))}</p><p>${tx('Tastatur und Touch · optionale Bots · gemeinsame Pause', 'Keyboard and touch · optional bots · shared pause')}</p></section>`; },
-    onState(S) { seq = Math.max(seq, S.g?.inputSeq || 0); cmdSeq = Math.max(cmdSeq, S.g?.cmdSeq || 0); if (S.g) accept(S.g); if (S.gamePaused || S.phase !== 'playing') release(); },
+    onState(S) {
+      seq = Math.max(seq, S.g?.inputSeq || 0);
+      cmdSeq = Math.max(cmdSeq, S.g?.cmdSeq || 0);
+      if (S.g) accept(S.g);
+      if (S.gamePaused || S.phase !== 'playing') release();
+      inputLoop(mine() && socket.connected && !S.gamePaused && S.you?.inRound && def.kind !== 'rhythm');
+    },
     status: () => tx('Alle spielen gleichzeitig', 'Everyone plays simultaneously'),
     playerInfo: (p) => `${p.pts || 0} ${tx('Pkt.', 'pts')}${p.eliminated ? ' · ' + tx('ausgeschieden', 'eliminated') : ''}`,
     hint: (S) => S.you?.inRound ? tx(def.hint[0], def.hint[1]) : tx('Du schaust zu – beim nächsten Start kannst du mitspielen.', 'You are watching – you can join the next start.'),
@@ -182,6 +204,7 @@ function arcadeGame(def) {
     dock: controls,
     dockKey: (S) => `${S.phase}:${S.g?.runId}:${S.g?.lanes}:${S.you?.inRound}:${S.you?.playing}:${S.you?.isHost}:${S.players.filter((p) => p.seated).length}`,
     afterRender: bind,
+    onHide: hide,
   });
   return kit;
 }

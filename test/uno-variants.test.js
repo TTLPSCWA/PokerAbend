@@ -69,9 +69,80 @@ test('No Mercy: Stapeln richtet sich nach der letzten Karte, nicht nach der Gesa
 });
 
 test('No Mercy: 7 tauscht verpflichtend, 0 gibt Hände in der aktuellen Richtung weiter', () => {
-  const { r, ids: [a, b, c] } = setup('no-mercy'); r.discard = [card('3r')]; setHand(r, a, '7r', '1g'); setHand(r, b, '2r', '3b', '4g');
-  assert.throws(() => play(r, a)); play(r, a, 0, 'r', b); assert.equal(r.hands[a].length, 3); assert.equal(r.hands[b].length, 1);
-  setHand(r, b, '0r', '6g'); const oldA = r.hands[a], oldC = r.hands[c]; play(r, b); assert.equal(r.hands[b], oldA); assert.equal(r.hands[a], oldC); assert.equal(r.hands[c][0].faces[0], '6g'); r.dispose();
+  for (const dir of [-1, 1]) {
+    const { r, ids: [a, b, c] } = setup('no-mercy');
+    try {
+      r.dir = dir;
+      r.discard = [card('3r')]; setHand(r, a, '7r', '1g'); setHand(r, b, '2r', '3b', '4g');
+      assert.throws(() => play(r, a)); play(r, a, 0, 'r', b); assert.equal(r.hands[a].length, 3); assert.equal(r.hands[b].length, 1);
+      const actor = r.currentId, next = dir === 1 ? c : b;
+      setHand(r, actor, '0r', '6g');
+      const oldA = r.hands[a], oldNext = r.hands[next];
+      play(r, actor);
+      assert.equal(r.hands[actor], oldA);
+      assert.equal(r.hands[a], oldNext);
+      assert.deepEqual(r.hands[next].map(card => card.faces[0]), ['6g']);
+      assert.equal(r.phase, 'playing');
+    } finally { r.dispose(); }
+  }
+});
+
+for (const value of ['7', '0']) test(`No Mercy: letzte ${value} gewinnt sofort ohne Handtausch`, () => {
+  for (const count of [2, 4]) for (const dir of [-1, 1]) {
+    const { r, ids: [a, ...others] } = setup('no-mercy', count);
+    try {
+      r.dir = dir;
+      r.discard = [card('3r')];
+      const resultEvents = [];
+      r.onChange = (kind) => { if (kind === 'result') resultEvents.push(kind); };
+      setHand(r, a, value + 'r');
+      for (const id of others) setHand(r, id, '2g', '4b');
+      const originalHands = others.map((id) => r.hands[id].slice());
+      const token = r.token(r.hands[a][0]);
+      r.play(a, token, null, true, count === 2 ? null : others.at(-1));
+      assert.equal(r.phase, 'over');
+      assert.deepEqual(r.result.winners, [a]);
+      assert.deepEqual(r.result.points, { [a]: 6 * (count - 1) });
+      assert.equal(r.matchScores[a], 6 * (count - 1));
+      assert.equal(r.wins[a], 1);
+      assert.deepEqual(r.hands[a], []);
+      assert.deepEqual(others.map((id) => r.hands[id]), originalHands);
+      assert.deepEqual(r.gameView(a).playable, []);
+      assert.equal(r.gameView(others[0]).hand.length, 2);
+      assert.throws(() => r.play(a, token, null));
+      assert.equal(resultEvents.length, 1);
+    } finally { r.dispose(); }
+  }
+});
+
+test('No Mercy: letzte Aktionskarte beendet die Runde vor dem Aktionsdialog', () => {
+  for (const value of ['Qw', 'Zw', 'Vw', 'Ar']) {
+    const { r, ids: [a, b] } = setup('no-mercy', 2);
+    try {
+      r.discard = [card('3r')];
+      setHand(r, a, value);
+      setHand(r, b, '5g');
+      play(r, a, 0, null);
+      assert.deepEqual(r.result.winners, [a]);
+      assert.deepEqual(r.result.points, { [a]: 5 });
+      assert.equal(r.colorChoice, null);
+      assert.equal(r.pending, 0);
+      assert.equal(r.dir, 1);
+      assert.equal(r.wish, null);
+    } finally { r.dispose(); }
+  }
+});
+
+test('No Mercy: Bot spielt letzte 7 legal aus und gewinnt', () => {
+  const { r, ids: [a, b] } = setup('no-mercy', 2);
+  try {
+    r.discard = [card('3r')];
+    setHand(r, a, '7r');
+    setHand(r, b, '6g');
+    BOTS.farbenchaos(r, a, () => .5);
+    assert.deepEqual(r.result.winners, [a]);
+    assert.deepEqual(r.result.points, { [a]: 6 });
+  } finally { r.dispose(); }
 });
 
 test('No Mercy: 25 Karten scheiden sofort aus; Richtung +4 trifft zu zweit den Ausspieler', () => {

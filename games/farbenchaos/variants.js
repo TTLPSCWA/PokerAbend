@@ -97,13 +97,20 @@ export class VariantRoom extends TurnRoom {
     const hand = this.hands[id], card = hand.find((c) => this.token(c) === token);
     if (!card || !this.canPlay(card) || (this.drawn && token !== this.drawn)) throw new Error('Diese Karte ist gerade nicht spielbar');
     const c = this.face(card), v = c[0], wild = c[1] === 'w' && this.variant !== 'all-wild' && v !== 'Q';
-    if (wild && !this.colors().includes(wish)) throw new Error('Bitte eine Farbe wählen');
-    if (this.needsTarget(c) && (!this.alive().includes(target) || target === id)) throw new Error('Wähle einen anderen aktiven Mitspieler');
+    const endsRound = this.variant === 'no-mercy' && hand.length === 1;
+    if (!endsRound && wild && !this.colors().includes(wish)) throw new Error('Bitte eine Farbe wählen');
+    if (!endsRound && this.needsTarget(c) && (!this.alive().includes(target) || target === id)) throw new Error('Wähle einen anderen aktiven Mitspieler');
     const oldColor = this.wish || this.face(this.discard.at(-1))[1];
     const illegal = hand.some((x) => x !== card && this.face(x)[1] === oldColor);
     this.forgot = null; this.challengeHand = null; this.stall = 0;
-    hand.splice(hand.indexOf(card), 1); this.discard.push(card); this.wish = wild ? wish : null;
+    hand.splice(hand.indexOf(card), 1); this.discard.push(card); this.wish = wild && !endsRound ? wish : null;
     this.act(id, `legt ${c}`); this.say(`${this.name(id)} legt ${c}`, 'info', 'action');
+    // No Mercy: Die letzte ausgespielte Karte entscheidet vor ihrer Aktion über den Sieg.
+    if (endsRound) {
+      this.pending = this.lastDraw = 0;
+      this.win(id);
+      return;
+    }
     let steps = 1;
     if (v === 'R' || v === 'V') { this.dir *= -1; if (this.alive().length === 2) steps = v === 'V' ? 0 : 2; }
     if (v === 'S') steps = 2;

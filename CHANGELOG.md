@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.17 – 1. Dezember 2026
+
+- UNO No Mercy: Wer die letzte Karte regelkonform ausspielt, gewinnt sofort. Eine letzte 7 oder 0 löst keinen Handtausch mehr aus.
+- Arena-Spiele beenden Eingabetimer und Größenbeobachtung beim Parken eines Tisches. Bei der Rückkehr zur Partie starten sie wieder.
+- Englische Hinweise in Blackjack und Wer bin ich? Gemeinsame Zahlenformatierung in drei Spielen und gemeinsame Layoutregeln für Hearts, Skat und Doppelkopf.
+
 ## 3.34.16 – 1. Dezember 2026
 
 - Technische Wartung: Die gemeinsame Verarbeitung von Spielaktionen über Socket.IO ist separat testbar. Die aufrufenden Spiele und die Verarbeitung der Aktionen bleiben gleich.

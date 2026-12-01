@@ -721,6 +721,7 @@ function kitGame(def) {
   }
 
   Object.assign(mod, {
+    onHide() { def.onHide?.(); },
     show() {
       mount(); xp?.enter(); render();
       if (def.intro) setTimeout(() => { if (isMine() && !$('#dlg').open) showIntro(def.id, def.name, def.intro); }, 400);

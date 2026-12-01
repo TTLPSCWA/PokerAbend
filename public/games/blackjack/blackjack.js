@@ -2,7 +2,7 @@
 'use strict';
 {
   let amount = null;   // gewählter Einsatz
-  const fmt = (n) => Number(n || 0).toLocaleString(I18n.locale);
+  const fmt = I18n.formatNumber;
   const sign = (n) => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(-n)}` : '±0');
   const nameOf = BacklogKit.nameOf;
   const card = (c, cls = '') => (c ? frenchCard(c, { cls, attrs: 'disabled tabindex="-1"' }) : backCard());
@@ -43,13 +43,13 @@
       const g = S.g;
       const inHand = S.you?.inRound;
       if (g.step === 'bet') {
-        if (!inHand) return 'Die anderen setzen gerade';
+        if (!inHand) return I18n.t('Die anderen setzen gerade');
         if (g.bets[S.you.id]) return I18n.html`Gesetzt: ${fmt(g.bets[S.you.id])} – warte auf die anderen`;
-        if (S.players.find((p) => p.id === S.you.id)?.decided) return 'Du setzt diese Hand aus';
-        if (g.stack < g.minBet) return g.canRebuy ? 'Zu wenig Chips – kauf nach oder setz aus' : 'Zu wenig Chips – du setzt aus';
+        if (S.players.find((p) => p.id === S.you.id)?.decided) return I18n.t('Du setzt diese Hand aus');
+        if (g.stack < g.minBet) return g.canRebuy ? I18n.t('Zu wenig Chips – kauf nach oder setz aus') : I18n.t('Zu wenig Chips – du setzt aus');
         return I18n.html`Wähl deinen Einsatz (${fmt(g.minBet)} bis ${fmt(Math.min(g.maxBet, g.stack))}) und tipp „Setzen“`;
       }
-      if (g.step === 'insure') return myTurn || (inHand && !S.players.find((p) => p.id === S.you.id)?.decided) ? 'Der Dealer zeigt ein Ass – willst du dich versichern (halber Einsatz, zahlt 2:1)?' : 'Versicherung: warte auf die anderen';
+      if (g.step === 'insure') return myTurn || (inHand && !S.players.find((p) => p.id === S.you.id)?.decided) ? I18n.t('Der Dealer zeigt ein Ass – willst du dich versichern (halber Einsatz, zahlt 2:1)?') : I18n.t('Versicherung: warte auf die anderen');
       if (g.step === 'play') {
         if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} ist dran`;
         const h = g.hands[S.you.id][g.handIdx];
@@ -61,7 +61,7 @@
     main(S) {
       const g = S.g;
       const d = g.dealer;
-      const dealerText = !d.cards.length ? 'wartet auf die Einsätze' : d.cards[1] === null ? I18n.html`zeigt ${d.total}` : d.blackjack ? 'Blackjack!' : d.total > 21 ? I18n.html`${d.total} – über 21` : String(d.total);
+      const dealerText = !d.cards.length ? I18n.t('wartet auf die Einsätze') : d.cards[1] === null ? I18n.html`zeigt ${d.total}` : d.blackjack ? 'Blackjack!' : d.total > 21 ? I18n.html`${d.total} – über 21` : String(d.total);
       const shoePct = Math.round((g.shoe / g.shoeSize) * 100);
       const dealer = I18n.html`<div class="bj-dealer"><div class="bj-dealer-head"><b>Dealer</b><span class="bj-total">${dealerText}</span></div>
         <div class="bj-cards">${d.cards.map((c) => card(c, 'big')).join('') || '<span class="kc kc-empty big"></span><span class="kc kc-empty big"></span>'}</div>
@@ -89,7 +89,7 @@
       const meP = S.players.find((p) => p.id === me);
       const host = S.you.isHost && g.step === 'bet' && S.players.some((p) => p.inRound && !p.decided) ? I18n.html('<button class="btn btn-ghost" data-g="dealNow" title="Wer noch nicht gesetzt hat, setzt diese Hand aus">Jetzt geben</button>') : '';
       if (g.step === 'bet') {
-        if (meP?.decided) return `<span class="waiting">${g.bets[me] ? I18n.html`Einsatz ${fmt(g.bets[me])} – noch ${fmt(g.stack)} Chips` : 'Du setzt aus'}</span>${host}`;
+        if (meP?.decided) return `<span class="waiting">${g.bets[me] ? I18n.html`Einsatz ${fmt(g.bets[me])} – noch ${fmt(g.stack)} Chips` : I18n.t('Du setzt aus')}</span>${host}`;
         if (g.stack < g.minBet) return I18n.html`${g.canRebuy ? I18n.html('<button class="btn btn-brass" data-g="rebuy">Nachkaufen</button>') : ''}<button class="btn" data-g="sitOut">Aussetzen</button>${host}`;
         const max = Math.min(g.maxBet, g.stack);
         if (amount === null) amount = Math.min(max, Math.max(g.minBet, g.minBet * 5));
