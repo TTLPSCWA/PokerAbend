@@ -35,9 +35,11 @@ const EXCLUDE = [
   [/^(artifacts|reports|test-results)\//, 'Erzeugte Berichte und Artefakte'],
 ];
 const TEST = /^test\/|\.(test|spec)\.m?js$/;
+const CI_CONFIG = /^(\.github\/workflows\/[^/]+\.ya?ml|scripts\/install-ci-browsers\.sh)$/;
 const SCOPE = /\.(m?js|cjs|css|html)$/;
 
 export function areaOf(path) {
+  if (CI_CONFIG.test(path)) return 'ci';
   // Testcode ist ein eigener Analysebereich (Lauf 3): Node-Tests, Browser-Specs und Testhilfen getrennt
   if (TEST.test(path)) {
     if (/\.spec\.m?js$|^test\/ui\//.test(path)) return /helpers|audit|capture|measure|config/.test(path) ? 'test/hilfen' : 'test/browser';
@@ -69,9 +71,14 @@ const save = (m) => { mkdirSync(dirname(FILE), { recursive: true }); writeFileSy
 export function sync({ duplicates = null } = {}) {
   const m = load(), head = git('rev-parse', '--short', 'HEAD');
   // auch neue, noch nicht eingecheckte Dateien (ohne Ignorierte), damit eine Prüfung vor dem Commit eingetragen werden kann
-  const files = [...new Set([...git('ls-files').split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter((f) => SCOPE.test(f));
+  const files = [...new Set([...git('ls-files').split('\n'), ...git('ls-files', '--others', '--exclude-standard').split('\n')])].filter((f) => SCOPE.test(f) || CI_CONFIG.test(f));
   const tests = files.filter((f) => TEST.test(f));
   const seen = new Set();
+  const persistedSources = new Map();
+  for (const finding of Object.values(m.findingRegister || {})) {
+    for (const path of finding.files) if (!persistedSources.has(path)) persistedSources.set(path, new Set());
+    for (const source of finding.sources) persistedSources.get(source.path)?.add(source.text);
+  }
   const dup = new Map();
   for (const b of duplicates?.all || []) for (const c of b.copies) { const f = c.split(':')[0]; if (!dup.has(f)) dup.set(f, []); dup.get(f).push(`Kopie (${b.lines} Z.) ${b.copies.filter((x) => !x.startsWith(f + ':')).join(', ')}`); }
   let added = 0, changed = 0;
@@ -88,6 +95,11 @@ export function sync({ duplicates = null } = {}) {
         findings: dup.get(path) || [], potential: dup.has(path) ? 'mittel' : null, measures: [], testStatus: null, checkedCommit: null, checkedBy: null, precheckedCommit: head };
       continue;
     }
+    if (prev.archivedPath) {
+      delete prev.archivedPath;
+      delete prev.reason;
+      prev.status = 'geaendert-seit-pruefung';
+    }
     Object.assign(prev, { area: base.area, lines: base.lines, deps: base.deps, tests: base.tests });
     // Lauf 3: früher pauschal ausgeschlossener Testcode wird eigener Analysebereich; eingefrorene Vergleichsstände bleiben ausgeschlossen
     if (prev.status === 'ausgeschlossen' && /^Testcode/.test(prev.reason || '') && !excluded) { prev.status = 'automatisiert-vorgeprueft'; delete prev.reason; }
@@ -97,12 +109,20 @@ export function sync({ duplicates = null } = {}) {
       if (DONE.has(prev.status) && prev.status !== 'ausgeschlossen') { prev.previousStatus = prev.status; prev.status = 'geaendert-seit-pruefung'; }
       prev.sha256 = hash;
     }
-    if (dup.has(path)) prev.findings = [...new Set([...(prev.findings || []).filter((f) => !f.startsWith('Kopie (')), ...dup.get(path)])];
+    if (dup.has(path)) prev.findings = [...new Set([...(prev.findings || []).filter((f) => !f.startsWith('Kopie (') || persistedSources.get(path)?.has(f)), ...dup.get(path)])];
     if (prev.status === 'nicht-untersucht') prev.status = 'automatisiert-vorgeprueft';
     prev.precheckedCommit = head;
   }
   const removed = Object.keys(m.files).filter((p) => !seen.has(p));
-  for (const p of removed) delete m.files[p];
+  for (const path of removed) {
+    if (!persistedSources.has(path)) {
+      delete m.files[path];
+      continue;
+    }
+    m.files[path].archivedPath = true;
+    m.files[path].status = 'ausgeschlossen';
+    m.files[path].reason = 'Dateipfad entfallen, Befund- und Quellenhistorie erhalten';
+  }
   m.generatedAt = new Date().toISOString(); m.head = head;
   save(m);
   return { added, changed, removed: removed.length, total: Object.keys(m.files).length };
@@ -114,10 +134,19 @@ export const FINDING_STATUSES = [
   'begruendet-nicht-sinnvoll', 'blockiert', 'erneut-aufgetreten',
 ];
 
-function findingSummary(matrix) {
+export function findingSourceParts(text) {
+  return [...new Set(text.split(/;\s+/).map(part => part.trim()).filter(Boolean))];
+}
+
+const PENDING_FINDINGS = new Set(['offen', 'in-arbeit', 'teilweise-behoben', 'blockiert', 'erneut-aufgetreten']);
+
+export function findingSummary(matrix) {
   const register = matrix.findingRegister || {};
   const statuses = Object.fromEntries(FINDING_STATUSES.map(status => [status, 0]));
   const classifiedSources = new Map();
+  const linkedOpenFiles = new Set();
+  const verifiedOpenFiles = new Set();
+  const groups = new Map();
   for (const [id, finding] of Object.entries(register)) {
     if (!/^QC-F-\d{3,}$/.test(id) || !Object.hasOwn(statuses, finding.status) ||
         !finding.files?.length || finding.files.some(file => !matrix.files[file]) ||
@@ -129,23 +158,40 @@ function findingSummary(matrix) {
     }
     statuses[finding.status]++;
     for (const source of finding.sources) {
-      if (!finding.files.includes(source.path) || !matrix.files[source.path].findings?.includes(source.text)) {
+      const parts = findingSourceParts(source.text);
+      if (!finding.files.includes(source.path) || !matrix.files[source.path].findings?.includes(source.text) ||
+          (source.excerpt !== undefined && !parts.includes(source.excerpt))) {
         throw new Error('Unbekannter Ursprungsbefund: ' + id + ' / ' + source.path);
       }
-      if (!classifiedSources.has(source.path)) classifiedSources.set(source.path, new Set());
-      classifiedSources.get(source.path).add(source.text);
+      const key = JSON.stringify([source.path, source.text]);
+      if (!classifiedSources.has(key)) classifiedSources.set(key, new Set());
+      for (const part of source.excerpt === undefined ? parts : [source.excerpt]) classifiedSources.get(key).add(part);
+    }
+    if (!PENDING_FINDINGS.has(finding.status)) continue;
+    const label = finding.group || finding.measure;
+    if (!groups.has(label)) groups.set(label, { findings: 0, files: new Set() });
+    const group = groups.get(label);
+    group.findings++;
+    for (const path of finding.files) {
+      group.files.add(path);
+      if (matrix.files[path].status !== 'refactoring-erforderlich') continue;
+      linkedOpenFiles.add(path);
+      if (!finding.legacyReview || finding.legacyReview === 'quelltext-bestaetigt') verifiedOpenFiles.add(path);
     }
   }
-  const pending = new Set(['offen', 'in-arbeit', 'teilweise-behoben', 'blockiert', 'erneut-aufgetreten']);
-  const unclassifiedLegacyEntries = Object.entries(matrix.files).reduce((sum, [path, file]) => {
-    if (file.status !== 'refactoring-erforderlich') return sum;
-    return sum + (file.findings || []).filter(text => !classifiedSources.get(path)?.has(text)).length;
-  }, 0);
+  const openFiles = Object.entries(matrix.files).filter(([, file]) => file.status === 'refactoring-erforderlich');
+  const unclassifiedLegacyEntries = openFiles.reduce((sum, [path, file]) =>
+    sum + (file.findings || []).filter(text => findingSourceParts(text).some(
+      part => !classifiedSources.get(JSON.stringify([path, text]))?.has(part),
+    )).length, 0);
   return {
     registered: Object.keys(register).length,
-    pending: Object.entries(statuses).reduce((sum, [status, count]) => sum + (pending.has(status) ? count : 0), 0),
+    pending: Object.entries(statuses).reduce((sum, [status, count]) => sum + (PENDING_FINDINGS.has(status) ? count : 0), 0),
     statuses,
     unclassifiedLegacyEntries,
+    openFileCoverage: { total: openFiles.length, linked: linkedOpenFiles.size, verified: verifiedOpenFiles.size },
+    pendingGroups: Object.fromEntries([...groups].sort(([a],[b]) => a.localeCompare(b))
+      .map(([group, row]) => [group, { findings: row.findings, files: row.files.size }])),
   };
 }
 
@@ -166,7 +212,7 @@ export function report() {
   const part = (list) => { const done = list.filter((f) => DONE.has(f.status)); const lines = (l) => l.reduce((s, f) => s + (f.lines || 0), 0); return { files: list.length, analysed: done.length, percent: list.length ? Math.round((done.length / list.length) * 1000) / 10 : 0, lines: lines(list), analysedLines: lines(done) }; };
   const isTest = (f) => f.area.startsWith('test');
   const reasons = {}; for (const f of Object.values(m.files)) if (f.status === 'ausgeschlossen') reasons[f.reason || '–'] = (reasons[f.reason || '–'] || 0) + 1;
-  return { head: m.head, total: Object.keys(m.files).length, relevant: relevant.length, analysed: relevant.filter((f) => DONE.has(f.status)).length, product: part(relevant.filter((f) => !isTest(f))), tests: part(relevant.filter(isTest)), excludedReasons: reasons, byStatus: by, byArea: area, findings: findingSummary(m) };
+  return { head: m.head, total: Object.keys(m.files).length, relevant: relevant.length, analysed: relevant.filter((f) => DONE.has(f.status)).length, product: part(relevant.filter((f) => !isTest(f) && f.area !== 'ci')), tests: part(relevant.filter(isTest)), configuration: part(relevant.filter((f) => f.area === 'ci')), excludedReasons: reasons, byStatus: by, byArea: area, findings: findingSummary(m) };
 }
 
 export function set(target, opts) {

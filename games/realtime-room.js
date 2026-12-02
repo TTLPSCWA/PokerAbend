@@ -226,4 +226,13 @@ export class LaserRoom extends RealtimeRoom {
   static OPTIONS = [...RealtimeRoom.OPTIONS, { key: 'lives', label: 'Leben pro Spieler', type: 'number', min: 1, max: 3 }, { key: 'doubleLaser', label: 'Zwei Laser gleichzeitig', type: 'bool' }];
   defaultSettings() { return { playSecs: 60, lives: 1, doubleLaser: false }; }
 }
-export const realtimeEvents = { steer: (room, p, data) => { room.input(p.id, data); return { frameOnly: true }; } };
+const realtimeEvents = { steer: (room, p, data) => { room.input(p.id, data); return { frameOnly: true }; } };
+
+export function realtimeGameOptions() {
+  return {
+    category: 'party', bauart: 'C', minPlayers: 2, maxPlayers: 8, duration: 5, players: '2–8 Spieler',
+    createFields: [{ key: 'playSecs', label: 'Spielzeit in Sekunden', type: 'number', min: 10, max: 180, value: 60 }],
+    createHint: 'Mit Pfeiltasten oder WASD bewegen, am Handy die Richtungsknöpfe halten. Springen mit Leertaste oder Sprungknopf, wenn das Spiel es erlaubt. Der Host startet, Bots sind optional.',
+    events: realtimeEvents,
+  };
+}

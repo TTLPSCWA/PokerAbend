@@ -1,4 +1,4 @@
-import { PartyRoom, partyOptions, cleanAnswer } from './party-room.js';
+import { PartyRoom, partyEvents, partyOptions, cleanAnswer } from './party-room.js';
 import { cleanDrawing, WORDS, wordKey } from './drawing.js';
 import { shuffle } from '../server/random.js';
 
@@ -153,3 +153,12 @@ export const drawingEvents = {
   answer: (room, p, { key, text }) => supported(room, 'answer').answer(p.id, key, typeof text === 'string' ? text : ''),
   vote: (room, p, { key, choice }) => supported(room, 'vote').vote(p.id, key, choice),
 };
+
+export function drawingGameOptions(rounds, maxRounds = 30) {
+  return {
+    category: 'party', minPlayers: 3, maxPlayers: 12, duration: 15, players: '3–12 Spieler',
+    createFields: [{ key: 'rounds', label: 'Anzahl Runden', type: 'number', min: 1, max: maxRounds, value: rounds }],
+    createHint: 'Mindestens drei Menschen spielen mit. Zeichnen geht mit Maus, Stift oder Finger; der Host startet und kann bei Bedarf weiterschalten.',
+    events: { ...partyEvents, ...drawingEvents },
+  };
+}
