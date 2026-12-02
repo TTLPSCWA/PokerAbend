@@ -117,6 +117,7 @@
   const kit = kitGame({
     id: 'kniffel',
     ring: false,
+    onHide() { dice3D?.dispose(); },
     dock: () => '',
     look(S) {
       const g = S.g;

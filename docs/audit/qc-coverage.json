@@ -346,9 +346,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/backgammon/ui.spec.js": {
-   "sha256": "77bdee29b963790ca8b890485526e5d94af83d4e5089d078e308be53dc208a96",
+   "sha256": "5f592910e19b6d826f4e86993fd1694ff60d3e8e04f6aaa18134b3e22d9661d5",
    "area": "test/browser",
-   "lines": 172,
+   "lines": 170,
    "deps": [
     "../../test/ui/helpers.js",
     "./rules.js",
@@ -360,11 +360,13 @@
     "page.waitForTimeout(140) Z.159 in Schleife bis 2500 Schritte (Rate-Limit-Pacing als fester Sleep, bis ~350 s reine Wartezeit bei 240 s Timeout); eigene emit-Variante Z.11-16 neben card-ux-helpers.emit/exp-helpers.ok; add()-Peer-Helfer Z.47-55 kopiert (auch hearts/scrabble/stud/five-card-draw); 6-Viewport-Schleife Z.109-116 (24 Kopien); Screenshots ins Repo-Verzeichnis Z.5"
    ],
    "potential": "mittel",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+   ],
+   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "games/backlog-dice.js": {
    "sha256": "fe282ba6c2674c5c47651f83079fb655edfe0ef603a5c92496a9cd806cb430e0",
@@ -2094,9 +2096,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/five-card-draw/ui.spec.js": {
-   "sha256": "95c73ad85767381c49fd89951e4a722c1a56bd823bebe4061f9173e5b033906d",
+   "sha256": "f4a79a23f5a29b5984decce9eaf193a72cb52dd5effd97e7ccfc0674109e2d80",
    "area": "test/browser",
-   "lines": 25,
+   "lines": 36,
    "deps": [
     "../../test/ui/helpers.js",
     "node:fs"
@@ -2107,11 +2109,13 @@
     "emit Z.4, peer Z.6, shot Z.7 kopiert; 6-Viewport-Schleife Z.12; Tisch-Neuaufbau Z.23 dupliziert host(); Screenshots ins Repo Z.2"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+   ],
+   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "games/game-sort.js": {
    "sha256": "18d2e9002a260be6a8fdd3cf4f9fd27f28f7d94b35f58191ad59ca8a19099ba0",
@@ -2597,9 +2601,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/hearts/room.js": {
-   "sha256": "f3450a5890643823e51efce354f9a51f49ce9f4385516076fc03657255f39350",
+   "sha256": "dcf62ee5f70bd670b8a4f473face7ed1456a597dd7aa0955008e57dba7b8aefb",
    "area": "games/room",
-   "lines": 32,
+   "lines": 36,
    "deps": [
     "../../server/turn-room.js",
     "../poker/engine/cards.js",
@@ -2623,12 +2627,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "QC-08: eigene restore-Kopie entfernt, TurnRoom.restore übernimmt (896f247); übrige Befunde unverändert offen"
+    "QC-08: eigene restore-Kopie entfernt, TurnRoom.restore übernimmt (896f247); übrige Befunde unverändert offen",
+    "Lauf 7: Hearts und Schatzinsel verwenden den gemeinsamen TurnRoom-Timer fuer simultane Spielphasen."
    ],
-   "testStatus": null,
-   "checkedCommit": "2eae699",
-   "checkedBy": "claude (Lauf 4)",
-   "precheckedCommit": "a0da7f9",
+   "testStatus": "157 Node-Faelle inklusive Frist, Restzeit, Abbruch, ausgeschalteter Uhr und UNO-Varianten bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179",
    "note": "QC-08: eigene restore-Zeile bleibt, weil der Quelltext in Abnahme-Nachweisen per SHA-256 gebunden ist (wirkungsgleich mit TurnRoom.restore)"
   },
   "games/hearts/rules.js": {
@@ -2681,9 +2686,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/hearts/ui.spec.js": {
-   "sha256": "59191d69ffe1b3db3390792ccb74d5d3383e45bcce22a9b1dd8d5c622d982f9f",
+   "sha256": "510c838dece4a146f07467ddd2b3f8b7409c8ef32712042b0d0d373f63121896",
    "area": "test/browser",
-   "lines": 24,
+   "lines": 32,
    "deps": [
     "../../test/ui/helpers.js",
     "./rules.js",
@@ -2695,11 +2700,13 @@
     "emit Z.5 und add Z.9 kopiert; 6-Viewport-Schleife Z.13; komplette 4-Spieler-Partie über Browser bis 4000 Schritte Z.15 (240 s Timeout)"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+   ],
+   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "games/hex/index.js": {
    "sha256": "9c06d15e17442c784e301228249e0701e5ae7099c87a425ad2e06e210d82f428",
@@ -4604,9 +4611,9 @@
    "note": "ohne Befund"
   },
   "games/omaha-hi-lo/browser-cases.js": {
-   "sha256": "c4e7c84967262ea981fbe1f3f3578709462a1809a1f6804fbd43a1c9ae27517c",
+   "sha256": "aa4376c47095424bcb523884ad224d7c6bc64e24f3db8f45fc9e13b16dbed997",
    "area": "games",
-   "lines": 23,
+   "lines": 29,
    "deps": [
     "../../test/ui/helpers.js",
     "node:fs"
@@ -4617,11 +4624,13 @@
     "emit-Testhelfer (Z.3) rund 10-mal lokal in test/ui/*.spec.js kopiert, gehört nach test/ui/helpers.js; gemeinsame Poker-UI-Tests für 3 Spiele im omaha-hi-lo-Ordner"
    ],
    "potential": "mittel",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+   ],
+   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "games/omaha-hi-lo/index.js": {
    "sha256": "8be638c4bd6fbfdc7363440cd712022327f9b65c1f799664b3c6f5644ed48a9c",
@@ -6173,9 +6182,9 @@
    "note": "ohne Befund"
   },
   "games/schatzinsel/room.js": {
-   "sha256": "fb707df0e8bc223b57b3958dd483d53abf5982ec3bea8c534bc8551fef6bee22",
+   "sha256": "e57cf16f8ba3542d5eb0a36969885dd1986ffe5610a065f5dc0f8f23735d0c61",
    "area": "games/room",
-   "lines": 26,
+   "lines": 30,
    "deps": [
     "../../server/turn-room.js",
     "../poker/engine/cards.js",
@@ -6199,12 +6208,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "QC-08: eigene restore-Kopie entfernt, TurnRoom.restore übernimmt (896f247); übrige Befunde unverändert offen"
+    "QC-08: eigene restore-Kopie entfernt, TurnRoom.restore übernimmt (896f247); übrige Befunde unverändert offen",
+    "Lauf 7: Hearts und Schatzinsel verwenden den gemeinsamen TurnRoom-Timer fuer simultane Spielphasen."
    ],
-   "testStatus": null,
-   "checkedCommit": "2eae699",
-   "checkedBy": "claude (Lauf 4)",
-   "precheckedCommit": "a0da7f9",
+   "testStatus": "157 Node-Faelle inklusive Frist, Restzeit, Abbruch, ausgeschalteter Uhr und UNO-Varianten bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179",
    "note": "QC-08: eigene restore-Zeile bleibt, weil der Quelltext in Abnahme-Nachweisen per SHA-256 gebunden ist (wirkungsgleich mit TurnRoom.restore)"
   },
   "games/scheinwerfer-flucht/index.js": {
@@ -6835,9 +6845,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/scrabble/ui.spec.js": {
-   "sha256": "964f0e32984d3605ab913903cf9638e9c63eb83ea502507351977b810208475d",
+   "sha256": "74e3f56b92e7b629a0f3e49052d3603c4775800b5178061695c3adc1bb4ed9e0",
    "area": "test/browser",
-   "lines": 22,
+   "lines": 28,
    "deps": [
     "../../test/ui/helpers.js",
     "node:fs"
@@ -6848,11 +6858,13 @@
     "emit Z.4 und add Z.7 kopiert; 6-Viewport-Schleife Z.12; Screenshots ins Repo Z.3"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+   ],
+   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "games/scrabble/words.js": {
    "sha256": "792162986cc34344f4673fbb9d6c63be7c778eb4d8b3719994e90d8714ccd4c0",
@@ -7070,9 +7082,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/seven-card-stud/ui.spec.js": {
-   "sha256": "a3df825b1bde33c0699312a44a12e7fc6d3ba501d7cbc5eef4e8c2a9e2ed085d",
+   "sha256": "b0f622f8c0133a1997c1a464b88ddde2a3da8b69238e06b2c371f2dc606d0a23",
    "area": "test/browser",
-   "lines": 15,
+   "lines": 20,
    "deps": [
     "../../test/ui/helpers.js",
     "../omaha-hi-lo/browser-cases.js",
@@ -7084,11 +7096,13 @@
     "zwei getrennte Importe aus browser-cases.js Z.1/Z.3; add()-Kopie Z.8; Screenshot-Pfad inline Z.11"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern. Doppelte Importe desselben Moduls zusammengefasst."
+   ],
+   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "games/short-deck/index.js": {
    "sha256": "1439d4750ae6ce3987e380dc49484e028062d52b9e3a731671d577dd3e061135",
@@ -10203,21 +10217,23 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/card-worlds/more-uno.css": {
-   "sha256": "5f23b40ad148967a8dba7e3beb35700c065f279dacb6fa574f6cd996fb18d831",
+   "sha256": "43e097229341d7b7de40e2dc908887fb007d50b46359def887dfbf1435f4d462",
    "area": "public/games-css",
-   "lines": 44,
+   "lines": 26,
    "deps": [],
    "tests": [],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "Blöcke Z.6/16 identisch mit pilot-uno/pilot-winter (per :is() zusammenführbar)"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent (CSS per Skript vollständig geparst, Befundstellen gezielt nachgelesen)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: UNO- und Winterwelten teilen 7 Regelgruppen fuer Stapelzaehler und Aktionskartendetails. Lokale U-04/X-04-Ausnahmen bleiben."
+   ],
+   "testStatus": "Chromium Desktop und Mobil: gepaarte 50 Kartenaufnahmen und 25 CSS-Geometrie-/Stilvergleiche in identischem Raum.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "public/games/card-worlds/pilot-phase10.css": {
    "sha256": "e9bfdf63478f44259f59acbda9e658d18259211bdc39bc6a118d2169bbdb2281",
@@ -10254,26 +10270,28 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/card-worlds/pilot-uno.css": {
-   "sha256": "b3a549f038d39d61e0937a5423b5970d920fa51a121f0f9eedbd08e0887f907c",
+   "sha256": "c2e85a70414a2f11a7872acb9cddd6bbd02b53d4d757a01ffff850727a805781",
    "area": "public/games-css",
-   "lines": 37,
+   "lines": 21,
    "deps": [],
    "tests": [],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "Z.6/17 identisch mit more-uno/pilot-winter"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent (CSS per Skript vollständig geparst, Befundstellen gezielt nachgelesen)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: UNO- und Winterwelten teilen 7 Regelgruppen fuer Stapelzaehler und Aktionskartendetails. Lokale U-04/X-04-Ausnahmen bleiben."
+   ],
+   "testStatus": "Chromium Desktop und Mobil: gepaarte 50 Kartenaufnahmen und 25 CSS-Geometrie-/Stilvergleiche in identischem Raum.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "public/games/card-worlds/pilot-winter.css": {
-   "sha256": "8d264797fb8c3ad53d701d813518210686b1e52c6b7308c463df6416990b0836",
+   "sha256": "6f2344344b83289db893b9e887cddabb5832f62100dab295efe143cf0b0044f6",
    "area": "public/games-css",
-   "lines": 61,
+   "lines": 49,
    "deps": [],
    "tests": [],
    "status": "refactoring-erforderlich",
@@ -10281,16 +10299,18 @@
     "Z.34/42 identisch mit more-uno/pilot-uno; sehr tiefer Selektor Z.46"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent (CSS per Skript vollständig geparst, Befundstellen gezielt nachgelesen)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: UNO- und Winterwelten teilen 7 Regelgruppen fuer Stapelzaehler und Aktionskartendetails. Lokale U-04/X-04-Ausnahmen bleiben."
+   ],
+   "testStatus": "Chromium Desktop und Mobil: gepaarte 50 Kartenaufnahmen und 25 CSS-Geometrie-/Stilvergleiche in identischem Raum.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "public/games/card-worlds/template.css": {
-   "sha256": "ccd110457fbd9d00a578c9eb47d7d7effcaa6a1b3fe41b61341ad5ae461d58bd",
+   "sha256": "c097ab757429f89cdc8cb8502457d1d060f091098c75a2d127b8deedf10d0a28",
    "area": "public/games-css",
-   "lines": 100,
+   "lines": 119,
    "deps": [],
    "tests": [],
    "status": "ohne-handlungsbedarf",
@@ -10298,11 +10318,13 @@
     "ohne wesentlichen Befund (Kleinigkeiten wie einzelne !important, getrennte gleiche Media-Queries, Einzel-Breakpoints siehe Lauf-3-Bericht)"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent (CSS per Skript vollständig geparst, Befundstellen gezielt nachgelesen)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: UNO- und Winterwelten teilen 7 Regelgruppen fuer Stapelzaehler und Aktionskartendetails. Lokale U-04/X-04-Ausnahmen bleiben."
+   ],
+   "testStatus": "Chromium Desktop und Mobil: gepaarte 50 Kartenaufnahmen und 25 CSS-Geometrie-/Stilvergleiche in identischem Raum.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "public/games/card-worlds/worlds.css": {
    "sha256": "0d12ef2028739b22912e6971b2483978cc6a8ec14a66397750c3c91f5c9e0fbf",
@@ -11870,9 +11892,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/kniffel/kniffel.js": {
-   "sha256": "127efee24abfbd95c50a59a2ed495a8557e885b794eb5d121817f9b06339d3e3",
+   "sha256": "66a06550c6129843114cff2f7c5e311b4ff3540403f6653798351dd416ba3cae",
    "area": "public/games",
-   "lines": 265,
+   "lines": 266,
    "deps": [
     "/games/kniffel/tray-3d.js"
    ],
@@ -11886,12 +11908,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "QC-10: Namens- und Übersetzungsdelegation, beide Punkteblatt-Dialoge lokalisiert."
+    "QC-10: Namens- und Übersetzungsdelegation, beide Punkteblatt-Dialoge lokalisiert.",
+    "Lauf 7: Poker und Kniffel leeren die 3D-Szene im gemeinsamen onHide; Tisch-Renderer nutzt Responsive.observe."
    ],
-   "testStatus": "Release-Sprach-/XSS-Tests und Browser-Sprachmatrix Chromium Desktop/Mobil.",
-   "checkedCommit": "b593e6a",
+   "testStatus": "10 3D-Browserfaelle bestanden; unmittelbarer Wechsel von 1 Engine zu 0 beim Parken und Verlassen, neuer Aufbau fuer denselben Platz.",
+   "checkedCommit": "9220179",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9",
+   "precheckedCommit": "9220179",
    "note": "Weitere vorhandene Befunde bleiben zur Einzelprüfung offen."
   },
   "public/games/kniffel/tray-3d.js": {
@@ -13474,9 +13497,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/poker/poker.js": {
-   "sha256": "894ab71a5946b1566a1361ecb0193e9baa5b725ac501e0a07ecf53b9acd06380",
+   "sha256": "180cac80c87fbebee06f7b568a6f0632a0bac9900475e78b4c14dd4c535e6e08",
    "area": "public/games",
-   "lines": 1546,
+   "lines": 1547,
    "deps": [
     "/games/poker/experience.js",
     "/games/poker/table-3d.js"
@@ -13501,12 +13524,13 @@
     "Toter Code / Ternäre mit gleichen Zweigen entfernt (2eae699); übrige Befunde siehe findings",
     "P-03: rAF-Schleife ohne DOM-Abfragen, solange kein Pokertisch sichtbar; toter Code entfernt (Lauf 4); offen: Teil-Neuaufbau render(), Übersetzungen, lange Funktionen",
     "QC-10: Statische Texte vor der ersten Hand und für die Chancen-Anzeige lokalisiert.",
-    "P-03: Uhr-Frames vom sichtbaren Tisch gesteuert. Abbruch beim Parken, Verlassen und Ersetzen des Tabs."
+    "P-03: Uhr-Frames vom sichtbaren Tisch gesteuert. Abbruch beim Parken, Verlassen und Ersetzen des Tabs.",
+    "Lauf 7: Poker und Kniffel leeren die 3D-Szene im gemeinsamen onHide; Tisch-Renderer nutzt Responsive.observe."
    ],
-   "testStatus": "Poker-Lebenszyklus Desktop und Mobil: beide Gegenproben mit 10 Frames rot, beide Korrekturtests mit 0 Frames gruen.",
-   "checkedCommit": "1e79682",
+   "testStatus": "10 3D-Browserfaelle bestanden; unmittelbarer Wechsel von 1 Engine zu 0 beim Parken und Verlassen, neuer Aufbau fuer denselben Platz.",
+   "checkedCommit": "9220179",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9",
+   "precheckedCommit": "9220179",
    "note": "Weitere vorhandene Befunde bleiben zur Einzelprüfung offen."
   },
   "public/games/poker/table-3d.js": {
@@ -16109,9 +16133,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/three-d/table.js": {
-   "sha256": "51ae2ba6cb7a0e4bbf9e47aeba42f8d15fe0d04dfcec3cb707f03e07f9423d43",
+   "sha256": "acc51e22d95d0423b5c17197eff9038482430c5017f9042f450c3ebbf3d0f9db",
    "area": "public/games",
-   "lines": 399,
+   "lines": 401,
    "deps": [],
    "tests": [
     "test/3d-table.test.js",
@@ -16129,11 +16153,13 @@
     "ohne Sicherheitsbefund, vollständiger Abbau über dispose/AbortController; start() 192-329 sehr lang, aber gegliedert"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-D3 (Lauf 3)",
-   "precheckedCommit": "a0da7f9",
+   "measures": [
+    "Lauf 7: Poker und Kniffel leeren die 3D-Szene im gemeinsamen onHide; Tisch-Renderer nutzt Responsive.observe."
+   ],
+   "testStatus": "10 3D-Browserfaelle bestanden; unmittelbarer Wechsel von 1 Engine zu 0 beim Parken und Verlassen, neuer Aufbau fuer denselben Platz.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179",
    "note": "Lauf 3: nur Musterscan (Subagent D2, Kontingent); vollständige Durchsicht im nächsten Lauf offen"
   },
   "public/games/tickendes-paket/tickendes-paket.css": {
@@ -20756,9 +20782,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "server/index.js": {
-   "sha256": "30b00005cf5ca13b3d611c4fd2f2932dc80d3ed5d1271d655c85ff53d95ec79c",
+   "sha256": "00e8a3947cd0465287c941d0f2eecefcd20e1642999d36bf9d42366d698b59a0",
    "area": "server",
-   "lines": 1308,
+   "lines": 1294,
    "deps": [
     "../games/bot-levels.js",
     "../games/bots.js",
@@ -20839,12 +20865,13 @@
     "QC-12: Pausensperre über server/pause-policy.js (30e1fb8); QC-07 Teil: room-store (Lauf 3); weitere Modularisierung offen",
     "QC-07: Admin-Auswertungen und Update-Drain nach server/admin-rooms.js (Lauf 4); Pausenregel nach pause-policy; offen: Socket-Handler, Konten-Merge",
     "QC-07: Gemeinsame Socket-Aktionsregistrierung isoliert. Weitere Serververantwortlichkeiten offen.",
-    "Fail closed fuer unaufloesbare Sitzbindungen; persistiert Konten vor Raumstaenden; Neuzuordnung und Buchung blockiert."
+    "Fail closed fuer unaufloesbare Sitzbindungen; persistiert Konten vor Raumstaenden; Neuzuordnung und Buchung blockiert.",
+    "Lauf 7: Update-Ablauf in server/maintenance.js testbar gebuendelt; server/index.js bleibt fuer Socket-Publikation, Log und Prozessende zustaendig."
    ],
-   "testStatus": "Kontopersistenz-, Admin-, Ranked- und Schnelltests.",
-   "checkedCommit": "cf5baf7",
+   "testStatus": "21 Node-Faelle fuer Update-Logik, Admin, Persistenz und sauberes Beenden bestanden.",
+   "checkedCommit": "9220179",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "9220179"
   },
   "server/leaderboard.js": {
    "sha256": "a1a5770f895b11b20f67c7c633e2b8f08e2875079d8664fbcf5112983347033f",
@@ -20891,21 +20918,25 @@
    "note": "ohne Befund"
   },
   "server/maintenance.js": {
-   "sha256": "765797ef4aca4febe5e85ed844678858e1957cbbbdb53b8d3531172a7a6e5491",
+   "sha256": "8cbe29d6804485ddd8896ae18a3cdfab66cbd85b29e91583e37b03e7891c1dce",
    "area": "server",
-   "lines": 31,
-   "deps": [],
+   "lines": 60,
+   "deps": [
+    "./admin-rooms.js"
+   ],
    "tests": [],
    "status": "ohne-handlungsbedarf",
    "findings": [
     "Modul-Singleton bewusst"
    ],
    "potential": null,
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "b9bb247",
-   "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: Update-Ablauf in server/maintenance.js testbar gebuendelt; server/index.js bleibt fuer Socket-Publikation, Log und Prozessende zustaendig."
+   ],
+   "testStatus": "21 Node-Faelle fuer Update-Logik, Admin, Persistenz und sauberes Beenden bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "server/meme-pack-library.js": {
    "sha256": "44184716a329c488c79b4ddeaeaacec2646b2618b772ad6b624be62f5c6d9b5b",
@@ -21355,9 +21386,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "server/turn-room.js": {
-   "sha256": "13bf3d283fbf2f309c46e4b6d3c33a7e0286e0974e3195c6e4cbc3fde0c6dc7a",
+   "sha256": "056787d8f32b5f6c879e412492f3c44282727f40f0d15ce20ebf7a52df4abcb0",
    "area": "server",
-   "lines": 322,
+   "lines": 338,
    "deps": [
     "../games/bot-levels.js",
     "./base-room.js",
@@ -21373,12 +21404,13 @@
    "potential": "niedrig",
    "measures": [
     "QC-08: static restore als gemeinsamer Standard",
-    "Gemeinsame Verwaltung der Phasenfrist in TurnRoom. Phasenschluessel, Ereignisse und Abendlimit bleiben in den Spielen."
+    "Gemeinsame Verwaltung der Phasenfrist in TurnRoom. Phasenschluessel, Ereignisse und Abendlimit bleiben in den Spielen.",
+    "Lauf 7: Hearts und Schatzinsel verwenden den gemeinsamen TurnRoom-Timer fuer simultane Spielphasen."
    ],
-   "testStatus": "Deterministische Spieluhr-Tests, Werwolf-Simulationen, Reconnect-/Restore-Tests.",
-   "checkedCommit": "a0da7f9",
+   "testStatus": "157 Node-Faelle inklusive Frist, Restzeit, Abbruch, ausgeschalteter Uhr und UNO-Varianten bestanden.",
+   "checkedCommit": "9220179",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "9220179"
   },
   "test/3d-assets.test.js": {
    "sha256": "f695e32ed0858773e566f65201c0a7973147210497ae85a749e5972c8897eb1f",
@@ -24172,9 +24204,9 @@
    "note": "ohne Befund"
   },
   "test/game-pause.test.js": {
-   "sha256": "08a035b1a03fa461584a6827bdf370170e0f09549a315e0b8226095d3e49877b",
+   "sha256": "df7636b1013c20e212ae46d3c306cba2a444439af728cef6a55139e22abada50",
    "area": "test/node",
-   "lines": 163,
+   "lines": 212,
    "deps": [
     "../games/index.js",
     "../server/bots.js",
@@ -24189,12 +24221,13 @@
    ],
    "potential": null,
    "measures": [
-    "Gemeinsame Verwaltung der Phasenfrist in TurnRoom. Phasenschluessel, Ereignisse und Abendlimit bleiben in den Spielen."
+    "Gemeinsame Verwaltung der Phasenfrist in TurnRoom. Phasenschluessel, Ereignisse und Abendlimit bleiben in den Spielen.",
+    "Lauf 7: Hearts und Schatzinsel verwenden den gemeinsamen TurnRoom-Timer fuer simultane Spielphasen."
    ],
-   "testStatus": "Deterministische Spieluhr-Tests, Werwolf-Simulationen, Reconnect-/Restore-Tests.",
-   "checkedCommit": "a0da7f9",
+   "testStatus": "157 Node-Faelle inklusive Frist, Restzeit, Abbruch, ausgeschalteter Uhr und UNO-Varianten bestanden.",
+   "checkedCommit": "9220179",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "9220179"
   },
   "test/game-visual-roadmap.test.js": {
    "sha256": "999d6f9afa7708538cafd6681c428ccf313b43a4b1d3caceb4572d128c26508b",
@@ -27413,9 +27446,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/art-t2a-uno-pilot.spec.js": {
-   "sha256": "12ee3e568d9c63ad3572207f41d1e9438bfe6fedd8399ffec65b029fed575d39",
+   "sha256": "5375594eb602e805281e5797e29a701c0974c067190984198d41060b1067948a",
    "area": "test/browser",
-   "lines": 44,
+   "lines": 91,
    "deps": [
     "./card-ux-helpers.js",
     "node:fs"
@@ -27427,12 +27460,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)"
+    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)",
+    "Lauf 7: UNO- und Winterwelten teilen 7 Regelgruppen fuer Stapelzaehler und Aktionskartendetails. Lokale U-04/X-04-Ausnahmen bleiben."
    ],
-   "testStatus": null,
-   "checkedCommit": "131e898",
-   "checkedBy": "claude-subagent T-02 (Lauf 4)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "Chromium Desktop und Mobil: gepaarte 50 Kartenaufnahmen und 25 CSS-Geometrie-/Stilvergleiche in identischem Raum.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "test/ui/art-t2b-skipbo-pilot.spec.js": {
    "sha256": "4552774ca8d52330aeed88bd5e0883f1c639a1ac3dab47b7cc19889f352be228",
@@ -27877,9 +27911,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/backlog-dice.spec.js": {
-   "sha256": "2108fe827ab3ec599650ce47a8c8ebf19f68dbad7c3a2322933252e4c6e188ef",
+   "sha256": "efb28fa340e4c2266da4d3c9a95cde05198eb38f656a38f8bf39fdbef3cae93f",
    "area": "test/browser",
-   "lines": 35,
+   "lines": 43,
    "deps": [
     "./helpers.js",
     "node:fs",
@@ -27891,16 +27925,18 @@
     "table() Z. 6-12, emit Z. 5 und shot Z. 13 sind zeichengleich mit backlog-small Z. 6-14; Screenshots gehen immer nach artifacts/ statt outputPath; die Halten-Prüfung läuft nur bedingt Z. 27"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+   ],
+   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "test/ui/backlog-small.spec.js": {
-   "sha256": "0cfc4abdc1f5bab98c8738e89a675c40a087e4d564a6532f5081011cb946f4f1",
+   "sha256": "41217c9f407e694158c28bed2d2caeba3bc5099dec11f138dff5d96a96f2d1e5",
    "area": "test/browser",
-   "lines": 59,
+   "lines": 67,
    "deps": [
     "../../games/zahlenreihe/room.js",
     "./helpers.js",
@@ -27913,11 +27949,13 @@
     "table/emit/shot als Kopie von backlog-dice; Würfelschleife Z. 20-23 zufallsabhängig mit bis zu 20 Versuchen"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+   ],
+   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "test/ui/backlog06-end.spec.js": {
    "sha256": "db15e9f91fbaefb5ad949beef76c141455bfd9aa9f019190963cd1c6e2568ff5",
@@ -28304,9 +28342,9 @@
    "note": "ohne Befund"
   },
   "test/ui/card-ux-helpers.js": {
-   "sha256": "10f93649206aee2c63487aa2397c6a761dd9569e3a34be4396292002532a2ff5",
+   "sha256": "d31bb438a4ed9ad8b6195cec38777a4bc3c986494bd1f1c937fe0749504d8ef0",
    "area": "test/hilfen",
-   "lines": 39,
+   "lines": 50,
    "deps": [
     "./helpers.js",
     "node:child_process",
@@ -28322,12 +28360,13 @@
    ],
    "potential": "mittel",
    "measures": [
-    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)"
+    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)",
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
    ],
-   "testStatus": null,
-   "checkedCommit": "131e898",
-   "checkedBy": "claude-subagent T-02 (Lauf 4)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "test/ui/card-ux-room-fixture.js": {
    "sha256": "571ede56d10f2f4a65f4e85cddb7cfa6c660fbc92bf2b438e7598fc06e583fba",
@@ -29114,9 +29153,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/helpers.js": {
-   "sha256": "6da402ba19fd378743f035d9dbf40f9a23142a6cc46a50020adb9a92628d42e4",
+   "sha256": "715521418968fa7b2252427cadaa75ffe1b42854f41ddba75a39c8d213c23243",
    "area": "test/hilfen",
-   "lines": 327,
+   "lines": 339,
    "deps": [
     " +\r\n          JSON.stringify(url + ",
     "../discord-fake.js",
@@ -29141,11 +29180,13 @@
     "Export screenshot Z. 136-140 wird nirgends importiert (toter Code, schreibt nach artifacts/block-a); das Temp-DATA_DIR Z. 29 wird nie gelöscht; zentrale emit/ok-, openTable- und capture-Helfer fehlen hier, daher die vielen Kopien in den Specs"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern. Unbenutzten Screenshot-Export entfernt."
+   ],
+   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "test/ui/history.spec.js": {
    "sha256": "5d5fae33af33b6fc1c089cdbe17dd368095661591d4c571a55d5a39c95691b68",
@@ -30419,9 +30460,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/three-d-table.spec.js": {
-   "sha256": "631881543a5d2cf1ff7f8167770c17b7ed48c5c281a8c17350d9c8a4fa24180d",
+   "sha256": "b6457a4cb7f308b8da5dda8883da8f2b80e6022a28242edad519026bfab8d471",
    "area": "test/browser",
-   "lines": 512,
+   "lines": 554,
    "deps": [
     "./release-helpers.js",
     "/assets/3d/generated/engine.mjs",
@@ -30434,11 +30475,13 @@
     "release-helpers-Fixture (2), also keine JS-/Console-Fehlerprüfung; accepted() 140-143 ist eine Emit-Kopie; fest verdrahtete 3D-Koordinaten 360 sind fragil"
    ],
    "potential": "mittel",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T5 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 7: Poker und Kniffel leeren die 3D-Szene im gemeinsamen onHide; Tisch-Renderer nutzt Responsive.observe."
+   ],
+   "testStatus": "10 3D-Browserfaelle bestanden; unmittelbarer Wechsel von 1 Engine zu 0 beim Parken und Verlassen, neuer Aufbau fuer denselben Platz.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179"
   },
   "test/ui/tickets.spec.js": {
    "sha256": "901a83aee08587787f9d417eb762c6984e2e328c41158e621a29784d577e1554",
@@ -37807,11 +37850,12 @@
    "note": "neu Lauf 4 (QC-07)"
   },
   "test/admin-rooms.test.js": {
-   "sha256": "8fefde7247a9eb01bc2e0105b9201e39af57ddd1c3abe7a723c84114cc313248",
+   "sha256": "0e6261af1248011678c678d50261c46c3de66e13665f0b9b2d65797616a8ec84",
    "area": "test/node",
-   "lines": 32,
+   "lines": 76,
    "deps": [
     "../server/admin-rooms.js",
+    "../server/maintenance.js",
     "node:assert/strict",
     "node:test"
    ],
@@ -37819,11 +37863,13 @@
    "status": "ohne-handlungsbedarf",
    "findings": [],
    "potential": null,
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "be3031e",
-   "checkedBy": "claude (Lauf 4)",
-   "precheckedCommit": "a0da7f9",
+   "measures": [
+    "Lauf 7: Update-Ablauf in server/maintenance.js testbar gebuendelt; server/index.js bleibt fuer Socket-Publikation, Log und Prozessende zustaendig."
+   ],
+   "testStatus": "21 Node-Faelle fuer Update-Logik, Admin, Persistenz und sauberes Beenden bestanden.",
+   "checkedCommit": "9220179",
+   "checkedBy": "codex",
+   "precheckedCommit": "9220179",
    "note": "neu Lauf 4"
   },
   "server/atomic-file.js": {
@@ -38017,6 +38063,6 @@
    "precheckedCommit": "a0da7f9"
   }
  },
- "generatedAt": "2026-12-01T20:19:18.288Z",
- "head": "a0da7f9"
+ "generatedAt": "2026-12-02T04:58:49.147Z",
+ "head": "9220179"
 }

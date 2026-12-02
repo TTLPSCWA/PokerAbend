@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.22 – 2. Dezember 2026
+
+- Poker und Kniffel geben die 3D-Szene sofort frei, wenn der Tisch geparkt oder verlassen wird. Beim Zurückkehren wird die Szene für denselben Platz neu aufgebaut.
+- Hearts und Schatzinsel teilen den Zeitgeber für gleichzeitige Aktionen. UNO-Welten teilen die Darstellung von Aktionssymbolen und Stapelzählern.
+- Update-Ankündigungen und Browser-Testteilnehmer nutzen gemeinsame, gezielt prüfbare Abläufe.
+
 ## 3.34.21 – 1. Dezember 2026
 
 - Werwolf und Wer bin ich? nutzen dieselbe Zeitgeberlogik für Spielphasen. Die Regeln für Phasen, Pause und Ablauf gelten wie zuvor.

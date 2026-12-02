@@ -41,3 +41,50 @@ for (const id of PILOTS) {
     } finally { await room.close(); }
   });
 }
+
+test('UNO shared world styles keep the action medallions and deck count positioned', async ({ page, browser, app }, info) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const room = await openTable(page, browser, app, info, 'farbenchaos', 'classic', 3);
+  try {
+    await configure(page, app, room.code, { top: '7b', hand: HAND });
+    const deck = page.locator('.kg-farbenchaos .fc-back').first();
+    const count = deck.locator('.fc-deck-count');
+    const capture = process.env.QC_CAPTURE === '1';
+    const views = info.project.name === 'mobil' ? [[390, 844], [844, 390]] :
+      [[1440, 900], [768, 1024], [2560, 1080]];
+    const worlds = ['U-04', 'U-03', 'U-06', 'X-04', 'X-08'];
+    if (capture) mkdirSync(info.outputPath(), { recursive: true });
+    for (const [width, height] of views) {
+      await page.setViewportSize({ width, height });
+      const theme = height > width ? 'night' : 'classic';
+      await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
+      for (const world of worlds) {
+        await emit(page, 'setCardWorld', { world });
+        await expect(page.locator('body')).toHaveAttribute('data-card-world', world);
+        await drawn(page);
+        await expect(count).toHaveCSS('position', 'absolute');
+        const metrics = await count.evaluate((el) => {
+          const deck = el.parentElement.getBoundingClientRect();
+          const badge = el.getBoundingClientRect();
+          return { inside: badge.top >= deck.top && badge.bottom <= deck.bottom, radius: getComputedStyle(el).borderRadius };
+        });
+        expect(metrics.inside).toBe(true);
+        expect(metrics.radius).toBe(world.endsWith('-04') ? '2px' : '999px');
+        const symbol = page.locator('.kg-hand .kc-fc[data-action=S] .v .fc-symbol').first();
+        await expect(symbol).toBeVisible();
+        const dimensions = await symbol.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return [Number.parseFloat(style.width), Number.parseFloat(style.height)];
+        });
+        expect(dimensions[0]).toBeGreaterThan(10);
+        expect(dimensions[0]).toBe(dimensions[1]);
+        if (capture) {
+          const prefix = world + '-' + width + 'x' + height + '-' + theme;
+          await deck.screenshot({ path: info.outputPath(prefix + '-deck.png'), animations: 'disabled' });
+          await page.locator('.kg-hand').first().screenshot({ path: info.outputPath(prefix + '-hand.png'), animations: 'disabled' });
+        }
+      }
+    }
+  } finally { await room.close(); }
+});

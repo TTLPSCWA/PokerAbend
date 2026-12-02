@@ -15,7 +15,7 @@ import { GAMES, DEFAULT_GAME, gameList, singleplayerGameList, SINGLEPLAYER_GAMES
 import { createFeatures, parseSwitch } from './features.js';
 import { createMemePackLibrary } from './meme-pack-library.js';
 import { configureReviewedMemeCards } from '../games/meme-duell/room.js';
-import { maintenance, assertNewRoundAllowed } from './maintenance.js';
+import { maintenance, assertNewRoundAllowed, createUpdateFlow } from './maintenance.js';
 import { versionInfo, createAdminLog, createClientErrors, createSystemSampler, cleanClientError, changelogReleases } from './ops.js';
 import { createAdmin } from './admin.js';
 import { buildCatalog } from './admin-catalog.js';
@@ -43,7 +43,7 @@ import { createIdentityAPI } from './identity-api.js';
 import { backupBeforeIdentityMigration } from './data-migration.js';
 import { createDiscordAuth, discordConfig } from './auth-discord.js';
 import { addBot, removeBot, setBotDifficulty, createBotRunner } from './bots.js';
-import { roomOverview, roomSeatNumber, onlinePlayers, updateDrain } from './admin-rooms.js';
+import { roomOverview, roomSeatNumber, onlinePlayers } from './admin-rooms.js';
 import {botMetadata,savedBotLevel} from '../games/bot-levels.js';
 import { BOTS } from '../games/bots.js';
 import { configureBoards, boardStore } from '../games/monopoly/boards.js';
@@ -374,7 +374,7 @@ if (ADMIN_PASSWORD) {
   app.use('/admin', createAdmin({
     password: ADMIN_PASSWORD, secret: SECRET, dataDir: DATA_DIR, secure: isSecure, trustProxy: TRUST_PROXY, log: adminLog, errors: clientErrors,
     system: sampler, version: VERSION, rooms: () => adminRooms(), closeRoom: (code) => adminCloseRoom(code), online: () => adminOnline(),
-    announce: (minutes, by) => announceUpdate(minutes, by), cancelUpdate: () => cancelUpdate(), features, memePacks,
+    announce: (minutes, by) => updateFlow.announce(minutes, by), cancelUpdate: () => updateFlow.cancel(), features, memePacks,
     catalog: () => buildCatalog({ app, publicDir: PUBLIC_DIR, categories: Object.entries(CATEGORY_LABELS), mounts: [['/api/me', meRouter], ['/api/profile', profileRouter], ['/auth/discord', discord?.router]], openPaths: [...OPEN, '/login', '/logout', '/health'] }),
     removeBlockedSeat: adminRemoveBlockedSeat, tickets: ticketAPI.admin, tools: createAdminTools({ reviews, leaderboard, accounts, mergeAccounts, changed: () => { leaderboard.save(); save(); }, erase: eraseAccount, backup: (label) => { saveNow(); return createDataBackup(DATA_DIR, label); }, idleSaves: (id) => idle.accountStates(id)?.length || 0, gameIds: () => new Set([...Object.keys(GAMES), ...Object.keys(SINGLEPLAYER_GAMES)]),
       activeAccounts: () => { const out = new Set(); for (const room of rooms.values()) for (const p of room.players.values()) { const a = p.accountId && accounts.get(p.accountId); if (a) out.add(a.id); } return out; } }),
@@ -1244,27 +1244,13 @@ function adminCloseRoom(code) {
 }
 
 // ---------- Update-Ankündigung und sauberes Beenden ----------
-let updateDueSent = false;
-function announceUpdate(minutes, by) {
-  const state = maintenance.announce(minutes, by);
-  updateDueSent = false;
-  io.emit('maintenance', state);
-  return state;
-}
-function cancelUpdate() {
-  const was = maintenance.cancel();
-  if (was) io.emit('maintenance', null);
-  return was;
-}
-// Nach Fristende: sobald keine Runde mehr läuft (höchstens UPDATE_DRAIN_MAX_MIN danach) speichern und beenden
-setInterval(() => {
-  if (!maintenance.active || shuttingDown) return;
-  const now = Date.now();
-  if (!maintenance.due(now)) return;
-  if (!updateDueSent) { updateDueSent = true; io.emit('maintenance', maintenance.state(now)); }
-  const drain = updateDrain(rooms, { due: maintenance.at, now, drainMs: UPDATE_DRAIN_MAX_MIN * 60000 });
-  if (drain.shutdown) { adminLog.add('Update: Server beendet', drain.reason); shutdown('update'); }
-}, 2000).unref();
+const updateFlow = createUpdateFlow({
+  rooms,
+  drainMs: UPDATE_DRAIN_MAX_MIN * 60000,
+  publish: (state) => io.emit('maintenance', state),
+  ready: (reason) => { adminLog.add('Update: Server beendet', reason); shutdown('update'); },
+});
+setInterval(() => { if (!shuttingDown) updateFlow.check(); }, 2000).unref();
 
 function saveNow() {
   clearTimeout(saveTimer);
@@ -1299,7 +1285,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => shutdown(sig));
 // Update per Signal ankündigen (docker kill -s USR2 <container>): Standard-Vorlauf UPDATE_ANNOUNCE_MIN
 if (process.platform !== 'win32') {
   process.on('SIGUSR2', () => {
-    try { announceUpdate(UPDATE_DEFAULT_MIN, 'signal'); adminLog.add('Update angekündigt', `per Signal, in ${UPDATE_DEFAULT_MIN} Minuten`); }
+    try { updateFlow.announce(UPDATE_DEFAULT_MIN, 'signal'); adminLog.add('Update angekündigt', `per Signal, in ${UPDATE_DEFAULT_MIN} Minuten`); }
     catch (e) { console.error('Update-Ankündigung per Signal:', e.message); }
   });
 }

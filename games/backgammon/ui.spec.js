@@ -1,4 +1,4 @@
-import { test, expect, login, selectGame } from '../../test/ui/helpers.js';
+import { test, expect, login,openRoomPeer, selectGame } from '../../test/ui/helpers.js';
 import { mkdirSync } from 'node:fs';
 import { applyMove, positionValue } from './rules.js';
 
@@ -44,13 +44,11 @@ test('Backgammon: two real players, legal preview, undo, pause, reconnect, spect
   await emit(page, 'sit');
   const code = (await state(page)).code;
   const contexts = [];
-  async function add(name, sit) {
-    const context = await browser.newContext({ ...info.project.use });
+  async function add(name, sit = true) {
+    const { page: peer, context } = await openRoomPeer(browser, app, {
+      code, name, mode: sit ? 'sit' : 'watch', contextOptions: info.project.use,
+    });
     contexts.push(context);
-    const peer = await context.newPage();
-    await login(peer, app, name);
-    await peer.evaluate(({ code, sit }) => joinAndEnter(code, sit ? 'sit' : 'watch'), { code, sit });
-    await expect.poll(async () => (await state(peer))?.code).toBe(code);
     return peer;
   }
 

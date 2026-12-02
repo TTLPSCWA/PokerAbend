@@ -160,3 +160,52 @@ for (const [game, settings] of [
     } finally { room.dispose(); }
   });
 }
+
+for (const [game, from, to] of [
+  ['hearts', 'pass', 'play'],
+  ['schatzinsel', 'hide', 'dig'],
+]) {
+  test(game + ': gemeinsame Frist endet genau einmal, danach läuft die Zuguhr', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 100000 });
+    const { room, host } = setup(GAMES[game], { turnTime: 10 });
+    try {
+      assert.equal(room.stage, from);
+      const timer = room.turnTimer;
+      const delay = room.deadline - room.clock.now();
+      assert.ok(timer && delay > 500);
+      room.afterChange();
+      assert.equal(room.turnTimer, timer);
+      t.mock.timers.tick(500);
+      room.setGamePaused(host.id, true);
+      t.mock.timers.tick(2 * delay);
+      assert.equal(room.stage, from);
+      assert.equal(room.deadline - room.clock.now(), delay - 500);
+      room.setGamePaused(host.id, false);
+      t.mock.timers.tick(delay - 501);
+      assert.equal(room.stage, from);
+      t.mock.timers.tick(1);
+      assert.equal(room.stage, to);
+      assert.ok(room.turnTimer);
+      assert.notEqual(room.turnTimer, timer);
+      assert.equal(room.deadline - room.clock.now(), delay);
+      room.abortRound(host.id);
+      room.afterChange();
+      assert.equal(room.turnTimer, null);
+      assert.equal(room.deadline, null);
+      t.mock.timers.tick(delay);
+      assert.equal(room.phase, 'lobby');
+    } finally { room.dispose(); }
+  });
+
+  test(game + ': turnTime 0 lässt die gemeinsame Aktion offen', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 100000 });
+    const { room } = setup(GAMES[game], { turnTime: 0 });
+    try {
+      assert.equal(room.stage, from);
+      assert.equal(room.deadline, null);
+      assert.equal(room.turnTimer, null);
+      t.mock.timers.tick(120000);
+      assert.equal(room.stage, from);
+    } finally { room.dispose(); }
+  });
+}

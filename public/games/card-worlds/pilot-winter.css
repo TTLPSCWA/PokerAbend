@@ -31,19 +31,7 @@ body[data-card-world^="X-"] :is(.kg-farbenchaos .kc-fc,.kg-stapelrennen .kc-st,.
 body[data-card-world^="X-"] :is(.kg-farbenchaos .kc-fc:is([data-action=S],[data-action=R],[data-action=D],[data-action=F],[data-action=W]),.kg-stapelrennen .kc-st.joker,.kg-zehnetappen .kc-ze:is(.ze-j,.ze-s)):not(.kc-empty){
   background:repeating-linear-gradient(135deg,#d4252e 0 calc(var(--w)*.06),#fff calc(var(--w)*.06) calc(var(--w)*.12)) 0 0/100% 9% no-repeat,
     linear-gradient(118deg,#ffffff45 0 12%,#ffffff0f 28%,transparent 42%,transparent 80%,#0000001f),var(--cwa) 50% 38%/82% auto no-repeat,var(--cw-mat)}
-body[data-card-world^="X-"] :is(.kg-farbenchaos .kc-fc:is([data-action=S],[data-action=R],[data-action=D],[data-action=F],[data-action=W]),.kg-stapelrennen .kc-st.joker,.kg-zehnetappen .kc-ze:is(.ze-j,.ze-s)) .v{
-  min-width:calc(var(--w)*.6);height:calc(var(--w)*.36);bottom:3%;
-  box-shadow:0 0 0 calc(var(--w)*.03) var(--cw-rim),0 0 0 calc(var(--w)*.06) var(--cw),0 0 0 calc(var(--w)*.075) var(--cw-rim),0 3px 0 calc(var(--w)*.075) #0006}
-body[data-card-world^="X-"] .kg-farbenchaos .kc-fc:is([data-action=S],[data-action=R],[data-action=D],[data-action=F],[data-action=W]) .v>.fc-symbol{width:calc(var(--w)*.28);height:calc(var(--w)*.28)}
-body[data-card-world^="X-"] .kg-farbenchaos .kc-fc:is([data-action=D],[data-action=F]) .v{font-size:calc(var(--w)*.26)}
 
-/* ---------- Rückseite: Kartenzahl als Marke unten (UNO) ---------- */
-body[data-card-world^="X-"] .kg-farbenchaos .fc-back{position:relative}
-body[data-card-world^="X-"] .kg-farbenchaos .fc-back .fc-deck-count{
-  position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:flex;align-items:baseline;gap:.3em;white-space:nowrap;
-  padding:.12em .55em;border-radius:999px;background:color-mix(in srgb,var(--cwt-table-lo) 88%,#000);box-shadow:0 0 0 1px #ffffffb0,0 2px 3px #0008;
-  font-family:var(--cw-font),system-ui,sans-serif;font-size:calc(var(--w,56px)*.17);line-height:1.1}
-body[data-card-world^="X-"] .kg-farbenchaos .fc-back .fc-deck-count>small{font-size:.55em;letter-spacing:0}
 body[data-card-world="X-04"] .kg-farbenchaos .fc-back .fc-deck-count{font-size:calc(var(--w,56px)*.12);border-radius:2px}
 
 /* ---------- Tisch: Schneeverwehung am Rand des Spielfelds ---------- */

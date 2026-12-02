@@ -17,6 +17,9 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Spielerlisten sortieren | `games/game-sort.js` | – |
 | Nachweise mit Quell-Prüfsummen | `test/evidence-sources.js`, `scripts/archive-evidence-sources.mjs` ([Verfahren](../audit/NACHWEISE.md)) | `test/evidence-source-policy.test.js` |
 | Spielernamen im Client | `esc()`, `BacklogKit.name`, Ausgaben von `hint()` sind HTML | `test/client-hint-escape.test.js` |
+| Gleichzeitige Spielaktionen mit Frist | `TurnRoom.syncGroupTimer` (`server/turn-room.js`) | `test/game-pause.test.js` |
+| Ressourcen einer Spielansicht freigeben | `onHide` bei `registerGame` oder `kitGame`; Größenüberwachung `Responsive.observe` mit Abmeldung | `test/ui/three-d-table.spec.js`, Brett- und Arena-Lebenszyklustests |
+| Separate Browser-Sitzung am gleichen Tisch | `openRoomPeer` (`test/ui/helpers.js`) wartet auf die erste Ansicht; Aufrufer schließt den zurückgegebenen Kontext | Mehrspieler- und Zuschauertests für Karten-, Brett- und Würfelspiele |
 | Doppelter Code | `npm run audit:duplicates`, `scripts/audit-compare-methods.mjs` | – |
 
 Abschlussprüfung jedes Auftrags: Wurde etwas neu geschrieben, das eine dieser Stellen schon kann? Wenn ja, die gemeinsame Stelle nutzen oder die Abweichung begründen.

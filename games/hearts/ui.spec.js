@@ -1,4 +1,4 @@
-import {test,expect,login,selectGame} from '../../test/ui/helpers.js';
+import {test,expect,login,openRoomPeer,selectGame} from '../../test/ui/helpers.js';
 import {mkdirSync} from 'node:fs';import {chooseCard,choosePass} from './rules.js';
 const CAPTURE=process.env.CLASSIC_CAPTURE_EVIDENCE==='1'?'public/games/hearts/evidence':'games/hearts/_artifacts/screenshots';
 test.use({createLimit:'100'});
@@ -6,7 +6,15 @@ async function emit(page,event,data={}){const r=await page.evaluate(({event,data
 test('Hearts: four private hands, deliberate passing, public tricks, pause, reconnect, scores and six viewports',async({page,browser,app},info)=>{
   test.setTimeout(240000);mkdirSync(CAPTURE,{recursive:true});await login(page,app);await selectGame(page,'hearts');await page.locator('#host-form button[type=submit]').click();await emit(page,'sit');await emit(page,'settings',{turnTime:0});
   const code=await page.evaluate(()=>lastState.code),contexts=[],peers=[page],errors=[];
-  async function add(name,sit=true){const c=await browser.newContext({...info.project.use});contexts.push(c);const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await login(p,app,name);await p.evaluate(({code,sit})=>joinAndEnter(code,sit?'sit':'watch'),{code,sit});await expect.poll(()=>p.evaluate(()=>lastState?.code)).toBe(code);if(sit)peers.push(p);return p;}
+  async function add(name, sit = true) {
+    const { page: peer, context } = await openRoomPeer(browser, app, {
+      code, name, mode: sit ? 'sit' : 'watch', contextOptions: info.project.use,
+      onPageError: (error) => errors.push(error.message),
+    });
+    contexts.push(context);
+    if (sit) peers.push(peer);
+    return peer;
+  }
   try{await add('Ben');await add('Carla');await add('Dora');const w=await add('Robin',false);await emit(page,'start');await expect(page.locator('[data-g=hr-card]')).toHaveCount(13);expect(await w.evaluate(()=>lastState.g.hand)).toBeNull();const old=await peers[1].evaluate(()=>lastState.g.hand),sent=await page.evaluate(()=>lastState.g.hand.slice(0,3));for(const c of sent)await page.locator(`[data-g=hr-card][data-card="${c}"]`).click();await expect(page.locator('[data-g=hr-pass]')).toBeEnabled();await page.evaluate(()=>{socket.disconnect();socket.connect();});await expect(page.locator('[data-g=hr-pass]')).toBeEnabled();await expect(page.locator('.hr-selected')).toHaveCount(3);await emit(page,'gamePause',{paused:true});await expect(page.locator('[data-g=hr-pass]')).toBeDisabled();await emit(page,'gamePause',{paused:false});await expect(page.locator('.hr-selected')).toHaveCount(3);await page.locator('[data-g=hr-pass]').click();await expect(page.locator('.hr-actions')).toContainText('Abgegeben');expect(await peers[1].evaluate(()=>lastState.g.hand)).toEqual(old);const observer=JSON.stringify(await w.evaluate(()=>lastState));for(const c of sent)expect(observer).not.toContain(JSON.stringify(c));await page.reload();await expect(page.locator('.hr-actions')).toContainText('Abgegeben');
     for(const p of peers.slice(1)){const cards=await p.evaluate(()=>lastState.g.hand.slice(0,3));for(const c of cards)await p.locator(`[data-g=hr-card][data-card="${c}"]`).click();await p.locator('[data-g=hr-pass]').click();}
     await expect.poll(()=>page.evaluate(()=>lastState.g.stage)).toBe('play');const ids=await Promise.all(peers.map(p=>p.evaluate(()=>lastState.you.id))),actor=peers[ids.indexOf(await page.evaluate(()=>lastState.turnId))];await expect(actor.locator('[data-g=hr-card]:enabled')).toHaveCount(1);await actor.locator('[data-g=hr-card]:enabled').click();await actor.locator('[data-g=hr-play]').click();await expect(w.locator('.hr-trick')).toBeVisible();await page.screenshot({path:`${CAPTURE}/playing-${info.project.name}.png`,fullPage:true});

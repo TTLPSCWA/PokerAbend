@@ -1523,6 +1523,7 @@ registerGame('poker', {
   onHide() {
     if (clockFrame !== null) cancelAnimationFrame(clockFrame);
     clockFrame = null;
+    poker3DView?.dispose();
   },
   show() {
     $('#game').hidden = false; render();

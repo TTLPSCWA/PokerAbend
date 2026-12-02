@@ -1,5 +1,7 @@
 // Update-Ankündigung: Banner für alle, neue Runden starten nicht mehr, laufende dürfen fertig werden.
 // Der Zustand liegt nur im Speicher – nach dem Neustart ist die Ankündigung erledigt.
+import { updateDrain } from './admin-rooms.js';
+
 export const UPDATE_BLOCKED = 'Ein Update steht an – neue Runden starten erst nach dem Neustart';
 export const MAX_UPDATE_MINUTES = 180;
 const MIN_UPDATE_MINUTES = 0.05; // die Admin-Seite bietet ganze Minuten an; kürzere Fristen sind für Tests und Skripte
@@ -27,4 +29,31 @@ export const maintenance = {
 /** Räume rufen das auf, bevor eine neue Runde beginnt */
 export function assertNewRoundAllowed() {
   if (maintenance.active) throw new Error(UPDATE_BLOCKED);
+}
+
+// Shared by Admin and the signal path. Transport and process shutdown stay in the entrypoint.
+export function createUpdateFlow({ rooms, drainMs, publish, ready }) {
+  let dueSent = false;
+  return {
+    announce(minutes, by, now) {
+      const state = maintenance.announce(minutes, by, now);
+      dueSent = false;
+      publish(state);
+      return state;
+    },
+    cancel() {
+      const canceled = maintenance.cancel();
+      if (canceled) publish(null);
+      return canceled;
+    },
+    check(now = Date.now()) {
+      if (!maintenance.due(now)) return;
+      if (!dueSent) {
+        dueSent = true;
+        publish(maintenance.state(now));
+      }
+      const drain = updateDrain(rooms, { due: maintenance.at, now, drainMs });
+      if (drain.shutdown) ready(drain.reason);
+    },
+  };
 }

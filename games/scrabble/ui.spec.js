@@ -1,10 +1,16 @@
-import {test,expect,login,selectGame} from '../../test/ui/helpers.js';
+import {test,expect,login,openRoomPeer,selectGame} from '../../test/ui/helpers.js';
 import {mkdirSync} from 'node:fs';
 const DIR=process.env.CLASSIC_CAPTURE_EVIDENCE==='1'?'public/games/scrabble/evidence':'games/scrabble/_artifacts/screenshots';
 async function emit(p,event,data={}){const r=await p.evaluate(({event,data})=>send(event,data),{event,data});expect(r.ok,r.error).toBe(true);return r;}
 test('Scrabble: private racks, tap/drag drafts, server preview, recall, pause/reconnect, challenge/vote and six sizes',async({page,browser,app},info)=>{
   test.setTimeout(100000);mkdirSync(DIR,{recursive:true});await login(page,app);await selectGame(page,'scrabble');await page.locator('#host-form button[type=submit]').click();await emit(page,'sit');const code=await page.evaluate(()=>lastState.code),contexts=[];
-  const add=async(name,sit)=>{const c=await browser.newContext({...info.project.use});contexts.push(c);const p=await c.newPage();await login(p,app,name);await p.evaluate(({code,sit})=>joinAndEnter(code,sit?'sit':'watch'),{code,sit});await expect.poll(()=>p.evaluate(()=>lastState?.code)).toBe(code);return p;};
+  async function add(name, sit = true) {
+    const { page: peer, context } = await openRoomPeer(browser, app, {
+      code, name, mode: sit ? 'sit' : 'watch', contextOptions: info.project.use,
+    });
+    contexts.push(context);
+    return peer;
+  }
   try{const b=await add('Ben',true),w=await add('Watcher',false);await page.screenshot({path:`${DIR}/lobby-${info.project.name}.png`,fullPage:true});await emit(page,'settings',{turnTime:0,challengeTime:60,voteTime:60});await emit(page,'start');await expect(page.locator('.sc-board')).toBeVisible();
     const rack=await page.evaluate(()=>lastState.g.rack),foreign=await b.evaluate(()=>lastState.g.rack);for(const t of rack)expect(await w.evaluate(({id})=>JSON.stringify(lastState).includes(JSON.stringify(id)),t)).toBe(false);for(const t of foreign)expect(await page.evaluate(({id})=>JSON.stringify(lastState).includes(JSON.stringify(id)),t)).toBe(false);expect(await w.evaluate(()=>lastState.g.rack)).toBe(null);
     const lay=async()=>{for(let n=0;n<2;n++){const t=page.locator(`[data-g=sc-tile][data-id="${rack[n].id}"]`),square=page.locator(`[data-g=sc-square][data-pos="${112+n}"]`);if(n===0&&info.project.name==='desktop')await t.dragTo(square);else{await t.click();await square.click();}}await page.locator('[data-g=sc-preview]').click();await expect(page.locator('[data-g=sc-confirm]')).toBeEnabled();};

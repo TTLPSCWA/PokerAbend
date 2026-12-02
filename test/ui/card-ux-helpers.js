@@ -1,4 +1,4 @@
-import {test as base,expect,login,selectGame} from './helpers.js';
+import {test as base,expect,login,openRoomPeer,selectGame} from './helpers.js';
 import {spawn} from 'node:child_process';
 import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -18,7 +18,18 @@ export async function emit(page,event,data={}){const r=await page.evaluate(({eve
 export async function openTable(page,browser,app,info,game,variant='classic',players=2){
   await login(page,app,'Anna');await selectGame(page,game);await page.locator('#host-variant').selectOption(variant);await page.locator('#host-form button[type=submit]').click();await expect(page.locator('#kg')).toBeVisible();await emit(page,'sit');await emit(page,'settings',{turnTime:0,startAction:false});
   const code=await page.evaluate(()=>lastState.code),contexts=[],guests=[],errors=[];
-  const add=async(name,sit=true)=>{const context=await browser.newContext({viewport:page.viewportSize(),reducedMotion:'reduce',...(info.project.use.isMobile?{isMobile:true,hasTouch:true}:{})});contexts.push(context);const peer=await context.newPage();peer.on('pageerror',(e)=>errors.push(e.message));await login(peer,app,name);await peer.evaluate(({code,sit})=>joinAndEnter(code,sit?'sit':'watch'),{code,sit});await expect.poll(()=>peer.evaluate(()=>lastState?.code)).toBe(code);guests.push(peer);return peer;};
+  async function add(name, sit = true) {
+    const { page: peer, context } = await openRoomPeer(browser, app, {
+      code, name, mode: sit ? 'sit' : 'watch', contextOptions: {
+        viewport: page.viewportSize(), reducedMotion: 'reduce',
+        ...(info.project.use.isMobile ? { isMobile: true, hasTouch: true } : {}),
+      },
+      onPageError: (error) => errors.push(error.message),
+    });
+    contexts.push(context);
+    guests.push(peer);
+    return peer;
+  }
   await add('Sebastian');if(variant==='team'||players>=3)await add('Cem');if(variant==='team'||players>=4)await add('Dana');await emit(page,'start');await expect.poll(()=>page.evaluate(()=>lastState.phase)).toBe('playing');
   return {code,guests,add,async close(){for(const context of contexts)await context.close();expect(errors).toEqual([]);}};
 }

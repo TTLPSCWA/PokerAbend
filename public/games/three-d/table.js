@@ -67,7 +67,7 @@ function createPhysics(signal, reportFailure) {
 }
 
 export function createTableView({ game, active, sceneFactory, onStatus, onPick, composite = false }) {
-  let slot, model, canvas, gl, renderer, lifetime, observer, resize, engine, instrumentation;
+  let slot, model, canvas, gl, renderer, lifetime, observer, stopObservingSize, engine, instrumentation;
   let lowBudgetSince = 0;
   let pointer, surface, presentation;
   let state = 'idle';
@@ -115,7 +115,8 @@ export function createTableView({ game, active, sceneFactory, onStatus, onPick, 
     instrumentation?.dispose();
     instrumentation = undefined;
     observer?.disconnect();
-    resize?.disconnect();
+    stopObservingSize?.();
+    stopObservingSize = undefined;
     try {
       renderer?.dispose?.();
       for (const container of containers.splice(0)) container.dispose();
@@ -291,8 +292,9 @@ export function createTableView({ game, active, sceneFactory, onStatus, onPick, 
         fail:reason => { if (lifetime === current) unavailable(reason); },low:profile.name==='low'});
       if (!valid()) { built.dispose?.(); if (!signal.aborted) dispose(); return; }
       renderer = built;
-      resize = new ResizeObserver(() => { if (slot?.isConnected && engine) resizeSurface(); });
-      resize.observe(canvas);
+      stopObservingSize = window.Responsive.observe(canvas, () => {
+        if (slot?.isConnected && engine) resizeSurface();
+      });
       observer = new MutationObserver(() => { if (!active()) dispose(); });
       observer.observe(document.querySelector('#game-root'),{attributes:true,attributeFilter:['hidden']});
       const opts = {signal};

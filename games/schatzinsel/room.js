@@ -17,7 +17,11 @@ export class Room extends TurnRoom{
  botStep(id,rng=Math.random){const a=decide(this.gameView(id),id,this.players.get(id)?.botDifficulty||'medium',rng);return this[a.method](id,...a.args);}
  onTimeout(id){if(this.stage==='hide'){for(const p of this.order)if(!this.hidden[p])this.placeTreasures(p,{key:this.key,cells:shuffle(Array.from({length:64},(_,i)=>i)).slice(0,this.settings.treasures)});}else if(id){const a=fallback({g:this.gameView(id),id});this[a.method](id,...a.args);}}
  timerActive(){return this.stage==='dig';}
- afterChange(){if(this.gamePaused)return;if(this.phase==='playing'&&this.stage==='hide'){const key='hide:'+this.key;if(this.timerKey===key)return;this.clock.clearTimeout(this.turnTimer);this.timerKey=key;this.deadline=this.settings.turnTime?this.clock.now()+this.settings.turnTime*1000:null;this.turnTimer=this.settings.turnTime?this.clock.setTimeout(()=>{if(this.timerKey!==key)return;this.onTimeout(null);this.afterChange();this.onChange('state');},this.settings.turnTime*1000):null;this.turnTimer?.unref?.();}else super.afterChange();}
+ afterChange() {
+   if (this.gamePaused) return;
+   if (this.phase === 'playing' && this.stage === 'hide') this.syncGroupTimer('hide:' + this.key);
+   else super.afterChange();
+ }
  onDropOut(){this.hidden={};this.stage=null;this.finishRound([],'Inselrunde wegen Aussteigen abgebrochen – keine Wertung');}
  publicPlayer(p){return {ready:!!this.hidden[p.id],treasures:this.caught?.[p.id]||0,out:this.stage!=='hide'&&!this.active?.has(p.id)};}
  gameView(id){return {key:this.key,revision:this.revision,stage:this.stage,count:this.settings.treasures,hints:this.settings.hints,ready:!!this.hidden[id],own:this.hidden[id]?[...this.hidden[id]]:null,islands:this.order.map(p=>({id:p,active:this.active.has(p),ready:!!this.hidden[p],remaining:this.settings.treasures-this.shots[p].filter(s=>s.hit).length,shots:this.shots[p].map(s=>({...s}))})),caught:{...this.caught}};}

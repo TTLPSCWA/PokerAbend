@@ -24,7 +24,11 @@ export class Room extends TurnRoom {
   onTimeout(id){if(this.stage==='pass'){for(const p of this.order)if(!this.passes[p])this.botStep(p);}else if(id)this.botStep(id);}
   timerActive(){return this.stage==='play';}
   // Simultaneous passing has no currentId; give it one pause-aware shared timer.
-  afterChange(){if(this.gamePaused)return;if(this.phase==='playing'&&this.stage==='pass'){const key=`pass:${this.dealKey}`;if(this.timerKey===key)return;this.clock.clearTimeout(this.turnTimer);this.timerKey=key;this.deadline=this.settings.turnTime?this.clock.now()+this.settings.turnTime*1000:null;this.turnTimer=this.settings.turnTime?this.clock.setTimeout(()=>{if(this.timerKey!==key)return;this.onTimeout(null);this.afterChange();this.onChange('state');},this.settings.turnTime*1000):null;this.turnTimer?.unref?.();}else super.afterChange();}
+  afterChange() {
+    if (this.gamePaused) return;
+    if (this.phase === 'playing' && this.stage === 'pass') this.syncGroupTimer('pass:' + this.dealKey);
+    else super.afterChange();
+  }
   publicPlayer(p){return {cards:this.hands[p.id]?.length||0,matchPoints:this.totals[p.id]||0,taken:this.captured[p.id]?.reduce((n,c)=>n+penalty(c),0)||0,ready:!!this.passes[p.id]};}
   gameView(id){return {stage:this.stage,dealKey:this.dealKey,revision:this.revision,dealNo:this.dealNo,players:this.order.length,handSize:this.handSize,hand:this.hands[id]?[...this.hands[id]]:null,passed:!!this.passes[id],received:this.stage==='play'?[...(this.received?.[id]||[])]:[],offset:this.offset,trick:this.trick.map(p=>({...p})),trickNo:this.trickNo,broken:this.broken,legal:this.allowed(id),totals:{...this.totals},lastTrick:this.lastTrick?structuredClone(this.lastTrick):null,lastDeal:this.lastDeal?structuredClone(this.lastDeal):null};}
   onAbort(){this.hands={};this.passes={};this.trick=[];this.received={};this.stage=null;}

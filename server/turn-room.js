@@ -91,6 +91,22 @@ export class TurnRoom extends BaseRoom {
     }, secs * 1000);
     this.turnTimer.unref?.();
   }
+  // Some stages wait for every participant (passing cards, hiding treasures).
+  syncGroupTimer(key) {
+    if (this.timerKey === key) return;
+    this.clock.clearTimeout(this.turnTimer);
+    this.timerKey = key;
+    const secs = this.settings.turnTime;
+    this.deadline = secs ? this.clock.now() + secs * 1000 : null;
+    this.turnTimer = secs ? this.clock.setTimeout(() => {
+      if (this.timerKey !== key) return;
+      this.onTimeout(null);
+      this.afterChange();
+      this.onChange('state');
+    }, secs * 1000) : null;
+    this.turnTimer?.unref?.();
+  }
+
   dispose() { this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; super.dispose(); }
 
   // Phasenspiele bestimmen ihren Schlüssel und die Frist selbst.

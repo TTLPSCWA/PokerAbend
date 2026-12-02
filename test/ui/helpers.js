@@ -1,7 +1,7 @@
 import { test as base, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -133,10 +133,22 @@ export async function login(page, app, name = 'Anna') {
   await expect(page.locator('#hub')).toBeVisible();
 }
 
-export async function screenshot(page, name) {
-  const dir = join(root, 'artifacts', 'block-a');
-  mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: join(dir, `${name}-${page.viewportSize().width}.png`), fullPage: true });
+/** Open a second, isolated browser session and wait for its first room view. */
+export async function openRoomPeer(browser, app, {
+  code, name, mode = 'sit', contextOptions, onPageError,
+}) {
+  const context = await browser.newContext(contextOptions);
+  try {
+    const page = await context.newPage();
+    if (onPageError) page.on('pageerror', onPageError);
+    await login(page, app, name);
+    await page.evaluate(({ code, mode }) => joinAndEnter(code, mode), { code, mode });
+    await expect.poll(() => page.evaluate(() => lastState?.code)).toBe(code);
+    return { page, context };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
 }
 
 // ---------- EXP-F6: additive experience assertions ----------

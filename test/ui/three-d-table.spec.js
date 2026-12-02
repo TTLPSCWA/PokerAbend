@@ -509,3 +509,45 @@ test('missing Havok WASM falls back after the confirmed Kniffel roll', async ({p
   await page.locator('.kn-roll').click();
   await expect.poll(()=>page.evaluate(()=>lastState.g.rolls)).toBe(2);
 });
+
+for (const game of ['poker', 'kniffel']) {
+  test('3D ' + game + ' releases the scene at room hide and rebuilds it for the same seat', async ({page, app}, info) => {
+    test.setTimeout(60_000);
+    await openRoom(page, app, game);
+    if (game === 'poker') {
+      await page.locator('[data-sit]').first().click();
+      await expect.poll(() => page.evaluate(() => Number.isInteger(lastState.you.seat))).toBe(true);
+    } else await startKniffel(page);
+    const stage = page.locator('#' + game + '-3d-stage');
+    const capture = () => page.evaluate(() => ({
+      code: lastState.code, round: lastState.roundNo, player: lastState.you.id,
+    }));
+    const before = await capture();
+    await page.locator('#' + game + '-view3d').click();
+    await stageReady(stage);
+    await page.evaluate(async () => {
+      const {Engine} = await import('/assets/3d/generated/engine.mjs');
+      window.sceneInstances = () => Engine.Instances.length;
+    });
+    const hide = async (choice) => {
+      await page.locator('#game-root [data-home="open"]:visible').first().click();
+      return page.locator('#home-dlg [data-home-do="' + choice + '"]').evaluate(button => {
+        const before = window.sceneInstances();
+        button.click();
+        return { before, after: window.sceneInstances() };
+      });
+    };
+    const parked = await hide('park');
+    await expect(page.locator('#hub')).toBeVisible();
+    await page.locator('.table-card.mine .tc-actions button, .table-card.mine .tc-actions a').first().click();
+    await stageReady(stage);
+    expect(await capture()).toEqual(before);
+    const left = await hide('leave');
+    await expect(page.locator('#hub')).toBeVisible();
+    await info.attach('scene-instances', {
+      contentType: 'application/json',
+      body: Buffer.from(JSON.stringify({ parked, left })),
+    });
+    expect({ parked, left }).toEqual({ parked: { before: 1, after: 0 }, left: { before: 1, after: 0 } });
+  });
+}

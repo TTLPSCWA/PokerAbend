@@ -1,4 +1,4 @@
-import {test,expect,login,selectGame} from './helpers.js';
+import {test,expect,login,openRoomPeer,selectGame} from './helpers.js';
 import {inferNext} from '../../games/zahlenreihe/room.js';
 import {mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -7,7 +7,15 @@ async function emit(page,event,data={}){const r=await page.evaluate(({event,data
 async function table(page,browser,app,info,id,settings={}){
   if(page.url()==='about:blank')await login(page,app,'Anna');else{await page.goto(app.url);await expect(page.locator('#hub')).toBeVisible();}await selectGame(page,id);await page.locator('#host-form button[type=submit]').click();await expect(page.locator('#kg')).toBeVisible();await emit(page,'sit');await emit(page,'settings',{turnTime:0,...settings});
   const code=await page.evaluate(()=>lastState.code),contexts=[],pages=[page],errors=[];
-  const add=async(name,sit=true)=>{const context=await browser.newContext({...info.project.use,viewport:page.viewportSize(),reducedMotion:'reduce'});contexts.push(context);const peer=await context.newPage();peer.on('pageerror',(e)=>errors.push(e.message));await login(peer,app,name);await peer.evaluate(({code,sit})=>joinAndEnter(code,sit?'sit':'watch'),{code,sit});await expect.poll(()=>peer.evaluate(()=>lastState?.code)).toBe(code);if(sit)pages.push(peer);return peer;};
+  async function add(name, sit = true) {
+    const { page: peer, context } = await openRoomPeer(browser, app, {
+      code, name, mode: sit ? 'sit' : 'watch', contextOptions: { ...info.project.use, viewport: page.viewportSize(), reducedMotion: 'reduce' },
+      onPageError: (error) => errors.push(error.message),
+    });
+    contexts.push(context);
+    if (sit) pages.push(peer);
+    return peer;
+  }
   await add('Ben');if(id==='story-chaos')await add('Carla');await emit(page,'start');await expect.poll(()=>page.evaluate(()=>lastState.phase)).toBe('playing');
   return {pages,add,close:async()=>{for(const context of contexts)await context.close();expect(errors).toEqual([]);}};
 }
