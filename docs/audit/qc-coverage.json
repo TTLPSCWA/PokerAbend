@@ -22284,7 +22284,8 @@
    "tests": [],
    "status": "refactoring-erforderlich",
    "findings": [
-    "Wall-Clock-Assertions <100 ms Z.14 und Z.17 flaky; 2000 Puzzles Z.11 und 1000 Arenen Z.19 Laufzeit"
+    "Wanduhrgrenze von 100 ms im Wortjagd-Bot-Test und verwandter Puzzle-Panik-Prüfung. Wortjagd überschritt sie beim parallelen 3D-Browserlauf.",
+    "Laufzeit der Variantenmatrizen mit 2000 Puzzles und 1000 Arenen separat prüfen."
    ],
    "potential": "mittel",
    "measures": [],
@@ -22605,9 +22606,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/bot-strategy.test.js": {
-   "sha256": "fef1745146c5c218b58f73895924516451b0844063e359a8479f8a23c0ee56cb",
+   "sha256": "bac689211a97b5b7d0c6994bc4c7759d2bad40c03a1ba72c419a24ba2c5e0466",
    "area": "test/node",
-   "lines": 144,
+   "lines": 154,
    "deps": [
     "../games/bots.js",
     "../games/index.js",
@@ -22620,13 +22621,16 @@
    "tests": [],
    "status": "refactoring-erforderlich",
    "findings": [
-    "ungeseedetes Math.random Z.95/100 (Schiffe); fester Sleep wait(20) Z.117; Räume Z.33-50 nur im Erfolgsfall disposed"
+    "ungeseedetes Math.random Z.95/100 (Schiffe); fester Sleep wait(20) Z.117; Räume Z.33-50 nur im Erfolgsfall disposed",
+    "Fehler-Ersatzzug wartet mit realen Timern und wird nach drei Sekunden anhand der Wanduhr abgebrochen. Der Test scheiterte beim parallelen 3D-Browserlauf."
    ],
    "potential": "mittel",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
+   "measures": [
+    "Kontrollierte Timer für die reale Fallback-Kette. Pro Fehler ein Ersatzzug und ein belegtes Feld, Abschluss innerhalb der Brettgröße."
+   ],
+   "testStatus": "Acht Bot-Strategietests einschließlich Fehler- und Ersatzpfad grün.",
+   "checkedCommit": "06399b2",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/bots.test.js": {
@@ -29830,23 +29834,27 @@
    "note": "ohne Befund"
   },
   "test/ui/party-features.spec.js": {
-   "sha256": "65159a65ecd276bc649dcc8d831c44acca4fb1d231a478d8f0396529778adbf9",
+   "sha256": "ae479cb321d25b990f7bbe1fa5ecfafdea3c83b84ec11e7686347698b8c8196c",
    "area": "test/browser",
-   "lines": 162,
+   "lines": 157,
    "deps": [
     "./helpers.js",
-    "node:fs"
+    "node:fs",
+    "./room-action.js"
    ],
    "tests": [],
    "status": "refactoring-erforderlich",
    "findings": [
-    "command() 4-8 kopiert den Emit-Helfer (card-ux-helpers emit, exp-helpers ok)"
+    "command() 4-8 kopiert den Emit-Helfer (card-ux-helpers emit, exp-helpers ok)",
+    "Zwei gleiche Listen und Schleifen für sechs Viewports im Abendprogramm-Browsertest. Eine gemeinsame Viewport-Ausführung ist separat offen."
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T5 (Lauf 3)",
+   "measures": [
+    "Vorhandenen ACK-Helfer für erfolgreiche und explizit abgelehnte Aktionen verwendet."
+   ],
+   "testStatus": "32 Chromium-Browserfälle auf Desktop und Mobil bestanden, darunter kontrollierte Ablehnung, fehlende Quittung, Abendprogramm und 3D-Lebenszyklus.",
+   "checkedCommit": "06399b2",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/party-program.spec.js": {
@@ -30600,27 +30608,29 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/three-d-table.spec.js": {
-   "sha256": "d492661b575f044246b775433b01d3ddc2c5d439d919c8774c06f7fe1a424c5e",
+   "sha256": "7d24dae790807bf8a396d33eb48f362d73b077c23233c75b51acdd084f577950",
    "area": "test/browser",
-   "lines": 851,
+   "lines": 847,
    "deps": [
     "./release-helpers.js",
     "/assets/3d/generated/engine.mjs",
     "/games/three-d/model.js",
-    "node:fs"
+    "node:fs",
+    "./room-action.js"
    ],
    "tests": [],
    "status": "refactoring-erforderlich",
    "findings": [
-    "release-helpers-Fixture (2), also keine JS-/Console-Fehlerprüfung; accepted() 140-143 ist eine Emit-Kopie; fest verdrahtete 3D-Koordinaten 360 sind fragil"
+    "release-helpers-Fixture (2), also keine JS-/Console-Fehlerprüfung; fest verdrahtete 3D-Koordinaten 360 sind fragil"
    ],
    "potential": "mittel",
    "measures": [
     "Lauf 7: Poker und Kniffel leeren die 3D-Szene im gemeinsamen onHide; Tisch-Renderer nutzt Responsive.observe.",
-    "Native Kontextfreigabe nach Engine-Dispose, unabhängige Bereinigung und kontrollierte Initialisierung. R1/R2/R3 permanent geprüft."
+    "Native Kontextfreigabe nach Engine-Dispose, unabhängige Bereinigung und kontrollierte Initialisierung. R1/R2/R3 permanent geprüft.",
+    "Vorhandenen ACK-Helfer verwendet und zustandsbasierte Assertions beibehalten."
    ],
-   "testStatus": "53 gezielte Chrome/Firefox/WebKit-Fälle, darunter 10 Langläufe mit je 21 erzeugten und explizit freigegebenen Kontexten. Nach Parken und Verlassen null aktive Kontexte oder Engines, keine WebGL-Limitwarnungen.",
-   "checkedCommit": "8e97360",
+   "testStatus": "32 Chromium-Browserfälle auf Desktop und Mobil bestanden, darunter kontrollierte Ablehnung, fehlende Quittung, Abendprogramm und 3D-Lebenszyklus.",
+   "checkedCommit": "06399b2",
    "checkedBy": "codex",
    "precheckedCommit": "9220179"
   },
@@ -38309,8 +38319,8 @@
    "precheckedCommit": "7cc1c68"
   }
  },
- "generatedAt": "2026-12-02T13:20:19.482Z",
- "head": "8e97360",
+ "generatedAt": "2026-12-02T14:01:14.884Z",
+ "head": "06399b2",
  "findingRegister": {
   "QC-F-001": {
    "files": [
@@ -38789,19 +38799,39 @@
     "test/ui/party-features.spec.js",
     "test/ui/three-d-table.spec.js"
    ],
-   "cause": "Spezialisierte Quittungs- und Zustandsvertraege",
-   "description": "Einige Browser-Faelle verwenden Socket.IO direkt, mit eigenen Transport- oder Revisionsanforderungen.",
+   "cause": "Redundante Auswertung der bestätigten Antworten in den Browserfällen.",
+   "description": "Abendprogramm- und 3D-Browsertests hatten Kopien für Socket.IO-Quittungen.",
    "measure": "T-01",
    "priority": "mittel",
    "risk": "niedrig",
-   "status": "offen",
-   "sources": [],
-   "implementation": null,
-   "tests": [],
-   "testEvidence": "Backgammon behaelt socket.timeout und die explizite Serverrevision; andere Spezialpfade separat verifizieren.",
-   "remaining": [
-    "Backgammon behaelt socket.timeout und die explizite Serverrevision; andere Spezialpfade separat verifizieren."
-   ]
+   "status": "vollstaendig-behoben",
+   "sources": [
+    {
+     "path": "test/ui/party-features.spec.js",
+     "text": "command() 4-8 kopiert den Emit-Helfer (card-ux-helpers emit, exp-helpers ok)"
+    }
+   ],
+   "implementation": {
+    "base": "06399b20bcc7384b782f23a7f139016a7e28ab94",
+    "version": "3.34.24",
+    "files": [
+     {
+      "path": "test/ui/party-features.spec.js",
+      "sha256": "ae479cb321d25b990f7bbe1fa5ecfafdea3c83b84ec11e7686347698b8c8196c"
+     },
+     {
+      "path": "test/ui/three-d-table.spec.js",
+      "sha256": "7d24dae790807bf8a396d33eb48f362d73b077c23233c75b51acdd084f577950"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/party-features.spec.js",
+    "test/ui/three-d-table.spec.js",
+    "test/ui/room-action.spec.js"
+   ],
+   "testEvidence": "32 Chromium-Browserfälle auf Desktop und Mobil bestanden, darunter kontrollierte Ablehnung, fehlende Quittung, Abendprogramm und 3D-Lebenszyklus. Backgammon verwendet bewusst den eigenen Socket-Timeout und separate Revisionsprüfung.",
+   "remaining": []
   },
   "QC-F-009": {
    "files": [
@@ -38909,6 +38939,89 @@
     "releaseCI": "Separater Abnahmebeleg für den exakten Release-Commit."
    },
    "remaining": []
+  },
+  "QC-F-012": {
+   "files": [
+    "test/backlog10.test.js"
+   ],
+   "cause": "Die gemessene verstrichene Zeit schließt Rechner- und Schedulinglast ein.",
+   "description": "Wortjagd überschritt unter paralleler Browserlast einmal die lokale 100-ms-Grenze.",
+   "measure": "T-02",
+   "priority": "mittel",
+   "risk": "niedrig",
+   "status": "offen",
+   "sources": [
+    {
+     "path": "test/backlog10.test.js",
+     "text": "Wanduhrgrenze von 100 ms im Wortjagd-Bot-Test und verwandter Puzzle-Panik-Prüfung. Wortjagd überschritt sie beim parallelen 3D-Browserlauf."
+    }
+   ],
+   "implementation": null,
+   "tests": [
+    "test/backlog10.test.js"
+   ],
+   "testEvidence": "Erster Schnelllauf rot, gezielte Wiederholung und isolierter vollständiger Schnelllauf grün. Genauere Ursachenmessung offen.",
+   "remaining": [
+    "Budget unter kontrollierten Bedingungen und mit dokumentiertem Lastprofil untersuchen."
+   ]
+  },
+  "QC-F-013": {
+   "files": [
+    "test/bot-strategy.test.js"
+   ],
+   "cause": "Die Testfrist hing von der verstrichenen Zeit des Rechners ab.",
+   "description": "Ein paralleler Browserlauf konnte die Zeitfrist im Bot-Ersatzzugtest aufbrauchen.",
+   "measure": "T-02",
+   "priority": "mittel",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [
+    {
+     "path": "test/bot-strategy.test.js",
+     "text": "Fehler-Ersatzzug wartet mit realen Timern und wird nach drei Sekunden anhand der Wanduhr abgebrochen. Der Test scheiterte beim parallelen 3D-Browserlauf."
+    }
+   ],
+   "implementation": {
+    "base": "06399b20bcc7384b782f23a7f139016a7e28ab94",
+    "version": "3.34.24",
+    "files": [
+     {
+      "path": "test/bot-strategy.test.js",
+      "sha256": "bac689211a97b5b7d0c6994bc4c7759d2bad40c03a1ba72c419a24ba2c5e0466"
+     }
+    ]
+   },
+   "tests": [
+    "test/bot-strategy.test.js"
+   ],
+   "testEvidence": "Acht Bot-Strategietests grün. Der Ersatzpfad prüft pro Fehler tatsächlichen Ersatzzug und Feldfortschritt mit kontrollierten Timern.",
+   "remaining": []
+  },
+  "QC-F-014": {
+   "files": [
+    "test/ui/party-features.spec.js",
+    "games/backgammon/ui.spec.js"
+   ],
+   "cause": "Die Browsertests führen ähnliche Viewport-Matrizen lokal aus.",
+   "description": "Abendprogramm dupliziert dieselbe Sechs-Viewport-Liste in zwei Fällen. Reihenfolge und Screenshots bleiben bei der späteren Konsolidierung Teil des Testvertrags.",
+   "measure": "T-03",
+   "priority": "niedrig",
+   "risk": "niedrig",
+   "status": "offen",
+   "sources": [
+    {
+     "path": "test/ui/party-features.spec.js",
+     "text": "Zwei gleiche Listen und Schleifen für sechs Viewports im Abendprogramm-Browsertest. Eine gemeinsame Viewport-Ausführung ist separat offen."
+    }
+   ],
+   "implementation": null,
+   "tests": [
+    "test/ui/party-features.spec.js"
+   ],
+   "testEvidence": "Beide Viewport-Folgen sind im Quellcode identisch. Screenshot-Pfade unterscheiden sich pro Szenario.",
+   "remaining": [
+    "Vorhandene Viewport-Helfer vergleichen und geeignete Tests im selben Ablauf ausführen."
+   ]
   }
  }
 }

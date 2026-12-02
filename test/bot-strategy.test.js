@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as wait } from 'node:timers/promises';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
-import { botColumn, COLS } from '../games/viergewinnt/room.js';
+import { botColumn, COLS, ROWS } from '../games/viergewinnt/room.js';
 import { addBot, brokeBot, createBotRunner } from '../server/bots.js';
 
 function room2(game, settings = {}) {
@@ -123,21 +123,31 @@ test('Poker: Bot ohne Chips kauft zwischen zwei Händen nach (wenn erlaubt)', as
   } finally { runner.stop(room); room.dispose(); }
 });
 
-test('Bot-Zug schlägt fehl: Ersatzzug wie bei abgelaufener Zeit, die Runde hängt nicht', async () => {
+test('Bot-Zug schlägt fehl: Ersatzzug wie bei abgelaufener Zeit, die Runde hängt nicht', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 100000 });
   const room = GAMES.viergewinnt.create('STRAT', { turnTime: 0 }, () => {});
   room.game = 'viergewinnt';
   const host = room.addPlayer('Anna', null); host.connected = true;
   addBot(room, host.id); addBot(room, host.id);
   room.start(host.id);
-  const real = BOTS.viergewinnt;
-  BOTS.viergewinnt = () => { throw new Error('kaputt'); };
-  const runner = createBotRunner({ isCurrent: () => true, notify: () => {}, delay: 1 });
+  const attempts = [], fallbacks = [], boardCounts = [];
+  const original = BOTS.viergewinnt;
+  const onTimeout = room.onTimeout.bind(room);
+  BOTS.viergewinnt = (_room, id) => { attempts.push(id); throw new Error('kaputt'); };
+  room.onTimeout = (id) => { fallbacks.push(id); return onTimeout(id); };
+  const runner = createBotRunner({
+    isCurrent: () => true,
+    notify: () => { boardCounts.push(room.board.filter(Boolean).length); },
+    delay: 1,
+  });
   const errors = console.error;
   console.error = () => {};
   try {
     runner.sync(room);
-    const deadline = Date.now() + 3000;
-    while (room.busy && Date.now() < deadline) { await wait(5); runner.sync(room); }
+    for (let turn = 0; room.busy && turn < COLS * ROWS; turn++) t.mock.timers.tick(1);
+    assert.ok(attempts.length > 0);
+    assert.deepEqual(fallbacks, attempts, 'Jeder fehlgeschlagene Zug verwendet den Timeout-Ersatz');
+    assert.deepEqual(boardCounts, attempts.map((_, index) => index + 1), 'Jeder Ersatzzug belegt genau ein Feld');
     assert.equal(room.busy, false, 'Runde wurde trotz Fehler zu Ende gespielt');
-  } finally { BOTS.viergewinnt = real; console.error = errors; runner.stop(room); room.dispose(); }
+  } finally { BOTS.viergewinnt = original; console.error = errors; runner.close(); room.dispose(); }
 });

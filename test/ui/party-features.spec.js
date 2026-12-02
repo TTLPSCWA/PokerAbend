@@ -1,11 +1,7 @@
 import { test, expect, login, selectGame } from './helpers.js';
 import { mkdirSync } from 'node:fs';
+import { expectRoomAction as command } from './room-action.js';
 
-async function command(page, event, data = {}) {
-  const reply = await page.evaluate(({ event, data }) => new Promise((resolve) => socket.emit(event, data, resolve)), { event, data });
-  expect(reply?.ok, JSON.stringify(reply)).toBe(true);
-  return reply;
-}
 async function create(page, app) {
   await login(page, app); await page.emulateMedia({ reducedMotion: 'reduce' });
   await selectGame(page, 'schaetzmeister');
@@ -49,8 +45,7 @@ test('Party Board: real minigame, own item controls, guest permissions, reconnec
     await expect(page.locator('.kg-over .pb-grid')).toBeVisible();
     await expect(page.locator('.kg-over [data-pb-item="shield"]')).toBeVisible();
     const saved = await page.evaluate(() => JSON.stringify(lastState.partyProgram.board));
-    const forbidden = await guest.evaluate(() => new Promise((resolve) => socket.emit('programNext', {}, resolve)));
-    expect(forbidden.ok).toBe(false);
+    await command(guest, 'programNext', {}, {ok:false});
     expect(await page.evaluate(() => JSON.stringify(lastState.partyProgram.board))).toBe(saved);
     await page.locator('.kg-over [data-pb-item="shield"]').click();
     await expect.poll(() => page.evaluate(() => lastState.partyProgram.board.shields[lastState.you.id])).toBe(true);

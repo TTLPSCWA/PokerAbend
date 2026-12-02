@@ -1,5 +1,6 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import { test, expect, login, selectGame } from './release-helpers.js';
+import { expectRoomAction as accepted } from './room-action.js';
 
 async function openRoom(page, app, id, variant) {
   await login(page,app);
@@ -88,7 +89,7 @@ test('3D Holdem uses the real server room, accessible controls and a reversible 
     await guest.evaluate(code=>joinAndEnter(code,'watch'),code);
     await guest.locator('[data-sit]').first().click();
     await expect.poll(()=>page.evaluate(()=>lastState.seats.filter(Boolean).length)).toBe(2);
-    expect((await page.evaluate(()=>send('settings',{autoNext:false}))).ok).toBe(true);
+    await accepted(page,'settings',{autoNext:false});
     await page.locator('#poker-view3d').click();
     const stage=page.locator('#poker-3d-stage');
     await stageReady(stage);
@@ -136,11 +137,6 @@ test('3D Holdem uses the real server room, accessible controls and a reversible 
     await expect.poll(()=>page.evaluate(()=>lastState.code)).toBe(code);
   } finally {await visitor.close();}
 });
-
-async function accepted(page,event,data={}) {
-  const reply=await page.evaluate(({event,data})=>send(event,data),{event,data});
-  expect(reply.ok,reply.error).toBe(true);
-}
 
 test('3D Holdem frees chip resources after repeated blind cycles and leaving the scene', async ({page,app},info) => {
   await openRoom(page,app,'poker');
@@ -318,8 +314,8 @@ test('only the Havok worker response allows compilation, and simulates five visu
 });
 
 async function startKniffel(page) {
-  expect((await page.evaluate(()=>send('sit'))).ok).toBe(true);
-  expect((await page.evaluate(()=>send('start'))).ok).toBe(true);
+  await accepted(page,'sit');
+  await accepted(page,'start');
   await expect(page.locator('.kn-sheet')).toBeVisible();
 }
 
