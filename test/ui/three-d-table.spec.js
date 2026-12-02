@@ -450,6 +450,7 @@ test('Kniffel Triple keeps weighted scores and remains playable when WebGL2 is u
 });
 
 test('a damaged local dice model leaves the active 2D round playable', async ({page,app}) => {
+  await page.addInitScript(observeNativeContexts);
   await page.addInitScript(()=>{
     const fetchLocal=window.fetch.bind(window);
     window.fetch=(url,init)=>{
@@ -464,6 +465,7 @@ test('a damaged local dice model leaves the active 2D round playable', async ({p
   const stage=page.locator('#kniffel-3d-stage');
   await expect(stage).toHaveAttribute('data-scene-failure','model-load');
   expect(await page.evaluate(()=>window.damagedDiceModelRequested)).toBe(true);
+  expect(await lifecycleResources(page)).toMatchObject({created:1, explicit:1, active:0, reset:1, engines:0, canvases:0});
   await expect(stage.locator('canvas')).toHaveCount(0);
   await page.locator('.kn-roll').click();
   await expect.poll(()=>page.evaluate(()=>lastState.g.rolls)).toBe(1);
@@ -549,5 +551,300 @@ for (const game of ['poker', 'kniffel']) {
       body: Buffer.from(JSON.stringify({ parked, left })),
     });
     expect({ parked, left }).toEqual({ parked: { before: 1, after: 0 }, left: { before: 1, after: 0 } });
+  });
+}
+
+function observeNativeContexts(fault) {
+  const records = [];
+  const contexts = new WeakSet();
+  const canvases = new WeakMap();
+  const canvasPrototype = HTMLCanvasElement.prototype;
+  const getContext = canvasPrototype.getContext;
+  // Record buffer resets and losses without keeping canvases alive in the test.
+  for (const dimension of ['width', 'height']) {
+    const property = Object.getOwnPropertyDescriptor(canvasPrototype, dimension);
+    Object.defineProperty(canvasPrototype, dimension, {
+      ...property,
+      set(value) {
+        property.set.call(this, value);
+        const entry = canvases.get(this);
+        if (entry) entry.reset = this.width === 0 && this.height === 0;
+      },
+    });
+  }
+  canvasPrototype.getContext = function(type, ...options) {
+    const context = getContext.call(this, type, ...options);
+    if (type !== 'webgl2' || !context || contexts.has(context)) return context;
+    const entry = { context: new WeakRef(context), requestedLoss:false, lost:false, reset:false };
+    records.push(entry);
+    contexts.add(context);
+    canvases.set(this, entry);
+    this.addEventListener('webglcontextlost', () => { entry.lost = true; });
+    const getExtension = context.getExtension.bind(context);
+    if (fault === 'constructor') {
+      const pixelStore = context.pixelStorei;
+      context.pixelStorei = () => {
+        context.pixelStorei = pixelStore;
+        throw Error('engine-init-fixture');
+      };
+    }
+    // Pin exactly one context to demonstrate the unavailable-extension fallback.
+    if (fault === 'no-extension') window.unreleasableTestContext = context;
+    let loss;
+    context.getExtension = name => {
+      if (name === 'WEBGL_lose_context' && fault === 'no-extension') return null;
+      const extension = getExtension(name);
+      if (name !== 'WEBGL_lose_context' || !extension) return extension;
+      return loss ??= {
+        loseContext() {
+          extension.loseContext();
+          entry.requestedLoss = true;
+          entry.lost ||= context.isContextLost();
+        },
+        restoreContext: () => extension.restoreContext(),
+      };
+    };
+    return context;
+  };
+  window.forceNativeContextLoss = () => {
+    const context = records.at(-1).context.deref();
+    WebGL2RenderingContext.prototype.getExtension.call(context, 'WEBGL_lose_context').loseContext();
+  };
+  window.readNativeContexts = () => {
+    const counts = {created:records.length, explicit:0, active:0, lostByBrowser:0, reset:0};
+    for (const entry of records) {
+      const context = entry.context.deref();
+      const lost = context ? context.isContextLost() : entry.lost;
+      if (lost) counts[entry.requestedLoss ? 'explicit' : 'lostByBrowser']++;
+      else if (context) counts.active++;
+      if (entry.reset) counts.reset++;
+    }
+    return counts;
+  };
+}
+
+async function startLifecycleGame(page, app, browser, game) {
+  await openRoom(page, app, game);
+  if (game === 'kniffel') {
+    await startKniffel(page);
+    return;
+  }
+  await accepted(page, 'settings', {autoNext:false, turnTime:0});
+  await page.locator('[data-sit]').first().click();
+  const code = await page.evaluate(() => lastState.code);
+  const peer = await browser.newContext();
+  try {
+    const guest = await peer.newPage();
+    await login(guest, app, 'Ben');
+    await guest.evaluate(code => joinAndEnter(code, 'watch'), code);
+    await guest.locator('[data-sit]').first().click();
+    await expect.poll(() => page.evaluate(() => lastState.seats.filter(Boolean).length)).toBe(2);
+    await page.locator('#felt-msg [data-do=start]').click();
+    await expect.poll(() => page.evaluate(() => lastState.hand?.street)).toBe('preflop');
+    const hostTurn = () => page.evaluate(() => lastState.hand.toAct === lastState.you.seat);
+    // Parking shortens the timer of an offline actor, even with turnTime disabled.
+    // Leave the connected second player on turn to keep the real hand stable.
+    if (await hostTurn()) await accepted(page, 'action', {type:'call'});
+    await expect.poll(hostTurn).toBe(false);
+    return peer;
+  } catch (error) {
+    await peer.close();
+    throw error;
+  }
+}
+
+const roomSnapshot = page => page.evaluate(() => ({
+  room: lastState.code, player: lastState.you.id, seat: lastState.you.seat,
+  players: lastState.seats?.map(seat => seat?.id) ?? lastState.players?.map(player => player.id),
+  hand: lastState.hand?.no, street: lastState.hand?.street, actor: lastState.hand?.toAct,
+  round: lastState.roundNo, turn: lastState.turnId, rolls: lastState.g?.rolls,
+}));
+
+const lifecycleResources = page => page.evaluate(async () => {
+  const {Engine} = await import('/assets/3d/generated/engine.mjs');
+  const current = Engine.Instances[0];
+  const rendering = current?.getRenderingCanvas();
+  const visible = document.querySelector('canvas.td-canvas');
+  return {
+    ...window.readNativeContexts(),
+    engines: Engine.Instances.length,
+    canvases: document.querySelectorAll('canvas.td-canvas').length,
+    composite: !!current && !!visible && rendering !== visible,
+  };
+});
+
+async function goHome(page, action) {
+  await page.locator('#game-root [data-home="open"]:visible').first().click();
+  await page.locator('#home-dlg [data-home-do="' + action + '"]').click();
+  await expect(page.locator('#hub')).toBeVisible();
+}
+
+function resumeRoom(page) {
+  return page.locator('.table-card.mine .tc-actions button, .table-card.mine .tc-actions a').first().click();
+}
+
+for (const game of ['poker', 'kniffel']) {
+  test('3D ' + game + ' releases native WebGL contexts over 20 room lifecycle cycles', async ({page, app, browser}, info) => {
+    test.setTimeout(180_000);
+    const warnings = [];
+    page.on('console', message => {
+      if (/too many (active )?webgl contexts|oldest context will be lost/i.test(message.text())) warnings.push(message.text());
+    });
+    await page.addInitScript(observeNativeContexts);
+    const peer = await startLifecycleGame(page, app, browser, game);
+    const readings = [];
+    try {
+      const before = await roomSnapshot(page);
+      const stage = page.locator('#' + game + '-3d-stage');
+      const toggle = page.locator('#' + game + '-view3d');
+      if (info.project.use.hasTouch) await toggle.tap();
+      else await toggle.click();
+      await stageReady(stage);
+      readings.push(await lifecycleResources(page));
+
+      for (let cycle = 0; cycle < 20; cycle++) {
+        await goHome(page, 'park');
+        readings.push(await lifecycleResources(page));
+        await resumeRoom(page);
+        await stageReady(stage);
+        readings.push(await lifecycleResources(page));
+        expect(await roomSnapshot(page)).toEqual(before);
+      }
+
+      if (game === 'kniffel') {
+        await page.locator('.kn-roll').click();
+        await expect.poll(() => page.evaluate(() => lastState.g.rolls)).toBe(before.rolls + 1);
+      }
+      await goHome(page, 'leave');
+      readings.push(await lifecycleResources(page));
+      await info.attach('webgl-lifecycle', {
+        contentType: 'application/json',
+        body: Buffer.from(JSON.stringify({readings, warnings}, null, 2)),
+      });
+
+      for(let index = 0; index < readings.length; index++) {
+        const visible = index % 2 === 0;
+        const created = Math.floor(index / 2) + 1;
+        const explicit = created - Number(visible);
+        expect(readings[index], 'resource snapshot ' + index).toEqual({
+          created, explicit, reset:explicit, lostByBrowser:0, active:Number(visible),
+          engines:Number(visible), canvases:Number(visible), composite:visible && game === 'kniffel',
+        });
+      }
+      expect(warnings).toEqual([]);
+    } finally { await peer?.close(); }
+  });
+}
+
+async function holdFirstModel(page, game) {
+  const path = '/assets/3d/quality/' + (game === 'poker' ? 'poker-table' : 'kniffel-die') + '.glb';
+  await page.evaluate(path => {
+    const fetchResource = window.fetch.bind(window);
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    window.releaseFirstModel = release;
+    window.fetch = (input, options) => {
+      const url = input instanceof Request ? input.url : input;
+      if (window.firstModelHeld || new URL(url, location.href).pathname !== path) return fetchResource(input, options);
+      window.firstModelHeld = true;
+      return held.then(() => fetchResource(input, options)).finally(() => { window.firstModelSettled = true; });
+    };
+  }, path);
+}
+
+for (const game of ['poker', 'kniffel']) {
+  for (const action of ['park', 'switch']) {
+    test('3D ' + game + ' survives ' + action + ' while its first model is held', async ({page, app, browser}) => {
+      test.setTimeout(60_000);
+      await page.addInitScript(observeNativeContexts);
+      const peer = await startLifecycleGame(page, app, browser, game);
+      await holdFirstModel(page, game);
+      const stage = page.locator('#' + game + '-3d-stage');
+      const toggle = page.locator('#' + game + '-view3d');
+      try {
+        const before = await roomSnapshot(page);
+        await toggle.click();
+        await expect.poll(() => page.evaluate(() => window.firstModelHeld)).toBe(true);
+        const presentation = await stage.locator('canvas').elementHandle();
+        expect(await lifecycleResources(page)).toMatchObject({created:1, active:1, engines:1, canvases:1});
+        if (action === 'park') await goHome(page, 'park');
+        else await toggle.click();
+        await expect.poll(() => lifecycleResources(page)).toMatchObject({
+          created:1, explicit:1, active:0, reset:1, engines:0, canvases:0,
+        });
+
+        expect(await presentation.evaluate(canvas => ({
+          connected:canvas.isConnected, width:canvas.width, height:canvas.height,
+        }))).toEqual({connected:false,width:0,height:0});
+
+        if (action === 'park') await resumeRoom(page);
+        else await toggle.click();
+        await stageReady(stage);
+        await page.evaluate(() => window.releaseFirstModel());
+        await expect.poll(() => page.evaluate(() => window.firstModelSettled)).toBe(true);
+        expect(await lifecycleResources(page)).toEqual({
+          created:2, explicit:1, active:1, lostByBrowser:0, reset:1, engines:1, canvases:1,
+          composite:game === 'kniffel',
+        });
+        expect(await roomSnapshot(page)).toEqual(before);
+        await stageReady(stage);
+        await goHome(page, 'leave');
+        await expect.poll(() => lifecycleResources(page)).toMatchObject({
+          created:2, explicit:2, active:0, reset:2, engines:0, canvases:0,
+        });
+      } finally {
+        await page.evaluate(() => window.releaseFirstModel()).catch(() => {});
+        await peer?.close();
+      }
+    });
+  }
+}
+
+test('3D releases the native rendering context even when Babylon construction throws', async ({page,app}) => {
+  await page.addInitScript(observeNativeContexts, 'constructor');
+  await openRoom(page,app,'kniffel');
+  await startKniffel(page);
+  await page.locator('#kniffel-view3d').click();
+  await expect(page.locator('#kniffel-3d-stage')).toHaveAttribute('data-scene-failure','engine-init');
+  expect(await lifecycleResources(page)).toMatchObject({created:1, explicit:1, active:0, reset:1, engines:0, canvases:0});
+  await page.locator('.kn-roll').click();
+  await expect.poll(()=>page.evaluate(()=>lastState.g.rolls)).toBe(1);
+});
+
+for (const fault of ['instrumentation', 'no-extension', 'external-loss']) {
+  test('3D Kniffel cleans up independently with ' + fault, async ({page,app}) => {
+    await page.addInitScript(observeNativeContexts, fault);
+    await openRoom(page,app,'kniffel');
+    await startKniffel(page);
+    const stage = page.locator('#kniffel-3d-stage');
+    const toggle = page.locator('#kniffel-view3d');
+    await toggle.click();
+    await stageReady(stage);
+    if (fault === 'instrumentation') {
+      await page.evaluate(async () => {
+        const {SceneInstrumentation} = await import('/assets/3d/generated/engine.mjs');
+        const dispose = SceneInstrumentation.prototype.dispose;
+        SceneInstrumentation.prototype.dispose = function() {
+          SceneInstrumentation.prototype.dispose = dispose;
+          throw Error('instrumentation-dispose-fixture');
+        };
+      });
+    }
+    if (fault === 'external-loss') {
+      await page.evaluate(() => window.forceNativeContextLoss());
+      await expect(stage).toHaveAttribute('data-scene-failure','context-lost');
+    } else await toggle.click();
+    const counts = {
+      created:1, reset:1, engines:0, canvases:0,
+      explicit:Number(fault === 'instrumentation'),
+      active:Number(fault === 'no-extension'),
+      lostByBrowser:Number(fault === 'external-loss'),
+    };
+    await expect.poll(() => lifecycleResources(page)).toMatchObject(counts);
+    await page.locator('.kn-roll').click();
+    await expect.poll(()=>page.evaluate(()=>lastState.g.rolls)).toBe(1);
+    // onHide repeats dispose after 2D switch / loss.
+    await goHome(page, 'leave');
+    expect(await lifecycleResources(page)).toMatchObject(counts);
   });
 }

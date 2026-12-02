@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.24 – 2. Dezember 2026
+
+- Poker und Kniffel geben den WebGL-Kontext beim Parken, Verlassen und Wechsel zu 2D gezielt frei. Die 3D-Szene wird beim Wiederaufnehmen am selben Platz neu aufgebaut.
+
 ## 3.34.23 – 2. Dezember 2026
 
 - Skip-Bo und Phase 10 teilen wiederkehrende Kartenwelt-Stile. Die einzelnen Kartendesigns behalten ihre Details.

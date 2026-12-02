@@ -18,7 +18,7 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Nachweise mit Quell-Prüfsummen | `test/evidence-sources.js`, `scripts/archive-evidence-sources.mjs` ([Verfahren](../audit/NACHWEISE.md)) | `test/evidence-source-policy.test.js` |
 | Spielernamen im Client | `esc()`, `BacklogKit.name`, Ausgaben von `hint()` sind HTML | `test/client-hint-escape.test.js` |
 | Gleichzeitige Spielaktionen mit Frist | `TurnRoom.syncGroupTimer` (`server/turn-room.js`) | `test/game-pause.test.js` |
-| Ressourcen einer Spielansicht freigeben | `onHide` bei `registerGame` oder `kitGame`; Größenüberwachung `Responsive.observe` mit Abmeldung | `test/ui/three-d-table.spec.js`, Brett- und Arena-Lebenszyklustests |
+| Ressourcen einer Spielansicht freigeben | `onHide` bei `registerGame` oder `kitGame`, Größenüberwachung `Responsive.observe` mit Abmeldung, gemeinsame 3D-Architektur `createTableView` | `test/ui/three-d-table.spec.js`, Brett- und Arena-Lebenszyklustests |
 | Separate Browser-Sitzung am gleichen Tisch | `openRoomPeer` (`test/ui/helpers.js`) wartet auf die erste Ansicht; Aufrufer schließt den zurückgegebenen Kontext | Mehrspieler- und Zuschauertests für Karten-, Brett- und Würfelspiele |
 | Browser-Aktionsquittung | `expectRoomAction` oder `sendRoomAction` in `test/ui/room-action.js` | Echte Ablehnung, fehlende und ungültige Antwort in `test/ui/room-action.spec.js` |
 | Test-Zufallsfolgen | `test/helpers/seeded-random.js` für vorhandene 32-Bit-Sequenzen und Ganzzahlabbildungen | `test/seeded-random.test.js` |
@@ -55,3 +55,15 @@ Eine Änderung der Kategorie B wird nie als Refactoring oder lokale Fehlerkorrek
 ## Regelfehler in Spielen
 
 Eindeutige Implementierungsfehler und unbeabsichtigte Zustandsfehler (z. B. Hänger nach einem Ausstieg) dürfen mit Reproduktion und Regressionstest korrigiert werden (Beispiel: `test/qc13-regeln.test.js`). Bewusste Varianten bleiben unverändert. Erkennbar sind sie an Tests, README-Abweichungen oder Regeltexten. Bei mehrdeutigen Regeln wird eine Entscheidungsvorlage erstellt.
+
+## Lebenszyklus von 3D-Spielansichten
+
+Kompatible 3D-Spiele nutzen `createTableView` und geben ihre Ressourcen über `onHide` frei.
+Jeder Start besitzt seine Engine, seinen nativen WebGL-Kontext und seine Canvas-Elemente. Die
+asynchrone Initialisierung ist abbrechbar. Ein alter Start greift nach dem Abbruch nur noch auf
+eigene Ressourcen zu. Bei Kniffel liegen Rendering und sichtbare Präsentation auf verschiedenen Canvas.
+
+Die Freigabe trennt Listener vor dem absichtlichen Kontextverlust und lässt die 2D-Darstellung
+bedienbar. Tests prüfen Parken, Wiederaufnahme am selben Platz, vollständiges Verlassen und Wechsel
+während des Ladens. Sie zählen erzeugte, explizit freigegebene und aktive Kontexte sowie aktive Engines
+getrennt. Zusätzliche Engines oder eigene Lebenszyklen erfordern eine dokumentierte technische Begründung.

@@ -69,7 +69,7 @@ function createPhysics(signal, reportFailure) {
 export function createTableView({ game, active, sceneFactory, onStatus, onPick, composite = false }) {
   let slot, model, canvas, gl, renderer, lifetime, observer, stopObservingSize, engine, instrumentation;
   let lowBudgetSince = 0;
-  let pointer, surface, presentation;
+  let pointer, surface, presentation, nativeContext;
   let state = 'idle';
   let failure;
   let profile;
@@ -103,6 +103,10 @@ export function createTableView({ game, active, sceneFactory, onStatus, onPick, 
     syncDiagnostic();
     onStatus(value, slot);
   }
+  function release(cleanup) {
+    try { cleanup(); }
+    catch { console.warn('[3D]', game, 'resource-dispose'); }
+  }
   function dispose(value = 'idle') {
     if (!lifetime && state === value) return;
     if (value === 'idle') failure = undefined;
@@ -112,23 +116,25 @@ export function createTableView({ game, active, sceneFactory, onStatus, onPick, 
     dirty = true;
     previousCamera = undefined;
     stats = {};
-    instrumentation?.dispose();
-    instrumentation = undefined;
-    observer?.disconnect();
-    stopObservingSize?.();
-    stopObservingSize = undefined;
-    try {
-      renderer?.dispose?.();
-      for (const container of containers.splice(0)) container.dispose();
-    } finally {
-      try { gl?.dispose(); } finally {
-        engine?.stopRenderLoop();
-        engine?.dispose();
-        canvas?.remove();
-        renderer = gl = engine = canvas = surface = presentation = pointer = undefined;
-        updateStatus(value);
-      }
-    }
+    release(() => engine?.stopRenderLoop());
+    release(() => instrumentation?.dispose());
+    release(() => observer?.disconnect());
+    release(() => stopObservingSize?.());
+    release(() => renderer?.dispose?.());
+    for (const container of containers.splice(0)) release(() => container.dispose());
+    release(() => gl?.dispose());
+    release(() => engine?.dispose());
+    // The active lifetime owns this context, even when the Engine constructor fails.
+    // The abort above removes our loss listener before this deliberate loss.
+    release(() => {
+      if (nativeContext && !nativeContext.isContextLost()) nativeContext.getExtension('WEBGL_lose_context')?.loseContext();
+    });
+    release(() => { if (surface) surface.width = surface.height = 0; });
+    release(() => { if (canvas && canvas !== surface) canvas.width = canvas.height = 0; });
+    release(() => canvas?.remove());
+    instrumentation = observer = stopObservingSize = undefined;
+    renderer = gl = engine = canvas = surface = presentation = pointer = nativeContext = undefined;
+    updateStatus(value);
   }
   function resizeSurface() {
     if (!canvas?.clientWidth || !canvas.clientHeight) return;
@@ -213,11 +219,22 @@ export function createTableView({ game, active, sceneFactory, onStatus, onPick, 
       presentation = composite ? canvas.getContext('2d', { alpha:false }) : null;
       if (composite && !presentation) throw new Error('Canvas presentation unavailable');
       phase = 'webgl2-creation';
-      const context = surface.getContext('webgl2', {antialias:true, alpha:false});
-      if (!context) { unavailable('webgl2-unavailable'); return; }
+      nativeContext = surface.getContext('webgl2', {antialias:true, alpha:false});
+      if (!nativeContext) { unavailable('webgl2-unavailable'); return; }
+      surface.addEventListener('webglcontextlost', event => {
+        event.preventDefault();
+        if (lifetime === current) unavailable('context-lost');
+      }, {signal});
       phase = 'engine-init';
       slot.replaceChildren(canvas);
-      engine = new B.Engine(context,true,{doNotHandleContextLost:true});
+      const registeredEngines = B.Engine.Instances.length;
+      try {
+        engine = new B.Engine(nativeContext,true,{doNotHandleContextLost:true});
+      } catch (error) {
+        // Babylon registers the instance before finishing synchronous construction.
+        engine = B.Engine.Instances[registeredEngines];
+        throw error;
+      }
       if (presentation) engine.inputElement = canvas;
       B.enableLocalImageBitmaps(engine);
       engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio || 1, profile.pixelRatio));
@@ -263,7 +280,7 @@ export function createTableView({ game, active, sceneFactory, onStatus, onPick, 
             done = true;
             signal.removeEventListener('abort',fail);
             if (!error) { resolve(texture); return; }
-            texture?.dispose();
+            release(() => texture?.dispose());
             reject(error);
           }
           const fail = () => finish(new SceneFailure(code));
@@ -300,7 +317,6 @@ export function createTableView({ game, active, sceneFactory, onStatus, onPick, 
       const opts = {signal};
       window.addEventListener('pagehide', () => dispose(), opts);
       document.addEventListener('visibilitychange', setLoop, opts);
-      surface.addEventListener('webglcontextlost', event => { event.preventDefault(); unavailable('context-lost'); }, opts);
       canvas.addEventListener('pointerdown', event => {
         if (!onPick || !event.isPrimary || event.button !== 0) return;
         const rect = canvas.getBoundingClientRect();

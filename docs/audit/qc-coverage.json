@@ -16173,9 +16173,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/three-d/table.js": {
-   "sha256": "acc51e22d95d0423b5c17197eff9038482430c5017f9042f450c3ebbf3d0f9db",
+   "sha256": "60a9d94a1d9bb28852d95c3a74b82d6ed39dfd59fdd89d4c3291114fa84afff6",
    "area": "public/games",
-   "lines": 401,
+   "lines": 417,
    "deps": [],
    "tests": [
     "test/3d-table.test.js",
@@ -16187,20 +16187,22 @@
     "test/fixtures/source-archive/a8267dc82b18fe1e6096985ebd292936e689a8278d8576cab1f9ab3b7c035cd6/games/five-card-draw/table.js",
     "test/table-feel.test.js"
    ],
-   "status": "ohne-handlungsbedarf",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "(Teilprüfung per Musterscan) ohne Befund, Listener mit AbortSignal, ResizeObserver und MutationObserver werden in dispose() getrennt (Z.106–125)",
-    "ohne Sicherheitsbefund, vollständiger Abbau über dispose/AbortController; start() 192-329 sehr lang, aber gegliedert"
+    "ohne Sicherheitsbefund, vollständiger Abbau über dispose/AbortController; start() 192-329 sehr lang, aber gegliedert",
+    "B1 bestätigt: Native WebGL2-Kontexte blieben nach Engine-Dispose aktiv. Poker und Kniffel erzeugten je 21 über 20 Zyklen. Keine explizite Freigabe und fünf Browser-Warnungen pro Spiel in Chromium."
    ],
    "potential": "niedrig",
    "measures": [
-    "Lauf 7: Poker und Kniffel leeren die 3D-Szene im gemeinsamen onHide; Tisch-Renderer nutzt Responsive.observe."
+    "Lauf 7: Poker und Kniffel leeren die 3D-Szene im gemeinsamen onHide; Tisch-Renderer nutzt Responsive.observe.",
+    "Native Kontextfreigabe nach Engine-Dispose, unabhängige Bereinigung und kontrollierte Initialisierung. R1/R2/R3 permanent geprüft."
    ],
-   "testStatus": "10 3D-Browserfaelle bestanden; unmittelbarer Wechsel von 1 Engine zu 0 beim Parken und Verlassen, neuer Aufbau fuer denselben Platz.",
-   "checkedCommit": "9220179",
+   "testStatus": "53 gezielte Chrome/Firefox/WebKit-Fälle, darunter 10 Langläufe mit je 21 erzeugten und explizit freigegebenen Kontexten. Nach Parken und Verlassen null aktive Kontexte oder Engines, keine WebGL-Limitwarnungen.",
+   "checkedCommit": "8e97360",
    "checkedBy": "codex",
    "precheckedCommit": "9220179",
-   "note": "Lauf 3: nur Musterscan (Subagent D2, Kontingent); vollständige Durchsicht im nächsten Lauf offen"
+   "note": "QC-3D-LIFECYCLE-REVIEW-01: unabhängig vollständig geprüfter Lebenszyklus und überprüfte B1-Korrektur."
   },
   "public/games/tickendes-paket/tickendes-paket.css": {
    "sha256": "4d95315aee83656bc0366b807beef07182e8f21a927c7bc3509a63ed19d27801",
@@ -30598,9 +30600,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/three-d-table.spec.js": {
-   "sha256": "b6457a4cb7f308b8da5dda8883da8f2b80e6022a28242edad519026bfab8d471",
+   "sha256": "d492661b575f044246b775433b01d3ddc2c5d439d919c8774c06f7fe1a424c5e",
    "area": "test/browser",
-   "lines": 554,
+   "lines": 851,
    "deps": [
     "./release-helpers.js",
     "/assets/3d/generated/engine.mjs",
@@ -30614,10 +30616,11 @@
    ],
    "potential": "mittel",
    "measures": [
-    "Lauf 7: Poker und Kniffel leeren die 3D-Szene im gemeinsamen onHide; Tisch-Renderer nutzt Responsive.observe."
+    "Lauf 7: Poker und Kniffel leeren die 3D-Szene im gemeinsamen onHide; Tisch-Renderer nutzt Responsive.observe.",
+    "Native Kontextfreigabe nach Engine-Dispose, unabhängige Bereinigung und kontrollierte Initialisierung. R1/R2/R3 permanent geprüft."
    ],
-   "testStatus": "10 3D-Browserfaelle bestanden; unmittelbarer Wechsel von 1 Engine zu 0 beim Parken und Verlassen, neuer Aufbau fuer denselben Platz.",
-   "checkedCommit": "9220179",
+   "testStatus": "53 gezielte Chrome/Firefox/WebKit-Fälle, darunter 10 Langläufe mit je 21 erzeugten und explizit freigegebenen Kontexten. Nach Parken und Verlassen null aktive Kontexte oder Engines, keine WebGL-Limitwarnungen.",
+   "checkedCommit": "8e97360",
    "checkedBy": "codex",
    "precheckedCommit": "9220179"
   },
@@ -38306,8 +38309,8 @@
    "precheckedCommit": "7cc1c68"
   }
  },
- "generatedAt": "2026-12-02T08:02:51.867Z",
- "head": "7cc1c68",
+ "generatedAt": "2026-12-02T13:20:19.482Z",
+ "head": "8e97360",
  "findingRegister": {
   "QC-F-001": {
    "files": [
@@ -38807,18 +38810,35 @@
     "public/games/kniffel/kniffel.js"
    ],
    "cause": "Asynchrone Initialisierung und Ressourcenfreigabe",
-   "description": "Ressourcenfreigabe der 3D-Szenen braucht den separaten Review.",
+   "description": "Unabhängiger Review des 3D-Lebenszyklus für Poker und Kniffel abgeschlossen. Asynchrone Rennsituationen sind geprüft. Konkreter WebGL-Befund B1 steht separat unter QC-F-011.",
    "measure": "P-03",
    "priority": "mittel",
    "risk": "mittel",
-   "status": "in-arbeit",
+   "status": "vollstaendig-behoben",
    "sources": [],
-   "implementation": null,
-   "tests": [],
-   "testEvidence": "Unabhaengige Review-Uebergabe in der Agentenkoordination.",
-   "remaining": [
-    "Unabhaengige Review-Uebergabe in der Agentenkoordination."
-   ]
+   "implementation": {
+    "base": "8e97360513a8271ea8fece7b5414d5923f8d694e",
+    "version": "3.34.24",
+    "files": [
+     {
+      "path": "public/games/three-d/table.js",
+      "sha256": "60a9d94a1d9bb28852d95c3a74b82d6ed39dfd59fdd89d4c3291114fa84afff6"
+     },
+     {
+      "path": "test/ui/three-d-table.spec.js",
+      "sha256": "d492661b575f044246b775433b01d3ddc2c5d439d919c8774c06f7fe1a424c5e"
+     },
+     {
+      "path": "docs/agents/GEMEINSAME-KOMPONENTEN.md",
+      "sha256": "27f31b4f320d27edf86512dad03151a6567607a9b6e0f03960807e25d1613897"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/three-d-table.spec.js"
+   ],
+   "testEvidence": "Review abgeschlossen, Parken und Umschalten während blockiertem Asset-Load in dauerhafte Tests übernommen.",
+   "remaining": []
   },
   "QC-F-010": {
    "files": [
@@ -38838,6 +38858,57 @@
    "remaining": [
     "Metadaten sind bereits ausgelagert. Recht, Speicherung und Zustandsreihenfolge machen eine getrennte Abnahme erforderlich."
    ]
+  },
+  "QC-F-011": {
+   "files": [
+    "public/games/three-d/table.js",
+    "public/games/poker/poker.js",
+    "public/games/kniffel/kniffel.js",
+    "test/ui/three-d-table.spec.js"
+   ],
+   "cause": "Die Anwendung lieferte Babylon einen eigenen WebGL2-Kontext. Engine-Dispose ohne die optionale Kontextabgabe beendet die Engine, aber nicht verlässlich den nativen Kontext.",
+   "description": "B1 – WebGL-Kontexte bleiben beim Parken, Wechsel in 2D oder Verlassen aktiv und erreichen das Browserlimit.",
+   "measure": "P-03",
+   "priority": "hoch",
+   "risk": "mittel",
+   "status": "vollstaendig-behoben",
+   "sources": [
+    {
+     "path": "public/games/three-d/table.js",
+     "text": "B1 bestätigt: Native WebGL2-Kontexte blieben nach Engine-Dispose aktiv. Poker und Kniffel erzeugten je 21 über 20 Zyklen. Keine explizite Freigabe und fünf Browser-Warnungen pro Spiel in Chromium."
+    }
+   ],
+   "implementation": {
+    "base": "8e97360513a8271ea8fece7b5414d5923f8d694e",
+    "version": "3.34.24",
+    "files": [
+     {
+      "path": "public/games/three-d/table.js",
+      "sha256": "60a9d94a1d9bb28852d95c3a74b82d6ed39dfd59fdd89d4c3291114fa84afff6"
+     },
+     {
+      "path": "test/ui/three-d-table.spec.js",
+      "sha256": "d492661b575f044246b775433b01d3ddc2c5d439d919c8774c06f7fe1a424c5e"
+     },
+     {
+      "path": "docs/agents/GEMEINSAME-KOMPONENTEN.md",
+      "sha256": "27f31b4f320d27edf86512dad03151a6567607a9b6e0f03960807e25d1613897"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/three-d-table.spec.js",
+    "test/3d-table.test.js"
+   ],
+   "testEvidence": "53 gezielte Chrome/Firefox/WebKit-Fälle, darunter 10 Langläufe mit je 21 erzeugten und explizit freigegebenen Kontexten. Nach Parken und Verlassen null aktive Kontexte oder Engines, keine WebGL-Limitwarnungen.",
+   "evidenceStages": {
+    "independentReview": "abgeschlossen",
+    "reproduction": "3.34.23: je 21 erzeugt, 0 anwendungsseitig freigegeben, beim Verlassen 16 aktiv und fünf Chromium-Warnungen.",
+    "implementation": "Eigener Release-Kandidat 3.34.24.",
+    "localRegression": "bestanden",
+    "releaseCI": "Separater Abnahmebeleg für den exakten Release-Commit."
+   },
+   "remaining": []
   }
  }
 }
