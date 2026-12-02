@@ -1,3 +1,4 @@
+import { seeded } from './helpers/seeded-random.js';
 // V2-12 Städtehandel: Brett, Ertrag, Bauregeln, längste Straße, Räuber, Handel, Entwicklungskarten, Bots bis zum Sieg, Geheimhaltung, Speicherstand.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +13,6 @@ import { chooseBotAction } from '../games/bot-strategies/index.js';
 import { botLevels } from '../games/bot-levels.js';
 import { GAMES, PLANNED } from '../games/index.js';
 
-const seeded = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 const P = ['a', 'b', 'c'];
 const fresh = (players = P, extra = {}) => R.newGame({ players, ...extra }, seeded(5));
 const t0 = topology('standard');

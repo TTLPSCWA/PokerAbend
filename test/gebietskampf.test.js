@@ -1,3 +1,4 @@
+import { seeded } from './helpers/seeded-random.js';
 // V2-11 Gebietskampf: Karte, Verstärkung, Kampfregeln, Kartentausch, Missionen, Bots und Speicherstand.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +13,6 @@ import { botLevels } from '../games/bot-levels.js';
 
 // Würfel mit festen Augen: die Liste wird der Reihe nach abgearbeitet
 const dice = (...values) => { let i = 0; return () => (values[i++ % values.length] - 1) / 6 + 0.01; };
-const seeded = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 const fresh = (players = ['a', 'b', 'c'], extra = {}) => R.newGame({ players, ...extra }, seeded(7));
 // Gebiete gezielt besetzen
 const setup = (s, owners) => { for (const [t, [p, n]] of Object.entries(owners)) { s.owners[t] = p; s.armies[t] = n; } };

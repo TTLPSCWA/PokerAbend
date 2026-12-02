@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.23 – 2. Dezember 2026
+
+- Skip-Bo und Phase 10 teilen wiederkehrende Kartenwelt-Stile. Die einzelnen Kartendesigns behalten ihre Details.
+- Bombenduell und Kronenjagd nutzen die gemeinsame Größenbeobachtung. Beim Parken wird die Arena abgemeldet, bei der Rückkehr wieder eingebunden.
+- Bestenlisten leiten ihre Spiel- und Variantenangaben aus einem gemeinsamen Katalog ab. Browser-Aktionsquittungen und reproduzierbare Test-Zufallsfolgen verwenden gemeinsame Helfer.
+
 ## 3.34.22 – 2. Dezember 2026
 
 - Poker und Kniffel geben die 3D-Szene sofort frei, wenn der Tisch geparkt oder verlassen wird. Beim Zurückkehren wird die Szene für denselben Platz neu aufgebaut.

@@ -102,6 +102,7 @@ for (const game of ['bomben-duell', 'kronenjagd']) {
   test(`Arena resources ${game}: park stops input and resize work, returning resumes the same round`, async ({ page, app }) => {
     await page.addInitScript(() => {
       const timers = new Set(), observers = new Set();
+      let sharedObserver;
       const nativeSet = window.setInterval.bind(window), nativeClear = window.clearInterval.bind(window);
       window.setInterval = (callback, delay, ...args) => {
         const id = nativeSet(callback, delay, ...args);
@@ -111,19 +112,28 @@ for (const game of ['bomben-duell', 'kronenjagd']) {
       window.clearInterval = (id) => { timers.delete(id); nativeClear(id); };
       const NativeObserver = window.ResizeObserver;
       window.ResizeObserver = class extends NativeObserver {
-        constructor(callback) {
-          super(callback);
-          this.arenaFit = callback.name === 'fit';
-        }
         observe(target, options) {
-          if (this.arenaFit && target.id === 'kg-main') observers.add(this);
+          if (target.id === 'arena-observer-probe') sharedObserver = this;
+          if (this === sharedObserver && target.id === 'kg-main') observers.add(this);
           super.observe(target, options);
+        }
+        unobserve(target) {
+          if (target.id === 'kg-main') observers.delete(this);
+          super.unobserve(target);
         }
         disconnect() { observers.delete(this); super.disconnect(); }
       };
       window.arenaResources = () => ({ pumps: timers.size, observers: observers.size });
+      window.arenaSharesObserver = () => observers.has(sharedObserver);
     });
     await login(page, app);
+    await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.id = 'arena-observer-probe';
+      probe.hidden = true;
+      document.body.append(probe);
+      Responsive.observe(probe, () => {});
+    });
     await selectGame(page, game);
     await page.locator('#host-form button[type=submit]').click();
     await expect.poll(() => page.evaluate(() => lastState?.phase)).toBe('lobby');
@@ -132,6 +142,7 @@ for (const game of ['bomben-duell', 'kronenjagd']) {
     for (const event of ['sit', 'addBot', 'start']) expect((await page.evaluate(e => send(e), event)).ok).toBe(true);
     await expect(page.locator('#rt-canvas')).toBeVisible();
     await expect.poll(resources).toEqual({ pumps: 1, observers: 1 });
+    expect(await page.evaluate(() => window.arenaSharesObserver())).toBe(true);
     const firstRun = await page.evaluate(() => lastState.g.runId);
     await page.evaluate(() => parkRoom());
     await expect(page.locator('#hub')).toBeVisible();

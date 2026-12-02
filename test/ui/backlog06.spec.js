@@ -1,6 +1,6 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,selectGame} from './helpers.js';import {mkdirSync} from 'node:fs';
 const ids=['stichmeister','labyrinth-brett','schatzinsel'];
-async function emit(page,event,data={}){const r=await page.evaluate(([event,data])=>send(event,data),[event,data]);expect(r.ok,r.error).toBe(true);return r;}
 async function shot(page,info,id,name){let path=info.outputPath(id+'-'+name+'.png');if(process.env.BACKLOG06_CAPTURE==='1'){const dir='docs/backlog/screenshots/backlog06/'+id;mkdirSync(dir,{recursive:true});path=`${dir}/${info.project.name}-${name}.png`;}await page.screenshot({path,fullPage:true});}
 for(const id of ids)test(`BACKLOG-06 ${id}: private view, three real worker levels, legal touch actions, pause/reload, six sizes and English rules`,async({page,app,browser},info)=>{
  test.setTimeout(120000);const press=selector=>info.project.name==='mobil'?page.locator(selector).first().tap():page.locator(selector).first().click();await login(page,app);await selectGame(page,id);await page.locator('#host-form button[type=submit]').click();await expect(page.locator('.scene-hero > svg')).toBeVisible();await shot(page,info,id,'lobby');

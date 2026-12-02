@@ -1,7 +1,7 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,selectGame} from './helpers.js';import {mkdirSync} from 'node:fs';
 import {route} from '../../games/labyrinth-chaos/logic.js';import {Room as MineRoom} from '../../games/minenlauf/room.js';
 const games={'schubsarena':{secs:10,rules:'shrinking platform'},'scheinwerfer-flucht':{secs:10,rules:'Heat rises'},minenlauf:{secs:20,rules:'Mines stay on the server'},'labyrinth-chaos':{secs:20,rules:'connected base route'}};
-const emit=async(page,e,d={})=>{const r=await page.evaluate(([e,d])=>send(e,d),[e,d]);expect(r.ok,r.error).toBe(true);return r;};
 const own=page=>page.evaluate(()=>{const g=arenaFrame||lastState.g;return g.bodies.find(p=>p.id===lastState.you.id);});
 const frame=page=>page.evaluate(()=>arenaFrame||lastState.g);
 async function capture(page,info,id,name){let p=info.outputPath(id+'-'+name+'.png');if(process.env.BACKLOG09_CAPTURE==='1'){const dir=`docs/backlog/screenshots/backlog09/${id}`;mkdirSync(dir,{recursive:true});p=`${dir}/${info.project.name}-${name}.png`;}await page.screenshot({path:p,fullPage:true});}

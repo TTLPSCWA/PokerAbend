@@ -1,7 +1,7 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,selectGame} from './helpers.js';import {mkdirSync} from 'node:fs';
 import { neighbours, slide } from '../../games/puzzle-panik/logic.js';
 const ids=['puzzle-panik','wortjagd','kistenchaos','gummiband-challenge'];
-const emit=async(page,event,data={})=>{const r=await page.evaluate(([e,d])=>send(e,d),[event,data]);expect(r.ok,r.error).toBe(true);return r;};
 const frame=page=>page.evaluate(()=>window.challengeFrame||lastState.g);
 async function capture(page,info,id,name){const dir=`artifacts/backlog10-ui/${id}`;mkdirSync(dir,{recursive:true});await page.screenshot({path:`${dir}/${info.project.name}-${name}.png`,fullPage:true});}
 async function tapCell(page,cell,g,touch){const c=page.locator('#rt-canvas'),b=await c.boundingBox(),cols=g.size||g.cols,rows=g.size||g.rows;const position={x:(cell%cols+.5)*b.width/cols,y:(Math.floor(cell/cols)+.5)*b.height/rows*(g.kind==='words'?5/6:1)};if(touch)await c.tap({position});else await c.click({position});}

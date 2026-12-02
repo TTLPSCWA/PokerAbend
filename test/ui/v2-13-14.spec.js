@@ -1,3 +1,4 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,selectGame} from './helpers.js';
 import {createIdentity} from '../../server/identity.js';
 import {mkdirSync} from 'node:fs';
@@ -22,7 +23,6 @@ async function authorizeDiscord(page, app, user, name) {
   await page.reload(); // Socket.IO bindet den serverseitigen Nachweis beim n?chsten Handshake.
   await expect(page.locator('#hub')).toBeVisible();
 }
-async function emit(page,event,data={}){const r=await page.evaluate(([e,d])=>send(e,d),[event,data]);expect(r.ok,r.error).toBe(true);return r;}
 const api=(page,path,body)=>page.evaluate(async([path,body])=>{const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Requested-With':'spieleabend'},...(body?{body:JSON.stringify(body)}:{})});return r.json();},[path,body]);
 const list=page=>page.locator(page.viewportSize().width<641?'.presence-mobile > .presence-list':'.presence-desktop > .presence-list');
 async function showPresence(page){if(page.viewportSize().width<641&&!await page.locator('.presence-mobile').evaluate(el=>el.open))await page.locator('.presence-mobile > summary').click();}

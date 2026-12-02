@@ -1,6 +1,7 @@
+import { expectRoomAction as emit } from '../../test/ui/room-action.js';
 import {test,expect,login,openRoomPeer,selectGame} from '../../test/ui/helpers.js';
 import {mkdirSync} from 'node:fs';
-export const emit=async(p,event,data={})=>{const r=await p.evaluate(({event,data})=>send(event,data),{event,data});expect(r.ok,r.error).toBe(true);return r;};
+export { emit };
 export function pokerBrowserCases(id,settings={}){
   const dir=process.env.CLASSIC_CAPTURE_EVIDENCE==='1'?`public/games/${id}/evidence`:`games/${id}/_artifacts/screenshots`;
   test(`${id}: real private/public cards, betting, pause/reconnect, six viewports and showdown`,async({page,browser,app},info)=>{

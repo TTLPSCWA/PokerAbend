@@ -1,3 +1,4 @@
+import { buildGameScoreInfo, variantName } from '../games/variants.js';
 // C4 Bestenliste: pro Name (Groß/Klein egal) und Spiel, gesamt und je Monat, übersteht einen Neustart.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -65,4 +66,35 @@ test('Spiele melden ihre Ergebnisse: Rundenspiel nach jeder Runde, Poker nach je
   assert.equal(pr.find((e) => e.name === actor.name).win, false);
   assert.ok(pr.find((e) => e.win).points > 0);
   p.clock.clearTimeout(p.turnTimer); p.clock.clearTimeout(p.nextTimer); p.clock.clearTimeout(p.nudgeTimer);
+});
+
+test('score catalogue keeps classic IDs before variants and disposes every metadata room', () => {
+  const calls = [];
+  const poker = {
+    id: 'poker',
+    name: 'Poker',
+    create: (code, options) => {
+      calls.push([code, options]);
+      return { dispose: () => calls.push('dispose poker') };
+    },
+  };
+  const uno = {
+    id: 'farbenchaos',
+    name: 'UNO',
+    variants: [{ id: 'classic' }, { id: 'no-mercy' }],
+    create: (code, options) => {
+      calls.push([code, options]);
+      return { opts: { lowWins: !options.variant, scoreLabel: 'Punkte' }, dispose: () => calls.push('dispose uno') };
+    },
+  };
+  const result = buildGameScoreInfo({ farbenchaos: uno, poker });
+  assert.deepEqual(Object.keys(result), ['farbenchaos', 'poker', 'farbenchaos~no-mercy']);
+  assert.deepEqual(result.poker, { id: 'poker', name: 'Poker', lowWins: false, scoreLabel: 'Chips' });
+  assert.deepEqual(result['farbenchaos~no-mercy'], {
+    id: 'farbenchaos~no-mercy', name: variantName('farbenchaos', 'UNO', 'no-mercy'), lowWins: false, scoreLabel: 'Punkte',
+  });
+  assert.equal(result.farbenchaos.lowWins, true);
+  assert.deepEqual(calls, [
+    ['INFO', {}], 'dispose uno', ['INFO', {}], 'dispose poker', ['INFO', { variant: 'no-mercy' }], 'dispose uno',
+  ]);
 });

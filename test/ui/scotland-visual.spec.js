@@ -1,3 +1,4 @@
+import { expectRoomAction as emit } from './room-action.js';
 import { test, expect, login, selectGame } from './helpers.js';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,10 +13,6 @@ for (const [width, height] of dimensions) test(`Scotland Yard visual states ${wi
   const shot = async (target, state) => {
     expect(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), state).toBe(true);
     await target.screenshot({ path: resolve(output, `${width}x${height}-${state}.png`), fullPage: true });
-  };
-  const emit = async (target, event, data = {}) => {
-    const reply = await target.evaluate(({ event, data }) => send(event, data), { event, data });
-    expect(reply.ok, `${event}: ${reply.error}`).toBe(true);
   };
   try {
     await page.setViewportSize(viewport);

@@ -1,9 +1,9 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,openRoomPeer,selectGame} from './helpers.js';
 import {inferNext} from '../../games/zahlenreihe/room.js';
 import {mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 test.use({createLimit:'100'});
-async function emit(page,event,data={}){const r=await page.evaluate(({event,data})=>send(event,data),{event,data});expect(r.ok,`${event}: ${r.error}`).toBe(true);return r;}
 async function table(page,browser,app,info,id,settings={}){
   if(page.url()==='about:blank')await login(page,app,'Anna');else{await page.goto(app.url);await expect(page.locator('#hub')).toBeVisible();}await selectGame(page,id);await page.locator('#host-form button[type=submit]').click();await expect(page.locator('#kg')).toBeVisible();await emit(page,'sit');await emit(page,'settings',{turnTime:0,...settings});
   const code=await page.evaluate(()=>lastState.code),contexts=[],pages=[page],errors=[];

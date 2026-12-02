@@ -1,3 +1,4 @@
+import { seeded } from './helpers/seeded-random.js';
 import '../games/seven-card-stud/rules.test.js';
 import '../games/short-deck/rules.test.js';
 import '../games/omaha-hi-lo/rules.test.js';
@@ -41,7 +42,6 @@ test('BACKLOG-03: three completed implementations retain real source and image e
 import { CITY, neighbours, distances } from '../games/scotland-yard/map.js';
 import { chooseMove } from '../games/scotland-yard/room.js';
 import { connection, adjacent, botCell } from '../games/hex/room.js';
-const seeded = (seed = 1) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 function table(t, game, count = GAMES[game].minPlayers, settings = {}) {
   const r = GAMES[game].create('NEU', settings, () => {}); r.game = game;
   t.after(() => r.dispose());

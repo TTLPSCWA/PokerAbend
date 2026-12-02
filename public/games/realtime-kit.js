@@ -14,7 +14,7 @@ function createArenaInputLoop(tick) {
 function realtimeGame(def) {
   const palette = ['#f4c95b', '#5fc8ee', '#ef8196', '#9bdb8d', '#bc9af4', '#ffa86b', '#75ddc1', '#e8e1c8'];
   const keys = new Set(), held = new Map();
-  let frame = null, previous = null, received = 0, raf = 0, seq = 0, sentAt = 0, lastVector = '', jump = false, canvas = null, resize = null, observed = null;
+  let frame = null, previous = null, received = 0, raf = 0, seq = 0, sentAt = 0, lastVector = '', jump = false, canvas = null, stopResize = null, observed = null;
   const mine = () => !parked && session?.game === def.id && kit.S?.phase === 'playing';
   const active = () => mine() && !kit.S.gamePaused && !document.hidden && $('#kg-panel')?.hidden !== false && !document.querySelector('dialog[open]');
   const me = () => frame?.bodies.find((p) => p.id === kit.S?.you?.id);
@@ -165,8 +165,8 @@ function realtimeGame(def) {
     inputLoop(false);
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
-    resize?.disconnect();
-    observed = canvas = null;
+    stopResize?.();
+    stopResize = observed = canvas = null;
     keys.clear(); held.clear(); jump = false; def.release?.();
   }
   function bind() {
@@ -174,12 +174,9 @@ function realtimeGame(def) {
     canvas = $('#rt-canvas');
     const main = canvas && $('#kg-main');
     if (main !== observed) {
-      resize?.disconnect();
+      stopResize?.();
       observed = main;
-      if (main) {
-        resize ??= new ResizeObserver(fit);
-        resize.observe(main);
-      }
+      stopResize = main ? Responsive.observe(main, fit) : null;
     }
     fit();
     if (canvas && !raf) raf = requestAnimationFrame(loop);

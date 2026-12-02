@@ -1,3 +1,4 @@
+import { expectRoomAction as emit } from './room-action.js';
 import { test, expect, login, selectGame } from './helpers.js';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -15,10 +16,6 @@ for (const variant of modes) test(`UNO Ultimate ${variant}: real room, material,
   test.setTimeout(180000);
   const output = resolve('artifacts/uno-ultimate', info.project.name, variant); mkdirSync(output, { recursive: true });
   const contexts = [], errors = [];
-  const emit = async (target, event, data = {}) => {
-    const reply = await target.evaluate(({ event, data }) => send(event, data), { event, data });
-    expect(reply.ok, `${event}: ${reply.error}`).toBe(true); return reply;
-  };
   const shot = async (target, state) => {
     expect(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     const v = target.viewportSize(); await target.screenshot({ path: resolve(output, `${v.width}x${v.height}-${state}.png`) });

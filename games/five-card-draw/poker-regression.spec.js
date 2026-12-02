@@ -1,3 +1,4 @@
+import { expectRoomAction as emit } from '../../test/ui/room-action.js';
 
 import { test, expect, login, selectGame, waitForPeerServerView, waitForServerView } from '../../test/ui/helpers.js';
 import { samePokerSituation, samePokerViewer } from '../../test/ui/server-view-audit.js';
@@ -37,11 +38,6 @@ function handSnapshot(view) {
   };
 }
 
-async function emit(page, event, data = {}) {
-  const reply = await page.evaluate(({ event, data }) => send(event, data), { event, data });
-  expect(reply.ok, reply.error).toBe(true);
-  return reply;
-}
 
 async function screenshot(page, info, game, phase) {
   const name = game + '-chips-' + phase + '-' + info.project.name + '.png';

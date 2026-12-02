@@ -1,3 +1,4 @@
+import { sendRoomAction as send } from './room-action.js';
 // V2-12 Städtehandel: echter Raum mit Bots, Aufbau per Antippen, Würfeln, Bauen, Handelsangebot, Zuschauer ohne Rohstoffe, Pause,
 // Reconnect, Zoom, Bauplätze groß genug zum Antippen (Handy), Größen ohne seitliches Überlaufen, großes Brett (5 Spieler), Englisch.
 // Screenshots: ST_CAPTURE=1 → docs/design/screenshots/staedtehandel/
@@ -5,7 +6,6 @@ import { test, expect, login, selectGame } from './helpers.js';
 import { mkdirSync } from 'node:fs';
 
 const VIEWPORTS = [[1920, 1080], [1440, 900], [768, 1024], [390, 844], [360, 800], [900, 450]];
-const send = (page, event, data = {}) => page.evaluate(([e, d]) => send(e, d), [event, data]);
 const state = (page) => page.evaluate(() => ({ phase: lastState.phase, turn: lastState.turnId, me: lastState.you.id, g: lastState.g, players: lastState.players }));
 // Takt der Warteschleife: nächster Serverzustand (Bot, Timer) oder spätestens nach `ms` erneut prüfen.
 const nextTick = async (page, ms) => {

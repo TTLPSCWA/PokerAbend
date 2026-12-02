@@ -6,7 +6,7 @@ function arcadeGame(def) {
   const tx = I18n.content;
   const palette = ['#f4c95b', '#5fc8ee', '#ef8196', '#9bdb8d', '#bc9af4', '#ffa86b', '#75ddc1', '#e8e1c8'];
   const keys = new Set(), held = new Map(), flash = [0, 0, 0, 0];
-  let frame = null, previous = null, received = 0, raf = 0, seq = 0, cmdSeq = 0, sentAt = 0, lastSig = '', canvas = null, resize = null, observed = null, bg = null, bgRun = '';
+  let frame = null, previous = null, received = 0, raf = 0, seq = 0, cmdSeq = 0, sentAt = 0, lastSig = '', canvas = null, stopResize = null, observed = null, bg = null, bgRun = '';
   const perf = window.ArcadePerf = window.ArcadePerf || { frames: 0, total: 0, max: 0 };
   const mine = () => !parked && session?.game === def.id && kit.S?.phase === 'playing';
   const active = () => mine() && !kit.S.gamePaused && !document.hidden && $('#kg-panel')?.hidden !== false && !document.querySelector('dialog[open]');
@@ -143,8 +143,8 @@ function arcadeGame(def) {
     inputLoop(false);
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
-    resize?.disconnect();
-    observed = canvas = null;
+    stopResize?.();
+    stopResize = observed = canvas = null;
     keys.clear(); held.clear();
   }
   function bind() {
@@ -152,12 +152,9 @@ function arcadeGame(def) {
     canvas = $('#rt-canvas');
     const main = canvas && $('#kg-main');
     if (main !== observed) {
-      resize?.disconnect();
+      stopResize?.();
       observed = main;
-      if (main) {
-        resize ??= new ResizeObserver(fit);
-        resize.observe(main);
-      }
+      stopResize = main ? Responsive.observe(main, fit) : null;
     }
     fit();
     if (canvas && !raf) raf = requestAnimationFrame(loop);

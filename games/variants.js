@@ -26,3 +26,27 @@ export function variantOf(game, id = 'classic') {
 }
 export const variantName = (game, name, id = 'classic') => id === 'classic' ? name : (variantOf(game, id).displayName || `${name} ${variantOf(game, id).name}`);
 export const scoreKey = (game, id = 'classic') => { variantOf(game, id); return id === 'classic' ? game : `${game}~${id}`; };
+
+/** Public score metadata is derived from the same variants used by live rooms. */
+export function buildGameScoreInfo(games) {
+  function describe(game, variant, id, name) {
+    const room = game.create('INFO', variant === 'classic' ? {} : { variant }, () => {});
+    try {
+      const { lowWins, scoreLabel } = room.opts || {};
+      return { id, name, lowWins: !!lowWins, scoreLabel: variant === 'classic' ? scoreLabel || 'Chips' : scoreLabel };
+    } finally {
+      room.dispose?.();
+    }
+  }
+
+  const list = Object.values(games);
+  const info = Object.fromEntries(list.map(game => [game.id, describe(game, 'classic', game.id, game.name)]));
+  for (const game of list) {
+    for (const { id: variant } of game.variants || []) {
+      if (variant === 'classic') continue;
+      const id = scoreKey(game.id, variant);
+      info[id] = describe(game, variant, id, variantName(game.id, game.name, variant));
+    }
+  }
+  return info;
+}

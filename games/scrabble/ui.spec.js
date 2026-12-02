@@ -1,7 +1,7 @@
+import { expectRoomAction as emit } from '../../test/ui/room-action.js';
 import {test,expect,login,openRoomPeer,selectGame} from '../../test/ui/helpers.js';
 import {mkdirSync} from 'node:fs';
 const DIR=process.env.CLASSIC_CAPTURE_EVIDENCE==='1'?'public/games/scrabble/evidence':'games/scrabble/_artifacts/screenshots';
-async function emit(p,event,data={}){const r=await p.evaluate(({event,data})=>send(event,data),{event,data});expect(r.ok,r.error).toBe(true);return r;}
 test('Scrabble: private racks, tap/drag drafts, server preview, recall, pause/reconnect, challenge/vote and six sizes',async({page,browser,app},info)=>{
   test.setTimeout(100000);mkdirSync(DIR,{recursive:true});await login(page,app);await selectGame(page,'scrabble');await page.locator('#host-form button[type=submit]').click();await emit(page,'sit');const code=await page.evaluate(()=>lastState.code),contexts=[];
   async function add(name, sit = true) {

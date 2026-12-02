@@ -1,3 +1,4 @@
+export { expectRoomAction } from './room-action.js';
 import { test as base, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';

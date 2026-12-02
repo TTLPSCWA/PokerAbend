@@ -1,7 +1,7 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,selectGame} from './helpers.js';import {mkdirSync} from 'node:fs';
 import {expected} from '../../games/regelwahnsinn/rules.js';
 const games=['jaeger-schatten','infektionsjagd','letzter-schutzplatz','regelwahnsinn'];
-async function emit(page,event,data={}){const r=await page.evaluate(([e,d])=>send(e,d),[event,data]);expect(r.ok,r.error).toBe(true);return r;}
 async function capture(page,info,id,state){let path=info.outputPath(id+'-'+state+'.png');if(process.env.BACKLOG07_CAPTURE==='1'){const dir='docs/backlog/screenshots/backlog07/'+id;mkdirSync(dir,{recursive:true});path=`${dir}/${info.project.name}-${state}.png`;}await page.screenshot({path,fullPage:true});}
 async function answer(page,text){await page.locator('#pk-in').fill(text);await page.locator('form[data-pk=chaos] button[type=submit]').click();}
 async function correct(page){const g=await page.evaluate(()=>lastState.g);await answer(page,expected(g.task,g.rules.map(r=>r.id),'en'));}

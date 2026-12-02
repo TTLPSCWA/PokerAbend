@@ -1,6 +1,6 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,selectGame} from './helpers.js';import {mkdirSync} from 'node:fs';
 const ids=['puzzle-panik','wortjagd','kistenchaos','gummiband-challenge'];
-const emit=async(page,event,data={})=>{const r=await page.evaluate(([e,d])=>send(e,d),[event,data]);expect(r.ok,r.error).toBe(true);};
 for(const id of ids)test(`BACKLOG-10 controls ${id}: larger variant, final contrast, six layouts and release after reconnect`,async({page,app},info)=>{
  test.setTimeout(60000);await login(page,app);await selectGame(page,id);await page.locator('#host-form button[type=submit]').click();await emit(page,'settings',{playSecs:45,...(id==='puzzle-panik'?{size:'4'}:{}),...(id==='wortjagd'?{large:true,minFour:true,duplicates:true,language:info.project.name==='mobil'?'de':'en'}:{})});await emit(page,'sit');for(let i=0;i<(id==='kistenchaos'?7:1);i++)await emit(page,'addBot');await page.evaluate(()=>I18n.select('en'));await page.evaluate(()=>{window.chControl=null;socket.on('arena',g=>chControl=g);});await emit(page,'start');await expect.poll(()=>page.evaluate(()=>chControl?.elapsed??-3000),{timeout:12000}).toBeGreaterThanOrEqual(0);
  if(id==='wortjagd'){const word=await page.evaluate(()=>chControl.board.slice(0,5).join(''));await page.locator('#ch-word').fill(word);await page.locator('.ch-word-form button[type=submit]').click();await expect.poll(()=>page.evaluate(()=>chControl.accepted.length)).toBe(1);expect((await page.request.get(app.url+'/games/wortjagd/words-en.txt')).status()).toBe(404);}

@@ -1,6 +1,6 @@
+import { seeded } from './seeded-random.js';
 // Gemeinsame Bausteine der Leck-Prüfung (test/view-leaks.test.js, test/all-games.test.js): seeded Zufall, Raum-Aufbau mit Bots,
 // Differenz-Audit der Ansichten und die dokumentierten Ausnahmen. Siehe Kommentar in view-leaks.test.js zum Verfahren.
-export const seeded = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 // Pfad → Blattwert (nur Text; Zahlen und Wahrheitswerte sind zu mehrdeutig)
 export function leaves(value, path = '', out = new Map()) {
   if (typeof value === 'string') { if (value.length >= 2) out.set(path, value); }
@@ -55,3 +55,5 @@ export const PUBLIC_PATHS = {
 // Spiele mit echten Geheimnissen: der Test darf dort nicht „leer“ laufen
 export const MUST_HAVE_SECRETS = ['maumau', 'farbenchaos', 'poker', 'omaha', 'mogeln', 'praesident', 'durak', 'schwimmen', 'schiffe', 'hearts', 'skat', 'doppelkopf', 'five-card-draw', 'exploding-deck', 'luegenwuerfel'];
 export const secretsSeen = {};
+
+export { seeded };

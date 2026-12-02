@@ -1,3 +1,4 @@
+import { seededInteger } from './helpers/seeded-random.js';
 // Solo-Paket B: Block-Puzzle, Solitär, Mahjong-Solitär und Match-3 – reine Logik, Lösbarkeit, Speicherstände.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -177,10 +178,11 @@ test('Mahjong: blockierte oder ungleiche Steine entfernen nichts; Rückgängig u
 test('Mahjong: Sackgasse wird automatisch gemischt und bleibt lösbar',()=>{
   let shuffled=0,proven=0;
   for(const difficulty of ['easy','normal'])for(let seed=1;seed<=60&&shuffled<4;seed++){
-    const s=mj.create({difficulty,seed});let g=0,x=seed;
+    const s=mj.create({difficulty,seed});let g=0;
+    const pick=seededInteger(seed);
     // zufällig (aber reproduzierbar) spielen, bis eine Sackgasse entsteht
     while(s.status==='playing'&&g++<300){
-      const before=s.shuffles,ps=mj.pairs(s);if(!ps.length)break;x=(Math.imul(x,1664525)+1013904223)>>>0;const p=ps[x%ps.length];mj.select(s,p[0]);mj.select(s,p[1]);
+      const before=s.shuffles,ps=mj.pairs(s);if(!ps.length)break;const p=ps[pick(ps.length)];mj.select(s,p[0]);mj.select(s,p[1]);
       if(s.shuffles>before){
         shuffled++;assert.equal(s.notice,'shuffled');assert.ok(mj.pairs(s).length>=1,'nach dem Mischen gibt es Züge');
         const result=solvable(s);assert.notEqual(result,false,'ein gemischtes Brett ist weiterhin zu gewinnen');if(result===true)proven++;

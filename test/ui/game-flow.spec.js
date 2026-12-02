@@ -1,3 +1,4 @@
+import { sendRoomAction as send } from './room-action.js';
 // Eigene Spiel-Specs (V2-Testabdeckung): Hosten, Computer-Mitspieler, ein Zug, Rundenende, Neuladen und Wiederverbinden,
 // Englisch ohne deutsche Reste, kein seitliches Überlaufen auf dem Handy.
 // Welche Spiele? Immer die sieben Spiele aus ALWAYS und – automatisch – jedes Spiel, das noch keine eigene Spec hat (scripts/games-without-spec.mjs liest
@@ -10,7 +11,6 @@ import { GAMES } from '../../games/index.js';
 const ALWAYS = ['blackjack', 'maexchen', 'schlagfertig', 'schwimmen', 'shutthebox', 'werhatdasgesagt', 'zehntausend'];
 const IDS = [...new Set([...ALWAYS, ...gamesWithoutSpec()])].filter((id) => GAMES[id]).sort();
 
-const send = (page, event, data = {}) => page.evaluate(([e, d]) => send(e, d), [event, data]);
 const state = (page) => page.evaluate(() => ({ phase: lastState.phase, turn: lastState.turnId, me: lastState.you.id, round: lastState.roundNo, g: lastState.g, players: lastState.players }));
 const fitsWidth = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 // Zustandsbasiertes Warten statt fester Pausen: mark() merkt den aktuellen Serverzustand (lastState wird je Sendung ersetzt).

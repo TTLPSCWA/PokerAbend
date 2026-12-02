@@ -1,3 +1,4 @@
+import { sendRoomAction as emit } from './room-action.js';
 // B24 Adaptive Responsive UI – dauerhafte Regression (läuft in jedem Build).
 // Prüft Pilotoberflächen in allen Ziel-Viewports inklusive 200 % Zoom und den
 // Größenwechsel während einer laufenden Partie. Der lange Gesamtlauf über alle
@@ -5,7 +6,6 @@
 import { test, expect, login, selectGame } from './helpers.js';
 import { VIEWPORTS, measureLayout, resize } from './responsive-measure.js';
 
-const emit = (page, event, data = {}) => page.evaluate(([e, d]) => send(e, d), [event, data]);
 const problems = (m) => ({ overflow: m.overflow, clipped: m.clipped, covered: m.covered, unreachable: m.unreachable, empty: m.empty });
 const clean = { overflow: false, clipped: [], covered: [], unreachable: [], empty: [] };
 

@@ -1,5 +1,5 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,selectGame} from './helpers.js';import {mkdirSync} from 'node:fs';
-const emit=async(p,e,d={})=>{const r=await p.evaluate(([e,d])=>send(e,d),[e,d]);expect(r.ok,r.error).toBe(true);return r;};
 async function wire(p){await p.evaluate(()=>{window.wsControl=lastState.g;socket.on('arena',g=>wsControl=g);});}
 async function drive(p,point){const you=await p.evaluate(()=>lastState.you.id);for(let tries=0;tries<100;tries++){const g=await p.evaluate(()=>wsControl||lastState.g),me=g.bodies.find(b=>b.id===you),dx=point.x-me.x,dy=point.y-me.y;if(Math.hypot(dx,dy)<20){await steer(p,g,0,0);return;}await steer(p,g,Math.abs(dx)>9?Math.sign(dx):0,Math.abs(dy)>9?Math.sign(dy):0);await p.waitForFunction(t=>(wsControl?.tick||0)>=t+2,g.tick,{timeout:10000});}throw Error('Visible target not reached');}
 async function steer(p,g,x,y){return emit(p,'steer',{runId:g.runId,round:g.round,seq:await p.evaluate(()=>window.wsInputSeq=Math.max(window.wsInputSeq||100000,lastState.g.inputSeq||0)+1),x,y,jump:false});}

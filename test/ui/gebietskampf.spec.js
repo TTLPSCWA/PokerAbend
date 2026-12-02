@@ -1,10 +1,10 @@
+import { sendRoomAction as send } from './room-action.js';
 // V2-11 Gebietskampf: echter Raum mit Bots, Bedienung nur durch Antippen, Zuschauer, Pause, Reconnect mitten im Zug,
 // Zoom auf dem Handy, sechs Größen ohne seitliches Überlaufen, Englisch. Screenshots: GK_CAPTURE=1 → docs/design/screenshots/gebietskampf/
 import { test, expect, login, selectGame } from './helpers.js';
 import { mkdirSync } from 'node:fs';
 
 const VIEWPORTS = [[1920, 1080], [1440, 900], [768, 1024], [390, 844], [360, 800], [900, 450]];
-const send = (page, event, data = {}) => page.evaluate(([e, d]) => send(e, d), [event, data]);
 const state = (page) => page.evaluate(() => ({ phase: lastState.phase, turn: lastState.turnId, me: lastState.you.id, g: lastState.g, players: lastState.players }));
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 const myTurn = (page) => expect.poll(() => state(page).then((s) => s.turn === s.me && s.phase === 'playing'), { timeout: 60000 }).toBe(true);

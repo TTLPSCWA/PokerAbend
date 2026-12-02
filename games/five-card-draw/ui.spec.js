@@ -1,7 +1,7 @@
+import { expectRoomAction as emit } from '../../test/ui/room-action.js';
 import {test,expect,login,openRoomPeer,selectGame} from '../../test/ui/helpers.js';import {mkdirSync} from 'node:fs';
 const CAPTURE=process.env.CLASSIC_CAPTURE_EVIDENCE==='1'?'public/games/five-card-draw/evidence':'games/five-card-draw/_artifacts/screenshots';
 test.use({createLimit:'100'});
-async function emit(page,event,data={}){const r=await page.evaluate(({event,data})=>send(event,data),{event,data});expect(r.ok,r.error).toBe(true);return r;}
 async function host(page,app,settings={}){await login(page,app);await selectGame(page,'five-card-draw');await page.locator('#host-form button[type=submit]').click();await emit(page,'settings',{turnTime:0,...settings});await emit(page,'sit');return page.evaluate(()=>lastState.code);}
 async function shot(p,info,name){mkdirSync(CAPTURE,{recursive:true});await p.screenshot({path:`${CAPTURE}/${name}-${info.project.name}.png`,fullPage:true});}
 test('Draw poker: private cards, real raise/call, confirmed draw, retained draft, pause/reconnect and six viewports',async({page,browser,app},info)=>{

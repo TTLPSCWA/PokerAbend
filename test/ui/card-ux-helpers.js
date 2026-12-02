@@ -1,3 +1,4 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test as base,expect,login,openRoomPeer,selectGame} from './helpers.js';
 import {spawn} from 'node:child_process';
 import {mkdtempSync} from 'node:fs';
@@ -14,7 +15,7 @@ export const test=base.extend({app:async({},use)=>{
   }finally{for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('Test ended'));}if(child.exitCode===null){const ended=new Promise((resolve)=>child.once('exit',resolve));child.kill();await ended;}}
 }});
 export {expect};
-export async function emit(page,event,data={}){const r=await page.evaluate(({event,data})=>send(event,data),{event,data});expect(r.ok,`${event}: ${r.error}`).toBe(true);return r;}
+export { emit };
 export async function openTable(page,browser,app,info,game,variant='classic',players=2){
   await login(page,app,'Anna');await selectGame(page,game);await page.locator('#host-variant').selectOption(variant);await page.locator('#host-form button[type=submit]').click();await expect(page.locator('#kg')).toBeVisible();await emit(page,'sit');await emit(page,'settings',{turnTime:0,startAction:false});
   const code=await page.evaluate(()=>lastState.code),contexts=[],guests=[],errors=[];

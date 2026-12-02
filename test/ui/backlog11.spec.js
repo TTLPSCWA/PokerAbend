@@ -1,6 +1,6 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,selectGame} from './helpers.js';import {mkdirSync} from 'node:fs';import {route,adjacent} from '../../games/fallenbauer/logic.js';
 const ids=['turmbauer','fallenbauer','geschenkdiebe'];
-const emit=async(p,e,d={})=>{const r=await p.evaluate(([e,d])=>send(e,d),[e,d]);expect(r.ok,r.error).toBe(true);return r;};
 const frame=p=>p.evaluate(()=>!window.wsFrame||lastState.g.runId!==wsFrame.runId||lastState.g.tick>=wsFrame.tick?lastState.g:wsFrame);
 async function capture(p,info,id,name){const dir=`artifacts/backlog11-ui/${id}`;mkdirSync(dir,{recursive:true});await p.screenshot({path:`${dir}/${info.project.name}-${name}.png`,fullPage:true});}
 async function tapCell(p,cell,g,touch){const c=p.locator('#rt-canvas'),b=await c.boundingBox(),position={x:(cell%g.cols+.5)*b.width/g.cols,y:(Math.floor(cell/g.cols)+.5)*b.height/g.rows};if(touch)await c.tap({position});else await c.click({position});}

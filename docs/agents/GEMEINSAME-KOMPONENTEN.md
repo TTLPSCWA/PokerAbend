@@ -20,6 +20,8 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Gleichzeitige Spielaktionen mit Frist | `TurnRoom.syncGroupTimer` (`server/turn-room.js`) | `test/game-pause.test.js` |
 | Ressourcen einer Spielansicht freigeben | `onHide` bei `registerGame` oder `kitGame`; Größenüberwachung `Responsive.observe` mit Abmeldung | `test/ui/three-d-table.spec.js`, Brett- und Arena-Lebenszyklustests |
 | Separate Browser-Sitzung am gleichen Tisch | `openRoomPeer` (`test/ui/helpers.js`) wartet auf die erste Ansicht; Aufrufer schließt den zurückgegebenen Kontext | Mehrspieler- und Zuschauertests für Karten-, Brett- und Würfelspiele |
+| Browser-Aktionsquittung | `expectRoomAction` oder `sendRoomAction` in `test/ui/room-action.js` | Echte Ablehnung, fehlende und ungültige Antwort in `test/ui/room-action.spec.js` |
+| Test-Zufallsfolgen | `test/helpers/seeded-random.js` für vorhandene 32-Bit-Sequenzen und Ganzzahlabbildungen | `test/seeded-random.test.js` |
 | Doppelter Code | `npm run audit:duplicates`, `scripts/audit-compare-methods.mjs` | – |
 
 Abschlussprüfung jedes Auftrags: Wurde etwas neu geschrieben, das eine dieser Stellen schon kann? Wenn ja, die gemeinsame Stelle nutzen oder die Abweichung begründen.

@@ -1,3 +1,4 @@
+import { expectRoomAction as emit } from './room-action.js';
 // BACKLOG-08: Geschenkfänger, Rhythmus-Rausch, Stillgestanden!, Bomben-Duell – echte Browserläufe (Desktop + Handy).
 import { test, expect, login, selectGame } from './helpers.js';
 import { mkdirSync, appendFileSync } from 'node:fs';
@@ -8,7 +9,6 @@ const games = {
   stillgestanden: { settings: { playSecs: 20 }, rules: 'Amber announces red' },
   'bomben-duell': { settings: { playSecs: 20, rounds: 2 }, rules: 'destroys the first crate' },
 };
-async function emit(page, event, data = {}) { const r = await page.evaluate(([e, d]) => send(e, d), [event, data]); expect(r.ok, r.error).toBe(true); return r; }
 async function capture(page, info, id, state) {
   let path = info.outputPath(`${id}-${state}.png`);
   if (process.env.BACKLOG08_CAPTURE === '1') { const dir = `docs/backlog/screenshots/backlog08/${id}`; mkdirSync(dir, { recursive: true }); path = `${dir}/${info.project.name}-${state}.png`; }

@@ -1,7 +1,7 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,selectGame} from './helpers.js';import {readFileSync} from 'node:fs';
 const assets=JSON.parse(readFileSync(new URL('../../public/games/schatzinsel/asset-manifest.json',import.meta.url))).assets;
 const options=info=>({viewport:info.project.use.viewport,isMobile:!!info.project.use.isMobile,hasTouch:!!info.project.use.hasTouch});
-async function emit(page,event,data={}){const ack=await page.evaluate(([event,data])=>send(event,data),[event,data]);expect(ack.ok,ack.error).toBe(true);}
 const settle=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 for(const n of [2,3,4])test(`schatzinsel art: ${n} human players / ${n+1} treasures, real private setup, digging, spectator, sizes and keyboard/touch`,async({page,app,browser},info)=>{
  test.setTimeout(120000);const contexts=[],peers=[],errors=[],count=n+1,press=async(p,selector)=>info.project.name==='mobil'?p.locator(selector).tap():p.locator(selector).click();

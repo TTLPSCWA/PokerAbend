@@ -1,9 +1,6 @@
+import { expectRoomAction as command } from './room-action.js';
 import { test, expect, login, selectGame } from './helpers.js';
 
-async function command(page, event, data = {}) {
-  const reply = await page.evaluate(([name, payload]) => send(name, payload), [event, data]);
-  expect(reply.ok, reply.error).toBe(true);
-}
 
 test('Hold’em keeps blinds with their seats and reserves room for the hand reference', async ({ page, app }, info) => {
   const mobile = info.project.name === 'mobil';

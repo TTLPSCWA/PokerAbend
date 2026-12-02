@@ -1,3 +1,4 @@
+import { expectRoomAction as emit } from './room-action.js';
 import { test, expect, login, selectGame } from './release-helpers.js';
 import { GAMES } from '../../games/index.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -7,7 +8,6 @@ test.skip(process.env.RELEASE_AUDIT !== '1','Long full-round release audit; enab
 const selected = process.env.RELEASE_GAMES?.split(',');
 const ids = Object.keys(GAMES).filter((id) => !selected || selected.includes(id));
 const humanOnly = new Set(['wer-bin-ich','kritzelpost','bildunterschrift','malen-raten']);
-const emit = async (p,event,data={}) => { const r = await p.evaluate(([e,d])=>send(e,d),[event,data]); expect(r?.ok,`${event}: ${r?.error}`).toBe(true); return r; };
 const state = (p) => p.evaluate(() => lastState);
 // Takt der Fahr-Schleifen: nächster Zustand (Bot, Timer, eigene Aktion) oder spätestens nach `ms` erneut prüfen.
 const nextTick = async (p, ms) => { await p.evaluate(() => { window.__relSeen = lastState; window.__relAt = performance.now(); }); await p.waitForFunction((ms) => lastState !== window.__relSeen || performance.now() - window.__relAt > ms, ms); };

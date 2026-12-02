@@ -1,10 +1,10 @@
+import { sendRoomAction as emit } from './room-action.js';
 // B07 (OPEN-QA-AUDIO, Restpunkt aus QA-CI-01): Der Ersatz-Zugton besteht aus zwei Tönen
 // (740 Hz/140 ms, 140 ms später 988 Hz/160 ms). Der zweite darf nicht mehr erklingen, wenn inzwischen
 // die Verbindung getrennt wurde. Geprüft im Spiel-Kit (Vier gewinnt, ohne Erlebnismodul) und bei Poker.
 import { test, expect, login, selectGame } from './helpers.js';
 
 const FIRST = '740/140/0.06', SECOND = '988/160/0.05'; // genaue Signatur; 988 Hz nutzen auch Spielgeräusche
-const emit = (page, event, data = {}) => page.evaluate(([e, d]) => send(e, d), [event, data]);
 const myTurn = (page) => page.evaluate(() => lastState?.phase === 'playing' && lastState.turnId === lastState.you?.id);
 const count = (page, sig) => page.evaluate((s) => window.__beeps.filter((x) => x === s).length, sig);
 

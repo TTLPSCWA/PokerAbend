@@ -1,10 +1,11 @@
+import { expectRoomAction as ok, sendRoomAction as send } from './room-action.js';
 // Gemeinsame Bausteine für die EXP-Spielpaket-Specs (Klang, Bewegung, Highlight je Spiel).
 import { expect, login, selectGame } from './helpers.js';
 import { mkdirSync } from 'node:fs';
 
-export const send = (page, type, data) => page.evaluate(({ type, data }) => send(type, data), { type, data });
+export { send };
 export const state = (page) => page.evaluate(() => lastState);
-export const ok = async (page, type, data) => { const reply = await send(page, type, data); expect(reply?.ok, `${type}: ${reply?.error}`).toBe(true); return reply; };
+export { ok };
 export const soundLog = (page) => page.evaluate(() => { window.__soundLog = []; });
 export const sounds = (page) => page.evaluate(() => (window.__soundLog || []).map((entry) => entry.event));
 /** „Animationen reduzieren“ über den echten Schalter in den Einstellungen setzen (vor dem Öffnen eines Tisches). */

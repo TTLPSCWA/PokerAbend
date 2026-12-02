@@ -1,9 +1,9 @@
+import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,selectGame} from './helpers.js';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 const before=process.env.CARD_UX_STAGE==='before';
-const emit=async(page,event,data={})=>{const r=await page.evaluate(({event,data})=>send(event,data),{event,data});expect(r.ok,`${event}: ${r.error}`).toBe(true);return r;};
 async function table(page,browser,app,info,game,variant='classic'){
   await login(page,app,'Anna');await selectGame(page,game);await page.locator('#host-variant').selectOption(variant);await page.locator('#host-form button[type=submit]').click();await expect(page.locator('#kg')).toBeVisible();await emit(page,'sit');await emit(page,'settings',{turnTime:0,startAction:false});
   const code=await page.evaluate(()=>lastState.code),context=await browser.newContext({...info.project.use,viewport:page.viewportSize(),reducedMotion:'reduce'}),guest=await context.newPage();

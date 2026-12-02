@@ -56,7 +56,7 @@ import { createProfiles, createProfileAPI } from './profile.js';
 import { createMeAPI } from './settings-api.js';
 import { createIdleRuntime, isIdleRequest } from './idle/runtime.js';
 import { idleEngines } from './idle/registry.js';
-import { variantOf, variantName, scoreKey } from '../games/variants.js';
+import { variantOf, variantName, scoreKey, buildGameScoreInfo } from '../games/variants.js';
 import { themeRegistry } from '../public/games/theme-worlds/registry.js';
 // ART-W0: zentrale Themenwelten-Registry (enthält die Kartenwelten ART-T); nennt eine Welt ein unbekanntes Spiel, startet der Server nicht
 themeRegistry().assertGames(Object.keys(GAMES));
@@ -442,14 +442,7 @@ app.get(['/api/evenings/:id', '/api/evenings/:id/export'], (req, res) => {
 // Bestenliste über alle Abende: ?game=maumau&period=all|2026-10 (nur angemeldet)
 // Nur echte Spiel-IDs – „__proto__“ oder „constructor“ sind keine Spiele
 const gameById = (id) => (typeof id === 'string' && Object.hasOwn(GAMES, id) ? GAMES[id] : null);
-const GAME_INFO = Object.fromEntries(Object.values(GAMES).map((g) => {
-  const r = g.create('INFO', {}, () => {}); const info = { id: g.id, name: g.name, lowWins: !!r.opts?.lowWins, scoreLabel: r.opts?.scoreLabel || 'Chips' }; r.dispose?.();
-  return [g.id, info];
-}));
-for (const game of Object.values(GAMES)) for (const v of game.variants || []) if (v.id !== 'classic') {
-  const room = game.create('INFO', { variant: v.id }, () => {});
-  GAME_INFO[scoreKey(game.id, v.id)] = { id: scoreKey(game.id, v.id), name: variantName(game.id, game.name, v.id), lowWins: !!room.opts.lowWins, scoreLabel: room.opts.scoreLabel }; room.dispose();
-}
+const GAME_INFO = buildGameScoreInfo(GAMES);
 app.get('/api/leaderboard', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const game = typeof req.query.game === 'string' && Object.hasOwn(GAME_INFO, req.query.game) ? req.query.game : DEFAULT_GAME;

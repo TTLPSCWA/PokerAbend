@@ -1,3 +1,4 @@
+import { sendRoomAction as emit } from './room-action.js';
 // B24 Responsive-Audit: misst jede Oberfläche in allen Ziel-Viewports und beim
 // Größenwechsel während einer laufenden Partie. Lang laufend, daher nur mit
 // B24_AUDIT=1. Ergebnis: artifacts/b24/<lauf>/audit.json plus Screenshots.
@@ -39,7 +40,6 @@ async function sweep(page, name, { shots = true } = {}) {
   return results;
 }
 
-const emit = async (p, event, data = {}) => p.evaluate(([e, d]) => send(e, d), [event, data]);
 const humanOnly = new Set(['wer-bin-ich', 'kritzelpost', 'bildunterschrift', 'malen-raten', 'meme-duell']);
 // Layoutwechsel darf weder neu laden noch den Raum oder die eigene Identität verlieren.
 const mark = (p) => p.evaluate(() => { window.__b24Mark = Math.random(); return { mark: window.__b24Mark, code: lastState?.code, you: lastState?.you?.id, game: lastState?.game }; });

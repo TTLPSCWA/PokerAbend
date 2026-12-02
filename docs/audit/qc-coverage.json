@@ -324,10 +324,11 @@
    "note": "ohne Befund"
   },
   "games/backgammon/rules.test.js": {
-   "sha256": "df08abdd1e333755718e3a8e2dfb30a4350ff891d4f6864278b13f51fc0929f9",
+   "sha256": "c36c7cd79512674b27bb93c94fbd392d53218e686fde4e60a5ebf9884d3cd196",
    "area": "test/node",
-   "lines": 22,
+   "lines": 23,
    "deps": [
+    "../../test/helpers/seeded-random.js",
     "./room.js",
     "./rules.js",
     "node:assert/strict",
@@ -339,11 +340,13 @@
     "Inline-LCG Z.21 statt seededRandom/sim-helpers.seeded (6 Kopien im Block); table() registriert t.after(dispose) und Schleife ruft zusätzlich r.dispose() Z.6/Z.21 (doppelt); 50 komplette Bot-Matches Z.21 laufzeitintensiv"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "games/backgammon/ui.spec.js": {
    "sha256": "5f592910e19b6d826f4e86993fd1694ff60d3e8e04f6aaa18134b3e22d9661d5",
@@ -1979,12 +1982,13 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/five-card-draw/poker-regression.spec.js": {
-   "sha256": "65077bbabf5c46faa8d33f20cedcde0941547a8e881ec475caaa5ba93cb824d3",
+   "sha256": "9f878b820f9e10d497031b02de169684a6d1788873d2f287782e80ebf3f39d78",
    "area": "test/browser",
-   "lines": 272,
+   "lines": 268,
    "deps": [
     "../../test/ui/helpers.js",
     "../../test/ui/independent-player.js",
+    "../../test/ui/room-action.js",
     "../../test/ui/server-view-audit.js",
     "node:crypto",
     "node:fs"
@@ -1996,12 +2000,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "P-03: echte Browser-Frames, gleicher Spielerblick auf dieselbe Hand und numerischer Ring-Offset."
+    "P-03: echte Browser-Frames, gleicher Spielerblick auf dieselbe Hand und numerischer Ring-Offset.",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": "Poker-Lebenszyklus Desktop und Mobil.",
-   "checkedCommit": "1e79682",
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9",
+   "precheckedCommit": "7cc1c68",
    "note": "Uhren-Regression implementiert. Die beiden bestehenden Befunde zu Testschnittstellen bleiben offen."
   },
   "games/five-card-draw/room.js": {
@@ -2040,10 +2045,11 @@
    "note": "ohne Befund"
   },
   "games/five-card-draw/rules.test.js": {
-   "sha256": "19963a859dbbfebb053a9dad7bcd9b943c4867398bdfb7c65f58e647f4d249f5",
+   "sha256": "2f866390ff68cd0ea120591fca866e566af89dad8b64f66861771d2ed7bdb013",
    "area": "test/node",
-   "lines": 28,
+   "lines": 29,
    "deps": [
+    "../../test/helpers/seeded-random.js",
     "../poker/engine/cards.js",
     "../poker/engine/table.js",
     "./bot.js",
@@ -2060,11 +2066,13 @@
     "Inline-LCG Z.27; Z.13 Liste enthält 'legal' und überspringt es sofort per if (toter Eintrag); vm-Client-Tests Z.24-25 (PokerChips, BacklogKit) thematisch fremd in rules.test"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "games/five-card-draw/table.js": {
    "sha256": "b6d78ab2430deee2de4435ae6bd93d99505e4e05121ca3d980e7cca136d9b4ad",
@@ -2096,11 +2104,12 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/five-card-draw/ui.spec.js": {
-   "sha256": "f4a79a23f5a29b5984decce9eaf193a72cb52dd5effd97e7ccfc0674109e2d80",
+   "sha256": "2fef30d103f0303892fc49f5a5a524a41e1af336cfb0eb05cabefd8ce76c06f3",
    "area": "test/browser",
    "lines": 36,
    "deps": [
     "../../test/ui/helpers.js",
+    "../../test/ui/room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -2110,12 +2119,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern.",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
-   "checkedCommit": "9220179",
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179"
+   "precheckedCommit": "7cc1c68"
   },
   "games/game-sort.js": {
    "sha256": "18d2e9002a260be6a8fdd3cf4f9fd27f28f7d94b35f58191ad59ca8a19099ba0",
@@ -2686,11 +2696,12 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/hearts/ui.spec.js": {
-   "sha256": "510c838dece4a146f07467ddd2b3f8b7409c8ef32712042b0d0d373f63121896",
+   "sha256": "77feebbdb3610fdec1c6ec5943cab3fdf03e6ed05e5d2821a213c61b625cfb25",
    "area": "test/browser",
    "lines": 32,
    "deps": [
     "../../test/ui/helpers.js",
+    "../../test/ui/room-action.js",
     "./rules.js",
     "node:fs"
    ],
@@ -2701,12 +2712,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern.",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
-   "checkedCommit": "9220179",
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179"
+   "precheckedCommit": "7cc1c68"
   },
   "games/hex/index.js": {
    "sha256": "9c06d15e17442c784e301228249e0701e5ae7099c87a425ad2e06e210d82f428",
@@ -4611,11 +4623,12 @@
    "note": "ohne Befund"
   },
   "games/omaha-hi-lo/browser-cases.js": {
-   "sha256": "aa4376c47095424bcb523884ad224d7c6bc64e24f3db8f45fc9e13b16dbed997",
+   "sha256": "1fd1ea695e3afaa222ad2c056371f04cf119bb9b2e207d87cfcc2631d23415bf",
    "area": "games",
-   "lines": 29,
+   "lines": 30,
    "deps": [
     "../../test/ui/helpers.js",
+    "../../test/ui/room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -4625,12 +4638,13 @@
    ],
    "potential": "mittel",
    "measures": [
-    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern.",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
-   "checkedCommit": "9220179",
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179"
+   "precheckedCommit": "7cc1c68"
   },
   "games/omaha-hi-lo/index.js": {
    "sha256": "8be638c4bd6fbfdc7363440cd712022327f9b65c1f799664b3c6f5644ed48a9c",
@@ -4733,10 +4747,11 @@
    "note": "ohne Befund"
   },
   "games/omaha-hi-lo/rules.test.js": {
-   "sha256": "a88dcc8da82b410dc6dcdefc858647fbe2d0533a6c715eaf2e43864989f95711",
+   "sha256": "35c5e4d2496ba93948830657f4de85d6359bfdb118bff7b4382c2f4202cf0c37",
    "area": "test/node",
-   "lines": 12,
+   "lines": 13,
    "deps": [
+    "../../test/helpers/seeded-random.js",
     "../poker/engine/table.js",
     "./room.js",
     "./table.js",
@@ -4749,11 +4764,13 @@
     "Inline-LCG Z.11; doppeltes Dispose Z.9/Z.11"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "games/omaha-hi-lo/table.js": {
    "sha256": "3bc0d6a8ec3e5330eb28c903734558086e3ca6be3f5e68b3326272ca05306df0",
@@ -6845,11 +6862,12 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/scrabble/ui.spec.js": {
-   "sha256": "74e3f56b92e7b629a0f3e49052d3603c4775800b5178061695c3adc1bb4ed9e0",
+   "sha256": "f23fc71ad1f60cc8ee0eaed4ae33d5b00f393e7e4cc584a5a097fdff18b2a31a",
    "area": "test/browser",
    "lines": 28,
    "deps": [
     "../../test/ui/helpers.js",
+    "../../test/ui/room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -6859,12 +6877,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern.",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
-   "checkedCommit": "9220179",
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179"
+   "precheckedCommit": "7cc1c68"
   },
   "games/scrabble/words.js": {
    "sha256": "792162986cc34344f4673fbb9d6c63be7c778eb4d8b3719994e90d8714ccd4c0",
@@ -7029,10 +7048,11 @@
    "note": "ohne Befund"
   },
   "games/seven-card-stud/rules.test.js": {
-   "sha256": "ef3b20a121e2548a30a1a9a30e000ee171c74709c869323cbf83b6eec41c44e2",
+   "sha256": "6c329c061b594ca69797fb0db243d3d3711c7e426f808e051c32766400eeca05",
    "area": "test/node",
-   "lines": 19,
+   "lines": 20,
    "deps": [
+    "../../test/helpers/seeded-random.js",
     "../poker/engine/cards.js",
     "../poker/engine/table.js",
     "./room.js",
@@ -7046,11 +7066,13 @@
     "Inline-LCG Z.18; ungenutzte Variable h Z.16 (toter Code)"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "games/seven-card-stud/table.js": {
    "sha256": "9c693baf1111bc0b27fdaeab0d5303f5523d10a23fe3ff78e4a4521c26124df2",
@@ -7183,10 +7205,11 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/short-deck/rules.test.js": {
-   "sha256": "07c8a5d9ae2be9164d07a3f77466fd5fcd4bef4cfa2cb7c0793afac75f5b3ab2",
+   "sha256": "5fef43c2919502e6854fb1f28403e8bbb5a6b293d0a8067c7ff22314cd4f2e8b",
    "area": "test/node",
-   "lines": 9,
+   "lines": 10,
    "deps": [
+    "../../test/helpers/seeded-random.js",
     "../poker/engine/cards.js",
     "../poker/engine/table.js",
     "./room.js",
@@ -7195,16 +7218,18 @@
     "node:test"
    ],
    "tests": [],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "Inline-LCG Z.8"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "games/short-deck/table.js": {
    "sha256": "2c164c7fda828f8ebbd68d2b7796079eef9a4634226f0d74b88b96bd2b5c36c1",
@@ -8317,9 +8342,9 @@
    "note": "ohne Befund"
   },
   "games/variants.js": {
-   "sha256": "d5e1b6d0214b5eccc1fab1b12fc166843f38edd0523669a85c456f8026454f09",
+   "sha256": "9f80af3d2828380f4aefde6c8f8f1caa0bd45d8cf23efe9a798cabf85fa9fa69",
    "area": "games",
-   "lines": 29,
+   "lines": 53,
    "deps": [
     "./farbenchaos/art.js"
    ],
@@ -8332,11 +8357,13 @@
    "status": "ohne-handlungsbedarf",
    "findings": [],
    "potential": null,
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "b9bb247",
-   "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9",
+   "measures": [
+    "Lauf 8: 27 gezielte Node-Faelle einschliesslich Kontopersistenz und API; Katalogtest prueft geordnete IDs und Dispose."
+   ],
+   "testStatus": "27 gezielte Node-Faelle einschliesslich Kontopersistenz und API; Katalogtest prueft geordnete IDs und Dispose.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68",
    "note": "ohne Befund"
   },
   "games/viergewinnt/index.js": {
@@ -9722,9 +9749,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/arcade-kit.js": {
-   "sha256": "87ff01bb815fda44c170a32008f3e4f90f822c3a3a82ea837cec2a5b259de97f",
+   "sha256": "f2b82837ec20c56079a873a1f5c56ff7ba27a2a55d187b84a4718f0999a2b69b",
    "area": "public/games",
-   "lines": 225,
+   "lines": 222,
    "deps": [],
    "tests": [
     "test/fixtures/source-archive/71a7c732feada24234a76de8f11223600447bcaac5db2641925b97c08e918488/public/games/arcade-kit.js"
@@ -9734,17 +9761,19 @@
     "QC-05: Render-Schleife/fit/bind ähnlich realtime-kit (≈14 Z.)",
     "P-01: setInterval(pump, 80) läuft je geladenem Arcade-/Realtime-Spiel dauerhaft; frühe Rückkehr ohne aktives Spiel, Last gering",
     "updateLabels/vector/fit/Halte-Knöpfe gleich realtime-kit (bewusst getrennt, QC-05); Pumpe dauerhaft (P-01); ResizeObserver beim Verlassen nicht getrennt; updateLabels O(n²) je Frame",
-    "Kopie (8 Z.) public/games/realtime-kit.js:149"
+    "Kopie (8 Z.) public/games/realtime-kit.js:149",
+    "Kopie (8 Z.) public/games/realtime-kit.js:174"
    ],
    "potential": "mittel",
    "measures": [
     "QC-10: Identische Namens- bzw. Übersetzungsdelegation zentralisiert; Escape und Fallback unverändert.",
-    "P-01: Timer, Frame und Größenbeobachtung nur im benötigten Lebenszyklus."
+    "P-01: Timer, Frame und Größenbeobachtung nur im benötigten Lebenszyklus.",
+    "Lauf 8: Vier Browserfaelle zeigen gemeinsamen Observer, Abmeldung und identischen Run nach Rueckkehr."
    ],
-   "testStatus": "Parkprobe und Tastaturtests, fünf auf null steer-Ereignisse.",
-   "checkedCommit": "1b6c2b7",
+   "testStatus": "Vier Browserfaelle zeigen gemeinsamen Observer, Abmeldung und identischen Run nach Rueckkehr.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9",
+   "precheckedCommit": "7cc1c68",
    "note": "Maßnahme für Teilbefund umgesetzt; weitere Befunde nach Sachprüfung offen."
   },
   "public/games/arcade.css": {
@@ -10183,9 +10212,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/card-worlds/more-phase10.css": {
-   "sha256": "d85322c57a8e7c2c9f410d7001c6b6add990b6155a2b827892501eac1fbe7681",
+   "sha256": "331a3fdae348e0b2ed0199c155ef5b61e55c209b2e6b07cd54791a4199353084",
    "area": "public/games-css",
-   "lines": 92,
+   "lines": 64,
    "deps": [],
    "tests": [],
    "status": "ohne-handlungsbedarf",
@@ -10193,16 +10222,18 @@
     "ohne wesentlichen Befund (Kleinigkeiten wie einzelne !important, getrennte gleiche Media-Queries, Einzel-Breakpoints siehe Lauf-3-Bericht)"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent (CSS per Skript vollständig geparst, Befundstellen gezielt nachgelesen)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 12 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil."
+   ],
+   "testStatus": "12 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "public/games/card-worlds/more-skipbo.css": {
-   "sha256": "a13ff4261025fc6ceb7f288f693af4612f4185cbf400f641c2ca55a1bd5b3695",
+   "sha256": "a9527e477406c6a2ed6eb6c267bf37b42468423fdba14dda1820883f372ef1df",
    "area": "public/games-css",
-   "lines": 81,
+   "lines": 56,
    "deps": [],
    "tests": [],
    "status": "ohne-handlungsbedarf",
@@ -10210,11 +10241,13 @@
     "ohne wesentlichen Befund (Kleinigkeiten wie einzelne !important, getrennte gleiche Media-Queries, Einzel-Breakpoints siehe Lauf-3-Bericht)"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent (CSS per Skript vollständig geparst, Befundstellen gezielt nachgelesen)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 16 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil."
+   ],
+   "testStatus": "16 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "public/games/card-worlds/more-uno.css": {
    "sha256": "43e097229341d7b7de40e2dc908887fb007d50b46359def887dfbf1435f4d462",
@@ -10236,9 +10269,9 @@
    "precheckedCommit": "9220179"
   },
   "public/games/card-worlds/pilot-phase10.css": {
-   "sha256": "e9bfdf63478f44259f59acbda9e658d18259211bdc39bc6a118d2169bbdb2281",
+   "sha256": "a964e952c9179db047874e72636cd5a8108e9aebc052ba151f2a1744442c75d9",
    "area": "public/games-css",
-   "lines": 68,
+   "lines": 40,
    "deps": [],
    "tests": [],
    "status": "ohne-handlungsbedarf",
@@ -10246,16 +10279,18 @@
     "ohne wesentlichen Befund (Kleinigkeiten wie einzelne !important, getrennte gleiche Media-Queries, Einzel-Breakpoints siehe Lauf-3-Bericht)"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent (CSS per Skript vollständig geparst, Befundstellen gezielt nachgelesen)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 12 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil."
+   ],
+   "testStatus": "12 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "public/games/card-worlds/pilot-skipbo.css": {
-   "sha256": "dfd45e832072d17240d96ebeb00fa559f042a04c8f0e692036faf3d165769f3c",
+   "sha256": "fdff6ef999e87b6090fb4fa4982513abbbf1b28b8fd2f72878c4509d7b0b5cfe",
    "area": "public/games-css",
-   "lines": 60,
+   "lines": 35,
    "deps": [],
    "tests": [],
    "status": "ohne-handlungsbedarf",
@@ -10263,11 +10298,13 @@
     "ohne wesentlichen Befund (Kleinigkeiten wie einzelne !important, getrennte gleiche Media-Queries, Einzel-Breakpoints siehe Lauf-3-Bericht)"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent (CSS per Skript vollständig geparst, Befundstellen gezielt nachgelesen)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 16 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil."
+   ],
+   "testStatus": "16 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "public/games/card-worlds/pilot-uno.css": {
    "sha256": "c2e85a70414a2f11a7872acb9cddd6bbd02b53d4d757a01ffff850727a805781",
@@ -10308,9 +10345,9 @@
    "precheckedCommit": "9220179"
   },
   "public/games/card-worlds/template.css": {
-   "sha256": "c097ab757429f89cdc8cb8502457d1d060f091098c75a2d127b8deedf10d0a28",
+   "sha256": "429d496f453689663ef49d9affec3f64801ee08d02366f38ec5a1e57a0e0bd09",
    "area": "public/games-css",
-   "lines": 119,
+   "lines": 172,
    "deps": [],
    "tests": [],
    "status": "ohne-handlungsbedarf",
@@ -10319,12 +10356,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "Lauf 7: UNO- und Winterwelten teilen 7 Regelgruppen fuer Stapelzaehler und Aktionskartendetails. Lokale U-04/X-04-Ausnahmen bleiben."
+    "Lauf 7: UNO- und Winterwelten teilen 7 Regelgruppen fuer Stapelzaehler und Aktionskartendetails. Lokale U-04/X-04-Ausnahmen bleiben.",
+    "Lauf 8: 16 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil."
    ],
-   "testStatus": "Chromium Desktop und Mobil: gepaarte 50 Kartenaufnahmen und 25 CSS-Geometrie-/Stilvergleiche in identischem Raum.",
-   "checkedCommit": "9220179",
+   "testStatus": "16 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179"
+   "precheckedCommit": "7cc1c68"
   },
   "public/games/card-worlds/worlds.css": {
    "sha256": "0d12ef2028739b22912e6971b2483978cc6a8ec14a66397750c3c91f5c9e0fbf",
@@ -13760,9 +13798,9 @@
    "note": "ohne Befund"
   },
   "public/games/realtime-kit.js": {
-   "sha256": "3144bcb307ee6f3c622f1e0364f45c99627df3d503d6a0dbafa1599ff64d97c7",
+   "sha256": "0aaafdad62da6729199941587e483e4556d5ef21ae17ac642eb2ecd3e44ae468",
    "area": "public/games",
-   "lines": 225,
+   "lines": 222,
    "deps": [],
    "tests": [
     "test/fixtures/source-archive/39c9a21aa6c1331914412a79055a9ec3568e0a74f26b9282be66446fb46cd711/public/games/realtime-kit.js",
@@ -13774,17 +13812,19 @@
     "QC-05: siehe arcade-kit",
     "keydown-Handler prüft Strg/Cmd/Alt nicht (Z.69-71) und blockiert z. B. Strg+S/Strg+D in WASD-Spielen – Datei ist in Abnahme-Nachweisen per SHA-256 gebunden, Korrektur braucht Entscheidung/neue Abnahme; p.id ohne CSS.escape; Pumpe dauerhaft; ResizeObserver nicht getrennt",
     "Entscheidungsbedarf: Strg/Cmd/Alt-Prüfung fehlt; Datei in fünf Abnahme-Nachweisen gebunden",
-    "Kopie (8 Z.) public/games/arcade-kit.js:129"
+    "Kopie (8 Z.) public/games/arcade-kit.js:129",
+    "Kopie (8 Z.) public/games/arcade-kit.js:152"
    ],
    "potential": "mittel",
    "measures": [
     "Browser-Kürzel mit Strg/Cmd/Alt nicht mehr abgefangen (wie arcade-kit), Test in keyboard-controls.spec.js (896f247)",
-    "P-01: Gemeinsame Start-/Stopp-Steuerung für regelmäßige Arena-Eingaben."
+    "P-01: Gemeinsame Start-/Stopp-Steuerung für regelmäßige Arena-Eingaben.",
+    "Lauf 8: Vier Browserfaelle zeigen gemeinsamen Observer, Abmeldung und identischen Run nach Rueckkehr."
    ],
-   "testStatus": "Parkprobe und Tastaturtests, fünf auf null steer-Ereignisse.",
-   "checkedCommit": "1b6c2b7",
+   "testStatus": "Vier Browserfaelle zeigen gemeinsamen Observer, Abmeldung und identischen Run nach Rueckkehr.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9",
+   "precheckedCommit": "7cc1c68",
    "note": "Bewusst getrennt (siehe arcade-kit.js)"
   },
   "public/games/realtime.css": {
@@ -18087,7 +18127,10 @@
    "area": "public/singleplayer",
    "lines": 6,
    "deps": [],
-   "tests": [],
+   "tests": [
+    "test/helpers/seeded-random.js",
+    "test/seeded-random.test.js"
+   ],
    "status": "ohne-handlungsbedarf",
    "findings": [],
    "potential": null,
@@ -18095,7 +18138,7 @@
    "testStatus": null,
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9",
+   "precheckedCommit": "7cc1c68",
    "note": "ohne Befund"
   },
   "public/singleplayer/runtime.js": {
@@ -18987,7 +19030,9 @@
    "area": "public/css",
    "lines": 674,
    "deps": [],
-   "tests": [],
+   "tests": [
+    "test/ui/card-world-style-parity.spec.js"
+   ],
    "status": "refactoring-erforderlich",
    "findings": [
     ".btn-red ungenutzt; uneinheitliche Breakpoints 1180/900/640/600/520/420px"
@@ -18997,7 +19042,7 @@
    "testStatus": null,
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (CSS per Skript vollständig geparst, Befundstellen gezielt nachgelesen)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "7cc1c68"
   },
   "public/sw.js": {
    "sha256": "1f30956af8c40ff43a77e358a467b94cd2a730eec841cc678809e0266d74fc4a",
@@ -20782,9 +20827,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "server/index.js": {
-   "sha256": "00e8a3947cd0465287c941d0f2eecefcd20e1642999d36bf9d42366d698b59a0",
+   "sha256": "deb076cc623db074ad084557103cddeea8671ecc01eca926762ccde96001ac0f",
    "area": "server",
-   "lines": 1294,
+   "lines": 1287,
    "deps": [
     "../games/bot-levels.js",
     "../games/bots.js",
@@ -20866,12 +20911,13 @@
     "QC-07: Admin-Auswertungen und Update-Drain nach server/admin-rooms.js (Lauf 4); Pausenregel nach pause-policy; offen: Socket-Handler, Konten-Merge",
     "QC-07: Gemeinsame Socket-Aktionsregistrierung isoliert. Weitere Serververantwortlichkeiten offen.",
     "Fail closed fuer unaufloesbare Sitzbindungen; persistiert Konten vor Raumstaenden; Neuzuordnung und Buchung blockiert.",
-    "Lauf 7: Update-Ablauf in server/maintenance.js testbar gebuendelt; server/index.js bleibt fuer Socket-Publikation, Log und Prozessende zustaendig."
+    "Lauf 7: Update-Ablauf in server/maintenance.js testbar gebuendelt; server/index.js bleibt fuer Socket-Publikation, Log und Prozessende zustaendig.",
+    "Lauf 8: 27 gezielte Node-Faelle einschliesslich Kontopersistenz und API; Katalogtest prueft geordnete IDs und Dispose."
    ],
-   "testStatus": "21 Node-Faelle fuer Update-Logik, Admin, Persistenz und sauberes Beenden bestanden.",
-   "checkedCommit": "9220179",
+   "testStatus": "27 gezielte Node-Faelle einschliesslich Kontopersistenz und API; Katalogtest prueft geordnete IDs und Dispose.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179"
+   "precheckedCommit": "7cc1c68"
   },
   "server/leaderboard.js": {
    "sha256": "a1a5770f895b11b20f67c7c633e2b8f08e2875079d8664fbcf5112983347033f",
@@ -21135,7 +21181,10 @@
    "deps": [
     "node:crypto"
    ],
-   "tests": [],
+   "tests": [
+    "test/helpers/seeded-random.js",
+    "test/seeded-random.test.js"
+   ],
    "status": "ohne-handlungsbedarf",
    "findings": [],
    "potential": null,
@@ -21143,7 +21192,7 @@
    "testStatus": null,
    "checkedCommit": "b9bb247",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9",
+   "precheckedCommit": "7cc1c68",
    "note": "ohne Befund"
   },
   "server/ranked.js": {
@@ -21855,14 +21904,15 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/backlog-dice.test.js": {
-   "sha256": "0664895fc3daa279982241d17e9701bf2451283dae54c7d0d6d4791ec4ea7c4b",
+   "sha256": "c9169fb9fc9d1fcf22fe1c8d5978da9a4a9f8709efc431162d7ed08be8bb2603",
    "area": "test/node",
-   "lines": 29,
+   "lines": 30,
    "deps": [
     "../games/backlog-dice.js",
     "../games/bots.js",
     "../games/index.js",
     "../games/roadmap.js",
+    "./helpers/seeded-random.js",
     "node:assert/strict",
     "node:crypto",
     "node:fs",
@@ -21874,11 +21924,13 @@
     "Inline-LCG Z.28; doppeltes Dispose Z.10/Z.28"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/backlog-small.test.js": {
    "sha256": "878f2ad6effb8753912e60c95dcd1463c7f8b926a60e7ddd398fa67003c4b8a3",
@@ -24337,7 +24389,7 @@
    "note": "ohne Befund"
   },
   "test/gebietskampf.test.js": {
-   "sha256": "89397f05a51bc996841506e849d5732b1e6aa82a597ab1c4cff1bcea00ad9d3c",
+   "sha256": "f7541827c0f0e94cb6e6a0f25e2e033d9e9cf6e04deaf9d5ca76f11f3d00b511",
    "area": "test/node",
    "lines": 292,
    "deps": [
@@ -24349,6 +24401,7 @@
     "../games/index.js",
     "../server/bot-play.js",
     "../server/bots.js",
+    "./helpers/seeded-random.js",
     "node:assert/strict",
     "node:test"
    ],
@@ -24358,11 +24411,13 @@
     "Z.15 seeded()-LCG kopiert (identisch in helpers/leak-audit.js Z.3, new-games Z.44, games/bot-strategies seededRandom); Z.260 assert.ok(ids.length === 3) prüft nur das Fixture; Z.278-291 vier Bot-Partien mit bis zu 60000 Schritten (Laufzeit); Räume ohne dispose"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T2 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/helpers/gebietskampf-art-fixture.js": {
    "sha256": "7f1ba5978913fa00a4f9f5170124dca4d074bdc45ede53762d53708ba91d082f",
@@ -24385,21 +24440,25 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/helpers/leak-audit.js": {
-   "sha256": "222a84a13277e29add63a9db8abb1088321f9051d72e4ff9e7945a2d6b65cc1e",
+   "sha256": "92de9684f0852f760390fa40454da9ab6d9cab610ff08b0c6e8b2b86a1e4a0a7",
    "area": "test/hilfen",
-   "lines": 58,
-   "deps": [],
+   "lines": 60,
+   "deps": [
+    "./seeded-random.js"
+   ],
    "tests": [],
    "status": "ohne-handlungsbedarf",
    "findings": [
     "Z.3 seeded ist die zentrale Variante, wird aber in mehreren Testdateien nicht wiederverwendet (s. SUMME); Z.36 secretsSeen als mutabler Modulzustand, abhängig von der Reihenfolge der Aufrufe in view-leaks.test"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T2 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/helpers/presentation-audit.js": {
    "sha256": "09d708eb33d397a9ff1a3f6776f3b12cd2383af29b722ae0396ef35bbdcd79d3",
@@ -24813,12 +24872,13 @@
    "note": "ohne Befund"
   },
   "test/leaderboard.test.js": {
-   "sha256": "d9c5ea6df9af3517a51325691599c4b9d2c02a73856878da2f298272ec53e57f",
+   "sha256": "e94748741467ae4b1be5231c5104a3dc79fd32a0cde54c0985e012b11416c850",
    "area": "test/node",
-   "lines": 69,
+   "lines": 101,
    "deps": [
     "../games/maumau/room.js",
     "../games/poker/room.js",
+    "../games/variants.js",
     "../server/leaderboard.js",
     "node:assert/strict",
     "node:fs",
@@ -24832,11 +24892,13 @@
     "Z.12 und Z.21 tmp-Verzeichnisse werden nicht gelöscht; Z.67 Poker-Timer-Stopp kopiert (history Z.18); MauMau-Raum Z.48 ohne dispose"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T2 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 27 gezielte Node-Faelle einschliesslich Kontopersistenz und API; Katalogtest prueft geordnete IDs und Dispose."
+   ],
+   "testStatus": "27 gezielte Node-Faelle einschliesslich Kontopersistenz und API; Katalogtest prueft geordnete IDs und Dispose.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/leave.test.js": {
    "sha256": "747e109ac1712b0047c6d0ffec0942215abeed8deb5b4a7b1589da39c835766c",
@@ -25155,7 +25217,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/new-games.test.js": {
-   "sha256": "dba08b0299a86ba5a0d99828b652474f90801d6507a07c700ec28c9719a92572",
+   "sha256": "b8952252f38a4492efb1e0c54f1ff24ae4ce0aa3b5696d795e9d44954bbbb96d",
    "area": "test/node",
    "lines": 242,
    "deps": [
@@ -25165,6 +25227,7 @@
     "../games/scotland-yard/map.js",
     "../games/scotland-yard/room.js",
     "./evidence-sources.js",
+    "./helpers/seeded-random.js",
     "node:assert/strict",
     "node:crypto",
     "node:fs",
@@ -25177,12 +25240,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "QC-09: prüft archivierte Quellstände statt Live-Dateien (30e1fb8)"
+    "QC-09: prüft archivierte Quellstände statt Live-Dateien (30e1fb8)",
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
    ],
-   "testStatus": null,
-   "checkedCommit": "2eae699",
-   "checkedBy": "claude (Lauf 4)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/odds.test.js": {
    "sha256": "5c6d902006ba6c7257e37a0f21216be5fb1ab268cac0547083b06f6b27b39167",
@@ -26811,9 +26875,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/solo-puzzles.test.js": {
-   "sha256": "a9c2758b653bd43cb628a3c2b47af8527f8087ebd25424b2d294048156256773",
+   "sha256": "0a713329d4f000e9846909991e80e26b64d81d0354cd464dc457b8fea8c9daa4",
    "area": "test/node",
-   "lines": 265,
+   "lines": 267,
    "deps": [
     "../public/singleplayer/blockpuzzle-logic.js",
     "../public/singleplayer/mahjong-logic.js",
@@ -26821,6 +26885,7 @@
     "../public/singleplayer/puzzle-art.js",
     "../public/singleplayer/solitaire-logic.js",
     "../public/singleplayer/storage.js",
+    "./helpers/seeded-random.js",
     "node:assert/strict",
     "node:test"
    ],
@@ -26830,11 +26895,13 @@
     "Tote Variable before l.85, kaschiert durch void l.91; Setup dreimal überschrieben l.103-106 (toter Code); schwache Assertionen l.53 (status==='lost' oder Restformen) und l.221 (\""
    ],
    "potential": null,
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T3 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/sound-samples.test.js": {
    "sha256": "cf83bf6208c1abe059938bfbdb57a556f9bbbe56c705ee9b2f5cd71c25371824",
@@ -27029,7 +27096,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/staedtehandel.test.js": {
-   "sha256": "39cf3a081251f9893fb774beef62840e5fbf343d89711e94ecded425fbacd9f7",
+   "sha256": "d1e84f7ee46ca93699518ebf6982461a16a866fe5f424cb5f92de324e286dce0",
    "area": "test/node",
    "lines": 604,
    "deps": [
@@ -27043,6 +27110,7 @@
     "../server/bot-observation.js",
     "../server/bot-play.js",
     "../server/bots.js",
+    "./helpers/seeded-random.js",
     "node:assert/strict",
     "node:test"
    ],
@@ -27052,11 +27120,13 @@
     "seeded l.15 identisch mit helpers/leak-audit.js seeded (Kopie); tote Schleife for(i=0;i<0;…) l.429; wirkungsloser Ausdruck r.gamePaused; l.459; void ids l.590; schwache ODER-Assertion l.132-133; Räume nie disposed"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T3 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/studio-playthrough.js": {
    "sha256": "1dd48a2fd70dad6003fad5fda7bbb8bf488c7490f3f7d9d22332b1a65fe7daa9",
@@ -27783,11 +27853,12 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/b07-audio.spec.js": {
-   "sha256": "58a81e63d80256e4ac6e6c5841d6be59c1ae556646891478a334ec37b1e415b4",
+   "sha256": "363abbbba0646ab559c9c50adc2bda6a2faac98d60291b28ac12ca01bebc23ec",
    "area": "test/browser",
    "lines": 66,
    "deps": [
-    "./helpers.js"
+    "./helpers.js",
+    "./room-action.js"
    ],
    "tests": [],
    "status": "refactoring-umgesetzt",
@@ -27796,12 +27867,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)"
+    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": null,
-   "checkedCommit": "131e898",
-   "checkedBy": "claude-subagent T-02 (Lauf 4)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/b24-a11y.spec.js": {
    "sha256": "f0793ff38e93c96614f7fa7c50c46c7243a8443da908a1d3621b2a4e7bebf787",
@@ -27847,7 +27919,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/b24-responsive-audit.spec.js": {
-   "sha256": "2d14f65c5fd7f99fda58c0e897150c6bcbe33b7c3062950373580246df43fda3",
+   "sha256": "f9c3d5bd3ec3a7a661cd9c6a0d2d38cd99f19b82f3052a8c69581a5a0b8cef20",
    "area": "test/hilfen",
    "lines": 204,
    "deps": [
@@ -27856,6 +27928,7 @@
     "./helpers.js",
     "./release-helpers.js",
     "./responsive-measure.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -27866,12 +27939,13 @@
    ],
    "potential": "mittel",
    "measures": [
-    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)"
+    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": null,
-   "checkedCommit": "131e898",
-   "checkedBy": "claude-subagent T-02 (Lauf 4)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog-05-end.spec.js": {
    "sha256": "7375101446df96d2293b0c819cf4bc7dc1042ec0ba2221c60004718024d3e9b2",
@@ -27911,11 +27985,12 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/backlog-dice.spec.js": {
-   "sha256": "efb28fa340e4c2266da4d3c9a95cde05198eb38f656a38f8bf39fdbef3cae93f",
+   "sha256": "c8434c57f3a1084bb0862aefd9e94eed2684affc03d79e49a3ac95772bfb23e3",
    "area": "test/browser",
    "lines": 43,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:fs",
     "node:path"
    ],
@@ -27926,20 +28001,22 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern.",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
-   "checkedCommit": "9220179",
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179"
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog-small.spec.js": {
-   "sha256": "41217c9f407e694158c28bed2d2caeba3bc5099dec11f138dff5d96a96f2d1e5",
+   "sha256": "fa8f0f6fa29d753be45abe3855cd34e2cfd219c082214e6337790deb3fd85857",
    "area": "test/browser",
    "lines": 67,
    "deps": [
     "../../games/zahlenreihe/room.js",
     "./helpers.js",
+    "./room-action.js",
     "node:fs",
     "node:path"
    ],
@@ -27950,12 +28027,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern.",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
-   "checkedCommit": "9220179",
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179"
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog06-end.spec.js": {
    "sha256": "db15e9f91fbaefb5ad949beef76c141455bfd9aa9f019190963cd1c6e2568ff5",
@@ -27978,11 +28056,12 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/backlog06.spec.js": {
-   "sha256": "86595c0b5125427d8680608b541c4f606851a2d8551ce677f340154bfce98e06",
+   "sha256": "b1dee6497f8eeb1113215b6913a31391ef8fd373bd9b2b0d454f6e708777d290",
    "area": "test/browser",
    "lines": 22,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -27991,19 +28070,22 @@
     "emit Z. 3 und shot Z. 4 als Kopien; newContext ohne viewport/project.use Z. 8; der ganze Test steckt in sehr langen Einzeilern Z. 6-20 und ist schwer wartbar"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog07.spec.js": {
-   "sha256": "42c3008f96c150fb438de33f5f70e1c1a8359d9b8562a28405850e8b47d28d36",
+   "sha256": "c5cc6c7e65481ad133f9d63aa45657e54e9486818c3ff4decd6f52f027abf453",
    "area": "test/browser",
    "lines": 21,
    "deps": [
     "../../games/regelwahnsinn/rules.js",
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -28012,18 +28094,21 @@
     "Der arena-Listener wird in Z. 15 für page erneut registriert, obwohl Z. 11 schon einen setzt: Frames landen doppelt in arenaPackets; Echtzeitabhängigkeit (playSecs 10, Poll bis 16 s Z. 16); emit/capture Z. 4-5 als Kopien; der CDP-Helfer holdLeft Z. 8 ist in backlog08-12 nochmals kopiert"
    ],
    "potential": "mittel",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog08.spec.js": {
-   "sha256": "a18e6c9f9a2e9c14ec26f9d7c06101bb73f0f2cc6b74161478fff5666c24f28f",
+   "sha256": "a1d24a6634b1bf3cc122bbc50ef07da8c71d44b08051ffecf13ef736b239bb9c",
    "area": "test/browser",
    "lines": 105,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -28032,11 +28117,13 @@
     "appendFileSync nach artifacts/backlog08-perf.log Z. 80 ohne mkdir: ENOENT, wenn artifacts/ noch nicht existiert (Reihenfolgeabhängigkeit); die FPS-/Zeichenzeit-Schwellen Z. 81 schwanken je Maschine; Poll bis 70 s Z. 99; emit/capture/touch Z. 11-24 und der arena-Listener Z. 36 als Kopien"
    ],
    "potential": "mittel",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog09-controls.spec.js": {
    "sha256": "8d254d6d686718b3647b19553487ff99c94c66f5f1b807b6726af4348267c1b8",
@@ -28079,13 +28166,14 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/backlog09.spec.js": {
-   "sha256": "a582fa85e83148620acca3b2c5e7344f86c697c3425203a94b8778d6d28da0be",
+   "sha256": "ce3e1b454b94330bb45bc333bc78b79dcd5a003bfce837eec3c85a0af8b212d8",
    "area": "test/browser",
    "lines": 104,
    "deps": [
     "../../games/labyrinth-chaos/logic.js",
     "../../games/minenlauf/room.js",
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -28094,18 +28182,21 @@
     "Der arena-Listener in Z. 84 kommt zu dem aus Z. 68 hinzu (doppelte packets); emit/capture/hold Z. 4-33 als Kopien; solveVisible Z. 59-62 läuft ohne Iterationsgrenze (while bis die Phase wechselt)"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog10-controls.spec.js": {
-   "sha256": "f2d161f4d05eed5b001782b537b8481ab72dd4e5ced1f5238cb305273bf9e64a",
+   "sha256": "da10bb33c8640e11a1ae046c47d1db3bf066c53c8a966f7324f3e725ab58a849",
    "area": "test/browser",
    "lines": 15,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -28114,19 +28205,22 @@
     "emit Z. 3 als Kopie; die Kontrastfunktion lum Z. 8 ist kopiert (auch backlog11-controls Z. 18); Screenshots immer nach artifacts/ Z. 12"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog10.spec.js": {
-   "sha256": "659f40979c16fb8c15ee2d931eaee9f2381518d3394310860ac8e4e961d6155c",
+   "sha256": "1109b08c41a115f50b6f09fec48c764900b4edde28f585482952372de5ae6eda",
    "area": "test/browser",
    "lines": 130,
    "deps": [
     "../../games/puzzle-panik/logic.js",
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -28135,18 +28229,21 @@
     "Z. 125 und Z. 127 sind identisch (Listener plus gamePause false doppelt, dazu doppelte Listener-Registrierung); emit/capture/tapCell/arrow Z. 4-50 als Kopien"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog11-controls.spec.js": {
-   "sha256": "20cc22cc077aa9bbfafb6a55272234369c842ef299efc8830ef8be82d812e90a",
+   "sha256": "068e2f5ea8de905766a7ccf6b427dc84f145493c40f28294049156e357a91636",
    "area": "test/browser",
    "lines": 21,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -28155,19 +28252,22 @@
     "emit/wire als Kopien; drive()-Schleife bis 100 Versuche Z. 4; lum-Kopie Z. 18; die Kontrastprüfung Z. 18 läuft nur bedingt (if primary.count)"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog11.spec.js": {
-   "sha256": "f0ac7e2c2db413855161e282bbf37dbd74a41ee7ffbc0121589cee4df5ac04e7",
+   "sha256": "14146c165e9e2a64031f12aeb613a7d56d11e82118238172c225f4721ddd2b55",
    "area": "test/browser",
    "lines": 27,
    "deps": [
     "../../games/fallenbauer/logic.js",
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -28176,19 +28276,22 @@
     "emit/capture/tapCell/hold/wire/frame Z. 3-8 als Kopien (frame/wire/hold zeichengleich in backlog12); finishCourses bis 400 Iterationen Z. 10"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog12.spec.js": {
-   "sha256": "2f17999dea9c7cb1630e9424bf97d7d19217d5fe2eb8553135ee4579d42ea124",
+   "sha256": "7195573100910b4e11ee8bcef2ecfd6e314486f61dafa0c7d0d5df5d465fefc0",
    "area": "test/browser",
    "lines": 84,
    "deps": [
     "../../games/reaktor-notfall/logic.js",
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -28197,11 +28300,13 @@
     "frame/wire/hold/capture/emit Z. 3-7 als Kopien aus backlog11; solve() Z. 20 prüft per Brute Force 10^len Kombinationen (Laufzeit wächst stark mit len)"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/block-a.spec.js": {
    "sha256": "eb23fb8ca3d6a0de74a32ed6fc365d0310fa38d46bc324344da71f3312693423",
@@ -28342,11 +28447,12 @@
    "note": "ohne Befund"
   },
   "test/ui/card-ux-helpers.js": {
-   "sha256": "d31bb438a4ed9ad8b6195cec38777a4bc3c986494bd1f1c937fe0749504d8ef0",
+   "sha256": "0cc6bcc89905b8a50a66ae25cf68120e1bf7d6a429ece311cb579b624b6061b3",
    "area": "test/hilfen",
-   "lines": 50,
+   "lines": 51,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:child_process",
     "node:fs",
     "node:os",
@@ -28361,12 +28467,13 @@
    "potential": "mittel",
    "measures": [
     "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)",
-    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern."
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern.",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
-   "checkedCommit": "9220179",
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179"
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/card-ux-room-fixture.js": {
    "sha256": "571ede56d10f2f4a65f4e85cddb7cfa6c660fbc92bf2b438e7598fc06e583fba",
@@ -28388,11 +28495,12 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/card-ux.spec.js": {
-   "sha256": "665bd1e41cc252241b2cdba1d0f9a7252746d2e68efa5014127f21e4bb0f36da",
+   "sha256": "2d14cf762bdc89a1fc58c0230fa9feb607f5c56ad416d4e4164c7a9e83d5a515",
    "area": "test/browser",
    "lines": 49,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:fs",
     "node:path"
    ],
@@ -28402,11 +28510,13 @@
     "table() Z. 7-11 dupliziert card-ux-helpers.openTable, emit Z. 6 als Kopie; die Before-Tests Z. 12-29 laufen nur mit CARD_UX_STAGE=before und sind im Normallauf übersprungen (historische Erfassung); bedingte Assertions Z. 40 und 43"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/card-visual-layout.spec.js": {
    "sha256": "29b74d54c6e0aa7a744a05e84986183011ae2092ad24976cded1484cbbcc0096",
@@ -28656,11 +28766,12 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/exp-helpers.js": {
-   "sha256": "415d65daf3f270bd1e0abc36724ac1baa0f9942902ee43d7c01b38ad8d76ab09",
+   "sha256": "f1961f18aa459c85dfca0b3cee93ccb28fa691537a44d573217064709af7bd97",
    "area": "test/hilfen",
-   "lines": 126,
+   "lines": 127,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -28670,12 +28781,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)"
+    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": null,
-   "checkedCommit": "131e898",
-   "checkedBy": "claude-subagent T-02 (Lauf 4)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/exp-huetchen.spec.js": {
    "sha256": "bbdfdbf2bab6a551f599394acf87f8cd799aef2c6e9c1fcf49e0132cbf431258",
@@ -29072,13 +29184,14 @@
    "note": "ohne Befund"
   },
   "test/ui/game-flow.spec.js": {
-   "sha256": "43ddaa2850d4fa79af8ba470da097936d3f5f85fc66aabe0dc7ab02856c2fc40",
+   "sha256": "b6b1ee8cfd3716f477813661810f0f207bca79da2899ecbc6fd2086156cf4729",
    "area": "test/browser",
    "lines": 174,
    "deps": [
     "../../games/index.js",
     "../../scripts/games-without-spec.mjs",
-    "./helpers.js"
+    "./helpers.js",
+    "./room-action.js"
    ],
    "tests": [],
    "status": "refactoring-umgesetzt",
@@ -29087,12 +29200,13 @@
    ],
    "potential": "hoch",
    "measures": [
-    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)"
+    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": null,
-   "checkedCommit": "131e898",
-   "checkedBy": "claude-subagent T-02 (Lauf 4)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/game-pause.spec.js": {
    "sha256": "1c393dcde0245a168a72af9db6e73fef523b56690b4371f2032169a9528da75c",
@@ -29133,11 +29247,12 @@
    "note": "ohne Befund"
   },
   "test/ui/gebietskampf.spec.js": {
-   "sha256": "9788b899f6a8656ce346dfec537b720f932fe5cdcc52e749e84e424c677ef9c8",
+   "sha256": "04d8f329fb5b541a7477c27231639bad3f39fc339eb5ed31622c85c70ce0cf68",
    "area": "test/browser",
    "lines": 107,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -29146,16 +29261,18 @@
     "send/state/myTurn Z. 7-10 als Kopie aus game-flow; sonst sauber"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/helpers.js": {
-   "sha256": "715521418968fa7b2252427cadaa75ffe1b42854f41ddba75a39c8d213c23243",
+   "sha256": "b636bf89d0d6aeb6589f59ed42e10e4e929a2b43403b3e99ca0b07f4bf4e95b6",
    "area": "test/hilfen",
-   "lines": 339,
+   "lines": 340,
    "deps": [
     " +\r\n          JSON.stringify(url + ",
     "../discord-fake.js",
@@ -29181,12 +29298,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern. Unbenutzten Screenshot-Export entfernt."
+    "Lauf 7: Gemeinsamer openRoomPeer fuer isolierte Browser-Sitzungen, Warten auf die richtige Raumansicht und Aufraeumen bei Einrichtungsfehlern. Unbenutzten Screenshot-Export entfernt.",
+    "Lauf 8: Aenderungen am Audit-Auswertungsweg und Verwendung des gemeinsamen Review-Helfers geprueft."
    ],
-   "testStatus": "34 Chromium-Faelle auf Desktop und Mobil bestanden.",
-   "checkedCommit": "9220179",
+   "testStatus": "Aenderungen am Audit-Auswertungsweg und Verwendung des gemeinsamen Review-Helfers geprueft.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179"
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/history.spec.js": {
    "sha256": "5d5fae33af33b6fc1c089cdbe17dd368095661591d4c571a55d5a39c95691b68",
@@ -29289,9 +29407,9 @@
    "note": "ohne Befund"
   },
   "test/ui/keyboard-controls.spec.js": {
-   "sha256": "5d9efb32e5656f10741cee2f7a5bad529f6ed5bc2c0584868445620283867edb",
+   "sha256": "a5ee7377d10d16782a1a5144b7b3de4379b9d215acc2f4cf702551cad596c89d",
    "area": "test/browser",
-   "lines": 148,
+   "lines": 159,
    "deps": [
     "./helpers.js"
    ],
@@ -29304,12 +29422,13 @@
    "measures": [
     "T-04/T-05: wirkungslose Prüfung verschärft bzw. zufallsabhängigen Fall deterministisch gemacht (Lauf 4)",
     "T-02: Starre Pausen durch echten Arena-Frame, Browser-Frame, verwertbare Texturen und Animationsende ersetzt.",
-    "P-01: Positive und negative Lebenszyklusprüfung für beide Arena-Kits."
+    "P-01: Positive und negative Lebenszyklusprüfung für beide Arena-Kits.",
+    "Lauf 8: Vier Browserfaelle zeigen gemeinsamen Observer, Abmeldung und identischen Run nach Rueckkehr."
    ],
-   "testStatus": "Vier Fälle auf Desktop und Mobil.",
-   "checkedCommit": "1b6c2b7",
+   "testStatus": "Vier Browserfaelle zeigen gemeinsamen Observer, Abmeldung und identischen Run nach Rueckkehr.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/kniffel-board-ux.spec.js": {
    "sha256": "b8bc9a9b9fef6f3ccfb70a8b129776d43a87a8f389096f8b698957dfb1b26e4d",
@@ -29767,11 +29886,12 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/poker-layout.spec.js": {
-   "sha256": "c9c8d5074b2f53730d3be6830bc1c895c287510ac603f099913815a2b261b9c3",
+   "sha256": "c744d2e573bf9b4953c2856bdd9b48e539f570aa45c459ef6b5428b7b40bc015",
    "area": "test/browser",
-   "lines": 56,
+   "lines": 53,
    "deps": [
-    "./helpers.js"
+    "./helpers.js",
+    "./room-action.js"
    ],
    "tests": [],
    "status": "refactoring-erforderlich",
@@ -29779,11 +29899,13 @@
     "command() 3-6 ist eine Emit-Helfer-Kopie"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T5 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/profile.spec.js": {
    "sha256": "3ad404985b48078db7bfd97ca1372608a91d76368de51860b64bcd36d0b145a9",
@@ -29866,13 +29988,14 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/release-games.spec.js": {
-   "sha256": "89cc555f98b0357269bde07fe3eb5e894418a07b064165493179751402558ea1",
+   "sha256": "37cb9b27bce3e531da4469bf46664b252ee43419cbb470809bfce501679b85ff",
    "area": "test/browser",
    "lines": 141,
    "deps": [
     "../../games/index.js",
     "../../public/games/release-rules.js",
     "./release-helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -29882,12 +30005,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)"
+    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": null,
-   "checkedCommit": "131e898",
-   "checkedBy": "claude-subagent T-02 (Lauf 4)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/release-helpers.js": {
    "sha256": "6f1387e283a25cc85270e176f485aea97239dcfb4540e174b61186ee991ccaf2",
@@ -29978,12 +30102,13 @@
    "note": "ohne Befund"
   },
   "test/ui/responsive.spec.js": {
-   "sha256": "7fc7bde0ff6bf3da5e6bed3bfe3083d0b7c59ac1d9542c8323533e86ddc2c39c",
+   "sha256": "0330acf8ab758047bc381e39d0aa8af666c35cc1c729d256110e686e80276f7d",
    "area": "test/browser",
    "lines": 311,
    "deps": [
     "./helpers.js",
-    "./responsive-measure.js"
+    "./responsive-measure.js",
+    "./room-action.js"
    ],
    "tests": [],
    "status": "refactoring-umgesetzt",
@@ -29993,12 +30118,13 @@
    "potential": "mittel",
    "measures": [
     "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)",
-    "Brett-Observer: vorhandenes Responsive.observe und onHide verwendet. Parken, Rueckkehr, Zoom und Verlassen automatisiert geprueft."
+    "Brett-Observer: vorhandenes Responsive.observe und onHide verwendet. Parken, Rueckkehr, Zoom und Verlassen automatisiert geprueft.",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": "Vier gezielte Browserfaelle auf Chromium Desktop und Mobil; vier Gegenproben auf Basis a8cbf12 meldeten einen aktiven Observer im geparkten Zustand.",
-   "checkedCommit": "a8cbf12",
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/roadmap-presence.spec.js": {
    "sha256": "0ceaf45cbb3dcbdbfc62416a0d8bc7a6272708ef1d249bd7cfdd87fe51efa13c",
@@ -30021,11 +30147,12 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/schatzinsel-art.spec.js": {
-   "sha256": "5b0d3b8b4f92a213ad8db8f1d9283c4d7eb24a196a599b3cfa4cdb62dec2a5bb",
+   "sha256": "721af8973952c9cf9f9d527108e0ab79deae97dcfaffb8e5348e5b9c860e010c",
    "area": "test/browser",
    "lines": 59,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -30034,11 +30161,13 @@
     "emit() 4 ist eine Kopie"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T5 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/schiffe-lobby.spec.js": {
    "sha256": "ecdffafd856a5401562997a712181f3793ef45a997fe548b671079e3d85ab979",
@@ -30063,11 +30192,12 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/scotland-visual.spec.js": {
-   "sha256": "d47004899b6ea704a5110bec4664ffda5562bea362a1abf87a939a2f0421785d",
+   "sha256": "7cf0e3765d20c3ad12061fc3fd391c43a0547acdb898eb7343bacac1fc970704",
    "area": "test/browser",
-   "lines": 96,
+   "lines": 93,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:fs",
     "node:path"
    ],
@@ -30077,11 +30207,13 @@
     "emit() 16-19 ist eine Kopie; 6 Größen × volle Partie mit 4 Kontexten bei 120 s Timeout, überwiegend Screenshots"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T5 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/sec-socket-01.spec.js": {
    "sha256": "ad387868d43674bc8cbba5ebc2e25c6658d11c0a396a0080187fc6b532909c3d",
@@ -30159,21 +30291,25 @@
    "note": "ohne Befund"
   },
   "test/ui/shutthebox-texture.spec.js": {
-   "sha256": "b07e2e468e5dafdd074df5a6f3febe86ac96bcef1599cc50dfe3687666e8acb6",
+   "sha256": "77474e586df617e934184b44bdcbddd3de785decf950bb96128ab970c5f1a399",
    "area": "test/browser",
    "lines": 19,
-   "deps": [],
+   "deps": [
+    "./room-action.js"
+   ],
    "tests": [],
    "status": "refactoring-erforderlich",
    "findings": [
     "emit() 5 ohne Ack-Prüfung, Aufrufe 17 ('start','roll') ungeprüft; 16 Fixtures × 2 Projekte bei je 90 s"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T5 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/singleplayer.spec.js": {
    "sha256": "1593ccc5a7e74a5c4f0dda226e115a98daca23e60e326eac8884f73a1b52ae1b",
@@ -30393,11 +30529,12 @@
    "note": "ohne Befund"
   },
   "test/ui/staedtehandel.spec.js": {
-   "sha256": "fd2ee0f61f04d8c4e159f1580d17ac6a8919f35d036ceed0014c0d55953a2cee",
+   "sha256": "d62abeb50b3540e0709aacfd7ffff384da3ce19ad7e24ee2ae1f2511e6866470",
    "area": "test/browser",
    "lines": 180,
    "deps": [
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -30407,12 +30544,13 @@
    ],
    "potential": "niedrig",
    "measures": [
-    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)"
+    "T-02/T-04: feste Wartezeiten durch Zustände/Web-First/gemeinsame Helfer (resize, settled, drawn, emit) ersetzt, verbleibende als bewusst gekennzeichnet; verschluckte Fehler entfernt (Lauf 4)",
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
-   "testStatus": null,
-   "checkedCommit": "131e898",
-   "checkedBy": "claude-subagent T-02 (Lauf 4)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/studio.spec.js": {
    "sha256": "c179851810e2cb51f03bd5e2efc1a1cd73155e73cd11ae50d89f222305851b59",
@@ -30526,13 +30664,14 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/uno-ultimate.spec.js": {
-   "sha256": "e2352f73950e9f3ac002e4cbe0039a76b2086e0fb1a611c24a93ba22aaddb0a7",
+   "sha256": "1e47e40762d2c766bde44959153a960800b50a840dcced782d050f3c94013ffd",
    "area": "test/browser",
-   "lines": 161,
+   "lines": 158,
    "deps": [
     "../../games/farbenchaos/room.js",
     "../../games/farbenchaos/variants.js",
     "./helpers.js",
+    "./room-action.js",
     "node:fs",
     "node:path"
    ],
@@ -30542,11 +30681,13 @@
     "emit() 18-21 ist eine Kopie; 5 Varianten × 6 Größen × 3 Seiten mit Screenshots bei 180 s Timeout"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T5 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/uno-variant-options.spec.js": {
    "sha256": "83dc54db413b5217877aede17d4dd40b4b84f5fd95756bdfab8dc8cff3ca6e03",
@@ -30591,12 +30732,13 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/v2-13-14.spec.js": {
-   "sha256": "132d95c5490a596cb93c8d2f3f4048db72cf10e7ec3337c9f4253b058bc0e0bb",
+   "sha256": "4316905881dd715c6e97722ba6848c2322a34d1e55f8a9915b42fea133bdd4a7",
    "area": "test/browser",
    "lines": 54,
    "deps": [
     "../../server/identity.js",
     "./helpers.js",
+    "./room-action.js",
     "node:fs"
    ],
    "tests": [],
@@ -30605,11 +30747,13 @@
     "emit() 25 und api() 26 sind Kopien; process.env.SESSION_SECRET wird in beforeAll gesetzt 10-11 und wirkt nur, weil die Fixture danach startet (reihenfolgeabhängig); Zeichensalat im Kommentar 22 (\"n?chsten\"); einzeilige Riesen-Tests 34-51 kaum wartbar"
    ],
    "potential": "niedrig",
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T5 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   },
   "test/ui/v2-13-14.webkit.config.js": {
    "sha256": "a52ec04b645d744a4905f3ba22337705564ec6712c1a55127d61e0aa1e2a9aa7",
@@ -31134,9 +31278,9 @@
    "note": "ohne Befund"
   },
   "scripts/audit-coverage.mjs": {
-   "sha256": "29d810b3547eddbb44f008f2fed7661d18de452dd2460f1fe1d1d14702ccea4f",
+   "sha256": "149b84bf4c2f66fd1c6df010edf5a70f069486e7fbf20a3e80fcf878edc05ea4",
    "area": "scripts",
-   "lines": 160,
+   "lines": 208,
    "deps": [
     "./audit-duplicates.mjs",
     "node:child_process",
@@ -31148,11 +31292,13 @@
    "status": "ohne-handlungsbedarf",
    "findings": [],
    "potential": null,
-   "measures": [],
-   "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9",
+   "measures": [
+    "Lauf 8: Aenderungen am Audit-Auswertungsweg und Verwendung des gemeinsamen Review-Helfers geprueft."
+   ],
+   "testStatus": "Aenderungen am Audit-Auswertungsweg und Verwendung des gemeinsamen Review-Helfers geprueft.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68",
    "note": "ohne Befund"
   },
   "server/lobby-feed.js": {
@@ -38061,8 +38207,637 @@
    "checkedCommit": "cf5baf7",
    "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
+  },
+  "test/helpers/seeded-random.js": {
+   "sha256": "9da4fb6c632adeae286723067a3bb0f12a9a2e968c25e5de0cb0d7fd9410f3e3",
+   "area": "test/hilfen",
+   "lines": 10,
+   "deps": [
+    "../../games/bot-strategies/index.js"
+   ],
+   "tests": [],
+   "status": "ohne-handlungsbedarf",
+   "findings": [],
+   "potential": null,
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
+  },
+  "test/seeded-random.test.js": {
+   "sha256": "e5c36d57020ffec8b00eb5cd01bdcf335907ab2e13662395139d55bddb5d6dce",
+   "area": "test/node",
+   "lines": 20,
+   "deps": [
+    "./helpers/seeded-random.js",
+    "node:assert/strict",
+    "node:test"
+   ],
+   "tests": [],
+   "status": "ohne-handlungsbedarf",
+   "findings": [],
+   "potential": null,
+   "measures": [
+    "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
+   ],
+   "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
+  },
+  "test/ui/card-world-style-parity.spec.js": {
+   "sha256": "bfffbe15c9352536038e40da40b3e7a63e5e521828fd155d20b447966c7d8213",
+   "area": "test/browser",
+   "lines": 85,
+   "deps": [
+    "./card-ux-helpers.js",
+    "node:child_process",
+    "node:fs"
+   ],
+   "tests": [],
+   "status": "ohne-handlungsbedarf",
+   "findings": [],
+   "potential": null,
+   "measures": [
+    "Lauf 8: 16 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil."
+   ],
+   "testStatus": "16 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
+  },
+  "test/ui/room-action.js": {
+   "sha256": "ff297a885c0826429c13a80e5012fcd728d3001f878a3579820a6a1cf69456b7",
+   "area": "test/browser",
+   "lines": 25,
+   "deps": [],
+   "tests": [],
+   "status": "ohne-handlungsbedarf",
+   "findings": [],
+   "potential": null,
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
+  },
+  "test/ui/room-action.spec.js": {
+   "sha256": "4d38e7cc8cf7829bff57fa7798207303d03ae72128ee2f71588876c739643581",
+   "area": "test/browser",
+   "lines": 24,
+   "deps": [
+    "./helpers.js"
+   ],
+   "tests": [],
+   "status": "ohne-handlungsbedarf",
+   "findings": [],
+   "potential": null,
+   "measures": [
+    "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
+   ],
+   "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "checkedCommit": "7cc1c68",
+   "checkedBy": "codex",
+   "precheckedCommit": "7cc1c68"
   }
  },
- "generatedAt": "2026-12-02T04:58:49.147Z",
- "head": "9220179"
+ "generatedAt": "2026-12-02T08:02:51.867Z",
+ "head": "7cc1c68",
+ "findingRegister": {
+  "QC-F-001": {
+   "files": [
+    "games/hearts/ui.spec.js",
+    "games/five-card-draw/ui.spec.js",
+    "games/five-card-draw/poker-regression.spec.js",
+    "games/omaha-hi-lo/browser-cases.js",
+    "games/scrabble/ui.spec.js",
+    "test/ui/backlog-dice.spec.js",
+    "test/ui/backlog-small.spec.js",
+    "test/ui/backlog06.spec.js",
+    "test/ui/backlog07.spec.js",
+    "test/ui/backlog08.spec.js",
+    "test/ui/backlog09.spec.js",
+    "test/ui/backlog10-controls.spec.js",
+    "test/ui/backlog10.spec.js",
+    "test/ui/backlog11-controls.spec.js",
+    "test/ui/backlog11.spec.js",
+    "test/ui/backlog12.spec.js",
+    "test/ui/card-ux.spec.js",
+    "test/ui/release-games.spec.js",
+    "test/ui/schatzinsel-art.spec.js",
+    "test/ui/v2-13-14.spec.js",
+    "test/ui/poker-layout.spec.js",
+    "test/ui/b07-audio.spec.js",
+    "test/ui/b24-responsive-audit.spec.js",
+    "test/ui/responsive.spec.js",
+    "test/ui/shutthebox-texture.spec.js",
+    "test/ui/game-flow.spec.js",
+    "test/ui/gebietskampf.spec.js",
+    "test/ui/staedtehandel.spec.js",
+    "test/ui/card-ux-helpers.js",
+    "test/ui/exp-helpers.js",
+    "test/ui/scotland-visual.spec.js",
+    "test/ui/uno-ultimate.spec.js",
+    "test/ui/room-action.js",
+    "test/ui/room-action.spec.js"
+   ],
+   "cause": "Kopierte Browser-Sendepfade und unbeschraenkte Quittungswartezeit",
+   "description": "Browser-Quittungen sind redundant und akzeptieren uneinheitliche Antwortformen.",
+   "measure": "T-01",
+   "priority": "hoch",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [
+    {
+     "path": "test/ui/schatzinsel-art.spec.js",
+     "text": "emit() 4 ist eine Kopie"
+    },
+    {
+     "path": "test/ui/poker-layout.spec.js",
+     "text": "command() 3-6 ist eine Emit-Helfer-Kopie"
+    }
+   ],
+   "implementation": {
+    "base": "7cc1c689507e2240c7c555bd068ef27de9bf2cec",
+    "version": "3.34.23",
+    "files": [
+     {
+      "path": "games/hearts/ui.spec.js",
+      "sha256": "77feebbdb3610fdec1c6ec5943cab3fdf03e6ed05e5d2821a213c61b625cfb25"
+     },
+     {
+      "path": "games/five-card-draw/ui.spec.js",
+      "sha256": "2fef30d103f0303892fc49f5a5a524a41e1af336cfb0eb05cabefd8ce76c06f3"
+     },
+     {
+      "path": "games/five-card-draw/poker-regression.spec.js",
+      "sha256": "9f878b820f9e10d497031b02de169684a6d1788873d2f287782e80ebf3f39d78"
+     },
+     {
+      "path": "games/omaha-hi-lo/browser-cases.js",
+      "sha256": "1fd1ea695e3afaa222ad2c056371f04cf119bb9b2e207d87cfcc2631d23415bf"
+     },
+     {
+      "path": "games/scrabble/ui.spec.js",
+      "sha256": "f23fc71ad1f60cc8ee0eaed4ae33d5b00f393e7e4cc584a5a097fdff18b2a31a"
+     },
+     {
+      "path": "test/ui/backlog-dice.spec.js",
+      "sha256": "c8434c57f3a1084bb0862aefd9e94eed2684affc03d79e49a3ac95772bfb23e3"
+     },
+     {
+      "path": "test/ui/backlog-small.spec.js",
+      "sha256": "fa8f0f6fa29d753be45abe3855cd34e2cfd219c082214e6337790deb3fd85857"
+     },
+     {
+      "path": "test/ui/backlog06.spec.js",
+      "sha256": "b1dee6497f8eeb1113215b6913a31391ef8fd373bd9b2b0d454f6e708777d290"
+     },
+     {
+      "path": "test/ui/backlog07.spec.js",
+      "sha256": "c5cc6c7e65481ad133f9d63aa45657e54e9486818c3ff4decd6f52f027abf453"
+     },
+     {
+      "path": "test/ui/backlog08.spec.js",
+      "sha256": "a1d24a6634b1bf3cc122bbc50ef07da8c71d44b08051ffecf13ef736b239bb9c"
+     },
+     {
+      "path": "test/ui/backlog09.spec.js",
+      "sha256": "ce3e1b454b94330bb45bc333bc78b79dcd5a003bfce837eec3c85a0af8b212d8"
+     },
+     {
+      "path": "test/ui/backlog10-controls.spec.js",
+      "sha256": "da10bb33c8640e11a1ae046c47d1db3bf066c53c8a966f7324f3e725ab58a849"
+     },
+     {
+      "path": "test/ui/backlog10.spec.js",
+      "sha256": "1109b08c41a115f50b6f09fec48c764900b4edde28f585482952372de5ae6eda"
+     },
+     {
+      "path": "test/ui/backlog11-controls.spec.js",
+      "sha256": "068e2f5ea8de905766a7ccf6b427dc84f145493c40f28294049156e357a91636"
+     },
+     {
+      "path": "test/ui/backlog11.spec.js",
+      "sha256": "14146c165e9e2a64031f12aeb613a7d56d11e82118238172c225f4721ddd2b55"
+     },
+     {
+      "path": "test/ui/backlog12.spec.js",
+      "sha256": "7195573100910b4e11ee8bcef2ecfd6e314486f61dafa0c7d0d5df5d465fefc0"
+     },
+     {
+      "path": "test/ui/card-ux.spec.js",
+      "sha256": "2d14cf762bdc89a1fc58c0230fa9feb607f5c56ad416d4e4164c7a9e83d5a515"
+     },
+     {
+      "path": "test/ui/release-games.spec.js",
+      "sha256": "37cb9b27bce3e531da4469bf46664b252ee43419cbb470809bfce501679b85ff"
+     },
+     {
+      "path": "test/ui/schatzinsel-art.spec.js",
+      "sha256": "721af8973952c9cf9f9d527108e0ab79deae97dcfaffb8e5348e5b9c860e010c"
+     },
+     {
+      "path": "test/ui/v2-13-14.spec.js",
+      "sha256": "4316905881dd715c6e97722ba6848c2322a34d1e55f8a9915b42fea133bdd4a7"
+     },
+     {
+      "path": "test/ui/poker-layout.spec.js",
+      "sha256": "c744d2e573bf9b4953c2856bdd9b48e539f570aa45c459ef6b5428b7b40bc015"
+     },
+     {
+      "path": "test/ui/b07-audio.spec.js",
+      "sha256": "363abbbba0646ab559c9c50adc2bda6a2faac98d60291b28ac12ca01bebc23ec"
+     },
+     {
+      "path": "test/ui/b24-responsive-audit.spec.js",
+      "sha256": "f9c3d5bd3ec3a7a661cd9c6a0d2d38cd99f19b82f3052a8c69581a5a0b8cef20"
+     },
+     {
+      "path": "test/ui/responsive.spec.js",
+      "sha256": "0330acf8ab758047bc381e39d0aa8af666c35cc1c729d256110e686e80276f7d"
+     },
+     {
+      "path": "test/ui/shutthebox-texture.spec.js",
+      "sha256": "77474e586df617e934184b44bdcbddd3de785decf950bb96128ab970c5f1a399"
+     },
+     {
+      "path": "test/ui/game-flow.spec.js",
+      "sha256": "b6b1ee8cfd3716f477813661810f0f207bca79da2899ecbc6fd2086156cf4729"
+     },
+     {
+      "path": "test/ui/gebietskampf.spec.js",
+      "sha256": "04d8f329fb5b541a7477c27231639bad3f39fc339eb5ed31622c85c70ce0cf68"
+     },
+     {
+      "path": "test/ui/staedtehandel.spec.js",
+      "sha256": "d62abeb50b3540e0709aacfd7ffff384da3ce19ad7e24ee2ae1f2511e6866470"
+     },
+     {
+      "path": "test/ui/card-ux-helpers.js",
+      "sha256": "0cc6bcc89905b8a50a66ae25cf68120e1bf7d6a429ece311cb579b624b6061b3"
+     },
+     {
+      "path": "test/ui/exp-helpers.js",
+      "sha256": "f1961f18aa459c85dfca0b3cee93ccb28fa691537a44d573217064709af7bd97"
+     },
+     {
+      "path": "test/ui/scotland-visual.spec.js",
+      "sha256": "7cf0e3765d20c3ad12061fc3fd391c43a0547acdb898eb7343bacac1fc970704"
+     },
+     {
+      "path": "test/ui/uno-ultimate.spec.js",
+      "sha256": "1e47e40762d2c766bde44959153a960800b50a840dcced782d050f3c94013ffd"
+     },
+     {
+      "path": "test/ui/room-action.js",
+      "sha256": "ff297a885c0826429c13a80e5012fcd728d3001f878a3579820a6a1cf69456b7"
+     },
+     {
+      "path": "test/ui/room-action.spec.js",
+      "sha256": "4d38e7cc8cf7829bff57fa7798207303d03ae72128ee2f71588876c739643581"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/room-action.spec.js"
+   ],
+   "testEvidence": "10 Browserfaelle mit echten und synthetischen Quittungen.",
+   "remaining": []
+  },
+  "QC-F-002": {
+   "files": [
+    "test/helpers/seeded-random.js",
+    "test/seeded-random.test.js",
+    "test/helpers/leak-audit.js",
+    "test/new-games.test.js",
+    "test/gebietskampf.test.js",
+    "test/staedtehandel.test.js",
+    "test/backlog-dice.test.js",
+    "test/solo-puzzles.test.js",
+    "games/backgammon/rules.test.js",
+    "games/five-card-draw/rules.test.js",
+    "games/omaha-hi-lo/rules.test.js",
+    "games/seven-card-stud/rules.test.js",
+    "games/short-deck/rules.test.js"
+   ],
+   "cause": "LCG und ganzzahlige Abbildungen",
+   "description": "32-Bit-Zufallsfolgen sind in Testdateien kopiert.",
+   "measure": "T-01",
+   "priority": "mittel",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [
+    {
+     "path": "games/short-deck/rules.test.js",
+     "text": "Inline-LCG Z.8"
+    }
+   ],
+   "implementation": {
+    "base": "7cc1c689507e2240c7c555bd068ef27de9bf2cec",
+    "version": "3.34.23",
+    "files": [
+     {
+      "path": "test/helpers/seeded-random.js",
+      "sha256": "9da4fb6c632adeae286723067a3bb0f12a9a2e968c25e5de0cb0d7fd9410f3e3"
+     },
+     {
+      "path": "test/seeded-random.test.js",
+      "sha256": "e5c36d57020ffec8b00eb5cd01bdcf335907ab2e13662395139d55bddb5d6dce"
+     },
+     {
+      "path": "test/helpers/leak-audit.js",
+      "sha256": "92de9684f0852f760390fa40454da9ab6d9cab610ff08b0c6e8b2b86a1e4a0a7"
+     },
+     {
+      "path": "test/new-games.test.js",
+      "sha256": "b8952252f38a4492efb1e0c54f1ff24ae4ce0aa3b5696d795e9d44954bbbb96d"
+     },
+     {
+      "path": "test/gebietskampf.test.js",
+      "sha256": "f7541827c0f0e94cb6e6a0f25e2e033d9e9cf6e04deaf9d5ca76f11f3d00b511"
+     },
+     {
+      "path": "test/staedtehandel.test.js",
+      "sha256": "d1e84f7ee46ca93699518ebf6982461a16a866fe5f424cb5f92de324e286dce0"
+     },
+     {
+      "path": "test/backlog-dice.test.js",
+      "sha256": "c9169fb9fc9d1fcf22fe1c8d5978da9a4a9f8709efc431162d7ed08be8bb2603"
+     },
+     {
+      "path": "test/solo-puzzles.test.js",
+      "sha256": "0a713329d4f000e9846909991e80e26b64d81d0354cd464dc457b8fea8c9daa4"
+     },
+     {
+      "path": "games/backgammon/rules.test.js",
+      "sha256": "c36c7cd79512674b27bb93c94fbd392d53218e686fde4e60a5ebf9884d3cd196"
+     },
+     {
+      "path": "games/five-card-draw/rules.test.js",
+      "sha256": "2f866390ff68cd0ea120591fca866e566af89dad8b64f66861771d2ed7bdb013"
+     },
+     {
+      "path": "games/omaha-hi-lo/rules.test.js",
+      "sha256": "35c5e4d2496ba93948830657f4de85d6359bfdb118bff7b4382c2f4202cf0c37"
+     },
+     {
+      "path": "games/seven-card-stud/rules.test.js",
+      "sha256": "6c329c061b594ca69797fb0db243d3d3711c7e426f808e051c32766400eeca05"
+     },
+     {
+      "path": "games/short-deck/rules.test.js",
+      "sha256": "5fef43c2919502e6854fb1f28403e8bbb5a6b293d0a8067c7ff22314cd4f2e8b"
+     }
+    ]
+   },
+   "tests": [
+    "test/seeded-random.test.js"
+   ],
+   "testEvidence": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
+   "remaining": []
+  },
+  "QC-F-003": {
+   "files": [
+    "public/games/card-worlds/template.css",
+    "public/games/card-worlds/pilot-skipbo.css",
+    "public/games/card-worlds/more-skipbo.css",
+    "test/ui/card-world-style-parity.spec.js"
+   ],
+   "cause": "Identische Style-Deklarationen",
+   "description": "Pilot- und Folge-Welten kopieren die Skip-Bo-Kartenstile.",
+   "measure": "QC-11",
+   "priority": "mittel",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "7cc1c689507e2240c7c555bd068ef27de9bf2cec",
+    "version": "3.34.23",
+    "files": [
+     {
+      "path": "public/games/card-worlds/template.css",
+      "sha256": "429d496f453689663ef49d9affec3f64801ee08d02366f38ec5a1e57a0e0bd09"
+     },
+     {
+      "path": "public/games/card-worlds/pilot-skipbo.css",
+      "sha256": "fdff6ef999e87b6090fb4fa4982513abbbf1b28b8fd2f72878c4509d7b0b5cfe"
+     },
+     {
+      "path": "public/games/card-worlds/more-skipbo.css",
+      "sha256": "a9527e477406c6a2ed6eb6c267bf37b42468423fdba14dda1820883f372ef1df"
+     },
+     {
+      "path": "test/ui/card-world-style-parity.spec.js",
+      "sha256": "bfffbe15c9352536038e40da40b3e7a63e5e521828fd155d20b447966c7d8213"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/card-world-style-parity.spec.js"
+   ],
+   "testEvidence": "16 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil.",
+   "remaining": []
+  },
+  "QC-F-004": {
+   "files": [
+    "public/games/card-worlds/template.css",
+    "public/games/card-worlds/pilot-phase10.css",
+    "public/games/card-worlds/more-phase10.css",
+    "test/ui/card-world-style-parity.spec.js"
+   ],
+   "cause": "Identische Style-Deklarationen",
+   "description": "Pilot- und Folge-Welten kopieren die Phase-10-Kartenstile.",
+   "measure": "QC-11",
+   "priority": "mittel",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "7cc1c689507e2240c7c555bd068ef27de9bf2cec",
+    "version": "3.34.23",
+    "files": [
+     {
+      "path": "public/games/card-worlds/template.css",
+      "sha256": "429d496f453689663ef49d9affec3f64801ee08d02366f38ec5a1e57a0e0bd09"
+     },
+     {
+      "path": "public/games/card-worlds/pilot-phase10.css",
+      "sha256": "a964e952c9179db047874e72636cd5a8108e9aebc052ba151f2a1744442c75d9"
+     },
+     {
+      "path": "public/games/card-worlds/more-phase10.css",
+      "sha256": "331a3fdae348e0b2ed0199c155ef5b61e55c209b2e6b07cd54791a4199353084"
+     },
+     {
+      "path": "test/ui/card-world-style-parity.spec.js",
+      "sha256": "bfffbe15c9352536038e40da40b3e7a63e5e521828fd155d20b447966c7d8213"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/card-world-style-parity.spec.js"
+   ],
+   "testEvidence": "12 identische Deklarationen zentralisiert; Vergleich auf Desktop und Mobil.",
+   "remaining": []
+  },
+  "QC-F-005": {
+   "files": [
+    "public/games/arcade-kit.js",
+    "public/games/realtime-kit.js",
+    "test/ui/keyboard-controls.spec.js"
+   ],
+   "cause": "Getrennte ResizeObserver-Registrierung",
+   "description": "Arcade- und Realtime-Kits erzeugen eigene Groessenbeobachter.",
+   "measure": "P-01",
+   "priority": "hoch",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "7cc1c689507e2240c7c555bd068ef27de9bf2cec",
+    "version": "3.34.23",
+    "files": [
+     {
+      "path": "public/games/arcade-kit.js",
+      "sha256": "f2b82837ec20c56079a873a1f5c56ff7ba27a2a55d187b84a4718f0999a2b69b"
+     },
+     {
+      "path": "public/games/realtime-kit.js",
+      "sha256": "0aaafdad62da6729199941587e483e4556d5ef21ae17ac642eb2ecd3e44ae468"
+     },
+     {
+      "path": "test/ui/keyboard-controls.spec.js",
+      "sha256": "a5ee7377d10d16782a1a5144b7b3de4379b9d215acc2f4cf702551cad596c89d"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/keyboard-controls.spec.js"
+   ],
+   "testEvidence": "Vier Browserfaelle zeigen gemeinsamen Observer, Abmeldung und identischen Run nach Rueckkehr.",
+   "remaining": []
+  },
+  "QC-F-006": {
+   "files": [
+    "server/index.js",
+    "games/variants.js",
+    "test/leaderboard.test.js"
+   ],
+   "cause": "Vermischte Metadaten und Serverinitialisierung",
+   "description": "Der Server-Einstieg baut den Metadatenkatalog aus Raum-Fixtures und Varianten selbst.",
+   "measure": "QC-07",
+   "priority": "mittel",
+   "risk": "mittel",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "7cc1c689507e2240c7c555bd068ef27de9bf2cec",
+    "version": "3.34.23",
+    "files": [
+     {
+      "path": "server/index.js",
+      "sha256": "deb076cc623db074ad084557103cddeea8671ecc01eca926762ccde96001ac0f"
+     },
+     {
+      "path": "games/variants.js",
+      "sha256": "9f80af3d2828380f4aefde6c8f8f1caa0bd45d8cf23efe9a798cabf85fa9fa69"
+     },
+     {
+      "path": "test/leaderboard.test.js",
+      "sha256": "e94748741467ae4b1be5231c5104a3dc79fd32a0cde54c0985e012b11416c850"
+     }
+    ]
+   },
+   "tests": [
+    "test/leaderboard.test.js"
+   ],
+   "testEvidence": "27 gezielte Node-Faelle einschliesslich Kontopersistenz und API; Katalogtest prueft geordnete IDs und Dispose.",
+   "remaining": []
+  },
+  "QC-F-007": {
+   "files": [
+    "test/ui/art-zehnetappen.spec.js"
+   ],
+   "cause": "Ursache der einzelnen CPU-Messabweichung offen",
+   "description": "Die Messung der Hauptthread-Kosten in ART-008 fiel in CI #331 einmal unter 0,9.",
+   "measure": "T-02",
+   "priority": "hoch",
+   "risk": "niedrig",
+   "status": "offen",
+   "sources": [],
+   "implementation": null,
+   "tests": [
+    "test/ui/art-zehnetappen.spec.js"
+   ],
+   "testEvidence": "Retry und drei lokale Wiederholungen gruen; FPS nahe 60, CDP-TaskDuration 1,511 gegen 1,712 s.",
+   "remaining": [
+    "Retry und drei lokale Wiederholungen gruen; FPS nahe 60, CDP-TaskDuration 1,511 gegen 1,712 s."
+   ]
+  },
+  "QC-F-008": {
+   "files": [
+    "games/backgammon/ui.spec.js",
+    "test/ui/party-features.spec.js",
+    "test/ui/three-d-table.spec.js"
+   ],
+   "cause": "Spezialisierte Quittungs- und Zustandsvertraege",
+   "description": "Einige Browser-Faelle verwenden Socket.IO direkt, mit eigenen Transport- oder Revisionsanforderungen.",
+   "measure": "T-01",
+   "priority": "mittel",
+   "risk": "niedrig",
+   "status": "offen",
+   "sources": [],
+   "implementation": null,
+   "tests": [],
+   "testEvidence": "Backgammon behaelt socket.timeout und die explizite Serverrevision; andere Spezialpfade separat verifizieren.",
+   "remaining": [
+    "Backgammon behaelt socket.timeout und die explizite Serverrevision; andere Spezialpfade separat verifizieren."
+   ]
+  },
+  "QC-F-009": {
+   "files": [
+    "public/games/three-d/table.js",
+    "public/games/poker/poker.js",
+    "public/games/kniffel/kniffel.js"
+   ],
+   "cause": "Asynchrone Initialisierung und Ressourcenfreigabe",
+   "description": "Ressourcenfreigabe der 3D-Szenen braucht den separaten Review.",
+   "measure": "P-03",
+   "priority": "mittel",
+   "risk": "mittel",
+   "status": "in-arbeit",
+   "sources": [],
+   "implementation": null,
+   "tests": [],
+   "testEvidence": "Unabhaengige Review-Uebergabe in der Agentenkoordination.",
+   "remaining": [
+    "Unabhaengige Review-Uebergabe in der Agentenkoordination."
+   ]
+  },
+  "QC-F-010": {
+   "files": [
+    "server/index.js",
+    "server/party-program.js"
+   ],
+   "cause": "Verbleibende Verantwortlichkeiten des Server-Einstiegs",
+   "description": "Stadt- und Raumwechsel sind noch mit der laufenden Serverorchestrierung gekoppelt.",
+   "measure": "QC-07",
+   "priority": "mittel",
+   "risk": "mittel",
+   "status": "offen",
+   "sources": [],
+   "implementation": null,
+   "tests": [],
+   "testEvidence": "Metadaten sind bereits ausgelagert. Recht, Speicherung und Zustandsreihenfolge machen eine getrennte Abnahme erforderlich.",
+   "remaining": [
+    "Metadaten sind bereits ausgelagert. Recht, Speicherung und Zustandsreihenfolge machen eine getrennte Abnahme erforderlich."
+   ]
+  }
+ }
 }
