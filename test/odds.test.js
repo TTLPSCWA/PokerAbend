@@ -1,12 +1,9 @@
+import { legacySeeded as seeded } from './helpers/seeded-random.js';
 // Gewinnchancen gegen bekannte Werte – und die schnelle Handbewertung gegen die genaue.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { equity, score7, bestHand, compareScores, outlook, newDeck, shuffle } from '../games/poker/engine/cards.js';
 
-// Fester Zufall, damit die Tests immer gleich ausgehen
-function seeded(seed = 42) {
-  return () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-}
 const pct = (x) => x * 100;
 
 test('Schnelle Bewertung ordnet Hände genau wie bestHand', () => {

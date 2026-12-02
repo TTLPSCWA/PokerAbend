@@ -3,7 +3,7 @@ import { sendRoomAction as emit } from './room-action.js';
 // Prüft Pilotoberflächen in allen Ziel-Viewports inklusive 200 % Zoom und den
 // Größenwechsel während einer laufenden Partie. Der lange Gesamtlauf über alle
 // Spiele steht in b24-responsive-audit.spec.js (B24_AUDIT=1).
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, login, openRoomPeer, selectGame } from './helpers.js';
 import { VIEWPORTS, measureLayout, resize } from './responsive-measure.js';
 
 const problems = (m) => ({ overflow: m.overflow, clipped: m.clipped, covered: m.covered, unreachable: m.unreachable, empty: m.empty });
@@ -130,6 +130,70 @@ for (const pilot of PILOTS) {
     expect(after).toEqual({ mark: 1, ...before });
   });
 }
+
+test('B24 Poker: aktiver Zughinweis lässt Bedienelemente in schmalen Viewports frei', async ({ page, app, browser }, info) => {
+  desktopOnly(info);
+  await login(page, app);
+  await selectGame(page, 'poker');
+  await page.locator('#host-form button[type=submit]').click();
+  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('poker');
+  expect((await emit(page, 'sit', { seat: 0 })).ok).toBe(true);
+  const code = await page.evaluate(() => lastState.code);
+  const peer = await openRoomPeer(browser, app, { code, name: 'Charlie' });
+  try {
+    expect((await emit(peer.page, 'sit', { seat: 1 })).ok).toBe(true);
+    expect((await emit(page, 'settings', { nudgeLines: ['Du bist dran'] })).ok).toBe(true);
+    expect((await emit(page, 'start')).ok).toBe(true);
+    const action = () => page.evaluate(() => lastState.hand?.toAct ?? -1);
+    await expect.poll(action).toBeGreaterThanOrEqual(0);
+    const [target, sender] = (await action()) === 0 ? [page, peer.page] : [peer.page, page];
+    const targetId = await target.evaluate(() => lastState.you.id);
+    const viewport = { width: 640, height: 360 };
+    await resize(target, viewport);
+    expect((await emit(sender, 'nudge', { id: targetId })).ok).toBe(true);
+    const notice = target.locator('#nudge');
+    await expect(notice).toBeVisible();
+    await expect(notice.locator('b')).toHaveText('Du bist dran');
+
+    const activeOverlap = () => target.evaluate(() => {
+      const notice = document.querySelector('#nudge').getBoundingClientRect();
+      return [...document.querySelectorAll('.help-btn, .hands-btn, #raise-range')]
+        .filter((control) => control.getClientRects().length)
+        .filter((control) => {
+          const box = control.getBoundingClientRect();
+          return notice.left < box.right && notice.right > box.left && notice.top < box.bottom && notice.bottom > box.top;
+        }).map((control) => control.id || control.className);
+    });
+    const check = async (label) => {
+      await expect(notice).toBeVisible();
+      expect(await activeOverlap(), label).toEqual([]);
+      const bounds = await notice.boundingBox();
+      const { width, height } = target.viewportSize();
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.y).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(height + 1);
+    };
+    await check('640×360 mit echtem Serverereignis');
+    await expect(target.locator('#raise-range')).toBeVisible();
+
+    // Die vorhandenen Socket.IO-Empfänger verwenden, um die Textlänge und eine
+    // Wiederholung gezielt zu prüfen. Der Server drosselt echte Hinweise.
+    await target.evaluate(() => {
+      I18n.select('en');
+      for (const receive of socket.listeners('nudge')) {
+        receive({ from: 'Charlie', text: 'It is your turn. The other players are waiting for your next action.' });
+      }
+    });
+    await expect(notice).toHaveCount(1);
+    await expect(notice.locator('b')).toHaveText(/other players are waiting/);
+    await resize(target, { width: 390, height: 844 });
+    await check('390×844, langer englischer Hinweis');
+    await resize(target, { width: 960, height: 540 });
+    await check('960×540 nach Größenwechsel');
+    await expect(notice).toBeHidden();
+  } finally { await peer.context.close(); }
+});
 
 test('B24 Lange Namen und Englisch: Kartenspiel bleibt auf schmalen Geräten ohne Überbreite', async ({ page, app }, info) => {
   desktopOnly(info);

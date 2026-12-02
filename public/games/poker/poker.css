@@ -496,20 +496,29 @@ body.cards-xl { --cs: 1.5; }
 }
 .nudge-btn:hover { background: var(--panel-2); }
 .nudge-pop {
-  position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 70; display: grid; justify-items: center; gap: 6px;
-  padding: 22px 28px; width: max-content; max-width: min(92vw, 520px); text-align: center; border-radius: var(--r-l); cursor: pointer;
-  background: var(--paper); color: var(--ink); box-shadow: 0 0 0 4px var(--gold), 0 20px 50px rgba(0,0,0,.55);
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 6px 2px 10px;
+  border-radius: var(--r-s);
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .nudge-pop[hidden] { display: none; }
-.nudge-pop b { font-size: clamp(22px, 5vw, 34px); line-height: 1.15; }
-.nudge-pop small { font-size: 14px; color: #4A4A42; }
-.nudge-hand { font-size: 44px; line-height: 1; }
-.nudge-pop.go { animation: nudge-in .5s ease both; }
-@keyframes nudge-in {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(.8); }
-  35% { opacity: 1; transform: translate(-50%, -50%) scale(1.04) rotate(-2deg); }
-  60% { transform: translate(-50%, -50%) rotate(2deg); }
-  100% { transform: translate(-50%, -50%); }
+.nudge-message { min-width: 0; }
+.nudge-message small { color: #4a4a42; }
+.nudge-pop .icon-btn { flex: none; color: inherit; }
+.nudge-pop.go { animation: nudge-in .2s ease-out both; }
+@keyframes nudge-in { from { opacity: 0; } }
+body.calm .nudge-pop.go { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .nudge-pop.go { animation: none; }
 }
 
 /* Gewinn: Chips regnen auf das Panel, bei großen Pots mehr und länger */

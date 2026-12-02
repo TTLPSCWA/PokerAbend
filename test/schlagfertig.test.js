@@ -1,3 +1,4 @@
+import { legacySeeded } from './helpers/seeded-random.js';
 // Schlagfertig: Aufgabenverteilung, Geheimhaltung, Abstimmen, Punkte (Stimmen × 100, Volltreffer +200), Finale, Anstupsen, Massentest.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -254,8 +255,7 @@ test('Zeit pro Stufe: Schreiben und Abstimmen laufen über die Uhr weiter', asyn
 });
 
 test('Massentest Schlagfertig: 300 zufällige Partien mit 3–8 Spielern, Lücken, Zuschauern und Bots', () => {
-  let seed = 777;
-  const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const rng = legacySeeded(777);
   let games = 0, steps = 0;
   for (let n = 0; n < 300; n++) {
     const count = 3 + Math.floor(rng() * 6);

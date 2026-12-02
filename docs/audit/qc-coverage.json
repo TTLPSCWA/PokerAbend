@@ -13521,9 +13521,9 @@
    "note": "ohne Befund"
   },
   "public/games/poker/poker.css": {
-   "sha256": "afe13719036293350cbcec3d68dcb95c08e643c3c6ff46bd54885177db8fc1e7",
+   "sha256": "ec9c6ed7d84f68dd6f5b4247ec084f7d7baa104cab2e51793a390da93fc1a6da",
    "area": "public/games-css",
-   "lines": 633,
+   "lines": 642,
    "deps": [],
    "tests": [
     "games/five-card-draw/poker-regression.spec.js",
@@ -13542,14 +13542,14 @@
    "potential": "hoch",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent (CSS per Skript vollständig geparst, Befundstellen gezielt nachgelesen)",
+   "checkedCommit": "8e9e824",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "public/games/poker/poker.js": {
-   "sha256": "180cac80c87fbebee06f7b568a6f0632a0bac9900475e78b4c14dd4c535e6e08",
+   "sha256": "eea4e56e62dd3823a560307a390078dd1af860447e52d86ecd5db350c1e6c3a2",
    "area": "public/games",
-   "lines": 1547,
+   "lines": 1556,
    "deps": [
     "/games/poker/experience.js",
     "/games/poker/table-3d.js"
@@ -13578,7 +13578,7 @@
     "Lauf 7: Poker und Kniffel leeren die 3D-Szene im gemeinsamen onHide; Tisch-Renderer nutzt Responsive.observe."
    ],
    "testStatus": "10 3D-Browserfaelle bestanden; unmittelbarer Wechsel von 1 Engine zu 0 beim Parken und Verlassen, neuer Aufbau fuer denselben Platz.",
-   "checkedCommit": "9220179",
+   "checkedCommit": "8e9e824",
    "checkedBy": "codex",
    "precheckedCommit": "9220179",
    "note": "Weitere vorhandene Befunde bleiben zur Einzelprüfung offen."
@@ -23079,7 +23079,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/engine.test.js": {
-   "sha256": "26892b4845137b0f3c5cb8060aae12b40577bfb72a201befab6a9c5a36763a0d",
+   "sha256": "5fe0dbd52ae6294776d6a85c5f80bd3d11ca344e9317fbad9ddd848788396ac4",
    "area": "test/node",
    "lines": 243,
    "deps": [
@@ -23096,8 +23096,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
+   "checkedCommit": "8e9e824",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/evening-mode.test.js": {
@@ -25267,9 +25267,9 @@
    "precheckedCommit": "7cc1c68"
   },
   "test/odds.test.js": {
-   "sha256": "5c6d902006ba6c7257e37a0f21216be5fb1ab268cac0547083b06f6b27b39167",
+   "sha256": "a723b02132214e99cb83c55da10a7e9819d5d60dee4761750c82a60456269a14",
    "area": "test/node",
-   "lines": 58,
+   "lines": 55,
    "deps": [
     "../games/poker/engine/cards.js",
     "node:assert/strict",
@@ -25283,14 +25283,14 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T2 (Lauf 3)",
+   "checkedCommit": "8e9e824",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/omaha.test.js": {
-   "sha256": "2747c35111eb52c078ae83da0c5433ffd61e97362b210871c17cc921d81b79bf",
+   "sha256": "52c14f2b35ab9d02630818d29f5079987eddf866f1dc405b322a622580a8729f",
    "area": "test/node",
-   "lines": 98,
+   "lines": 99,
    "deps": [
     "../games/bots.js",
     "../games/index.js",
@@ -25309,8 +25309,8 @@
     "T-04/T-05: wirkungslose Prüfung verschärft bzw. zufallsabhängigen Fall deterministisch gemacht (Lauf 4)"
    ],
    "testStatus": null,
-   "checkedCommit": "2eae699",
-   "checkedBy": "claude (Lauf 4)",
+   "checkedCommit": "8e9e824",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/ops.test.js": {
@@ -25551,7 +25551,7 @@
    "note": "ohne Befund"
   },
   "test/party-room.test.js": {
-   "sha256": "3f4d252696ef0b325cfb6731523ae4af82465bc571f7f55a43528ae18e60e042",
+   "sha256": "371e17cdccb72627cd16b352cdc2e47ccca66a339e1b37a67d68140f81bf27ea",
    "area": "test/node",
    "lines": 254,
    "deps": [
@@ -25571,8 +25571,8 @@
    "potential": "mittel",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T2 (Lauf 3)",
+   "checkedCommit": "8e9e824",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/pause-server.test.js": {
@@ -26395,7 +26395,7 @@
    "note": "ohne Befund"
   },
   "test/schlagfertig.test.js": {
-   "sha256": "1f4500b526dc879448fd0bc5fc36f75d0dc8301ef616efd3b79a49a3c291d41f",
+   "sha256": "4dc3165173dec57325873c31ac0657ee63924367cfd22919ff7a991586de851e",
    "area": "test/node",
    "lines": 306,
    "deps": [
@@ -26415,8 +26415,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T3 (Lauf 3)",
+   "checkedCommit": "8e9e824",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/schwimmen.test.js": {
@@ -26707,9 +26707,9 @@
    "note": "ohne Befund"
   },
   "test/sim-helpers.js": {
-   "sha256": "157be4a5b629899a8bf040156400938375c2ca2513dbfec67abde07fe1730fd3",
+   "sha256": "01ed23db1283347d702af6951874e39d73f02f9def8956bc62338fbc2e81f04f",
    "area": "test/hilfen",
-   "lines": 177,
+   "lines": 175,
    "deps": [
     "../games/blackjack/room.js",
     "../games/huetchen/room.js",
@@ -26726,8 +26726,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T3 (Lauf 3)",
+   "checkedCommit": "8e9e824",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/simulation.test.js": {
@@ -27359,9 +27359,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/admin-games-02-admin.spec.js": {
-   "sha256": "a48683de6fcd9c0f15bda91810eb450ba1d6cd80c0d2deb6a8ffb40c1b5efe16",
+   "sha256": "9bd00c160e3cc1f8555e0f7215d10dbc14025899e1f6fd2de640c355c14819ba",
    "area": "test/browser",
-   "lines": 179,
+   "lines": 170,
    "deps": [
     "./helpers.js"
    ],
@@ -27373,8 +27373,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
+   "checkedCommit": "8e9e824",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/admin-games-02.spec.js": {
@@ -29165,22 +29165,22 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/features-admin.spec.js": {
-   "sha256": "065b5a187c3a59cdf525a8ee93ef5961f8dd4b18e15f52a566f90b573c47430c",
+   "sha256": "bd9711f2e1ddb385441d27edcec2383051718c702749704069fc0a946e723356",
    "area": "test/browser",
-   "lines": 84,
+   "lines": 75,
    "deps": [
     "./helpers.js"
    ],
    "tests": [],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "adminPage Z. 8-21 dupliziert openAdmin aus admin-games-02-admin"
    ],
    "potential": "niedrig",
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
+   "testStatus": "Alle zugeordneten Originalbefunde in Lauf 10 mit Quell- und Testnachweis behandelt.",
+   "checkedCommit": "8e9e824",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/game-design.spec.js": {
@@ -29288,9 +29288,9 @@
    "precheckedCommit": "7cc1c68"
   },
   "test/ui/helpers.js": {
-   "sha256": "b636bf89d0d6aeb6589f59ed42e10e4e929a2b43403b3e99ca0b07f4bf4e95b6",
+   "sha256": "6e759d52ce6afc78a3af50179ffa7a03cde342e4b262ec2ab4d9ddc6b1888d8e",
    "area": "test/hilfen",
-   "lines": 340,
+   "lines": 363,
    "deps": [
     " +\r\n          JSON.stringify(url + ",
     "../discord-fake.js",
@@ -29320,7 +29320,7 @@
     "Lauf 8: Aenderungen am Audit-Auswertungsweg und Verwendung des gemeinsamen Review-Helfers geprueft."
    ],
    "testStatus": "Aenderungen am Audit-Auswertungsweg und Verwendung des gemeinsamen Review-Helfers geprueft.",
-   "checkedCommit": "7cc1c68",
+   "checkedCommit": "8e9e824",
    "checkedBy": "codex",
    "precheckedCommit": "7cc1c68"
   },
@@ -30125,9 +30125,9 @@
    "note": "ohne Befund"
   },
   "test/ui/responsive.spec.js": {
-   "sha256": "0330acf8ab758047bc381e39d0aa8af666c35cc1c729d256110e686e80276f7d",
+   "sha256": "72ba7c46bfa8b1caeef0f6cd000f6905c31dec979742de4a785ce0d811c4ffd9",
    "area": "test/browser",
-   "lines": 311,
+   "lines": 375,
    "deps": [
     "./helpers.js",
     "./responsive-measure.js",
@@ -30145,7 +30145,7 @@
     "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
    "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
-   "checkedCommit": "7cc1c68",
+   "checkedCommit": "8e9e824",
    "checkedBy": "codex",
    "precheckedCommit": "7cc1c68"
   },
@@ -31197,7 +31197,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/werhatdasgesagt.test.js": {
-   "sha256": "649db95a72a0c5c4dfa7a1a34cc7d3e06e1864607dc8c4e2ba407a7f338e5a66",
+   "sha256": "d0bbe0c7dc70d7514c997da8401788d5a75e33fb42321ad4fd7ef93f1787fa23",
    "area": "test/node",
    "lines": 235,
    "deps": [
@@ -31216,8 +31216,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T5 (Lauf 3)",
+   "checkedCommit": "8e9e824",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/write-guard.test.js": {
@@ -38236,9 +38236,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/helpers/seeded-random.js": {
-   "sha256": "9da4fb6c632adeae286723067a3bb0f12a9a2e968c25e5de0cb0d7fd9410f3e3",
+   "sha256": "d131391ff8fe192120af9b2213d9af34ea785d7c0796c92f0ba856e337b81b99",
    "area": "test/hilfen",
-   "lines": 10,
+   "lines": 15,
    "deps": [
     "../../games/bot-strategies/index.js"
    ],
@@ -38250,7 +38250,7 @@
     "Lauf 8: 239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich."
    ],
    "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
-   "checkedCommit": "7cc1c68",
+   "checkedCommit": "8e9e824",
    "checkedBy": "codex",
    "precheckedCommit": "7cc1c68"
   },
@@ -38372,8 +38372,8 @@
    "status": "refactoring-umgesetzt"
   }
  },
- "generatedAt": "2026-12-02T21:19:34.970Z",
- "head": "5aaad93",
+ "generatedAt": "2026-12-02T22:50:41.490Z",
+ "head": "8e9e824",
  "findingRegister": {
   "QC-F-001": {
    "files": [
@@ -39301,7 +39301,11 @@
    ],
    "testEvidence": "Keine eigene statische restore-Methode in den betroffenen Dateien und vorhandener Restore-Wächter grün.",
    "remaining": [],
-   "reviewOutcome": "vor-Lauf-9-behoben"
+   "reviewOutcome": "vor-Lauf-9-behoben",
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "35-ursprungsbelege-in-25-dateien-erneut-geprueft"
+   }
   },
   "QC-F-017": {
    "files": [
@@ -39429,7 +39433,7 @@
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/arcade-room.js",
@@ -39437,13 +39441,22 @@
      "excerpt": "eigene restore-Zeile (nachweisgebunden, bleibt)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "896f247861366d2e2313ad0f6ccae4d80d8726e8"
+    ]
+   },
+   "tests": [
+    "test/room-restore.test.js",
+    "test/evidence-source-policy.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Vererbungskette bis TurnRoom.restore. Diese Datei besitzt keine eigene Restore-Methode. Archivierte Nachweise bleiben nach QC-09 abrufbar.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "vor-lauf-10-behoben"
+   }
   },
   "QC-F-020": {
    "files": [
@@ -39611,7 +39624,7 @@
    "group": "Zufall und reproduzierbare Testdaten",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/backgammon/rules.test.js",
@@ -39619,13 +39632,22 @@
      "excerpt": "Inline-LCG Z.21 statt seededRandom/sim-helpers.seeded (6 Kopien im Block)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e"
+    ]
+   },
+   "tests": [
+    "games/backgammon/rules.test.js",
+    "test/seeded-random.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Verwendet den gemeinsamen Test-Zufallshelfer. Eigene alte Generatorparameter sind aus der Datei entfernt.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "vor-lauf-10-behoben"
+   }
   },
   "QC-F-027": {
    "files": [
@@ -40271,11 +40293,15 @@
    ],
    "implementation": null,
    "tests": [],
-   "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "legacyReview": "quelltext-bestaetigt",
+   "testEvidence": "Der Test prüft ok, führt aber weiterhin direkte Browser-Sends wiederholt aus.",
    "remaining": [
     "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   ],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "im-aktuellen-quelltext-bestaetigt"
+   }
   },
   "QC-F-052": {
    "files": [
@@ -41145,7 +41171,7 @@
    "group": "Socket-Testtransporte und Browser-Fixtures",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/five-card-draw/poker-regression.spec.js",
@@ -41153,13 +41179,22 @@
      "excerpt": "emit()-Kopie Z.40-44"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e"
+    ]
+   },
+   "tests": [
+    "test/ui/room-action.spec.js",
+    "games/five-card-draw/poker-regression.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Verwendet die gemeinsame, auf ausdrückliches ok prüfende Browser-Aktionsquittung. Lokaler Transporthelfer entfernt.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "vor-lauf-10-behoben"
+   }
   },
   "QC-F-086": {
    "files": [
@@ -41223,7 +41258,7 @@
    "group": "Zufall und reproduzierbare Testdaten",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/five-card-draw/rules.test.js",
@@ -41231,13 +41266,22 @@
      "excerpt": "Inline-LCG Z.27"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e"
+    ]
+   },
+   "tests": [
+    "games/five-card-draw/rules.test.js",
+    "test/seeded-random.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Verwendet den gemeinsamen Test-Zufallshelfer. Eigene alte Generatorparameter sind aus der Datei entfernt.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "vor-lauf-10-behoben"
+   }
   },
   "QC-F-089": {
    "files": [
@@ -41805,11 +41849,15 @@
    ],
    "implementation": null,
    "tests": [],
-   "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "legacyReview": "quelltext-bestaetigt",
+   "testEvidence": "Der Test prüft ok, führt aber weiterhin direkte Browser-Sends wiederholt aus.",
    "remaining": [
     "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   ],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "im-aktuellen-quelltext-bestaetigt"
+   }
   },
   "QC-F-111": {
    "files": [
@@ -41821,7 +41869,7 @@
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "teilweise-behoben",
    "sources": [
     {
      "path": "games/maumau/room.js",
@@ -41830,12 +41878,19 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/pause-policy.test.js",
+    "test/pause-server.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "testEvidence": "Der gemeinsame Socket-Einstieg sperrt Spielaktionen vor Zustandsänderung. Der originale Hinweis auf die internen Methoden ist separat zu bewerten.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Direkte und fachlich erlaubte interne Aufrufpfade prüfen. Kein pauschales Schließen der Methodenbefunde."
+   ],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "transportgrenze-bestaetigt"
+   }
   },
   "QC-F-112": {
    "files": [
@@ -41951,7 +42006,7 @@
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "teilweise-behoben",
    "sources": [
     {
      "path": "games/mogeln/room.js",
@@ -41960,12 +42015,19 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/pause-policy.test.js",
+    "test/pause-server.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "testEvidence": "Der gemeinsame Socket-Einstieg sperrt Spielaktionen vor Zustandsänderung. Der originale Hinweis auf die internen Methoden ist separat zu bewerten.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Direkte und fachlich erlaubte interne Aufrufpfade prüfen. Kein pauschales Schließen der Methodenbefunde."
+   ],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "transportgrenze-bestaetigt"
+   }
   },
   "QC-F-117": {
    "files": [
@@ -42029,7 +42091,7 @@
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "teilweise-behoben",
    "sources": [
     {
      "path": "games/monopoly/room.js",
@@ -42038,12 +42100,19 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/pause-policy.test.js",
+    "test/pause-server.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "testEvidence": "Der gemeinsame Socket-Einstieg sperrt Spielaktionen vor Zustandsänderung. Der originale Hinweis auf die internen Methoden ist separat zu bewerten.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Direkte und fachlich erlaubte interne Aufrufpfade prüfen. Kein pauschales Schließen der Methodenbefunde."
+   ],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "transportgrenze-bestaetigt"
+   }
   },
   "QC-F-120": {
    "files": [
@@ -42159,7 +42228,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/omaha-hi-lo/browser-cases.js",
@@ -42167,13 +42236,22 @@
      "excerpt": "emit-Testhelfer (Z.3) rund 10-mal lokal in test/ui/*.spec.js kopiert, gehört nach test/ui/helpers.js"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e"
+    ]
+   },
+   "tests": [
+    "test/ui/room-action.spec.js",
+    "games/omaha-hi-lo/browser-cases.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Verwendet die gemeinsame, auf ausdrückliches ok prüfende Browser-Aktionsquittung. Lokaler Transporthelfer entfernt.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "vor-lauf-10-behoben"
+   }
   },
   "QC-F-125": {
    "files": [
@@ -42263,7 +42341,7 @@
    "group": "Zufall und reproduzierbare Testdaten",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/omaha-hi-lo/rules.test.js",
@@ -42271,13 +42349,22 @@
      "excerpt": "Inline-LCG Z.11"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e"
+    ]
+   },
+   "tests": [
+    "games/omaha-hi-lo/rules.test.js",
+    "test/seeded-random.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Verwendet den gemeinsamen Test-Zufallshelfer. Eigene alte Generatorparameter sind aus der Datei entfernt.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "vor-lauf-10-behoben"
+   }
   },
   "QC-F-129": {
    "files": [
@@ -42315,7 +42402,7 @@
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/party-arena-room.js",
@@ -42323,13 +42410,22 @@
      "excerpt": "eigene restore-Zeile (nachweisgebunden, bleibt)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "896f247861366d2e2313ad0f6ccae4d80d8726e8"
+    ]
+   },
+   "tests": [
+    "test/room-restore.test.js",
+    "test/evidence-source-policy.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Vererbungskette bis TurnRoom.restore. Diese Datei besitzt keine eigene Restore-Methode. Archivierte Nachweise bleiben nach QC-09 abrufbar.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "vor-lauf-10-behoben"
+   }
   },
   "QC-F-131": {
    "files": [
@@ -43563,7 +43659,7 @@
    "group": "Zufall und reproduzierbare Testdaten",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/seven-card-stud/rules.test.js",
@@ -43571,13 +43667,22 @@
      "excerpt": "Inline-LCG Z.18"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e"
+    ]
+   },
+   "tests": [
+    "games/seven-card-stud/rules.test.js",
+    "test/seeded-random.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Verwendet den gemeinsamen Test-Zufallshelfer. Eigene alte Generatorparameter sind aus der Datei entfernt.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "vor-lauf-10-behoben"
+   }
   },
   "QC-F-179": {
    "files": [
@@ -58513,7 +58618,7 @@
    "group": "Zufall und reproduzierbare Testdaten",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/backlog-dice.test.js",
@@ -58521,13 +58626,22 @@
      "excerpt": "Inline-LCG Z.28"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e"
+    ]
+   },
+   "tests": [
+    "test/backlog-dice.test.js",
+    "test/seeded-random.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Verwendet den gemeinsamen Test-Zufallshelfer. Eigene alte Generatorparameter sind aus der Datei entfernt.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "vor-lauf-10-behoben"
+   }
   },
   "QC-F-754": {
    "files": [
@@ -60325,7 +60439,14 @@
   },
   "QC-F-823": {
    "files": [
-    "test/party-room.test.js"
+    "test/party-room.test.js",
+    "test/helpers/seeded-random.js",
+    "test/sim-helpers.js",
+    "test/engine.test.js",
+    "test/odds.test.js",
+    "test/omaha.test.js",
+    "test/schlagfertig.test.js",
+    "test/werhatdasgesagt.test.js"
    ],
    "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
    "description": "Z.219 LCG kopiert",
@@ -60333,7 +60454,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/party-room.test.js",
@@ -60341,13 +60462,59 @@
      "excerpt": "Z.219 LCG kopiert"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "version": "3.34.26",
+    "files": [
+     {
+      "path": "test/party-room.test.js",
+      "sha256": "371e17cdccb72627cd16b352cdc2e47ccca66a339e1b37a67d68140f81bf27ea"
+     },
+     {
+      "path": "test/helpers/seeded-random.js",
+      "sha256": "d131391ff8fe192120af9b2213d9af34ea785d7c0796c92f0ba856e337b81b99"
+     },
+     {
+      "path": "test/sim-helpers.js",
+      "sha256": "01ed23db1283347d702af6951874e39d73f02f9def8956bc62338fbc2e81f04f"
+     },
+     {
+      "path": "test/engine.test.js",
+      "sha256": "5fe0dbd52ae6294776d6a85c5f80bd3d11ca344e9317fbad9ddd848788396ac4"
+     },
+     {
+      "path": "test/odds.test.js",
+      "sha256": "a723b02132214e99cb83c55da10a7e9819d5d60dee4761750c82a60456269a14"
+     },
+     {
+      "path": "test/omaha.test.js",
+      "sha256": "52c14f2b35ab9d02630818d29f5079987eddf866f1dc405b322a622580a8729f"
+     },
+     {
+      "path": "test/schlagfertig.test.js",
+      "sha256": "4dc3165173dec57325873c31ac0657ee63924367cfd22919ff7a991586de851e"
+     },
+     {
+      "path": "test/werhatdasgesagt.test.js",
+      "sha256": "d0bbe0c7dc70d7514c997da8401788d5a75e33fb42321ad4fd7ef93f1787fa23"
+     }
+    ]
+   },
+   "tests": [
+    "test/engine.test.js",
+    "test/odds.test.js",
+    "test/omaha.test.js",
+    "test/party-room.test.js",
+    "test/schlagfertig.test.js",
+    "test/werhatdasgesagt.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Alle sieben identischen Definitionen durch eine ersetzt. 7.000 aufeinanderfolgende Werte gegen die alte Berechnung exakt verglichen. Getrennte Zufallsalgorithmik für andere Tests bleibt fachlich erforderlich.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "lauf-10-konsolidierung"
+   }
   },
   "QC-F-824": {
    "files": [
@@ -60785,11 +60952,15 @@
    ],
    "implementation": null,
    "tests": [],
-   "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "legacyReview": "quelltext-bestaetigt",
+   "testEvidence": "Echtzeit-Warteaufruf in der Stufenuhr-Prüfung weiterhin vorhanden.",
    "remaining": [
     "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   ],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "im-aktuellen-quelltext-bestaetigt"
+   }
   },
   "QC-F-841": {
    "files": [
@@ -60845,7 +61016,14 @@
   },
   "QC-F-843": {
    "files": [
-    "test/sim-helpers.js"
+    "test/sim-helpers.js",
+    "test/helpers/seeded-random.js",
+    "test/engine.test.js",
+    "test/odds.test.js",
+    "test/omaha.test.js",
+    "test/party-room.test.js",
+    "test/schlagfertig.test.js",
+    "test/werhatdasgesagt.test.js"
    ],
    "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
    "description": "seeded() l.10-12 ist eine weitere LCG-Variante neben helpers/leak-audit.js seeded, der identischen Kopie in staedtehandel.test.js l.15 und games/bot-strategies seededRandom",
@@ -60853,7 +61031,7 @@
    "group": "Zufall und reproduzierbare Testdaten",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/sim-helpers.js",
@@ -60861,13 +61039,59 @@
      "excerpt": "seeded() l.10-12 ist eine weitere LCG-Variante neben helpers/leak-audit.js seeded, der identischen Kopie in staedtehandel.test.js l.15 und games/bot-strategies seededRandom"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "version": "3.34.26",
+    "files": [
+     {
+      "path": "test/sim-helpers.js",
+      "sha256": "01ed23db1283347d702af6951874e39d73f02f9def8956bc62338fbc2e81f04f"
+     },
+     {
+      "path": "test/helpers/seeded-random.js",
+      "sha256": "d131391ff8fe192120af9b2213d9af34ea785d7c0796c92f0ba856e337b81b99"
+     },
+     {
+      "path": "test/engine.test.js",
+      "sha256": "5fe0dbd52ae6294776d6a85c5f80bd3d11ca344e9317fbad9ddd848788396ac4"
+     },
+     {
+      "path": "test/odds.test.js",
+      "sha256": "a723b02132214e99cb83c55da10a7e9819d5d60dee4761750c82a60456269a14"
+     },
+     {
+      "path": "test/omaha.test.js",
+      "sha256": "52c14f2b35ab9d02630818d29f5079987eddf866f1dc405b322a622580a8729f"
+     },
+     {
+      "path": "test/party-room.test.js",
+      "sha256": "371e17cdccb72627cd16b352cdc2e47ccca66a339e1b37a67d68140f81bf27ea"
+     },
+     {
+      "path": "test/schlagfertig.test.js",
+      "sha256": "4dc3165173dec57325873c31ac0657ee63924367cfd22919ff7a991586de851e"
+     },
+     {
+      "path": "test/werhatdasgesagt.test.js",
+      "sha256": "d0bbe0c7dc70d7514c997da8401788d5a75e33fb42321ad4fd7ef93f1787fa23"
+     }
+    ]
+   },
+   "tests": [
+    "test/engine.test.js",
+    "test/odds.test.js",
+    "test/omaha.test.js",
+    "test/party-room.test.js",
+    "test/schlagfertig.test.js",
+    "test/werhatdasgesagt.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Alle sieben identischen Definitionen durch eine ersetzt. 7.000 aufeinanderfolgende Werte gegen die alte Berechnung exakt verglichen. Getrennte Zufallsalgorithmik für andere Tests bleibt fachlich erforderlich.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "lauf-10-konsolidierung"
+   }
   },
   "QC-F-844": {
    "files": [
@@ -61755,7 +61979,9 @@
   },
   "QC-F-878": {
    "files": [
-    "test/ui/admin-games-02-admin.spec.js"
+    "test/ui/admin-games-02-admin.spec.js",
+    "test/ui/helpers.js",
+    "test/ui/features-admin.spec.js"
    ],
    "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
    "description": "Admin-Login openAdmin Z. 7-22 dupliziert features-admin Z. 8-21, der Passwort-Login Z. 12-16 und Z. 85 dupliziert helpers.login",
@@ -61763,7 +61989,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/ui/admin-games-02-admin.spec.js",
@@ -61771,13 +61997,35 @@
      "excerpt": "Admin-Login openAdmin Z. 7-22 dupliziert features-admin Z. 8-21, der Passwort-Login Z. 12-16 und Z. 85 dupliziert helpers.login"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "version": "3.34.26",
+    "files": [
+     {
+      "path": "test/ui/admin-games-02-admin.spec.js",
+      "sha256": "9bd00c160e3cc1f8555e0f7215d10dbc14025899e1f6fd2de640c355c14819ba"
+     },
+     {
+      "path": "test/ui/helpers.js",
+      "sha256": "6e759d52ce6afc78a3af50179ffa7a03cde342e4b262ec2ab4d9ddc6b1888d8e"
+     },
+     {
+      "path": "test/ui/features-admin.spec.js",
+      "sha256": "bd9711f2e1ddb385441d27edcec2383051718c702749704069fc0a946e723356"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/admin-games-02-admin.spec.js",
+    "test/ui/features-admin.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Ein Admin-Fixture-Helfer. Erstes Zieldokument ist /admin, ggf. gefolgt vom regulären Login mit Weiterleitung zurück zu /admin.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "lauf-10-konsolidierung"
+   }
   },
   "QC-F-879": {
    "files": [
@@ -61799,11 +62047,15 @@
    ],
    "implementation": null,
    "tests": [],
-   "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "legacyReview": "quelltext-bestaetigt",
+   "testEvidence": "Der Wartezustand networkidle im separaten Kontofall ist im Quelltext weiterhin vorhanden.",
    "remaining": [
     "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   ],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "im-aktuellen-quelltext-bestaetigt"
+   }
   },
   "QC-F-880": {
    "files": [
@@ -61825,11 +62077,15 @@
    ],
    "implementation": null,
    "tests": [],
-   "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "legacyReview": "quelltext-bestaetigt",
+   "testEvidence": "Mindestens ein Bildschirmnachweis hat weiterhin einen fest kodierten Ausgabepfad.",
    "remaining": [
     "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   ],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "im-aktuellen-quelltext-bestaetigt"
+   }
   },
   "QC-F-881": {
    "files": [
@@ -63627,7 +63883,9 @@
   },
   "QC-F-950": {
    "files": [
-    "test/ui/features-admin.spec.js"
+    "test/ui/features-admin.spec.js",
+    "test/ui/helpers.js",
+    "test/ui/admin-games-02-admin.spec.js"
    ],
    "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
    "description": "adminPage Z. 8-21 dupliziert openAdmin aus admin-games-02-admin",
@@ -63635,7 +63893,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/ui/features-admin.spec.js",
@@ -63643,13 +63901,35 @@
      "excerpt": "adminPage Z. 8-21 dupliziert openAdmin aus admin-games-02-admin"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "version": "3.34.26",
+    "files": [
+     {
+      "path": "test/ui/features-admin.spec.js",
+      "sha256": "bd9711f2e1ddb385441d27edcec2383051718c702749704069fc0a946e723356"
+     },
+     {
+      "path": "test/ui/helpers.js",
+      "sha256": "6e759d52ce6afc78a3af50179ffa7a03cde342e4b262ec2ab4d9ddc6b1888d8e"
+     },
+     {
+      "path": "test/ui/admin-games-02-admin.spec.js",
+      "sha256": "9bd00c160e3cc1f8555e0f7215d10dbc14025899e1f6fd2de640c355c14819ba"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/admin-games-02-admin.spec.js",
+    "test/ui/features-admin.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Ein Admin-Fixture-Helfer. Erstes Zieldokument ist /admin, ggf. gefolgt vom regulären Login mit Weiterleitung zurück zu /admin.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "lauf-10-konsolidierung"
+   }
   },
   "QC-F-951": {
    "files": [
@@ -64831,7 +65111,7 @@
    "group": "Socket-Testtransporte und Browser-Fixtures",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/ui/scotland-visual.spec.js",
@@ -64839,13 +65119,22 @@
      "excerpt": "emit() 16-19 ist eine Kopie"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e"
+    ]
+   },
+   "tests": [
+    "test/ui/room-action.spec.js",
+    "test/ui/scotland-visual.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Verwendet die gemeinsame, auf ausdrückliches ok prüfende Browser-Aktionsquittung. Lokaler Transporthelfer entfernt.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "vor-lauf-10-behoben"
+   }
   },
   "QC-F-997": {
    "files": [
@@ -65247,7 +65536,7 @@
    "group": "Socket-Testtransporte und Browser-Fixtures",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/ui/uno-ultimate.spec.js",
@@ -65255,13 +65544,22 @@
      "excerpt": "emit() 18-21 ist eine Kopie"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e"
+    ]
+   },
+   "tests": [
+    "test/ui/room-action.spec.js",
+    "test/ui/uno-ultimate.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Verwendet die gemeinsame, auf ausdrückliches ok prüfende Browser-Aktionsquittung. Lokaler Transporthelfer entfernt.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "vor-lauf-10-behoben"
+   }
   },
   "QC-F-1013": {
    "files": [
@@ -65299,7 +65597,7 @@
    "group": "Socket-Testtransporte und Browser-Fixtures",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "teilweise-behoben",
    "sources": [
     {
      "path": "test/ui/v2-13-14.spec.js",
@@ -65308,12 +65606,19 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/ui/room-action.spec.js",
+    "test/ui/v2-13-14.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
+   "testEvidence": "Socket-Quittung ist seit 8e97360 zentral. Der fachbezogene API-Testhelfer ist lokal vorhanden.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Tatsächliche API-Duplikation separat prüfen."
+   ],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "gemeinsame-quittung-belegt"
+   }
   },
   "QC-F-1015": {
    "files": [
@@ -65941,7 +66246,14 @@
   },
   "QC-F-1039": {
    "files": [
-    "test/werhatdasgesagt.test.js"
+    "test/werhatdasgesagt.test.js",
+    "test/helpers/seeded-random.js",
+    "test/sim-helpers.js",
+    "test/engine.test.js",
+    "test/odds.test.js",
+    "test/omaha.test.js",
+    "test/party-room.test.js",
+    "test/schlagfertig.test.js"
    ],
    "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
    "description": "eigene LCG 190-191 statt seeded aus sim-helpers",
@@ -65949,7 +66261,7 @@
    "group": "Zufall und reproduzierbare Testdaten",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/werhatdasgesagt.test.js",
@@ -65957,13 +66269,59 @@
      "excerpt": "eigene LCG 190-191 statt seeded aus sim-helpers"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "version": "3.34.26",
+    "files": [
+     {
+      "path": "test/werhatdasgesagt.test.js",
+      "sha256": "d0bbe0c7dc70d7514c997da8401788d5a75e33fb42321ad4fd7ef93f1787fa23"
+     },
+     {
+      "path": "test/helpers/seeded-random.js",
+      "sha256": "d131391ff8fe192120af9b2213d9af34ea785d7c0796c92f0ba856e337b81b99"
+     },
+     {
+      "path": "test/sim-helpers.js",
+      "sha256": "01ed23db1283347d702af6951874e39d73f02f9def8956bc62338fbc2e81f04f"
+     },
+     {
+      "path": "test/engine.test.js",
+      "sha256": "5fe0dbd52ae6294776d6a85c5f80bd3d11ca344e9317fbad9ddd848788396ac4"
+     },
+     {
+      "path": "test/odds.test.js",
+      "sha256": "a723b02132214e99cb83c55da10a7e9819d5d60dee4761750c82a60456269a14"
+     },
+     {
+      "path": "test/omaha.test.js",
+      "sha256": "52c14f2b35ab9d02630818d29f5079987eddf866f1dc405b322a622580a8729f"
+     },
+     {
+      "path": "test/party-room.test.js",
+      "sha256": "371e17cdccb72627cd16b352cdc2e47ccca66a339e1b37a67d68140f81bf27ea"
+     },
+     {
+      "path": "test/schlagfertig.test.js",
+      "sha256": "4dc3165173dec57325873c31ac0657ee63924367cfd22919ff7a991586de851e"
+     }
+    ]
+   },
+   "tests": [
+    "test/engine.test.js",
+    "test/odds.test.js",
+    "test/omaha.test.js",
+    "test/party-room.test.js",
+    "test/schlagfertig.test.js",
+    "test/werhatdasgesagt.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Alle sieben identischen Definitionen durch eine ersetzt. 7.000 aufeinanderfolgende Werte gegen die alte Berechnung exakt verglichen. Getrennte Zufallsalgorithmik für andere Tests bleibt fachlich erforderlich.",
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "lauf-10-konsolidierung"
+   }
   },
   "QC-F-1040": {
    "files": [
@@ -66068,6 +66426,91 @@
    "remaining": [
     "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
    ]
+  },
+  "QC-F-1044": {
+   "files": [
+    "public/games/poker/poker.js",
+    "public/games/poker/poker.css",
+    "test/ui/responsive.spec.js"
+   ],
+   "description": "Echter Poker-Zughinweis überdeckt bei 200 % Zoom Hilfe, Hände und Einsatzregler.",
+   "cause": "Fixierte Meldung in der Bildschirmmitte mit hohem Z-Index.",
+   "measure": "P-03",
+   "group": "Browser-Ansichten und Nachweise",
+   "tests": [
+    "test/ui/responsive.spec.js"
+   ],
+   "testEvidence": "Rote Gegenprobe in Firefox/WebKit und aktives Serverereignis, Wiederholung, Textumbruch, Ansichtswechsel und Ablauf.",
+   "priority": "hoch",
+   "risk": "mittel",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "version": "3.34.26",
+    "files": [
+     {
+      "path": "public/games/poker/poker.js",
+      "sha256": "eea4e56e62dd3823a560307a390078dd1af860447e52d86ecd5db350c1e6c3a2"
+     },
+     {
+      "path": "public/games/poker/poker.css",
+      "sha256": "ec9c6ed7d84f68dd6f5b4247ec084f7d7baa104cab2e51793a390da93fc1a6da"
+     },
+     {
+      "path": "test/ui/responsive.spec.js",
+      "sha256": "72ba7c46bfa8b1caeef0f6cd000f6905c31dec979742de4a785ce0d811c4ffd9"
+     }
+    ]
+   },
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "neu-identifiziert-und-in-lauf-10-behoben"
+   }
+  },
+  "QC-F-1045": {
+   "files": [
+    "test/ui/helpers.js",
+    "test/ui/admin-games-02-admin.spec.js",
+    "test/ui/features-admin.spec.js"
+   ],
+   "description": "Firefox berichtet Importfehler aus dem Hub beim Wechsel zur Adminseite.",
+   "cause": "Testfixture startet die Hauptanwendung und navigiert bei laufendem Modulimport weg.",
+   "measure": "T-01",
+   "group": "Test-Fixtures und Aussagekraft",
+   "tests": [
+    "test/ui/admin-games-02-admin.spec.js",
+    "test/ui/features-admin.spec.js"
+   ],
+   "testEvidence": "Gezielt verzögertes motion.js erzeugt NS_BINDING_ABORTED und dieselben zwei Fehler. Direkter Einstieg lädt das Modul gar nicht; echter HTTP-Fehlschlag ist separat erkennbar.",
+   "priority": "hoch",
+   "risk": "mittel",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "version": "3.34.26",
+    "files": [
+     {
+      "path": "test/ui/helpers.js",
+      "sha256": "6e759d52ce6afc78a3af50179ffa7a03cde342e4b262ec2ab4d9ddc6b1888d8e"
+     },
+     {
+      "path": "test/ui/admin-games-02-admin.spec.js",
+      "sha256": "9bd00c160e3cc1f8555e0f7215d10dbc14025899e1f6fd2de640c355c14819ba"
+     },
+     {
+      "path": "test/ui/features-admin.spec.js",
+      "sha256": "bd9711f2e1ddb385441d27edcec2383051718c702749704069fc0a946e723356"
+     }
+    ]
+   },
+   "remaining": [],
+   "validation": {
+    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
+    "method": "neu-identifiziert-und-in-lauf-10-behoben"
+   }
   }
  }
 }

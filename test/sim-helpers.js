@@ -7,9 +7,7 @@ import { FIELDS, totals } from '../games/kniffel/room.js';
 import { botColumn } from '../games/viergewinnt/room.js';
 
 // Fester Zufall für die Züge (Würfel ebenfalls) – Mischen bleibt echter Zufall
-export function seeded(seed) {
-  return () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-}
+export { legacySeeded as seeded } from './helpers/seeded-random.js';
 const sum = (lists) => lists.reduce((a, l) => a + l.length, 0);
 
 // Was bei jedem Spiel immer stimmen muss

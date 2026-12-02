@@ -1,3 +1,4 @@
+import { legacySeeded } from './helpers/seeded-random.js';
 // Wer hat das gesagt?: Fragenkatalog, Geheimhaltung der Autoren, Raten, Punkte (+100 richtig, +50 je Fehltipp für den Autor), Hausregel, Massentest.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -187,8 +188,7 @@ test('Rundenzahl und Punkte-Ziel: Partie endet nach den Fragen oder bei Zielpunk
 });
 
 test('Massentest Wer hat das gesagt?: 300 zufällige Partien mit 3–10 Spielern, Lücken, Zuschauern und Bots', () => {
-  let seed = 31337;
-  const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const rng = legacySeeded(31337);
   let games = 0, steps = 0;
   for (let n = 0; n < 300; n++) {
     const count = 3 + Math.floor(rng() * 8);

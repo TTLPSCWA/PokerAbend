@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.26 – 2. Dezember 2026
+
+- Zughinweise bei Hold'em und Omaha erscheinen in der Kopfleiste. Auch bei schmalen Fenstern und 200 % Zoom bleiben Hilfe, Hände und Einsatzregler erreichbar.
+
 ## 3.34.25 – 2. Dezember 2026
 
 - Die drei Zeichenspiele und die drei Echtzeitspiele beziehen ihre jeweiligen Lobbyfelder, Hinweise und Aktionen aus gemeinsamen Definitionen. Die bestehenden Spieleinstellungen und Abläufe gelten weiter.

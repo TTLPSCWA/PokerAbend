@@ -1,3 +1,4 @@
+import { legacySeeded } from './helpers/seeded-random.js';
 // Gemeinsamer Baustein der Partyspiele (games/party-room.js), geprüft am Schätzmeister:
 // Stufen mit Uhr, Geheimhaltung vor der Auflösung, Texteingabe, eigene Fragen, Zuschauer, Offline-Spieler, Bots.
 import { test } from 'node:test';
@@ -215,8 +216,7 @@ test('Bots geben ihre Antwort ab (auch vor dem Menschen), halten die Runde nicht
 });
 
 test('Massentest Schätzmeister: 300 zufällige Partien mit 2–12 Spielern, Bots und Lücken', () => {
-  let seed = 4242;
-  const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const rng = legacySeeded(4242);
   let games = 0, steps = 0;
   for (let n = 0; n < 300; n++) {
     const count = 2 + Math.floor(rng() * 11);

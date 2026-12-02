@@ -1,3 +1,4 @@
+import { legacySeeded } from './helpers/seeded-random.js';
 // Omaha: vier eigene Karten, genau zwei zählen, Pot-Limit – Engine, Raum und Bots.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -79,7 +80,7 @@ test('Omaha-Raum: Pot-Limit und Omaha schon beim Anlegen, Spielart nicht mehr ä
 });
 
 test('Omaha: Bots spielen Hände bis zum Showdown, die Chipsumme bleibt gleich', () => {
-  const rng = (() => { let s = 7; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; })();
+  const rng = legacySeeded(7);
   const { room, ids } = omahaRoom(4);
   const total = room.table.totalChips();
   room.start(room.hostId);

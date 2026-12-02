@@ -1,30 +1,14 @@
 // ADMIN-GAMES-02: echte Browserprüfung der Adminseite (Desktop und Handy): Spieleverwaltung, Endpunktkatalog, Spielerverwaltung.
-import { test, expect, login } from './helpers.js';
+import { test, expect, login, openAdmin } from './helpers.js';
 
 test.describe('Adminseite (ADMIN-GAMES-02)', () => {
   test.use({ adminPassword: 'Admin-Test-0202' });
 
-  async function openAdmin(page, app) {
-    const context = page.context(), admin = await context.newPage(); // eigener Tab im selben Browserprofil (WebKit startet neue Profile auf Windows unzuverlässig)
-    const errors = [];
-    admin.on('pageerror', (e) => errors.push(e.message));
-    await admin.goto(app.url);
-    if (await admin.getByRole('button', { name: 'Reinkommen' }).count()) {
-      await admin.getByLabel('Passwort').fill(app.password);
-      await admin.getByRole('button', { name: 'Reinkommen' }).click();
-      await expect(admin.locator('#hub')).toBeVisible();
-    }
-    await admin.goto(app.url + '/admin');
-    await admin.locator('#pw').fill('Admin-Test-0202');
-    await admin.getByRole('button', { name: 'Anmelden' }).click();
-    await expect(admin.locator('#app')).toBeVisible();
-    return { context, admin, errors };
-  }
   const noOverflow = (admin) => admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 
   test('Spiele nach Kategorie, alle drei Idle-Games, Kategorie ausblenden wirkt in der Bibliothek', async ({ page, app }, info) => {
     await login(page, app);
-    const { admin, errors } = await openAdmin(page, app);
+    const { admin, errors } = await openAdmin(page.context(), app);
     try {
       const section = admin.locator('#mod-features');
       await section.locator('#feature-cat').selectOption('idle');
@@ -54,8 +38,15 @@ test.describe('Adminseite (ADMIN-GAMES-02)', () => {
   });
 
   test('Endpunktkatalog: /me enthalten, durchsuchbar, Pfade kopierbar, keine Schreibzugriffe per Klick', async ({ page, app }) => {
-    const { admin, errors } = await openAdmin(page, app);
+    const documents = [];
+    page.context().on('request', (request) => {
+      if (request.isNavigationRequest()) documents.push(new URL(request.url()).pathname);
+    });
+    const { admin, errors } = await openAdmin(page.context(), app);
     try {
+      expect(documents).toContain('/admin');
+      expect(documents).toContain('/login');
+      expect(documents).not.toContain('/');
       const calls = [];
       admin.on('request', (r) => { if (r.url().includes('/api/') && r.method() !== 'GET') calls.push(r.method() + ' ' + r.url()); });
       const section = admin.locator('#mod-endpoints');
@@ -85,7 +76,7 @@ test.describe('Adminseite (ADMIN-GAMES-02)', () => {
       await pg.goto(app.url + '/login'); await pg.getByLabel('Passwort').fill(app.password); await pg.getByRole('button', { name: 'Reinkommen' }).click();
       await pg.waitForLoadState('networkidle'); await ctx.close();
     }
-    const { admin, errors } = await openAdmin(page, app);
+    const { admin, errors } = await openAdmin(page.context(), app);
     try {
       const section = admin.locator('#mod-players');
       await section.locator('#player-search button[type=submit]').click();
@@ -123,7 +114,7 @@ test.describe('Adminseite (ADMIN-GAMES-02)', () => {
 
   test('Spielerverwaltung: Liste, Auswahl, Löschen abbrechen, Alle löschen verlangt Text und Passwort',async ({ page, app, browser }, info) => {
     await login(page, app, 'Anna');
-    const { admin, errors } = await openAdmin(page, app);
+    const { admin, errors } = await openAdmin(page.context(), app);
     try {
       const section = admin.locator('#mod-players');
       await expect(section.locator('#players tbody tr').first()).toBeVisible();

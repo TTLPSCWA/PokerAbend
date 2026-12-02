@@ -134,6 +134,29 @@ export async function login(page, app, name = 'Anna') {
   await expect(page.locator('#hub')).toBeVisible();
 }
 
+/** Open the admin document using the normal site and admin login flows. */
+export async function openAdmin(context, app) {
+  const admin = await context.newPage();
+  const errors = [];
+  admin.on('pageerror', (error) => errors.push(error.message));
+  try {
+    await admin.goto(app.url + '/admin');
+    const enter = admin.getByRole('button', { name: 'Reinkommen' });
+    if (await enter.count()) {
+      // The site login retains /admin as the destination, without booting the game hub.
+      await admin.getByLabel('Passwort').fill(app.password);
+      await enter.click();
+    }
+    await admin.locator('#pw').fill(app.adminPassword);
+    await admin.getByRole('button', { name: 'Anmelden' }).click();
+    await expect(admin.locator('#app')).toBeVisible();
+    return { admin, errors };
+  } catch (error) {
+    await admin.close();
+    throw error;
+  }
+}
+
 /** Open a second, isolated browser session and wait for its first room view. */
 export async function openRoomPeer(browser, app, {
   code, name, mode = 'sit', contextOptions, onPageError,

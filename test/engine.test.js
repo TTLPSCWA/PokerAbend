@@ -1,3 +1,4 @@
+import { legacySeeded } from './helpers/seeded-random.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bestHand, compareScores, newDeck, shuffle, category, outlook } from '../games/poker/engine/cards.js';
@@ -214,8 +215,7 @@ test('Dealer-Button wandert weiter', () => {
 });
 
 test('Massentest: Chipsumme bleibt in jeder Hand gleich', () => {
-  let seed = 42;
-  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const rand = legacySeeded(42);
   const t = new Table({ smallBlind: 10, bigBlind: 20, rng: (n) => Math.floor(rand() * n) });
   for (let i = 0; i < 6; i++) t.sit(i * 1 + (i > 2 ? 1 : 0), { id: 'p' + i, name: 'P' + i, stack: 500 + i * 300 });
   const HANDS = 100000;

@@ -1,23 +1,14 @@
 // V2-10 im Browser: /admin → „Funktionen & Spiele“. Spiel ausschalten → verschwindet in der Spielebibliothek und lässt sich nicht hosten,
 // Zurücksetzen/Einschalten bringt es zurück; Funktionsschalter mit Bestätigung; kein seitliches Überlaufen auf dem Handy.
-import { test, expect, login } from './helpers.js';
+import { test, expect, login, openAdmin } from './helpers.js';
 
 test.describe('Funktionen & Spiele (Admin)', () => {
   test.use({ adminPassword: 'Admin-Flags-Test' });
 
   async function adminPage(browser, app, info) {
     const context = await browser.newContext({ viewport: info.project.use.viewport, isMobile: !!info.project.use.isMobile, hasTouch: !!info.project.use.hasTouch });
-    const admin = await context.newPage();
-    const errors = [];
-    admin.on('pageerror', (e) => errors.push(e.message));
-    await admin.goto(app.url + '/login');
-    await admin.getByLabel('Passwort').fill(app.password);
-    await admin.getByRole('button', { name: 'Reinkommen' }).click();
-    await admin.goto(app.url + '/admin');
-    await admin.locator('#pw').fill('Admin-Flags-Test');
-    await admin.getByRole('button', { name: 'Anmelden' }).click();
-    await expect(admin.locator('#app')).toBeVisible();
-    return { context, admin, errors };
+    try { return { context, ...await openAdmin(context, app) }; }
+    catch (error) { await context.close(); throw error; }
   }
 
   test('Spiel aus- und wieder einschalten: Bibliothek und Anlegen reagieren sofort; Funktionsschalter fragen nach', async ({ page, app, browser }, info) => {

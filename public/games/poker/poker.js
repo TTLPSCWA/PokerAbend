@@ -23,6 +23,10 @@ $('#game-root').innerHTML = I18n.html`<div id="game" class="game" hidden>
         <button class="nav-btn" data-panel="host" id="nav-host" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg><span>Host</span></button>
       </nav>
     </div>
+    <div id="nudge" class="nudge-pop" hidden>
+      <div role="alert" class="nudge-message"><span aria-hidden="true">👉</span> <b></b> <small></small></div>
+      <button type="button" class="icon-btn" id="nudge-close" aria-label="Hinweis schließen" title="Hinweis schließen">×</button>
+    </div>
   </header>
 
   <section id="poker-program" hidden></section>
@@ -299,7 +303,7 @@ let pokerXp = null;
 import('/games/poker/experience.js').then((m) => { pokerXp = window.__pokerXp = m.default; if (S) pokerXp.enter(S); }).catch(() => {});
 
 socket.on('reaction', ({ seat, id, text }) => showReaction(seat, id, text));
-socket.on('nudge', (n) => { if (session) showNudge(n); });
+socket.on('nudge', (n) => { if (session?.game === 'poker' || session?.game === 'omaha') showNudge(n); });
 
 
 // ---------- Darstellung ----------
@@ -860,23 +864,27 @@ async function checkGifts() {
 
 // ---------- Anstupsen ----------
 let nudgeTimer = null;
+const nudgeNotice = $('#nudge');
+
+function hideNudge() {
+  clearTimeout(nudgeTimer);
+  nudgeTimer = null;
+  nudgeNotice.hidden = true;
+}
+$('#nudge-close').addEventListener('click', hideNudge);
+
 function showNudge({ from, text }) {
-  let el = $('#nudge');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'nudge'; el.className = 'nudge-pop'; el.setAttribute('role', 'alert');
-    el.addEventListener('click', () => { el.hidden = true; });
-    document.body.appendChild(el);
-  }
-  el.innerHTML = '<span class="nudge-hand" aria-hidden="true">👉</span><b></b><small></small>';
-  el.querySelector('b').textContent = text;
-  el.querySelector('small').textContent = from ? I18n.html`${from} stupst dich an` : I18n.t('Du bist dran');
-  el.hidden = false;
-  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  nudgeNotice.hidden = false;
+  nudgeNotice.querySelector('b').textContent = text;
+  nudgeNotice.querySelector('small').textContent = from ? I18n.html`${from} stupst dich an` : I18n.t('Du bist dran');
+  nudgeNotice.classList.remove('go');
+  void nudgeNotice.offsetWidth;
+  nudgeNotice.classList.add('go');
   sounds.nudge();
   try { navigator.vibrate?.([120, 80, 120]); } catch { /* egal */ }
   if (document.hidden) { blinkTitle(true); notifyTurn(); }
-  clearTimeout(nudgeTimer); nudgeTimer = setTimeout(() => { el.hidden = true; }, 3500);
+  clearTimeout(nudgeTimer);
+  nudgeTimer = setTimeout(hideNudge, 3500);
 }
 
 // Einsätze fliegen in die Mitte, Pots fliegen zum Gewinner
@@ -1521,6 +1529,7 @@ $('#copy-link').addEventListener('click', async () => {
 // ---------- Anmelden bei core.js ----------
 registerGame('poker', {
   onHide() {
+    hideNudge();
     if (clockFrame !== null) cancelAnimationFrame(clockFrame);
     clockFrame = null;
     poker3DView?.dispose();
