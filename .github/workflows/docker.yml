@@ -243,7 +243,10 @@ jobs:
           args=(-c playwright.crossbrowser.config.js --project="${{ matrix.browser }}*" --reporter=list,json,github --global-timeout=3000000)
           if [[ "${{ matrix.browser }}" == "firefox" ]]; then
             # Firefox needs a display-backed GL context for the real 3D checks on Linux.
-            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1600x1000x24" npx playwright test "${args[@]}" --headed
+            # Restore the container account environment instead of GitHub's mounted home.
+            playwright_node=$(command -v node)
+            LIBGL_ALWAYS_SOFTWARE=1 runuser --user "$(id -un)" -- xvfb-run -a -s "-screen 0 1600x1000x24" \
+              "$playwright_node" node_modules/@playwright/test/cli.js test "${args[@]}" --headed
           else
             npx playwright test "${args[@]}"
           fi
