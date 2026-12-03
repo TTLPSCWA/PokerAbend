@@ -159,7 +159,6 @@
     afterRender() {
       const el = document.querySelector('.gk-viewport'); if (!el) return;
       if (pan) el.scrollTo(...pan); else el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
-      if (!el.dataset.keys) { el.dataset.keys = '1'; }
     },
     get short() {
       return [tx('Verstärkung setzen: eigenes Gebiet antippen. Danach angreifen: eigenes Gebiet, dann ein Nachbargebiet des Gegners antippen.', 'Reinforce: tap your own territory. Then attack: tap your territory, then an enemy neighbour.'),

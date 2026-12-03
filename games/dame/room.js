@@ -11,6 +11,7 @@ const DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
 export const cellName = (i) => `${'abcdefgh'[i % SIZE]}${SIZE - Math.floor(i / SIZE)}`;
 const isKing = (p) => p === p.toUpperCase();
 const colorOf = (p) => p.toLowerCase();
+const promotes = (piece, color, row) => !isKing(piece) && row === (color === 'w' ? 0 : SIZE - 1);
 const at = (r, c) => (r >= 0 && r < SIZE && c >= 0 && c < SIZE ? r * SIZE + c : -1);
 
 export function startBoard() {
@@ -66,7 +67,7 @@ export function botMove(board, color, chain, rng = Math.random) {
       const piece = b2[from];
       b2[m.to] = piece; b2[from] = null; if (m.over !== null) b2[m.over] = null;
       let v = rng() * 3 + (m.over !== null ? 10 : 0);
-      const promo = !isKing(piece) && ((color === 'w' && Math.floor(m.to / SIZE) === 0) || (color === 'b' && Math.floor(m.to / SIZE) === SIZE - 1));
+      const promo = promotes(piece, color, Math.floor(m.to / SIZE));
       if (promo) v += 6;
       if (!isKing(piece)) v += (color === 'w' ? SIZE - Math.floor(m.to / SIZE) : Math.floor(m.to / SIZE)) * 0.3;
       if (Object.values(legal(b2, foe)).some((moves) => moves.some((x) => x.over === m.to))) v -= 7; // würde geschlagen
@@ -107,7 +108,7 @@ export class Room extends TurnRoom {
     const piece = this.board[from];
     const me = this.color(id);
     this.board[from] = null;
-    const promo = !isKing(piece) && ((me === 'w' && Math.floor(to / SIZE) === 0) || (me === 'b' && Math.floor(to / SIZE) === SIZE - 1));
+    const promo = promotes(piece, me, Math.floor(to / SIZE));
     this.board[to] = promo ? piece.toUpperCase() : piece;
     if (m.over !== null) this.board[m.over] = null;
     this.last = { from, to, over: m.over };
@@ -133,10 +134,11 @@ export class Room extends TurnRoom {
   publicPlayer(p) { return { color: this.colors[p.id] ?? null, pieces: this.order.includes(p.id) ? this.count(p.id) : 0 }; }
   gameView(viewerId) {
     const mine = this.phase === 'playing' && this.currentId === viewerId;
+    const moves = mine ? this.options(viewerId) : {};
     return {
       board: [...this.board], colors: { ...this.colors }, last: this.last, chain: this.chain,
-      legal: mine ? Object.fromEntries(Object.entries(this.options(viewerId)).map(([f, l]) => [f, l.map((m) => m.to)])) : {},
-      mustJump: mine && Object.values(this.options(viewerId)).some((l) => l.some((m) => m.over !== null)),
+      legal: Object.fromEntries(Object.entries(moves).map(([f, l]) => [f, l.map((m) => m.to)])),
+      mustJump: Object.values(moves).some((l) => l.some((m) => m.over !== null)),
     };
   }
 }

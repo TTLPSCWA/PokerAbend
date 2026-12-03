@@ -30,6 +30,11 @@ export class ExpeditionRoom extends RealtimeRoom {
  }
  advance(){}
  finish(winners,text){if(this.phase!=='playing')return;this.stopLoop();this.deadline=null;this.finishRound(winners,text,{...this.points});}
+ finishHighestPoints(){
+  const best = Math.max(0, ...Object.values(this.points));
+  const winners = best > 0 ? this.roster.filter(id => this.points[id] === best) : [];
+  this.finish(winners, 'Die höchste Punktzahl gewinnt.');
+ }
  bodyView(p){return {id:p.id,x:p.x,y:p.y,alive:p.alive,finished:p.finished,heat:Math.round(p.heat),keys:p.keys,errors:p.errors,blockedUntil:p.blockedUntil,points:this.points[p.id]||0,...(p.finishMs!==undefined?{finishMs:p.finishMs}:{}),...(p.readyAt!==undefined?{readyAt:p.readyAt,facing:{...p.facing},pushAt:p.pushAt}:{}),...(p.cell!==undefined?{cell:p.cell}:{})};}
  worldView(){return {};}
  frame(viewerId=null){return {game:this.game,runId:this.runId,round:this.roundNo,tick:this.tickNo,elapsed:this.elapsed,duration:this.stageStarted+this.settings.playSecs*1000,kind:this.kind,arena:{...ARENA},jumping:false,stage:this.stage,stages:this.settings.rounds||1,advanceAt:this.advanceAt,bodies:this.bodies.map(p=>this.bodyView(p)),...this.worldView(viewerId)};}

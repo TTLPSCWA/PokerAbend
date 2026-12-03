@@ -261,7 +261,7 @@ test('Skat: Bockrunden – nach verlorenem Spiel zählen die nächsten drei dopp
   const { r, ids } = room({ bock: true, deals: 6 });
   r.deckFactory = () => [...fixed];
   r.start(ids[0]);
-  const finish = (loser) => {
+  const finish = () => {
     r.bid(ids[1], { ...d(r), action: 'pass' }); r.bid(ids[2], { ...d(r), action: 'pass' });
     r.ramschChoice(ids[0], { ...d(r), play: true }); r.pickup(ids[0], { ...d(r), take: false });
     r.declare(ids[0], { ...d(r), game: { type: 'null' } });

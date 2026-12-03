@@ -17,7 +17,6 @@ import { botMove as muehleMove } from './muehle/room.js';
 import { evaluate as pokerDiceEval } from './wuerfelpoker/room.js';
 import { botMove as reversiMove } from './reversi/room.js';
 import { botMove as dameMove } from './dame/room.js';
-import { LETTERS as PAKET_LETTERS } from './tickendes-paket/room.js';
 import { botMove as sechsNimmt } from './sechs-nimmt/room.js';
 import { botMove as monopolyDeal } from './monopoly-deal/room.js';
 import { botMove as monopoly } from './monopoly/bot.js';
@@ -512,51 +511,99 @@ function tickendesPaket(room, id, rng) {
   }
   return room.onTimeout(id);
 }
-void PAKET_LETTERS;
 
-export const BOTS = { 'spiel-des-lebens': lifeBot, monopoly, 'monopoly-deal': monopolyDeal, 'sechs-nimmt': sechsNimmt, broeckelboden: partyBot, kronenjagd: partyBot, 'laser-huepfer': partyBot, 'tickendes-paket': tickendesPaket, werwolf: partyBot, zahlenzoo: partyBot, 'gedaechtnis-kueche': partyBot, pfeilfieber: partyBot, sortierstation: partyBot, wuerfelpoker, luegenwuerfel, chicago: (room, id) => room.throwDice(id), reversi: (room, id, rng) => room.place(id, reversiMove(room.board, id, rng)), dame: (room, id, rng) => { const m = dameMove(room.board, room.color(id), room.chain, rng); return room.move(id, m.from, m.to); }, domino, omaha: poker, mogeln, praesident, durak, poker, maumau: shedding, farbenchaos: shedding, maexchen, schocken, huetchen, zehnetappen, stapelrennen, schwimmen, schiffe, blackjack, kniffel, viergewinnt, shutthebox, zehntausend, muehle, schaetzmeister, schlagfertig: partyBot, werhatdasgesagt: partyBot };
+const roomStep = (room, id) => room.botStep(id);
+const seededRoomStep = (room, id, rng) => room.botStep(id, rng);
 
-Object.assign(BOTS, { 'scotland-yard': scotlandYardBot, hex: hexBot, wuerfelduell: duelBot });
-Object.assign(BOTS, { 'risiko-wuerfeln':(room,id)=>room.botStep(id),'story-chaos':(room,id,rng)=>room.botStep(id,rng),zahlenreihe:(room,id,rng)=>room.botStep(id,rng) });
-
-Object.assign(BOTS, {wuerfeljagd:(room,id)=>room.botStep(id),monsterwuerfel:(room,id)=>room.botStep(id),'wuerfel-auktion':(room,id,rng)=>room.botStep(id,rng)});
-
-Object.assign(BOTS,{backgammon:(room,id)=>room.botStep(id)});
-
-Object.assign(BOTS,{hearts:(room,id)=>room.botStep(id)});
-
-Object.assign(BOTS,{'five-card-draw':(room,id,rng)=>room.botStep(id,rng)});
-
-Object.assign(BOTS,{'scrabble':(room,id,rng)=>room.botStep(id,rng)});
-
-Object.assign(BOTS,{'omaha-hi-lo':(room,id,rng)=>room.botStep(id,rng)});
-
-Object.assign(BOTS,{'short-deck':(room,id,rng)=>room.botStep(id,rng)});
-
-Object.assign(BOTS,{'seven-card-stud':(room,id,rng)=>room.botStep(id,rng)});
-
-Object.assign(BOTS,{schach:(room,id,rng)=>room.botStep(id,rng)});
-Object.assign(BOTS,{'exploding-deck':(room,id,rng)=>room.botStep(id,rng)});
-
-Object.assign(BOTS,{doppelagent:(room,id,rng)=>room.botStep(id,rng)});
-
-Object.assign(BOTS,{luegenbaron:(room,id,rng)=>room.botStep(id,rng)});
-
-Object.assign(BOTS,{stichmeister:(room,id,rng)=>room.botStep(id,rng),'labyrinth-brett':(room,id,rng)=>room.botStep(id,rng),schatzinsel:(room,id,rng)=>room.botStep(id,rng)});
-
-Object.assign(BOTS,Object.fromEntries(['jaeger-schatten','infektionsjagd','letzter-schutzplatz','regelwahnsinn'].map(id=>[id,(room,p)=>room.botStep(p)])));
-
-// Arcade-Spiele: Bots laufen im Raum in denselben festen Schritten wie Menschen (siehe games/arcade-room.js).
-Object.assign(BOTS,Object.fromEntries(['geschenkfaenger','rhythmus-rausch','stillgestanden','bomben-duell'].map(id=>[id,(room,p)=>room.botStep(p)])));
-
-// BACKLOG-09
-Object.assign(BOTS,Object.fromEntries(["schubsarena","scheinwerfer-flucht","minenlauf","labyrinth-chaos"].map(id=>[id,(room,p)=>room.botStep(p)])));
-
-// BACKLOG-10
-Object.assign(BOTS,Object.fromEntries(["puzzle-panik","wortjagd","kistenchaos","gummiband-challenge"].map(id=>[id,(room,p)=>room.botStep(p)])));
-
-// BACKLOG-11
-Object.assign(BOTS,Object.fromEntries(["turmbauer","fallenbauer","geschenkdiebe"].map(id=>[id,(room,p)=>room.botStep(p)])));
-
-// BACKLOG-12
-Object.assign(BOTS,Object.fromEntries(["schatzgraeber","brueckenroulette","reaktor-notfall"].map(id=>[id,(room,p,rng)=>room.botStep(p,rng)])));
+export const BOTS = {
+  'spiel-des-lebens': lifeBot,
+  monopoly,
+  'monopoly-deal': monopolyDeal,
+  'sechs-nimmt': sechsNimmt,
+  broeckelboden: partyBot,
+  kronenjagd: partyBot,
+  'laser-huepfer': partyBot,
+  'tickendes-paket': tickendesPaket,
+  werwolf: partyBot,
+  zahlenzoo: partyBot,
+  'gedaechtnis-kueche': partyBot,
+  pfeilfieber: partyBot,
+  sortierstation: partyBot,
+  wuerfelpoker,
+  luegenwuerfel,
+  chicago: (room, id) => room.throwDice(id),
+  reversi: (room, id, rng) => room.place(id, reversiMove(room.board, id, rng)),
+  dame: (room, id, rng) => {
+    const move = dameMove(room.board, room.color(id), room.chain, rng);
+    return room.move(id, move.from, move.to);
+  },
+  domino,
+  omaha: poker,
+  mogeln,
+  praesident,
+  durak,
+  poker,
+  maumau: shedding,
+  farbenchaos: shedding,
+  maexchen,
+  schocken,
+  huetchen,
+  zehnetappen,
+  stapelrennen,
+  schwimmen,
+  schiffe,
+  blackjack,
+  kniffel,
+  viergewinnt,
+  shutthebox,
+  zehntausend,
+  muehle,
+  schaetzmeister,
+  schlagfertig: partyBot,
+  werhatdasgesagt: partyBot,
+  'scotland-yard': scotlandYardBot,
+  hex: hexBot,
+  wuerfelduell: duelBot,
+  'risiko-wuerfeln': roomStep,
+  'story-chaos': seededRoomStep,
+  zahlenreihe: seededRoomStep,
+  wuerfeljagd: roomStep,
+  monsterwuerfel: roomStep,
+  'wuerfel-auktion': seededRoomStep,
+  backgammon: roomStep,
+  hearts: roomStep,
+  'five-card-draw': seededRoomStep,
+  scrabble: seededRoomStep,
+  'omaha-hi-lo': seededRoomStep,
+  'short-deck': seededRoomStep,
+  'seven-card-stud': seededRoomStep,
+  schach: seededRoomStep,
+  'exploding-deck': seededRoomStep,
+  doppelagent: seededRoomStep,
+  luegenbaron: seededRoomStep,
+  stichmeister: seededRoomStep,
+  'labyrinth-brett': seededRoomStep,
+  schatzinsel: seededRoomStep,
+  'jaeger-schatten': roomStep,
+  infektionsjagd: roomStep,
+  'letzter-schutzplatz': roomStep,
+  regelwahnsinn: roomStep,
+  geschenkfaenger: roomStep,
+  'rhythmus-rausch': roomStep,
+  stillgestanden: roomStep,
+  'bomben-duell': roomStep,
+  schubsarena: roomStep,
+  'scheinwerfer-flucht': roomStep,
+  minenlauf: roomStep,
+  'labyrinth-chaos': roomStep,
+  'puzzle-panik': roomStep,
+  wortjagd: roomStep,
+  kistenchaos: roomStep,
+  'gummiband-challenge': roomStep,
+  turmbauer: roomStep,
+  fallenbauer: roomStep,
+  geschenkdiebe: roomStep,
+  schatzgraeber: seededRoomStep,
+  brueckenroulette: seededRoomStep,
+  'reaktor-notfall': seededRoomStep,
+};

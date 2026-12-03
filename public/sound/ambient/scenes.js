@@ -40,8 +40,8 @@ function wander(r, sr, every, smooth) {
 
 const SCENE_DEFS = {
   // Leises Raumrauschen (F1 'room'): gefiltertes Rauschbett.
-  room: { title: 'Raum', render(n, sr, r) { const s = noises(r), lp = biquad('lowpass', 240, 0.5, sr); return Float32Array.from({ length: n }, () => lp(s.white())); } },
-  kamin: { title: 'Kaminfeuer', render(n, sr, r) {
+  room: { render(n, sr, r) { const s = noises(r), lp = biquad('lowpass', 240, 0.5, sr); return Float32Array.from({ length: n }, () => lp(s.white())); } },
+  kamin: { render(n, sr, r) {
     const s = noises(r), lp = biquad('lowpass', 320, 0.6, sr), out = new Float32Array(n);
     for (let i = 0; i < n; i++) out[i] = lp(s.brown()) * 0.7;
     const hp = biquad('highpass', 1600, 0.7, sr), bp = biquad('bandpass', 900, 1.2, sr);
@@ -51,7 +51,7 @@ const SCENE_DEFS = {
     }
     return out;
   } },
-  kneipe: { title: 'Kneipe', render(n, sr, r) {
+  kneipe: { render(n, sr, r) {
     const s = noises(r), bp = biquad('bandpass', 520, 0.7, sr), voice = wander(r, sr, 0.14, 0.05), crowd = wander(r, sr, 2.5, 0.8), out = new Float32Array(n);
     for (let i = 0; i < n; i++) out[i] = bp(s.pink()) * (0.35 + 0.65 * voice()) * (0.6 + 0.4 * crowd()) * 3;
     for (let t = 1 + r() * 2; t * sr < n; t += 2.5 + r() * 3.5) {
@@ -60,7 +60,7 @@ const SCENE_DEFS = {
     }
     return out;
   } },
-  salon: { title: 'Salon', render(n, sr, r) {
+  salon: { render(n, sr, r) {
     const s = noises(r), bp = biquad('bandpass', 420, 0.8, sr), voice = wander(r, sr, 0.2, 0.08), out = new Float32Array(n), hp = biquad('highpass', 4000, 0.7, sr);
     for (let i = 0; i < n; i++) out[i] = bp(s.pink()) * (0.4 + 0.6 * voice()) * 2.2;
     for (let t = 1.5 + r() * 2; t * sr < n; t += 3 + r() * 4) for (let c = 0, count = 2 + Math.floor(r() * 3); c < count; c++) {
@@ -68,7 +68,7 @@ const SCENE_DEFS = {
     }
     return out;
   } },
-  meer: { title: 'Meer', render(n, sr, r) {
+  meer: { render(n, sr, r) {
     const s = noises(r), lp = biquad('lowpass', 900, 0.6, sr), hp = biquad('highpass', 2500, 0.7, sr), env = new Float32Array(n), out = new Float32Array(n);
     for (let t = r(); t * sr < n; t += 5 + r() * 2) {
       const start = Math.round(t * sr), rise = 2.2 * sr, fall = 3.2 * sr, peak = 0.7 + r() * 0.3;
@@ -77,13 +77,13 @@ const SCENE_DEFS = {
     for (let i = 0; i < n; i++) out[i] = lp(s.pink()) * (0.25 + env[i]) * 2 + hp(s.white()) * env[i] ** 3 * 0.35;
     return out;
   } },
-  stadtregen: { title: 'Stadtregen', render(n, sr, r) {
+  stadtregen: { render(n, sr, r) {
     const s = noises(r), hp = biquad('highpass', 900, 0.6, sr), soft = biquad('lowpass', 4500, 0.7, sr), lp = biquad('lowpass', 120, 0.7, sr), out = new Float32Array(n);
     for (let i = 0; i < n; i++) out[i] = soft(hp(s.pink())) * 1.4 + lp(s.brown()) * 0.5;
     for (let i = 0; i < n; i++) if (r() < 22 / sr) { const f = 1800 + r() * 2400, amp = 0.12 + r() * 0.18; addBurst(out, i, Math.round(sr * 0.03), (k) => Math.sin(tau * f * k / sr) * amp * Math.exp(-160 * k / sr)); }
     return out;
   } },
-  'wald-nacht': { title: 'Wald bei Nacht', render(n, sr, r) {
+  'wald-nacht': { render(n, sr, r) {
     const s = noises(r), lp = biquad('lowpass', 500, 0.6, sr), gust = wander(r, sr, 3, 1.2), out = new Float32Array(n);
     for (let i = 0; i < n; i++) out[i] = lp(s.brown()) * (0.25 + 0.5 * gust());
     // Grillen: Perioden teilen die Schleifenlänge, damit die Überblendung im Takt bleibt.
@@ -93,7 +93,7 @@ const SCENE_DEFS = {
     hoot(6.8, 260, 410, 380, 0.25); hoot(7.25, 620, 370, 350, 0.25);
     return out;
   } },
-  jahrmarkt: { title: 'Jahrmarkt', render(n, sr, r) {
+  jahrmarkt: { render(n, sr, r) {
     const s = noises(r), bp = biquad('bandpass', 600, 0.7, sr), voice = wander(r, sr, 0.15, 0.06), out = new Float32Array(n);
     for (let i = 0; i < n; i++) out[i] = bp(s.pink()) * (0.4 + 0.6 * voice()) * 0.7;
     const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5], step = 0.42;
@@ -105,7 +105,6 @@ const SCENE_DEFS = {
   } },
 };
 export const SCENES = Object.freeze(Object.keys(SCENE_DEFS));
-export const sceneTitle = (name) => SCENE_DEFS[name]?.title || null;
 const seedOf = (name) => [...name].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 
 export function renderScene(name, { sampleRate = SCENE_RATE, seconds = SCENE_SECONDS } = {}) {

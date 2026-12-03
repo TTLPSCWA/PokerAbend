@@ -109,7 +109,6 @@ test('Feldnamen: alle 40 Felder aus dem Theme, im Spielzustand, im Protokoll und
 
 test('Kartentexte: Theme-Text in Karte und Protokoll, Wirkung und Stapel unverändert', () => {
   withRegistry(registry(FANTASY), () => {
-    const { r, ids: [a] } = table({ theme: 'fantasy' });
     for (const kind of ['event', 'chest']) {
       const list = kind === 'event' ? EVENTS : CHEST;
       for (let i = 0; i < list.length; i++) {
@@ -119,7 +118,6 @@ test('Kartentexte: Theme-Text in Karte und Protokoll, Wirkung und Stapel unverä
       }
     }
     assert.equal(cardText('event', 0, { theme: 'fantasy', registry: registry(FANTASY) }), 'Ereignis 0'); assert.equal(cardText('chest', 1, { theme: 'modern' }), CHEST[1].text);
-    r.dispose();
   });
   const { r, ids: [a] } = table({ theme: 'classic' }); r.decks.event = [0, ...r.decks.event.filter((n) => n !== 0)]; r.drawCard(a, 'event'); assert.equal(r.card.text, EVENTS[0].text); r.dispose();
 });

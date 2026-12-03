@@ -4,7 +4,7 @@ function challengeGame(def){
  const t=I18n.content,kind=def.kind;
  let seq=0,run=null,zoom=false,pressed=false,selection=[],current=()=>kit.S?.g,active=()=>false,fit=()=>{},pump=()=>{};
  const me=g=>g?.bodies.find(p=>p.id===kit.S?.you?.id);
- const action=async(data)=>{const g=current();if(!g||!active()||!kit.S.you?.inRound||me(g)?.finished)return;seq=Math.max(seq,kit.S.g?.commandSeq||0)+1;const result=await send('expeditionAction',{runId:g.runId,round:g.round,seq,...data});if(!result?.ok)toast(result?.error?I18n.t(result.error):t('Aktion nicht möglich','Action unavailable'),true);return result;};
+ const action=async(data)=>{const g=current();if(!g||!active()||!kit.S.you?.inRound||me(g)?.finished)return;seq=Math.max(seq,kit.S.g?.commandSeq||0)+1;return sendExpeditionAction({runId:g.runId,round:g.round,seq,...data});};
  const release=()=>{pressed=false;document.querySelector('[data-ch-hold]')?.setAttribute('aria-pressed','false');};
  const illustration=()=>`<svg class="game-art" viewBox="0 0 240 150" aria-hidden="true"><rect x="4" y="4" width="232" height="142" rx="20" fill="${def.bg}" stroke="${def.accent}" stroke-width="2"/>${def.art}</svg>`;
  function paint(ctx,g,S){ctx.fillStyle=def.bg;ctx.fillRect(0,0,900,600);ctx.textAlign='center';ctx.textBaseline='middle';

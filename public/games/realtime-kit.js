@@ -1,5 +1,11 @@
 // Kleine Server-Frames werden interpoliert; kein DOM-Neubau pro Bewegungsbild.
 'use strict';
+async function sendExpeditionAction(payload) {
+  const result = await send('expeditionAction', payload);
+  if (!result?.ok) toast(result?.error ? I18n.t(result.error) : I18n.content('Aktion nicht möglich', 'Action unavailable'), true);
+  return result;
+}
+
 function createArenaInputLoop(tick) {
   let interval = null;
   return (running) => {

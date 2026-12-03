@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.28 – 3. Dezember 2026
+
+- Blackjack nutzt für die Aktionsanzeige und Ausführung dieselben Regeln für Teilen und Verdoppeln. Der Wechsel zur nächsten offenen Hand läuft auch nach einem Ausstieg über denselben Pfad.
+- Die Bot-Registrierung, gemeinsame Punktwertung und Aktionsrückmeldungen der Echtzeitspiele sowie die Berechnung erlaubter Dame-Züge wurden vereinfacht. Die bestehenden Spielregeln bleiben erhalten.
+
 ## 3.34.27 – 3. Dezember 2026
 
 - Die Backgammon-Kachel zeigt im Spielekatalog einen Würfel. Sieben Spiele teilen die Wiederherstellung des Tastaturfokus nach der lokalen Auswahl.

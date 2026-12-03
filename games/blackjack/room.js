@@ -215,12 +215,12 @@ export class Room extends TurnRoom {
     this.step = 'play';
     for (const p of this.order) if (isBlackjack(this.hands[p][0].cards)) { this.hands[p][0].done = true; this.act(p, 'Blackjack!'); }
     this.turn = 0; this.handIdx = -1;
-    this.advance(true);
+    this.advance();
   }
 
   // Nächste offene Hand (erst die weiteren Hände des Spielers, dann die nächsten Spieler) – sonst spielt der Dealer
-  advance(fromStart = false) {
-    let t = fromStart ? 0 : this.turn, h = fromStart ? 0 : this.handIdx + 1;
+  advance() {
+    let t = this.turn, h = this.handIdx + 1;
     while (t < this.order.length) {
       const hs = this.hands[this.order[t]] || [];
       while (h < hs.length) { if (!hs[h].done) { this.turn = t; this.handIdx = h; this.moveNo++; return; } h++; }
@@ -256,15 +256,20 @@ export class Room extends TurnRoom {
     this.act(id, `bleibt bei ${total(hand.cards).total}`);
     this.advance();
   }
+  #doubleError(id, hand) {
+    if (hand.cards.length !== 2) return 'Verdoppeln geht nur mit den ersten zwei Karten';
+    if (hand.split && !this.settings.doubleAfterSplit) return 'Nach dem Teilen wird an diesem Tisch nicht verdoppelt';
+    if (!(this.stacks[id] >= hand.bet)) return 'Dafür hast du nicht genug Chips';
+    return null;
+  }
   canDouble(id) {
     const hand = this.hands[id]?.[this.handIdx];
-    return !!hand && hand.cards.length === 2 && (!hand.split || this.settings.doubleAfterSplit) && this.stacks[id] >= hand.bet;
+    return !!hand && !this.#doubleError(id, hand);
   }
   double(id) {
     const hand = this.current(id);
-    if (hand.cards.length !== 2) throw new Error('Verdoppeln geht nur mit den ersten zwei Karten');
-    if (hand.split && !this.settings.doubleAfterSplit) throw new Error('Nach dem Teilen wird an diesem Tisch nicht verdoppelt');
-    if (this.stacks[id] < hand.bet) throw new Error('Dafür hast du nicht genug Chips');
+    const error = this.#doubleError(id, hand);
+    if (error) throw new Error(error);
     this.stacks[id] -= hand.bet;
     hand.bet *= 2; hand.doubled = true;
     hand.cards.push(this.draw());
@@ -274,16 +279,20 @@ export class Room extends TurnRoom {
     this.act(id, `verdoppelt: ${t}${t > 21 ? ' – über 21' : ''}`);
     this.advance();
   }
+  #splitError(id, hand) {
+    if (this.hands[id].length !== 1) return 'Geteilt wird nur einmal';
+    if (hand.cards.length !== 2 || cardValue(hand.cards[0]) !== cardValue(hand.cards[1])) return 'Teilen geht nur mit zwei Karten gleichen Werts';
+    if (!(this.stacks[id] >= hand.bet)) return 'Dafür hast du nicht genug Chips';
+    return null;
+  }
   canSplit(id) {
-    const hs = this.hands[id];
-    const hand = hs?.[this.handIdx];
-    return !!hand && hs.length === 1 && hand.cards.length === 2 && cardValue(hand.cards[0]) === cardValue(hand.cards[1]) && this.stacks[id] >= hand.bet;
+    const hand = this.hands[id]?.[this.handIdx];
+    return !!hand && !this.#splitError(id, hand);
   }
   split(id) {
     const hand = this.current(id);
-    if (this.hands[id].length !== 1) throw new Error('Geteilt wird nur einmal');
-    if (hand.cards.length !== 2 || cardValue(hand.cards[0]) !== cardValue(hand.cards[1])) throw new Error('Teilen geht nur mit zwei Karten gleichen Werts');
-    if (this.stacks[id] < hand.bet) throw new Error('Dafür hast du nicht genug Chips');
+    const error = this.#splitError(id, hand);
+    if (error) throw new Error(error);
     this.stacks[id] -= hand.bet;
     const aces = hand.cards[0][0] === 'A';
     this.hands[id] = hand.cards.map((c) => ({ cards: [c, this.draw()], bet: hand.bet, done: aces, doubled: false, split: true }));
@@ -365,16 +374,7 @@ export class Room extends TurnRoom {
     if (this.phase !== 'playing') return;
     if (this.step === 'bet') this.maybeDeal();
     else if (this.step === 'insure' && this.order.every((x) => this.decided.has(x))) this.dealerPeek();
-    else if (this.step === 'play' && wasCurrent) { this.handIdx = -1; this.turn = Math.min(this.turn, this.order.length - 1); this.turn = Math.max(0, this.turn); this.advanceFromTurn(); }
-  }
-  advanceFromTurn() {
-    const t0 = this.turn;
-    for (let t = t0; t < this.order.length; t++) {
-      const hs = this.hands[this.order[t]] || [];
-      const h = hs.findIndex((x) => !x.done);
-      if (h >= 0) { this.turn = t; this.handIdx = h; this.moveNo++; return; }
-    }
-    this.dealerPlay();
+    else if (this.step === 'play' && wasCurrent) { this.handIdx = -1; this.turn = Math.min(this.turn, this.order.length - 1); this.turn = Math.max(0, this.turn); this.advance(); }
   }
   onTurnStart() {}
 

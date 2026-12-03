@@ -101,10 +101,7 @@ test('Solitär: Zug 1 und Zug 3, Durchgänge begrenzt in der schweren Stufe, Vor
   assert.deepEqual(order.stock,stock,'nach dem Umdrehen liegt der Vorrat wieder in derselben Reihenfolge');
 });
 test('Solitär: automatisches Ablegen – nur wenn alles offen und der Vorrat leer ist, danach gewonnen',()=>{
-  const s=bare({tableau:[[up('Kc'),up('Qd')],[up('Ks'),up('Qh')],[],[],[],[],[]],foundations:[Array.from('A23456789TJ',r=>r+'c'),Array.from('A23456789TJ',r=>r+'d').concat([]),Array.from('A23456789TJ',r=>r+'h'),Array.from('A23456789TJ',r=>r+'s')]});
-  s.tableau=[[up('Qc'),up('Kd')],[up('Qs'),up('Kh')],[up('Kc')],[up('Ks')],[],[],[]];s.tableau[0]=[up('Qc')];s.tableau[1]=[up('Qs')];
-  s.foundations=[Array.from('A23456789TJ',r=>r+'c'),Array.from('A23456789TJQ',r=>r+'d'),Array.from('A23456789TJQ',r=>r+'h'),Array.from('A23456789TJ',r=>r+'s')];
-  s.tableau=[[up('Qc')],[up('Qs')],[up('Kc')],[up('Ks')],[up('Kd')],[up('Kh')],[]];
+  const s=bare({foundations:[Array.from('A23456789TJ',r=>r+'c'),Array.from('A23456789TJQ',r=>r+'d'),Array.from('A23456789TJQ',r=>r+'h'),Array.from('A23456789TJ',r=>r+'s')],tableau:[[up('Qc')],[up('Qs')],[up('Kc')],[up('Ks')],[up('Kd')],[up('Kh')],[]]});
   assert.equal(sol.canAutoFinish(s),true);
   assert.ok(sol.autoFinish(s)>0);assert.equal(s.status,'won');assert.ok(s.foundations.every(f=>f.length===13));
   const blocked=sol.create({seed:1});assert.equal(sol.canAutoFinish(blocked),false);

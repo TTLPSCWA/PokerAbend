@@ -97,6 +97,7 @@ test('Verdoppeln: nur mit zwei Karten, genau eine Karte, doppelter Einsatz; nich
   const { r, ids: [a] } = setup(1, { startStack: 300 });
   stack(r, ['5h', '9c', '6d', 'Td', 'Th']); // Anna 5+6=11 · Dealer 9, T · Anna bekommt T → 21
   r.bet(a, 100);
+  assert.equal(r.gameView(a).canDouble, true);
   r.double(a);
   assert.equal(r.hands[a][0].cards.length, 3);
   assert.equal(r.hands[a][0].bet, 200);
@@ -105,6 +106,7 @@ test('Verdoppeln: nur mit zwei Karten, genau eine Karte, doppelter Einsatz; nich
   const p = setup(1, { startStack: 300 });
   stack(p.r, ['5h', '9c', '6d', 'Td']);
   p.r.bet(p.ids[0], 200);
+  assert.equal(p.r.gameView(p.ids[0]).canDouble, false);
   assert.throws(() => p.r.double(p.ids[0]), /nicht genug Chips/);
   stack(p.r, ['2h']); p.r.hit(p.ids[0]);
   assert.throws(() => p.r.double(p.ids[0]), /ersten zwei Karten/);
@@ -114,10 +116,11 @@ test('Teilen: gleicher Wert (auch K + D), einmal; Asse je eine Karte; Blackjack 
   const { r, ids: [a] } = setup(1);
   stack(r, ['Kh', '7c', 'Qd', 'Tc', '5s', 'Kc']); // Anna K, D · Dealer 7, T · nach Teilen: K+5, D+K
   r.bet(a, 50);
-  assert.ok(r.canSplit(a));
+  assert.equal(r.gameView(a).canSplit, true);
   r.split(a);
   assert.equal(r.hands[a].length, 2);
   assert.equal(r.stacks[a], 900);
+  assert.equal(r.gameView(a).canSplit, false);
   assert.throws(() => r.split(a), /nur einmal|gleichen Werts/);
   stack(r, ['4h']); r.hit(a);   // K+5+4 = 19 → nicht fertig
   r.stay(a);                    // Hand 2: D+K = 20
@@ -137,6 +140,7 @@ test('Teilen: gleicher Wert (auch K + D), einmal; Asse je eine Karte; Blackjack 
   const d = setup(1, { doubleAfterSplit: false });
   stack(d.r, ['8h', '9c', '8d', 'Td', '3s', '2c']);
   d.r.bet(d.ids[0], 20); d.r.split(d.ids[0]);
+  assert.equal(d.r.gameView(d.ids[0]).canDouble, false);
   assert.throws(() => d.r.double(d.ids[0]), /nicht verdoppelt/);
 });
 

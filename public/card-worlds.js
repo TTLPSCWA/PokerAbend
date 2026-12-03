@@ -111,6 +111,5 @@ const CardWorlds = (() => {
   // Tisch verlassen, geschlossen oder Startseite: Welt, Schnee und Musik sofort entfernen (kommt kein Raumstand mehr)
   const clear = () => ThemeWorlds.cleanup();
   const reapply = () => ThemeWorlds.reapply();
-  const current = () => { const w = ThemeWorlds.current(); return w && w.kind === 'card' && mod ? mod.WORLDS.find((x) => x.id === w.id) || null : null; };
-  return { controlsHTML, ready, clear, reapply, current, audio: () => lastAudio };
+  return { controlsHTML, ready, clear, reapply, audio: () => lastAudio };
 })();

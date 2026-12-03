@@ -27,7 +27,6 @@
     timed: true,
     sig(c) { return `${Math.floor(c.t / 100)}|${(c.local.inputs || []).length}`; },
     state(c) {
-      const o = c.G.options || {};
       return c.L.replay(c.round.seed, c.local.inputs || [], { playMs: c.round.playMs, level: c.round.level, reverse: !!c.S.settings.reverse, grow: !!c.S.settings.grow });
     },
     render(c) {

@@ -18,3 +18,15 @@ Nachweise (BACKLOG-, V2-, Release-, Party- und Kartenbedienungs-Nachweise) halte
 1. Die Prüfsummen in den Nachweis schreiben. Dafür muss der Stand committet sein.
 2. `node scripts/archive-evidence-sources.mjs` ausführen. Das Skript übernimmt den passenden Git-Stand ins Archiv. Mit `--check` wird nur geprüft.
 3. Prüfsummen bestehender Nachweise **nie** ändern, um Tests grün zu machen. Ein historischer Beleg bleibt, wie er ist.
+
+## Lauf 12 – Adapter und gemeinsame Spielmodule
+
+Die [Abdeckungsmatrix](qc-coverage.json) führt die 27 Adapterbefunde mit ihrem Ursprungsbeleg weiter. 17 wurden in 3.34.28 bearbeitet, fünf waren bereits in früheren Commits behoben und bei fünf ist die Entfernung fachlich unbegründet. In der Gesamtmatrix wurden einschließlich der zugehörigen Maßnahmen 41 Befunde einzeln behandelt.
+
+- **Blackjack:** Aktionsanzeige und Ausführung verwenden dieselben Prüfungen für Split und Double. Der Ausstieg setzt den Handindex zurück und nutzt die bestehende Auswahl der nächsten offenen Hand. Die gesonderte Pausenfrage bleibt unter QC-F-034 offen.
+- **Bots:** Die 87 Einträge behalten Reihenfolge und Aufrufe. Die Worker-Strategie und ihre Ausweichaktion teilen pro Spiel ihre Registrierung. Eine direkte Vergleichsprüfung sichert Auswahl und delegierte Argumente.
+- **Dame:** Legale Teilzüge werden pro erlaubter Ansicht einmal bestimmt. Die gemeinsame Umwandlungsprüfung bleibt getrennt von der Zugvalidierung und der Simulation.
+- **Echtzeit:** Punktabschluss, Countdown und Fehleranzeige greifen auf gemeinsame Teile zurück. Die unterschiedlichen Spielerbedingungen, Kurs-ID und fortlaufenden Sequenzen bleiben in ihren jeweiligen Klassen und Clients.
+- **Browser-Fixtures:** BACKLOG-10 bis BACKLOG-12 übernehmen die vorhandene Zuschaueranmeldung im isolierten Kontext. Regeln, Ereignisse und zustandsbezogene Assertions bleiben in den jeweiligen Tests.
+
+Eine neue Quell-Prüfsumme dokumentiert den neuen Korrekturstand. Historische SHA-256-Nachweise werden weiterhin über ihr jeweiliges Archiv validiert.

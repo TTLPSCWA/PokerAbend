@@ -1,3 +1,4 @@
+import { watch as joinWatcher } from './exp-helpers.js';
 import { expectRoomAction as emit } from './room-action.js';
 import {test,expect,login,selectGame} from './helpers.js';import {mkdirSync} from 'node:fs';import {holds,digitsOf} from '../../games/reaktor-notfall/logic.js';
 const ids=['schatzgraeber','brueckenroulette','reaktor-notfall'];
@@ -25,9 +26,12 @@ for(const id of ids)test(`BACKLOG-12 ${id}: own scene, DE/EN, real touch/keyboar
  await capture(page,info,id,'lobby');
  await emit(page,'settings',id==='schatzgraeber'?{playSecs:20}:id==='brueckenroulette'?{rounds:2,writeSecs:30,revealSecs:3}:{rounds:2,heatSecs:180,penaltySecs:10,revealSecs:3});
  await emit(page,'sit');await emit(page,'addBot');
- const code=await page.evaluate(()=>lastState.code),gc=await browser.newContext({viewport:page.viewportSize()}),wc=await browser.newContext({viewport:page.viewportSize()});
+ const code=await page.evaluate(()=>lastState.code),gc=await browser.newContext({viewport:page.viewportSize()});
+ let observer;
  try{
-  const guest=await gc.newPage(),watch=await wc.newPage();await login(guest,app,'Ben');await guest.evaluate(code=>joinAndEnter(code,'sit'),code);await login(watch,app,'Observer');await watch.evaluate(code=>joinAndEnter(code,'watch'),code);
+  const guest=await gc.newPage();await login(guest,app,'Ben');await guest.evaluate(code=>joinAndEnter(code,'sit'),code);
+  observer=await joinWatcher(page,app,browser,'Observer');
+  const watch=observer.watcher;
   if(id==='schatzgraeber')for(const p of [page,guest,watch])await wire(p);
   await page.locator('#kg [data-kit=help]').click();await page.locator('[data-help-more]').click();await expect(page.locator('.kg-rules')).toContainText(id==='schatzgraeber'?'Server':id==='brueckenroulette'?'Planke':'Reglerstellung');await page.locator('#kg-panel .icon-btn[data-kit=close]').click();
   await page.evaluate(()=>I18n.select('en'));await page.locator('#kg [data-kit=help]').click();await page.locator('[data-help-more]').click();await expect(page.locator('.kg-rules')).toContainText(id==='schatzgraeber'?'server':id==='brueckenroulette'?'plank':'regulator');await capture(page,info,id,'english-rules');await page.locator('#kg-panel .icon-btn[data-kit=close]').click();
@@ -79,5 +83,5 @@ for(const id of ids)test(`BACKLOG-12 ${id}: own scene, DE/EN, real touch/keyboar
   if(id==='reaktor-notfall')expect(await page.evaluate(()=>lastState.result.winners.length)).toBe(3);
   expect(await page.evaluate(()=>Object.values(lastState.result.points).every(Number.isFinite))).toBe(true);await capture(page,info,id,'result');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   if(id==='schatzgraeber'){await expect(page.locator('#kg-over-title')).toHaveText('The highest score wins.');expect(await watch.evaluate(()=>wsPackets.every(g=>!JSON.stringify(g).includes('"field"')&&g.dug.every(d=>['treasure','bomb','empty'].includes(d.k))&&g.bodies.reduce((s,p)=>s+p.bag,0)+g.treasuresLeft===g.treasuresTotal))).toBe(true);}
- }finally{await gc.close();await wc.close();}
+ }finally{await gc.close();await observer?.close();}
 });

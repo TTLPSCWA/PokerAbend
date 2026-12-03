@@ -176,7 +176,7 @@
    "checkedCommit": "2eae699",
    "checkedBy": "claude (Lauf 4)",
    "precheckedCommit": "a0da7f9",
-   "note": "QC-08: eigene restore-Zeile bleibt, weil der Quelltext in Abnahme-Nachweisen per SHA-256 gebunden ist (wirkungsgleich mit TurnRoom.restore)"
+   "note": "Lauf 12: Export ohne Aufrufer entfernt. Geerbte Methoden und act-Transport bleiben als gesonderte Architekturprüfung offen."
   },
   "games/art-kit.js": {
    "sha256": "d12567583739eb8b9bf03c7d1f1f5145e99bd710a56488e2020b5598aa5fe97b",
@@ -485,7 +485,8 @@
    "testStatus": "test/room-restore.test.js (115 Raumtypen identisch)",
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 12: Aktionsprüfungen und Schleife integriert. Die Pausenfrage QC-F-034 ist separat offen."
   },
   "games/bomben-duell/index.js": {
    "sha256": "bc58a0bbb1ea6f233e4f17a86c5d6e8cc8fe4f14de17a725ff58f2ed32e1367e",
@@ -545,7 +546,7 @@
    "note": "ohne Befund"
   },
   "games/bot-levels.js": {
-   "sha256": "8bc2c1531e7c1bb70ea9796dc520c466898c51235fb3d9f12fb33456c4808c34",
+   "sha256": "ec8dc59b9b0b41edd53ceb4da6c4c86895a604757cbcb8355b2b4d92e30d4766",
    "area": "games",
    "lines": 14,
    "deps": [],
@@ -553,16 +554,17 @@
     "test/fixtures/source-archive/126694f8e675a224a081f82adaff55c63bef60ab6125d220065ccef32371d798/games/bot-levels.js",
     "test/fixtures/source-archive/f7c9d11dcd452bf4fa43ed5f7b77cfc19e733b342c771ac9b19f2e80240d748e/games/bot-levels.js"
    ],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "feste Liste (Z.9) = WORKER_MEDIUM_GAMES ohne schach, doppelte Pflege"
    ],
    "potential": "niedrig",
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "b9bb247",
-   "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "test/bot-difficulty.test.js und direkter Vergleich der Capability-Tabelle",
+   "checkedCommit": "5d9e403",
+   "checkedBy": "codex",
+   "precheckedCommit": "a0da7f9",
+   "note": "Worker-Spielkataloge geprüft. Gemeinsame Variantenliste und unveränderte Schach-Sonderregel via QC-F-037."
   },
   "games/bot-strategies/boards.js": {
    "sha256": "bdb0b59ea025850f0ed486557b45fca50f0ad1d43a2b2fe8313fe629ed7f7ab6",
@@ -744,7 +746,8 @@
    "testStatus": null,
    "checkedCommit": "b9bb247",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 12: Menge, Reihenfolge und delegierte Argumente der Bot-Registry mit Git-Basis abgeglichen."
   },
   "games/broeckelboden/index.js": {
    "sha256": "e5b5d64794fef8a290c4eac8b3f40321bd87b53fa86230d276fa2300df8d8842",
@@ -10893,7 +10896,7 @@
    "checkedCommit": "b593e6a",
    "checkedBy": "codex",
    "precheckedCommit": "a0da7f9",
-   "note": "Weitere vorhandene Befunde bleiben zur Einzelprüfung offen."
+   "note": "Lauf 12: gemeinsam genutzte Aktion und lokaler Sequenz- und Teilnehmercheck. Weiterer Client-Audit offen."
   },
   "public/games/expedition.css": {
    "sha256": "4ac3b01ee61d59e584b233444613f5db4f557b211965174c479ecdbbb0d9aff7",
@@ -28253,7 +28256,8 @@
    "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
    "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "7cc1c68"
+   "precheckedCommit": "7cc1c68",
+   "note": "Lauf 12: Zuschauer in separatem Kontext über exp-helpers.watch. Andere Fixtures und Timings gesondert."
   },
   "test/ui/backlog11-controls.spec.js": {
    "sha256": "068e2f5ea8de905766a7ccf6b427dc84f145493c40f28294049156e357a91636",
@@ -28300,7 +28304,8 @@
    "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
    "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "7cc1c68"
+   "precheckedCommit": "7cc1c68",
+   "note": "Lauf 12: Zuschauer in separatem Kontext über exp-helpers.watch. Andere Fixtures und Timings gesondert."
   },
   "test/ui/backlog12.spec.js": {
    "sha256": "7195573100910b4e11ee8bcef2ecfd6e314486f61dafa0c7d0d5df5d465fefc0",
@@ -28324,7 +28329,8 @@
    "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
    "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "7cc1c68"
+   "precheckedCommit": "7cc1c68",
+   "note": "Lauf 12: Zuschauer in separatem Kontext über exp-helpers.watch. Andere Fixtures und Timings gesondert."
   },
   "test/ui/block-a.spec.js": {
    "sha256": "eb23fb8ca3d6a0de74a32ed6fc365d0310fa38d46bc324344da71f3312693423",
@@ -39501,13 +39507,13 @@
    "files": [
     "games/arcade-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Weiterexport der Arcade-Raumklasse hatte keinen Consumer.",
    "description": "toter Re-Export mulberry32 (Z.367)",
    "measure": "T-05",
    "group": "Zufall und reproduzierbare Testdaten",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/arcade-room.js",
@@ -39515,13 +39521,23 @@
      "excerpt": "toter Re-Export mulberry32 (Z.367)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/arcade-room.js",
+      "sha256": "4da0b8429486958d662c6808f4f16298cb1bf9bae9687051f7a1c6293eaba23b"
+     }
+    ]
+   },
+   "tests": [
+    "test/backlog08.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Arcade behält alle echten Registrierungen. mulberry32 bleibt am Ursprungsmodul arcade-logic für seine Verbraucher verfügbar.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-021": {
    "files": [
@@ -39626,13 +39642,13 @@
    "files": [
     "games/art-kit.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Privater Serverexport ohne Aufrufer.",
    "description": "Export chess nur in planned.js importiert, dort ungenutzt",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/art-kit.js",
@@ -39640,13 +39656,24 @@
      "excerpt": "Export chess nur in planned.js importiert, dort ungenutzt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/art-kit.js",
+      "sha256": "fa5a6451fb0f354b83f72fa1596b47c5962e11881248cb9c6ecbbc49efe16b15"
+     }
+    ]
+   },
+   "tests": [
+    "test/schach.test.js",
+    "test/all-games.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Kunst-Registrierungen, Modulimporte und Build-Verweise enthalten keinen Aufrufer des entfernten SVG-Helfers. Schach bezieht sein Motiv aus der eigenen Registrierung.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-025": {
    "files": [
@@ -39951,13 +39978,13 @@
    "files": [
     "games/blackjack/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Vorschau und Serveraktion hatten parallele Validierungen.",
    "description": "double/split wiederholen canDouble/canSplit",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/blackjack/room.js",
@@ -39965,25 +39992,36 @@
      "excerpt": "double/split wiederholen canDouble/canSplit"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/blackjack/room.js",
+      "sha256": "4c232688f811edc656dd4957a91f5cb56ac27754da15e398ae68d3a8bd7bf302"
+     }
+    ]
+   },
+   "tests": [
+    "test/blackjack.test.js",
+    "test/abort.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Antwort, erlaubte Aktionsanzeige und Ausführung verwenden dieselbe Double- beziehungsweise Split-Prüfung. Fehlerreihenfolge und Nachrichten bleiben erhalten.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-036": {
    "files": [
     "games/blackjack/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Zwei Schleifen suchten eine offene Hand.",
    "description": "advance und advanceFromTurn fast gleich",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/blackjack/room.js",
@@ -39991,25 +40029,36 @@
      "excerpt": "advance und advanceFromTurn fast gleich"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/blackjack/room.js",
+      "sha256": "4c232688f811edc656dd4957a91f5cb56ac27754da15e398ae68d3a8bd7bf302"
+     }
+    ]
+   },
+   "tests": [
+    "test/blackjack.test.js",
+    "test/abort.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Spielstart und Ausstieg setzen den Handindex vor der gemeinsamen Suche auf -1. Weitere Hände, Dealer und Zugzähler laufen über denselben Pfad.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-037": {
    "files": [
     "games/bot-levels.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Fähigkeitenliste enthielt dieselben neun IDs an zwei Stellen.",
    "description": "feste Liste (Z.9) = WORKER_MEDIUM_GAMES ohne schach, doppelte Pflege",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/bot-levels.js",
@@ -40017,25 +40066,37 @@
      "excerpt": "feste Liste (Z.9) = WORKER_MEDIUM_GAMES ohne schach, doppelte Pflege"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/bot-levels.js",
+      "sha256": "98d6d94eae5be168ecc2b113cacc8fd88b9e57f0a7f6ecc60e238773dabd673d"
+     }
+    ]
+   },
+   "tests": [
+    "test/bot-difficulty.test.js",
+    "test/bot-strategy.test.js",
+    "test/bot-difficulty-privacy.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Neun Varianten-unabhängige Worker-Spiele teilen die Liste. Schach bleibt im Worker und behält die Prüfung für Klassik und Chess960.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-038": {
    "files": [
     "games/bot-strategies/dice.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "worth nutzte das mitgegebene Blatt nicht.",
    "description": "Parameter sheet von worth() (Z.8) wird nie verwendet, aber an 4 Stellen übergeben",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/bot-strategies/dice.js",
@@ -40043,25 +40104,37 @@
      "excerpt": "Parameter sheet von worth() (Z.8) wird nie verwendet, aber an 4 Stellen übergeben"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/bot-strategies/dice.js",
+      "sha256": "e70ddb60cf14186c90014a69e3e4a3554a4e41f2a1d3880da7e80f12fd3ae16a"
+     }
+    ]
+   },
+   "tests": [
+    "test/bot-difficulty.test.js",
+    "test/bot-strategy.test.js",
+    "test/bot-difficulty-privacy.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Kniffel-Gewichtung bekommt nur Feld und Punktzahl. Die Ermittlung verfügbarer Felder liest das Punkteblatt weiterhin separat.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-039": {
    "files": [
     "games/bot-strategies/index.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Vergleichskette und Strategiemap führten dieselben Spiel-IDs getrennt.",
    "description": "fallbackAction (Z.20) einzeilige if-Kette über 21 Spiele",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/bot-strategies/index.js",
@@ -40069,13 +40142,25 @@
      "excerpt": "fallbackAction (Z.20) einzeilige if-Kette über 21 Spiele"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/bot-strategies/index.js",
+      "sha256": "9a4a743be58b6e2e1817bd5fab9e84b78c2b1c0b74fc3e23736ba4e8e424dbb1"
+     }
+    ]
+   },
+   "tests": [
+    "test/bot-difficulty.test.js",
+    "test/bot-strategy.test.js",
+    "test/bot-difficulty-privacy.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Worker-Strategie und ihr Fallback stehen für jede Spiel-ID zusammen. Die bisherigen Fallback-Aktionsregeln und Seed-Folge bleiben erhalten.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-040": {
    "files": [
@@ -40107,13 +40192,13 @@
    "files": [
     "games/bots.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "21 Erweiterungen per Object.assign und wiederholt angelegte Wrapper.",
    "description": "14 gleichartige Object.assign-Blöcke",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/bots.js",
@@ -40121,25 +40206,36 @@
      "excerpt": "14 gleichartige Object.assign-Blöcke"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/bots.js",
+      "sha256": "5168e6ef62c6bf1ddfe53f03370144a5129656456e0547b594d823a34da32d85"
+     }
+    ]
+   },
+   "tests": [
+    "test/bots.test.js",
+    "test/all-games.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "87 Bot-Registrierungen in derselben Reihenfolge, darunter 42 geprüfte Delegationen mit unveränderter Argumentliste und Raumbindung.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-042": {
    "files": [
     "games/bots.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Import und void-Ausdruck ohne funktionalen Zugriff.",
    "description": "toter Import PAKET_LETTERS",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/bots.js",
@@ -40147,13 +40243,24 @@
      "excerpt": "toter Import PAKET_LETTERS"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/bots.js",
+      "sha256": "5168e6ef62c6bf1ddfe53f03370144a5129656456e0547b594d823a34da32d85"
+     }
+    ]
+   },
+   "tests": [
+    "test/bots.test.js",
+    "test/all-games.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "LETTER-Auswahl bleibt im Spielraum. Der Bot nutzt weiterhin den vom Raum gelieferten Buchstaben. Der entfernte Modulimport hatte keine Initialisierungswirkung.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-043": {
    "files": [
@@ -40209,15 +40316,17 @@
   },
   "QC-F-045": {
    "files": [
-    "games/challenge-room.js"
+    "games/challenge-room.js",
+    "games/expedition-room.js",
+    "games/workshop-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Identischer Gewinnerfilter mit derselben Auswertung.",
    "description": "resolve() gleich workshop-room.js:10",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/challenge-room.js",
@@ -40225,13 +40334,33 @@
      "excerpt": "resolve() gleich workshop-room.js:10"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/challenge-room.js",
+      "sha256": "9afcdbda4faa006296b423223875ca6191d8bbd3d3ec37bfdb1a5fc2afd1f842"
+     },
+     {
+      "path": "games/expedition-room.js",
+      "sha256": "dfb5355104a60b3ccbd93c681b22ebee07c82688434d2fd9e2fcbda6efc96f27"
+     },
+     {
+      "path": "games/workshop-room.js",
+      "sha256": "d8d65eb4bf9a2401499b9e9350c5a92a0c7f2a65a569f706861287eb4455c988"
+     }
+    ]
+   },
+   "tests": [
+    "test/backlog10.test.js",
+    "test/backlog11.test.js",
+    "test/backlog12.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Challenge und Workshop rufen dieselbe Punktentscheidung in ExpeditionRoom auf. Die jeweiligen Phasen- und Spielwechsel bleiben in den einzelnen Raumklassen.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-046": {
    "files": [
@@ -40263,13 +40392,13 @@
    "files": [
     "games/dame/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Bereits in Version 3.34.8 in Git behoben.",
    "description": "botMove berechnet legal(b2,foe) je Kandidat zweimal",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/dame/room.js",
@@ -40277,25 +40406,36 @@
      "excerpt": "botMove berechnet legal(b2,foe) je Kandidat zweimal"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "62edca7ab1d15458adf735ba8ee87362891f7dce",
+    "version": "3.34.8",
+    "commit": "c641c7b02dc669afed474bf4353069d4d56b176f",
+    "files": [
+     {
+      "path": "games/dame/room.js",
+      "sha256": "44d7401ba1de59dcfb6d033c6a02acc9551d0d968f8af27d232c58bbe91b34cb"
+     }
+    ]
+   },
+   "tests": [
+    "test/paeckchen5.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus c641c7b. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der historische Diff ersetzt die erneute Berechnung in der inneren Predicate durch die Werte einer einzigen Berechnung pro Zugkandidat.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-048": {
    "files": [
     "games/dame/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Zwei identische Abfragen innerhalb derselben Ansicht.",
    "description": "options() in gameView zweimal",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/dame/room.js",
@@ -40303,25 +40443,36 @@
      "excerpt": "options() in gameView zweimal"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/dame/room.js",
+      "sha256": "90257b9079552d9fc6fe0a37d2b45431a5cd3dd256cd5834000418027244be95"
+     }
+    ]
+   },
+   "tests": [
+    "test/paeckchen5.test.js",
+    "test/all-games.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus c641c7b. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Ansicht berechnet die legalen Teilzüge einmal pro berechtigtem Betrachter und leitet daraus Karte und Schlagzwang ab. Andere Betrachter erhalten weiterhin leere Legalitäten.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-049": {
    "files": [
     "games/dame/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Umwandlungsbedingung war zweimal ausgeschrieben.",
    "description": "Damen-Umwandlung doppelt berechnet",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/dame/room.js",
@@ -40329,13 +40480,23 @@
      "excerpt": "Damen-Umwandlung doppelt berechnet"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/dame/room.js",
+      "sha256": "90257b9079552d9fc6fe0a37d2b45431a5cd3dd256cd5834000418027244be95"
+     }
+    ]
+   },
+   "tests": [
+    "test/paeckchen5.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus c641c7b. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Zielreihenprüfung ist eine gemeinsame Funktion. Bot-Simulation und Zugausführung behalten ihre getrennte Verwendung und die bisherigen Fortsetzungsregeln.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-050": {
    "files": [
@@ -40801,13 +40962,13 @@
    "files": [
     "games/durak/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Originalbefund uebersah aktive Aufrufer.",
    "description": "canAdd (Z.63) unerreichbar",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "games/durak/room.js",
@@ -40816,12 +40977,13 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/all-games.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "advance und die serverseitige Spieleransicht nutzen canAdd. Die Berechnung wirkt auf die Zugfolge und dient der Anzeige.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-068": {
    "files": [
@@ -41391,13 +41553,13 @@
    "files": [
     "games/five-card-draw/rules.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Liste enthielt einen sofort herausgefilterten Eintrag.",
    "description": "Z.13 Liste enthält 'legal' und überspringt es sofort per if (toter Eintrag)",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/five-card-draw/rules.test.js",
@@ -41405,13 +41567,23 @@
      "excerpt": "Z.13 Liste enthält 'legal' und überspringt es sofort per if (toter Eintrag)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/five-card-draw/rules.test.js",
+      "sha256": "578eca934f9149d9a521492f89f3fd8d90aacef0ff7cb0f905b820875585e75a"
+     }
+    ]
+   },
+   "tests": [
+    "games/five-card-draw/rules.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die erbenden Methoden werden weiterhin identisch verglichen. legal hat in der Ziehphase bewusst ein anderes Verhalten und wird dort gesondert geprüft.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-090": {
    "files": [
@@ -42603,13 +42775,13 @@
    "files": [
     "games/party-brett/index.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Den Schutz für nicht eigene Werte zu entfernen wäre eine semantische Änderung.",
    "description": "toter Check Object.hasOwn (Z.22) und überflüssiges",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "games/party-brett/index.js",
@@ -42618,12 +42790,14 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/party-features.test.js",
+    "test/party-program.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Object.hasOwn trennt eigene Punktdaten von geerbten Eigenschaften. Die Wertprüfung und der Besitztest sind unterschiedliche Bedingungen.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-134": {
    "files": [
@@ -43188,13 +43362,13 @@
    "files": [
     "games/schach/bot.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Bereits in Version 3.34.11 in Git behoben.",
    "description": "toter Code Z.10 (zweites if(!depth) unerreichbar)",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/schach/bot.js",
@@ -43202,13 +43376,24 @@
      "excerpt": "toter Code Z.10 (zweites if(!depth) unerreichbar)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "b98e632fd00e2756055d920f162e9ecd5b006f8c",
+    "version": "3.34.11",
+    "commit": "2eae699e6162ea4abbd7f2438f8ef829be728c82",
+    "files": [
+     {
+      "path": "games/schach/bot.js",
+      "sha256": "c09032254eada275b788c310c39969a90f05aed945ebea99d6571a76c0deaebe"
+     }
+    ]
+   },
+   "tests": [
+    "test/schach.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der historische Diff entfernt ausschliesslich den zweiten, unerreichbaren depth-Zweig. Der aktuelle Schachbot enthält noch den wirksamen Abbruch.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-156": {
    "files": [
@@ -43831,13 +44016,13 @@
    "files": [
     "games/seven-card-stud/rules.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Eine gelesene Handreferenz wurde im Test nicht verwendet.",
    "description": "ungenutzte Variable h Z.16 (toter Code)",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/seven-card-stud/rules.test.js",
@@ -43845,13 +44030,23 @@
      "excerpt": "ungenutzte Variable h Z.16 (toter Code)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/seven-card-stud/rules.test.js",
+      "sha256": "d6e66383b26f3e96624f1ea4f1815d94d5d293563e56c2c3b830452b3763ff60"
+     }
+    ]
+   },
+   "tests": [
+    "games/seven-card-stud/rules.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Schleife nutzt die tatsächlichen legalen Aktionen aus der Raumansicht. Die Geheimhaltungsassertionen laufen weiterhin pro Spielzug.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-180": {
    "files": [
@@ -44278,13 +44473,13 @@
    "files": [
     "games/skat/rules.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Fixture nahm einen unbeachteten Parameter entgegen.",
    "description": "ungenutzter Parameter loser Z.264",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/skat/rules.test.js",
@@ -44292,13 +44487,23 @@
      "excerpt": "ungenutzter Parameter loser Z.264"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/skat/rules.test.js",
+      "sha256": "cfe6e3f150d8c30d47c9c4f6299dc3bcc1e19b6a361cf46d29273b098c22c3e5"
+     }
+    ]
+   },
+   "tests": [
+    "games/skat/rules.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Sämtliche Assertions der beiden Ausspielpfade bleiben im Parameter-freien Testhelfer.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-196": {
    "files": [
@@ -44848,15 +45053,17 @@
   },
   "QC-F-217": {
    "files": [
-    "games/workshop-room.js"
+    "games/workshop-room.js",
+    "games/expedition-room.js",
+    "games/challenge-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Identische Auswertung in Workshop und Challenge.",
    "description": "resolve() Kopie von challenge-room",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/workshop-room.js",
@@ -44864,25 +45071,45 @@
      "excerpt": "resolve() Kopie von challenge-room"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/workshop-room.js",
+      "sha256": "d8d65eb4bf9a2401499b9e9350c5a92a0c7f2a65a569f706861287eb4455c988"
+     },
+     {
+      "path": "games/expedition-room.js",
+      "sha256": "dfb5355104a60b3ccbd93c681b22ebee07c82688434d2fd9e2fcbda6efc96f27"
+     },
+     {
+      "path": "games/challenge-room.js",
+      "sha256": "9afcdbda4faa006296b423223875ca6191d8bbd3d3ec37bfdb1a5fc2afd1f842"
+     }
+    ]
+   },
+   "tests": [
+    "test/backlog10.test.js",
+    "test/backlog11.test.js",
+    "test/backlog12.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die allgemeine Punktauswertung liegt in ExpeditionRoom. Workshop delegiert; Eingaben, Uhr und Spielphasen bleiben im jeweiligen Modul.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-218": {
    "files": [
     "games/workshop-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der gemeinsame Countdown-Wert war als Literal dupliziert.",
    "description": "Countdown 3000 fest statt COUNTDOWN_MS",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/workshop-room.js",
@@ -44890,13 +45117,24 @@
      "excerpt": "Countdown 3000 fest statt COUNTDOWN_MS"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "games/workshop-room.js",
+      "sha256": "d8d65eb4bf9a2401499b9e9350c5a92a0c7f2a65a569f706861287eb4455c988"
+     }
+    ]
+   },
+   "tests": [
+    "test/backlog11.test.js",
+    "test/ui/backlog11.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Workshop verwendet dieselbe Konstante COUNTDOWN_MS wie ExpeditionRoom. Der Wert beträgt weiterhin 3000 Millisekunden.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-219": {
    "files": [
@@ -45370,13 +45608,13 @@
    "files": [
     "public/card-worlds.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Mehrfacher Einstieg zum Lesen der aktiven Kartenwelt.",
    "description": "Export current ungenutzt",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/card-worlds.js",
@@ -45384,13 +45622,24 @@
      "excerpt": "Export current ungenutzt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "public/card-worlds.js",
+      "sha256": "d6f3e57bc2f82def25500dbea8208152aa792efa574e99b2e0fe065e332e9190"
+     }
+    ]
+   },
+   "tests": [
+    "test/card-worlds-music.test.js",
+    "test/ui/art-card-worlds.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Kartenwelt wird in ThemeWorlds bestimmt. CardWorlds behält Auswahl-, Lade-, Ton- und Renderpfade, der aufruferlose Alias entfällt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-238": {
    "files": [
@@ -45708,13 +45957,13 @@
    "files": [
     "public/game-design.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Nur sizes war ausserhalb des Moduls ohne Aufrufer.",
    "description": "Exporte scenes/sizes/cue ungenutzt",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/game-design.js",
@@ -45722,13 +45971,23 @@
      "excerpt": "Exporte scenes/sizes/cue ungenutzt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "public/game-design.js",
+      "sha256": "afe2ad4ddde0cb4459b89b136af859ed876dc606184e7a95cc3cdb7f448b373d"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-design.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Grössentabelle bleibt private Implementierung. scenes und cue bleiben für die tatsächlichen Motiv- und Audioprüfungen unter test/game-design.test.js exportiert.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-251": {
    "files": [
@@ -47086,15 +47345,18 @@
   },
   "QC-F-299": {
    "files": [
-    "public/games/expedition-kit.js"
+    "public/games/expedition-kit.js",
+    "public/games/challenge-kit.js",
+    "public/games/workshop-kit.js",
+    "public/games/realtime-kit.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Drei Pfade für einen Socket-Aufruf und seine Fehleranzeige.",
    "description": "action gleich challenge/workshop, Fehler-Toast ohne I18n.t",
    "measure": "QC-10",
    "group": "Spielregistrierungen und gemeinsame Client-Helfer",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/expedition-kit.js",
@@ -47102,13 +47364,40 @@
      "excerpt": "action gleich challenge/workshop, Fehler-Toast ohne I18n.t"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "public/games/expedition-kit.js",
+      "sha256": "c13591a2765a17aa75f305160db3928821615c255793fec6d10d4b8f144e9472"
+     },
+     {
+      "path": "public/games/challenge-kit.js",
+      "sha256": "846c29a0008ee2aba993ca9b3a94b3b2a17fd972ace77999ad97d9708bccc079"
+     },
+     {
+      "path": "public/games/workshop-kit.js",
+      "sha256": "61887975b0cc6ea3ac334442f37fe9cd8cb8d3d08b6ef75f79282f136cb8c76c"
+     },
+     {
+      "path": "public/games/realtime-kit.js",
+      "sha256": "85e3e9151646d8c28589e6f77c6ebccabda644e5f8a05e37824bd4d7b8da2d63"
+     }
+    ]
+   },
+   "tests": [
+    "test/backlog10-client.test.js",
+    "test/backlog11-client.test.js",
+    "test/ui/backlog09.spec.js",
+    "test/ui/backlog10.spec.js",
+    "test/ui/backlog11.spec.js",
+    "test/ui/backlog12.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die drei Echtzeit-Clients verwenden dieselbe Sendefunktion und Übersetzung der Fehler. Zuschauerregeln, Sequenz und die nur im Workshop benötigte Kursangabe bleiben lokal.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-300": {
    "files": [
@@ -47564,13 +47853,13 @@
    "files": [
     "public/games/gebietskampf/gebietskampf.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Unbeobachtetes DOM-Attribut.",
    "description": "Z.162 toter Code dataset.keys (wird projektweit nirgends gelesen)",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/gebietskampf/gebietskampf.js",
@@ -47578,13 +47867,23 @@
      "excerpt": "Z.162 toter Code dataset.keys (wird projektweit nirgends gelesen)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "public/games/gebietskampf/gebietskampf.js",
+      "sha256": "97cc2ba05365273035a9d67ee12c09fa51a2d688d7a38465e8e291c821774ea5"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/gebietskampf.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der entfernt gesetzte data-keys-Marker wurde weder von einem Listener noch einem Selektor gelesen. Pan- und Scrollbehandlung bleibt bestehen.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-318": {
    "files": [
@@ -49537,13 +49836,13 @@
    "files": [
     "public/games/pfeilfieber/pfeilfieber.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Unbenutzter Zugriff auf Raumoptionen.",
    "description": "Z.30 ungenutzte Variable o",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/pfeilfieber/pfeilfieber.js",
@@ -49551,13 +49850,24 @@
      "excerpt": "Z.30 ungenutzte Variable o"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "public/games/pfeilfieber/pfeilfieber.js",
+      "sha256": "76f5a0dabc9c5b911eaa901793e27013932a2b7b822be65ae23224a8794021e4"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/paeckchen6.spec.js",
+    "test/ui/game-pause.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Nur die lokale, unbenutzte Optionsvariable entfällt. Der Renderer liest Spielzustand weiter in state().",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-388": {
    "files": [
@@ -49993,13 +50303,13 @@
    "files": [
     "public/games/poker/poker.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die historische Bereinigung ist im Commit-Diff nachweisbar.",
    "description": "toter Code HAND_NAME 101, pctText 118, const st 441",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/poker/poker.js",
@@ -50007,13 +50317,24 @@
      "excerpt": "toter Code HAND_NAME 101, pctText 118, const st 441"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "b98e632fd00e2756055d920f162e9ecd5b006f8c",
+    "version": "3.34.11",
+    "commit": "2eae699e6162ea4abbd7f2438f8ef829be728c82",
+    "files": [
+     {
+      "path": "public/games/poker/poker.js",
+      "sha256": "ae5a8277d4d1d6428e3d51e34ce183d792f2312a525a82525b47a05d194fc49e"
+     }
+    ]
+   },
+   "tests": [
+    "games/five-card-draw/poker-regression.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die drei alten Namen und Zuweisungen entfallen seit 3.34.11. Die heutige lokale Variable st liest an anderer Stelle die Spielstatistik.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-405": {
    "files": [
@@ -50201,13 +50522,13 @@
    "files": [
     "public/games/reaktor-notfall/experience.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Bereits in Version 3.34.11 in Git behoben.",
    "description": "Z.24: beide Zweige des Ternärs sind identisch (heatOf(g)), also toter Ausdruck",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/reaktor-notfall/experience.js",
@@ -50215,13 +50536,24 @@
      "excerpt": "Z.24: beide Zweige des Ternärs sind identisch (heatOf(g)), also toter Ausdruck"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "b98e632fd00e2756055d920f162e9ecd5b006f8c",
+    "version": "3.34.11",
+    "commit": "2eae699e6162ea4abbd7f2438f8ef829be728c82",
+    "files": [
+     {
+      "path": "public/games/reaktor-notfall/experience.js",
+      "sha256": "e385c9f36c01a1784acefd75e575e978240faf505bca04414a6dc7485ead116a"
+     }
+    ]
+   },
+   "tests": [
+    "test/experience-reaktor-notfall.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der Diff ersetzt beide identischen heatOf-Aufrufe durch einen direkten Aufruf. Der direkte Aufruf steht weiter im aktuellen Renderer.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-413": {
    "files": [
@@ -53763,13 +54095,13 @@
    "files": [
     "public/games/viergewinnt/viergewinnt.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Historischer Ternär-Befund.",
    "description": "Z.61 Ternär MARK[mine] ? '●' : '●' mit zwei gleichen Zweigen, also toter Ausdruck",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/viergewinnt/viergewinnt.js",
@@ -53777,13 +54109,24 @@
      "excerpt": "Z.61 Ternär MARK[mine] ? '●' : '●' mit zwei gleichen Zweigen, also toter Ausdruck"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "b98e632fd00e2756055d920f162e9ecd5b006f8c",
+    "version": "3.34.11",
+    "commit": "2eae699e6162ea4abbd7f2438f8ef829be728c82",
+    "files": [
+     {
+      "path": "public/games/viergewinnt/viergewinnt.js",
+      "sha256": "ff23b2ceec6bc4898e60915d2a430d48f59e0d1d48872e8fac9f25291889b9cc"
+     }
+    ]
+   },
+   "tests": [
+    "test/viergewinnt.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Das gleiche Symbol in beiden Zweigen wurde in Version 3.34.11 zum konstanten Symbol vereinfacht. MARK selbst bleibt in den Spielsteinen und Farbsymbolen in Gebrauch.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-546": {
    "files": [
@@ -55587,13 +55930,13 @@
    "files": [
     "public/idle/factory-view.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Pfeile waren intern gebraucht, ihre öffentliche Modulbindung nicht.",
    "description": "arrows ungenutzt",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/idle/factory-view.js",
@@ -55601,13 +55944,24 @@
      "excerpt": "arrows ungenutzt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "public/idle/factory-view.js",
+      "sha256": "3730842738421396855a22629ba6f8290bd971429b714813676deffc37601408"
+     }
+    ]
+   },
+   "tests": [
+    "test/factory.test.js",
+    "test/ui/admin-games-02-admin.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Pfeile bleiben für Förderbanddarstellung und Ausrichtung in Verwendung. Nur der nicht importierte Modul-Export entfällt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-615": {
    "files": [
@@ -56211,13 +56565,13 @@
    "files": [
     "public/ops.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Aus der internen Suche folgt keine Freigabe zur Entfernung einer Browser-Diagnoseschnittstelle.",
    "description": "OpsErrors ungenutzt",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "public/ops.js",
@@ -56226,12 +56580,13 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/ops.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Im Repository wurde kein Verbraucher gefunden. Der ausdrücklich auf window publizierte Diagnosezugang bleibt erhalten, weil eine Nutzung in der Konsole oder ausserhalb des Bundles statisch nicht ausgeschlossen werden kann.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-639": {
    "files": [
@@ -56601,13 +56956,13 @@
    "files": [
     "public/singleplayer/match3-logic.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Ungenutzte Bindungen eines privaten Browsermoduls.",
    "description": "KINDS und Re-Export rng ungenutzt",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/singleplayer/match3-logic.js",
@@ -56615,25 +56970,36 @@
      "excerpt": "KINDS und Re-Export rng ungenutzt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "public/singleplayer/match3-logic.js",
+      "sha256": "449749c65809d454bc2526776193dc112913a2aaec7f0f4176b17fb45e01f920"
+     }
+    ]
+   },
+   "tests": [
+    "test/solo-puzzles.test.js",
+    "test/ui/solo-puzzles.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "App und Browsertests verwenden das Modul per Namespace. Keine dieser Stellen greift auf rng oder KINDS zu. next und die je Schwierigkeit gültigen Symbolzahlen bleiben unverändert.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-654": {
    "files": [
     "public/singleplayer/match3-logic.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Obsoleter Parameter, vorher stets null.",
    "description": "Parameter random von fill() ungenutzt",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/singleplayer/match3-logic.js",
@@ -56641,13 +57007,24 @@
      "excerpt": "Parameter random von fill() ungenutzt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "public/singleplayer/match3-logic.js",
+      "sha256": "449749c65809d454bc2526776193dc112913a2aaec7f0f4176b17fb45e01f920"
+     }
+    ]
+   },
+   "tests": [
+    "test/solo-puzzles.test.js",
+    "test/ui/solo-puzzles.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "fill bezieht die Zufallsfolge ausschliesslich aus dem gespeicherten Seed. Aufruf und Signatur führen nur den Zustand und die Symbolzahl.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-655": {
    "files": [
@@ -56939,13 +57316,13 @@
    "files": [
     "public/sound/ambient/scenes.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Eine nicht importierte Funktion war die einzige Verwendung der Titel.",
    "description": "sceneTitle ungenutzt (title-Felder tot)",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/sound/ambient/scenes.js",
@@ -56953,13 +57330,23 @@
      "excerpt": "sceneTitle ungenutzt (title-Felder tot)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "public/sound/ambient/scenes.js",
+      "sha256": "83014d3a65eccc62ce42fcd001034cf2dacd2da0bffaa35d7580979de8675038"
+     }
+    ]
+   },
+   "tests": [
+    "test/ambient.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Synthese, Szenen-IDs und gerenderte Audiopuffer bleiben bestehen. Die Modulverbraucher lesen Szenen-IDs und Puffer, kein Titel-Metadatum.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-667": {
    "files": [
@@ -58577,13 +58964,13 @@
    "files": [
     "server/idle/studio.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Bereits in Version 3.34.6 in Git behoben.",
    "description": "ungenutzter Import fit (behoben 3.34.6)",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "server/idle/studio.js",
@@ -58591,13 +58978,24 @@
      "excerpt": "ungenutzter Import fit (behoben 3.34.6)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "b9bb247b6060721aba046ec0bf2e2b60f0af07f4",
+    "version": "3.34.6",
+    "commit": "3f49e0a9cb66d6aa1451c1cf1884ebfd9c6123f4",
+    "files": [
+     {
+      "path": "server/idle/studio.js",
+      "sha256": "a36115bc44cbf26d64222374f8de3604dda4cb1a77f11225a5f7739fa5d14ddb"
+     }
+    ]
+   },
+   "tests": [
+    "test/studio.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b9bb247. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der historische Git-Diff entfernt fit aus dem Studio-Import. Der aktuelle Stand enthält es weiterhin nicht.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-730": {
    "files": [
@@ -61298,13 +61696,13 @@
    "files": [
     "test/monopoly-themes.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Überzähliger Raumaufbau ohne Assertion.",
    "description": "Z.112-113 äußeres table() mit ungenutztem a",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/monopoly-themes.test.js",
@@ -61312,13 +61710,23 @@
      "excerpt": "Z.112-113 äußeres table() mit ungenutztem a"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "test/monopoly-themes.test.js",
+      "sha256": "655464428f5f3251cab32d724952f144fec5496148df9d70c5858f404dde12db"
+     }
+    ]
+   },
+   "tests": [
+    "test/monopoly-themes.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Nur die ungenutzte äussere Partie entfällt. Der Test erzeugt und prüft weiterhin pro Karte eine echte Partie und räumt jede wieder auf.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-817": {
    "files": [
@@ -61701,13 +62109,13 @@
    "files": [
     "test/planned.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die gesamte Datei zu entfernen würde ihre aktuelle Vertragsprüfung löschen.",
    "description": "die Datei prüft faktisch nur die Leere (bewusst als Schutz für spätere Einträge, aber derzeit toter Code)",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "test/planned.test.js",
@@ -61716,12 +62124,13 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/planned.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Leerheitsassertionen sichern die abgeschlossene Backlog-Planung. Der mögliche Umbau der nur für neue Einträge relevanten Validierung bleibt unter QC-F-826.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-828": {
    "files": [
@@ -62460,13 +62869,13 @@
    "files": [
     "test/solo-puzzles.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Zwischenzustände wurden vor dem ersten Funktionsaufruf überschrieben.",
    "description": "Setup dreimal überschrieben l.103-106 (toter Code)",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/solo-puzzles.test.js",
@@ -62474,13 +62883,23 @@
      "excerpt": "Setup dreimal überschrieben l.103-106 (toter Code)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "test/solo-puzzles.test.js",
+      "sha256": "1d99964db3ee5c8cb6848cc905239e4b1edcecee3bed77f4bd7a8f2756dda418"
+     }
+    ]
+   },
+   "tests": [
+    "test/solo-puzzles.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der Test baut direkt den Zustand auf, der beim Aufruf von autoFinish wirksam ist. Alle Prüfungen für vollständiges Ablegen und den Blockadefall bleiben bestehen.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-855": {
    "files": [
@@ -63194,13 +63613,13 @@
    "files": [
     "test/ui/admin-games-02-admin.spec.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Einzig browser war dort ohne Aufrufer.",
    "description": "Parameter browser/info Z. 124 ungenutzt",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/ui/admin-games-02-admin.spec.js",
@@ -63208,13 +63627,23 @@
      "excerpt": "Parameter browser/info Z. 124 ungenutzt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "test/ui/admin-games-02-admin.spec.js",
+      "sha256": "14d9272b91b9004dae75c331e1855a6e21d56d25f2f88ad0f6fa53ec09eb4097"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/admin-games-02-admin.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Nur das ungebrauchte Browser-Fixture entfällt in dem Test. info erzeugt weiterhin den projektspezifischen Screenshot-Namen.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-882": {
    "files": [
@@ -66314,13 +66743,13 @@
    "files": [
     "test/ui/server-view-audit.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Originalbefund uebersah diese Browserpfade.",
    "description": "samePokerViewer 96-99 wird nur von test/server-view-audit.test.js genutzt, von keinem UI-Helfer (toter Export)",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "test/ui/server-view-audit.js",
@@ -66329,12 +66758,14 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/server-view-audit.test.js",
+    "games/five-card-draw/poker-regression.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Neben den Ledger-Tests benötigt poker-regression.spec.js samePokerViewer beim Warten auf die richtige Serveransicht in zwei Abläufen (103, 261).",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-999": {
    "files": [
@@ -67298,13 +67729,13 @@
    "files": [
     "test/view-leaks.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Im Test gab es wirkungslose lokale Bindungen.",
    "description": "totes `extra` 61/74",
    "measure": "QC-07",
    "group": "Ungenutzte Exporte und Adapter",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/view-leaks.test.js",
@@ -67312,13 +67743,23 @@
      "excerpt": "totes `extra` 61/74"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "5d9e4033125c14a46a9f2878c41b71e8f2c2d056",
+    "version": "3.34.28",
+    "files": [
+     {
+      "path": "test/view-leaks.test.js",
+      "sha256": "3ee91c83666ba218db0fc8a15522b601b7436cd4a4abd4a0fa1120e05a1e0540"
+     }
+    ]
+   },
+   "tests": [
+    "test/view-leaks.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der Werwolf-Test erhält weiterhin jede Assertion für Fremdrollen und das Nachtprotokoll. Nur leere Variable, ungenutztes Ergebnis und void-Ausdrücke entfallen.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-1035": {
    "files": [

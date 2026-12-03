@@ -4,7 +4,7 @@ import { words } from './factory-text.js';
 const marks = { dock: '⇥', drill: '⛏', furnace: '◩', press: '▤', warehouse: '▣', cable: '╋', generator: 'ϟ',
   electricDrill: '⛏', electricFurnace: '◩', wire: '⌁', assembly: '⊕', lab: '⚗', splitter: '⑃',
   merger: '⑂', station: '▰', quartzFurnace: '◇', chipPlant: '▦', modulePlant: '⊞', renewable: '♧' };
-export const arrows = ['→', '↓', '←', '↑'];
+const arrows = ['→', '↓', '←', '↑'];
 
 export function factoryMarkup(view, ui, common) {
   const d = view.data, { esc, english, readonly } = common;

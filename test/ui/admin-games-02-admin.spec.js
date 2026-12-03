@@ -112,7 +112,7 @@ test.describe('Adminseite (ADMIN-GAMES-02)', () => {
     } finally { await admin.close(); }
   });
 
-  test('Spielerverwaltung: Liste, Auswahl, Löschen abbrechen, Alle löschen verlangt Text und Passwort',async ({ page, app, browser }, info) => {
+  test('Spielerverwaltung: Liste, Auswahl, Löschen abbrechen, Alle löschen verlangt Text und Passwort',async ({ page, app }, info) => {
     await login(page, app, 'Anna');
     const { admin, errors } = await openAdmin(page.context(), app);
     try {

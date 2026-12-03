@@ -36,9 +36,15 @@ export async function openTable(page, app, browser, game, { guests = [], setting
 /** Zuschauer in eigenem Kontext; liefert die Seite und eine Aufräumfunktion. */
 export async function watch(page, app, browser, name = 'Zuschauer') {
   const code = await page.evaluate(() => lastState.code), context = await browser.newContext({ viewport: page.viewportSize() || undefined });
-  const watcher = await context.newPage(); await login(watcher, app, name);
-  await watcher.evaluate((code) => joinAndEnter(code, 'watch'), code);
-  return { watcher, close: () => context.close() };
+  try {
+    const watcher = await context.newPage();
+    await login(watcher, app, name);
+    await watcher.evaluate((code) => joinAndEnter(code, 'watch'), code);
+    return { watcher, close: () => context.close() };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
 }
 
 /** Dauerhafter Nachweis nur mit EXP_CAPTURE=1, sonst im Testausgabe-Ordner. */

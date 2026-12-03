@@ -57,8 +57,7 @@ test('Gegenprobe: ein eingebautes Leck (fremde Hand in der Ansicht) wird erkannt
 
 // ---- Werwolf und Exploding-Deck: gezielte Prüfung der oben ausgenommenen Pfade ----
 test('Werwolf: Lebende sehen nur die eigene Rolle, nie die Rollenliste oder das Nachtprotokoll; Zuschauer sehen weder noch', () => {
-  const { r, ids, spectator } = setup(GAMES.werwolf);
-  const extra = [];
+  const { r, spectator } = setup(GAMES.werwolf);
   r.start(r.hostId);
   const rng = seeded(3);
   for (let step = 0; step < 40; step++) { const id = nextBot(r); if (!id) break; try { stepBot(r, id, { rng }); } catch { break; } }
@@ -71,7 +70,6 @@ test('Werwolf: Lebende sehen nur die eigene Rolle, nie die Rollenliste oder das 
   const z = JSON.stringify(r.view(spectator).g);
   if (r.phase === 'playing') assert.ok(!z.includes('"roles":{') && !z.includes('"nightLog":['), 'Zuschauer sehen während des Spiels keine Rollen');
   // Rollenliste für Tote ist Absicht (Regel): bei Lebenden und Zuschauern war sie in keinem Schritt vorhanden
-  void extra; void ids;
 });
 test('Exploding-Deck: die Ansicht enthält nur die eigene Hand, bei anderen nur Anzahlen', () => {
   const { r, ids } = setup(GAMES['exploding-deck']);

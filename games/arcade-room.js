@@ -7,7 +7,7 @@ import { PartyArenaRoom } from './party-arena-room.js';
 import { ARENA, STEP_MS, COUNTDOWN_MS, INPUT_TTL } from './realtime-room.js';
 import { arcadeIntent } from './arcade-bot.js';
 import {
-  mulberry32, makeChart, gradeOf, NOTE_WINDOWS, NOTE_POINTS, NOTE_SHOW, STRAY_PENALTY, comboBonus,
+  makeChart, gradeOf, NOTE_WINDOWS, NOTE_POINTS, NOTE_SHOW, STRAY_PENALTY, comboBonus,
   GIFT, GIFT_POINTS, giftY, makeItems, GRID, BOMB, SPAWNS, cellIndex, cellCentre, makeGrid, blastCells, FREEZE,
 } from './arcade-logic.js';
 
@@ -362,4 +362,3 @@ export const arcadeEvents = {
   arcTap: (room, p, data) => { room.tap(p.id, data); return { frameOnly: true }; },
   arcAct: (room, p, data) => { room.act(p.id, data); return { frameOnly: true }; },
 };
-export { mulberry32 };

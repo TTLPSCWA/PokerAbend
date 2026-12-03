@@ -119,5 +119,5 @@ const GameDesign = (() => {
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-scene-sound]')) sound(session?.game, 'done');
   });
-  return { scenes, scene, sizes, apply, backdrop, hero, cardPreference, soundPreference, scaleCards, fit, watch, cue, sound, pulse };
+  return { scenes, scene, apply, backdrop, hero, cardPreference, soundPreference, scaleCards, fit, watch, cue, sound, pulse };
 })();

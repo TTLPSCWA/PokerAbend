@@ -1,7 +1,7 @@
 // Match-3 mit eigenem Pflanzen-Symbolsatz: benachbarte Felder tauschen, Dreierreihen räumen, Nachrutschen und Kaskaden.
 import {base,validBase,restoreBase,playable,clock,integer} from './puzzle-base.js';
-import {next,rng} from './random.js';
-export const SIZE=8,KINDS=6,MAX_CASCADE=40;
+import {next} from './random.js';
+export const SIZE=8,MAX_CASCADE=40;
 export const DIFFICULTIES={easy:{kinds:5},normal:{kinds:6},hard:{kinds:6}};
 // Eigene Level: Zugvorrat und Zielpunkte
 export const LEVELS=[
@@ -21,11 +21,11 @@ export function matches(g){
 export const adjacent=(a,b)=>integer(a,0,63)&&integer(b,0,63)&&Math.abs(Math.floor(a/SIZE)-Math.floor(b/SIZE))+Math.abs(a%SIZE-b%SIZE)===1;
 const swapped=(g,a,b)=>{const t=[...g];[t[a],t[b]]=[t[b],t[a]];return t;};
 export function validSwaps(g){const out=[];for(let i=0;i<SIZE*SIZE;i++)for(const j of [i+1,i+SIZE]){if(j>=SIZE*SIZE||j===i+1&&j%SIZE===0)continue;if(matches(swapped(g,i,j)).size)out.push([i,j]);}return out;}
-function fill(s,random,kinds){
+function fill(s,kinds){
   for(let i=0;i<SIZE*SIZE;i++){let k;do{const r=next(s.seed);s.seed=r.seed;k=Math.floor(r.value*kinds);}while(i%SIZE>=2&&s.grid[i-1]===k&&s.grid[i-2]===k||i>=2*SIZE&&s.grid[i-SIZE]===k&&s.grid[i-2*SIZE]===k);s.grid[i]=k;}
 }
 // Neues Brett ohne fertige Reihen, aber mit mindestens einem möglichen Zug
-function settleBoard(s,kinds){for(let tries=0;tries<200;tries++){s.grid=Array(SIZE*SIZE).fill(-1);fill(s,null,kinds);if(validSwaps(s.grid).length)return;}throw new Error('Kein spielbares Brett');}
+function settleBoard(s,kinds){for(let tries=0;tries<200;tries++){s.grid=Array(SIZE*SIZE).fill(-1);fill(s,kinds);if(validSwaps(s.grid).length)return;}throw new Error('Kein spielbares Brett');}
 export function create({difficulty='normal',level,seed=1}={}){
   const b=base(difficulty,seed),spec=DIFFICULTIES[b.difficulty],lv=LEVELS.find(l=>l.id===level&&l.difficulty===b.difficulty)||LEVELS.find(l=>l.difficulty===b.difficulty);
   const s={...b,level:lv.id,grid:[],score:0,movesLeft:lv.moves,moves:0,selected:null,hints:0,combo:0,notice:'',started:true};
@@ -73,4 +73,3 @@ export function restore(x){
   if(x.status==='playing'&&(x.movesLeft<=0||!validSwaps(x.grid).length))return null;
   return {...restoreBase(x),level:x.level,grid:[...x.grid],score:x.score,moves:x.moves,movesLeft:x.movesLeft,selected:x.selected,hints:x.hints,combo:x.combo,notice:''};
 }
-export {rng};
