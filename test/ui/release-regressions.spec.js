@@ -1,3 +1,4 @@
+import { extent, size } from '../../public/singleplayer/blockpuzzle-logic.js';
 import {test,expect,login,selectGame} from './release-helpers.js';
 async function start(page,app,id){
  await login(page,app);await selectGame(page,id);await page.locator('#host-form button[type=submit]').click();
@@ -28,14 +29,73 @@ test('Release regression: the unranked notice does not cover the UNO table headi
  const boxes=await page.evaluate(()=>{const notice=document.querySelector('#game-root .rank-chip').getBoundingClientRect(),heading=document.querySelector('#game-root .cw-table-head').getBoundingClientRect();return {bottom:notice.bottom,top:heading.top};});
  expect(boxes.bottom).toBeLessThanOrEqual(boxes.top);
 });
-test('Release regression: enlarged phone boards retain horizontal position when selecting and editing cells',async({page,app})=>{
- await page.setViewportSize({width:390,height:844});await login(page,app);
- for(const id of ['sudoku','block-puzzle']){
-  await page.evaluate(id=>{location.hash='#solo/'+id;},id);await expect(page.locator(`[data-solo="${id}"]`)).toBeVisible();if(id==='block-puzzle')await page.locator('[name=difficulty]').selectOption('hard');await page.locator('[data-setup] button[type=submit]').click();
-  const saved=await page.evaluate(id=>JSON.parse(localStorage.getItem('poker:singleplayer:'+id)).state,id),cell=id==='sudoku'?saved.givens.findIndex((v,i)=>!v&&i%9>=7):7;
-  const scroll=page.locator(id==='sudoku'?'.sp-board-wrap':'.solo-scroll').first();await scroll.evaluate(el=>{el.scrollLeft=el.scrollWidth;});
-  expect(await scroll.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);if(id==='block-puzzle')await page.locator('[data-piece="0"]').click();
-  await page.locator(`[data-cell="${cell}"]`).click({timeout:3000});if(id==='sudoku')await page.keyboard.press('1');
-  expect(await scroll.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
- }
+test('Release regression: enlarged phone boards retain horizontal position when selecting and editing cells', async ({ page, app }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, app);
+  const touch = Boolean(info.project.use.hasTouch);
+
+  for (const id of ['sudoku', 'block-puzzle']) await test.step(id, async () => {
+    await page.evaluate(game => { location.hash = '#solo/' + game; }, id);
+    const game = page.locator('[data-solo="' + id + '"]');
+    await expect(game).toBeVisible();
+    const sudoku = id === 'sudoku';
+    if (!sudoku) await game.locator('[name=difficulty]').selectOption('hard');
+    await game.locator('[data-setup] button[type=submit]').click();
+    const save = () => page.evaluate(gameId => JSON.parse(localStorage.getItem('poker:singleplayer:' + gameId)).state, id);
+    const state = await save();
+    const cell = sudoku
+      ? state.givens.findIndex((value, i) => !value && i % 9 >= 7)
+      : size(state) - extent(state.pieces[0]).cols;
+    expect(cell).toBeGreaterThan(0);
+    const board = game.locator(sudoku ? '.sp-board-wrap' : '.solo-scroll').first();
+    const target = board.locator('[data-cell="' + cell + '"]');
+    const piece = game.locator('[data-piece="0"]');
+
+    if (!sudoku) {
+      await piece.click();
+      await expect(piece).toHaveAttribute('aria-pressed', 'true');
+    }
+    await target.scrollIntoViewIfNeeded();
+    const offset = await board.evaluate(el => {
+      el.scrollLeft = el.scrollWidth;
+      return el.scrollLeft;
+    });
+    expect(offset).toBeGreaterThan(0);
+
+    async function visiblePoint() {
+      const box = await target.boundingBox();
+      expect(box).not.toBeNull();
+      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      expect(await target.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point)).toBe(true);
+      return point;
+    }
+    const assertOffset = async () => expect(await board.evaluate(el => el.scrollLeft)).toBe(offset);
+    const clickCell = async () => {
+      const { x, y } = await visiblePoint();
+      if (touch) await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+    };
+
+    if (sudoku) {
+      await clickCell();
+      await expect(target).toHaveAttribute('aria-selected', 'true');
+      await assertOffset();
+      await page.keyboard.press('1');
+      expect((await save()).values[cell]).toBe(1);
+    } else {
+      // Hover creates a new board before the mouse can place the shape.
+      // Touch shows the same preview on the first tap.
+      if (touch) await clickCell();
+      else {
+        const { x, y } = await visiblePoint();
+        await page.mouse.move(x, y);
+      }
+      await expect(target).toHaveAttribute('tabindex', '0');
+      await assertOffset();
+      await clickCell();
+      expect((await save()).placed).toBe(state.placed + 1);
+    }
+    await assertOffset();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  });
 });
