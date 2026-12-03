@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.29 – 3. Dezember 2026
+
+- Pausierte Blackjack-, Poker-, Karten- und Echtzeiträume weisen auch direkte Spielaktionen ab. Karten, Chips, Zugfolge und Wertungen bleiben in der Pause erhalten.
+- Partyspiele teilen die Pausenprüfung beim Weiterschalten und räumen gemeinsame Phasentimer beim Ende auf. Im Poker wird beim Zurücksetzen auch der bisherige Hinweis-Timer gelöscht.
+
 ## 3.34.28 – 3. Dezember 2026
 
 - Blackjack nutzt für die Aktionsanzeige und Ausführung dieselben Regeln für Teilen und Verdoppeln. Der Wechsel zur nächsten offenen Hand läuft auch nach einem Ausstieg über denselben Pfad.

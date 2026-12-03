@@ -275,6 +275,7 @@ export class Room extends BaseRoom {
     this.say(`Abendstand vor dem neuen Spiel nach ${this.stats.hands} Händen: ${list.join(', ') || 'niemand da'}`, 'summary');
     this.clock.clearTimeout(this.nextTimer); this.nextTimer = null; this.nextAt = null;
     this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; this.deadline = null;
+    this.clock.clearTimeout(this.nudgeTimer); this.nudgeTimer = null; this.nudgeKey = null;
     for (const g of [...this.gifts.values()]) this.dropGift(g);
     const start = this.settings.startStack;
     for (const p of this.players.values()) {
@@ -369,6 +370,7 @@ export class Room extends BaseRoom {
 
   start(id) {
     this.requireHost(id);
+    this.requireUnpaused();
     if (this.handRunning) return;
     if (this.table.eligibleSeats().length < 2) throw new Error('Es müssen mindestens 2 Spieler mit Chips sitzen');
     this.paused = false;
@@ -411,6 +413,7 @@ export class Room extends BaseRoom {
   }
 
   startNext(force = false) {
+    if (this.gamePaused) return false;
     this.clock.clearTimeout(this.nextTimer); this.nextTimer = null; this.nextAt = null;
     if (this.handRunning || (!this.started && !force) || (this.paused && !force)) return false;
     if (maintenance.active) { // Update angekündigt: keine neue Hand, auch nicht per Timer

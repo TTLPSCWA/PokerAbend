@@ -486,7 +486,7 @@
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
    "precheckedCommit": "a0da7f9",
-   "note": "Lauf 12: Aktionsprüfungen und Schleife integriert. Die Pausenfrage QC-F-034 ist separat offen."
+   "note": "Lauf 13: Transport und direkte Raumaufrufe getrennt geprüft. Chips, Karten und Phasen eingefroren."
   },
   "games/bomben-duell/index.js": {
    "sha256": "bc58a0bbb1ea6f233e4f17a86c5d6e8cc8fe4f14de17a725ff58f2ed32e1367e",
@@ -4472,7 +4472,8 @@
    "testStatus": null,
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 13: Pause in active geprüft. Reiner Figurenwechsel und mögliche Zeitwirkung unter QC-F-123 offen."
   },
   "games/monopoly/speed.js": {
    "sha256": "4b19c5b6a86606807db2b5005cf8f36694ace103b1992769e6f5710c34aec8cb",
@@ -4978,7 +4979,8 @@
    "testStatus": null,
    "checkedCommit": "b9bb247",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 13: direkte Host-Weitersteuerung und Fragenende mit gemeinsamer Kontrolle und Timer-Aufräumen."
   },
   "games/pfeilfieber/index.js": {
    "sha256": "4e7641fdcf635b0683b1c95d08ada76966895b7f7b6ac47b6da84173395fd093",
@@ -5201,7 +5203,8 @@
    "testStatus": null,
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 13: Host-Start, interne Handinitialisierung und Lebenszyklus des Hinweises beim Reset geprüft."
   },
   "games/poker/sebastian.js": {
    "sha256": "2581de227a901e908d185c8bf50c751d99a7d6936a0fc5627efca5e4e199edcc",
@@ -39950,15 +39953,17 @@
   },
   "QC-F-034": {
    "files": [
-    "games/blackjack/room.js"
+    "games/blackjack/room.js",
+    "server/base-room.js",
+    "server/turn-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Transportprüfung erfasst Socket-Ereignisse. Direkte Phasenaktionen konnten ohne diese Schicht den Spielzustand ändern.",
    "description": "requireStep (Z.131-134) prüft keine Pause: bet/sitOut/insure/dealNow/rebuy auch bei angehaltenem Spiel",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/blackjack/room.js",
@@ -39966,13 +39971,34 @@
      "excerpt": "requireStep (Z.131-134) prüft keine Pause: bet/sitOut/insure/dealNow/rebuy auch bei angehaltenem Spiel"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/blackjack/room.js",
+      "sha256": "9d36b77651f960104a028aa7499d8e4233329bca3159a01ee23ede494469dbdf"
+     },
+     {
+      "path": "server/base-room.js",
+      "sha256": "9bbf9dd4df5897743b1a9410228a5d2a6bb1143467be97e47a56653e6507931f"
+     },
+     {
+      "path": "server/turn-room.js",
+      "sha256": "f1f35984fd382be29a03cc26a6ad4b8d60f5adf153ed8084cb369300f72636b6"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/pause-server.test.js",
+    "test/pause-policy.test.js",
+    "test/blackjack.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Blackjack nutzt eine gemeinsame Raumprüfung für Setzen, Aussetzen, Versicherung, früheres Geben und Nachkauf. Die Tests vergleichen Karten, Chips, Reihenfolge, Phasen und Ergebnis. Die vorhandene Uhr und der aufgeschobene Abgang bleiben an ihren Verantwortungsgrenzen.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-035": {
    "files": [
@@ -40264,15 +40290,17 @@
   },
   "QC-F-043": {
    "files": [
-    "games/brueckenroulette/room.js"
+    "games/brueckenroulette/room.js",
+    "games/party-room.js",
+    "games/reaktor-notfall/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Dreifach gepflegtes Zurücksetzen von Partystufe, Frage und Phasentimer am Spielende.",
    "description": "finishGame kopiert PartyRoom.finishGame-Teile",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/brueckenroulette/room.js",
@@ -40280,25 +40308,47 @@
      "excerpt": "finishGame kopiert PartyRoom.finishGame-Teile"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/brueckenroulette/room.js",
+      "sha256": "29694d51d3498229edeffb55fc0be73aa476868d12f6adb1cd6884fd448c0e94"
+     },
+     {
+      "path": "games/party-room.js",
+      "sha256": "6b392d46e5e7ab99be7bc6726ba78d3d691d1bb47c03902ea1f4c480f8ff6f89"
+     },
+     {
+      "path": "games/reaktor-notfall/room.js",
+      "sha256": "22f61fe76d04f01a33f4cc9e10592da95e00a88db307783557a14b9627b3711d"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/party-room.test.js",
+    "test/backlog12.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "PartyRoom, Brückenroulette und Reaktor-Notfall nutzen denselben Aufräumschritt. Verlorene Brückenpunkte und Gewinnerregeln stehen weiterhin im Brückenraum.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-044": {
    "files": [
-    "games/brueckenroulette/room.js"
+    "games/brueckenroulette/room.js",
+    "games/party-room.js",
+    "games/luegenbaron/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Weitersteuerung und Ausschluss von Zuschauerantworten waren zwischen zwei Partyräumen redundant.",
    "description": "next (Pausenprüfung vor super.next) und canAnswer gleich luegenbaron",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/brueckenroulette/room.js",
@@ -40306,13 +40356,33 @@
      "excerpt": "next (Pausenprüfung vor super.next) und canAnswer gleich luegenbaron"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/brueckenroulette/room.js",
+      "sha256": "29694d51d3498229edeffb55fc0be73aa476868d12f6adb1cd6884fd448c0e94"
+     },
+     {
+      "path": "games/party-room.js",
+      "sha256": "6b392d46e5e7ab99be7bc6726ba78d3d691d1bb47c03902ea1f4c480f8ff6f89"
+     },
+     {
+      "path": "games/luegenbaron/room.js",
+      "sha256": "5ed70019d77b7742ab7ce90b15a47e37dcac0585cb2ffb8b3e98b394a675c00a"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/party-room.test.js",
+    "test/backlog12.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Brückenroulette und Lügenbaron übernehmen next von PartyRoom und nutzen dieselbe Teilnahmeprüfung mit ausdrücklich deaktivierten Zuschauerantworten.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-045": {
    "files": [
@@ -41803,13 +41873,13 @@
    "files": [
     "games/hearts/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die eigene Passphasen-Uhr wurde bereits nach TurnRoom.syncGroupTimer übertragen.",
    "description": "eigene Timer-Kopie für die Passphase",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/hearts/room.js",
@@ -41817,13 +41887,25 @@
      "excerpt": "eigene Timer-Kopie für die Passphase"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "9220179465c40d7d93d0242052ea47f993fe21de",
+    "version": "3.34.22",
+    "commit": "7cc1c689507e2240c7c555bd068ef27de9bf2cec",
+    "files": [
+     {
+      "path": "games/hearts/room.js",
+      "sha256": "8c23b385acdf5586f50b7955a43b8aa2826fe2f473fc70c84c4c1a2b68cb53d7"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/room-clock.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der historische Git-Diff ist nachweisbar. Der heutige Test deckt gleiche aktive Frist, Wiederaufnahme und den Übergang zur Zuguhr ab.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-099": {
    "files": [
@@ -42153,15 +42235,16 @@
   },
   "QC-F-111": {
    "files": [
-    "games/maumau/room.js"
+    "games/maumau/room.js",
+    "server/base-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Meldeaktionen verwenden bewusst keine Zugprüfung und benötigten daher die gemeinsame Pausenprüfung an der direkten Raumgrenze.",
    "description": "catchForgot/lateCall ohne Pausenprüfung, lateCall ohne Phasenprüfung",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "teilweise-behoben",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/maumau/room.js",
@@ -42169,20 +42252,29 @@
      "excerpt": "catchForgot/lateCall ohne Pausenprüfung, lateCall ohne Phasenprüfung"
     }
    ],
-   "implementation": null,
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/maumau/room.js",
+      "sha256": "415274744d70203ca05739078fe88ebfab7b1377f0b22f155324b9851fb5a271"
+     },
+     {
+      "path": "server/base-room.js",
+      "sha256": "9bbf9dd4df5897743b1a9410228a5d2a6bb1143467be97e47a56653e6507931f"
+     }
+    ]
+   },
    "tests": [
-    "test/pause-policy.test.js",
-    "test/pause-server.test.js"
+    "test/game-pause.test.js",
+    "test/pause-server.test.js",
+    "test/pause-policy.test.js"
    ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Der gemeinsame Socket-Einstieg sperrt Spielaktionen vor Zustandsänderung. Der originale Hinweis auf die internen Methoden ist separat zu bewerten.",
-   "remaining": [
-    "Direkte und fachlich erlaubte interne Aufrufpfade prüfen. Kein pauschales Schließen der Methodenbefunde."
-   ],
-   "validation": {
-    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
-    "method": "transportgrenze-bestaetigt"
-   }
+   "testEvidence": "Der gemeinsame Socket-Einstieg sperrt Spielaktionen vor Zustandsänderung. Der originale Hinweis auf die internen Methoden ist separat zu bewerten. Erwischen und spätes Melden erhalten den Kartenzustand. Meldungen nach Abbruch sind unzulässig; im regulären Spiel bleibt das Melden möglich.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-112": {
    "files": [
@@ -42290,15 +42382,16 @@
   },
   "QC-F-116": {
    "files": [
-    "games/mogeln/room.js"
+    "games/mogeln/room.js",
+    "server/base-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Anzweifeln ist für andere aktive Personen zulässig und läuft ohne requireTurn.",
    "description": "call ohne Pausenprüfung",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "teilweise-behoben",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/mogeln/room.js",
@@ -42306,20 +42399,29 @@
      "excerpt": "call ohne Pausenprüfung"
     }
    ],
-   "implementation": null,
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/mogeln/room.js",
+      "sha256": "152315bf35acaee2e67a99bb9d845352b32a7d1d6d50de27097d61b7db2cbeab"
+     },
+     {
+      "path": "server/base-room.js",
+      "sha256": "9bbf9dd4df5897743b1a9410228a5d2a6bb1143467be97e47a56653e6507931f"
+     }
+    ]
+   },
    "tests": [
-    "test/pause-policy.test.js",
-    "test/pause-server.test.js"
+    "test/game-pause.test.js",
+    "test/pause-server.test.js",
+    "test/pause-policy.test.js"
    ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Der gemeinsame Socket-Einstieg sperrt Spielaktionen vor Zustandsänderung. Der originale Hinweis auf die internen Methoden ist separat zu bewerten.",
-   "remaining": [
-    "Direkte und fachlich erlaubte interne Aufrufpfade prüfen. Kein pauschales Schließen der Methodenbefunde."
-   ],
-   "validation": {
-    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
-    "method": "transportgrenze-bestaetigt"
-   }
+   "testEvidence": "Der gemeinsame Socket-Einstieg sperrt Spielaktionen vor Zustandsänderung. Der originale Hinweis auf die internen Methoden ist separat zu bewerten. Anzweifeln prüft die Raum-Pause. Kartenstapel, letzte Ansage, Turn und Ergebnis bleiben bei abgewiesener Aktion unverändert.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-117": {
    "files": [
@@ -42351,10 +42453,10 @@
    "files": [
     "games/monopoly/junior.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Monopoly Junior führt dieselbe Figurenliste beim Anlegen und Wechseln als separate Literale. Das ist zunächst ein Pflege- und Konsistenzbefund.",
    "description": "Figurenliste hart codiert (Z.10/78), room.js nutzt TOKENS aus public/games/monopoly/tokens.js – Drift möglich",
    "measure": "QC-12",
-   "group": "Sicherheit und Autorisierung prüfen",
+   "group": "Spiel- und Servermodule",
    "priority": "mittel",
    "risk": "ungeprueft",
    "status": "offen",
@@ -42367,23 +42469,25 @@
    ],
    "implementation": null,
    "tests": [],
-   "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "legacyReview": "quelltext-bestaetigt",
+   "testEvidence": "Die beiden Literalstellen und der gemeinsame TOKENS-Katalog im Standardspiel sind statisch bestätigt. Junior-Regeln und unterstützte Figuren wurden in diesem Lauf nicht geändert.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Zu unterstützenden Figuren in beiden Varianten abgleichen und passenden gemeinsamen Katalog nachweisen."
+   ],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-119": {
    "files": [
-    "games/monopoly/room.js"
+    "games/monopoly/room.js",
+    "server/base-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der bestehende active-Pfad schützt Teilnehmer und Spielphase, frühere direkte Aufrufe berücksichtigten die Pause nicht.",
    "description": "active()/requireActor ohne Pausenprüfung (Würfeln, Kaufen, Bieten usw. auch bei Pause)",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "teilweise-behoben",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/monopoly/room.js",
@@ -42391,20 +42495,29 @@
      "excerpt": "active()/requireActor ohne Pausenprüfung (Würfeln, Kaufen, Bieten usw. auch bei Pause)"
     }
    ],
-   "implementation": null,
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/monopoly/room.js",
+      "sha256": "1f475562c2e58d29bce6e5c02a4f4edf0cafbeefd9563f7cf2d454c38e358db7"
+     },
+     {
+      "path": "server/base-room.js",
+      "sha256": "9bbf9dd4df5897743b1a9410228a5d2a6bb1143467be97e47a56653e6507931f"
+     }
+    ]
+   },
    "tests": [
-    "test/pause-policy.test.js",
-    "test/pause-server.test.js"
+    "test/game-pause.test.js",
+    "test/pause-server.test.js",
+    "test/pause-policy.test.js"
    ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Der gemeinsame Socket-Einstieg sperrt Spielaktionen vor Zustandsänderung. Der originale Hinweis auf die internen Methoden ist separat zu bewerten.",
-   "remaining": [
-    "Direkte und fachlich erlaubte interne Aufrufpfade prüfen. Kein pauschales Schließen der Methodenbefunde."
-   ],
-   "validation": {
-    "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
-    "method": "transportgrenze-bestaetigt"
-   }
+   "testEvidence": "Der gemeinsame Socket-Einstieg sperrt Spielaktionen vor Zustandsänderung. Der originale Hinweis auf die internen Methoden ist separat zu bewerten. requireActor erbt den einmal eingefügten Guard von active. Phasenprüfung und Entscheidungsvoraussetzungen behalten ihre Reihenfolge nach dem Guard. Zeitlimit und Spielzeit sind separat mit der pausenfähigen Uhr geprüft.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-120": {
    "files": [
@@ -42488,7 +42601,7 @@
    "files": [
     "games/monopoly/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Phasen- und Zeitwirkung der Figurenwahl müssen gemeinsam beurteilt werden.",
    "description": "chooseToken ohne Phasenprüfung",
    "measure": "QC-12",
    "group": "Sicherheit und Autorisierung prüfen",
@@ -42504,11 +42617,12 @@
    ],
    "implementation": null,
    "tests": [],
-   "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "legacyReview": "quelltext-bestaetigt",
+   "testEvidence": "Aktiver Raum kann die kosmetische Wahl verarbeiten. Der aktuelle Pfad protokolliert die Wahl über act; moveNo ist Teil des Monopoly-Timerschlüssels. Daraus folgt eine mögliche Zeitwirkung. Eine verbindliche Phasenregel wurde nicht abgeleitet.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Fachlich zulässige Zeitpunkte bzw. reine Darstellung ohne Auswirkung auf die Partie bestimmen. Danach kleine Regression mit echter Uhr prüfen."
+   ],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-124": {
    "files": [
@@ -42918,15 +43032,16 @@
   },
   "QC-F-138": {
    "files": [
-    "games/poker/room.js"
+    "games/poker/room.js",
+    "server/base-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Direkter Host-Start und die interne Handinitialisierung enthielten keinen konsistenten Pausenschutz.",
    "description": "start prüft frozen nicht (Hand während Sofort-Pause startbar)",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/poker/room.js",
@@ -42934,13 +43049,29 @@
      "excerpt": "start prüft frozen nicht (Hand während Sofort-Pause startbar)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/poker/room.js",
+      "sha256": "43041e772a0c011ec5c136ea1b7be16d08774ca54cb4bd1396b44c5e68649453"
+     },
+     {
+      "path": "server/base-room.js",
+      "sha256": "9bbf9dd4df5897743b1a9410228a5d2a6bb1143467be97e47a56653e6507931f"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/pause-server.test.js",
+    "test/pause-policy.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Host-Start weist die Aktion vor Lobby- und Ankündigungsänderungen ab. startNext kehrt bei Pause vor Abbruch der bestehenden Handplanung zurück. Der Raumtest vergleicht fertige Hand, Nummer, Sitze und Statistiken.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-139": {
    "files": [
@@ -42972,13 +43103,13 @@
    "files": [
     "games/poker/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Poker.newGame räumte den Hinweis-Timer im Gegensatz zu den anderen Reset-Pfaden nicht selbst auf.",
    "description": "newGame löscht nudgeTimer nicht",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/poker/room.js",
@@ -42986,13 +43117,24 @@
      "excerpt": "newGame löscht nudgeTimer nicht"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/poker/room.js",
+      "sha256": "43041e772a0c011ec5c136ea1b7be16d08774ca54cb4bd1396b44c5e68649453"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/room-clock.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Ein Test beendet den Handzustand und setzt die Partie vor dem normalen Aufräumaufruf zurück. Der alte Hinweis-Handle und sein Schlüssel werden direkt beim Reset entfernt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-141": {
    "files": [
@@ -43126,15 +43268,20 @@
   },
   "QC-F-146": {
    "files": [
-    "games/reaktor-notfall/room.js"
+    "games/reaktor-notfall/room.js",
+    "games/party-room.js",
+    "games/wuerfel-auktion/room.js",
+    "games/wuerfeljagd/room.js",
+    "games/zahlenreihe/room.js",
+    "games/regelwahnsinn/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die gewöhnlichen Partyraum-Weiterleitungen enthielten identische Pausenschutz-Prüfungen. Der Reaktor verwendet zusätzlich ein eigenes Phasenverbot.",
    "description": "next() mit Pausenprüfung identisch in wuerfel-auktion/wuerfeljagd/zahlenreihe/regelwahnsinn (gehört nach PartyRoom.next)",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/reaktor-notfall/room.js",
@@ -43142,25 +43289,58 @@
      "excerpt": "next() mit Pausenprüfung identisch in wuerfel-auktion/wuerfeljagd/zahlenreihe/regelwahnsinn (gehört nach PartyRoom.next)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/reaktor-notfall/room.js",
+      "sha256": "22f61fe76d04f01a33f4cc9e10592da95e00a88db307783557a14b9627b3711d"
+     },
+     {
+      "path": "games/party-room.js",
+      "sha256": "6b392d46e5e7ab99be7bc6726ba78d3d691d1bb47c03902ea1f4c480f8ff6f89"
+     },
+     {
+      "path": "games/wuerfel-auktion/room.js",
+      "sha256": "0a337f5a7a546fd3a12ca7a12bacac6fec3a3b133e9e3080c62c3e549563f543"
+     },
+     {
+      "path": "games/wuerfeljagd/room.js",
+      "sha256": "3ef534ad151b72a998934f624291f13d83db8457575890466a0e02b975345607"
+     },
+     {
+      "path": "games/zahlenreihe/room.js",
+      "sha256": "33d0d7435644c26b6aee099e778d5bf7cdb3d9b20c0755b7f27afc396cd0acf6"
+     },
+     {
+      "path": "games/regelwahnsinn/room.js",
+      "sha256": "3eef3fd24bfe501874efb980e43ecf81ce6468f723b5eb020f0bfeb7486411c0"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/party-room.test.js",
+    "test/backlog12.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "PartyRoom.next enthält den Pause-Guard. Reaktor behält den spezifischen Schutz vor Überspringen ungelöster Aufgaben und die bisherige Fehlerpriorität.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-147": {
    "files": [
-    "games/reaktor-notfall/room.js"
+    "games/reaktor-notfall/room.js",
+    "games/party-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Reaktor-Notfall wiederholte das Zurücksetzen der Partystufe und ihrer Uhr.",
    "description": "finishGame kopiert Timer-Reset",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/reaktor-notfall/room.js",
@@ -43168,13 +43348,29 @@
      "excerpt": "finishGame kopiert Timer-Reset"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/reaktor-notfall/room.js",
+      "sha256": "22f61fe76d04f01a33f4cc9e10592da95e00a88db307783557a14b9627b3711d"
+     },
+     {
+      "path": "games/party-room.js",
+      "sha256": "6b392d46e5e7ab99be7bc6726ba78d3d691d1bb47c03902ea1f4c480f8ff6f89"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/party-room.test.js",
+    "test/backlog12.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Nur der gemeinsame Aufräumschritt wurde verlagert. Gewinner hängen weiterhin vom stabilen oder überhitzten Reaktor und vom Abbruchgrund ab.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-148": {
    "files": [
@@ -43204,15 +43400,16 @@
   },
   "QC-F-149": {
    "files": [
-    "games/realtime-room.js"
+    "games/realtime-room.js",
+    "server/base-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der allgemeine Socket-Weg stoppt Bewegungen. Die direkt aufrufbare Eingabemethode von RealtimeRoom tat das nicht.",
    "description": "input prüft gamePaused nicht (Eingaben während Pause – fachlich klären)",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/realtime-room.js",
@@ -43220,13 +43417,29 @@
      "excerpt": "input prüft gamePaused nicht (Eingaben während Pause – fachlich klären)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/realtime-room.js",
+      "sha256": "261a772a85c917f4c1665349cc554cb53df0b05a7387e65976572499520d9f1f"
+     },
+     {
+      "path": "server/base-room.js",
+      "sha256": "9bbf9dd4df5897743b1a9410228a5d2a6bb1143467be97e47a56653e6507931f"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/pause-server.test.js",
+    "test/pause-policy.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Ein blockierter Aufruf speichert keine Eingabe und verändert keine Position, Sprungmarke oder Frame-Nummer. Normale Bewegungen nach dem Fortsetzen bleiben möglich.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-150": {
    "files": [
@@ -43282,15 +43495,16 @@
   },
   "QC-F-152": {
    "files": [
-    "games/regelwahnsinn/room.js"
+    "games/regelwahnsinn/room.js",
+    "games/party-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Partieraumklasse wiederholte ausschliesslich Pause-Guard und Weiterleitung an next.",
    "description": "next()-Kopie",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/regelwahnsinn/room.js",
@@ -43298,13 +43512,29 @@
      "excerpt": "next()-Kopie"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/regelwahnsinn/room.js",
+      "sha256": "3eef3fd24bfe501874efb980e43ecf81ce6468f723b5eb020f0bfeb7486411c0"
+     },
+     {
+      "path": "games/party-room.js",
+      "sha256": "6b392d46e5e7ab99be7bc6726ba78d3d691d1bb47c03902ea1f4c480f8ff6f89"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/party-room.test.js",
+    "test/backlog12.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der Guard und das Weiterschalten liegen gemeinsam in PartyRoom. Ein direkter Test prüft die pausierte und die danach fortgesetzte Phase des einzelnen Spiels.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-153": {
    "files": [
@@ -43841,13 +44071,13 @@
    "files": [
     "games/schatzinsel/room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die eigene Versteckphasen-Uhr wurde bereits nach TurnRoom.syncGroupTimer übertragen.",
    "description": "eigene Timer-Logik für hide-Phase",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/schatzinsel/room.js",
@@ -43855,13 +44085,25 @@
      "excerpt": "eigene Timer-Logik für hide-Phase"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "9220179465c40d7d93d0242052ea47f993fe21de",
+    "version": "3.34.22",
+    "commit": "7cc1c689507e2240c7c555bd068ef27de9bf2cec",
+    "files": [
+     {
+      "path": "games/schatzinsel/room.js",
+      "sha256": "20ed1091cb791684468e508153aba8521f4f4916f0f8773de4b9b6eeba2486da"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/room-clock.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Szene behält ihre eigene Phase und Frist. Die gemeinsame Uhr ist mit deaktiviertem Timer und mit Fortsetzen getestet.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-174": {
    "files": [
@@ -45268,15 +45510,16 @@
   },
   "QC-F-224": {
    "files": [
-    "games/wuerfel-auktion/room.js"
+    "games/wuerfel-auktion/room.js",
+    "games/party-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Partieraumklasse wiederholte ausschliesslich Pause-Guard und Weiterleitung an next.",
    "description": "next()-Kopie",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/wuerfel-auktion/room.js",
@@ -45284,13 +45527,29 @@
      "excerpt": "next()-Kopie"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/wuerfel-auktion/room.js",
+      "sha256": "0a337f5a7a546fd3a12ca7a12bacac6fec3a3b133e9e3080c62c3e549563f543"
+     },
+     {
+      "path": "games/party-room.js",
+      "sha256": "6b392d46e5e7ab99be7bc6726ba78d3d691d1bb47c03902ea1f4c480f8ff6f89"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/party-room.test.js",
+    "test/backlog12.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der Guard und das Weiterschalten liegen gemeinsam in PartyRoom. Ein direkter Test prüft die pausierte und die danach fortgesetzte Phase des einzelnen Spiels.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-225": {
    "files": [
@@ -45320,15 +45579,16 @@
   },
   "QC-F-226": {
    "files": [
-    "games/wuerfeljagd/room.js"
+    "games/wuerfeljagd/room.js",
+    "games/party-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Partieraumklasse wiederholte ausschliesslich Pause-Guard und Weiterleitung an next.",
    "description": "next()-Kopie",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/wuerfeljagd/room.js",
@@ -45336,13 +45596,29 @@
      "excerpt": "next()-Kopie"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/wuerfeljagd/room.js",
+      "sha256": "3ef534ad151b72a998934f624291f13d83db8457575890466a0e02b975345607"
+     },
+     {
+      "path": "games/party-room.js",
+      "sha256": "6b392d46e5e7ab99be7bc6726ba78d3d691d1bb47c03902ea1f4c480f8ff6f89"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/party-room.test.js",
+    "test/backlog12.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der Guard und das Weiterschalten liegen gemeinsam in PartyRoom. Ein direkter Test prüft die pausierte und die danach fortgesetzte Phase des einzelnen Spiels.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-227": {
    "files": [
@@ -45424,15 +45700,16 @@
   },
   "QC-F-230": {
    "files": [
-    "games/zahlenreihe/room.js"
+    "games/zahlenreihe/room.js",
+    "games/party-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Partieraumklasse wiederholte ausschliesslich Pause-Guard und Weiterleitung an next.",
    "description": "next()-Kopie",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/zahlenreihe/room.js",
@@ -45440,13 +45717,29 @@
      "excerpt": "next()-Kopie"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "78c45ab897422c447523ac1a7e70e6ae07385520",
+    "version": "3.34.29",
+    "files": [
+     {
+      "path": "games/zahlenreihe/room.js",
+      "sha256": "33d0d7435644c26b6aee099e778d5bf7cdb3d9b20c0755b7f27afc396cd0acf6"
+     },
+     {
+      "path": "games/party-room.js",
+      "sha256": "6b392d46e5e7ab99be7bc6726ba78d3d691d1bb47c03902ea1f4c480f8ff6f89"
+     }
+    ]
+   },
+   "tests": [
+    "test/game-pause.test.js",
+    "test/party-room.test.js",
+    "test/backlog12.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der Guard und das Weiterschalten liegen gemeinsam in PartyRoom. Ein direkter Test prüft die pausierte und die danach fortgesetzte Phase des einzelnen Spiels.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-231": {
    "files": [
@@ -47827,13 +48120,13 @@
    "files": [
     "public/games/gebietskampf/gebietskampf.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der alte Zughinweis enthielt einen Namen an einem HTML-Ausgabepunkt ohne die erforderliche Maskierung.",
    "description": "Z.177 XSS: hint() liefert HTML (kit.js:480 „Namen escapt das Spiel selbst“), nameOf (Z.31) gibt den Spielernamen aber unescaped zurück",
    "measure": "QC-12",
    "group": "Sicherheit und Autorisierung prüfen",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/gebietskampf/gebietskampf.js",
@@ -47841,13 +48134,24 @@
      "excerpt": "Z.177 XSS: hint() liefert HTML (kit.js:480 „Namen escapt das Spiel selbst“), nameOf (Z.31) gibt den Spielernamen aber unescaped zurück"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "3f49e0a9cb66d6aa1451c1cf1884ebfd9c6123f4",
+    "version": "3.34.7",
+    "commit": "62edca7ab1d15458adf735ba8ee87362891f7dce",
+    "files": [
+     {
+      "path": "public/games/gebietskampf/gebietskampf.js",
+      "sha256": "d02cdba196fde54fab1d2b2dbebae8626ddb47b4e7f432c122d26221d662696d"
+     }
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Zeile mit esc ist im damaligen Git-Diff, im aktuellen Zughinweis und im bestehenden Regressionstest belegt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-317": {
    "files": [
@@ -50193,13 +50497,13 @@
    "files": [
     "public/games/poker/poker.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Registerausschnitt enthält ausdrücklich keinen Sicherheitsbefund.",
    "description": "ohne Sicherheitsbefund (Namen über esc)",
    "measure": "QC-12",
    "group": "Sicherheit und Autorisierung prüfen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "public/games/poker/poker.js",
@@ -50210,10 +50514,9 @@
    "implementation": null,
    "tests": [],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Kein offener Sicherheitsmangel aus diesem einzelnen Ausschnitt. Die technisch anderen Bestandteile der Originalquelle bleiben separat in ihren jeweiligen Registereinträgen.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-401": {
    "files": [
@@ -51233,13 +51536,13 @@
    "files": [
     "public/games/schiffe/schiffe.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Registerausschnitt enthält ausdrücklich keinen Sicherheitsbefund.",
    "description": "ohne Sicherheitsbefund",
    "measure": "QC-12",
    "group": "Sicherheit und Autorisierung prüfen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "public/games/schiffe/schiffe.js",
@@ -51250,10 +51553,9 @@
    "implementation": null,
    "tests": [],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Kein offener Sicherheitsmangel aus diesem einzelnen Ausschnitt. Die technisch anderen Bestandteile der Originalquelle bleiben separat in ihren jeweiligen Registereinträgen.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-439": {
    "files": [
@@ -53543,13 +53845,13 @@
    "files": [
     "public/games/staedtehandel/staedtehandel.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Historischer Befund zur Maskierung von Spielernamen in spielbezogenen HTML-Hinweisen.",
    "description": "SICHERHEIT: hint() 259/260 setzte unescapte Spielernamen in HTML ein (nameOf 51 ohne esc)",
    "measure": "QC-12",
    "group": "Sicherheit und Autorisierung prüfen",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/staedtehandel/staedtehandel.js",
@@ -53557,13 +53859,24 @@
      "excerpt": "SICHERHEIT: hint() 259/260 setzte unescapte Spielernamen in HTML ein (nameOf 51 ohne esc)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "62edca7ab1d15458adf735ba8ee87362891f7dce",
+    "version": "3.34.8",
+    "commit": "c641c7b02dc669afed474bf4353069d4d56b176f",
+    "files": [
+     {
+      "path": "public/games/staedtehandel/staedtehandel.js",
+      "sha256": "d01f463886c7e228b9ca8a1f6f87b7f0f72aafe5011bf9052f26ae5ab1d62b03"
+     }
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 62edca7. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Änderung im Originalcommit und der fortbestehende Schutz im aktuellen Client sind im Beschriftungstest belegt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-526": {
    "files": [
@@ -54210,13 +54523,13 @@
    "files": [
     "public/games/wer-bin-ich/wer-bin-ich.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Historischer Befund zur Maskierung von Spielernamen in spielbezogenen HTML-Hinweisen.",
    "description": "SICHERHEIT: hint() 103/104 setzte unescapte Namen per I18n.html (escapt nicht) in HTML ein",
    "measure": "QC-12",
    "group": "Sicherheit und Autorisierung prüfen",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/wer-bin-ich/wer-bin-ich.js",
@@ -54224,13 +54537,24 @@
      "excerpt": "SICHERHEIT: hint() 103/104 setzte unescapte Namen per I18n.html (escapt nicht) in HTML ein"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "62edca7ab1d15458adf735ba8ee87362891f7dce",
+    "version": "3.34.8",
+    "commit": "c641c7b02dc669afed474bf4353069d4d56b176f",
+    "files": [
+     {
+      "path": "public/games/wer-bin-ich/wer-bin-ich.js",
+      "sha256": "0d30992ee0f24e3fe05ccde9dc9576c76073402e1bf795f5db2f6e23860fb80b"
+     }
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 1b6c2b7. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Änderung im Originalcommit und der fortbestehende Schutz im aktuellen Client sind im Beschriftungstest belegt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-550": {
    "files": [
@@ -55228,13 +55552,13 @@
    "files": [
     "public/games/zehnetappen/zehnetappen.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Registerausschnitt enthält ausdrücklich keinen Sicherheitsbefund.",
    "description": "ohne Sicherheitsbefund",
    "measure": "QC-12",
    "group": "Sicherheit und Autorisierung prüfen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "public/games/zehnetappen/zehnetappen.js",
@@ -55245,10 +55569,9 @@
    "implementation": null,
    "tests": [],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Kein offener Sicherheitsmangel aus diesem einzelnen Ausschnitt. Die technisch anderen Bestandteile der Originalquelle bleiben separat in ihren jeweiligen Registereinträgen.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-588": {
    "files": [

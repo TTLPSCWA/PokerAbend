@@ -85,9 +85,9 @@ export class PartyRoom extends TurnRoom {
     if (this.customOnly() && !this.custom.length) throw new Error('Mit „nur eigene Fragen“ braucht es mindestens eine eigene Frage (Host-Menü)');
   }
   // Antworten dürfen Mitspieler und – wenn der Host es erlaubt – Zuschauer
-  canAnswer(id) {
+  canAnswer(id, allowSpectators = this.settings.spectators) {
     const p = this.players.get(id);
-    return !!p && !p.kicked && this.phase === 'playing' && (this.order.includes(id) || !!this.settings.spectators);
+    return !!p && !p.kicked && this.phase === 'playing' && (this.order.includes(id) || !!allowSpectators);
   }
   isPlayer(id) { return this.order.includes(id); }
   addPoints(id, n) { if (n && id in this.gamePts) this.gamePts[id] += n; }
@@ -150,15 +150,20 @@ export class PartyRoom extends TurnRoom {
   }
   // Der Host schaltet weiter (Auflösung überspringen oder eine Stufe vorzeitig beenden)
   next(id) {
+    this.requireUnpaused();
     this.requireHost(id);
     if (this.phase !== 'playing') throw new Error('Gerade läuft keine Partie');
     this.advance();
     this.checkDone();
   }
 
-  finishGame(reason = '') {
+  clearQuestionStage() {
     this.stage = null; this.cur = null;
     this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; this.deadline = null; this.timerKey = null;
+  }
+
+  finishGame(reason = '') {
+    this.clearQuestionStage();
     const ids = this.roundPlayers || this.order;
     const best = Math.max(0, ...ids.map((id) => this.gamePts[id] || 0));
     const winners = best > 0 ? ids.filter((id) => (this.gamePts[id] || 0) === best && this.players.has(id)) : [];

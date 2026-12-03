@@ -182,6 +182,7 @@ export class TurnRoom extends BaseRoom {
 
   start(id) {
     this.requireHost(id);
+    this.requireUnpaused();
     if (this.phase === 'playing') throw new Error('Die Runde läuft schon');
     assertNewRoundAllowed(); // Update angekündigt: neue Runden erst nach dem Neustart
     const ids = this.seats.filter((x) => this.players.has(x));
@@ -217,7 +218,7 @@ export class TurnRoom extends BaseRoom {
   }
 
   requireTurn(id) {
-    if (this.gamePaused) throw new Error('Das Spiel ist angehalten');
+    this.requireUnpaused();
     if (this.phase !== 'playing') throw new Error('Gerade läuft keine Runde');
     if (this.currentId !== id) throw new Error('Du bist nicht dran');
   }

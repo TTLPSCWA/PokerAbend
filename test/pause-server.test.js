@@ -69,3 +69,34 @@ test('QC-12: Entfernen in der Pause ist erlaubt, wirkt aufs Spiel aber erst nach
     await until(() => a.state.phase === 'over');
   } finally { a.disconnect(); b.disconnect(); }
 });
+
+test('Blackjack: Socket-Pause bewahrt den Einsatzstand auch nach Reconnect', async () => {
+  const host = client(), watcher = client();
+  try {
+    const created = await host.ask('create', { game: 'blackjack', name: 'Anna' });
+    assert.ok(created.ok, created.error);
+    const joined = await watcher.ask('join', { code: created.code, name: 'Robin' });
+    assert.ok(joined.ok, joined.error);
+    assert.ok((await host.ask('sit')).ok);
+    assert.ok((await host.ask('start')).ok);
+    await until(() => host.state?.g?.step === 'bet');
+    assert.ok((await host.ask('gamePause', { paused: true })).ok);
+    await until(() => host.state?.gamePaused && watcher.state?.gamePaused);
+    const before = structuredClone(host.state.g);
+    for (const [event, data] of [['bet', { amount: 10 }], ['sitOut', {}], ['dealNow', {}]]) {
+      const reply = await host.ask(event, data);
+      assert.equal(reply.ok, false, event);
+      assert.match(reply.error, /angehalten/, event);
+      assert.deepEqual(host.state.g, before, event);
+    }
+    watcher.disconnect(); watcher.connect();
+    assert.ok((await watcher.ask('join', { code: created.code, token: joined.token })).ok);
+    await until(() => watcher.state?.gamePaused);
+    assert.deepEqual(host.state.g, before);
+    assert.ok((await host.ask('gamePause', { paused: false })).ok);
+    assert.ok((await host.ask('bet', { amount: 10 })).ok);
+    await until(() => host.state?.g?.step !== 'bet');
+  } finally {
+    host.disconnect(); watcher.disconnect();
+  }
+});

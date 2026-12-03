@@ -209,3 +209,131 @@ for (const [game, from, to] of [
     } finally { room.dispose(); }
   });
 }
+
+function assertPausedActions(room, host, actions, state) {
+  room.setGamePaused(host.id, true);
+  const before = structuredClone(state());
+  for (const [label, action] of Object.entries(actions)) {
+    assert.throws(action, /angehalten/, label);
+    assert.deepEqual(state(), before, label + ": state unchanged");
+  }
+  room.setGamePaused(host.id, false);
+}
+
+test('QC-12: direct Blackjack actions preserve cards, chips and results while paused', (t) => {
+  const { room, host } = setup(GAMES.blackjack, { insurance: true, minBet: 100 });
+  t.after(() => room.dispose());
+  const id = host.id;
+  room.shoe.push(...['2c', '8c', '5d', 'Ac', '5h']);
+  const state = () => ({
+    phase: room.phase, step: room.step, round: room.roundNo, shoe: room.shoe, dealer: room.dealer,
+    hands: room.hands, order: room.order, chips: room.stacks, bets: room.bets, insured: room.insured,
+    points: room.scores, wins: room.wins, result: room.result, decisions: [...room.decided], log: room.logSeq,
+  });
+  assertPausedActions(room, host, { bet: () => room.bet(id, 100), sitOut: () => room.sitOut(id), dealNow: () => room.dealNow(id) }, state);
+  room.bet(id, 100);
+  assert.equal(room.step, 'insure');
+  assertPausedActions(room, host, { insure: () => room.insure(id, true) }, state);
+  room.insure(id, false);
+  assert.equal(room.step, 'play');
+  assertPausedActions(room, host, {
+    hit: () => room.hit(id), stay: () => room.stay(id), double: () => room.double(id), split: () => room.split(id),
+  }, state);
+  room.stay(id);
+  assert.equal(room.phase, 'over');
+  room.start(id);
+  room.setGamePaused(id, true);
+  room.abortRound(id);
+  assert.equal(room.phase, 'lobby');
+  assertPausedActions(room, host, { start: () => room.start(id) }, state);
+  room.start(id);
+  assert.equal(room.roundNo, 2);
+});
+
+test('QC-12: Blackjack chip rebuy is blocked at the direct room boundary', (t) => {
+  const { room, host } = setup(GAMES.blackjack, { startStack: 100, minBet: 100 });
+  t.after(() => room.dispose());
+  const id = host.id;
+  room.shoe.push(...['Tc', '6d', '9c', '5h']);
+  room.bet(id, 100);
+  room.stay(id);
+  assert.equal(room.stacks[id], 0);
+  room.start(id);
+  const state = () => ({ stacks: room.stacks, bought: room.bought, count: room.rebuyCount, bank: room.bank, log: room.logSeq });
+  assertPausedActions(room, host, { rebuy: () => room.rebuy(id) }, state);
+  room.rebuy(id);
+  assert.equal(room.stacks[id], 100);
+});
+
+test('QC-12: direct call and movement paths preserve the paused room', (t) => {
+  const mau = setup(GAMES.maumau);
+  const bluff = setup(GAMES.mogeln);
+  const monopoly = setup(GAMES.monopoly);
+  const realtime = setup(GAMES.broeckelboden);
+  for (const { room } of [mau, bluff, monopoly, realtime]) t.after(() => room.dispose());
+  mau.room.forgot = mau.host.id;
+  assertPausedActions(mau.room, mau.host, {
+    catchForgot: () => mau.room.catchForgot(mau.people[1].id), lateCall: () => mau.room.lateCall(mau.host.id),
+  }, () => ({ hands: mau.room.hands, pile: mau.room.deck, forgot: mau.room.forgot, log: mau.room.logSeq }));
+  mau.room.lateCall(mau.host.id);
+  assert.equal(mau.room.forgot, null);
+  mau.room.forgot = mau.host.id;
+  mau.room.abortRound(mau.host.id);
+  assert.throws(() => mau.room.lateCall(mau.host.id), /gerade nicht/);
+
+  bluff.room.play(bluff.host.id, [bluff.room.hands[bluff.host.id][0]]);
+  assertPausedActions(bluff.room, bluff.host, { call: () => bluff.room.call(bluff.people[1].id) },
+    () => ({ hands: bluff.room.hands, last: bluff.room.last, pile: bluff.room.pile, turn: bluff.room.turn, result: bluff.room.result }));
+  bluff.room.call(bluff.people[1].id);
+  assert.equal(bluff.room.last, null);
+
+  assertPausedActions(monopoly.room, monopoly.host, { roll: () => monopoly.room.throwDice(monopoly.host.id) },
+    () => ({ people: monopoly.room.people, step: monopoly.room.step, order: monopoly.room.order, log: monopoly.room.logSeq }));
+  monopoly.room.throwDice(monopoly.host.id);
+
+  const game = realtime.room;
+  const movement = { runId: game.runId, round: game.roundNo, seq: 1, x: 1, y: 0 };
+  assertPausedActions(game, realtime.host, { input: () => game.input(realtime.host.id, movement) },
+    () => ({ inputs: [...game.inputs], bodies: game.bodies, tick: game.tickNo }));
+  game.input(realtime.host.id, movement);
+  assert.equal(game.inputs.get(realtime.host.id).seq, 1);
+});
+
+test('QC-12: direct Poker start preserves the completed hand until resumed', (t) => {
+  const { room, host } = setup(GAMES.poker, { autoNext: false });
+  t.after(() => room.dispose());
+  room.table.act(room.table.hand.toAct, { type: 'fold' });
+  room.afterChange();
+  const handNo = room.table.handNo;
+  assert.equal(room.table.hand.done, true);
+  assertPausedActions(room, host, { start: () => room.start(host.id) },
+    () => ({ hand: room.table.hand, handNo: room.table.handNo, seats: room.table.seats, stats: room.stats, starts: room.started, log: room.logSeq }));
+  room.start(host.id);
+  assert.equal(room.table.handNo, handNo + 1);
+});
+
+for (const game of ['schaetzmeister', 'brueckenroulette', 'luegenbaron', 'regelwahnsinn', 'wuerfel-auktion', 'wuerfeljagd', 'zahlenreihe']) {
+  test(game + ': direct host next keeps a paused party stage unchanged', (t) => {
+    const { room, host } = setup(GAMES[game]);
+    t.after(() => room.dispose());
+    assertPausedActions(room, host, { next: () => room.next(host.id) },
+      () => ({ round: room.roundNo, stage: room.stage, question: room.q, phase: room.phase, points: room.gamePts, moves: room.moveNo }));
+    const moves = room.moveNo;
+    room.next(host.id);
+    assert.notEqual(room.moveNo, moves, 'next works again after resume');
+  });
+}
+
+test('Poker retains no old automatic nudge when a new game clears a completed hand', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 100000 });
+  const { room, host } = setup(GAMES.poker, { autoNext: false, nudge: true, turnTime: 30 });
+  t.after(() => room.dispose());
+  assert.ok(room.nudgeTimer, 'current hand has a scheduled nudge');
+  room.table.act(room.table.hand.toAct, { type: 'fold' });
+  assert.equal(room.table.hand.done, true);
+  room.newGame(host.id);
+  assert.equal(room.nudgeTimer, null);
+  assert.equal(room.nudgeKey, null);
+  t.mock.timers.tick(60000);
+  assert.equal(room.table.hand, null);
+});

@@ -30,3 +30,11 @@ Die [Abdeckungsmatrix](qc-coverage.json) führt die 27 Adapterbefunde mit ihrem 
 - **Browser-Fixtures:** BACKLOG-10 bis BACKLOG-12 übernehmen die vorhandene Zuschaueranmeldung im isolierten Kontext. Regeln, Ereignisse und zustandsbezogene Assertions bleiben in den jeweiligen Tests.
 
 Eine neue Quell-Prüfsumme dokumentiert den neuen Korrekturstand. Historische SHA-256-Nachweise werden weiterhin über ihr jeweiliges Archiv validiert.
+
+## Lauf 13 – Pausenpfade und gemeinsame Raumgrenzen
+
+Die registrierte Socket-Aktion durchläuft zuerst die zentrale Pausenrichtlinie. Direkte Aktionen an einem Spielraum nutzen den gemeinsamen Zustand der Raum-Uhr. Der [Befundbestand](qc-coverage.json) trennt diese beiden Aufrufpfade. Abgewiesene direkte Aufrufe werden auf unveränderte Karten, Einsätze, Eingaben, Wertung und Ablaufdaten geprüft. Die Bot-Planung und die aufgeschobene Teilnehmerentfernung bleiben an ihren vorhandenen Grenzen.
+
+Die Party-Basisklasse übernimmt das gewöhnliche Weiterschalten und das Aufräumen am Fragenende. Der Reaktor kann weiterhin keine ungelöste Aufgabe überspringen. Brückenroulette und Lügenbaron behalten ihre Einschränkung auf Teilnehmer beim Antworten. Poker entfernt beim vollständigen Neustart einen noch vorhandenen Hinweis-Timer.
+
+Historische Maskierungs- und Gruppenuhr-Befunde sind an ihre ursprünglichen Änderungen gebunden. Die Figurenwahl in Monopoly ist als offener Fachpunkt erfasst, weil Darstellung und Wirkung auf die Zuguhr getrennt geprüft werden müssen.

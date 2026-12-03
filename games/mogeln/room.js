@@ -52,6 +52,7 @@ export class Room extends TurnRoom {
 
   // „Mogeln!“: die letzte Gruppe aufdecken. Darf jeder außer dem, der sie gelegt hat
   call(id) {
+    this.requireUnpaused();
     if (this.phase !== 'playing' || !this.order.includes(id)) throw new Error('Du spielst gerade nicht mit');
     if (!this.last) throw new Error('Es liegt noch nichts zum Anzweifeln da');
     if (this.last.by === id) throw new Error('Das ist deine eigene Ansage');

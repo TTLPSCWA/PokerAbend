@@ -65,7 +65,7 @@ export class Room extends TurnRoom {
   get actor() { return this.order[this.turn] || null; }
   get currentId() { return this.phase !== 'playing' ? null : this.debt ? this.debt.from : this.auction ? this.auction.participants.find((id) => !this.auction.passed.includes(id) && id !== this.auction.leader) || this.actor : this.trade ? this.trade.to : this.actor; }
   onTurnStart() { this.turnNo++; this.doubles = 0; this.again = false; this.step = this.people[this.actor]?.jail ? 'jail' : 'roll'; this.act(this.actor, 'beginnt den Zug'); }
-  active(id) { if (this.phase !== 'playing' || !this.order.includes(id)) throw new Error('Du spielst gerade nicht mit'); }
+  active(id) { this.requireUnpaused(); if (this.phase !== 'playing' || !this.order.includes(id)) throw new Error('Du spielst gerade nicht mit'); }
   requireActor(id) { this.active(id); if (id !== this.actor || this.debt || this.auction || this.trade) throw new Error('Erst die offene Entscheidung abschließen oder auf deinen Zug warten'); }
   cash(from, to, amount, reason, tax = false) {
     if (!integer(amount)) throw new Error('Ungültiger Betrag');

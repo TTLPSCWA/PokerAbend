@@ -13,14 +13,13 @@ export class Room extends PartyRoom {
  defaultSettings(){return {rounds:8,writeSecs:20,revealSecs:7,fourPlanks:false,emptiest:false,spectators:false,target:0};}
  constructor(code,settings,onChange){super(code,settings,onChange,{minPlayers:3,maxPlayers:8});this.rng=()=>randomInt(0x100000000)/0x100000000;this.choices=new Map();this.lost={};this.outcome=null;}
  get unit(){return 'Brücke';}
- canAnswer(id){return this.phase==='playing'&&this.order.includes(id)&&!!this.players.get(id)&&!this.players.get(id).kicked;}
+ canAnswer(id) { return super.canAnswer(id, false); }
  catalog(){return Array.from({length:12},(_,i)=>({id:'bridge-'+i}));}
  setupRound(){this.runKey=randomUUID();this.lost=Object.fromEntries(this.order.map(id=>[id,0]));super.setupRound();}
  startQuestion(){this.questionKey=randomUUID();this.choices=new Map();this.outcome=null;}
  waiting(stage){return stage==='write'?this.order.filter(id=>!this.choices.has(id)):[];}
  isReady(id){return this.choices.has(id);}
  revealTime(){return this.settings.revealSecs;}
- next(id){if(this.gamePaused)throw Error('Das Spiel ist angehalten');return super.next(id);}
  choose(id,{key,question,plank}={}){
   if(this.gamePaused)throw Error('Das Spiel ist angehalten');
   if(this.phase!=='playing'||this.stage!=='write')throw Error('Gerade wird keine Planke gewählt');
@@ -41,7 +40,7 @@ export class Room extends PartyRoom {
  }
  stageView(id){return {key:this.runKey,question:this.questionKey,planks:planks(this.settings),emptiest:!!this.settings.emptiest,own:this.choices.has(id)?this.choices.get(id).plank:null,lost:{...this.lost},...(this.stage==='reveal'&&this.outcome?{outcome:{...this.outcome,counts:[...this.outcome.counts],rows:this.outcome.rows.map(r=>({...r}))}}:{})};}
  finishGame(reason=''){
-  this.stage=null;this.cur=null;this.clock.clearTimeout(this.turnTimer);this.turnTimer=null;this.deadline=null;this.timerKey=null;
+  this.clearQuestionStage();
   const ids=this.roundPlayers||this.order,fewest=Math.min(...ids.map(id=>this.lost[id]??0)),winners=reason?[]:ids.filter(id=>(this.lost[id]??0)===fewest&&this.players.has(id));
   const names=winners.map(id=>this.name(id)).join(' und ');
   this.finishRound(winners,reason||`${names} ${winners.length>1?'teilen sich den Sieg':'gewinnt'} mit ${fewest} verlorenen Punkten`,{...this.gamePts});

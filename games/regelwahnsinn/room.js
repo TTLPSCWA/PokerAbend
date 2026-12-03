@@ -21,7 +21,6 @@ export class Room extends PartyRoom {
  }
  closeStage(stage){if(stage!=='write')return;const right=[expected(this.task,this.activeRules,'de'),expected(this.task,this.activeRules,'en')];this.outcome=this.order.map(id=>({id,answer:this.answers.get(id)||null,correct:right.includes(this.answers.get(id))}));for(const row of this.outcome)if(row.correct)this.addPoints(row.id,100);}
  revealTime(){return this.settings.revealSecs;}
- next(id){if(this.gamePaused)throw Error('Das Spiel ist angehalten');return super.next(id);}
  stageView(id){return {key:this.runKey,question:this.questionKey,task:{...this.task},rules:this.activeRules.map(id=>({...RULES.find(r=>r.id===id)})),own:this.answers.get(id)||null,...(this.stage==='reveal'?{expected:{de:expected(this.task,this.activeRules,'de'),en:expected(this.task,this.activeRules,'en')},results:this.outcome.map(r=>({...r}))}:{})};}
  fallback(id){if(this.stage==='write'&&this.order.includes(id)&&!this.answers.has(id))this.submit(id,{key:this.runKey,question:this.questionKey,answer:expected(this.task,this.activeRules)});}
  botStep(id){this.fallback(id);}

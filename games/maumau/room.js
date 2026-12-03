@@ -203,6 +203,7 @@ export class Room extends TurnRoom {
 
   // Erwischen: jemand aus der Runde meldet, dass der Vorgänger „UNO“ vergessen hat → Strafkarten
   catchForgot(id) {
+    this.requireUnpaused();
     if (this.phase !== 'playing' || !this.forgot) throw new Error('Gerade hat niemand etwas vergessen – zu spät oder zu früh');
     if (!this.order.includes(id)) throw new Error('Nur wer mitspielt, darf melden');
     if (id === this.forgot) throw new Error('Dich selbst kannst du nicht erwischen – sag es lieber schnell');
@@ -216,7 +217,8 @@ export class Room extends TurnRoom {
   }
   // … oder man sagt es selbst noch schnell, bevor jemand meldet
   lateCall(id) {
-    if (this.forgot !== id) throw new Error('Das musst du gerade nicht sagen');
+    this.requireUnpaused();
+    if (this.phase !== 'playing' || this.forgot !== id) throw new Error('Das musst du gerade nicht sagen');
     this.forgot = null;
     this.say(`${this.name(id)}: ${this.lastCardCall()} (gerade noch)`, 'react');
     this.act(id, this.lastCardCall());

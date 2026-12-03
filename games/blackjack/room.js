@@ -71,6 +71,7 @@ export class Room extends TurnRoom {
     return (this.stacks[id] ?? 0) < this.settings.minBet && (r >= 99 || (this.rebuyCount[id] || 0) < r);
   }
   rebuy(id) {
+    this.requireUnpaused();
     if (!(id in this.stacks)) throw new Error('Setz dich erst an den Tisch');
     if (this.settings.rebuys === 0) throw new Error('Nachkaufen ist an diesem Tisch aus');
     if (this.stacks[id] >= this.settings.minBet) throw new Error('Nachkaufen geht erst, wenn du zu wenig Chips für den Mindesteinsatz hast');
@@ -129,6 +130,7 @@ export class Room extends TurnRoom {
     return null;
   }
   requireStep(step, id) {
+    this.requireUnpaused();
     if (this.phase !== 'playing' || this.step !== step) throw new Error(step === 'bet' ? 'Gerade wird nicht gesetzt' : step === 'insure' ? 'Gerade gibt es keine Versicherung' : 'Gerade nicht');
     if (!this.order.includes(id)) throw new Error('Du spielst diese Hand nicht mit');
   }
@@ -158,6 +160,7 @@ export class Room extends TurnRoom {
   // Host: nicht länger warten – wer noch nicht gesetzt hat, setzt aus
   dealNow(id) {
     this.requireHost(id);
+    this.requireUnpaused();
     if (this.phase !== 'playing' || this.step !== 'bet') throw new Error('Gerade wird nicht gesetzt');
     for (const p of this.order) if (!this.decided.has(p)) { this.decided.add(p); this.act(p, 'setzt aus'); }
     this.maybeDeal();

@@ -43,6 +43,7 @@ export class BaseRoom {
 
   // Gemeinsame Sofort-Pause: nur der Host; ein expliziter Wert macht Wiederholungen sicher.
   get gamePaused() { return this.clock.paused; }
+  requireUnpaused() { if (this.gamePaused) throw new Error('Das Spiel ist angehalten'); }
   pauseView() { return { gamePaused: this.gamePaused, now: this.clock.now(), botLevels:botLevels(this.game,this.variant,this.settings) }; }
   setGamePaused(id, value) {
     this.requireHost(id);

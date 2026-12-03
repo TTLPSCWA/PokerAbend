@@ -44,6 +44,7 @@ export class RealtimeRoom extends TurnRoom {
   }
   canJump() { return this.kind === 'laser' || this.kind === 'floor' && this.settings.jump; }
   input(id, { runId, round, seq, x, y, jump = false } = {}) {
+    this.requireUnpaused();
     if (this.phase !== 'playing' || runId !== this.runId || round !== this.roundNo) throw new Error('Diese Eingabe gehört nicht zur laufenden Runde');
     const p = this.bodies.find((p) => p.id === id);
     if (!this.order.includes(id) || !p?.alive) throw new Error('Du schaust gerade zu');

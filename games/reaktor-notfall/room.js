@@ -18,7 +18,7 @@ export class Room extends PartyRoom {
  waiting(stage){return stage==='write'&&!this.solved?[...this.order]:[];}
  isReady(id){return this.proposals.has(id);}
  revealTime(){return Number(this.settings.revealSecs)||0;}
- next(id){if(this.gamePaused)throw Error('Das Spiel ist angehalten');if(this.stage!=='reveal')throw Error('Die Anlage lässt sich nicht überspringen');return super.next(id);}
+ next(id){this.requireUnpaused();if(this.stage!=='reveal')throw Error('Die Anlage lässt sich nicht überspringen');return super.next(id);}
  propose(id,{key,question,code}={}){
   if(this.gamePaused)throw Error('Das Spiel ist angehalten');
   if(this.phase!=='playing'||this.stage!=='write'||this.solved)throw Error('Gerade wird kein Code eingetragen');
@@ -45,7 +45,7 @@ export class Room extends PartyRoom {
    ...(reveal?{result:{solved:this.solved,code:this.cur.solution,clues:this.cur.hands.flatMap((h,i)=>h.map(k=>({by:this.order[i]??null,text:text(this.cur.clues[k])})))}}:{})};
  }
  finishGame(reason=''){
-  this.stage=null;this.cur=null;this.clock.clearTimeout(this.turnTimer);this.turnTimer=null;this.deadline=null;this.timerKey=null;
+  this.clearQuestionStage();
   const ids=this.roundPlayers||this.order,win=!this.failed&&!reason;
   this.finishRound(win?ids.filter(id=>this.players.has(id)):[],reason||(win?'Alle Aufgaben gelöst – die Anlage ist stabil':'Die Anlage ist überhitzt – niemand gewinnt'),{...this.gamePts});
  }

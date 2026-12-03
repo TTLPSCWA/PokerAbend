@@ -37,7 +37,6 @@ export class Room extends PartyRoom {
   constructor(code,settings,onChange){super(code,settings,onChange,{minPlayers:2,maxPlayers:10});this.answers={};this.reveal=null;this.openedAt=0;}
   get flow(){return ['write','reveal'];}
   setupRound(){this.roundKey=randomUUID();super.setupRound();}
-  next(id){if(this.gamePaused)throw Error('Das Spiel ist angehalten');super.next(id);}
   pickQuestions(n){return Array.from({length:n},(_,i)=>makeQuestion(i,this.settings.twoGaps));}
   startQuestion(){this.answers={};this.reveal=null;this.openedAt=this.clock.now();}
   waiting(){return this.order.filter((id)=>this.answers[id]===undefined);}

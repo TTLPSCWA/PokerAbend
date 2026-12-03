@@ -4,7 +4,7 @@ export class Room extends PartyRoom{
   static OPTIONS=[...partyOptions().filter(o=>o.key!=='spectators'),{key:'customOnly',label:'Nur eigene Fragen',type:'bool'}];
   defaultSettings(){return {rounds:5,writeSecs:60,voteSecs:30,target:0,spectators:false,customOnly:false};}
   constructor(code,settings,onChange){super(code,settings,onChange,{minPlayers:3,maxPlayers:10});this.answers={};this.votes={};this.options=[];this.key=null;}
-  get flow(){return ['write','vote','reveal'];}catalog(){return FACTS;}customOnly(){return this.settings.customOnly;}canAnswer(id){return this.phase==='playing'&&this.order.includes(id)&&!!this.players.get(id)&&!this.players.get(id).kicked;}
+  get flow(){return ['write','vote','reveal'];}catalog(){return FACTS;}customOnly(){return this.settings.customOnly;}canAnswer(id) { return super.canAnswer(id, false); }
   parseCustom(line,i){const [de,truth,type='thing',en='',truthEn='',url='']=String(line).split('|').map(x=>x.trim());if(!de?.includes('___')||!truth||truth.length>120||!['number','name','place','thing'].includes(type))return null;return {id:'custom-'+i,de,en:en||de,type,truth:{de:truth,en:truthEn||truth},aliases:[],quelle:{title:'Eigene Frage des Hosts · nicht redaktionell geprüft / Host question · unverified',url:/^https:\/\/[a-z0-9.-]+(?:\/|$)/i.test(url)?url:null,checked:null}};}
   startQuestion(){this.key=randomUUID();this.answers={};this.votes={};this.options=[];this.awarded=false;this.reveal=null;}
   guard(id,d,stage){if(this.gamePaused)throw Error('Das Spiel ist angehalten');if(!this.canAnswer(id))throw Error('Du spielst gerade nicht mit');if(this.stage!==stage)throw Error('Diese Stufe ist beendet');if(d?.key!==this.key||d.q!==this.q+1)throw Error('Diese Frage ist nicht mehr aktuell');if(this.deadline&&this.clock.now()>=this.deadline)throw Error('Die Zeit ist abgelaufen');}
@@ -13,7 +13,6 @@ export class Room extends PartyRoom{
   waiting(stage=this.stage){return this.order.filter(id=>stage==='write'?!this.answers[id]:stage==='vote'?!Object.hasOwn(this.votes,id):false);}
   isReady(id){return this.stage==='write'?!!this.answers[id]:this.stage==='vote'?Object.hasOwn(this.votes,id):true;}
   closeStage(){}
-  next(id){if(this.gamePaused)throw Error('Das Spiel ist angehalten');return super.next(id);}
   enter(stage){if(stage==='vote'){const groups=new Map();for(const [id,text]of Object.entries(this.answers)){const key=normalise(text.de);if(!groups.has(key))groups.set(key,{id:randomUUID(),de:text.de,en:text.en,authors:[],truth:false});groups.get(key).authors.push(id);}this.options=shuffle([{id:randomUUID(),...this.cur.truth,authors:[],truth:true},...groups.values()]);}
     if(stage==='reveal'&&!this.awarded){this.awarded=true;const multiplier=this.q===this.total-1?2:1,points=Object.fromEntries(this.order.map(id=>[id,0]));for(const [id,choice]of Object.entries(this.votes)){const option=this.options.find(o=>o.id===choice);if(option?.truth&&id in points)points[id]+=1000*multiplier;else if(option)for(const author of option.authors)if(author in points)points[author]+=500*multiplier;}for(const [id,n]of Object.entries(points))this.addPoints(id,n);this.reveal={truth:{...this.cur.truth},quelle:{...this.cur.quelle},options:this.options.map(o=>({...o,authors:[...o.authors],voters:Object.entries(this.votes).filter(([,choice])=>choice===o.id).map(([id])=>id)})),points,multiplier};}
   }

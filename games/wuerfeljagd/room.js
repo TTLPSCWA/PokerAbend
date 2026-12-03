@@ -20,7 +20,6 @@ export class Room extends PartyRoom {
     this.act(id,h.matched?'✓ Kombination erreicht':`Wurf ${h.rolls}/${this.settings.attempts}`);this.checkDone();
   }
   enter(stage){if(stage!=='reveal')return;const results=this.order.map((id)=>{const h=this.hunts[id],pts=h.matched?100:0;this.addPoints(id,pts);return {id,dice:[...h.dice],rolls:h.rolls,matched:h.matched,pts};});this.reveal={target:[...this.cur.target],results};this.say(`${results.filter((p)=>p.matched).length} Spieler erreichen die Zielkombination`,'win');}
-  next(id){if(this.gamePaused)throw Error('Das Spiel ist angehalten');super.next(id);}
   stageView(id){const h=this.hunts[id];return {roundKey:this.roundKey,target:[...this.cur.target],attempts:this.settings.attempts,mine:h?{...h,dice:[...h.dice]}:null,reveal:this.stage==='reveal'?this.reveal:null};}
   // Share the runner's decision slots fairly instead of exhausting one bot first.
   botDue(){if(this.phase!=='playing'||this.stage!=='write')return null;return this.order.filter((id)=>this.players.get(id)?.bot&&!this.hunts[id].finished).sort((a,b)=>this.hunts[a].rolls-this.hunts[b].rolls)[0]||null;}
