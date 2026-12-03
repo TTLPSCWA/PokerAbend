@@ -44,7 +44,7 @@ const CardWorlds = (() => {
   const trackIdx = () => { try { return Math.max(0, Number(localStorage.getItem(MUSIC_IDX)) || 0) % TRACKS.length; } catch { return 0; } };
   const nextIdx = () => { try { localStorage.setItem(MUSIC_IDX, String((trackIdx() + 1) % TRACKS.length)); } catch {} };
   function musicPlay(st, scope) {
-    if (!scope.open || !st.wanted) return;
+    if (!scope.open || !st.wanted || document.hidden) return;
     if (!st.au) {
       st.au = scope.audio(new Audio()); st.au.preload = 'none'; st.au.volume = MUSIC_VOL; st.au.setAttribute('aria-hidden', 'true'); lastAudio = st.au;
       scope.on(st.au, 'ended', () => { st.errors = 0; nextIdx(); if (st.wanted) musicPlay(st, scope); });
@@ -55,7 +55,7 @@ const CardWorlds = (() => {
     const p = st.au.play();
     if (p?.catch) p.catch((e) => {
       // Browser verlangt erst eine Berührung: beim nächsten Tippen oder Klick starten
-      if (e?.name !== 'NotAllowedError' || st.gesture) return;
+      if (e?.name !== 'NotAllowedError' || !scope.open || !st.wanted || document.hidden || st.gesture) return;
       const go = () => { st.gestureOff?.(); if (st.wanted && st.au?.paused) musicPlay(st, scope); };
       const offDown = scope.on(document, 'pointerdown', go, true), offKey = scope.on(document, 'keydown', go, true);
       st.gesture = go; st.gestureOff = () => { offDown(); offKey(); st.gesture = null; st.gestureOff = null; };
@@ -72,7 +72,11 @@ const CardWorlds = (() => {
       const btn = document.createElement('button'); btn.id = 'cw-music-toggle'; btn.type = 'button'; btn.textContent = '♪';
       ctx.scope.on(btn, 'click', () => { const on = !musicOn(); try { localStorage.setItem(MUSIC_KEY, on ? 'on' : 'off'); } catch {} st.errors = 0; ctx.refresh(); });
       ctx.scope.el(btn); st.btn = btn;
-      ctx.scope.on(document, 'visibilitychange', () => { if (!st.au || !st.wanted) return; if (document.hidden) st.au.pause(); else musicPlay(st, ctx.scope); });
+      ctx.scope.on(document, 'visibilitychange', () => {
+        if (!st.wanted) return;
+        if (document.hidden) st.au?.pause();
+        else musicPlay(st, ctx.scope);
+      });
       return st;
     },
     update(ctx, st) {

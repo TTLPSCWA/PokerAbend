@@ -8,6 +8,9 @@ import { worldsFor } from '../../public/games/card-worlds/worlds.js';
 test('ART-T6: Musik-Schalter in Winterwelten, Standard aus, spielt und bleibt gespeichert', async ({ page, browser, app }, info) => {
   test.setTimeout(180000);
   const room = await openTable(page, browser, app, info, 'farbenchaos', 'classic', 3);
+  const requests = [];
+  const onRequest = (request) => { if (request.url().includes('/games/card-worlds/music/')) requests.push(request.url()); };
+  page.on('request', onRequest);
   try {
     await configure(page, app, room.code, { top: '7b', hand: ['Sr', 'Rb', 'Dy', 'Fw', 'Ww', '0g', '7r', '9b'] });
     await page.evaluate(() => CardWorlds.ready);
@@ -25,6 +28,20 @@ test('ART-T6: Musik-Schalter in Winterwelten, Standard aus, spielt und bleibt ge
     // Standard: aus, kein Audio-Abruf
     await expect(page.locator('body')).toHaveAttribute('data-cw-music', 'off');
     await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    expect(requests).toEqual([]);
+    expect(await page.evaluate(() => CardWorlds.audio() === null)).toBe(true);
+
+    await page.evaluate(() => Object.defineProperty(document, 'hidden', { value: true, configurable: true }));
+    try {
+      await btn.click();
+      await expect(btn).toHaveAttribute('aria-pressed', 'true');
+      expect(await page.evaluate(() => CardWorlds.audio() === null)).toBe(true);
+      expect(requests).toEqual([]);
+      await btn.click();
+      await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    } finally {
+      await page.evaluate(() => delete document.hidden);
+    }
     // Knopf liegt neben dem Schneeknopf, ohne Überlappung, und ist groß genug
     const [m, s] = await Promise.all([btn.boundingBox(), page.locator('#cw-snow-toggle').boundingBox()]);
     expect(m.width).toBeGreaterThanOrEqual(34);
@@ -87,5 +104,5 @@ test('ART-T6: Musik-Schalter in Winterwelten, Standard aus, spielt und bleibt ge
     await room.guests[0].evaluate(() => leaveTable());
     await expect(room.guests[0].locator('#cw-snow, #cw-snow-toggle, #cw-music-toggle')).toHaveCount(0);
     await page.evaluate(() => { try { localStorage.removeItem('cwMusic'); } catch {} });
-  } finally { await room.close(); }
+  } finally { page.off('request', onRequest); await room.close(); }
 });

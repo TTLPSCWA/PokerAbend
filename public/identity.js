@@ -19,7 +19,65 @@ const Identity = (() => {
     'Dieses Gerät mit deinem bestehenden Konto zusammenführen?': 'Merge this device with your existing account?', 'Zusammenführen': 'Merge', 'Zusammengeführt – die Seite lädt neu.': 'Merged – the page is reloading.',
   });
   const state = { gameId: null, claimed: [], discord: null };
-  let codeTimer = null;
+  const profileDialog = $('#profile-dlg');
+  let linkCode = null, codeTimer = null, codePending = false;
+
+  function visibleLinkPanel() {
+    if (document.hidden || !profileDialog.isConnected || !profileDialog.open || profileDialog.hidden ||
+        document.querySelector('dialog:modal:not(#profile-dlg)')) return null;
+    return profileDialog.querySelector('#p-identity[open]:not([hidden])');
+  }
+  function syncLinkCode() {
+    const left = linkCode ? Math.ceil((linkCode.expiresAt - Date.now()) / 1000) : 0;
+    if (left <= 0 || !profileDialog.isConnected) linkCode = null;
+    const out = profileDialog.querySelector('#p-link-code');
+    const button = profileDialog.querySelector('#p-link-create');
+    if (button) button.disabled = codePending;
+    const show = out && !out.hidden && visibleLinkPanel()?.contains(out) && linkCode;
+    if (out) {
+      const code = show ? linkCode.code.slice(0, 3) + '-' + linkCode.code.slice(3) : '';
+      if (out.textContent !== code) out.textContent = code;
+      if (show) out.title = I18n.t('Der Code gilt noch') + ' ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+      else out.removeAttribute('title');
+    }
+    if (show) codeTimer ??= setInterval(syncLinkCode, 1000);
+    else { clearInterval(codeTimer); codeTimer = null; }
+  }
+  const codeView = new MutationObserver(() => {
+    if (linkCode || codePending || codeTimer !== null) syncLinkCode();
+  });
+  // Native Dialog- und Details-Wechsel sowie ein ersetzter Ausgabe-Knoten.
+  codeView.observe(document.body, { attributes: true, attributeFilter: ['open'], subtree: true });
+  codeView.observe(profileDialog, { attributes: true, attributeFilter: ['open', 'hidden'], childList: true, subtree: true });
+  document.addEventListener('visibilitychange', syncLinkCode);
+  const dialogMount = new MutationObserver(() => {
+    if (profileDialog.isConnected) return;
+    syncLinkCode();
+    codeView.disconnect();
+    dialogMount.disconnect();
+    document.removeEventListener('visibilitychange', syncLinkCode);
+  });
+  dialogMount.observe(profileDialog.parentNode, { childList: true });
+
+  async function createLinkCode(button) {
+    if (codePending || !visibleLinkPanel()?.contains(button)) return;
+    // Der Server erlaubt nur einen Code pro Konto. Keine parallelen Erzeugungen,
+    // die sich auch bei nach Ankunft sortierten Antworten gegenseitig entwerten.
+    codePending = true;
+    linkCode = null;
+    syncLinkCode();
+    try {
+      const { code, expiresAt } = await call('/link/create', {});
+      if (typeof code !== 'string' || !Number.isFinite(expiresAt)) throw new Error(I18n.t('Die Identität konnte nicht geladen werden.'));
+      linkCode = { code, expiresAt };
+      if (visibleLinkPanel()) $('#p-error').textContent = '';
+    } catch (error) {
+      if (visibleLinkPanel()) flash(error.message, true);
+    } finally {
+      codePending = false;
+      syncLinkCode();
+    }
+  }
   async function call(path, body) {
     const url = '/api/identity' + path;
     const options = { method: body ? 'POST' : 'GET', cache: 'no-store', credentials: 'same-origin' };
@@ -87,13 +145,9 @@ const Identity = (() => {
   document.addEventListener('click', async (event) => {
     const button = event.target.closest('#p-link-create, #p-link-redeem, #p-legacy-load, [data-legacy-claim], #p-discord-unlink, #p-discord-logout-all');
     if (!button) return;
+    if (button.id === 'p-link-create') return createLinkCode(button);
     try {
-      if (button.id === 'p-link-create') {
-        const { code, expiresAt } = await call('/link/create', {});
-        const out = $('#p-link-code'); clearInterval(codeTimer);
-        const show = () => { const left = Math.max(0, Math.round((expiresAt - Date.now()) / 1000)); out.textContent = `${code.slice(0, 3)}-${code.slice(3)}`; out.title = `${I18n.t('Der Code gilt noch')} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (!left) clearInterval(codeTimer); };
-        show(); codeTimer = setInterval(show, 1000);
-      } else if (button.id === 'p-link-redeem') {
+      if (button.id === 'p-link-redeem') {
         const code = $('#p-link-input').value.trim();
         if (!code) { flash(I18n.t('Bitte gib den Code ein.'), true); return; }
         await call('/link/redeem', { code });

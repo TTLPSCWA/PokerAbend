@@ -38,3 +38,21 @@ Die registrierte Socket-Aktion durchläuft zuerst die zentrale Pausenrichtlinie.
 Die Party-Basisklasse übernimmt das gewöhnliche Weiterschalten und das Aufräumen am Fragenende. Der Reaktor kann weiterhin keine ungelöste Aufgabe überspringen. Brückenroulette und Lügenbaron behalten ihre Einschränkung auf Teilnehmer beim Antworten. Poker entfernt beim vollständigen Neustart einen noch vorhandenen Hinweis-Timer.
 
 Historische Maskierungs- und Gruppenuhr-Befunde sind an ihre ursprünglichen Änderungen gebunden. Die Figurenwahl in Monopoly ist als offener Fachpunkt erfasst, weil Darstellung und Wirkung auf die Zuguhr getrennt geprüft werden müssen.
+
+## Lauf 14 – Ressourcenbesitz und Wiederaufnahme
+
+Die [Abdeckungsmatrix](qc-coverage.json) führt 19 behandelte Befunde. 13 in diesem Lauf behoben, eine frühere Korrektur nachgetragen, zwei Maßnahmen mit Begründung verworfen, drei Einträge weiterhin offen oder teilweise behoben. 867 Registereinträge in 370 Dateien verbleiben. Der FULL-Audit bleibt in Arbeit.
+
+| Besitzer | Aktiv | Parken, Schließen oder Abbruch | Wiederaufnahme |
+| --- | ---: | ---: | ---: |
+| Hold’em und Omaha, Witzanzeige | 1 | 0 | 1, gleicher DOM-Knoten |
+| Identitätsdialog, Kopplungscode | 1 | 0 | 1 bis zum ursprünglichen Ablauf |
+| RealtimeRoom und PartyArenaRoom, Server-Schleife | 1 nativ | 0 nativ bei Pause, logische Kennung bleibt | dieselbe Kennung, 1 nativ |
+| Factory / Studio / Spielhalle, je Mount | 5 / 11 / 4 Ansichts-Listener und je 1 Intervall | 0 Listener und 0 Intervalle | wie beim ersten Mount |
+| Verbindungswarnung, Wartungsbanner, Solo-Simulation | je 1 bei Bedarf | je 0 ohne sichtbare Aufgabe | je 1 bei Bedarf |
+
+- **Identität.** Erzeugungsanfragen sind serialisiert. Der Code bleibt ausschließlich im Arbeitsspeicher der Seite. Das Datum aus der Serverantwort ist verbindlich, auch bei einer erst später wieder sichtbaren Anzeige. Nach Ablauf wird keine neue Intervallkennung angelegt.
+- **Plattform.** Die einmalige Versionsmeldung wird direkt beim Aufbau der Client-Verbindung empfangen und dem später geladenen Betriebsmodul bei Bedarf übergeben. Der Presence-Heartbeat verlängert absichtlich auch bei verborgenem Tab die Online-Lease. Das bestehende geschaltete Arcade-Intervall stammt aus 1e79682.
+- **Audio und Wetter.** Slot-Töne durchlaufen den zentralen Mixer und werden beim Ansichtswechsel freigegeben. Anschlag, Tonhöhenverlauf und lokaler Regler bleiben erhalten. Die Wintermusik nutzt ihren vorhandenen Themen-Scope und wartet auf einen sichtbaren Tab. Der Browserfall misst tatsächliche Musikabrufe. Der Schneeeffekt behält denselben Scope beim Abschalten und beim Parken.
+- **Socket-Pause.** Tests vergleichen frische Serveransichten für Teilnehmer und Zuschauer nach dem Reconnect. Sie prüfen den Stillstand und anschließende erlaubte Aktionen in Poker/Omaha, Blackjack, Monopoly, Karten-, Echtzeit- und Partyräumen. Die Pausenrichtlinie ist unverändert.
+- **Monopoly QC-F-123.** Das Ich-Menü bietet die Figurenwahl auch während der laufenden Partie an. Bei Standard/Speed ist die Kopplung an den Zugtimer im Quellcode bestätigt. Junior hat einen eigenen Darstellungsweg. Die beabsichtigte Zeitwirkung bleibt eine offene Entscheidung.

@@ -11,6 +11,21 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const directions = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
 
+export function syncArenaLoop(room) {
+  if (room.gamePaused) return;
+  if (room.phase !== 'playing') return stopArenaLoop(room);
+  if (room.loop) return;
+  room.loop = room.clock.setInterval(() => {
+    room.step();
+    if (room.phase === 'playing' && room.tickNo % 2 === 0) room.onChange('frame');
+  }, STEP_MS);
+  room.loop.unref?.();
+}
+export function stopArenaLoop(room) {
+  room.clock.clearInterval(room.loop);
+  room.loop = null;
+}
+
 export class RealtimeRoom extends TurnRoom {
   static OPTIONS = [{ key: 'playSecs', label: 'Spielzeit in Sekunden', type: 'number', min: 10, max: 180 }];
   defaultSettings() { return { playSecs: 60 }; }
@@ -204,14 +219,8 @@ export class RealtimeRoom extends TurnRoom {
   }
   gameView(id) { return { ...this.frame(), inputSeq: this.inputs.get(id)?.seq || 0 }; }
   publicPlayer(p) { return { pts: this.points?.[p.id] || 0, eliminated: this.bodies.find((b) => b.id === p.id)?.alive === false }; }
-  afterChange() {
-    if (this.gamePaused) return;
-    if (this.phase !== 'playing') return this.stopLoop();
-    if (this.loop) return;
-    this.loop = this.clock.setInterval(() => { this.step(); if (this.phase === 'playing' && this.tickNo % 2 === 0) this.onChange('frame'); }, STEP_MS);
-    this.loop.unref?.();
-  }
-  stopLoop() { this.clock.clearInterval(this.loop); this.loop = null; }
+  afterChange() { syncArenaLoop(this); }
+  stopLoop() { stopArenaLoop(this); }
   onAbort() { this.stopLoop(); this.inputs.clear(); this.deadline = null; this.bodies = []; this.runId = null; }
   dispose() { this.stopLoop(); super.dispose(); }
 }

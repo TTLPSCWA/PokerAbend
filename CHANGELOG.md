@@ -2,6 +2,13 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.30 – 3. Dezember 2026
+
+- Hold’em und Omaha stoppen beim Parken die Hintergrundanzeige für ausgesetzte Spieler. Beim Wiederöffnen läuft die bestehende Szene mit genau einem Timer weiter.
+- Die Kopplungscode-Anzeige zählt nur im sichtbaren Identitätsdialog. Gültigkeit und Einmalverwendung bleiben serverseitig unverändert.
+- Idle-Ansichten entfernen ihre Listener beim Verlassen. Echtzeit-Arenen teilen die Intervallverwaltung. Die Abfragen für Verbindungsverlust, Wartungsbanner und pausierte Solo-Spiele laufen nur bei Bedarf.
+- Slot Arcade nutzt den gemeinsamen Audiomixer und behält seinen eigenen Lautstärkeregler. Wintermusik wartet in ausgeblendeten Tabs auf die Rückkehr.
+
 ## 3.34.29 – 3. Dezember 2026
 
 - Pausierte Blackjack-, Poker-, Karten- und Echtzeiträume weisen auch direkte Spielaktionen ab. Karten, Chips, Zugfolge und Wertungen bleiben in der Pause erhalten.

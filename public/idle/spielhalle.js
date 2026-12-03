@@ -11,6 +11,8 @@ const requestId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)),
   (value) => value.toString(16).padStart(8, '0')).join('');
 
 export function mountHall(root, { english, esc, played }) {
+  const listeners = new AbortController();
+  const { signal } = listeners;
   // Opening a new window can clone sessionStorage from its opener. The
   // current window keeps its own non-secret marker across ordinary reloads.
   const tab = window.name.startsWith('poker-hall-') ? window.name : 'poker-hall-' + requestId();
@@ -371,7 +373,7 @@ export function mountHall(root, { english, esc, played }) {
         break;
       }
     }
-  });
+  }, { signal });
 
   root.addEventListener('submit', (event) => {
     const type = event.target.dataset.hallForm;
@@ -387,7 +389,7 @@ export function mountHall(root, { english, esc, played }) {
       if (form.get('station')) command.queue.push(form.get('station'));
     }
     action(command);
-  });
+  }, { signal });
 
   root.addEventListener('change', async (event) => {
     if (!event.target.hasAttribute('data-hall-import') || !event.target.files[0] || busy) return;
@@ -405,12 +407,12 @@ export function mountHall(root, { english, esc, played }) {
     dialog(tr('Ungespeicherte Aktionen verwerfen', 'Discard unsaved actions'),
       tr('Der bestätigte Stand wird erneut geladen. Die aktuelle Revision bleibt ', 'Reload the confirmed save. The current revision remains ') + revision + '.',
       () => perform(() => send('/import/confirm', { token: snapshot.token, previewId, confirm: true })));
-  });
+  }, { signal });
 
   const warnUnload = (event) => {
     if (snapshot?.unsavedActions && !snapshot.readOnly) { event.preventDefault(); event.returnValue = ''; }
   };
-  window.addEventListener('beforeunload', warnUnload);
+  window.addEventListener('beforeunload', warnUnload, { signal });
   let tick = 0;
   timer = setInterval(() => {
     if (disposed || busy || !snapshot?.sessionId || root.querySelector('dialog[open]') ||
@@ -438,6 +440,6 @@ export function mountHall(root, { english, esc, played }) {
   });
   return {
     unsaved: () => Boolean(snapshot?.unsavedActions && !snapshot.readOnly),
-    destroy() { disposed = true; clearInterval(timer); window.removeEventListener('beforeunload', warnUnload); },
+    destroy() { disposed = true; listeners.abort(); clearInterval(timer); },
   };
 }

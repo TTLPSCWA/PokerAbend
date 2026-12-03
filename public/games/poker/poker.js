@@ -429,7 +429,7 @@ const RING = 138.2; // Umfang des Timer-Rings (r = 22)
 const ringSVG = '<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-bg" cx="24" cy="24" r="22"/><circle class="ring-fg" cx="24" cy="24" r="22" stroke-dasharray="138.2" stroke-dashoffset="0"/></svg>';
 
 function render() {
-  if (!S || !pokerTableVisible()) return;
+  if (!S || S.code !== session?.code || !pokerTableVisible()) return;
   GameDesign.apply($('#game'), session.game);
   $('#game').classList.toggle('has-program', !!S.partyProgram);
   $('#poker-program').hidden = !S.partyProgram;
@@ -948,9 +948,24 @@ const SEB_SCENE = I18n.html`<svg class="seb-scene" viewBox="0 0 80 46" shape-ren
   </g>
 </svg>`;
 let sebKey = null;
+let sebRoom = null;
 let sebIds = null;
 let sebSmall = matchMedia('(max-width: 640px)').matches; // am Handy klein starten
 let sebJokeTimer = null;
+function stopSebJokes() {
+  clearInterval(sebJokeTimer);
+  sebJokeTimer = null;
+}
+function startSebJokes(el) {
+  if (sebJokeTimer !== null) return;
+  const joke = el.querySelector('.seb-joke');
+  if (!joke) return;
+  let index = SEB_JOKES.indexOf(joke.textContent);
+  sebJokeTimer = setInterval(() => {
+    index = (index + 1) % SEB_JOKES.length;
+    joke.textContent = SEB_JOKES[index];
+  }, 5000);
+}
 function sebWho(sebs) {
   const meIn = sebs.some((s) => s.id === S.you?.id);
   const others = sebs.filter((s) => s.id !== S.you?.id).map((s) => esc(s.name));
@@ -962,6 +977,7 @@ function renderSeb() {
   const el = $('#seb');
   const sebs = S?.sebs || [];
   const ids = sebs.map((s) => s.id);
+  if (sebRoom !== S.code) { sebRoom = S.code; sebIds = null; }
   // Wer nicht mehr pausiert, aber noch am Tisch sitzt, ist zurück
   if (sebIds) {
     const back = sebIds.filter((id) => !ids.includes(id)).map((id) => S.seats.find((s) => s?.id === id)).filter((s) => s && !s.sittingOut);
@@ -969,9 +985,14 @@ function renderSeb() {
   }
   const fresh = sebIds !== null && ids.some((id) => !sebIds.includes(id));
   sebIds = ids;
-  if (!sebs.length) { el.hidden = true; el.innerHTML = ''; sebKey = null; clearInterval(sebJokeTimer); return; }
-  const key = JSON.stringify([sebs, S.you?.id, sebSmall]);
-  if (key === sebKey) return; // nicht neu zeichnen, sonst starten die Animationen neu
+  if (!sebs.length) { el.hidden = true; el.innerHTML = ''; sebKey = null; stopSebJokes(); return; }
+  const key = JSON.stringify([S.code, sebs, S.you?.id, sebSmall]);
+  if (key === sebKey) {
+    // Beim Wiederaufnehmen nur den Witz-Takt neu starten. Die Szene bleibt bestehen.
+    startSebJokes(el);
+    return;
+  }
+  stopSebJokes();
   sebKey = key;
   el.hidden = false;
   el.classList.toggle('small', sebSmall);
@@ -981,13 +1002,7 @@ function renderSeb() {
     ${sebSmall ? '' : SEB_SCENE}
     <div class="seb-who" role="status" aria-live="polite">${sebWho(sebs)}</div>
     ${sebSmall ? '' : `<div class="seb-joke">${SEB_JOKES[0]}</div>`}`;
-  clearInterval(sebJokeTimer);
-  let i = 0;
-  sebJokeTimer = setInterval(() => {
-    const j = $('#seb .seb-joke'); if (!j) return;
-    i = (i + 1) % SEB_JOKES.length;
-    j.textContent = SEB_JOKES[i];
-  }, 5000);
+  startSebJokes(el);
 }
 
 // ---------- Pokerhände (klappt unten links nach oben auf) ----------
@@ -1527,8 +1542,14 @@ $('#copy-link').addEventListener('click', async () => {
 });
 
 // ---------- Anmelden bei core.js ----------
+let pokerIntroTimer = null;
 registerGame('poker', {
   onHide() {
+    stopSebJokes();
+    if (!session) { sebKey = null; sebRoom = null; sebIds = null; }
+    clearTimeout(pokerIntroTimer);
+    pokerIntroTimer = null;
+    $('#intro-dlg[open]')?.close();
     hideNudge();
     if (clockFrame !== null) cancelAnimationFrame(clockFrame);
     clockFrame = null;
@@ -1537,11 +1558,17 @@ registerGame('poker', {
   show() {
     $('#game').hidden = false; render();
     // Erste Schritte beim ersten Poker-Abend in diesem Browser
-    setTimeout(() => { if (!$('#dlg').open) showIntro('poker', S?.game === 'omaha' ? 'Omaha' : "Texas Hold'em", [
-      [I18n.t('Am Tisch'), 'Tipp auf einen freien Platz, um dich hinzusetzen. Der Host startet die Hand.'],
-      [I18n.t('Am Zug'), 'Unten stehen deine Karten und was du tun kannst: Fold, Check oder Call, Raise. Die Uhr zeigt, wie lange du noch hast.'],
-      [I18n.t('Hilfe'), '„Hände“ unten links zeigt alle Pokerhände von Royal Flush bis High Card, „?“ die Kurzregeln. Deine Einstellungen findest du unter „Ich“.'],
-    ]); }, 400);
+    const { code, game } = session;
+    clearTimeout(pokerIntroTimer);
+    pokerIntroTimer = setTimeout(() => {
+      pokerIntroTimer = null;
+      if (!pokerTableVisible() || session.code !== code || session.game !== game || $('#dlg').open) return;
+      showIntro('poker', game === 'omaha' ? 'Omaha' : "Texas Hold'em", [
+        [I18n.t('Am Tisch'), 'Tipp auf einen freien Platz, um dich hinzusetzen. Der Host startet die Hand.'],
+        [I18n.t('Am Zug'), 'Unten stehen deine Karten und was du tun kannst: Fold, Check oder Call, Raise. Die Uhr zeigt, wie lange du noch hast.'],
+        [I18n.t('Hilfe'), '„Hände“ unten links zeigt alle Pokerhände von Royal Flush bis High Card, „?“ die Kurzregeln. Deine Einstellungen findest du unter „Ich“.'],
+      ]);
+    }, 400);
   },
   onState(st) {
     window.finishWinnerStages?.();

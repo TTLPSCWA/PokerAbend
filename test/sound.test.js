@@ -98,3 +98,42 @@ test('Sound: a play following use waits for the palette; a game change discards 
   const pending=engine.use('party');const old=engine.play('win');game='schach';engine.refresh();await pending;assert.equal(await old,false);
   assert.equal(engine.palette,'standard');assert.equal(host.__soundLog.length,1);await engine.dispose();
 });
+
+test('Slot Arcade reuses one context and routes both tones through the central mixer', async (t) => {
+  let game = 'poker', sound = { ...MIXER_DEFAULTS }, contexts = 0;
+  const events = {};
+  const host = { document: { hidden: false, addEventListener(name, fn) { events[name] = fn; }, removeEventListener() {} } };
+  const ctx = fakeAudio();
+  const engine = createSoundEngine({ host, contextFactory: () => { contexts++; return ctx; }, settings: () => sound, game: () => game });
+  t.after(() => engine.dispose());
+  const play = (event) => engine.tone(event, { freq: 480, glideTo: 760, glideMs: 120, ms: 210, vol: .06 }, { game, volume: .4 });
+  assert.equal(engine.prepare('slot-arcade'), false);
+  assert.equal(contexts, 0);
+  game = 'slot-arcade';
+  for (const patch of [{ enabled: false }, { master: 0 }, { effects: 0 }, { mutedGames: [game] }]) {
+    sound = { ...MIXER_DEFAULTS, ...patch };
+    assert.equal(engine.prepare(game), false);
+    assert.equal(play('slot-win'), false);
+  }
+  assert.equal(contexts, 0);
+  sound = { ...MIXER_DEFAULTS, master: .5, effects: .7 };
+  assert.equal(engine.prepare(game), true);
+  assert.equal(play('slot-win'), true);
+  assert.equal(engine.voiceCount, 1);
+  assert.equal(ctx.made[0].gain.value, .5);
+  assert.equal(ctx.made[1].gain.value, .7);
+  host.document.hidden = true;
+  events.visibilitychange();
+  assert.equal(engine.voiceCount, 0);
+  assert.equal(play('slot-miss'), false);
+  host.document.hidden = false;
+  events.visibilitychange();
+  assert.equal(engine.voiceCount, 0, 'visibility never replays old outcomes');
+  assert.equal(play('slot-miss'), true);
+  game = null;
+  engine.refresh();
+  assert.equal(engine.voiceCount, 0);
+  game = 'slot-arcade';
+  assert.equal(engine.prepare(game), true);
+  assert.equal(contexts, 1);
+});

@@ -83,7 +83,11 @@ test('Blackjack: Socket-Pause bewahrt den Einsatzstand auch nach Reconnect', asy
     assert.ok((await host.ask('gamePause', { paused: true })).ok);
     await until(() => host.state?.gamePaused && watcher.state?.gamePaused);
     const before = structuredClone(host.state.g);
-    for (const [event, data] of [['bet', { amount: 10 }], ['sitOut', {}], ['dealNow', {}]]) {
+    const events = [
+      ['bet', { amount: 10 }], ['sitOut', {}], ['dealNow', {}], ['insure', { yes: true }], ['rebuy', {}],
+      ...['hit', 'stay', 'double', 'split'].map(event => [event, { hand: 0, count: 2 }]),
+    ];
+    for (const [event, data] of events) {
       const reply = await host.ask(event, data);
       assert.equal(reply.ok, false, event);
       assert.match(reply.error, /angehalten/, event);
@@ -100,3 +104,101 @@ test('Blackjack: Socket-Pause bewahrt den Einsatzstand auch nach Reconnect', asy
     host.disconnect(); watcher.disconnect();
   }
 });
+
+const roundState = ({ now, phase, roundNo, turnId, deadline, g, hand, legal, stats, seats, result, players, moves }) =>
+  structuredClone({ now, phase, roundNo, turnId, deadline, g, hand, legal, stats, seats, result, moves,
+    players: players?.map(({ connected, ...player }) => player) });
+
+const cases = {
+  monopoly: ({ actor }) => ({ player: actor, action: 'roll', changed: (s, before) => s.g.rollNo > before.g.rollNo }),
+  maumau: ({ actor }) => ({ player: actor, action: 'draw', changed: (s, before) => s.g.deck < before.g.deck }),
+  farbenchaos: ({ actor }) => ({
+    player: actor, action: 'draw', extra: ['late', 'catch'], changed: (s, before) => s.g.deck < before.g.deck,
+  }),
+  mogeln: async ({ actor, host, partner }) => {
+    const next = actor === host ? partner : host;
+    assert.ok((await actor.ask('play', { cards: [actor.state.g.hand[0]] })).ok);
+    await until(() => next.state?.g?.canCall);
+    return { player: next, action: 'call', changed: (s) => Boolean(s.g.reveal) };
+  },
+  poker: ({ actor }) => ({
+    player: actor, action: 'action', payload: { type: 'fold' }, extra: ['start', 'nextHand', 'newGame'],
+    changed: (s) => s.hand.done,
+  }),
+  omaha: ({ actor }) => ({
+    player: actor, action: 'action', payload: { type: 'fold' },
+    changed: (s) => s.hand.done,
+  }),
+  kronenjagd: ({ host }) => ({
+    player: host, action: 'steer', payload: { runId: host.state.g.runId, round: host.state.g.round, seq: 1, x: 1, y: 0 },
+    changed: (s) => s.g.inputSeq === 1,
+  }),
+  'jaeger-schatten': ({ host }) => ({
+    player: host, action: 'steer', payload: { runId: host.state.g.runId, round: host.state.g.round, seq: 1, x: 1, y: 0 },
+    changed: (s) => s.g.inputSeq === 1,
+  }),
+  brueckenroulette: ({ host }) => ({
+    player: host, action: 'next', changed: (s, before) => s.g.stage !== before.g.stage || s.phase !== before.phase,
+  }),
+};
+
+for (const [game, scenario] of Object.entries(cases)) {
+  test(game + ': socket pause preserves the round after fresh server views and allows the same move on resume', async (t) => {
+    // Each scenario gets the normal production join limits on its own server.
+    const isolated = await startServer({ prefix: 'poker-pause-round-' });
+    const peer = socketClients(() => isolated.url);
+    t.after(async () => { peer.closeAll(); await isolated.stop(); });
+    const host = peer(), partner = peer(), watcher = peer();
+    const isPoker = ['poker', 'omaha'].includes(game);
+    const created = await host.ask('create', { game, name: 'Anna', settings: { autoNext: false, turnTime: 0 } });
+    assert.ok(created.ok, created.error);
+    const { code } = created;
+    const joined = await partner.ask('join', { code, name: 'Ben' });
+    assert.ok(joined.ok, joined.error);
+    const watched = await watcher.ask('join', { code, name: 'Zuschauer' });
+    assert.ok(watched.ok, watched.error);
+    assert.ok((await host.ask('sit', isPoker ? { seat: 0 } : {})).ok);
+    assert.ok((await partner.ask('sit', isPoker ? { seat: 1 } : {})).ok);
+    if (['mogeln', 'jaeger-schatten', 'kronenjagd'].includes(game)) assert.ok((await host.ask('addBot')).ok);
+    if (game === 'brueckenroulette') {
+      const third = peer();
+      assert.ok((await third.ask('join', { code, name: 'Caro' })).ok);
+      assert.ok((await third.ask('sit')).ok);
+    }
+    const started = await host.ask('start');
+    assert.ok(started.ok, started.error);
+    const playing = (s) => isPoker ? s?.hand && !s.hand.done : s?.phase === 'playing';
+    await until(() => [host, partner, watcher].every(p => playing(p.state)));
+    const actor = [host, partner].find(p => isPoker ? p.state.legal : p.state.turnId === p.state.you.id);
+    const { player, action, payload, extra = [], changed } = await scenario({ host, partner, actor });
+    assert.ok(player);
+    assert.ok((await host.ask('gamePause', { paused: true })).ok);
+    await until(() => [host, partner, watcher].every(p => p.state?.gamePaused));
+
+    const before = roundState(player.state);
+    const publicBefore = roundState(watcher.state);
+    for (const name of [action, ...extra]) {
+      const sender = ['start', 'nextHand', 'newGame'].includes(name) ? host : player;
+      const result = await sender.ask(name, name === action ? payload : {});
+      assert.equal(result.ok, false, name);
+      assert.match(result.error, /angehalten/, name);
+    }
+    const spectator = await watcher.ask(action, payload);
+    assert.equal(spectator.ok, false);
+    assert.match(spectator.error, /angehalten/);
+    watcher.disconnect();
+    watcher.state = null;
+    watcher.connect();
+    assert.ok((await watcher.ask('join', { code, token: watched.token })).ok);
+    await until(() => watcher.state?.gamePaused);
+    // The join broadcasts fresh views before its acknowledgement.
+    assert.deepEqual(roundState(watcher.state), publicBefore, 'fresh spectator view');
+    assert.deepEqual(roundState(player.state), before, 'fresh player view');
+    assert.ok((await host.ask('gamePause', { paused: false })).ok);
+    const res = await player.ask(action, payload);
+    assert.ok(res.ok, res.error);
+    if (action === 'steer') assert.ok((await watcher.ask('join', { code, token: watched.token })).ok);
+    await until(() => changed(player.state, before), { message: game + ': the authorized action had no visible effect' });
+    assert.ok((await host.ask('closeTable')).ok);
+  });
+}

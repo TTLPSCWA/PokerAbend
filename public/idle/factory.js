@@ -30,6 +30,8 @@ function guide(start, end, places, side) {
 }
 
 export function mountFactory(root, { english, esc, played }) {
+  const listeners = new AbortController();
+  const { signal } = listeners;
   const tr = (de, en) => english ? en : de;
   const text = (key) => words[key]?.[english ? 1 : 0] ?? key;
   const ui = { region: 1, node: 0, x: 0, y: 0, panel: 'build', zoom: false,
@@ -237,7 +239,7 @@ export function mountFactory(root, { english, esc, played }) {
           }));
         break;
     }
-  });
+  }, { signal });
 
   root.addEventListener('keydown', (event) => {
     const tabs = [...root.querySelectorAll('[role="tab"]')];
@@ -255,7 +257,7 @@ export function mountFactory(root, { english, esc, played }) {
     const selector = '[data-fe-tile="' + coord(ui.x + dx, ui.y + dy) + '"]';
     const next = root.querySelector(selector);
     if (next) selectTile(next, true);
-  });
+  }, { signal });
 
   root.addEventListener('change', (event) => {
     if (event.target.form?.dataset.feForm === 'build') {
@@ -276,7 +278,7 @@ export function mountFactory(root, { english, esc, played }) {
         ' (' + new Date(savedAt).toLocaleString(tr('de-DE', 'en-GB')) + ')?',
         () => perform(() => send('/import/confirm', { token: snapshot.token, previewId, confirm: true })));
     }, false);
-  });
+  }, { signal });
 
   root.addEventListener('submit', (event) => {
     const form = event.target.dataset.feForm;
@@ -306,12 +308,12 @@ export function mountFactory(root, { english, esc, played }) {
       default: return;
     }
     action(cmd);
-  });
+  }, { signal });
 
   const unload = (event) => {
     if (snapshot?.unsavedActions && !snapshot.readOnly) { event.preventDefault(); event.returnValue = ''; }
   };
-  window.addEventListener('beforeunload', unload);
+  window.addEventListener('beforeunload', unload, { signal });
   const timer = setInterval(() => {
     if (!snapshot?.sessionId || busy || root.querySelector('dialog[open]')) return;
     const editing = root.contains(document.activeElement) && document.activeElement.closest('form,.fe-file');
@@ -323,6 +325,6 @@ export function mountFactory(root, { english, esc, played }) {
   perform(refresh);
   return {
     unsaved: () => Boolean(snapshot?.unsavedActions && !snapshot.readOnly),
-    destroy() { ended = true; clearInterval(timer); window.removeEventListener('beforeunload', unload); },
+    destroy() { ended = true; listeners.abort(); clearInterval(timer); },
   };
 }

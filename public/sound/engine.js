@@ -151,6 +151,7 @@ export function createSoundEngine({ settings = () => MIXER_DEFAULTS, game = () =
       const source = ctx.createOscillator();
       source.type = note.type || (note.kind === 'tock' ? 'triangle' : 'sine');
       source.frequency.setValueAtTime(note.freq, at);
+      if (note.glideTo > 0) source.frequency.exponentialRampToValueAtTime(note.glideTo, at + Math.min(duration, (note.glideMs ?? note.ms) / 1000));
       source.connect(gain); sources.push(source); nodes.push(source);
       if (note.kind === 'plop' || note.kind === 'bass' || note.kind === 'tock') source.frequency.exponentialRampToValueAtTime(Math.max(25, note.freq * 0.45), end);
       if (note.kind === 'bell') {
@@ -161,7 +162,7 @@ export function createSoundEngine({ settings = () => MIXER_DEFAULTS, game = () =
       }
       gain.gain.setValueAtTime(note.kind === 'soft' ? 0.0001 : level, at);
       if (note.kind === 'soft') gain.gain.linearRampToValueAtTime(level, at + Math.min(0.04, duration / 4));
-      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+      gain.gain.exponentialRampToValueAtTime(note.releaseLevel ?? 0.0001, note.releaseMs ? at + Math.min(duration, note.releaseMs / 1000) : end);
     }
     const voice = reserve(sources, nodes, end);
     for (const source of sources) { source.start(at); if (!loop) source.stop(end); }
@@ -311,6 +312,11 @@ export function createSoundEngine({ settings = () => MIXER_DEFAULTS, game = () =
   if (fetchSample && host.setTimeout) host.setTimeout(() => prefetchSamples(standard), 1200);
   return {
     use, play, ambient, refresh,
+    tone: (event, note, opts) => playNotes(event, [{ ...note, kind: 'tone' }], opts),
+    prepare(id = game()) {
+      syncGame();
+      return id === game() && allowed('effects', id) && (logging() || !!ensureContext());
+    },
     beep: (freq = 660, ms = 120, vol = 0.05, type = 'sine') => playNotes('beep', [{ kind: 'tone', freq, ms, vol, type }]),
     noise: (sec, freq, vol, type = 'bandpass', q = 1) => playNotes('noise', [{ kind: 'noise', freq, ms: sec * 1000, vol, type, q }]),
     get palette() { return palette.id; },

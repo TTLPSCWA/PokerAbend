@@ -4884,7 +4884,7 @@
    "note": "ohne Befund"
   },
   "games/party-arena-room.js": {
-   "sha256": "db9d24f5cebc0d655057731d48469812d2892b91abde329a5c884de15ff92ad6",
+   "sha256": "83fda40532dadca034878286ffa5449cf5bd53892daf83dd0169b1fc6adb8f09",
    "area": "games",
    "lines": 77,
    "deps": [
@@ -4908,8 +4908,8 @@
    "testStatus": null,
    "checkedCommit": "2eae699",
    "checkedBy": "claude (Lauf 4)",
-   "precheckedCommit": "a0da7f9",
-   "note": "QC-08: eigene restore-Zeile bleibt, weil der Quelltext in Abnahme-Nachweisen per SHA-256 gebunden ist (wirkungsgleich mit TurnRoom.restore)"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: Arena-Takt geteilt. Rollen, Botlogik, Runden und Restore unveraendert."
   },
   "games/party-brett/index.js": {
    "sha256": "7572ee25f19d38247c65e88c1f4c1d688c06b78d1216640e82c1ec5dcd28219a",
@@ -5515,9 +5515,9 @@
    "note": "ohne Befund"
   },
   "games/realtime-room.js": {
-   "sha256": "19644a654875cc2044145ee283c6fa18e6738084365ebabe8eb19579c5efa8bd",
+   "sha256": "e95bfa0d1a0686281489fb70e1cd70a2bdd239927f6c94312b20efe509fc8f76",
    "area": "games",
-   "lines": 239,
+   "lines": 249,
    "deps": [
     "../server/turn-room.js",
     "node:crypto"
@@ -5536,8 +5536,8 @@
    "testStatus": "Registrierungsparität und vorhandene Node-/Browserprüfungen erfolgreich.",
    "checkedCommit": "5aaad93",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9",
-   "note": "QC-08: eigene restore-Zeile bleibt, weil der Quelltext in Abnahme-Nachweisen per SHA-256 gebunden ist (wirkungsgleich mit TurnRoom.restore)"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: Arena-Takt geteilt. Eigene Phasen- und Abbruchgrenzen behalten."
   },
   "games/regelwahnsinn/index.js": {
    "sha256": "6ad462b7159401d753ed5d7fd4c2d888ecf62b1bdbaeb4ad95e6fc5abbde0240",
@@ -9510,9 +9510,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/card-worlds.js": {
-   "sha256": "30ad7903a326aafdf979c3c0c7dd471a07d8ddce97a72e74011cfc6c5d95c914",
+   "sha256": "112fcfa8ab363fc4312e927e80500a3d6c49db52601891ea9b9504a8e5df7fb1",
    "area": "public/app",
-   "lines": 117,
+   "lines": 120,
    "deps": [
     "/games/card-worlds/worlds.js"
    ],
@@ -9530,13 +9530,13 @@
    "testStatus": null,
    "checkedCommit": "b9bb247",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9",
-   "note": "Audio-Lebenszyklus (Wintermusik) geprüft: Scope-basierte Freigabe von Audio, Listenern und Timern; Sichtbarkeitspause vorhanden – Datei insgesamt noch nicht vollständig untersucht"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: Wintermusik startet ohne sichtbaren Tab nicht; vorhandener Theme-Scope bleibt Besitzer."
   },
   "public/core.js": {
-   "sha256": "1a6651811db013c2cc9ae5caba400815a2e136043d1fe116ecf885f7ce93765a",
+   "sha256": "155919247cd7664e11b63794652b5dd0008f5d3f74330026e532f2c0f117ab2c",
    "area": "public/app",
-   "lines": 782,
+   "lines": 801,
    "deps": [
     "/sound/engine.js"
    ],
@@ -9553,8 +9553,8 @@
    "testStatus": "Tastatur-/Arena-Browserfälle Desktop und Mobil.",
    "checkedCommit": "1b6c2b7",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9",
-   "note": "Maßnahme für Teilbefund umgesetzt; weitere Befunde nach Sachprüfung offen."
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: ereignisbezogene Verbindungswarnung und aktueller Audio-Besitzer. Weitere Plattformbefunde offen."
   },
   "public/datenschutz.css": {
    "sha256": "c343eda3ac6827f8639d141140766369e0cdc59af4c57e13d3c000925d533d3c",
@@ -9791,8 +9791,8 @@
    "testStatus": "Vier Browserfaelle zeigen gemeinsamen Observer, Abmeldung und identischen Run nach Rueckkehr.",
    "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "7cc1c68",
-   "note": "Maßnahme für Teilbefund umgesetzt; weitere Befunde nach Sachprüfung offen."
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: bedarfsgebundenen historischen Eingabetakt mit Originalcommit nachgetragen."
   },
   "public/games/arcade.css": {
    "sha256": "2aad562b505ff85b9218b747de7641116394db8bbb5e443d0969a781470c6512",
@@ -13553,9 +13553,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/poker/poker.js": {
-   "sha256": "eea4e56e62dd3823a560307a390078dd1af860447e52d86ecd5db350c1e6c3a2",
+   "sha256": "0e91ca9f8ddd1d5c506b5761688b31b3364d7b632832ee7fee4224eb899fbda0",
    "area": "public/games",
-   "lines": 1556,
+   "lines": 1583,
    "deps": [
     "/games/poker/experience.js",
     "/games/poker/table-3d.js"
@@ -13586,8 +13586,8 @@
    "testStatus": "10 3D-Browserfaelle bestanden; unmittelbarer Wechsel von 1 Engine zu 0 beim Parken und Verlassen, neuer Aufbau fuer denselben Platz.",
    "checkedCommit": "8e9e824",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179",
-   "note": "Weitere vorhandene Befunde bleiben zur Einzelprüfung offen."
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: verzögerter Intro-Aufruf und Witzintervall an sichtbare Ansicht gebunden; übrige Rendering-Befunde offen."
   },
   "public/games/poker/table-3d.js": {
    "sha256": "7bf39f370a5ddb5355c5a9662d2122b69f31acaa8b4635e7cd431d2201007b7e",
@@ -17134,9 +17134,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/identity.js": {
-   "sha256": "179d645e18a21f808216cf9370ed21d42931e81ff6fd435c72274b50cde9d60a",
+   "sha256": "d24f1ef51ab8f3f078218862c9b63f55aa9a43f3500e50b2b7c8325572dd0318",
    "area": "public/app",
-   "lines": 148,
+   "lines": 202,
    "deps": [],
    "tests": [
     "test/identity.test.js",
@@ -17151,7 +17151,8 @@
    "testStatus": null,
    "checkedCommit": "b9bb247",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: Countdown, Ablauf und serialisierte Code-Erzeugung geprueft. Keine Aenderung des API-Vertrags."
   },
   "public/idle/engine.js": {
    "sha256": "2b2463d6fce7dd8715876c3de7be4dac2f23d430b61a0dfcc0fec57f286f3fdb",
@@ -17233,9 +17234,9 @@
    "note": "ohne Befund"
   },
   "public/idle/factory.js": {
-   "sha256": "a0d2bec35102ca426c1d6ab440a3253f053feb653f107589be4f7203a07744ba",
+   "sha256": "c45a0e8725b1624d89fb615aa224598e35f4126c2316e6a270e4593b894dcca0",
    "area": "public/idle",
-   "lines": 329,
+   "lines": 331,
    "deps": [
     "./factory-text.js",
     "./factory-view.js"
@@ -17255,7 +17256,8 @@
    "testStatus": null,
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: gemeinsame native Abmeldung der Ansichts-Listener. Offline- und Lease-Fluesse unveraendert."
   },
   "public/idle/progression.js": {
    "sha256": "ad631e59199cf0bab76f31e5cfa02849511f0884f8016157188f04cce1b0a1da",
@@ -17311,9 +17313,9 @@
    "note": "ohne Befund"
   },
   "public/idle/spielhalle.js": {
-   "sha256": "d1af4f3b497d3c01118b4e1bc60e386d4f2cfe5397260b52113fc8a01c1c6ccc",
+   "sha256": "4ea254f23e9953b480bf342adfe7097bb8056c0f1b94a078c2bce083d8a01157",
    "area": "public/idle",
-   "lines": 444,
+   "lines": 446,
    "deps": [
     "./engine.js",
     "./spielhalle-text.js"
@@ -17332,7 +17334,8 @@
    "testStatus": null,
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: gleiche Listenerfreigabe wie die verwandten Idle-Ansichten. Fachmodell und Speichervertrag unveraendert."
   },
   "public/idle/studio-text.js": {
    "sha256": "ce0ca0a7b421cb4ff8feecae1dd4734746b0557d6c3b50c07912424a1b145ab6",
@@ -17372,9 +17375,9 @@
    "note": "ohne Befund"
   },
   "public/idle/studio.js": {
-   "sha256": "759b4668404f5f26b3689fdd623ecb9efcf8f92dff4703d397a3eee2adedff89",
+   "sha256": "33083380e195bf7b88bbfeda40a1c7be2d57bd80fd5ef2896b63353e09cb1361",
    "area": "public/idle",
-   "lines": 568,
+   "lines": 566,
    "deps": [
     "./engine.js",
     "./studio-text.js"
@@ -17394,7 +17397,8 @@
    "testStatus": null,
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: 11 Ansichts-Listener je Mount gebunden. Polling- und Speicherbefunde separat."
   },
   "public/index.html": {
    "sha256": "823784eee594c0f7fdf3b2177732f452032f6a98f125f7dbc0524e00a018cc28",
@@ -17684,9 +17688,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/ops.js": {
-   "sha256": "2ecaec3476cb3c269509cf230bf1f64a81b7378477203b2c4c376aa5a9462614",
+   "sha256": "7986e6cfc890dbdcb06d5bab2e8861aebce6bb89555895f2013b3139614d8461",
    "area": "public/app",
-   "lines": 120,
+   "lines": 132,
    "deps": [],
    "tests": [],
    "status": "refactoring-erforderlich",
@@ -17698,7 +17702,8 @@
    "testStatus": null,
    "checkedCommit": "b9bb247",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: Wartungstimer bedarfsbezogen. Weitere Betriebs-/UI-Helfer separat."
   },
   "public/party-program.js": {
    "sha256": "2a2d17b766c6ada8990f7d606f90ae8d934d0cbc34ddcf91fc2ebed2c0d8a5a8",
@@ -17908,9 +17913,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/singleplayer/collection-runtime.js": {
-   "sha256": "e124660b35c00c33f061d8ed6ae8d781cc1d89a765c4e0366ab056b55fba9d0f",
+   "sha256": "f9b9447a6d332b665bb6ca41544c3310d708187a7d9a6c641fe10d79e75b8774",
    "area": "public/singleplayer",
-   "lines": 119,
+   "lines": 137,
    "deps": [
     "./memory-art.js",
     "./memory-logic.js",
@@ -17930,7 +17935,8 @@
    "testStatus": null,
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: 50-ms-Takt nur bei laufender Ansicht."
   },
   "public/singleplayer/collection.css": {
    "sha256": "cb848c83137f53485423cd76f8d524a5b6c777b0fbc890cdfbd489a78e9c8d68",
@@ -18225,9 +18231,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/singleplayer/slots-runtime.js": {
-   "sha256": "1adb4c196aa590f47862861a57b271fae24b691c7c2f61a21e46785de4d6b938",
+   "sha256": "c152c66053f871ca2f82975c03d3b09f16f138fbcf6993c9e835c885ab20a775",
    "area": "public/singleplayer",
-   "lines": 384,
+   "lines": 366,
    "deps": [
     "./slots-logic.js",
     "./slots-session.js",
@@ -18243,7 +18249,8 @@
    "testStatus": null,
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: Slot-Effekt auf zentralen Mixer und bestehende kurze Huelle uebernommen."
   },
   "public/singleplayer/slots-session.js": {
    "sha256": "22406d9b8c695ebc69abc0ecec1c8c3562d167eda49dae1cf199a3fe5651e73b",
@@ -25582,9 +25589,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/pause-server.test.js": {
-   "sha256": "cd41029bcf168fa36b6edf10db7564bc34c4f623e782720f19d7aa53e4037f82",
+   "sha256": "5fdb6663002f70fa96c1ff878baf476bef3613f63bb1903a00448302a39afecc",
    "area": "test/node",
-   "lines": 72,
+   "lines": 205,
    "deps": [
     "./helpers/server.js",
     "./helpers/socket.js",
@@ -25593,7 +25600,7 @@
     "node:test"
    ],
    "tests": [],
-   "status": "refactoring-umgesetzt",
+   "status": "geaendert-seit-pruefung",
    "findings": [
     "Z.10-34 Harness, until und client kopiert; Z.30 Client ohne reconnection:false (beim Abbau können Reconnect-Versuche hängen); Z.56 fester Sleep wait(250); Z.15 tmp DATA_DIR wird nicht gelöscht"
    ],
@@ -25604,7 +25611,9 @@
    "testStatus": null,
    "checkedCommit": "2eae699",
    "checkedBy": "claude (Lauf 4)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "4240019",
+   "previousStatus": "refactoring-umgesetzt",
+   "note": "Lauf 14: Socket-Abnahmen mit frischer Serveransicht, erfolgreicher Aktion nach Freigabe und isolierten Fixtures erweitert."
   },
   "test/phase10.test.js": {
    "sha256": "d9e18bc6683cf8648b1467f70ffcd15dd75ca29283ccfd7eaff3b7e5f8bbd6ec",
@@ -25884,28 +25893,28 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/realtime.test.js": {
-   "sha256": "f423706510b5ecc2bda7ac5b0032747dc5a0ca3cff76fbed29241cf9f06bccad",
+   "sha256": "e57521cce732c76827464f4e698f5d5700e6eb9196d3e5162e297b825e08a7a7",
    "area": "test/node",
-   "lines": 158,
+   "lines": 178,
    "deps": [
     "../games/index.js",
     "../games/realtime-room.js",
     "../server/party-program.js",
     "node:assert/strict",
-    "node:test",
-    "node:timers/promises"
+    "node:test"
    ],
    "tests": [],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "Timer-Test mit Echtzeit: Poll mit wait(20) l.153 und fester wait(150) l.155, ließe sich mit mock.timers abbilden; Bot-Massentest 3 Spiele × 7 Spielerzahlen läuft bis zum Partieende l.131-146 (vertretbar)"
    ],
    "potential": "niedrig",
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T3 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "gezielte Abnahme Lauf 14",
+   "checkedCommit": "4240019",
+   "checkedBy": "codex",
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: beide Timer-Gruppen deterministisch geprueft und alle erzeugten Rooms per Test-Hook abgesichert."
   },
   "test/release-check.test.js": {
    "sha256": "7986877184655eaee6b30a08fb7860ca7d68310e81580f61b4b4913682489d79",
@@ -26171,24 +26180,24 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/room-clock.test.js": {
-   "sha256": "41bb691fc271c149d0ccc9d2e555bf8a78894482df2af9bdc8e08b69bd15f1dc",
+   "sha256": "05bf0af04e6772aec41d43c40d120cb2476c0c444d26076f0abb4416d6c7eace",
    "area": "test/node",
-   "lines": 53,
+   "lines": 56,
    "deps": [
     "../server/room-clock.js",
     "node:assert/strict",
     "node:test"
    ],
    "tests": [],
-   "status": "ohne-handlungsbedarf",
+   "status": "refactoring-umgesetzt",
    "findings": [],
    "potential": null,
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T3 (Lauf 3)",
-   "precheckedCommit": "a0da7f9",
-   "note": "ohne Befund"
+   "testStatus": "gezielte Abnahme Lauf 14",
+   "checkedCommit": "4240019",
+   "checkedBy": "codex",
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: die Clock-Fixtures geben Timer auch nach fehlgeschlagenen Assertions frei."
   },
   "test/room.test.js": {
    "sha256": "fdbd20f12b1c2e61630c3138b8a59b9a1e3cbec6817668df07467a959ac7e962",
@@ -26952,9 +26961,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/sound.test.js": {
-   "sha256": "2bf0242b1b90e66c2223bb2100eef707404e6877f8ca67fb2bcc465d85520d72",
+   "sha256": "cb2799d54701b1e94811103303bd20e098646029701b35b201600fa33eda6839",
    "area": "test/node",
-   "lines": 101,
+   "lines": 140,
    "deps": [
     "../public/sound/engine.js",
     "../server/account-store.js",
@@ -26966,15 +26975,16 @@
     "node:test"
    ],
    "tests": [],
-   "status": "ohne-handlungsbedarf",
+   "status": "geaendert-seit-pruefung",
    "findings": [],
    "potential": null,
    "measures": [],
    "testStatus": null,
    "checkedCommit": "62edca7",
    "checkedBy": "claude-subagent-T3 (Lauf 3)",
-   "precheckedCommit": "a0da7f9",
-   "note": "ohne Befund"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: zentraler Tonkanal und Kontextfreigabe fuer Slot Arcade geprueft.",
+   "previousStatus": "ohne-handlungsbedarf"
   },
   "test/spectators.test.js": {
    "sha256": "78f92a6f2c44659bf431cb76b2747d96f0ed6d73046f8c73f2a35ddabde67cfc",
@@ -27719,9 +27729,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/art-t6-wintermusik.spec.js": {
-   "sha256": "876aad3e23080fc6f8c594dc4e1dd1289d8536b95c44152650c12ba22351feaa",
+   "sha256": "c7efaf8c11f6ce5ab834f178cc66cab55937b53c9e2c491fb64eb134381ef0bd",
    "area": "test/browser",
-   "lines": 92,
+   "lines": 109,
    "deps": [
     "../../public/games/card-worlds/worlds.js",
     "./card-ux-helpers.js",
@@ -27737,7 +27747,8 @@
    "testStatus": null,
    "checkedCommit": "62edca7",
    "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: Null Audioabrufe ohne aktive Musik pruefbar, Listener im finally entfernt."
   },
   "test/ui/art-w1-tw01.spec.js": {
    "sha256": "d7a94fc67f3d8f6f4542002cffba51e832cbb34efdcebd6dbf45d921390544da",
@@ -29708,9 +29719,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/ops.spec.js": {
-   "sha256": "aa52c38e17c0afe2ceadbd9a0d6c3f104491bc0b7cb504d84015d0fb18e612cd",
+   "sha256": "b4d7ad6864d57748427cccf71eeb53104eb29a9c1e000f59cc7297eaee131d61",
    "area": "test/browser",
-   "lines": 130,
+   "lines": 144,
    "deps": [
     "./helpers.js",
     "node:fs"
@@ -29725,7 +29736,8 @@
    "testStatus": null,
    "checkedCommit": "62edca7",
    "checkedBy": "claude-subagent-T5 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: frueher Versionsstand vor spaetem Laden von ops.js abgedeckt."
   },
   "test/ui/paeckchen10.spec.js": {
    "sha256": "7e7ec4e37c2a21d1901757654c7ebcbdae0cce1d6da176f5e6457845d4e5fb98",
@@ -30390,9 +30402,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/slot-arcade.spec.js": {
-   "sha256": "17d2e3e84afc7d1c4de0f93738666bbf1718d057842e65e76bbbf4e3983a1e61",
+   "sha256": "803e97c9e10f4d665410a0f2bdd1991099713b59d9a6932d3c5d605549ea247f",
    "area": "test/browser",
-   "lines": 82,
+   "lines": 157,
    "deps": [
     "../../public/singleplayer/slots-logic.js",
     "../../public/singleplayer/slots-session.js",
@@ -30400,15 +30412,16 @@
     "node:fs"
    ],
    "tests": [],
-   "status": "ohne-handlungsbedarf",
+   "status": "geaendert-seit-pruefung",
    "findings": [],
    "potential": null,
    "measures": [],
    "testStatus": null,
    "checkedCommit": "62edca7",
    "checkedBy": "claude-subagent-T5 (Lauf 3)",
-   "precheckedCommit": "a0da7f9",
-   "note": "ohne Befund"
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: Mixer, geparkter Raum, Tabwechsel und Wiedereinstieg abgedeckt.",
+   "previousStatus": "ohne-handlungsbedarf"
   },
   "test/ui/smoke.spec.js": {
    "sha256": "dad3b2ad44b4af825d83028fc66b91054ee5f3dc2960436f794f2ee72f0949ff",
@@ -38418,6 +38431,26 @@
    "lines": 13,
    "checkedCommit": "73a4091",
    "checkedBy": "codex"
+  },
+  "test/ui/view-lifecycle.spec.js": {
+   "sha256": "433f5f48a69066e7cc69e41113bd65cddb2c9aaa50eecb6272635328a230882b",
+   "area": "test/browser",
+   "lines": 333,
+   "deps": [
+    "./helpers.js",
+    "./room-action.js",
+    "/idle/"
+   ],
+   "tests": [],
+   "status": "refactoring-umgesetzt",
+   "findings": [],
+   "potential": null,
+   "measures": [],
+   "testStatus": "gezielte Abnahme Lauf 14",
+   "checkedCommit": "4240019",
+   "checkedBy": "codex",
+   "precheckedCommit": "4240019",
+   "note": "Lauf 14: Ressourcen vor/nach wiederholtem Lebenszyklus und asynchrone Erfolgs-/Ablaufpfade."
   }
  },
  "generatedAt": "2026-12-03T11:52:05.471Z",
@@ -42601,7 +42634,7 @@
    "files": [
     "games/monopoly/room.js"
    ],
-   "cause": "Phasen- und Zeitwirkung der Figurenwahl müssen gemeinsam beurteilt werden.",
+   "cause": "Figurenwechsel ist im laufenden Spiel vorgesehen. Die Nebenwirkung auf die Zuguhr muss fachlich entschieden werden.",
    "description": "chooseToken ohne Phasenprüfung",
    "measure": "QC-12",
    "group": "Sicherheit und Autorisierung prüfen",
@@ -42616,11 +42649,14 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/monopoly-variants.test.js",
+    "test/pause-server.test.js"
+   ],
    "legacyReview": "quelltext-bestaetigt",
-   "testEvidence": "Aktiver Raum kann die kosmetische Wahl verarbeiten. Der aktuelle Pfad protokolliert die Wahl über act; moveNo ist Teil des Monopoly-Timerschlüssels. Daraus folgt eine mögliche Zeitwirkung. Eine verbindliche Phasenregel wurde nicht abgeleitet.",
+   "testEvidence": "Picker in Lobby und Ich-Menue; nur eigene Token-Zuordnung, belegte Figuren anderer sitzender Spieler bleiben geschuetzt. Classic und Speed nutzen beim Wechsel act; der Timerschluessel haengt von moveNo ab. Junior hat eine eigene Wahl ohne act. Reconnect nutzt dieselbe Spieler-ID.",
    "remaining": [
-    "Fachlich zulässige Zeitpunkte bzw. reine Darstellung ohne Auswirkung auf die Partie bestimmen. Danach kleine Regression mit echter Uhr prüfen."
+    "Klaeren, ob die kosmetische Wahl ohne Zeitwirkung protokolliert werden soll. Keine Aenderung von Phase, Berechtigungen oder Spielregel in Lauf 14."
    ],
    "validation": "quelltext-bestaetigt"
   },
@@ -42837,13 +42873,13 @@
    "files": [
     "games/party-arena-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "PartyArenaRoom und RealtimeRoom planten dieselbe Spielschleife separat.",
    "description": "afterChange/stopLoop/dispose gleich realtime-room",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/party-arena-room.js",
@@ -42851,13 +42887,29 @@
      "excerpt": "afterChange/stopLoop/dispose gleich realtime-room"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "games/realtime-room.js",
+      "sha256": "458ab93a56bcac35ebfed42c9024164888edc4c61583564cbf91b9d4ef8f3aa0"
+     },
+     {
+      "path": "games/party-arena-room.js",
+      "sha256": "df59819d3427b099eb86467b74f88a6800fb35868c40424b42affd77616273bc"
+     }
+    ]
+   },
+   "tests": [
+    "test/realtime.test.js",
+    "test/room-clock.test.js",
+    "test/pause-server.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Eine gemeinsame Implementierung auf RoomClock. Pause deaktiviert den nativen Timer bei erhaltener logischer Kennung. Abbruch und Dispose loeschen ihn. Beide Raumtypen geprueft.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-132": {
    "files": [
@@ -43445,13 +43497,13 @@
    "files": [
     "games/realtime-room.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "PartyArenaRoom und RealtimeRoom planten dieselbe Spielschleife separat.",
    "description": "afterChange/stopLoop/dispose doppelt",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/realtime-room.js",
@@ -43459,13 +43511,29 @@
      "excerpt": "afterChange/stopLoop/dispose doppelt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "games/realtime-room.js",
+      "sha256": "458ab93a56bcac35ebfed42c9024164888edc4c61583564cbf91b9d4ef8f3aa0"
+     },
+     {
+      "path": "games/party-arena-room.js",
+      "sha256": "df59819d3427b099eb86467b74f88a6800fb35868c40424b42affd77616273bc"
+     }
+    ]
+   },
+   "tests": [
+    "test/realtime.test.js",
+    "test/room-clock.test.js",
+    "test/pause-server.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 2eae699. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Eine gemeinsame Implementierung auf RoomClock. Pause deaktiviert den nativen Timer bei erhaltener logischer Kennung. Abbruch und Dispose loeschen ihn. Beide Raumtypen geprueft.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-151": {
    "files": [
@@ -46042,13 +46110,13 @@
    "files": [
     "public/core.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Verbindungswarnung nutzte ein globales Sekundenintervall.",
    "description": "Sekunden-Intervall dauerhaft",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/core.js",
@@ -46056,13 +46124,24 @@
      "excerpt": "Sekunden-Intervall dauerhaft"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "public/core.js",
+      "sha256": "74e95abbbb48c1c5a9beaae910328818bcfc6560ef33b675261b4eeeb1c8dfab"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/view-lifecycle.spec.js",
+    "test/ui/history.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 1b6c2b7. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Ein Timeout fuer den tatsaechlich sichtbaren gestoerten Raum. Verbergen oder Reconnect loescht ihn, sichtbarer Ausfall zeigt weiterhin den Hinweis. Kein Einfluss auf Socket-Reconnect.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-243": {
    "files": [
@@ -46312,13 +46391,13 @@
    "files": [
     "public/games/arcade-kit.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Eingabeschleife wurde bereits an die laufende Arena gebunden.",
    "description": "P-01: setInterval(pump, 80) läuft je geladenem Arcade-/Realtime-Spiel dauerhaft",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/arcade-kit.js",
@@ -46326,13 +46405,24 @@
      "excerpt": "P-01: setInterval(pump, 80) läuft je geladenem Arcade-/Realtime-Spiel dauerhaft"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "1b6c2b7c87a49c6b21833bd4e79b6b226c637633",
+    "commit": "1e796828a37c2d0aeff34b604eea825fba6e1498",
+    "version": "3.34.17",
+    "files": [
+     {
+      "path": "public/games/arcade-kit.js",
+      "sha256": "ddfe1e9b2810af2472c85b22071b602fbde36a569eb4e09b53919e513189787c"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/realtime.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der alte unbedingte Start ist entfallen. createArenaInputLoop wird beim Parken, Disconnect und ausserhalb spielbarer Phasen gestoppt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-253": {
    "files": [
@@ -50419,13 +50509,13 @@
    "files": [
     "public/games/poker/poker.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die dauerhafte Ausfuehrung verlassen/geparkt wurde historisch korrigiert; fuers sichtbare HUD bestehen mehrere DOM-Abfragen.",
    "description": "sie macht pro Frame 4× $()-querySelector ('.seat.turn', '[data-blindclock]', '[data-myclock]', '[data-countdown]') und läuft auch weiter, wenn man Poker verlassen hat",
    "measure": "QC-07",
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "teilweise-behoben",
    "sources": [
     {
      "path": "public/games/poker/poker.js",
@@ -50434,24 +50524,28 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "games/five-card-draw/poker-regression.spec.js",
+    "test/ui/view-lifecycle.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
+   "testEvidence": "Die aktuelle Rendergrenze und onHide sind passend. Eine Optimierung der Abfragen in aktiver Ansicht ist getrennt zu messen.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Messung pro sichtbarer 2D-/3D-Ansicht und HUD-Zustand bleibt offen."
+   ],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-398": {
    "files": [
     "public/games/poker/poker.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Poker haelt die Intervallkennung unabhaengig vom DOM-Cache.",
    "description": "Z.975: sebJokeTimer-Intervall wird nur in renderSeb gelöscht (Z.961/973), beim Verlassen des Spiels läuft es weiter",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/poker/poker.js",
@@ -50459,13 +50553,23 @@
      "excerpt": "Z.975: sebJokeTimer-Intervall wird nur in renderSeb gelöscht (Z.961/973), beim Verlassen des Spiels läuft es weiter"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "public/games/poker/poker.js",
+      "sha256": "0e91ca9f8ddd1d5c506b5761688b31b3364d7b632832ee7fee4224eb899fbda0"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/view-lifecycle.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Holdem und Omaha: nach Verlassen oder Einklappen 0 aktive Intervalle; eine weitere Runde am neuen Tisch beginnt ohne alten Timer.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-399": {
    "files": [
@@ -50554,13 +50658,13 @@
    "files": [
     "public/games/poker/poker.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Poker startet den Ansichts-Timer auch bei unveraendertem sebKey erneut.",
    "description": "sebJokeTimer 975 läuft beim Parken weiter",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/poker/poker.js",
@@ -50568,13 +50672,27 @@
      "excerpt": "sebJokeTimer 975 läuft beim Parken weiter"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "public/games/poker/poker.js",
+      "sha256": "0e91ca9f8ddd1d5c506b5761688b31b3364d7b632832ee7fee4224eb899fbda0"
+     },
+     {
+      "path": "public/core.js",
+      "sha256": "74e95abbbb48c1c5a9beaae910328818bcfc6560ef33b675261b4eeeb1c8dfab"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/view-lifecycle.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Je Variante drei Park-/Wiederaufnahmezyklen: 1 -> 0 -> 1. Derselbe DOM-Knoten rotiert den Witz weiter. Veralteter Intro-Aufruf faellt beim Parken weg.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-403": {
    "files": [
@@ -56071,13 +56189,13 @@
    "files": [
     "public/hub.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Presence-Heartbeat verlaengert eine serverseitige Lease und meldet weiterhin den Zustand abwesend.",
    "description": "Presence-Intervall auch bei verborgenem Tab",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "public/hub.js",
@@ -56086,12 +56204,13 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/ui/v2-13-14.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Heartbeat alle 30 Sekunden, serverseitige Lease 90 Sekunden. Ein ausgeblendeter Tab kann gueltig verbunden und als abwesend sichtbar bleiben. Keine pauschale Abschaltung.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-608": {
    "files": [
@@ -56227,13 +56346,13 @@
    "files": [
     "public/identity.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Anzeigeintervalle waren an Antworten und nicht an die sichtbare Identitaetsansicht gebunden.",
    "description": "codeTimer läuft nach Schließen des Dialogs bis 10 min weiter",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/identity.js",
@@ -56241,13 +56360,25 @@
      "excerpt": "codeTimer läuft nach Schließen des Dialogs bis 10 min weiter"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "public/identity.js",
+      "sha256": "d24f1ef51ab8f3f078218862c9b63f55aa9a43f3500e50b2b7c8325572dd0318"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/view-lifecycle.spec.js",
+    "test/ui/identity.spec.js",
+    "test/identity.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Schliessen, Detailwechsel, verdeckender Dialog, Entfernen und Remount ergeben 1 -> 0 -> 1 nach Bedarf. Serialisierte Anfrage beachtet urspruengliches expiresAt. Sofort abgelaufene Antwort erzeugt 0 Intervalle.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-614": {
    "files": [
@@ -56368,13 +56499,13 @@
    "files": [
     "public/idle/factory.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Factory-Listener waren nur implizit an den alten DOM-Baum gebunden.",
    "description": "root-Listener ohne AbortSignal",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/idle/factory.js",
@@ -56382,13 +56513,24 @@
      "excerpt": "root-Listener ohne AbortSignal"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "public/idle/factory.js",
+      "sha256": "c45a0e8725b1624d89fb615aa224598e35f4126c2316e6a270e4593b894dcca0"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/view-lifecycle.spec.js",
+    "test/ui/factory.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dreimal dieselbe Wurzel: 5 Ansichts-Listener und 1 Polling-Intervall je Mount, jeweils 0 nach destroy. Server-Heartbeat und Persistenz bleiben erhalten.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-619": {
    "files": [
@@ -56576,13 +56718,13 @@
    "files": [
     "public/idle/studio.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Studio entfernte die Fenster-Listener und einen Teil der Root-Listener einzeln.",
    "description": "Listener bei destroy nicht entfernt",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/idle/studio.js",
@@ -56590,13 +56732,24 @@
      "excerpt": "Listener bei destroy nicht entfernt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "public/idle/studio.js",
+      "sha256": "33083380e195bf7b88bbfeda40a1c7be2d57bd80fd5ef2896b63353e09cb1361"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/view-lifecycle.spec.js",
+    "test/ui/idle-quality.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dreimal dieselbe Wurzel: 11 Ansichts-Listener und 1 Polling-Intervall je Mount, jeweils 0 nach destroy. Capture bei Toggle und Zeigerereignissen bewusst erhalten.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-627": {
    "files": [
@@ -56836,13 +56989,13 @@
    "files": [
     "public/ops.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Wartungstakt lief auch ohne Wartungsankuendigung.",
    "description": "Sekunden-Intervall dauerhaft",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/ops.js",
@@ -56850,13 +57003,24 @@
      "excerpt": "Sekunden-Intervall dauerhaft"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "public/ops.js",
+      "sha256": "7986e6cfc890dbdcb06d5bab2e8861aebce6bb89555895f2013b3139614d8461"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/view-lifecycle.spec.js",
+    "test/ui/ops.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Genau ein Intervall im sichtbaren Countdown. Bei Ablauf, Absage, Neustart oder verborgenem Tab 0 aktive Intervalle.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-637": {
    "files": [
@@ -57201,13 +57365,13 @@
    "files": [
     "public/singleplayer/collection-runtime.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Sammlung weckte den Simulations-Takt auch beim Setup und bei Pause.",
    "description": "50-ms-Intervall auch im Setup",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/singleplayer/collection-runtime.js",
@@ -57215,13 +57379,24 @@
      "excerpt": "50-ms-Intervall auch im Setup"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "public/singleplayer/collection-runtime.js",
+      "sha256": "f9b9447a6d332b665bb6ca41544c3310d708187a7d9a6c641fe10d79e75b8774"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/view-lifecycle.spec.js",
+    "test/ui/solo-collection.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Setup, Pause und Verlassen ergeben 0 aktive Takte; laufendes Brett 1, ohne nachtraegliche Gutschrift der Pausenzeit.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-651": {
    "files": [
@@ -57535,13 +57710,13 @@
    "files": [
     "public/singleplayer/slots-runtime.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Slot Arcade besass einen eigenen AudioContext ohne Plattform-Mixer.",
    "description": "eigener AudioContext umgeht zentralen Mixer (globales Stumm/Master/mutedGames/Hidden-Pause greifen nicht)",
    "measure": "P-03",
    "group": "Audio- und Effekt-Lebenszyklen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/singleplayer/slots-runtime.js",
@@ -57549,13 +57724,32 @@
      "excerpt": "eigener AudioContext umgeht zentralen Mixer (globales Stumm/Master/mutedGames/Hidden-Pause greifen nicht)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "public/core.js",
+      "sha256": "74e95abbbb48c1c5a9beaae910328818bcfc6560ef33b675261b4eeeb1c8dfab"
+     },
+     {
+      "path": "public/sound/engine.js",
+      "sha256": "2ed3a8b73a7d43c254a36f719eb362fd827399029a37cc97ab84ca5218494fa4"
+     },
+     {
+      "path": "public/singleplayer/slots-runtime.js",
+      "sha256": "c152c66053f871ca2f82975c03d3b09f16f138fbcf6993c9e835c885ab20a775"
+     }
+    ]
+   },
+   "tests": [
+    "test/sound.test.js",
+    "test/ui/slot-arcade.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Synthese-Kontur und lokaler Regler erhalten. Zentraler Master, Effektkanal, Spiel-Stummschaltung, Tabwechsel, Abbruch und erneutes Oeffnen geprueft. 1 gemeinsam genutzter Kontext, 0 Stimmen nach Freigabe.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-663": {
    "files": [
@@ -62459,13 +62653,13 @@
    "files": [
     "test/realtime.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Test pruefte Schleifenfortschritt und Abschaltung mit festen Echtzeitwartezeiten.",
    "description": "Timer-Test mit Echtzeit: Poll mit wait(20) l.153 und fester wait(150) l.155, ließe sich mit mock.timers abbilden",
    "measure": "T-02",
    "group": "Testlaufzeiten und deterministische Synchronisation",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/realtime.test.js",
@@ -62473,25 +62667,40 @@
      "excerpt": "Timer-Test mit Echtzeit: Poll mit wait(20) l.153 und fester wait(150) l.155, ließe sich mit mock.timers abbilden"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "test/realtime.test.js",
+      "sha256": "e57521cce732c76827464f4e698f5d5700e6eb9196d3e5162e297b825e08a7a7"
+     },
+     {
+      "path": "test/room-clock.test.js",
+      "sha256": "05bf0af04e6772aec41d43c40d120cb2476c0c444d26076f0abb4416d6c7eace"
+     }
+    ]
+   },
+   "tests": [
+    "test/realtime.test.js",
+    "test/room-clock.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gleiche Tick-/Frame- und Abbruchassertions mit deterministischer Zeit. Beide Raumtypen und wiederholte Pause getestet. Fixtures raeumen per t.after nach Fehlern auf.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-829": {
    "files": [
     "test/realtime.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Bot-Matrix testet nachweislich unterschiedliche Spielerzahlen und Spielvarianten bis zum Ende.",
    "description": "Bot-Massentest 3 Spiele × 7 Spielerzahlen läuft bis zum Partieende l.131-146 (vertretbar)",
    "measure": "T-04",
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "test/realtime.test.js",
@@ -62500,12 +62709,13 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/realtime.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die bestehenden 21 Kombinationen behalten die Assertions. Die gepruefte lokale Laufzeit lag im zweistelligen Millisekundenbereich.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-830": {
    "files": [
@@ -63998,13 +64208,13 @@
    "files": [
     "test/ui/art-t6-wintermusik.spec.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Aussage ueber den ausbleibenden Audioabruf war nur ein Kommentar.",
    "description": "der Kommentar „kein Audio-Abruf“ Z. 25 hat keine Assertion",
    "measure": "P-03",
    "group": "Audio- und Effekt-Lebenszyklen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/ui/art-t6-wintermusik.spec.js",
@@ -64012,13 +64222,27 @@
      "excerpt": "der Kommentar „kein Audio-Abruf“ Z. 25 hat keine Assertion"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "42400193e32126bf8e2246f835afe660659a6096",
+    "version": "3.34.30",
+    "files": [
+     {
+      "path": "public/card-worlds.js",
+      "sha256": "112fcfa8ab363fc4312e927e80500a3d6c49db52601891ea9b9504a8e5df7fb1"
+     },
+     {
+      "path": "test/ui/art-t6-wintermusik.spec.js",
+      "sha256": "8f9fdafe66c4159964ea7055e4bbde4c2a753af810c432aa72652949d59ac176"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/art-t6-wintermusik.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Netzwerkprobe und Audio-Instanz sind im Ausgangszustand sowie im verborgenen Tab explizit geprueft. Beobachter wird im finally-Block entfernt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-884": {
    "files": [
@@ -67094,10 +67318,10 @@
    "files": [
     "test/ui/settings.spec.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Eintrag betrifft doppelte Browser-Testhilfen, keine Audioressource.",
    "description": "api() 7 doppelt zu sound.spec.js 2-5 und v2-13-14.spec.js 26",
    "measure": "P-03",
-   "group": "Audio- und Effekt-Lebenszyklen",
+   "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
    "status": "offen",
@@ -67109,12 +67333,17 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/ui/settings.spec.js",
+    "test/ui/sound.spec.js",
+    "test/ui/v2-13-14.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "testEvidence": "Aehnliche API-Helfer sind vorhanden, unterscheiden sich in Fehlerbehandlung und Rueckgabeformat.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Gemeinsamen Testhelfer unter Erhalt der Antwort- und Fehlervertraege pruefen."
+   ],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-1000": {
    "files": [

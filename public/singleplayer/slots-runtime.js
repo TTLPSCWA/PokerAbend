@@ -42,7 +42,6 @@ export function mount(root, id, memory, ctx) {
   let rolling = false;
   let closed = false;
   let timer;
-  let audio;
   let showing;
   let resultMessage = '';
   const signals = new AbortController();
@@ -199,35 +198,19 @@ export function mount(root, id, memory, ctx) {
     ).join('') : `<li>${tx('Noch keine Drehung.', 'No spins yet.')}</li>`;
   }
 
-  function sound(result) {
-    if (!audio || arcade.volume === 0 || audio.state !== 'running') return;
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    const start = audio.currentTime;
-    oscillator.frequency.setValueAtTime(result ? 480 : 150, start);
-    oscillator.frequency.exponentialRampToValueAtTime(result ? 760 : 100, start + 0.12);
-    gain.gain.setValueAtTime(0.06 * arcade.volume / 100, start);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.20);
-    oscillator.connect(gain).connect(audio.destination);
-    oscillator.start(start);
-    oscillator.stop(start + 0.21);
-  }
-
-  function armSound() {
-    if (!arcade.volume || !window.AudioContext) return;
-    try {
-      audio ||= new window.AudioContext();
-      audio.resume().catch(() => {});
-    } catch { /* The visual result remains available. */ }
-  }
-
   function finish(result) {
     rolling = false;
     settle(current());
     find('[data-slot-reels]').classList.remove('is-rolling');
     paintFrame(showing);
     paintStatus();
-    sound(result.total > 0);
+    if (arcade.volume > 0) {
+      const won = result.total > 0;
+      globalThis.Sound?.tone(won ? 'slot-win' : 'slot-miss', {
+        freq: won ? 480 : 150, glideTo: won ? 760 : 100, glideMs: 120,
+        ms: 210, vol: 0.06, releaseLevel: 0.001, releaseMs: 200,
+      }, { game: ID, volume: arcade.volume / 100 });
+    }
     const bonus = result.free.length ? ` · ${result.free.length} ${tx('Freispiele', 'free spins')}` : '';
     announce(`${tx('Auszahlung', 'Payout')} ${number(result.total)} ${balanceLabel()} — ${tx('Einsatz', 'bet')} ${number(result.bet)}${bonus}`);
   }
@@ -297,7 +280,7 @@ export function mount(root, id, memory, ctx) {
         selectView(true);
       }
     } else if (button.hasAttribute('data-slot-spin')) {
-      armSound();
+      if (arcade.volume > 0) globalThis.Sound?.prepare(ID);
       const result = await change(() => {
         if (damagedSave() || arcade.selected !== viewed) return null;
         const result = spin(current());
@@ -376,7 +359,6 @@ export function mount(root, id, memory, ctx) {
       signals.abort();
       clearTimeout(timer);
       settle(current());
-      audio?.close().catch(() => {});
       return {arcade};
     },
   };

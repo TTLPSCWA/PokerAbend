@@ -9,6 +9,8 @@ const uid = () => Array.from(crypto.getRandomValues(new Uint32Array(4)),
 const day = 86_400_000;
 
 export function mountStudio(root, { english, esc, played }) {
+  const listeners = new AbortController();
+  const { signal } = listeners;
   const tr = (de, en) => english ? en : de;
   const title = 'Game Studio Tycoon';
   const name = (key) => vocabulary[key]?.[english ? 1 : 0] ?? key;
@@ -458,7 +460,7 @@ export function mountStudio(root, { english, esc, played }) {
         break;
       }
     }
-  });
+  }, { signal });
 
   root.addEventListener('keydown', (event) => {
     const tabs = [...root.querySelectorAll('[role="tab"]')];
@@ -466,10 +468,10 @@ export function mountStudio(root, { english, esc, played }) {
     if (i < 0) return;
     const next = { ArrowLeft: (i - 1 + tabs.length) % tabs.length, ArrowRight: (i + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
     if (Object.hasOwn(next, event.key)) { event.preventDefault(); tabs[next[event.key]].click(); }
-  });
+  }, { signal });
   root.addEventListener('input', (event) => {
     if (event.target.form?.dataset.gsForm === 'project') form[event.target.name] = event.target.value;
-  });
+  }, { signal });
   root.addEventListener('change', (event) => {
     if (['genre', 'contract', 'team', 'size', 'depth', 'platform', 'marketing'].includes(event.target.name) &&
         event.target.form?.dataset.gsForm === 'project') { render(); return; }
@@ -487,10 +489,10 @@ export function mountStudio(root, { english, esc, played }) {
         ' (' + new Date(savedAt).toLocaleString(locale) + ')?',
         () => perform(() => send('/import/confirm', { token: snapshot.token, previewId, confirm: true })));
     }, false);
-  });
+  }, { signal });
   root.addEventListener('toggle', (event) => {
     if (event.target.matches('[data-gs-form] details')) details = event.target.open;
-  }, true);
+  }, { capture: true, signal });
   root.addEventListener('submit', (event) => {
     if (event.target.dataset.gsForm !== 'project') return;
     event.preventDefault();
@@ -504,11 +506,11 @@ export function mountStudio(root, { english, esc, played }) {
       contract: data.get('contract') || '', kind: form.kind || 'title', ref: Number(form.ref || 0),
     };
     perform(async () => { await send('/actions', { ...fields(), action: payload }); form = {}; });
-  });
+  }, { signal });
   const unload = (event) => {
     if (snapshot?.unsavedActions && !snapshot.readOnly) { event.preventDefault(); event.returnValue = ''; }
   };
-  window.addEventListener('beforeunload', unload);
+  window.addEventListener('beforeunload', unload, { signal });
   const press = (event) => {
     if (event.isPrimary && event.button === 0 && event.target.closest('button')) pressedPointer = event;
   };
@@ -519,10 +521,10 @@ export function mountStudio(root, { english, esc, played }) {
     setTimeout(() => { if (pressedPointer === pressEvent) pressedPointer = undefined; }, 0);
   };
   const clearPress = () => { pressedPointer = undefined; };
-  root.addEventListener('pointerdown', press);
-  window.addEventListener('pointerup', release, true);
-  window.addEventListener('pointercancel', release, true);
-  window.addEventListener('blur', clearPress);
+  root.addEventListener('pointerdown', press, { signal });
+  window.addEventListener('pointerup', release, { capture: true, signal });
+  window.addEventListener('pointercancel', release, { capture: true, signal });
+  window.addEventListener('blur', clearPress, { signal });
 
   const canRefresh = () => !pressedPointer && !root.querySelector('dialog[open]') &&
     (!root.contains(document.activeElement) || !document.activeElement.closest('[data-gs-form], .gs-file'));
@@ -557,11 +559,7 @@ export function mountStudio(root, { english, esc, played }) {
     destroy() {
       ended = true;
       clearInterval(timer);
-      root.removeEventListener('pointerdown', press);
-      window.removeEventListener('pointerup', release, true);
-      window.removeEventListener('pointercancel', release, true);
-      window.removeEventListener('blur', clearPress);
-      window.removeEventListener('beforeunload', unload);
+      listeners.abort();
     },
   };
 }

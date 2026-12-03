@@ -58,6 +58,7 @@ export function mount(root,id,remember,ctx){
   const l=sokoban.level(s);return `<div class="sp-board-wrap"><div class="solo-scroll"><div class="warehouse-field solo-cell-grid ${zoom?'zoom':''}" ${zoom?'':'data-swipe'} style="--columns:${l.width}" role="grid" aria-label="${tx(...l.name)}" ${locked?'inert':''}>${Array.from({length:l.width*l.height},(_,i)=>{const wall=l.walls.includes(i),crate=s.crates.includes(i),goal=l.goals.includes(i),player=s.player===i;return `<button type="button" data-cell="${i}" tabindex="${player?0:-1}" class="warehouse-cell ${wall?'wall':''} ${goal?'goal':''} ${crate?'crate':''} ${player?'worker':''}" aria-label="${tx('Zeile','Row')} ${Math.floor(i/l.width)+1}, ${tx('Spalte','column')} ${i%l.width+1}: ${wall?tx('Wand','Wall'):player?tx('Figur','Worker'):crate?goal?tx('Kiste auf Ziel','Crate on target'):tx('Kiste','Crate'):goal?tx('Ziel','Target'):tx('Boden','Floor')}">${player?'<span aria-hidden="true">●</span>':crate?'<span aria-hidden="true">▧</span>':goal?'<span aria-hidden="true">◎</span>':''}</button>`;}).join('')}</div></div>${paused()}</div>${pad()}<div class="sp-actions">${button('undo',tx('Zurück','Undo'),!s.undo.length||s.paused&&s.status==='playing')}${button('restart',tx('Level neu starten','Restart level'))}${button('zoom',zoom?tx('Kompakte Felder','Compact cells'):tx('Große Felder','Large cells'),false,`aria-pressed="${zoom}"`)}</div>`;
  }
  function render(){
+  syncTimer();
   const focused=document.activeElement,cell=focused?.closest('[data-cell]')?.dataset.cell,action=focused?.closest('[data-action]')?.dataset.action,dir=focused?.closest('[data-dir]')?.dataset.dir,swipe=focused?.matches('[data-swipe]'),scroll=q('.solo-scroll'),offset=scroll?{x:scroll.scrollLeft,y:scroll.scrollTop}:null;
   if(setup){renderSetup();return;}
   const s=state,l=engine.level?.(s),count=id==='snake'?`${tx('Punkte','Score')}: ${s.score}`:id==='memory'?`${tx('Züge','Moves')}: ${s.moves} · ${s.matched.filter(Boolean).length/2}/${s.cards.length/2}`:id==='minesweeper'?`${tx('Flaggen','Flags')}: ${s.flags.filter(Boolean).length}/${mines.DIFFICULTIES[s.difficulty].mines}`:id==='sokoban'?`${tx('Züge','Moves')}: ${s.moves} · ${tx('Schübe','Pushes')}: ${s.pushes}`:`${nonogram.level(s).size}×${nonogram.level(s).size}`;
@@ -111,8 +112,25 @@ export function mount(root,id,remember,ctx){
  });
  on(root,'pointercancel',()=>{pointer=null;tapPointer=null;});
  function suspend(){if(state&&state.status==='playing'&&!state.paused){state.paused=true;persist();render();}}
- on(document,'visibilitychange',()=>{if(document.hidden)suspend();});on(window,'pagehide',suspend);
+ on(document,'visibilitychange',()=>{if(document.hidden)suspend();syncTimer();});
+ on(window,'pagehide',suspend);
+ let timer = null;
+ const canAdvance = () => !dead && state?.status === 'playing' && !setup && !state.paused && !document.hidden;
+ function syncTimer() {
+  if (!canAdvance()) { clearInterval(timer); timer = null; }
+  else if (timer === null) { last = performance.now(); timer = setInterval(tick, 50); }
+ }
+ function tick() {
+  if (!canAdvance()) { syncTimer(); return; }
+  const now = performance.now(), dt = Math.min(250, now - last);
+  last = now;
+  if (engine.tick(state, dt)) { persist(); render(); }
+  else {
+   const clock = q('[data-clock]');
+   if (clock) clock.textContent = time(state.elapsedMs);
+   if (now - lastSave > 1000) persist();
+  }
+ }
  frame();render();
- const timer=setInterval(()=>{const now=performance.now(),dt=Math.min(250,now-last);last=now;if(dead||!state||setup||state.paused||state.status!=='playing'||document.hidden)return;const changed=engine.tick(state,dt);if(changed){persist();render();}else{if(q('[data-clock]'))q('[data-clock]').textContent=time(state.elapsedMs);if(now-lastSave>1000)persist();}},50);
- return {destroy(shouldPause=true){dead=true;abort.abort();clearInterval(timer);if(state){if(shouldPause)state.paused=true;persist();}return {state,saveStatus,setup,draft,mode,zoom};}};
+ return {destroy(shouldPause=true){dead=true;abort.abort();syncTimer();if(state){if(shouldPause)state.paused=true;persist();}return {state,saveStatus,setup,draft,mode,zoom};}};
 }

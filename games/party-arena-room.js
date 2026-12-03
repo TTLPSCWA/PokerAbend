@@ -2,7 +2,7 @@
 import {randomBytes} from 'node:crypto';
 import {PartyRoom} from './party-room.js';
 import {shuffle} from '../server/random.js';
-import {ARENA,STEP_MS,COUNTDOWN_MS,INPUT_TTL} from './realtime-room.js';
+import {ARENA,STEP_MS,COUNTDOWN_MS,INPUT_TTL,syncArenaLoop,stopArenaLoop} from './realtime-room.js';
 import {arenaIntent} from './party-arena-bot.js';
 export const SHELTERS=Array.from({length:12},(_,i)=>({id:i,x:112.5+(i%4)*225,y:100+Math.floor(i/4)*200,radius:54}));
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
@@ -66,10 +66,10 @@ export class PartyArenaRoom extends PartyRoom {
     bodies:this.bodies.map(p=>({id:p.id,x:p.x,y:p.y,alive:p.alive,caught:p.caught,points:this.phase==='over'?this.points[p.id]||0:0})),zones:this.zones.map(z=>({...z})),shelterPhase:this.shelterPhase||0,dangerAt:this.dangerAt||0};}
   gameView(id){return {...this.frame(id),inputSeq:this.inputs.get(id)?.seq||0};}
   publicPlayer(p){return {pts:this.phase==='over'?this.points?.[p.id]||0:0,eliminated:this.bodies.find(b=>b.id===p.id)?.alive===false};}
-  afterChange(){if(this.gamePaused)return;if(this.phase!=='playing')return this.stopLoop();if(!this.loop){this.loop=this.clock.setInterval(()=>{this.step();if(this.phase==='playing'&&this.tickNo%2===0)this.onChange('frame');},STEP_MS);this.loop.unref?.();}}
+  afterChange() { syncArenaLoop(this); }
   next(){throw Error('Die Echtzeitrunde endet durch ihre Regeln oder die Uhr');}
   dropOut(){this.stopLoop();this.stage=null;this.roles.clear();this.finishRound([],'Partie wegen Aussteigen abgebrochen – keine Wertung');}
-  stopLoop(){this.clock.clearInterval(this.loop);this.loop=null;}
+  stopLoop() { stopArenaLoop(this); }
   onAbort(){this.stopLoop();this.inputs.clear();this.roles.clear();this.bodies=[];this.zones=[];this.stage=null;this.deadline=null;this.runId=null;}
   dispose(){this.stopLoop();super.dispose();}
 }

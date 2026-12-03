@@ -7,6 +7,20 @@ const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.met
 const profileButton = (page) => page.locator('#profile-chip, #profile-avatar').locator('visible=true').first();
 
 test.describe('Browser', () => {
+  test('the version announced before ops.js is rendered after loading the script', async ({ page, app }) => {
+    await login(page, app);
+    const script = '**/ops.js';
+    const holdOps = (route) => route.fulfill({ contentType: 'application/javascript', body: '/* Load after the first version. */' });
+    await page.route(script, holdOps);
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => lastServerVersion?.version)).toBe(VERSION);
+    await expect(page.locator('#p-version')).toHaveText('');
+    await page.unroute(script, holdOps);
+    await page.addScriptTag({ url: '/ops.js?after-version' });
+    await profileButton(page).click();
+    await expect(page.locator('#p-version')).toContainText('Version ' + VERSION);
+  });
+
   test('Version unter „Ich“, „Was ist neu“ auf Wunsch, einmalig nach einem Versionswechsel', async ({ page, app }) => {
     await login(page, app);
     await profileButton(page).click();

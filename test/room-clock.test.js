@@ -17,17 +17,20 @@ function lateTimers(t, late) {
 
 test('RoomClock-Intervall hält den Takt trotz verspäteter Timer (kein Aufsummieren)', (t) => {
   lateTimers(t, 15);
-  const clock = new RoomClock(); let calls = 0;
+  const clock = new RoomClock();
+  t.after(() => clock.dispose());
+  let calls = 0;
   clock.setInterval(() => calls++, 50);
   advance(t, 1000);
   // 1000 ms / 50 ms = 20 Takte; die konstante Verspätung verschiebt nur den Beginn.
   assert.ok(calls >= 19 && calls <= 20, `erwartet 19–20 Takte, erhalten ${calls}`);
-  clock.dispose();
 });
 
 test('RoomClock-Intervall holt nach langer Überlast nicht unbegrenzt auf', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
-  const clock = new RoomClock(); const at = [];
+  const clock = new RoomClock();
+  t.after(() => clock.dispose());
+  const at = [];
   clock.setInterval(() => at.push(Date.now()), 50);
   advance(t, 50); assert.equal(at.length, 1);
   // Der Prozess hängt 2 s (Date springt, kein Timer feuert zwischendurch).
@@ -38,15 +41,15 @@ test('RoomClock-Intervall holt nach langer Überlast nicht unbegrenzt auf', (t) 
   // Höchstens wenige Nachholtakte, danach wieder regulär alle 50 ms – kein Schwall von 40 Takten.
   assert.ok(burst <= 6, `zu viele Nachholtakte: ${burst - 1}`);
   assert.ok(at.length - burst >= 3 && at.length - burst <= 5, `regulärer Takt nach dem Neuausrichten: ${at.length - burst}`);
-  clock.dispose();
 });
 
 test('RoomClock-Intervall: Pausen zählen weiter nicht, der Takt läuft danach gleichmäßig', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
-  const clock = new RoomClock(); let calls = 0;
+  const clock = new RoomClock();
+  t.after(() => clock.dispose());
+  let calls = 0;
   clock.setInterval(() => calls++, 50);
   advance(t, 100); assert.equal(calls, 2);
   clock.setPaused(true); advance(t, 5000); assert.equal(calls, 2);
   clock.setPaused(false); advance(t, 100); assert.equal(calls, 4);
-  clock.dispose();
 });

@@ -64,6 +64,8 @@ window.addEventListener('languagechange', () => {
 let session = null;                       // { code, token, game }
 let account = { mode: 'open', games: [] }; // aus /me: Passwort oder offen, und welche Spiele es gibt
 const socket = io({ transports: ['websocket', 'polling'] });
+let lastServerVersion = null;
+socket.on('version', (version) => { lastServerVersion = version; });
 const roomViewAudit = globalThis.__pokerRoomViewAudit; // present only in instrumented browser tests
 
 // Die Server-Spielzeit steht während einer gemeinsamen Pause; die Browseruhr läuft weiter.
@@ -194,10 +196,12 @@ function showHelp({ title, short, house = [], more = null }) {
 
 // ---------- Töne (EXP-F1; alte API bleibt für alle Spiele erhalten) ----------
 let soundEngine;
+const activeSoundGame = () => window.Singleplayer?.active || (!parked && session?.game) ||
+  document.querySelector('#game-root:not([hidden]) [data-scene]')?.dataset.scene || null;
 const soundReady = import('/sound/engine.js').then(({ createSoundEngine }) => {
   soundEngine = createSoundEngine({
     settings: () => ({ ...(typeof Settings !== 'undefined' ? Settings.get().sound : {}), enabled: prefs.sound !== false }),
-    game: () => session?.game || window.Singleplayer?.active || document.querySelector('[data-scene]')?.dataset.scene || null,
+    game: activeSoundGame,
     // EXP-F5: Atmosphäre schweigt während einer gemeinsamen Spielpause.
     paused: () => !!document.querySelector('#game-root.game-paused'),
   });
@@ -207,12 +211,14 @@ function soundCall(method, ...args) {
   if (soundEngine) return soundEngine[method](...args);
   const requested = performance.now();
   // Nur der erste Modulimport wird abgewartet, keine alten Züge nachladen oder nach einem Seitenwechsel abspielen.
-  const game = session?.game;
-  return soundReady.then(engine => engine && performance.now() - requested < 600 && session?.game === game ? engine[method](...args) : false);
+  const game = activeSoundGame();
+  return soundReady.then(engine => engine && performance.now() - requested < 600 && activeSoundGame() === game ? engine[method](...args) : false);
 }
 window.Sound = {
   use: (palette) => soundCall('use', palette),
+  prepare: (game) => soundCall('prepare', game),
   play: (event, opts) => soundCall('play', event, opts),
+  tone: (event, note, opts) => soundCall('tone', event, note, opts),
   ambient: (name) => soundCall('ambient', name),
   // Nur lesend, für Tests und Einstellungen: welche Atmosphäre der Tisch will und ob sie gerade läuft.
   state: () => ({ ambient: soundEngine?.ambientScene ?? null, playing: !!soundEngine?.ambientPlaying }),
@@ -321,6 +327,8 @@ async function enterGame(r) {
   window.Singleplayer?.leave();
   const prev = session;
   const game = r.game || 'poker';
+  const reload = (mounted && mounted !== game) || (prev && prev.code !== r.code);
+  if (reload && !parked) current?.onHide?.();
   session = { code: r.code, token: r.token, game };
   store.set('poker:session:' + r.code, r.token);
   store.set('poker:last', r.code);
@@ -328,7 +336,7 @@ async function enterGame(r) {
   pushRoomUrl(r.code);
   // Anderes Spiel oder anderer Raum als der, der in dieser Seite hängt: frisch laden (saubere Oberfläche, neue Verbindung).
   // Die Adresse steht schon richtig, und location.reload() legt keinen weiteren Verlaufseintrag an.
-  if ((mounted && mounted !== game) || (prev && prev.code !== r.code)) { location.reload(); return; }
+  if (reload) { location.reload(); return; }
   try { current = await loadGame(game); } catch (e) { session = null; showLobby(e.message); return; }
   if (!session) return; // inzwischen rausgeflogen
   mounted = game;
@@ -472,15 +480,22 @@ window.addEventListener('popstate', () => {
 // Aus dem Rückwärts-/Vorwärts-Cache (bfcache) zurück: die Verbindung dieser Seite ist tot, also sauber neu laden
 window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 // Statt eines schwarzen Bildschirms: Ist der Raum sichtbar, aber nichts gemountet oder keine Verbindung da, kommt nach 3 s ein Hinweis
-let brokenSince = 0;
-setInterval(() => {
-  // Nach „replaced“ (dasselbe Konto spielt in einem anderen Tab weiter) ist die Seite ersetzt – nichts mehr zu prüfen.
-  if (!$('#game-root') || !$('#lost')) return;
-  const broken = !$('#game-root').hidden && (!mounted || !socket.connected || !lastState);
-  if (!broken) { brokenSince = 0; $('#lost').hidden = true; return; }
-  brokenSince ||= Date.now();
-  if (Date.now() - brokenSince >= 3000) $('#lost').hidden = false;
-}, 1000);
+const watchedRoom = $('#game-root'), lostBanner = $('#lost');
+let roomNotice = null;
+const roomUnavailable = () => watchedRoom.isConnected && !watchedRoom.hidden && (!mounted || !socket.connected || !lastState);
+function syncRoomNotice() {
+  if (!roomUnavailable()) {
+    clearTimeout(roomNotice);
+    roomNotice = null;
+    lostBanner.hidden = true;
+  } else if (roomNotice === null && lostBanner.hidden) {
+    roomNotice = setTimeout(() => {
+      roomNotice = null;
+      if (roomUnavailable()) lostBanner.hidden = false;
+    }, 3000);
+  }
+}
+new MutationObserver(syncRoomNotice).observe(watchedRoom, { attributes: true, attributeFilter: ['hidden'] });
 $('#lost-reload').addEventListener('click', () => location.reload());
 
 // ---------- Startseite ----------
@@ -501,9 +516,10 @@ function openRoomByUrl() {
 // ---------- Verbindung ----------
 socket.on('connect', () => {
   $('#offline').hidden = true;
+  syncRoomNotice();
   if (session && !parked) socket.emit('join', { code: session.code, token: session.token }, (r) => { if (!r?.ok) { toast(r?.error, true); leaveGame(); showLobby(); } });
 });
-socket.on('disconnect', () => { roomViewAudit?.invalidate(); if (session) $('#offline').hidden = false; });
+socket.on('disconnect', () => { roomViewAudit?.invalidate(); if (session) $('#offline').hidden = false; syncRoomNotice(); });
 // Verbindung abgelehnt? Dann ist meist das Passwort-Cookie abgelaufen → zur Passwort-Seite
 socket.on('connect_error', async () => {
   try {
@@ -515,16 +531,19 @@ socket.on('connect_error', async () => {
 // Zugang doch noch gültig (z. B. anderes Gerät), schickt /login sofort zurück. Der Platz-Token bleibt gespeichert, damit
 // „Weiterspielen“ nach der Neuanmeldung den Platz wiederfindet (innerhalb der Offline-Frist).
 socket.on('auth-expired', () => { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); });
-socket.on('replaced', () => { session = null; if (typeof CardWorlds !== 'undefined') CardWorlds.clear(); current?.onHide?.(); roomViewAudit?.invalidate(); document.body.innerHTML = I18n.html('<main class="lobby"><div class="lobby-felt"><h1 class="wordmark">Spieleabend</h1><p class="lobby-sub">Du spielst gerade in einem anderen Tab weiter. Diesen Tab kannst du schließen.</p></div></main>'); });
+socket.on('replaced', () => { session = null; if (typeof CardWorlds !== 'undefined') CardWorlds.clear(); current?.onHide?.(); roomViewAudit?.invalidate(); document.body.innerHTML = I18n.html('<main class="lobby"><div class="lobby-felt"><h1 class="wordmark">Spieleabend</h1><p class="lobby-sub">Du spielst gerade in einem anderen Tab weiter. Diesen Tab kannst du schließen.</p></div></main>'); syncRoomNotice(); });
 socket.on('kicked', () => { if (session) store.set('poker:session:' + session.code, null); leaveGame(); toast(I18n.t('Der Host hat dich vom Tisch genommen'), true); showLobby(); });
 socket.on('state', (st) => {
   roomViewAudit?.received(st, socket);
   receivedGameTimes.set(st, Date.now());
   lastState = st;
+  syncRoomNotice();
   // Der Host hat das Spiel gewechselt: neu laden, das neue Spiel kommt automatisch (gleicher Raum, gleiches Token)
   if (session && st.game && st.game !== session.game) {
+    const reload = mounted && !parked;
+    if (reload) current?.onHide?.();
     session.game = st.game;
-    if (mounted && !parked) { location.reload(); return; }
+    if (reload) { location.reload(); return; }
   }
   if (session && current && !parked && (!st.game || !mounted || st.game === mounted)) applyRoomView(st);
 });

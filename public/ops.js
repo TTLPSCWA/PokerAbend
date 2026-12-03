@@ -36,11 +36,21 @@ Object.assign(window.EN || {}, { 'Was ist neu?': 'What’s new?', 'Fehler melden
       banner.append(button);
     } else { banner.hidden = true; banner.textContent = ''; }
   }
-  setInterval(() => { if (update && !restarting) render(); }, 1000);
-  socket.on('maintenance', (state) => { update = state ? { dueAt: Date.now() + state.leftMs, due: !!state.due } : null; render(); });
-  socket.on('restarting', () => { restarting = true; render(); });
-  socket.on('connect', () => { if (restarting) { restarting = false; render(); } });
-  window.addEventListener('languagechange', () => { render(); showVersion(); });
+  let updateTimer = null;
+  function syncBanner() {
+    render();
+    if (!document.hidden && banner.isConnected && update && !restarting && !update.due && update.dueAt > Date.now()) {
+      updateTimer ??= setInterval(syncBanner, 1000);
+    } else {
+      clearInterval(updateTimer);
+      updateTimer = null;
+    }
+  }
+  document.addEventListener('visibilitychange', syncBanner);
+  socket.on('maintenance', (state) => { update = state ? { dueAt: Date.now() + state.leftMs, due: !!state.due } : null; syncBanner(); });
+  socket.on('restarting', () => { restarting = true; syncBanner(); });
+  socket.on('connect', () => { if (restarting) { restarting = false; syncBanner(); } });
+  window.addEventListener('languagechange', () => { syncBanner(); showVersion(); });
 
   // ---------- Version und „Was ist neu“ ----------
   let loaded = null, current = null;
@@ -64,7 +74,7 @@ Object.assign(window.EN || {}, { 'Was ist neu?': 'What’s new?', 'Fehler melden
     if (auto) store.set('poker:seenVersion', data.version);
     if (!dialog.open) dialog.showModal();
   }
-  socket.on('version', (v) => {
+  function applyVersion(v) {
     current = v; showVersion();
     if (loaded === null) {
       loaded = v.version;
@@ -74,7 +84,9 @@ Object.assign(window.EN || {}, { 'Was ist neu?': 'What’s new?', 'Fehler melden
       else if (minor(seen) !== minor(v.version) && !session && !roomCodeFromUrl()) whatsNew(true);
       else if (seen !== v.version) store.set('poker:seenVersion', v.version);
     } else if (v.version !== loaded) { newVersion = v.version; render(); }  // Server wurde aktualisiert, die Seite ist noch alt
-  });
+  }
+  socket.on('version', applyVersion);
+  if (lastServerVersion) applyVersion(lastServerVersion);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'p-whatsnew') whatsNew(false);
