@@ -1,7 +1,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findingSummary } from '../scripts/audit-coverage.mjs';
+import { createHash } from 'node:crypto';
+import { findingSummary, reviewQueue } from '../scripts/audit-coverage.mjs';
 
 const path = 'test/ui/example.spec.js';
 const text = 'Kopie eines Quittungshelfers; Feste Wartezeit nach der Aktion';
@@ -38,4 +39,22 @@ test('Teilzuordnungen erhalten unbearbeitete Altbefunde und trennen Prüfnachwei
 test('Vollständige Altverweise bleiben gültig und fremde Teiltexte werden erkannt', () => {
   assert.equal(findingSummary(fixture([{ path, text }, 'originaldatei-unveraendert'])).unclassifiedLegacyEntries, 0);
   assert.throws(() => findingSummary(fixture([{ path, text, excerpt: 'Erfunden' }])), /Unbekannter Ursprungsbefund/);
+});
+
+test('Review queue keeps source evidence, filters by measure and reads a shared file only once', () => {
+  const source = { path, text };
+  const matrix = fixture([source, 'originaldatei-unveraendert'], [source, 'delta-erneut-pruefen']);
+  matrix.files[path].sha256 = createHash('sha256').update('let ready = false;\n').digest('hex');
+  matrix.files[path].checkedCommit = '123abcd';
+  let reads = 0;
+  const report = reviewQueue(matrix, { measure: 'T-02' }, () => {
+    reads++;
+    return 'let ready = false;\r\n';
+  });
+  assert.equal(reads, 1);
+  assert.deepEqual(report.findings[0].sources, [source]);
+  assert.equal(report.findings[1].review, 'delta-erneut-pruefen');
+  assert.deepEqual(report.files[path], { hashStatus: 'matching', checkedCommit: '123abcd' });
+  assert.equal(reviewQueue(matrix, {}, () => 'let ready = true;').files[path].hashStatus, 'different');
+  assert.deepEqual(reviewQueue(matrix, { measure: 'QC-07' }), { findings: [], files: {} });
 });

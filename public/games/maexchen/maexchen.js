@@ -51,7 +51,7 @@
     },
     hint(S, myTurn) {
       const g = S.g;
-      const name = (id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+      const name = (id) => BacklogKit.nameOf(S, id);
       if (!myTurn) return g.last ? I18n.html`${name(S.turnId)} ist dran: glauben oder anzweifeln?` : I18n.html`${name(S.turnId)} ist dran`;
       if (g.cup) return g.last ? I18n.html`Sag mehr als ${vName(g.last.value)} an – ehrlich oder geblufft` : 'Sag deinen Wurf an – ehrlich oder geblufft';
       if (blindMode) return I18n.html`Ungesehen weitergeben: sag mehr als ${vName(g.last.value)} an`;
@@ -61,7 +61,7 @@
     },
     main(S) {
       const g = S.g;
-      const name = (id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+      const name = (id) => BacklogKit.nameOf(S, id);
       let center = '';
       if (g.reveal) {
         // Aufdecken: Becher hebt sich für alle, dann groß „Gelogen!“ oder „Stimmt!“

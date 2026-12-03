@@ -1,8 +1,8 @@
+import { checkArtwork } from './helpers/world-art-checks.js';
 // ART-W1 · TW-01 „Schatten über Neuengland“ (Monopoly): Daten, Darstellungstexte, Namensrangfolge, unveränderte Regeln, eigene Grafiken.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { mkdtempSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BOARD, EVENTS, CHEST, PROPERTIES } from '../public/games/monopoly/data.js';
@@ -97,11 +97,7 @@ test('TW-01: eigene Grafiken vollständig, klein, ohne Skripte oder fremde Verwe
   const files = readdirSync(DIR).sort();
   const want = ['card-back.svg', 'center.svg', 'house.svg', 'lighthouse.svg', 'preview.svg', 'table.svg', 'tw-01.css', ...Object.keys(TOKENS).map((t) => `token-${t}.svg`)].sort();
   assert.deepEqual(files, want);
-  let total = 0;
-  for (const f of files) {
-    const text = readFileSync(join(DIR, f), 'utf8'); total += statSync(join(DIR, f)).size;
-    if (f.endsWith('.svg')) { assert.match(text, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/); assert.doesNotMatch(text, /<script|on[a-z]+=|href=|https?:\/\/(?!www\.w3\.org)/, f); }
-  }
+  const total = checkArtwork(DIR, files);
   assert.ok(total < 60 * 1024, `TW-01 zusammen ${total} Bytes`);
   const css = readFileSync(join(DIR, 'tw-01.css'), 'utf8');
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map((r) => r.trim()).filter((r) => r && !r.startsWith('@keyframes') && !/^(from|to|\d+%)/.test(r) && !r.startsWith('@media'));

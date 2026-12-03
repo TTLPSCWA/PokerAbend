@@ -104,8 +104,7 @@
       if (a === 'refresh-state') return commands.refresh();
       if (commands.blocked(S)) return;
       if (a === 'dk-card') {
-        const c = t.dataset.card; selected = new Set([c]); kit.render();
-        document.querySelector(`[data-g=dk-card][data-card="${c}"]`)?.focus({ preventScroll: true }); return;
+        const c = t.dataset.card; selected = new Set([c]); kit.renderAndFocus(`[data-g=dk-card][data-card="${c}"]`); return;
       }
       if (e?.detail > 1) return;
       const data = { key: g.key, revision: g.revision };

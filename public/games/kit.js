@@ -766,7 +766,11 @@ function kitGame(def) {
     onPrefs() { dockKeyPrev = null; if (S&&!def.cardUX) sortHand(S); render(); if (panel) { $('#kg-panel-title').textContent = I18n.t(TITLES[panel]); renderPanel(true); } },
   });
   registerGame(def.id, mod);
-  return { render, get S() { return S; }, lookSheet, command, cards, get busy(){return !!actionGate?.busy;} };
+  function renderAndFocus(selector) {
+    render();
+    document.querySelector(selector)?.focus({ preventScroll: true });
+  }
+  return { render, renderAndFocus, get S() { return S; }, lookSheet, command, cards, get busy(){return !!actionGate?.busy;} };
 }
 
 // ---------- Ablegespiele (Mau-Mau, UNO): gleiche Bedienung, andere Karten ----------

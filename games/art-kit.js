@@ -65,6 +65,7 @@ export const chess = () => wrap(`<rect x="8" y="8" width="48" height="48" rx="3"
 export const territory = () => wrap(`<path d="M8 20l14-10 14 4 12-6 8 14-6 14 4 12-16 6-12-6-14 2z" fill="#7FB4E8" stroke="rgba(0,0,0,.4)"/><path d="M22 10l4 20-14 6M36 14l-6 22 16 8M48 8l-4 22" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="1.5"/>${disc(20, 24, '#D33B35')}${disc(38, 28, '#1F57C3')}${disc(44, 46, '#F2C230')}`);
 // Rundes Symbol für Partyspiele (Name aus GLYPHS)
 const GLYPHS = {
+  dice: `<rect x="17" y="17" width="30" height="30" rx="5"/><g fill="${PAPER}" stroke="none">${PIPS[5].map(([x, y]) => `<circle cx="${Math.round(17 + x * 30)}" cy="${Math.round(17 + y * 30)}" r="2"/>`).join('')}</g>`,
   pen: '<path d="m19 40 3 6 6-3 18-18-9-9zM33 20l10 10M20 46l8-3"/>',
   story: '<path d="M19 19h20v28H19zM25 26h8M25 32h8M25 38h12M39 23h6v24h-6"/>',
   monster: '<path d="m22 25-3-9 10 7h6l10-7-3 9v15l-10 8-10-8zM27 30v3M37 30v3M27 39h10"/>',

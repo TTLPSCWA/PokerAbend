@@ -5,6 +5,7 @@
 //
 //   node scripts/audit-coverage.mjs sync                 Inventar abgleichen (neue, geänderte, entfernte Dateien), Vorprüfung eintragen
 //   node scripts/audit-coverage.mjs report [--json]      Zusammenfassung nach Status und Bereich
+//   node scripts/audit-coverage.mjs review [--measure <id>] [--group <name>]     offene Befunde und Dateibelege als JSON
 //   node scripts/audit-coverage.mjs set <pfad|präfix/> --status <s> [--finding "…"] [--measure "…"] [--potential niedrig|mittel|hoch]
 //                                       [--tests "…"] [--note "…"]   Ergebnis einer inhaltlichen Prüfung eintragen
 //   node scripts/audit-coverage.mjs list --status <s> [--area <a>]   Dateien eines Status (z. B. für den Wiederaufnahmepunkt)
@@ -140,6 +141,37 @@ export function findingSourceParts(text) {
 
 const PENDING_FINDINGS = new Set(['offen', 'in-arbeit', 'teilweise-behoben', 'blockiert', 'erneut-aufgetreten']);
 
+export function reviewQueue(matrix, { measure, group } = {}, read = (path) => readFileSync(path, 'utf8')) {
+  const findings = Object.entries(matrix.findingRegister || {})
+    .filter(([, finding]) => PENDING_FINDINGS.has(finding.status)
+      && (!measure || finding.measure === measure)
+      && (!group || (finding.group || finding.measure) === group))
+    .map(([id, finding]) => ({
+      id, status: finding.status, group: finding.group || finding.measure,
+      measure: finding.measure, description: finding.description,
+      sources: finding.sources, files: finding.files,
+      review: finding.validation || finding.legacyReview || null,
+    }));
+  const files = Object.fromEntries([...new Set(findings.flatMap((f) => f.files))].sort().map((path) => {
+    const row = matrix.files[path];
+    let hashStatus = 'unrecorded';
+    if (row?.sha256) {
+      try {
+        const source = read(path);
+        const lf = source.replaceAll('\r\n', '\n');
+        const hashes = [source, lf, lf.replaceAll('\n', '\r\n')]
+          .map((text) => createHash('sha256').update(text).digest('hex'));
+        hashStatus = hashes.includes(row.sha256) ? 'matching' : 'different';
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        hashStatus = 'missing';
+      }
+    }
+    return [path, { hashStatus, checkedCommit: row?.checkedCommit || null }];
+  }));
+  return { findings, files };
+}
+
 export function findingSummary(matrix) {
   const register = matrix.findingRegister || {};
   const statuses = Object.fromEntries(FINDING_STATUSES.map(status => [status, 0]));
@@ -244,10 +276,12 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('scripts/audit-coverage.mjs'))
     const r = report();
     if (process.argv.includes('--json')) console.log(JSON.stringify(r, null, 2));
     else { console.log(`Stand ${r.head}: ${r.analysed} von ${r.relevant} relevanten Dateien inhaltlich bewertet (${r.total} insgesamt)`); console.log(`Produktcode: ${r.product.analysed}/${r.product.files} Dateien (${r.product.percent} %), ${r.product.analysedLines}/${r.product.lines} Zeilen · Testcode: ${r.tests.analysed}/${r.tests.files} Dateien (${r.tests.percent} %)`); console.table(r.excludedReasons); console.table(r.byStatus); console.table(r.byArea); console.log("Einzelbefunde und verbleibende unzugeordnete Alteintraege:", r.findings); }
+  } else if (cmd === 'review') {
+    console.log(JSON.stringify(reviewQueue(load(), { measure: opt('measure'), group: opt('group') }), null, 2));
   } else if (cmd === 'set') {
     console.log(set(target, { status: opt('status'), finding: opt('finding'), measure: opt('measure'), potential: opt('potential'), tests: opt('tests'), note: opt('note'), by: opt('by') }) + ' Datei(en) aktualisiert');
   } else if (cmd === 'list') {
     const m = load();
     for (const [p, f] of Object.entries(m.files)) if ((!opt('status') || f.status === opt('status')) && (!opt('area') || f.area === opt('area'))) console.log(p);
-  } else { console.error('Befehle: sync | report [--json] | set <pfad|präfix/> --status … | list --status …'); process.exit(2); }
+  } else { console.error('Befehle: sync | report [--json] | review | set <pfad|präfix/> --status … | list --status …'); process.exit(2); }
 }

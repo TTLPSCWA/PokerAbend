@@ -1,8 +1,9 @@
+import { checkArtwork, colors, contrast, hex, selectors, strip, variables } from './helpers/world-art-checks.js';
 // ART-W4 · Kartenwelten (Art „deck“) für die 16 klassischen Kartenspiele: Zuordnung laut Konzept, keine doppelten IDs,
 // Facetten vorhandener Welten, getrennte Dateien je Ausprägung, Scoping des CSS, Kontraste, eigene Grafiken, Lizenzen, Geheimhaltung.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { GAMES } from '../games/index.js';
 import { POKER_GAMES, CLASSIC_GAMES, DECK_GAMES, DECK_WORLD_IDS, TW02, TW03, DECK_FACETS } from '../public/games/theme-worlds/deck-worlds.js';
@@ -13,13 +14,7 @@ import { themeRegistry, validateWorld } from '../public/games/theme-worlds/regis
 
 const DIR = 'public/games/theme-worlds/deck';
 const SLUGS = ['tw-14', 'tw-03', 'tw-13', 'tw-01', 'tw-02', 'tw-09', 'tw-10'];
-const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-const contrast = (a, b) => { const [x, y] = [lum(hex(a)), lum(hex(b))].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-const vars = (css) => Object.fromEntries([...css.matchAll(/--(twk-[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
-const colors = (v) => v.match(/#[0-9a-fA-F]{6}\b/g) || [];
-const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
-const selectors = (css) => strip(css).split('}').map((r) => r.split('{')[0].trim()).filter(Boolean);
+const vars = (css) => variables(css, /twk-[a-z0-9-]+/);
 
 test('ART-W4: 16 Kartenspiele, je vier Welten laut Konzept; UNO, Skip-Bo, Phase 10 unberührt', () => {
   assert.deepEqual(POKER_GAMES, ['poker', 'omaha', 'omaha-hi-lo', 'seven-card-stud', 'short-deck', 'five-card-draw', 'blackjack']);
@@ -91,11 +86,7 @@ test('ART-W4: Geheimhaltung – Rückseiten tragen keine Kartendaten; Bildkarten
 test('ART-W4: eigene SVG klein und ohne Skripte; Herkunft in ART_LICENSES.md; keine fremden Marken in Namen', () => {
   const want = ['deck-worlds.css', ...SLUGS.flatMap((s) => [`${s}.css`, ...['table', 'back', 'frame', 'emblem', 'preview'].map((k) => `${k}-${s}.svg`)])].sort();
   assert.deepEqual(readdirSync(DIR).sort(), want);
-  let total = 0;
-  for (const f of readdirSync(DIR)) {
-    const size = statSync(join(DIR, f)).size; total += size; assert.ok(size < 8 * 1024, `${f}: ${size}`);
-    if (f.endsWith('.svg')) { const t = readFileSync(join(DIR, f), 'utf8'); assert.match(t, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/); assert.doesNotMatch(t, /<script|on[a-z]+=|href=|https?:\/\/(?!www\.w3\.org)/, f); }
-  }
+  const total = checkArtwork(DIR, readdirSync(DIR), 8 * 1024);
   assert.ok(total < 60 * 1024, `Kartenwelten zusammen ${total} Bytes`);
   const lic = readFileSync('docs/design/ART_LICENSES.md', 'utf8');
   assert.ok(lic.includes('public/games/theme-worlds/deck/') && lic.includes('build-deck-worlds-art.mjs'));

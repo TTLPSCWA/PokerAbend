@@ -3,6 +3,7 @@
 // nach einem Zug- oder Rundenwechsel – werden abgelehnt, ohne die Nutzlast irgendeines Empfängers zu ändern.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { assertRejectedUnchanged, stackShoe } from './helpers/card-room-fixtures.js';
 import { GAMES } from '../games/index.js';
 import { JOKER } from '../games/stapelrennen/room.js';
 
@@ -17,20 +18,15 @@ function table(t, players = 2) {
 }
 // Die Ansicht, die ein Browserfenster gerade anzeigt (wie per Socket empfangen).
 const screen = (r, id) => structuredClone(r.view(id));
-const payload = (r, id) => { const v = r.view(id); delete v.deadline; delete v.now; return JSON.stringify(v); };
-const everyone = (r, ids, watcher) => [...ids, watcher].map((id) => payload(r, id));
-function rejectsUnchanged(r, ids, watcher, action, message = /nicht mehr aktuell/) {
-  const before = everyone(r, ids, watcher);
-  assert.throws(action, message);
-  assert.deepEqual(everyone(r, ids, watcher), before, 'abgelehnte Aktion darf nichts verändern');
-}
+const rejectsUnchanged = (r, ids, watcher, action, message = /nicht mehr aktuell/) =>
+  assertRejectedUnchanged(r, ids, watcher, action, message);
 // Aktion so, wie der Browser sie aus seiner angezeigten Ansicht baut.
 const fromHand = (S, index) => ({ kind: 'hand', index, card: S.g.handIds[index], value: S.g.hand[index] });
 const play = (r, id, S, from, to) => ev.play(r, r.players.get(id), { rev: S.g.revision, round: S.roundNo, from, to, need: S.g.build[to].next });
 const discard = (r, id, S, index, pile) => ev.discard(r, r.players.get(id), { rev: S.g.revision, round: S.roundNo, index, card: S.g.handIds[index], value: S.g.hand[index], pile });
 
 test('CARD-ACTION-01: Handkarten haben eindeutige Kennungen, auch bei gleichen Werten; nur der Besitzer sieht sie', (t) => {
-  const { r, ids, watcher, a, b } = table(t);
+  const { r, watcher, a, b } = table(t);
   r.hand[a] = [5, 5, 5, 5, 5];
   const S = screen(r, a);
   assert.equal(new Set(S.g.handIds).size, 5);
@@ -40,7 +36,6 @@ test('CARD-ACTION-01: Handkarten haben eindeutige Kennungen, auch bei gleichen W
   for (const id of S.g.handIds) assert.ok(!others.includes(`"${id}"`), 'fremde Kartenkennung sichtbar');
   // Erneute Ansicht (Wiederverbindung) liefert dieselben Kennungen und dieselbe Revision.
   assert.deepEqual(screen(r, a).g.handIds, S.g.handIds); assert.equal(screen(r, a).g.revision, S.g.revision);
-  assert.ok(ids.length === 2);
 });
 
 test('CARD-ACTION-01: identische Kartenwerte – die gemeinte Karte wird gespielt, eine vertauschte Kennung abgelehnt', (t) => {
@@ -120,13 +115,15 @@ test('CARD-ACTION-01: veraltete Aktion nach Rundenwechsel und nach Wiederverbind
   assert.equal(r.roundNo, S.roundNo + 1);
   rejectsUnchanged(r, ids, watcher, () => play(r, a, S, fromHand(S, 0), 0), /nicht mehr aktuell|nicht dran/);
   // Eine Revision aus der alten Runde mit neuer Rundennummer passt ebenfalls nicht
+  r.hand[r.currentId][0] = 1;
   const N = screen(r, r.currentId);
   rejectsUnchanged(r, ids, watcher, () => ev.play(r, r.players.get(r.currentId), { rev: S.g.revision, round: N.roundNo, from: fromHand(N, 0), to: 0 }));
   // Wiederverbindung: frische Ansicht genügt, nichts muss neu verhandelt werden
   const again = screen(r, r.currentId);
   assert.deepEqual(again.g.handIds, N.g.handIds);
-  const idx = again.g.hand.findIndex((c) => c === JOKER || c === 1);
-  if (idx >= 0) { play(r, r.currentId, again, fromHand(again, idx), 0); assert.equal(r.build[0].length, 1); }
+  assert.equal(again.g.hand[0], 1);
+  play(r, r.currentId, again, fromHand(again, 0), 0);
+  assert.deepEqual(r.build[0], [1]);
 });
 
 test('CARD-ACTION-01: Bots und interne Aufrufe spielen weiter ohne Browserangaben, Kennungen bleiben konsistent', async (t) => {
@@ -140,8 +137,6 @@ test('CARD-ACTION-01: Bots und interne Aufrufe spielen weiter ohne Browserangabe
 });
 
 // ---------- CARD-ACTION-02: Blackjack (Doppelklick, geteilte Hände, Zeitablauf) ----------
-const FILL = Array.from({ length: 150 }, (_, i) => `${'23456789'[i % 8]}c`);
-const stackShoe = (r, cards) => { r.shoe = [...FILL, ...[...cards].reverse()]; };
 function blackjack(t) {
   const r = GAMES.blackjack.create('BJ-ACTION', { turnTime: 0 }, () => {});
   t.after(() => r.dispose?.());

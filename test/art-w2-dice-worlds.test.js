@@ -1,7 +1,8 @@
+import { checkArtwork, colors, contrast, selectors, variables } from './helpers/world-art-checks.js';
 // ART-W2 · Würfelwelten TW-14, TW-11, TW-09, TW-13: Registry, Zielspiele, gemeinsamer Baustein, Kontraste, eigene Grafiken, Schriftlizenzen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { GAMES } from '../games/index.js';
 import { DICE_GAMES, DICE_WORLDS } from '../public/games/theme-worlds/dice-worlds.js';
@@ -9,11 +10,13 @@ import { themeRegistry, validateWorld } from '../public/games/theme-worlds/regis
 
 const DIR = 'public/games/theme-worlds/dice';
 const IDS = ['TW-14', 'TW-11', 'TW-09', 'TW-13'];
-const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-const contrast = (a, b) => { const [x, y] = [lum(hex(a)), lum(hex(b))].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-const vars = (css) => Object.fromEntries([...css.matchAll(/--(twd-[a-z-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
-const colors = (v) => v.match(/#[0-9a-fA-F]{6}\b/g) || [];
+const vars = (css) => variables(css, /twd-[a-z-]+/);
+
+test('Contrast inputs require a color instead of skipping an empty comparison', () => {
+  assert.deepEqual(colors('linear-gradient(#F7F3E8, #1a1a1a)'), ['#F7F3E8', '#1a1a1a']);
+  assert.throws(() => colors('transparent'), /Missing hex color/);
+  assert.throws(() => colors(undefined), /Missing hex color/);
+});
 
 test('ART-W2: vier Würfelwelten aus dem Konzept, gültig, freigegeben, für genau die 13 Würfelspiele', () => {
   assert.deepEqual(DICE_WORLDS.map((w) => w.id), IDS);
@@ -32,12 +35,10 @@ test('ART-W2: vier Würfelwelten aus dem Konzept, gültig, freigegeben, für gen
 });
 
 test('ART-W2: gemeinsamer Baustein und Welt-Dateien wirken nur innerhalb der Welt; jede Welt lädt nur ihre Dateien', () => {
-  const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
-  const selectors = (css) => strip(css).replace(/@font-face\s*{[^}]*}/g, '').split('}').map((r) => r.split('{')[0].trim()).filter(Boolean);
-  for (const sel of selectors(readFileSync(join(DIR, 'dice-worlds.css'), 'utf8'))) for (const s of sel.split(/,(?![^(]*\))/)) assert.match(s.trim(), /^body\[data-theme-kind="dice"\] #kg /, s);
+  for (const sel of selectors(readFileSync(join(DIR, 'dice-worlds.css'), 'utf8'), { ignoreFontFace: true })) for (const s of sel.split(/,(?![^(]*\))/)) assert.match(s.trim(), /^body\[data-theme-kind="dice"\] #kg /, s);
   for (const w of DICE_WORLDS) {
     const slug = w.id.toLowerCase(), css = readFileSync(join(DIR, `${slug}.css`), 'utf8');
-    for (const sel of selectors(css)) assert.equal(sel, `body[data-theme-world="${w.id}"]`);
+    for (const sel of selectors(css, { ignoreFontFace: true })) assert.equal(sel, `body[data-theme-world="${w.id}"]`);
     assert.deepEqual(w.assets.css, ['/games/theme-worlds/dice/dice-worlds.css', `/games/theme-worlds/dice/${slug}.css`]);
     for (const u of [...css.matchAll(/url\('([^']+)'\)/g)].map((m) => m[1])) {
       assert.ok(u.includes(slug) || u.startsWith('/fonts/worlds/'), `${w.id} verweist nur auf eigene Dateien: ${u}`);
@@ -64,11 +65,7 @@ test('ART-W2: Zahlen und Augen bleiben lesbar – Kontraste je Welt (Augen ≥ 3
 test('ART-W2: eigene SVG-Grafiken vollständig, klein, ohne Skripte; Schriften mit OFL-Lizenztext; alles in ART_LICENSES.md', () => {
   const want = ['dice-worlds.css', ...IDS.flatMap((id) => { const s = id.toLowerCase(); return [`${s}.css`, `table-${s}.svg`, `cup-${s}.svg`, `preview-${s}.svg`]; })].sort();
   assert.deepEqual(readdirSync(DIR).sort(), want);
-  let total = 0;
-  for (const f of readdirSync(DIR)) {
-    total += statSync(join(DIR, f)).size;
-    if (f.endsWith('.svg')) { const t = readFileSync(join(DIR, f), 'utf8'); assert.match(t, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/); assert.doesNotMatch(t, /<script|on[a-z]+=|href=|https?:\/\/(?!www\.w3\.org)/, f); }
-  }
+  const total = checkArtwork(DIR, readdirSync(DIR));
   assert.ok(total < 60 * 1024, `Würfelwelten zusammen ${total} Bytes`);
   for (const font of ['rye', 'pirata-one']) {
     const b = readFileSync(`public/fonts/worlds/${font}.woff2`); assert.equal(b.subarray(0, 4).toString('latin1'), 'wOF2', font);

@@ -36,6 +36,16 @@ test('Spielbilder: Glyphen sind vollständig benannt, das Würfelbild zeigt Auge
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(pips), [1, 2, 3, 4, 5, 6]);
   assert.equal(ART.dice([]).includes('<rect'), false, 'ohne Würfel keine Formen');
 });
+test('Backgammon uses the dice glyph and unknown glyph names keep the crown fallback', () => {
+  const icon = GAMES.backgammon.art;
+  assert.ok(ART.GLYPH_NAMES.includes('dice'));
+  assert.equal(icon, ART.glyph('dice'));
+  assert.ok(icon.includes('<rect x="17" y="17" width="30" height="30" rx="5"/>'));
+  assert.equal((icon.match(/<circle/g) || []).length, 6, 'background and five pips');
+  assert.notEqual(icon, ART.glyph('crown'));
+  assert.equal(ART.glyph('unknown-symbol'), ART.glyph('crown'));
+});
+
 test('Spielbilder: jedes registrierte Spiel bringt ein Bild mit', () => {
   for (const g of Object.values(GAMES)) {
     const art = typeof g.art === 'function' ? g.art() : g.art;

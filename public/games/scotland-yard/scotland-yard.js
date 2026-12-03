@@ -109,8 +109,7 @@
       else if (el.dataset.g === 'sy-ticket' || el.dataset.g === 'sy-double') {
         const isDouble = el.dataset.g === 'sy-double';
         if (isDouble) double = !double; else ticket = el.dataset.ticket;
-        kit.render();
-        document.querySelector(isDouble ? '[data-g="sy-double"]' : `[data-g="sy-ticket"][data-ticket="${ticket}"]`)?.focus({ preventScroll: true });
+        kit.renderAndFocus(isDouble ? '[data-g="sy-double"]' : `[data-g="sy-ticket"][data-ticket="${ticket}"]`);
       } else if (el.dataset.g === 'sy-stop') send('syMove', { to: Number(el.dataset.to), ticket, double });
     },
   });

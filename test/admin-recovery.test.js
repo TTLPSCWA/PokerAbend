@@ -1,20 +1,19 @@
+import { testDirectory } from './helpers/temp-dir.js';
 // QA-ADMIN-RELEASE-01: Fehlerfälle der administrativen Löschfunktionen – Teilausführung, Wiederherstellung, veraltete Voranzeigen,
 // zusammengeführte Konten, Neustart. Alles auf isolierten Testdaten.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createAccountStore } from '../server/account-store.js';
 import { createLeaderboard } from '../server/leaderboard.js';
 import { createAdminTools } from '../server/admin-tools.js';
 import { createDataBackup, restoreDataBackup, verifyBackup } from '../server/backup.js';
 
-const tmp = (name) => mkdtempSync(join(tmpdir(), name));
 const NOW = new Date('2026-11-15T12:00:00Z');
 
-function world() {
-  const dir = tmp('poker-qa-');
+function world(t) {
+  const dir = testDirectory(t, 'poker-qa-');
   const accounts = createAccountStore(dir), leaderboard = createLeaderboard(dir, { now: () => NOW });
   const make = (name) => { const id = accounts.newId(); const a = accounts.ensure(id); accounts.touch(id, { name }); return a; };
   const people = { anna: make('Anna'), ben: make('Ben'), cem: make('Cem'), dora: make('Dora') };
@@ -32,8 +31,8 @@ function world() {
 }
 const table = (lb) => lb.rankedTable('all', 'all', false, { withOwner: true }).map((r) => r.name).sort().join(',');
 
-test('Mehrfachlöschung mit Fehler bei einem Konto: die übrigen werden gelöscht, der Fehler wird genau gemeldet, nichts wird verschwiegen', () => {
-  const w = world(), ids = [w.people.anna, w.people.ben, w.people.cem].map((a) => a.gameId);
+test('Mehrfachlöschung mit Fehler bei einem Konto: die übrigen werden gelöscht, der Fehler wird genau gemeldet, nichts wird verschwiegen', (t) => {
+  const w = world(t), ids = [w.people.anna, w.people.ben, w.people.cem].map((a) => a.gameId);
   w.setFail(w.people.ben);
   const pre = w.tools.players.deletePreview(ids);
   const done = w.tools.players.remove(ids, pre.token);
@@ -43,8 +42,8 @@ test('Mehrfachlöschung mit Fehler bei einem Konto: die übrigen werden gelösch
   assert.equal(w.tools.players.list({}).all, 2);
 });
 
-test('Veraltete Voranzeige und fremde Auswahl werden abgelehnt; gleichzeitige Eingriffe laufen nie verschachtelt', () => {
-  const w = world(), a = w.people.anna.gameId, b = w.people.ben.gameId;
+test('Veraltete Voranzeige und fremde Auswahl werden abgelehnt; gleichzeitige Eingriffe laufen nie verschachtelt', (t) => {
+  const w = world(t), a = w.people.anna.gameId, b = w.people.ben.gameId;
   const pre = w.tools.players.deletePreview([a]);
   assert.throws(() => w.tools.players.remove([b], pre.token), (e) => e.status === 409, 'Prüfwert gilt nur für diese Auswahl');
   assert.throws(() => w.tools.players.remove([a], 'falsch'), (e) => e.status === 409);
@@ -59,8 +58,8 @@ test('Veraltete Voranzeige und fremde Auswahl werden abgelehnt; gleichzeitige Ei
   assert.ok(w.accounts.byGameId(a) && w.calls.backup === 0, 'weder gelöscht noch gesichert');
 });
 
-test('Zusammengeführte Konten: die alte Game-ID löscht nie das Zielkonto; nach der Zusammenführung ist die Voranzeige ungültig', () => {
-  const w = world(), from = w.people.anna.gameId, to = w.people.ben.gameId;
+test('Zusammengeführte Konten: die alte Game-ID löscht nie das Zielkonto; nach der Zusammenführung ist die Voranzeige ungültig', (t) => {
+  const w = world(t), from = w.people.anna.gameId, to = w.people.ben.gameId;
   const pre = w.tools.players.deletePreview([to]);
   w.accounts.merge(w.people.anna.id, w.people.ben.id); w.leaderboard.merge(w.people.anna.id, w.people.ben.id, 'Ben');
   assert.throws(() => w.tools.players.remove([to], pre.token), (e) => e.status === 409, 'Zusammenführung nach der Voranzeige macht sie ungültig');
@@ -74,8 +73,8 @@ test('Zusammengeführte Konten: die alte Game-ID löscht nie das Zielkonto; nach
   assert.ok(!table(w.leaderboard).includes('Ben') && !table(w.leaderboard).includes('Anna'));
 });
 
-test('Neustart: gelöschte Konten und Statistik kehren nicht zurück', () => {
-  const w = world();
+test('Neustart: gelöschte Konten und Statistik kehren nicht zurück', (t) => {
+  const w = world(t);
   const pre = w.tools.players.deletePreview([w.people.cem.gameId]);
   w.tools.players.remove([w.people.cem.gameId], pre.token);
   const scope = { gameIds: [w.people.dora.gameId], game: 'maumau' };
@@ -88,8 +87,8 @@ test('Neustart: gelöschte Konten und Statistik kehren nicht zurück', () => {
   assert.ok(table(leaderboard).includes('Anna') && table(leaderboard).includes('Ben'));
 });
 
-test('Statistik-Bereinigung ist atomar: schlägt das Schreiben fehl, bleibt der Speicher unverändert; alte Voranzeige wird abgelehnt', () => {
-  const w = world();
+test('Statistik-Bereinigung ist atomar: schlägt das Schreiben fehl, bleibt der Speicher unverändert; alte Voranzeige wird abgelehnt', (t) => {
+  const w = world(t);
   const scope = { gameIds: [w.people.anna.gameId], game: 'all' };
   const preview = w.tools.stats.preview(scope);
   w.leaderboard.save();
@@ -104,8 +103,8 @@ test('Statistik-Bereinigung ist atomar: schlägt das Schreiben fehl, bleibt der 
   assert.throws(() => w.tools.stats.remove(scope, preview.token), (e) => e.status === 409, 'veraltet');
 });
 
-test('Sicherung: Manifest mit SHA-256, vorhandene Sicherungen werden nie überschrieben, Ziel außerhalb des Datenordners möglich', () => {
-  const data = tmp('poker-bk-data-'), elsewhere = tmp('poker-bk-ext-');
+test('Sicherung: Manifest mit SHA-256, vorhandene Sicherungen werden nie überschrieben, Ziel außerhalb des Datenordners möglich', (t) => {
+  const data = testDirectory(t, 'poker-bk-data-'), elsewhere = testDirectory(t, 'poker-bk-ext-');
   writeFileSync(join(data, 'accounts.json'), '{"a":1}'); mkdirSync(join(data, 'idle')); writeFileSync(join(data, 'idle', 'save.enc'), 'geheim');
   const fixed = () => new Date('2026-11-27T10:00:00Z');
   const a = createDataBackup(data, 'test', { now: fixed }), b = createDataBackup(data, 'test', { now: fixed });
@@ -117,8 +116,8 @@ test('Sicherung: Manifest mit SHA-256, vorhandene Sicherungen werden nie übersc
   assert.throws(() => createDataBackup(data, 'x', { root: 'relativ/pfad' }), (e) => /absolut/.test(e.message));
 });
 
-test('Isolierte Wiederherstellung: Manifest wird geprüft, beschädigte Sicherungen abgelehnt, vorheriger Stand bleibt gesichert', () => {
-  const data = tmp('poker-restore-');
+test('Isolierte Wiederherstellung: Manifest wird geprüft, beschädigte Sicherungen abgelehnt, vorheriger Stand bleibt gesichert', (t) => {
+  const data = testDirectory(t, 'poker-restore-');
   writeFileSync(join(data, 'accounts.json'), '{"konten":3}'); writeFileSync(join(data, 'leaderboard.json'), '{"runden":9}');
   const snap = createDataBackup(data, 'vorher', { now: () => new Date('2026-11-27T11:00:00Z') });
   // Schaden anrichten: Konten löschen, Bestenliste ändern, fremde Datei anlegen
@@ -133,5 +132,5 @@ test('Isolierte Wiederherstellung: Manifest wird geprüft, beschädigte Sicherun
   writeFileSync(join(snap.path, 'accounts.json'), '{"manipuliert":1}');
   assert.throws(() => restoreDataBackup(data, snap.path), (e) => e.status === 409 && /beschädigt/.test(e.message));
   assert.equal(readFileSync(join(data, 'accounts.json'), 'utf8'), '{"konten":3}', 'bei abgelehnter Sicherung bleibt der Datenordner unberührt');
-  assert.throws(() => verifyBackup(tmp('poker-leer-')), (e) => e.status === 400);
+  assert.throws(() => verifyBackup(testDirectory(t, 'poker-leer-')), (e) => e.status === 400);
 });

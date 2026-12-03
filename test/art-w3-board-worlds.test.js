@@ -1,8 +1,9 @@
+import { checkArtwork, colors, contrast, selectors, strip, variables } from './helpers/world-art-checks.js';
 // ART-W3 · Brettwelten TW-08 Götterberg, TW-09 Runen & Nordlicht (Brett-Facette), TW-10 Tafelrunde für sieben klassische Brettspiele:
 // Registry mit Facetten, getrennte Würfel-/Brett-Dateien von TW-09, Zierformen-Prüfung, Scoping des CSS, Kontraste, eigene Grafiken, Lizenzen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { GAMES } from '../games/index.js';
 import { BOARD_GAMES, TW08, TW10, TW09_BOARD_FACET } from '../public/games/theme-worlds/board-worlds.js';
@@ -11,13 +12,7 @@ import { themeRegistry, createRegistry, validateWorld } from '../public/games/th
 
 const DIR = 'public/games/theme-worlds/board';
 const IDS = ['TW-08', 'TW-09', 'TW-10'];
-const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-const contrast = (a, b) => { const [x, y] = [lum(hex(a)), lum(hex(b))].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-const vars = (css) => Object.fromEntries([...css.matchAll(/--(twb-[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
-const colors = (v) => v.match(/#[0-9a-fA-F]{6}\b/g) || [];
-const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
-const selectors = (css) => strip(css).replace(/@font-face\s*{[^}]*}/g, '').split('}').map((r) => r.split('{')[0].trim()).filter(Boolean);
+const vars = (css) => variables(css, /twb-[a-z0-9-]+/);
 
 test('ART-W3: drei Brettwelten für genau die sieben Brettspiele; TW-09 bleibt eine Welt (keine doppelte ID)', () => {
   assert.deepEqual(BOARD_GAMES, ['schach', 'muehle', 'dame', 'reversi', 'hex', 'viergewinnt', 'backgammon']);
@@ -54,12 +49,12 @@ test('ART-W3: Facetten und Zierformen werden streng geprüft', () => {
 
 test('ART-W3: gemeinsamer Baustein wirkt nur in Brettwelten und je Spiel; Welt-Dateien setzen nur Variablen; keine Animation', () => {
   const shared = readFileSync(join(DIR, 'board-worlds.css'), 'utf8');
-  for (const sel of selectors(shared)) for (const s of sel.split(/,(?![^(]*\))/)) assert.match(s.trim(), /^body\[data-theme-kind="board"\] #kg(\.kg-[a-z]+|:is\(\.kg-[a-z]+(, \.kg-[a-z]+)*\)) /, s);
+  for (const sel of selectors(shared, { ignoreFontFace: true })) for (const s of sel.split(/,(?![^(]*\))/)) assert.match(s.trim(), /^body\[data-theme-kind="board"\] #kg(\.kg-[a-z]+|:is\(\.kg-[a-z]+(, \.kg-[a-z]+)*\)) /, s);
   for (const g of BOARD_GAMES) assert.ok(shared.includes(`.kg-${g}`), `Adapter für ${g}`);
   assert.doesNotMatch(strip(shared), /animation|transition|@keyframes|!important/);
   for (const id of IDS) {
     const slug = id.toLowerCase(), css = readFileSync(join(DIR, `${slug}.css`), 'utf8');
-    assert.deepEqual(selectors(css), [`body[data-theme-world="${id}"]`]);
+    assert.deepEqual(selectors(css, { ignoreFontFace: true }), [`body[data-theme-world="${id}"]`]);
     for (const u of [...css.matchAll(/url\('([^']+)'\)/g)].map((m) => m[1])) { assert.ok(u.includes(slug), `${id} nur eigene Dateien: ${u}`); assert.ok(existsSync(join('public', u)), u); }
     const used = [...strip(shared).matchAll(/var\(--(twb-[a-z0-9-]+)\)/g)].map((m) => m[1]), v = vars(css);
     for (const key of new Set(used)) assert.ok(v[key], `${id}: ${key}`);
@@ -93,11 +88,7 @@ test('ART-W3: jede Schachfigur erhält je Welt eigene Zier; eigene SVG klein und
   }
   const want = ['board-worlds.css', ...IDS.flatMap((id) => { const s = id.toLowerCase(); return [`${s}.css`, `table-${s}.svg`, `light-${s}.svg`, `dark-${s}.svg`, `preview-${s}.svg`]; })].sort();
   assert.deepEqual(readdirSync(DIR).sort(), want);
-  let total = 0;
-  for (const f of readdirSync(DIR)) {
-    const size = statSync(join(DIR, f)).size; total += size; assert.ok(size < 12 * 1024, `${f}: ${size}`);
-    if (f.endsWith('.svg')) { const t = readFileSync(join(DIR, f), 'utf8'); assert.match(t, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/); assert.doesNotMatch(t, /<script|on[a-z]+=|href=|https?:\/\/(?!www\.w3\.org)/, f); }
-  }
+  const total = checkArtwork(DIR, readdirSync(DIR), 12 * 1024);
   assert.ok(total < 60 * 1024, `Brettwelten zusammen ${total} Bytes`);
   const lic = readFileSync('docs/design/ART_LICENSES.md', 'utf8');
   assert.ok(lic.includes('public/games/theme-worlds/board/') && lic.includes('build-board-worlds-art.mjs'));

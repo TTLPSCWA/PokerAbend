@@ -2,6 +2,7 @@
 // Phase 10 (zehnetappen) und Doppelkopf an den echten Raumklassen. Ohne Wartezeiten, rein ereignisgesteuert.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { payload, everyone, assertRejectedUnchanged as rejectsUnchanged } from './helpers/card-room-fixtures.js';
 import { Room as Uno } from '../games/farbenchaos/room.js';
 import { Room as SkipBo } from '../games/stapelrennen/room.js';
 import { Room as Phase10 } from '../games/zehnetappen/room.js';
@@ -15,14 +16,6 @@ function table(t, Room, settings, players = 2) {
   const watcher = r.addPlayer('Zoe', null).id;
   r.start(ids[0]);
   return { r, ids, watcher };
-}
-// Vollständige Nutzlast je Empfänger, wie sie der Server sendet. Ohne flüchtige Zeitstempel.
-const payload = (r, id) => { const v = r.view(id); delete v.deadline; delete v.now; return JSON.stringify(v); };
-const everyone = (r, ids, watcher) => [...ids, watcher].map((id) => payload(r, id));
-function rejectsUnchanged(r, ids, watcher, action, message) {
-  const before = everyone(r, ids, watcher);
-  assert.throws(action, message);
-  assert.deepEqual(everyone(r, ids, watcher), before, 'abgelehnte Aktion darf nichts verändern');
 }
 // Sucht in einer Ansicht nach einer fremden Hand (als vollständiges Array). Kartenwerte in öffentlichen
 // Stapeln sind erlaubt, eine komplette Hand eines anderen Spielers nicht.

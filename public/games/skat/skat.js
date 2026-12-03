@@ -138,7 +138,7 @@
       if (a === 'sk-card') {
         const c = t.dataset.card;
         if (g.stage === 'discard') { if (selected.has(c)) selected.delete(c); else if (selected.size < 2) selected.add(c); } else selected = new Set([c]);
-        kit.render(); document.querySelector(`[data-g=sk-card][data-card="${c}"]`)?.focus({ preventScroll: true }); return;
+        kit.renderAndFocus(`[data-g=sk-card][data-card="${c}"]`); return;
       }
       if (e?.detail > 1) return;
       const data = { key: g.key, revision: g.revision };

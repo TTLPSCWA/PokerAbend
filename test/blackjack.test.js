@@ -2,11 +2,9 @@
 // Versicherung, Aussetzen, Nachkaufen – und die Chip-Summe (Spieler + Bank + Tisch) stimmt immer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { stackShoe as stack } from './helpers/card-room-fixtures.js';
 import { Room, total, isBlackjack, SHOE_SIZE } from '../games/blackjack/room.js';
 
-const FILL = Array.from({ length: 150 }, (_, i) => `${'23456789'[i % 8]}c`);
-// Nächste Karten aus dem Schlitten in dieser Reihenfolge (gezogen wird von hinten)
-const stack = (r, cards) => { r.shoe = [...FILL, ...[...cards].reverse()]; };
 function setup(n = 1, settings = {}) {
   const r = new Room('BJ', settings, () => {});
   const ids = ['Anna', 'Ben', 'Cem'].slice(0, n).map((x) => { const p = r.addPlayer(x, null); r.sit(p.id); return p.id; });
@@ -39,10 +37,10 @@ test('Einsatz: Grenzen und Chips; verdeckte Dealerkarte bleibt geheim (auch für
     assert.deepEqual(v.g.dealer.cards, ['5d', null]);
     assert.ok(!JSON.stringify(v).includes('"Kd"'), 'verdeckte Karte verraten');
   }
-  stack(r, ['2c', 'Th']); // Anna bleibt bei 16 · Dealer zieht T → 25
+  stack(r, ['2c', 'Th']); // Der Dealer zieht bei 15 die 2 und bleibt bei 17 stehen.
   r.stay(a);
   assert.equal(r.phase, 'over');
-  assert.deepEqual(r.view(z).g.dealer.cards, ['5d', 'Kd', '2c'].slice(0, r.dealer.length));
+  for (const viewer of [a, z]) assert.deepEqual(r.view(viewer).g.dealer.cards, ['5d', 'Kd', '2c']);
   chipsOk(r);
 });
 

@@ -28,6 +28,7 @@ export class DrawingRoom extends PartyRoom {
     this.images[id] = image;
     if (done) { this.ready[id] = true; this.act(id, '✓ gezeichnet'); this.checkDone(); }
   }
+  isReady(id) { return !!this.ready?.[id]; }
   publicPlayer(p) {
     // Während anonymer Abstimmungen auch über die Fertig-Anzeige keine Autoren verraten.
     return { pts: this.gamePts[p.id] || 0, ready: this.stage === 'write' && this.order.includes(p.id) && this.isReady(p.id) };
@@ -53,7 +54,6 @@ export class KritzelRoom extends DrawingRoom {
     this.texts[id] = clean; this.ready[id] = true; this.act(id, '✓ geschrieben'); this.checkDone();
   }
   waiting() { return this.order.filter((id) => !this.ready[id]); }
-  isReady(id) { return !!this.ready?.[id]; }
   closeStage(stage) {
     if (stage !== 'write') return;
     for (const id of this.authors) {
@@ -93,7 +93,6 @@ export class CaptionRoom extends DrawingRoom {
     if (stage === 'vote') return this.order.filter((id) => this.canVote(id) && !Object.hasOwn(this.votes, id));
     return [];
   }
-  isReady(id) { return !!this.ready?.[id]; }
   moreSteps(stage) { return stage === 'write' && this.sub === 0; }
   closeStage(stage) { if (stage === 'write' && this.sub === 1) this.display = shuffle(this.order.filter((id) => this.texts[id])); }
   canVote(id) { return (this.order.includes(id) || this.settings.spectators && this.players.has(id) && !this.players.get(id).kicked) && this.display.some((author) => author !== id); }

@@ -1,6 +1,6 @@
 'use strict';
 {
-  const t=(de,en)=>I18n.content(de,en),who=(S,id)=>esc(S.players.find(p=>p.id===id)?.name||'?'),loc=l=>esc(t(l.de,l.en));let draft='',target='',guess='',accuse='',editing=false;
+  const t=(de,en)=>I18n.content(de,en),who=BacklogKit.name,loc=l=>esc(t(l.de,l.en));let draft='',target='',guess='',accuse='',editing=false;
   const kit=kitGame({id:'doppelagent',direction:false,get name(){return 'Doppelagent';},get short(){return [t('Ein Agent kennt den Ort nicht. Alle anderen bekommen eine eigene Rolle.','One agent does not know the location. Everyone else has a private role.'),t('Fragen, zuhören, einmal anklagen. Nur Einstimmigkeit deckt auf.','Ask, listen, accuse once. Only unanimity reveals a suspect.'),t('Agent: Ort raten. Ermittler: den Agenten gemeinsam finden.','Agent: guess the location. Investigators: identify the agent together.')];},
     lobby(S){return `<section class="da-file">${GameDesign.hero("doppelagent")}<span class="da-stamp">${t('VERTRAULICH','CONFIDENTIAL')}</span><h2>${t('Ein Ort. Eine undichte Stelle.','One location. One loose end.')}</h2><p>${t('Fragt per Sprache oder tippt eure Sätze. Die Uhr läuft für die ganze Runde; bei einer Anklage hält sie an.','Ask by voice or type your questions. The clock covers the entire round and pauses during an accusation.')}</p>${S.you.isHost?`<button class="btn" data-g="edit">${t('Orte auswählen','Select locations')}</button>`:''}${locationList(S,true)}</section>`;},
     playerInfo:p=>`${p.pts||0} ${t('Punkte','points')}`,

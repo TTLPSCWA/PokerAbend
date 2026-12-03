@@ -1,6 +1,5 @@
-import {pokerBrowserCases} from '../omaha-hi-lo/browser-cases.js';
+import {emit,pokerBrowserCases} from '../omaha-hi-lo/browser-cases.js';
 import {test,expect,login,selectGame} from '../../test/ui/helpers.js';
-import {emit} from '../omaha-hi-lo/browser-cases.js';
 import {mkdirSync} from 'node:fs';
 pokerBrowserCases('short-deck',{ante:10});
 test('Short Deck: ante plus blinds and normal straight-over-trips house setting are visible',async({page,app},info)=>{

@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.27 – 3. Dezember 2026
+
+- Die Backgammon-Kachel zeigt im Spielekatalog einen Würfel. Sieben Spiele teilen die Wiederherstellung des Tastaturfokus nach der lokalen Auswahl.
+
 ## 3.34.26 – 2. Dezember 2026
 
 - Zughinweise bei Hold'em und Omaha erscheinen in der Kopfleiste. Auch bei schmalen Fenstern und 200 % Zoom bleiben Hilfe, Hände und Einsatzregler erreichbar.

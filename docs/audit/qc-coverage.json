@@ -179,9 +179,9 @@
    "note": "QC-08: eigene restore-Zeile bleibt, weil der Quelltext in Abnahme-Nachweisen per SHA-256 gebunden ist (wirkungsgleich mit TurnRoom.restore)"
   },
   "games/art-kit.js": {
-   "sha256": "69c652115dccd2ce3b66868f47b0c99a8c37184108650f9b1ff3323a78198259",
+   "sha256": "d12567583739eb8b9bf03c7d1f1f5145e99bd710a56488e2020b5598aa5fe97b",
    "area": "games",
-   "lines": 105,
+   "lines": 106,
    "deps": [],
    "tests": [],
    "status": "refactoring-erforderlich",
@@ -192,8 +192,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "b9bb247",
-   "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "games/backgammon/index.js": {
@@ -1410,9 +1410,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/drawing-room.js": {
-   "sha256": "91bf5f113df6fcf7d37ce1b6781056c57e0db7dd361683e923bd742839e6dddb",
+   "sha256": "2bb634c84184e9e56924e6dd6320c1037e2b1e93f29743ed6f8b9c490d269b20",
    "area": "games",
-   "lines": 165,
+   "lines": 164,
    "deps": [
     "../server/random.js",
     "./drawing.js",
@@ -1429,7 +1429,7 @@
     "QC-08: Standard-Wiederherstellung aus TurnRoom.restore geerbt"
    ],
    "testStatus": "Registrierungsparität und vorhandene Node-/Browserprüfungen erfolgreich.",
-   "checkedCommit": "5aaad93",
+   "checkedCommit": "73a4091",
    "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
@@ -2700,7 +2700,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "games/hearts/ui.spec.js": {
-   "sha256": "77feebbdb3610fdec1c6ec5943cab3fdf03e6ed05e5d2821a213c61b625cfb25",
+   "sha256": "e4ffddfbdf9b14383375d591ed8c512fe76e2d7cc078dd3f39f5ba12a8eafd59",
    "area": "test/browser",
    "lines": 32,
    "deps": [
@@ -2720,7 +2720,7 @@
     "Lauf 8: 10 Browserfaelle mit echten und synthetischen Quittungen."
    ],
    "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
-   "checkedCommit": "7cc1c68",
+   "checkedCommit": "73a4091",
    "checkedBy": "codex",
    "precheckedCommit": "7cc1c68"
   },
@@ -5038,9 +5038,9 @@
    "note": "ohne Befund"
   },
   "games/planned.js": {
-   "sha256": "f5d2c208c040dbbb7b5a68f1d47dbb8df1fb1027b7c8effc1c4b5d0a80cab4b6",
+   "sha256": "709117d3e7995d8bdc5eff3a0d5012d865b6df682e2e7d6d4983a870af19e215",
    "area": "games",
-   "lines": 44,
+   "lines": 38,
    "deps": [
     "./art-kit.js",
     "./singleplayer/planned.js"
@@ -5050,15 +5050,15 @@
     "test/fixtures/source-archive/b39bd0ee3ef6c1ef1aca7b830f4f281b4e9bad187efe9b53777f6a549028457d/games/planned.js",
     "test/planned.test.js"
    ],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "tote Importe (art-kit-Funktionen, spiel/funktion/CARD)"
    ],
    "potential": "niedrig",
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "b9bb247",
-   "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
+   "testStatus": "Alle zugeordneten Originalbefunde in Lauf 11 mit Quell- und Testnachweis behandelt.",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "games/poker/blinds.js": {
@@ -7272,9 +7272,9 @@
    "note": "ohne Befund"
   },
   "games/short-deck/ui.spec.js": {
-   "sha256": "c206e69448f67a3a21b7f98676c20822a6f35646b87e0cdfcf332b042f0f1508",
+   "sha256": "e7dcfa95d9bb659e931e3233cf91a65becefe4db288427719916a616eab10327",
    "area": "test/browser",
-   "lines": 9,
+   "lines": 8,
    "deps": [
     "../../test/ui/helpers.js",
     "../omaha-hi-lo/browser-cases.js",
@@ -7288,8 +7288,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "games/shutthebox/index.js": {
@@ -10614,7 +10614,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/doppelagent/doppelagent.js": {
-   "sha256": "6def5040b9e28e06da54b8c203071aa520c58b5f8d820fa0fa726fa0c84b247d",
+   "sha256": "716cee3755e14f30b9c6d02646e34aee396d34dbde75ebc366098c055513385f",
    "area": "public/games",
    "lines": 17,
    "deps": [],
@@ -10635,8 +10635,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent-D1 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "public/games/doppelagent/experience.css": {
@@ -10720,9 +10720,9 @@
    "note": "Maßnahme für Teilbefund umgesetzt; weitere Befunde nach Sachprüfung offen."
   },
   "public/games/doppelkopf/doppelkopf.js": {
-   "sha256": "92ac237a24982b670edac18a3469f68c45c28fb242dbb47f9833bffae02e1a37",
+   "sha256": "3f1ac252e21266a68b26fab13991a127f5ef443535a16de6d8bd0f194972ac99",
    "area": "public/games",
-   "lines": 120,
+   "lines": 119,
    "deps": [],
    "tests": [
     "games/doppelkopf/rules.test.js",
@@ -10740,8 +10740,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent-D1 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "public/games/doppelkopf/experience.css": {
@@ -11242,7 +11242,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/five-card-draw/five-card-draw.js": {
-   "sha256": "d656cc7ae9d68b01efd169f6f80de3aea3433c9f432c6892eedc37bd97fcdd29",
+   "sha256": "ffe5e339e2425f2dac7fe606f30589d5710c72218b1729a588bac76ee8b3df1d",
    "area": "public/games",
    "lines": 25,
    "deps": [],
@@ -11263,8 +11263,8 @@
    "potential": "mittel",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent-D1 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "public/games/five-card-draw/poker-chips.css": {
@@ -11605,7 +11605,7 @@
    "note": "Maßnahme für Teilbefund umgesetzt; weitere Befunde nach Sachprüfung offen."
   },
   "public/games/hearts/hearts.js": {
-   "sha256": "c6e4c31d7ad0d43fbe230fbe26aedb379b14ebfff3ec1e6b5e2878663688a57f",
+   "sha256": "844a0cf94b911891cb9ccc5b96e2dd94f338ed13efc881b6ecda1802d389f7ce",
    "area": "public/games",
    "lines": 20,
    "deps": [],
@@ -11625,8 +11625,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent-D1 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "public/games/hex/hex.css": {
@@ -11897,9 +11897,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/kit.js": {
-   "sha256": "39c532700d63aa49cf955d7191512e8e2e3ad335233267dd2bf6febbd452a9de",
+   "sha256": "feaa16fb5f3ccb1ced9c3a910507aa0c2abd4c6b4b8db7dce969f60b569fcc69",
    "area": "public/games",
-   "lines": 880,
+   "lines": 884,
    "deps": [
     "/games/experience-kit.js",
     "/games/release-rules.js",
@@ -11917,7 +11917,7 @@
     "P-01: Opt-in-Lebenszyklus zum Freigeben von Spielressourcen."
    ],
    "testStatus": "Tastatur-/Arena-Browserfälle Desktop und Mobil.",
-   "checkedCommit": "1b6c2b7",
+   "checkedCommit": "73a4091",
    "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
@@ -12471,7 +12471,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/maexchen/maexchen.js": {
-   "sha256": "637a547412bd4f5f102759802056163916fcefad9bdf6ae2d9fe5defa84dedf1",
+   "sha256": "8af6d331d378e9d3e15e463b07e728175416dc13778da792594fd3964f886027",
    "area": "public/games",
    "lines": 137,
    "deps": [],
@@ -12483,8 +12483,8 @@
    "potential": "mittel",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent-D1 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "public/games/malen-raten/experience.css": {
@@ -13127,7 +13127,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/monsterwuerfel/monsterwuerfel.js": {
-   "sha256": "a5ccb4c27f7785af85b5a1e6b92e3723fd1afc059761d1017ce2925beba5cde1",
+   "sha256": "5e47229b3ed5d6d1387fb1cb09e041ec2d45771d884d1b40e3c87b1bf5a50db9",
    "area": "public/games",
    "lines": 16,
    "deps": [],
@@ -13137,15 +13137,15 @@
     "test/fixtures/source-archive/3ad87cca5fb48c63f1bd8b8ecfb409494cf0b418879716bf1064f62fc26b7d46/games/monsterwuerfel/index.js",
     "test/fixtures/source-archive/a5ccb4c27f7785af85b5a1e6b92e3723fd1afc059761d1017ce2925beba5cde1/public/games/monsterwuerfel/monsterwuerfel.js"
    ],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "Z.13 Auswahl/render/Fokus-Muster dupliziert (siehe doppelkopf.js:107)"
    ],
    "potential": "niedrig",
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "3f49e0a",
-   "checkedBy": "claude-subagent-D1 (Lauf 3)",
+   "testStatus": "Alle zugeordneten Originalbefunde in Lauf 11 mit Quell- und Testnachweis behandelt.",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "public/games/muehle/muehle.css": {
@@ -14845,9 +14845,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/scotland-yard/scotland-yard.js": {
-   "sha256": "bdf1e8c023efc4f743c90c997c6abfd8d5bcd38352f6e754ec6db628b2a4e617",
+   "sha256": "d8bb972ced927acc2b39d34441551b290b2ea5e5989bcdf34b44161b6471083e",
    "area": "public/games",
-   "lines": 119,
+   "lines": 118,
    "deps": [],
    "tests": [
     "test/experience-scotland-yard.test.js",
@@ -14861,8 +14861,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-D3 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "public/games/scrabble/scrabble.css": {
@@ -15211,7 +15211,7 @@
    "note": "Maßnahme für Teilbefund umgesetzt; weitere Befunde nach Sachprüfung offen."
   },
   "public/games/skat/skat.js": {
-   "sha256": "c47b9e487e7959b9d7e5e4c602e9aa9018765996ef3979ad7229fc048eb57e41",
+   "sha256": "dc4c6f5bb4b39aeef02128d47180868785aed9e5ec55f8569679bc531ed4107b",
    "area": "public/games",
    "lines": 158,
    "deps": [],
@@ -15231,8 +15231,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-D3 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "public/games/solo/rng.js": {
@@ -16751,7 +16751,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "public/games/wuerfeljagd/wuerfeljagd.js": {
-   "sha256": "d31c256581755fe670955f5461d6ba4ff4399594195a37fa9ad387adef878f0c",
+   "sha256": "1dba9b4b021b32aecb3a27dd0e31ac52083cf7c35d532377d1cd63c21345d129",
    "area": "public/games",
    "lines": 22,
    "deps": [],
@@ -16769,8 +16769,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-D3 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "public/games/wuerfelpoker/wuerfelpoker.css": {
@@ -21627,9 +21627,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/admin-recovery.test.js": {
-   "sha256": "dff5e717e760614f337c84fc351f39569e0f9b5e942af741e1482ba9e964f551",
+   "sha256": "0c51a379119a8a117bab2ca29ce5e43732eb309b3dd4aa237e651508ec991ffe",
    "area": "test/node",
-   "lines": 138,
+   "lines": 137,
    "deps": [
     "../server/account-store.js",
     "../server/admin-tools.js",
@@ -21649,8 +21649,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/agent-koordination.test.js": {
@@ -21784,9 +21784,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/art-w1-tw01.test.js": {
-   "sha256": "7cf2f5fb30c04ed5065afd69b50fe1bdaf7db40818888183b0ac3327aa135c88",
+   "sha256": "ab83d3385ddeefec7f0329c1bad9dc538afc8f66951dd541cce97ce1cf1f7dd0",
    "area": "test/node",
-   "lines": 112,
+   "lines": 108,
    "deps": [
     "../games/index.js",
     "../games/monopoly/boards.js",
@@ -21810,14 +21810,14 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/art-w2-dice-worlds.test.js": {
-   "sha256": "d081f58a8533299c4b3b4c23dad644c06ef5e754fbca671e710c481c3030b461",
+   "sha256": "4c16c99c6917c2cba229acd97f96b2cc491f5734f880bfbf2e4f96556e75bb72",
    "area": "test/node",
-   "lines": 83,
+   "lines": 80,
    "deps": [
     "../games/index.js",
     "../public/games/theme-worlds/dice-worlds.js",
@@ -21828,21 +21828,21 @@
     "node:test"
    ],
    "tests": [],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "hex/lum/contrast/vars/colors Z.12-16 identisch in art-w3/w4 (3 Kopien); SVG-Schleife Z.68-71 kopiert"
    ],
    "potential": "niedrig",
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
+   "testStatus": "Alle zugeordneten Originalbefunde in Lauf 11 mit Quell- und Testnachweis behandelt.",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/art-w3-board-worlds.test.js": {
-   "sha256": "fd027de1e2ce19478600f7f7c2c200b895b53d0d04df5e5c70f775026a519ded",
+   "sha256": "c5f6435e6e7a7c128aae5fa3a3e48f16ab971fdaba9d46399cd426fc2c457147",
    "area": "test/node",
-   "lines": 107,
+   "lines": 98,
    "deps": [
     "../games/index.js",
     "../public/games/theme-worlds/board-worlds.js",
@@ -21854,21 +21854,21 @@
     "node:test"
    ],
    "tests": [],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "Kontrast-/Selektor-Helfer Z.14-20 kopiert; SVG-Schleife Z.97-100 kopiert"
    ],
    "potential": "niedrig",
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
+   "testStatus": "Alle zugeordneten Originalbefunde in Lauf 11 mit Quell- und Testnachweis behandelt.",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/art-w4-deck-worlds.test.js": {
-   "sha256": "c7694d7be843ad96ca48e4c0df8b574705068c067143f606710893e14146f09f",
+   "sha256": "a1a5614ca951c24527a4a71fe3b3f93864c5f4a07129acca6eca0e5342866d0e",
    "area": "test/node",
-   "lines": 105,
+   "lines": 96,
    "deps": [
     "../games/index.js",
     "../public/games/card-worlds/worlds.js",
@@ -21889,8 +21889,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/away.test.js": {
@@ -22490,9 +22490,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/blackjack.test.js": {
-   "sha256": "e0d43e47bcf000f5251651c38695b5ca21eaab6650144047e91c069695a396a7",
+   "sha256": "bcc15dd172e41d4f4e0d194ff91f7af3c5de73983512901579264de0dac9b5e3",
    "area": "test/node",
-   "lines": 230,
+   "lines": 228,
    "deps": [
     "../games/blackjack/room.js",
     "node:assert/strict",
@@ -22506,8 +22506,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/bot-difficulty-harness.js": {
@@ -22670,9 +22670,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/card-action.test.js": {
-   "sha256": "a63c1309a141ca9b8e9ceb76efa7f593176d0f55d680aafe1deba937421961b8",
+   "sha256": "89afbbf03311993d3ec983c1da3300a955ef4689d64003159448da5ac8d3be43",
    "area": "test/node",
-   "lines": 207,
+   "lines": 202,
    "deps": [
     "../games/bots.js",
     "../games/index.js",
@@ -22688,14 +22688,14 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T1 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/card-flow.test.js": {
-   "sha256": "39c8d4d2328903eeb0d4181513e1f9610c8c1090aab2cb8500f77b320155d8eb",
+   "sha256": "1e656a2e3d61522f254c0fe35eb78a649da369b844b42657152a48b5e17cac08",
    "area": "test/node",
-   "lines": 169,
+   "lines": 162,
    "deps": [
     "../games/doppelkopf/room.js",
     "../games/farbenchaos/room.js",
@@ -22714,8 +22714,8 @@
     "T-04/T-05: wirkungslose Prüfung verschärft bzw. zufallsabhängigen Fall deterministisch gemacht (Lauf 4)"
    ],
    "testStatus": null,
-   "checkedCommit": "2eae699",
-   "checkedBy": "claude (Lauf 4)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/card-interaction.test.js": {
@@ -25133,9 +25133,9 @@
    "note": "ohne Befund"
   },
   "test/monopoly-themes.test.js": {
-   "sha256": "23f2e0b2be56cb2757904a7ed00dd2281bec189bffefd26466fc25828cb70b7b",
+   "sha256": "7a7a52911207d23d624483e45b4c92512eb267aa637808cecd3f02fc458d804d",
    "area": "test/node",
-   "lines": 202,
+   "lines": 201,
    "deps": [
     "../games/index.js",
     "../games/monopoly/boards.js",
@@ -25158,8 +25158,8 @@
    "potential": "mittel",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T2 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/monopoly-variants.test.js": {
@@ -25188,7 +25188,7 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/monopoly.test.js": {
-   "sha256": "99d3fd201273a9fc687f1e1b7c710d99b9a2661a7e8137439c398c18f112b6ea",
+   "sha256": "61b46164acf2205fadbd1791e88cfb1ccc7d0376b5d95cb9111e2111e7450880",
    "area": "test/node",
    "lines": 133,
    "deps": [
@@ -25209,8 +25209,8 @@
    "potential": "mittel",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T2 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/muehle.test.js": {
@@ -26206,9 +26206,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/rooms-unit.test.js": {
-   "sha256": "55c20490a537a37b075bbcd0d8fb209b5f8f50255fa55ec1c3ece5349fd54089",
+   "sha256": "9a8ae15ec04dd6a30ed59b2800240c2a43fa367aa3c3fc2a5d7d2b09c890d92c",
    "area": "test/node",
-   "lines": 252,
+   "lines": 262,
    "deps": [
     "../games/art-kit.js",
     "../games/drawing-room.js",
@@ -26227,8 +26227,8 @@
     "T-04/T-05: wirkungslose Prüfung verschärft bzw. zufallsabhängigen Fall deterministisch gemacht (Lauf 4)"
    ],
    "testStatus": null,
-   "checkedCommit": "2eae699",
-   "checkedBy": "claude (Lauf 4)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/rules-more.test.js": {
@@ -28144,9 +28144,9 @@
    "precheckedCommit": "7cc1c68"
   },
   "test/ui/backlog09-controls.spec.js": {
-   "sha256": "8d254d6d686718b3647b19553487ff99c94c66f5f1b807b6726af4348267c1b8",
+   "sha256": "f78e36d5b5c6aaa8b8bfcf23b63a3ef36b56e55cf6b51c0ba0b67d16259936a2",
    "area": "test/browser",
-   "lines": 8,
+   "lines": 9,
    "deps": [
     "./helpers.js",
     "node:fs"
@@ -28159,14 +28159,14 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/backlog09-reconnect.spec.js": {
-   "sha256": "488f2b106c078c96ed6d1e585d478d5fc30cca7c89c45a4363cea0686fee0e25",
+   "sha256": "308d5c9779d5562f77a1db08558201bfc0a0ebb980667ed8b8f95f624b3f6eb0",
    "area": "test/browser",
-   "lines": 11,
+   "lines": 12,
    "deps": [
     "./helpers.js",
     "node:fs"
@@ -28179,8 +28179,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T4 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/ui/backlog09.spec.js": {
@@ -31013,7 +31013,7 @@
    "note": "ohne Befund"
   },
   "test/v2-13-14.test.js": {
-   "sha256": "6660cb352cd2182de5f49ea504ee512001b5a28ec364f95833f9d1f46f8697b0",
+   "sha256": "a1cffd3ca4e7c5f95ccca229f14f36c3a00b23ad848b6cf5c7f4617e73870e8b",
    "area": "test/node",
    "lines": 31,
    "deps": [
@@ -31037,8 +31037,8 @@
    "potential": "niedrig",
    "measures": [],
    "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T5 (Lauf 3)",
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex",
    "precheckedCommit": "a0da7f9"
   },
   "test/v2-17-07.test.js": {
@@ -31305,9 +31305,9 @@
    "note": "ohne Befund"
   },
   "scripts/audit-coverage.mjs": {
-   "sha256": "db7978b1d84c38a2b45aba6f0e16db6aeabdea60c45cdd47956adc6634244208",
+   "sha256": "7b861d45e911a48ef3c66e787a845c946202a20a06d37f3050a4c7f0aee0b13b",
    "area": "scripts",
-   "lines": 254,
+   "lines": 288,
    "deps": [
     "./audit-duplicates.mjs",
     "node:child_process",
@@ -31323,7 +31323,7 @@
     "Lauf 8: Aenderungen am Audit-Auswertungsweg und Verwendung des gemeinsamen Review-Helfers geprueft."
    ],
    "testStatus": "Gegenprobe: Teilzuordnung darf einen Altblock nicht als vollständig klassifiziert ausweisen.",
-   "checkedCommit": "5aaad93",
+   "checkedCommit": "73a4091",
    "checkedBy": "codex",
    "precheckedCommit": "7cc1c68",
    "note": "ohne Befund"
@@ -38364,16 +38364,55 @@
    "measures": [],
    "deps": [],
    "tests": [],
-   "sha256": "3a6046365f1a391decc1076192a5a65e11c934f8121f76581d0bf5602b323faf",
-   "lines": 42,
-   "checkedCommit": "5aaad93",
+   "sha256": "6a2684a71fe9d9767b34f3e04a2a9de1856a811c69b007528a7e0c9f2abea5f5",
+   "lines": 61,
+   "checkedCommit": "73a4091",
    "checkedBy": "codex",
    "testStatus": "Gegenprobe: Teilzuordnung darf einen Altblock nicht als vollständig klassifiziert ausweisen.",
    "status": "refactoring-umgesetzt"
+  },
+  "test/helpers/world-art-checks.js": {
+   "area": "test/hilfen",
+   "status": "inhaltlich-untersucht",
+   "findings": [],
+   "potential": null,
+   "measures": [],
+   "deps": [],
+   "tests": [],
+   "sha256": "139d7ac965fdafb3ebc038bb503231fd9035373b82f90767d9a2d18220a65243",
+   "lines": 41,
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex"
+  },
+  "test/helpers/card-room-fixtures.js": {
+   "area": "test/hilfen",
+   "status": "inhaltlich-untersucht",
+   "findings": [],
+   "potential": null,
+   "measures": [],
+   "deps": [],
+   "tests": [],
+   "sha256": "f1f8f3a34d313af8a6bcc7c37259b08acb46c30241168a7b784631291f9860b8",
+   "lines": 15,
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex"
+  },
+  "test/helpers/temp-dir.js": {
+   "area": "test/hilfen",
+   "status": "inhaltlich-untersucht",
+   "findings": [],
+   "potential": null,
+   "measures": [],
+   "deps": [],
+   "tests": [],
+   "sha256": "2348425237b605063636a05a459eccd313b0abc897daa467b8e3de8930076340",
+   "lines": 13,
+   "checkedCommit": "73a4091",
+   "checkedBy": "codex"
   }
  },
- "generatedAt": "2026-12-02T22:50:41.490Z",
- "head": "8e9e824",
+ "generatedAt": "2026-12-03T11:52:05.471Z",
+ "head": "73a4091",
  "findingRegister": {
   "QC-F-001": {
    "files": [
@@ -39546,7 +39585,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/art-kit.js",
@@ -39554,13 +39593,34 @@
      "excerpt": "Glyphe 'dice' fehlt, backgammon/index.js:5 bekommt über den Fallback die Krone (Bildfehler)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "games/art-kit.js",
+      "sha256": "d12567583739eb8b9bf03c7d1f1f5145e99bd710a56488e2020b5598aa5fe97b"
+     },
+     {
+      "path": "games/backgammon/index.js",
+      "sha256": "eb00bf8a80327497513b9af9aca5d92822decf9f228ce82de3b8623152e27177"
+     },
+     {
+      "path": "test/rooms-unit.test.js",
+      "sha256": "9a8ae15ec04dd6a30ed59b2800240c2a43fa367aa3c3fc2a5d7d2b09c890d92c"
+     }
+    ]
+   },
+   "tests": [
+    "test/rooms-unit.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "SVG von Backgammon zeigt Würfel mit fünf Augen. Gezielte Nutzervorgabe hebt VIS-Blockade auf. Rote Gegenprobe, Vorher-Nachher auf Desktop/Mobil und identische Katalog-SVGs aller anderen Spiele.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-024": {
    "files": [
@@ -39598,7 +39658,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "blockiert",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/art-kit.js",
@@ -39606,13 +39666,34 @@
      "excerpt": "Entscheidungsbedarf: Glyphe dice fehlt (Backgammon zeigt Krone) – Bildänderung braucht VIS-Freigabe"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "games/art-kit.js",
+      "sha256": "d12567583739eb8b9bf03c7d1f1f5145e99bd710a56488e2020b5598aa5fe97b"
+     },
+     {
+      "path": "games/backgammon/index.js",
+      "sha256": "eb00bf8a80327497513b9af9aca5d92822decf9f228ce82de3b8623152e27177"
+     },
+     {
+      "path": "test/rooms-unit.test.js",
+      "sha256": "9a8ae15ec04dd6a30ed59b2800240c2a43fa367aa3c3fc2a5d7d2b09c890d92c"
+     }
+    ]
+   },
+   "tests": [
+    "test/rooms-unit.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Separate VIS-Freigabe erforderlich."
-   ]
+   "testEvidence": "SVG von Backgammon zeigt Würfel mit fünf Augen. Gezielte Nutzervorgabe hebt VIS-Blockade auf. Rote Gegenprobe, Vorher-Nachher auf Desktop/Mobil und identische Katalog-SVGs aller anderen Spiele.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-026": {
    "files": [
@@ -39763,7 +39844,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/backgammon/ui.spec.js",
@@ -39771,13 +39852,22 @@
      "excerpt": "add()-Peer-Helfer Z.47-55 kopiert (auch hearts/scrabble/stud/five-card-draw)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "7cc1c689507e2240c7c555bd068ef27de9bf2cec"
+    ]
+   },
+   "tests": [
+    "test/ui/new-games.spec.js",
+    "test/ui/room-action.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsamer Browser-Setup beziehungsweise gemeinsamer strikter Quittungshelfer am zitierten Commit und in der aktuellen Datei belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-032": {
    "files": [
@@ -40651,7 +40741,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/drawing-room.js",
@@ -40659,13 +40749,27 @@
      "excerpt": "isReady in Kritzel/Caption identisch"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "games/drawing-room.js",
+      "sha256": "2bb634c84184e9e56924e6dd6320c1037e2b1e93f29743ed6f8b9c490d269b20"
+     }
+    ]
+   },
+   "tests": [
+    "test/drawing.test.js",
+    "test/ui/drawing.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsames ready-Prädikat in DrawingRoom; eigenes Rate-Prädikat in GuessRoom erhalten.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-066": {
    "files": [
@@ -41345,7 +41449,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "teilweise-behoben",
    "sources": [
     {
      "path": "games/five-card-draw/ui.spec.js",
@@ -41354,12 +41458,18 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/ui/new-games.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
+   "testEvidence": "Sitzungs- und Quittungshilfe sind bereits geteilt.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Eigenen Screenshot-Helfer bei der entsprechenden Testgruppe abstimmen."
+   ],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-teilpruefung"
+   }
   },
   "QC-F-092": {
    "files": [
@@ -41553,7 +41663,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/hearts/ui.spec.js",
@@ -41561,13 +41671,23 @@
      "excerpt": "emit Z.5 und add Z.9 kopiert"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e",
+     "7cc1c689507e2240c7c555bd068ef27de9bf2cec"
+    ]
+   },
+   "tests": [
+    "test/ui/new-games.spec.js",
+    "test/ui/room-action.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsamer Browser-Setup beziehungsweise gemeinsamer strikter Quittungshelfer am zitierten Commit und in der aktuellen Datei belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-100": {
    "files": [
@@ -42515,7 +42635,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/planned.js",
@@ -42523,13 +42643,26 @@
      "excerpt": "tote Importe (art-kit-Funktionen, spiel/funktion/CARD)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "games/planned.js",
+      "sha256": "709117d3e7995d8bdc5eff3a0d5012d865b6df682e2e7d6d4983a870af19e215"
+     }
+    ]
+   },
+   "tests": [
+    "test/planning-consistency.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Ungenutzte Sprite-Importe und die Helfer spiel/funktion/CARD entfallen. PLANNED und plannedGames exportieren weiterhin dieselben Daten.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-135": {
    "files": [
@@ -43581,7 +43714,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/scrabble/ui.spec.js",
@@ -43589,13 +43722,23 @@
      "excerpt": "emit Z.4 und add Z.7 kopiert"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e",
+     "7cc1c689507e2240c7c555bd068ef27de9bf2cec"
+    ]
+   },
+   "tests": [
+    "test/ui/new-games.spec.js",
+    "test/ui/room-action.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsamer Browser-Setup beziehungsweise gemeinsamer strikter Quittungshelfer am zitierten Commit und in der aktuellen Datei belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-176": {
    "files": [
@@ -43772,7 +43915,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/seven-card-stud/ui.spec.js",
@@ -43780,13 +43923,22 @@
      "excerpt": "zwei getrennte Importe aus browser-cases.js Z.1/Z.3"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "7cc1c689507e2240c7c555bd068ef27de9bf2cec"
+    ]
+   },
+   "tests": [
+    "test/ui/new-games.spec.js",
+    "test/ui/room-action.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsamer Browser-Setup beziehungsweise gemeinsamer strikter Quittungshelfer am zitierten Commit und in der aktuellen Datei belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-183": {
    "files": [
@@ -43798,7 +43950,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/seven-card-stud/ui.spec.js",
@@ -43806,13 +43958,22 @@
      "excerpt": "add()-Kopie Z.8"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "7cc1c689507e2240c7c555bd068ef27de9bf2cec"
+    ]
+   },
+   "tests": [
+    "test/ui/new-games.spec.js",
+    "test/ui/room-action.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsamer Browser-Setup beziehungsweise gemeinsamer strikter Quittungshelfer am zitierten Commit und in der aktuellen Datei belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-184": {
    "files": [
@@ -43876,7 +44037,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/short-deck/ui.spec.js",
@@ -43884,13 +44045,26 @@
      "excerpt": "doppelter Import aus browser-cases.js Z.1/Z.3"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "games/short-deck/ui.spec.js",
+      "sha256": "e7dcfa95d9bb659e931e3233cf91a65becefe4db288427719916a616eab10327"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/new-games.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Beide Bindungen in einem Import aus derselben Modulquelle; Testablauf unverändert.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-187": {
    "files": [
@@ -45696,7 +45870,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/arcade-kit.js",
@@ -45704,13 +45878,21 @@
      "excerpt": "ResizeObserver beim Verlassen nicht getrennt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e"
+    ]
+   },
+   "tests": [
+    "test/ui/keyboard-controls.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Abmeldung über onHide im Vorgängercommit und im aktuellen Modul. Browser belegt Freigabe und Wiederaufnahme derselben Runde.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-257": {
    "files": [
@@ -45904,7 +46086,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "public/games/backgammon/backgammon.js",
@@ -45913,12 +46095,16 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/ui/new-games.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Backgammon rendert an der alten Stelle ohne explizites Zurücksetzen des Fokus. Der gemeinsame Helfer würde neues Fokusverhalten einführen.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "abweichender-ablauf"
+   }
   },
   "QC-F-265": {
    "files": [
@@ -46242,7 +46428,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/chicago/chicago.js",
@@ -46250,13 +46436,21 @@
      "excerpt": "Z.4 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-278": {
    "files": [
@@ -46294,7 +46488,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/dame/dame.js",
@@ -46302,13 +46496,21 @@
      "excerpt": "Z.7 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-280": {
    "files": [
@@ -46398,7 +46600,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/domino/domino.js",
@@ -46406,13 +46608,21 @@
      "excerpt": "Z.5 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-284": {
    "files": [
@@ -46476,7 +46686,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/doppelagent/doppelagent.js",
@@ -46484,13 +46694,32 @@
      "excerpt": "Z.3 who() ist ein nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "public/games/doppelagent/doppelagent.js",
+      "sha256": "716cee3755e14f30b9c6d02646e34aee396d34dbde75ebc366098c055513385f"
+     },
+     {
+      "path": "public/games/maexchen/maexchen.js",
+      "sha256": "8af6d331d378e9d3e15e463b07e728175416dc13778da792594fd3964f886027"
+     }
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js",
+    "test/ui/backlog-05.spec.js",
+    "test/ui/art-w2-dice-worlds.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Doppelagent übernimmt name mit Leerstring-Fallback, Mäxchen nameOf mit Null-Fallback. Aufrufstellen und HTML-Escaping erhalten.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-287": {
    "files": [
@@ -46632,7 +46861,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/doppelkopf/doppelkopf.js",
@@ -46640,13 +46869,56 @@
      "excerpt": "Z.107-108 Auswahl → render → document.querySelector-Fokus, identisch mit hearts.js:17, monsterwuerfel.js:13 und five-card-draw.js:20 (Kandidat für einen BacklogKit-Helfer)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "public/games/kit.js",
+      "sha256": "feaa16fb5f3ccb1ced9c3a910507aa0c2abd4c6b4b8db7dce969f60b569fcc69"
+     },
+     {
+      "path": "public/games/doppelkopf/doppelkopf.js",
+      "sha256": "3f1ac252e21266a68b26fab13991a127f5ef443535a16de6d8bd0f194972ac99"
+     },
+     {
+      "path": "public/games/five-card-draw/five-card-draw.js",
+      "sha256": "ffe5e339e2425f2dac7fe606f30589d5710c72218b1729a588bac76ee8b3df1d"
+     },
+     {
+      "path": "public/games/hearts/hearts.js",
+      "sha256": "844a0cf94b911891cb9ccc5b96e2dd94f338ed13efc881b6ecda1802d389f7ce"
+     },
+     {
+      "path": "public/games/monsterwuerfel/monsterwuerfel.js",
+      "sha256": "5e47229b3ed5d6d1387fb1cb09e041ec2d45771d884d1b40e3c87b1bf5a50db9"
+     },
+     {
+      "path": "public/games/scotland-yard/scotland-yard.js",
+      "sha256": "d8bb972ced927acc2b39d34441551b290b2ea5e5989bcdf34b44161b6471083e"
+     },
+     {
+      "path": "public/games/skat/skat.js",
+      "sha256": "dc4c6f5bb4b39aeef02128d47180868785aed9e5ec55f8569679bc531ed4107b"
+     },
+     {
+      "path": "public/games/wuerfeljagd/wuerfeljagd.js",
+      "sha256": "1dba9b4b021b32aecb3a27dd0e31ac52083cf7c35d532377d1cd63c21345d129"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/new-games.spec.js",
+    "test/ui/skat-doppelkopf.spec.js",
+    "test/ui/backlog-dice.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Sieben identische Sequenzen rendern und fokussieren über kitGame. Selektoren, Auswahl und preventScroll erhalten. Tastaturfokus nach Neuzeichnen in Hearts und Würfeljagd geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-293": {
    "files": [
@@ -46684,7 +46956,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/durak/durak.js",
@@ -46692,13 +46964,21 @@
      "excerpt": "Z.8 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-295": {
    "files": [
@@ -46840,7 +47120,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/exploding-deck/exploding-deck.js",
@@ -46848,13 +47128,21 @@
      "excerpt": "Z.3 who()-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-301": {
    "files": [
@@ -47594,7 +47882,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/hearts/hearts.js",
@@ -47602,13 +47890,56 @@
      "excerpt": "Z.17 Auswahl/render/Fokus-Muster dupliziert (siehe doppelkopf.js:107)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "public/games/kit.js",
+      "sha256": "feaa16fb5f3ccb1ced9c3a910507aa0c2abd4c6b4b8db7dce969f60b569fcc69"
+     },
+     {
+      "path": "public/games/doppelkopf/doppelkopf.js",
+      "sha256": "3f1ac252e21266a68b26fab13991a127f5ef443535a16de6d8bd0f194972ac99"
+     },
+     {
+      "path": "public/games/five-card-draw/five-card-draw.js",
+      "sha256": "ffe5e339e2425f2dac7fe606f30589d5710c72218b1729a588bac76ee8b3df1d"
+     },
+     {
+      "path": "public/games/hearts/hearts.js",
+      "sha256": "844a0cf94b911891cb9ccc5b96e2dd94f338ed13efc881b6ecda1802d389f7ce"
+     },
+     {
+      "path": "public/games/monsterwuerfel/monsterwuerfel.js",
+      "sha256": "5e47229b3ed5d6d1387fb1cb09e041ec2d45771d884d1b40e3c87b1bf5a50db9"
+     },
+     {
+      "path": "public/games/scotland-yard/scotland-yard.js",
+      "sha256": "d8bb972ced927acc2b39d34441551b290b2ea5e5989bcdf34b44161b6471083e"
+     },
+     {
+      "path": "public/games/skat/skat.js",
+      "sha256": "dc4c6f5bb4b39aeef02128d47180868785aed9e5ec55f8569679bc531ed4107b"
+     },
+     {
+      "path": "public/games/wuerfeljagd/wuerfeljagd.js",
+      "sha256": "1dba9b4b021b32aecb3a27dd0e31ac52083cf7c35d532377d1cd63c21345d129"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/new-games.spec.js",
+    "test/ui/skat-doppelkopf.spec.js",
+    "test/ui/backlog-dice.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Sieben identische Sequenzen rendern und fokussieren über kitGame. Selektoren, Auswahl und preventScroll erhalten. Tastaturfokus nach Neuzeichnen in Hearts und Würfeljagd geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-330": {
    "files": [
@@ -47776,7 +48107,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/kniffel/kniffel.js",
@@ -47784,13 +48115,21 @@
      "excerpt": "Z.126/133 look-Titel 'Alle drei Spalten'/'Punkteblätter aller' bleiben deutsch, weil core.js:393 sie nur mit esc() ausgibt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/release-language.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Beide Ansichtstitel verwenden I18n.t; Regression prüft Sprache und beide Varianten.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-337": {
    "files": [
@@ -47854,7 +48193,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/kniffel/kniffel.js",
@@ -47862,13 +48201,21 @@
      "excerpt": "Z.23 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-340": {
    "files": [
@@ -47958,7 +48305,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/labyrinth-brett/labyrinth-brett.js",
@@ -47966,13 +48313,21 @@
      "excerpt": "Z.3 person() ist ein nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-344": {
    "files": [
@@ -48010,7 +48365,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/luegenwuerfel/luegenwuerfel.js",
@@ -48018,13 +48373,21 @@
      "excerpt": "Z.5 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-346": {
    "files": [
@@ -48088,7 +48451,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/maexchen/maexchen.js",
@@ -48096,13 +48459,32 @@
      "excerpt": "Z.54/64 derselbe name-Helfer zweimal in der Datei (entspricht nameOf)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "public/games/doppelagent/doppelagent.js",
+      "sha256": "716cee3755e14f30b9c6d02646e34aee396d34dbde75ebc366098c055513385f"
+     },
+     {
+      "path": "public/games/maexchen/maexchen.js",
+      "sha256": "8af6d331d378e9d3e15e463b07e728175416dc13778da792594fd3964f886027"
+     }
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js",
+    "test/ui/backlog-05.spec.js",
+    "test/ui/art-w2-dice-worlds.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Doppelagent übernimmt name mit Leerstring-Fallback, Mäxchen nameOf mit Null-Fallback. Aufrufstellen und HTML-Escaping erhalten.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-349": {
    "files": [
@@ -48478,7 +48860,7 @@
    "group": "Browser-Ansichten und Nachweise",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/monopoly/monopoly.js",
@@ -48486,13 +48868,21 @@
      "excerpt": "Z.111 ResizeObserver wird beim Verlassen des Spiels nie getrennt (nur bei einem Viewport-Wechsel) und hält das gelöste DOM fest"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "a0da7f9bd4197363860028b6ed78742484f9f983"
+    ]
+   },
+   "tests": [
+    "test/ui/responsive.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus a8cbf12. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Abmeldung über onHide im Vorgängercommit und im aktuellen Modul. Browser belegt Freigabe und Wiederaufnahme derselben Runde.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-364": {
    "files": [
@@ -48842,7 +49232,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/monsterwuerfel/monsterwuerfel.js",
@@ -48850,13 +49240,56 @@
      "excerpt": "Z.13 Auswahl/render/Fokus-Muster dupliziert (siehe doppelkopf.js:107)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "public/games/kit.js",
+      "sha256": "feaa16fb5f3ccb1ced9c3a910507aa0c2abd4c6b4b8db7dce969f60b569fcc69"
+     },
+     {
+      "path": "public/games/doppelkopf/doppelkopf.js",
+      "sha256": "3f1ac252e21266a68b26fab13991a127f5ef443535a16de6d8bd0f194972ac99"
+     },
+     {
+      "path": "public/games/five-card-draw/five-card-draw.js",
+      "sha256": "ffe5e339e2425f2dac7fe606f30589d5710c72218b1729a588bac76ee8b3df1d"
+     },
+     {
+      "path": "public/games/hearts/hearts.js",
+      "sha256": "844a0cf94b911891cb9ccc5b96e2dd94f338ed13efc881b6ecda1802d389f7ce"
+     },
+     {
+      "path": "public/games/monsterwuerfel/monsterwuerfel.js",
+      "sha256": "5e47229b3ed5d6d1387fb1cb09e041ec2d45771d884d1b40e3c87b1bf5a50db9"
+     },
+     {
+      "path": "public/games/scotland-yard/scotland-yard.js",
+      "sha256": "d8bb972ced927acc2b39d34441551b290b2ea5e5989bcdf34b44161b6471083e"
+     },
+     {
+      "path": "public/games/skat/skat.js",
+      "sha256": "dc4c6f5bb4b39aeef02128d47180868785aed9e5ec55f8569679bc531ed4107b"
+     },
+     {
+      "path": "public/games/wuerfeljagd/wuerfeljagd.js",
+      "sha256": "1dba9b4b021b32aecb3a27dd0e31ac52083cf7c35d532377d1cd63c21345d129"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/new-games.spec.js",
+    "test/ui/skat-doppelkopf.spec.js",
+    "test/ui/backlog-dice.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Sieben identische Sequenzen rendern und fokussieren über kitGame. Selektoren, Auswahl und preventScroll erhalten. Tastaturfokus nach Neuzeichnen in Hearts und Würfeljagd geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-378": {
    "files": [
@@ -48868,7 +49301,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/muehle/muehle.js",
@@ -48876,13 +49309,21 @@
      "excerpt": "Z.15 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-379": {
    "files": [
@@ -49336,7 +49777,7 @@
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/poker/poker.js",
@@ -49344,13 +49785,21 @@
      "excerpt": "(Teilprüfung per Musterscan, 1538 Z.) Z.719–753: tick() ist eine Dauerschleife mit requestAnimationFrame, die nie stoppt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "cf5baf7240cd802d4f49b13ad23ecb9a5bd35233"
+    ]
+   },
+   "tests": [
+    "games/five-card-draw/poker-regression.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Beim Parken und Verlassen wird der Animationsframe abgebrochen. Reale Frames und dieselbe Hand werden im Browser geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-397": {
    "files": [
@@ -49466,7 +49915,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "teilweise-behoben",
    "sources": [
     {
      "path": "public/games/poker/poker.js",
@@ -49475,12 +49924,18 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "games/five-card-draw/poker-regression.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 9220179. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
+   "testEvidence": "Parken und versteckte Ansicht stoppen die Frames. Die sichtbare Ansicht behält ihre Aktualisierung.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Abfragen und Takt in sichtbarer 2D-/3D-Ansicht separat messen."
+   ],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-teilpruefung"
+   }
   },
   "QC-F-402": {
    "files": [
@@ -49856,7 +50311,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/reversi/reversi.js",
@@ -49864,13 +50319,21 @@
      "excerpt": "nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-417": {
    "files": [
@@ -49908,7 +50371,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/reversi/reversi.js",
@@ -49916,13 +50379,21 @@
      "excerpt": "Z.6 nameOf als Duplikat von BacklogKit.name"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-419": {
    "files": [
@@ -50402,7 +50873,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/schiffe/schiffe.js",
@@ -50410,13 +50881,21 @@
      "excerpt": "Z.125 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-438": {
    "files": [
@@ -50454,7 +50933,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/schiffe/schiffe.js",
@@ -50462,13 +50941,21 @@
      "excerpt": "nameOf 125 Kopie von BacklogKit.name"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-440": {
    "files": [
@@ -50948,7 +51435,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/schwimmen/schwimmen.js",
@@ -50956,13 +51443,21 @@
      "excerpt": "nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-459": {
    "files": [
@@ -51026,7 +51521,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/schwimmen/schwimmen.js",
@@ -51034,13 +51529,21 @@
      "excerpt": "Z.17 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-462": {
    "files": [
@@ -51780,7 +52283,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/shutthebox/shutthebox.js",
@@ -51788,13 +52291,21 @@
      "excerpt": "Z.7 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-491": {
    "files": [
@@ -52430,7 +52941,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/spiel-des-lebens/spiel-des-lebens.js",
@@ -52438,13 +52949,21 @@
      "excerpt": "ResizeObserver beim Verlassen nicht getrennt (Z.78)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "a0da7f9bd4197363860028b6ed78742484f9f983"
+    ]
+   },
+   "tests": [
+    "test/ui/responsive.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus a8cbf12. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Abmeldung über onHide im Vorgängercommit und im aktuellen Modul. Browser belegt Freigabe und Wiederaufnahme derselben Runde.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-516": {
    "files": [
@@ -52482,7 +53001,7 @@
    "group": "Browser-Ansichten und Nachweise",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/spiel-des-lebens/spiel-des-lebens.js",
@@ -52490,13 +53009,21 @@
      "excerpt": "Z.78: ResizeObserver wird nur beim Wechsel des Viewports getrennt, beim Verlassen des Spiels bleibt er am alten Element hängen"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "a0da7f9bd4197363860028b6ed78742484f9f983"
+    ]
+   },
+   "tests": [
+    "test/ui/responsive.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus a8cbf12. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Abmeldung über onHide im Vorgängercommit und im aktuellen Modul. Browser belegt Freigabe und Wiederaufnahme derselben Runde.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-518": {
    "files": [
@@ -53002,7 +53529,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/tickendes-paket/tickendes-paket.js",
@@ -53010,13 +53537,21 @@
      "excerpt": "nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-538": {
    "files": [
@@ -53106,7 +53641,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/tickendes-paket/tickendes-paket.js",
@@ -53114,13 +53649,21 @@
      "excerpt": "Z.4 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-542": {
    "files": [
@@ -53132,7 +53675,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/viergewinnt/viergewinnt.js",
@@ -53140,13 +53683,21 @@
      "excerpt": "nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-543": {
    "files": [
@@ -53184,7 +53735,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/viergewinnt/viergewinnt.js",
@@ -53192,13 +53743,21 @@
      "excerpt": "Z.8 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-545": {
    "files": [
@@ -53392,7 +53951,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/wer-bin-ich/wer-bin-ich.js",
@@ -53400,13 +53959,21 @@
      "excerpt": "nm 11 Kopie von BacklogKit.name"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "1e796828a37c2d0aeff34b604eea825fba6e1498"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 1b6c2b7. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-553": {
    "files": [
@@ -53964,7 +54531,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "teilweise-behoben",
    "sources": [
     {
      "path": "public/games/wuerfelduell/wuerfelduell.js",
@@ -53973,12 +54540,18 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/release-language.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
+   "testEvidence": "Namensauflösung bereits gemeinsam; Übersetzungsdelegation weiter lokal.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Lokalen tx-Vertrag und Sprachgrenzen vor Zusammenführung prüfen."
+   ],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-teilpruefung"
+   }
   },
   "QC-F-575": {
    "files": [
@@ -54068,7 +54641,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/wuerfelpoker/wuerfelpoker.js",
@@ -54076,13 +54649,21 @@
      "excerpt": "nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-579": {
    "files": [
@@ -54120,7 +54701,7 @@
    "group": "Einzelbefunde in Spiel- oder Servermodulen",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/wuerfelpoker/wuerfelpoker.js",
@@ -54128,13 +54709,21 @@
      "excerpt": "Z.6 nameOf-Duplikat"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "f94c53be1a363575d2ea117b87db18d338157db6"
+    ]
+   },
+   "tests": [
+    "test/client-hint-escape.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Lokale Namensauflösung ist schon am genannten Commit durch BacklogKit.name oder nameOf ersetzt. Bestehende Wahl von Leerstring- und Null-Fallback sowie Escaping geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-581": {
    "files": [
@@ -58306,7 +58895,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/admin-recovery.test.js",
@@ -58314,13 +58903,45 @@
      "excerpt": "temp-Ordner nicht aufgeräumt"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/temp-dir.js",
+      "sha256": "2348425237b605063636a05a459eccd313b0abc897daa467b8e3de8930076340"
+     },
+     {
+      "path": "test/admin-recovery.test.js",
+      "sha256": "0c51a379119a8a117bab2ca29ce5e43732eb309b3dd4aa237e651508ec991ffe"
+     },
+     {
+      "path": "test/monopoly.test.js",
+      "sha256": "61b46164acf2205fadbd1791e88cfb1ccc7d0376b5d95cb9111e2111e7450880"
+     },
+     {
+      "path": "test/monopoly-themes.test.js",
+      "sha256": "7a7a52911207d23d624483e45b4c92512eb267aa637808cecd3f02fc458d804d"
+     },
+     {
+      "path": "test/v2-13-14.test.js",
+      "sha256": "a1cffd3ca4e7c5f95ccca229f14f36c3a00b23ad848b6cf5c7f4617e73870e8b"
+     }
+    ]
+   },
+   "tests": [
+    "test/admin-recovery.test.js",
+    "test/monopoly.test.js",
+    "test/monopoly-themes.test.js",
+    "test/v2-13-14.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Testverzeichnisse erhalten testgebundene Aufräum-Hooks. Isolierter Windows-Temp-Pfad nach den vier Suiten vollständig leer.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-742": {
    "files": [
@@ -58332,7 +58953,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/art-w1-tw01.test.js",
@@ -58340,13 +58961,45 @@
      "excerpt": "doppelter fs-Import Z.4/5"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/world-art-checks.js",
+      "sha256": "139d7ac965fdafb3ebc038bb503231fd9035373b82f90767d9a2d18220a65243"
+     },
+     {
+      "path": "test/art-w1-tw01.test.js",
+      "sha256": "ab83d3385ddeefec7f0329c1bad9dc538afc8f66951dd541cce97ce1cf1f7dd0"
+     },
+     {
+      "path": "test/art-w2-dice-worlds.test.js",
+      "sha256": "4c16c99c6917c2cba229acd97f96b2cc491f5734f880bfbf2e4f96556e75bb72"
+     },
+     {
+      "path": "test/art-w3-board-worlds.test.js",
+      "sha256": "c5f6435e6e7a7c128aae5fa3a3e48f16ab971fdaba9d46399cd426fc2c457147"
+     },
+     {
+      "path": "test/art-w4-deck-worlds.test.js",
+      "sha256": "a1a5614ca951c24527a4a71fe3b3f93864c5f4a07129acca6eca0e5342866d0e"
+     }
+    ]
+   },
+   "tests": [
+    "test/art-w1-tw01.test.js",
+    "test/art-w2-dice-worlds.test.js",
+    "test/art-w3-board-worlds.test.js",
+    "test/art-w4-deck-worlds.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Datei-, SVG-, CSS- und Farbprüfung. Weltselektoren, Limits und Variantenpräfixe bleiben unterschiedlich, fehlende Farben führen zum Fehler.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-743": {
    "files": [
@@ -58358,7 +59011,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/art-w1-tw01.test.js",
@@ -58366,13 +59019,45 @@
      "excerpt": "SVG-Prüfschleife Z.101-104 auch in art-w2/w3/w4"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/world-art-checks.js",
+      "sha256": "139d7ac965fdafb3ebc038bb503231fd9035373b82f90767d9a2d18220a65243"
+     },
+     {
+      "path": "test/art-w1-tw01.test.js",
+      "sha256": "ab83d3385ddeefec7f0329c1bad9dc538afc8f66951dd541cce97ce1cf1f7dd0"
+     },
+     {
+      "path": "test/art-w2-dice-worlds.test.js",
+      "sha256": "4c16c99c6917c2cba229acd97f96b2cc491f5734f880bfbf2e4f96556e75bb72"
+     },
+     {
+      "path": "test/art-w3-board-worlds.test.js",
+      "sha256": "c5f6435e6e7a7c128aae5fa3a3e48f16ab971fdaba9d46399cd426fc2c457147"
+     },
+     {
+      "path": "test/art-w4-deck-worlds.test.js",
+      "sha256": "a1a5614ca951c24527a4a71fe3b3f93864c5f4a07129acca6eca0e5342866d0e"
+     }
+    ]
+   },
+   "tests": [
+    "test/art-w1-tw01.test.js",
+    "test/art-w2-dice-worlds.test.js",
+    "test/art-w3-board-worlds.test.js",
+    "test/art-w4-deck-worlds.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Datei-, SVG-, CSS- und Farbprüfung. Weltselektoren, Limits und Variantenpräfixe bleiben unterschiedlich, fehlende Farben führen zum Fehler.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-744": {
    "files": [
@@ -58436,7 +59121,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/art-w2-dice-worlds.test.js",
@@ -58444,13 +59129,45 @@
      "excerpt": "hex/lum/contrast/vars/colors Z.12-16 identisch in art-w3/w4 (3 Kopien)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/world-art-checks.js",
+      "sha256": "139d7ac965fdafb3ebc038bb503231fd9035373b82f90767d9a2d18220a65243"
+     },
+     {
+      "path": "test/art-w1-tw01.test.js",
+      "sha256": "ab83d3385ddeefec7f0329c1bad9dc538afc8f66951dd541cce97ce1cf1f7dd0"
+     },
+     {
+      "path": "test/art-w2-dice-worlds.test.js",
+      "sha256": "4c16c99c6917c2cba229acd97f96b2cc491f5734f880bfbf2e4f96556e75bb72"
+     },
+     {
+      "path": "test/art-w3-board-worlds.test.js",
+      "sha256": "c5f6435e6e7a7c128aae5fa3a3e48f16ab971fdaba9d46399cd426fc2c457147"
+     },
+     {
+      "path": "test/art-w4-deck-worlds.test.js",
+      "sha256": "a1a5614ca951c24527a4a71fe3b3f93864c5f4a07129acca6eca0e5342866d0e"
+     }
+    ]
+   },
+   "tests": [
+    "test/art-w1-tw01.test.js",
+    "test/art-w2-dice-worlds.test.js",
+    "test/art-w3-board-worlds.test.js",
+    "test/art-w4-deck-worlds.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Datei-, SVG-, CSS- und Farbprüfung. Weltselektoren, Limits und Variantenpräfixe bleiben unterschiedlich, fehlende Farben führen zum Fehler.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-747": {
    "files": [
@@ -58462,7 +59179,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/art-w2-dice-worlds.test.js",
@@ -58470,13 +59187,45 @@
      "excerpt": "SVG-Schleife Z.68-71 kopiert"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/world-art-checks.js",
+      "sha256": "139d7ac965fdafb3ebc038bb503231fd9035373b82f90767d9a2d18220a65243"
+     },
+     {
+      "path": "test/art-w1-tw01.test.js",
+      "sha256": "ab83d3385ddeefec7f0329c1bad9dc538afc8f66951dd541cce97ce1cf1f7dd0"
+     },
+     {
+      "path": "test/art-w2-dice-worlds.test.js",
+      "sha256": "4c16c99c6917c2cba229acd97f96b2cc491f5734f880bfbf2e4f96556e75bb72"
+     },
+     {
+      "path": "test/art-w3-board-worlds.test.js",
+      "sha256": "c5f6435e6e7a7c128aae5fa3a3e48f16ab971fdaba9d46399cd426fc2c457147"
+     },
+     {
+      "path": "test/art-w4-deck-worlds.test.js",
+      "sha256": "a1a5614ca951c24527a4a71fe3b3f93864c5f4a07129acca6eca0e5342866d0e"
+     }
+    ]
+   },
+   "tests": [
+    "test/art-w1-tw01.test.js",
+    "test/art-w2-dice-worlds.test.js",
+    "test/art-w3-board-worlds.test.js",
+    "test/art-w4-deck-worlds.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Datei-, SVG-, CSS- und Farbprüfung. Weltselektoren, Limits und Variantenpräfixe bleiben unterschiedlich, fehlende Farben führen zum Fehler.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-748": {
    "files": [
@@ -58488,7 +59237,7 @@
    "group": "Geteilte Stile und Ansichtskomponenten",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/art-w3-board-worlds.test.js",
@@ -58496,13 +59245,45 @@
      "excerpt": "Kontrast-/Selektor-Helfer Z.14-20 kopiert"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/world-art-checks.js",
+      "sha256": "139d7ac965fdafb3ebc038bb503231fd9035373b82f90767d9a2d18220a65243"
+     },
+     {
+      "path": "test/art-w1-tw01.test.js",
+      "sha256": "ab83d3385ddeefec7f0329c1bad9dc538afc8f66951dd541cce97ce1cf1f7dd0"
+     },
+     {
+      "path": "test/art-w2-dice-worlds.test.js",
+      "sha256": "4c16c99c6917c2cba229acd97f96b2cc491f5734f880bfbf2e4f96556e75bb72"
+     },
+     {
+      "path": "test/art-w3-board-worlds.test.js",
+      "sha256": "c5f6435e6e7a7c128aae5fa3a3e48f16ab971fdaba9d46399cd426fc2c457147"
+     },
+     {
+      "path": "test/art-w4-deck-worlds.test.js",
+      "sha256": "a1a5614ca951c24527a4a71fe3b3f93864c5f4a07129acca6eca0e5342866d0e"
+     }
+    ]
+   },
+   "tests": [
+    "test/art-w1-tw01.test.js",
+    "test/art-w2-dice-worlds.test.js",
+    "test/art-w3-board-worlds.test.js",
+    "test/art-w4-deck-worlds.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Datei-, SVG-, CSS- und Farbprüfung. Weltselektoren, Limits und Variantenpräfixe bleiben unterschiedlich, fehlende Farben führen zum Fehler.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-749": {
    "files": [
@@ -58514,7 +59295,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/art-w3-board-worlds.test.js",
@@ -58522,13 +59303,45 @@
      "excerpt": "SVG-Schleife Z.97-100 kopiert"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/world-art-checks.js",
+      "sha256": "139d7ac965fdafb3ebc038bb503231fd9035373b82f90767d9a2d18220a65243"
+     },
+     {
+      "path": "test/art-w1-tw01.test.js",
+      "sha256": "ab83d3385ddeefec7f0329c1bad9dc538afc8f66951dd541cce97ce1cf1f7dd0"
+     },
+     {
+      "path": "test/art-w2-dice-worlds.test.js",
+      "sha256": "4c16c99c6917c2cba229acd97f96b2cc491f5734f880bfbf2e4f96556e75bb72"
+     },
+     {
+      "path": "test/art-w3-board-worlds.test.js",
+      "sha256": "c5f6435e6e7a7c128aae5fa3a3e48f16ab971fdaba9d46399cd426fc2c457147"
+     },
+     {
+      "path": "test/art-w4-deck-worlds.test.js",
+      "sha256": "a1a5614ca951c24527a4a71fe3b3f93864c5f4a07129acca6eca0e5342866d0e"
+     }
+    ]
+   },
+   "tests": [
+    "test/art-w1-tw01.test.js",
+    "test/art-w2-dice-worlds.test.js",
+    "test/art-w3-board-worlds.test.js",
+    "test/art-w4-deck-worlds.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Datei-, SVG-, CSS- und Farbprüfung. Weltselektoren, Limits und Variantenpräfixe bleiben unterschiedlich, fehlende Farben führen zum Fehler.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-750": {
    "files": [
@@ -58540,7 +59353,7 @@
    "group": "Geteilte Stile und Ansichtskomponenten",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/art-w4-deck-worlds.test.js",
@@ -58548,13 +59361,45 @@
      "excerpt": "Kontrast-/Selektor-Helfer Z.16-22 kopiert"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/world-art-checks.js",
+      "sha256": "139d7ac965fdafb3ebc038bb503231fd9035373b82f90767d9a2d18220a65243"
+     },
+     {
+      "path": "test/art-w1-tw01.test.js",
+      "sha256": "ab83d3385ddeefec7f0329c1bad9dc538afc8f66951dd541cce97ce1cf1f7dd0"
+     },
+     {
+      "path": "test/art-w2-dice-worlds.test.js",
+      "sha256": "4c16c99c6917c2cba229acd97f96b2cc491f5734f880bfbf2e4f96556e75bb72"
+     },
+     {
+      "path": "test/art-w3-board-worlds.test.js",
+      "sha256": "c5f6435e6e7a7c128aae5fa3a3e48f16ab971fdaba9d46399cd426fc2c457147"
+     },
+     {
+      "path": "test/art-w4-deck-worlds.test.js",
+      "sha256": "a1a5614ca951c24527a4a71fe3b3f93864c5f4a07129acca6eca0e5342866d0e"
+     }
+    ]
+   },
+   "tests": [
+    "test/art-w1-tw01.test.js",
+    "test/art-w2-dice-worlds.test.js",
+    "test/art-w3-board-worlds.test.js",
+    "test/art-w4-deck-worlds.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Datei-, SVG-, CSS- und Farbprüfung. Weltselektoren, Limits und Variantenpräfixe bleiben unterschiedlich, fehlende Farben führen zum Fehler.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-751": {
    "files": [
@@ -58592,7 +59437,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/art-w4-deck-worlds.test.js",
@@ -58600,13 +59445,45 @@
      "excerpt": "SVG-Schleife Z.95-98 kopiert"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/world-art-checks.js",
+      "sha256": "139d7ac965fdafb3ebc038bb503231fd9035373b82f90767d9a2d18220a65243"
+     },
+     {
+      "path": "test/art-w1-tw01.test.js",
+      "sha256": "ab83d3385ddeefec7f0329c1bad9dc538afc8f66951dd541cce97ce1cf1f7dd0"
+     },
+     {
+      "path": "test/art-w2-dice-worlds.test.js",
+      "sha256": "4c16c99c6917c2cba229acd97f96b2cc491f5734f880bfbf2e4f96556e75bb72"
+     },
+     {
+      "path": "test/art-w3-board-worlds.test.js",
+      "sha256": "c5f6435e6e7a7c128aae5fa3a3e48f16ab971fdaba9d46399cd426fc2c457147"
+     },
+     {
+      "path": "test/art-w4-deck-worlds.test.js",
+      "sha256": "a1a5614ca951c24527a4a71fe3b3f93864c5f4a07129acca6eca0e5342866d0e"
+     }
+    ]
+   },
+   "tests": [
+    "test/art-w1-tw01.test.js",
+    "test/art-w2-dice-worlds.test.js",
+    "test/art-w3-board-worlds.test.js",
+    "test/art-w4-deck-worlds.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Datei-, SVG-, CSS- und Farbprüfung. Weltselektoren, Limits und Variantenpräfixe bleiben unterschiedlich, fehlende Farben führen zum Fehler.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-753": {
    "files": [
@@ -59121,7 +59998,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/blackjack.test.js",
@@ -59129,13 +60006,40 @@
      "excerpt": "FILL/stack Z.7-9 in card-action.test.js Z.143-144 kopiert"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/card-room-fixtures.js",
+      "sha256": "f1f8f3a34d313af8a6bcc7c37259b08acb46c30241168a7b784631291f9860b8"
+     },
+     {
+      "path": "test/blackjack.test.js",
+      "sha256": "bcc15dd172e41d4f4e0d194ff91f7af3c5de73983512901579264de0dac9b5e3"
+     },
+     {
+      "path": "test/card-flow.test.js",
+      "sha256": "1e656a2e3d61522f254c0fe35eb78a649da369b844b42657152a48b5e17cac08"
+     },
+     {
+      "path": "test/card-action.test.js",
+      "sha256": "89afbbf03311993d3ec983c1da3300a955ef4689d64003159448da5ac8d3be43"
+     }
+    ]
+   },
+   "tests": [
+    "test/blackjack.test.js",
+    "test/card-flow.test.js",
+    "test/card-action.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Schuh- und Ansichts-Fixtures. Vollständige Dealer-Kartenfolge und gültiger Zug nach reconnect immer belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-773": {
    "files": [
@@ -59147,7 +60051,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/blackjack.test.js",
@@ -59155,13 +60059,40 @@
      "excerpt": "selbstbezügliche Assertion per slice(0,r.dealer.length) Z.45"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/card-room-fixtures.js",
+      "sha256": "f1f8f3a34d313af8a6bcc7c37259b08acb46c30241168a7b784631291f9860b8"
+     },
+     {
+      "path": "test/blackjack.test.js",
+      "sha256": "bcc15dd172e41d4f4e0d194ff91f7af3c5de73983512901579264de0dac9b5e3"
+     },
+     {
+      "path": "test/card-flow.test.js",
+      "sha256": "1e656a2e3d61522f254c0fe35eb78a649da369b844b42657152a48b5e17cac08"
+     },
+     {
+      "path": "test/card-action.test.js",
+      "sha256": "89afbbf03311993d3ec983c1da3300a955ef4689d64003159448da5ac8d3be43"
+     }
+    ]
+   },
+   "tests": [
+    "test/blackjack.test.js",
+    "test/card-flow.test.js",
+    "test/card-action.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Schuh- und Ansichts-Fixtures. Vollständige Dealer-Kartenfolge und gültiger Zug nach reconnect immer belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-774": {
    "files": [
@@ -59459,7 +60390,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/card-action.test.js",
@@ -59467,13 +60398,40 @@
      "excerpt": "payload/everyone/rejectsUnchanged Z.20-26 identisch in card-flow.test.js"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/card-room-fixtures.js",
+      "sha256": "f1f8f3a34d313af8a6bcc7c37259b08acb46c30241168a7b784631291f9860b8"
+     },
+     {
+      "path": "test/blackjack.test.js",
+      "sha256": "bcc15dd172e41d4f4e0d194ff91f7af3c5de73983512901579264de0dac9b5e3"
+     },
+     {
+      "path": "test/card-flow.test.js",
+      "sha256": "1e656a2e3d61522f254c0fe35eb78a649da369b844b42657152a48b5e17cac08"
+     },
+     {
+      "path": "test/card-action.test.js",
+      "sha256": "89afbbf03311993d3ec983c1da3300a955ef4689d64003159448da5ac8d3be43"
+     }
+    ]
+   },
+   "tests": [
+    "test/blackjack.test.js",
+    "test/card-flow.test.js",
+    "test/card-action.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Schuh- und Ansichts-Fixtures. Vollständige Dealer-Kartenfolge und gültiger Zug nach reconnect immer belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-786": {
    "files": [
@@ -59485,7 +60443,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/card-action.test.js",
@@ -59493,13 +60451,40 @@
      "excerpt": "FILL/stackShoe Z.143-144 aus blackjack kopiert"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/card-room-fixtures.js",
+      "sha256": "f1f8f3a34d313af8a6bcc7c37259b08acb46c30241168a7b784631291f9860b8"
+     },
+     {
+      "path": "test/blackjack.test.js",
+      "sha256": "bcc15dd172e41d4f4e0d194ff91f7af3c5de73983512901579264de0dac9b5e3"
+     },
+     {
+      "path": "test/card-flow.test.js",
+      "sha256": "1e656a2e3d61522f254c0fe35eb78a649da369b844b42657152a48b5e17cac08"
+     },
+     {
+      "path": "test/card-action.test.js",
+      "sha256": "89afbbf03311993d3ec983c1da3300a955ef4689d64003159448da5ac8d3be43"
+     }
+    ]
+   },
+   "tests": [
+    "test/blackjack.test.js",
+    "test/card-flow.test.js",
+    "test/card-action.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Schuh- und Ansichts-Fixtures. Vollständige Dealer-Kartenfolge und gültiger Zug nach reconnect immer belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-787": {
    "files": [
@@ -59511,7 +60496,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/card-action.test.js",
@@ -59519,13 +60504,40 @@
      "excerpt": "triviale Assertion ids.length===2 Z.43"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/card-room-fixtures.js",
+      "sha256": "f1f8f3a34d313af8a6bcc7c37259b08acb46c30241168a7b784631291f9860b8"
+     },
+     {
+      "path": "test/blackjack.test.js",
+      "sha256": "bcc15dd172e41d4f4e0d194ff91f7af3c5de73983512901579264de0dac9b5e3"
+     },
+     {
+      "path": "test/card-flow.test.js",
+      "sha256": "1e656a2e3d61522f254c0fe35eb78a649da369b844b42657152a48b5e17cac08"
+     },
+     {
+      "path": "test/card-action.test.js",
+      "sha256": "89afbbf03311993d3ec983c1da3300a955ef4689d64003159448da5ac8d3be43"
+     }
+    ]
+   },
+   "tests": [
+    "test/blackjack.test.js",
+    "test/card-flow.test.js",
+    "test/card-action.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Schuh- und Ansichts-Fixtures. Vollständige Dealer-Kartenfolge und gültiger Zug nach reconnect immer belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-788": {
    "files": [
@@ -59537,7 +60549,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/card-action.test.js",
@@ -59545,13 +60557,40 @@
      "excerpt": "bedingte Assertion Z.129"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/card-room-fixtures.js",
+      "sha256": "f1f8f3a34d313af8a6bcc7c37259b08acb46c30241168a7b784631291f9860b8"
+     },
+     {
+      "path": "test/blackjack.test.js",
+      "sha256": "bcc15dd172e41d4f4e0d194ff91f7af3c5de73983512901579264de0dac9b5e3"
+     },
+     {
+      "path": "test/card-flow.test.js",
+      "sha256": "1e656a2e3d61522f254c0fe35eb78a649da369b844b42657152a48b5e17cac08"
+     },
+     {
+      "path": "test/card-action.test.js",
+      "sha256": "89afbbf03311993d3ec983c1da3300a955ef4689d64003159448da5ac8d3be43"
+     }
+    ]
+   },
+   "tests": [
+    "test/blackjack.test.js",
+    "test/card-flow.test.js",
+    "test/card-action.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsame Schuh- und Ansichts-Fixtures. Vollständige Dealer-Kartenfolge und gültiger Zug nach reconnect immer belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-789": {
    "files": [
@@ -60317,7 +61356,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/monopoly-themes.test.js",
@@ -60325,13 +61364,45 @@
      "excerpt": "Z.129 und Z.151 tmp-Verzeichnisse werden nicht gelöscht"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/temp-dir.js",
+      "sha256": "2348425237b605063636a05a459eccd313b0abc897daa467b8e3de8930076340"
+     },
+     {
+      "path": "test/admin-recovery.test.js",
+      "sha256": "0c51a379119a8a117bab2ca29ce5e43732eb309b3dd4aa237e651508ec991ffe"
+     },
+     {
+      "path": "test/monopoly.test.js",
+      "sha256": "61b46164acf2205fadbd1791e88cfb1ccc7d0376b5d95cb9111e2111e7450880"
+     },
+     {
+      "path": "test/monopoly-themes.test.js",
+      "sha256": "7a7a52911207d23d624483e45b4c92512eb267aa637808cecd3f02fc458d804d"
+     },
+     {
+      "path": "test/v2-13-14.test.js",
+      "sha256": "a1cffd3ca4e7c5f95ccca229f14f36c3a00b23ad848b6cf5c7f4617e73870e8b"
+     }
+    ]
+   },
+   "tests": [
+    "test/admin-recovery.test.js",
+    "test/monopoly.test.js",
+    "test/monopoly-themes.test.js",
+    "test/v2-13-14.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Testverzeichnisse erhalten testgebundene Aufräum-Hooks. Isolierter Windows-Temp-Pfad nach den vier Suiten vollständig leer.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-819": {
    "files": [
@@ -60369,7 +61440,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/monopoly.test.js",
@@ -60377,13 +61448,45 @@
      "excerpt": "Z.118 tmp-Verzeichnis wird nicht gelöscht"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/temp-dir.js",
+      "sha256": "2348425237b605063636a05a459eccd313b0abc897daa467b8e3de8930076340"
+     },
+     {
+      "path": "test/admin-recovery.test.js",
+      "sha256": "0c51a379119a8a117bab2ca29ce5e43732eb309b3dd4aa237e651508ec991ffe"
+     },
+     {
+      "path": "test/monopoly.test.js",
+      "sha256": "61b46164acf2205fadbd1791e88cfb1ccc7d0376b5d95cb9111e2111e7450880"
+     },
+     {
+      "path": "test/monopoly-themes.test.js",
+      "sha256": "7a7a52911207d23d624483e45b4c92512eb267aa637808cecd3f02fc458d804d"
+     },
+     {
+      "path": "test/v2-13-14.test.js",
+      "sha256": "a1cffd3ca4e7c5f95ccca229f14f36c3a00b23ad848b6cf5c7f4617e73870e8b"
+     }
+    ]
+   },
+   "tests": [
+    "test/admin-recovery.test.js",
+    "test/monopoly.test.js",
+    "test/monopoly-themes.test.js",
+    "test/v2-13-14.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Testverzeichnisse erhalten testgebundene Aufräum-Hooks. Isolierter Windows-Temp-Pfad nach den vier Suiten vollständig leer.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-821": {
    "files": [
@@ -62825,7 +63928,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/ui/backlog09-controls.spec.js",
@@ -62833,13 +63936,31 @@
      "excerpt": "Die send-Antworten Z. 3 (settings/sit/addBot/start) werden nicht geprüft"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/ui/backlog09-controls.spec.js",
+      "sha256": "f78e36d5b5c6aaa8b8bfcf23b63a3ef36b56e55cf6b51c0ba0b67d16259936a2"
+     },
+     {
+      "path": "test/ui/backlog09-reconnect.spec.js",
+      "sha256": "308d5c9779d5562f77a1db08558201bfc0a0ebb980667ed8b8f95f624b3f6eb0"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/backlog09-controls.spec.js",
+    "test/ui/backlog09-reconnect.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Sieben Setup-Kommandos verlangen jetzt jeweils eine echte positive Quittung. Die übrigen Zustands- und Eingabeprüfungen bleiben wirksam.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-910": {
    "files": [
@@ -62877,7 +63998,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/ui/backlog09-reconnect.spec.js",
@@ -62885,13 +64006,31 @@
      "excerpt": "send-Antworten Z. 3-4 ungeprüft"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/ui/backlog09-controls.spec.js",
+      "sha256": "f78e36d5b5c6aaa8b8bfcf23b63a3ef36b56e55cf6b51c0ba0b67d16259936a2"
+     },
+     {
+      "path": "test/ui/backlog09-reconnect.spec.js",
+      "sha256": "308d5c9779d5562f77a1db08558201bfc0a0ebb980667ed8b8f95f624b3f6eb0"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/backlog09-controls.spec.js",
+    "test/ui/backlog09-reconnect.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Sieben Setup-Kommandos verlangen jetzt jeweils eine echte positive Quittung. Die übrigen Zustands- und Eingabeprüfungen bleiben wirksam.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-912": {
    "files": [
@@ -63007,7 +64146,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/ui/backlog10-controls.spec.js",
@@ -63015,13 +64154,22 @@
      "excerpt": "emit Z. 3 als Kopie"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "commits": [
+     "8e97360513a8271ea8fece7b5414d5923f8d694e"
+    ]
+   },
+   "tests": [
+    "test/ui/new-games.spec.js",
+    "test/ui/room-action.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gemeinsamer Browser-Setup beziehungsweise gemeinsamer strikter Quittungshelfer am zitierten Commit und in der aktuellen Datei belegt.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "vor-lauf-11-behoben"
+   }
   },
   "QC-F-917": {
    "files": [
@@ -65916,7 +67064,7 @@
    "group": "Test-Fixtures und Aussagekraft",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/v2-13-14.test.js",
@@ -65924,13 +67072,45 @@
      "excerpt": "mkdtempSync-Verzeichnisse 13 werden nie gelöscht"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/helpers/temp-dir.js",
+      "sha256": "2348425237b605063636a05a459eccd313b0abc897daa467b8e3de8930076340"
+     },
+     {
+      "path": "test/admin-recovery.test.js",
+      "sha256": "0c51a379119a8a117bab2ca29ce5e43732eb309b3dd4aa237e651508ec991ffe"
+     },
+     {
+      "path": "test/monopoly.test.js",
+      "sha256": "61b46164acf2205fadbd1791e88cfb1ccc7d0376b5d95cb9111e2111e7450880"
+     },
+     {
+      "path": "test/monopoly-themes.test.js",
+      "sha256": "7a7a52911207d23d624483e45b4c92512eb267aa637808cecd3f02fc458d804d"
+     },
+     {
+      "path": "test/v2-13-14.test.js",
+      "sha256": "a1cffd3ca4e7c5f95ccca229f14f36c3a00b23ad848b6cf5c7f4617e73870e8b"
+     }
+    ]
+   },
+   "tests": [
+    "test/admin-recovery.test.js",
+    "test/monopoly.test.js",
+    "test/monopoly-themes.test.js",
+    "test/v2-13-14.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Testverzeichnisse erhalten testgebundene Aufräum-Hooks. Isolierter Windows-Temp-Pfad nach den vier Suiten vollständig leer.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-behoben"
+   }
   },
   "QC-F-1027": {
    "files": [
@@ -66510,6 +67690,43 @@
    "validation": {
     "commit": "8e9e824f69306b0828b53915cd8c22a295bf59d5",
     "method": "neu-identifiziert-und-in-lauf-10-behoben"
+   }
+  },
+  "QC-F-1046": {
+   "files": [
+    "test/art-w2-dice-worlds.test.js",
+    "test/helpers/world-art-checks.js"
+   ],
+   "cause": "Leere Kandidatenliste lässt Kontrastvergleiche ausfallen.",
+   "description": "Fehlende oder nicht erkannte Farben konnten ART-W-Kontrastprüfungen in Schleifen überspringen.",
+   "measure": "T-04",
+   "group": "Kontrast-Nachweise",
+   "priority": "mittel",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "version": "3.34.27",
+    "files": [
+     {
+      "path": "test/art-w2-dice-worlds.test.js",
+      "sha256": "4c16c99c6917c2cba229acd97f96b2cc491f5734f880bfbf2e4f96556e75bb72"
+     },
+     {
+      "path": "test/helpers/world-art-checks.js",
+      "sha256": "139d7ac965fdafb3ebc038bb503231fd9035373b82f90767d9a2d18220a65243"
+     }
+    ]
+   },
+   "tests": [
+    "test/art-w2-dice-worlds.test.js"
+   ],
+   "testEvidence": "Gezielte Fehlerfälle ohne Hex-Farbe und mit fehlender Variable plus positiver Verlaufstest.",
+   "remaining": [],
+   "validation": {
+    "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
+    "method": "lauf-11-neu-und-behoben"
    }
   }
  }

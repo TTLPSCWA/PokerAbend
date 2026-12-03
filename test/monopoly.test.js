@@ -1,7 +1,7 @@
+import { testDirectory } from './helpers/temp-dir.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Room, BOARD, PROPERTIES, EVENTS, CHEST, group } from '../games/monopoly/room.js';
 import { createBoardStore } from '../games/monopoly/boards.js';
@@ -114,8 +114,8 @@ test('Monopoly: verdeckte Stapel und Zufallsfolge stehen nicht im Mitspieler-JSO
   assert.ok(!JSON.stringify(view).includes('decks')); r.abortRound(a); const restored = Room.restore(JSON.parse(JSON.stringify(r.snapshot())), () => {});
   assert.equal(restored.seats.length, 2); assert.equal(restored.phase, 'lobby'); r.dispose(); restored.dispose();
 });
-test('Monopoly: 20 eigene Bretter, bereinigte Namen, atomare Datei und Neustart', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'monopoly-boards-')), s = createBoardStore(dir), names = PROPERTIES.map((i) => 'Straße ' + i + '\n');
+test('Monopoly: 20 eigene Bretter, bereinigte Namen, atomare Datei und Neustart', (t) => {
+  const dir = testDirectory(t, 'monopoly-boards-'), s = createBoardStore(dir), names = PROPERTIES.map((i) => 'Straße ' + i + '\n');
   const b = s.save({ title: 'Unser Abend\n', names }); assert.equal(b.title, 'Unser Abend'); assert.ok(b.names.every((n) => !n.includes('\n')));
   assert.equal(createBoardStore(dir).get(b.id).names[0], names[0].trim()); assert.throws(() => s.save({ title: 'x', names: [] }), /28/);
   for (let i = 1; i < 20; i++) s.save({ title: 'Brett ' + i, names }); assert.throws(() => s.save({ title: 'Mehr', names }), /20/);

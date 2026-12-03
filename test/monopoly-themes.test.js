@@ -1,9 +1,8 @@
+import { testDirectory } from './helpers/temp-dir.js';
 // Monopoly Paket A (ART-046): Theme-Fundament. Geprüft werden die Trennung von Regeln, Anzeigenamen und Ressourcen, die Rückwärtskompatibilität
 // von `modern`/`classic`, Feldnamen und Kartentexte in Brett, Protokoll und Karten, eigene Bretter, Junior, Wiederherstellung und Reconnect.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GAMES } from '../games/index.js';
 import { Room, BOARD, PROPERTIES, EVENTS, CHEST } from '../games/monopoly/room.js';
@@ -125,8 +124,8 @@ test('Kartentexte: Theme-Text in Karte und Protokoll, Wirkung und Stapel unverä
   const { r, ids: [a] } = table({ theme: 'classic' }); r.decks.event = [0, ...r.decks.event.filter((n) => n !== 0)]; r.drawCard(a, 'event'); assert.equal(r.card.text, EVENTS[0].text); r.dispose();
 });
 
-test('eigene Bretter: ihre 28 Namen gewinnen immer, kein Brett wird verändert; Theme ergänzt nur die zwölf übrigen Felder', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'monopoly-theme-')), store = createBoardStore(dir), names = PROPERTIES.map((i) => 'Eigene ' + i);
+test('eigene Bretter: ihre 28 Namen gewinnen immer, kein Brett wird verändert; Theme ergänzt nur die zwölf übrigen Felder', (t) => {
+  const dir = testDirectory(t, 'monopoly-theme-'), store = createBoardStore(dir), names = PROPERTIES.map((i) => 'Eigene ' + i);
   const saved = store.save({ title: 'Unser Abend', names }), before = JSON.stringify(store.list());
   configureBoards(dir);
   try {
@@ -147,8 +146,8 @@ test('eigene Bretter: ihre 28 Namen gewinnen immer, kein Brett wird verändert; 
   assert.deepEqual(fieldNames({ theme: 'modern', board: { id: 'x', names: ['zu', 'wenige'] } }), BASE_NAMES, 'ein unvollständiges Brett wird ignoriert statt Namen zu zerstören');
 });
 
-test('Brettwechsel in der Lobby aktualisiert die Namen, ohne dass das Theme etwas überschreibt', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'monopoly-theme-')), names = PROPERTIES.map((i) => 'Brett ' + i); configureBoards(dir);
+test('Brettwechsel in der Lobby aktualisiert die Namen, ohne dass das Theme etwas überschreibt', (t) => {
+  const dir = testDirectory(t, 'monopoly-theme-'), names = PROPERTIES.map((i) => 'Brett ' + i); configureBoards(dir);
   try {
     const saved = boardStore().save({ title: 'Zwei', names });
     withRegistry(registry(FANTASY), () => {
