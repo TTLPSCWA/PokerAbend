@@ -45,7 +45,11 @@ jobs:
         run: npm run build:3d
 
       - name: Schnelle Tests (ohne Simulationen und Langläufer)
-        run: npm run test:fast
+        # Checkout registers its safe directory in a temporary HOME. The Git-based Node
+        # tests run later as the container user, with the exact checkout path scoped to this command.
+        run: |
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory \
+            GIT_CONFIG_VALUE_0="$GITHUB_WORKSPACE" npm run test:fast
 
       - name: Vorinstallierten Browser prüfen
         env:
