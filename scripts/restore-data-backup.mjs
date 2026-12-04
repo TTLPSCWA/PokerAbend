@@ -1,15 +1,31 @@
-// Stellt eine geprüfte Sicherung (data/backups/<name> oder BACKUP_DIR/<name>) wieder her. Der Server muss gestoppt sein.
-// Aufruf:  node scripts/restore-data-backup.mjs <Datenordner> <Sicherungsordner> --ja
-// Ohne --ja wird nur geprüft (Manifest, SHA-256 jeder Datei) und angezeigt, was passieren würde.
+// Offline-Restore von manifestgeprüften Sicherungsverzeichnissen.
 import { resolve } from 'node:path';
-import { restoreDataBackup, verifyBackup } from '../server/backup.js';
+import { recoverDataRestore, restoreDataBackup, verifyBackup } from '../server/backup.js';
 
-const [dataDir, backupDir, flag] = process.argv.slice(2);
-if (!dataDir || !backupDir) { console.error('Aufruf: node scripts/restore-data-backup.mjs <Datenordner> <Sicherungsordner> [--ja]'); process.exit(2); }
+const [data, source, ...flags] = process.argv.slice(2);
+const recovery = source === '--resume' || source === '--rollback';
+if (!data || !source || (!recovery && source.startsWith('--')) || flags.length > 1 ||
+    (flags.length && flags[0] !== (recovery ? '--worker-stopped' : '--ja'))) {
+  console.error('Aufruf: node scripts/restore-data-backup.mjs <Datenordner> <Sicherung> [--ja]\n' +
+    'Oder: node scripts/restore-data-backup.mjs <Datenordner> --resume|--rollback [--worker-stopped]');
+  process.exit(2);
+}
 try {
-  const files = verifyBackup(resolve(backupDir));
-  console.log(`Sicherung geprüft: ${files.length} Datei(en), alle SHA-256-Summen stimmen.`);
-  if (flag !== '--ja') { console.log('Nichts verändert. Mit --ja wiederherstellen (der aktuelle Stand wird vorher gesichert).'); process.exit(0); }
-  const done = restoreDataBackup(resolve(dataDir), resolve(backupDir));
-  console.log(`Wiederhergestellt: ${done.restored} Datei(en). Stand davor gesichert in: ${done.previous}`);
-} catch (error) { console.error('Abgebrochen:', error.message); process.exit(1); }
+  const dataDir = resolve(data);
+  if (!recovery && !flags.length) {
+    const files = verifyBackup(resolve(source));
+    console.log(`Sicherung geprüft: ${files.length} Datei(en), alle SHA-256-Summen stimmen. Zur Wiederherstellung Server stoppen und --ja angeben.`);
+  } else {
+    const done = recovery
+      ? recoverDataRestore(dataDir, { rollback: source === '--rollback', workerStopped: flags[0] === '--worker-stopped' })
+      : restoreDataBackup(dataDir, resolve(source));
+    if (done.cancelledPreparation) {
+      console.log('Unterbrochene Vorbereitung beendet. Aktive Daten unverändert. Für einen neuen Versuch die Sicherung erneut mit --ja wählen.');
+    } else {
+      console.log(`Wiederhergestellt und geprüft: ${done.restored} Datei(en). Vorsicherung: ${done.previous}`);
+    }
+  }
+} catch (error) {
+  console.error('Abgebrochen:', error.message);
+  process.exitCode = 1;
+}

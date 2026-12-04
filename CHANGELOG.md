@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.33 – 4. Dezember 2026
+
+- Ein unterbrochener Admin-Restore sperrt den Serverstart. Nach der Prüfung des Datenbestands lässt sich derselbe Restore fortsetzen oder aus seiner verifizierten Vorsicherung zurückrollen.
+
 ## 3.34.32 – 4. Dezember 2026
 
 - Ein geschlossenes Spielerprofil bleibt geschlossen, wenn eine Antwort verspätet eintrifft. Beim schnellen Wechsel zwischen Profilen erscheint nur das zuletzt angeforderte Profil.

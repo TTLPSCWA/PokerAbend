@@ -19,6 +19,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY games ./games
 # Enthält beim CI-Build auch den erzeugten Roadmap-Buildnachweis. Git-Historie bleibt im Checkout.
 COPY server ./server
+COPY scripts/restore-data-backup.mjs ./scripts/restore-data-backup.mjs
 COPY public ./public
 COPY --from=graphics /app/public/assets/3d/generated ./public/assets/3d/generated
 # Kuratierte Besucher-Roadmap (ROADMAP-02): wird zur Laufzeit von games/public-roadmap.js gelesen

@@ -19,7 +19,7 @@ import { maintenance, assertNewRoundAllowed, createUpdateFlow } from './maintena
 import { versionInfo, createAdminLog, createClientErrors, createSystemSampler, cleanClientError, changelogReleases } from './ops.js';
 import { createAdmin } from './admin.js';
 import { buildCatalog } from './admin-catalog.js';
-import { createDataBackup } from './backup.js';
+import { assertNoPendingRestore, createDataBackup } from './backup.js';
 import { createLobbyFeed } from './lobby-feed.js';
 import { createRoomStore, writeAccountRoomState } from './room-store.js';
 import { sortGames, CATEGORY_LABELS } from '../games/game-sort.js';
@@ -73,6 +73,7 @@ const PORT = Number(process.env.PORT || 3000);
 // Fail closed before opening/migrating any data when local preview was requested.
 const privateMonopoly = configurePrivateMonopoly();
 const DATA_DIR = process.env.DATA_DIR || join(__dirname, '..', 'data');
+assertNoPendingRestore(DATA_DIR);
 const idle = createIdleRuntime({
   dataDir: DATA_DIR, engines: idleEngines, keyring: process.env.IDLE_SAVE_KEYRING,
   accountMembers: (id) => accounts.members(id), persistAccounts: () => accounts.save({ flush: true }),

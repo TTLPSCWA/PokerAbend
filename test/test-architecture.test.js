@@ -14,6 +14,7 @@ const OWN_SERVER_START = {
   'idle-integration.test.js': 'Loader-Haken ersetzt Module, Uhr per IPC, erwartete Startfehler werden ausgewertet',
   'release-check.test.js': 'startet keinen Spieleserver, sondern einen eigenen Healthcheck-Prozess',
   'idle-quality.test.js': 'startet keinen Spieleserver (Worker für Spielstände)',
+  'restore-integrity.test.js': 'startServer für den Spieleserver; separater Restore-Worker für echte Prozessabbrüche',
 };
 
 test('Node-Tests starten den Spieleserver über test/helpers/server.js (Ausnahmen begründet)', () => {

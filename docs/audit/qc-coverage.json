@@ -20155,26 +20155,28 @@
    "precheckedCommit": "a0da7f9"
   },
   "server/backup.js": {
-   "sha256": "bf9906fced4a210261b35da8daea00a83d23911c8249d4f1b85d5c4db98417cd",
+   "sha256": "02c51404b04699d0c4fceaf1adb21454bb589e1443ff4a875b23b259c0f37511",
    "area": "server",
-   "lines": 93,
+   "lines": 447,
    "deps": [
     "node:crypto",
     "node:fs",
-    "node:path"
+    "node:path",
+    "./atomic-file.js"
    ],
    "tests": [
-    "test/backup.test.js"
+    "test/backup.test.js",
+    "test/restore-integrity.test.js"
    ],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "Manifest wird in verify und restore doppelt gelesen (Z.63/81); restore entfernt Fremddateien vor dem Kopieren (Z.83) – Abbruch hinterlässt Mischstand, Rettung über vorherige Sicherung"
    ],
    "potential": "niedrig",
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "b9bb247",
-   "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
+   "testStatus": "Windows und isolierte Linux-Docker-Mounts bestanden. Release-CI separat nachweisen.",
+   "checkedCommit": "8b71cefe037c807b1a084e32d24f868e02e60b47",
+   "checkedBy": "codex, lokaler 3.34.33-Patch gegen Basiscommit geprüft",
    "precheckedCommit": "a0da7f9"
   },
   "server/base-room.js": {
@@ -58825,7 +58827,7 @@
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "server/backup.js",
@@ -58833,16 +58835,31 @@
      "excerpt": "Manifest wird in verify und restore doppelt gelesen (Z.63/81)"
     }
    ],
-   "implementation": null,
+   "implementation": {
+    "base": "8b71cefe037c807b1a084e32d24f868e02e60b47",
+    "version": "3.34.33",
+    "files": [
+     {
+      "path": "server/backup.js",
+      "sha256": "02c51404b04699d0c4fceaf1adb21454bb589e1443ff4a875b23b259c0f37511"
+     },
+     {
+      "path": "test/restore-integrity.test.js",
+      "sha256": "8c7fb799132189ffb3a39d12818a763e5c6ee94efaadded854d42cc903c875de"
+     }
+    ]
+   },
    "tests": [
-    "test/backup.test.js"
+    "test/backup.test.js",
+    "test/restore-integrity.test.js"
    ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Die synthetische Probe bewies eine erkannte Integritaetsabweichung bei geaenderter Quelldatei zwischen Pruefung und Kopie; die abschliessende Meldung folgt erst nach Publikation.",
-   "remaining": [
-    "Pruefnachweis und vorbereiteten Bestand als geschlossenes Arbeitspaket halten. Entscheidung zum Restore-Ablauf ausstehend."
-   ],
-   "validation": "quelltext-bestaetigt"
+   "testEvidence": "Ein validiertes Manifest bindet die Kopie und alle Prüfsummen. Eine nach der Verifikation veränderte Sicherungsdatei wird vor Eingriff in die aktiven Daten erkannt.",
+   "remaining": [],
+   "validation": {
+    "commit": "8b71cefe037c807b1a084e32d24f868e02e60b47",
+    "method": "lauf-16-synthetische-unterbrechung-windows-linux-docker"
+   }
   },
   "QC-F-699": {
    "files": [
@@ -58854,7 +58871,7 @@
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "server/backup.js",
@@ -58862,16 +58879,35 @@
      "excerpt": "restore entfernt Fremddateien vor dem Kopieren (Z.83) – Abbruch hinterlässt Mischstand, Rettung über vorherige Sicherung"
     }
    ],
-   "implementation": null,
+   "implementation": {
+    "base": "8b71cefe037c807b1a084e32d24f868e02e60b47",
+    "version": "3.34.33",
+    "files": [
+     {
+      "path": "server/backup.js",
+      "sha256": "02c51404b04699d0c4fceaf1adb21454bb589e1443ff4a875b23b259c0f37511"
+     },
+     {
+      "path": "server/index.js",
+      "sha256": "eecbb40c0fc420e161619b1ba49d0ddd349e185918f70579f1c8be9deb0cfe12"
+     },
+     {
+      "path": "test/restore-integrity.test.js",
+      "sha256": "8c7fb799132189ffb3a39d12818a763e5c6ee94efaadded854d42cc903c875de"
+     }
+    ]
+   },
    "tests": [
-    "test/backup.test.js"
+    "test/backup.test.js",
+    "test/restore-integrity.test.js"
    ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Windows: simulierte Kopier-, Umbenennungs- und Loeschfehler sowie Prozessabbruch hinterliessen einen Teilbestand. Die verifizierte Vorsicherung lieferte in sechs Faellen manuell den urspruenglichen synthetischen Bestand.",
-   "remaining": [
-    "Freigabe fuer Staging und wiederanlaufbares Journal abwarten. Linux und reales Test-Mount gesondert pruefen."
-   ],
-   "validation": "quelltext-bestaetigt"
+   "testEvidence": "Echte Prozessabbrüche bei Dateioperationen, Vorbereitung und Rücksprung. Details in test/restore-integrity.test.js. Startschutz, Konvergenz und unveränderter Daten-Mount auf Docker Named Volume und Bind Mount nachgewiesen.",
+   "remaining": [],
+   "validation": {
+    "commit": "8b71cefe037c807b1a084e32d24f868e02e60b47",
+    "method": "lauf-16-synthetische-unterbrechung-windows-linux-docker"
+   }
   },
   "QC-F-700": {
    "files": [
@@ -68984,6 +69020,80 @@
    "validation": {
     "commit": "73a40919265b5a7afbb65a3bd6c48dd6cba1965a",
     "method": "lauf-11-neu-und-behoben"
+   }
+  },
+  "QC-F-1047": {
+   "files": [
+    "server/backup.js"
+   ],
+   "measure": "QC-12",
+   "group": "Raumlebenszyklus und Zustandsübergänge",
+   "priority": "hoch",
+   "risk": "hoch",
+   "sources": [],
+   "description": "F6 – Wiederaufnahme darf keine Sicherheitssicherung aus aktivem Zwischenbestand erzeugen.",
+   "cause": "Ein neuer regulärer Restore kann nach einer Unterbrechung aktive Dateien aus verschiedenen Generationen als vermeintliche Vorsicherung lesen.",
+   "status": "vollstaendig-behoben",
+   "implementation": {
+    "base": "8b71cefe037c807b1a084e32d24f868e02e60b47",
+    "version": "3.34.33",
+    "files": [
+     {
+      "path": "server/backup.js",
+      "sha256": "02c51404b04699d0c4fceaf1adb21454bb589e1443ff4a875b23b259c0f37511"
+     },
+     {
+      "path": "test/restore-integrity.test.js",
+      "sha256": "8c7fb799132189ffb3a39d12818a763e5c6ee94efaadded854d42cc903c875de"
+     }
+    ]
+   },
+   "tests": [
+    "test/backup.test.js",
+    "test/restore-integrity.test.js"
+   ],
+   "testEvidence": "Feste Zuordnung zu genau einer verifizierten ursprünglichen Vorsicherung. Unterbrochener und mehrfach fortgesetzter Rücksprung sowie beschädigte Vorsicherung geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "8b71cefe037c807b1a084e32d24f868e02e60b47",
+    "method": "lauf-16-synthetische-unterbrechung-windows-linux-docker"
+   }
+  },
+  "QC-F-1048": {
+   "files": [
+    "server/backup.js"
+   ],
+   "measure": "QC-12",
+   "group": "Raumlebenszyklus und Zustandsübergänge",
+   "priority": "hoch",
+   "risk": "hoch",
+   "sources": [],
+   "description": "F7 – Links, nicht kanonische Pfade, beschädigte Manifeste und zusätzliche Dateien müssen zur Ablehnung führen.",
+   "cause": "Die Pfad- und Dateimenge muss unabhängig von einer erwarteten Prüfsumme geprüft werden.",
+   "status": "vollstaendig-behoben",
+   "implementation": {
+    "base": "8b71cefe037c807b1a084e32d24f868e02e60b47",
+    "version": "3.34.33",
+    "files": [
+     {
+      "path": "server/backup.js",
+      "sha256": "02c51404b04699d0c4fceaf1adb21454bb589e1443ff4a875b23b259c0f37511"
+     },
+     {
+      "path": "test/restore-integrity.test.js",
+      "sha256": "8c7fb799132189ffb3a39d12818a763e5c6ee94efaadded854d42cc903c875de"
+     }
+    ]
+   },
+   "tests": [
+    "test/backup.test.js",
+    "test/restore-integrity.test.js"
+   ],
+   "testEvidence": "Beschädigte, nicht kanonische und unerwartet erweiterte Manifeste, zusätzliche Dateien, verschränkte Verzeichnisse und verlinkte Unterverzeichnisse in synthetischen Testbeständen geprüft.",
+   "remaining": [],
+   "validation": {
+    "commit": "8b71cefe037c807b1a084e32d24f868e02e60b47",
+    "method": "lauf-16-synthetische-unterbrechung-windows-linux-docker"
    }
   }
  }
