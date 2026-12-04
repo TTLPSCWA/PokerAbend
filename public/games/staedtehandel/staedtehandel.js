@@ -99,7 +99,7 @@
       const art = BUILDING_ART[bd.t], width = city ? 32 : 28, height = city ? 30.75 : 24.04;
       return `<g class="st-bld ${city ? 'city' : ''} ${loadedArt.has(art) ? 'art-ready' : ''}" transform="translate(${x} ${y})"><title>${city ? tx('Stadt', 'City') : tx('Siedlung', 'Settlement')} – ${esc(nameOf(S, bd.o))}</title>
         <g class="st-building-fallback"><path d="${shape}" fill="${col}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><text y="${city ? 7 : 6}" text-anchor="middle" class="st-glyph">${GLYPH[idx] ?? ''}</text></g>
-        ${art && loadedArt.has(art) ? `<g class="st-building-illustration" aria-hidden="true"><image class="st-building-art" href="${art}" x="${-width / 2}" y="${6 - height}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet"/>
+        ${art && loadedArt.has(art) ? `<g class="st-building-illustration" aria-hidden="true"><image class="st-building-art" href="${art}" data-art-src="${art}" x="${-width / 2}" y="${6 - height}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet"/>
         <ellipse cx="0" cy="7" rx="${city ? 14 : 12}" ry="6" fill="${col}" stroke="#fff" stroke-width="1.5"/><text y="11" text-anchor="middle" class="st-glyph">${GLYPH[idx] ?? ''}</text></g>` : ''}</g>`;
     }).join('');
     let spots = '';
@@ -214,6 +214,17 @@
     return `<div class="st-panel"><ul class="st-devs">${rows}</ul>${chooser}</div>`;
   }
 
+  function buildingError(event) {
+    const src = event.target.dataset?.artSrc;
+    if (src && loadedArt.delete(src)) kit.render();
+  }
+  function mapKeydown(event) {
+    const target = event.target.closest?.('.st-spot, .st-hex.pick');
+    if (!target || (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  }
+
   const kit = kitGame({
     id: 'staedtehandel', name: 'Städtehandel', ring: false, direction: false,
     onState(S) {
@@ -229,14 +240,10 @@
     },
     afterRender() {
       loadBuildingArt();
-      // A later SVG-specific failure must also reveal the original marker.
-      for (const image of document.querySelectorAll('.st-building-art')) {
-        const src = image.getAttribute('href');
-        image.addEventListener('error', () => {
-          if (loadedArt.delete(src) && document.querySelector('.st-svg')) kit.render();
-        }, { once: true });
-      }
       const el = document.querySelector('.st-viewport'); if (!el) return;
+      // SVG image errors do not bubble. Capture them once on the current map.
+      el.addEventListener('error', buildingError, true);
+      el.addEventListener('keydown', mapKeydown);
       if (pan) el.scrollTo(...pan); else { el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; el.scrollTop = (el.scrollHeight - el.clientHeight) / 2; }
     },
     get short() {
@@ -331,10 +338,5 @@
         default: break;
       }
     },
-  });
-  // Tastatur: Enter und Leertaste auf einem Bauplatz oder Feld wirken wie ein Tippen
-  document.addEventListener('keydown', (e) => {
-    const el = e.target?.closest?.('.st-spot, .st-hex.pick');
-    if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
   });
 }

@@ -58,6 +58,39 @@ test('Block-Puzzle: Ende nur, wenn keine angebotene Form mehr passt',()=>{
   assert.equal(r.status,'lost');assert.ok(r.score>0);assert.ok(!r.pieces.some(p=>p!==null&&bp.fitsAnywhere(r,p)));
 });
 
+test('Block-Puzzle: hint matches the best real placement and leaves the saved game untouched', () => {
+  for (const difficulty of Object.keys(bp.DIFFICULTIES)) {
+    const s = bp.create({ difficulty, seed: 9 });
+    const n = bp.size(s);
+    s.pieces = [0, 0, null];
+    s.combo = 3;
+    for (let col = 1; col < n; col++) s.grid[col] = 1;
+    for (let row = 1; row < n; row++) s.grid[row * n] = 1;
+    s.history = Array.from({ length: bp.HISTORY }, () => ({
+      grid: s.grid.slice(), pieces: s.pieces.slice(), score: s.score, combo: s.combo, placed: s.placed, seed: s.seed,
+    }));
+    const before = structuredClone(s);
+    for (const state of [s, { ...s, pieces: [null, 9, null] }]) {
+      let best = null, most = -Infinity;
+      for (let piece = 0; piece < state.pieces.length; piece++) {
+        for (let row = 0; row < n; row++) {
+          for (let col = 0; col < n; col++) {
+            const trial = structuredClone(state);
+            if (bp.place(trial, piece, row, col) && trial.score > most) {
+              most = trial.score;
+              best = { piece, row, col };
+            }
+          }
+        }
+      }
+      assert.deepEqual(bp.hint(state), best);
+    }
+    assert.deepEqual(bp.hint(s), { piece: 0, row: 0, col: 0 }, 'preserves tie order');
+    assert.deepEqual(s, before);
+    assert.equal(bp.hint({ ...s, paused: true }), null);
+  }
+});
+
 // ---------- Solitär ----------
 test('Solitär: Blatt hat 52 verschiedene Karten, Austeilung 28 + 24, nur die oberste Karte liegt offen',()=>{
   assert.equal(new Set(sol.deck()).size,52);

@@ -7,8 +7,9 @@ import { BOTS } from '../games/bots.js';
 import { botColumn, COLS, ROWS } from '../games/viergewinnt/room.js';
 import { addBot, brokeBot, createBotRunner } from '../server/bots.js';
 
-function room2(game, settings = {}) {
+function room2(t, game, settings = {}) {
   const r = GAMES[game].create('STRAT', { turnTime: 0, ...settings }, () => {});
+  t.after(() => r.dispose());
   r.game = game;
   const a = r.addPlayer('Anna', null), b = r.addPlayer('Ben', null);
   a.connected = b.connected = true;
@@ -29,8 +30,8 @@ test('Vier gewinnt: Bot nimmt den Sieg, blockt, und baut keine Zwickmühle für 
   assert.ok([1, 4].includes(c), `Spalte ${c}`);
 });
 
-test('Mühle: Bot schließt eine Mühle, verhindert eine gegnerische und schlägt den gefährlichsten Stein', () => {
-  const { r, A, B } = room2('muehle');
+test('Mühle: Bot schließt eine Mühle, verhindert eine gegnerische und schlägt den gefährlichsten Stein', (t) => {
+  const { r, A, B } = room2(t, 'muehle');
   // Setzphase: A hat 0 und 1 → setzt auf 2
   r.board[0] = A; r.board[1] = A; r.board[8] = B; r.board[16] = B; r.hand[A] = 7; r.hand[B] = 7;
   BOTS.muehle(r, A, rng);
@@ -47,31 +48,28 @@ test('Mühle: Bot schließt eine Mühle, verhindert eine gegnerische und schläg
   r.step = 'move';
   BOTS.muehle(r, B, () => 0.99);
   assert.equal(r.board[6], B);
-  r.dispose();
 });
 
-test('Zehntausend: in der letzten Runde würfelt der Bot weiter, bis er vorne liegt', () => {
-  const { r, A, B } = room2('zehntausend', { entry: 0 });
+test('Zehntausend: in der letzten Runde würfelt der Bot weiter, bis er vorne liegt', (t) => {
+  const { r, A, B } = room2(t, 'zehntausend', { entry: 0 });
   r.banked[B] = 10200; r.banked[A] = 9000; r.entered.add(A); r.entered.add(B);
   r.final = { by: B, left: new Set([A]) };
   r.turnPoints = 600; r.remaining = 2; r.rolled = false;
   r.roll = () => 2; // Niete, falls gewürfelt wird
   BOTS.zehntausend(r, A, rng);
   assert.equal(r.banked[A], 9000, 'hat nicht mit 9.600 aufgehört');
-  r.dispose();
 });
 
-test('Zehntausend: mit vielen Zugpunkten und wenig Würfeln hört der Bot auf', () => {
-  const { r, A } = room2('zehntausend', { entry: 0 });
+test('Zehntausend: mit vielen Zugpunkten und wenig Würfeln hört der Bot auf', (t) => {
+  const { r, A } = room2(t, 'zehntausend', { entry: 0 });
   r.entered.add(A);
   r.turnPoints = 700; r.remaining = 2; r.rolled = false;
   BOTS.zehntausend(r, A, rng);
   assert.equal(r.banked[A], 700);
-  r.dispose();
 });
 
-test('Kniffel: Bot hält eine Viererstraße und trägt die große Straße ein', () => {
-  const { r, A } = room2('kniffel');
+test('Kniffel: Bot hält eine Viererstraße und trägt die große Straße ein', (t) => {
+  const { r, A } = room2(t, 'kniffel');
   r.roll = () => 6;
   BOTS.kniffel(r, A, rng); // erster Wurf: lauter Sechsen
   r.dice = [2, 3, 4, 5, 2]; // jetzt eine Viererstraße
@@ -84,11 +82,11 @@ test('Kniffel: Bot hält eine Viererstraße und trägt die große Straße ein', 
   assert.deepEqual([...r.dice].sort(), [2, 3, 4, 5, 6]);
   BOTS.kniffel(r, A, rng);
   assert.equal(r.sheets[A].largeStraight, 40);
-  r.dispose();
 });
 
-test('Schiffe versenken: nach zwei Treffern in einer Reihe schießt der Bot auf die Verlängerung', () => {
+test('Schiffe versenken: nach zwei Treffern in einer Reihe schießt der Bot auf die Verlängerung', (t) => {
   const room = GAMES.schiffe.create('STRAT', { turnTime: 0 }, () => {});
+  t.after(() => room.dispose());
   room.game = 'schiffe';
   const a = room.addPlayer('Anna', null), b = room.addPlayer('Ben', null);
   room.sit(a.id); room.sit(b.id); room.start(a.id);
@@ -101,7 +99,6 @@ test('Schiffe versenken: nach zwei Treffern in einer Reihe schießt der Bot auf 
   const shot = Number(Object.keys(room.shots[me]).find((k) => ![c0, c1].includes(Number(k))));
   const d = c1 - c0;
   assert.ok([c0 - d, c1 + d].includes(shot), `Schuss auf ${shot} statt neben ${c0}/${c1}`);
-  room.dispose();
 });
 
 test('Poker: Bot ohne Chips kauft zwischen zwei Händen nach (wenn erlaubt)', async () => {

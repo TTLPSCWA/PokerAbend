@@ -61,3 +61,53 @@ for (const variant of ['junior', 'speed']) test(`Monopoly ${variant}: 40 Botpart
     assert.equal(r.phase, 'over'); r.dispose();
   }
 });
+
+for (const variant of ['classic', 'speed', 'junior']) {
+  test(`Monopoly ${variant}: changing figures preserves the deadline and does not change the turn`, (t) => {
+    t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10_000 });
+    const { r, ids: [actor, other] } = setup(variant);
+    t.after(() => r.dispose());
+    dice(r, 1, 2);
+    r.afterChange();
+    const before = r.view(actor);
+    const originalDeadline = before.deadline;
+    const moveNo = r.moveNo;
+    assert.equal(originalDeadline - before.now, 5000);
+
+    const changeFigure = (id, token) => {
+      GAMES.monopoly.events.token(r, r.players.get(id), { token });
+      r.afterChange();
+      const view = r.view(id);
+      assert.equal(view.monopolyTokens[id], token);
+      assert.equal(view.deadline, originalDeadline);
+      assert.equal(view.turnId, actor);
+      assert.equal(r.moveNo, moveNo);
+      if (variant !== 'junior') {
+        assert.match(view.acts[id].text, /^w\u00e4hlt /);
+        assert.equal(view.moves.at(-1).t, view.acts[id].text);
+      }
+    };
+    t.mock.timers.tick(1000);
+    changeFigure(actor, 'cat');
+    changeFigure(other, 'ship');
+    assert.throws(() => r.chooseToken(other, 'cat'), /schon gew\u00e4hlt/);
+    assert.throws(() => r.chooseToken(other, 'unknown'), /Unbekannte (Spiel)?[Ff]igur/);
+    r.setGamePaused(actor, true);
+    t.mock.timers.tick(7000);
+    assert.equal(r.view(actor).deadline - r.view(actor).now, 4000);
+    assert.equal(r.rollNo, 0);
+    r.setGamePaused(actor, false);
+    t.mock.timers.tick(3999);
+    changeFigure(other, 'shoe');
+    assert.equal(r.view(actor).deadline - r.view(actor).now, 1);
+    assert.deepEqual(r.scores, {});
+    assert.deepEqual(r.wins, {});
+    assert.equal(r.rollNo, 0);
+
+    t.mock.timers.tick(1);
+    assert.equal(r.rollNo, 1, 'the original turn deadline still triggers the real turn action');
+    assert.ok(r.moveNo > moveNo);
+    assert.equal(r.view(actor).deadline - r.view(actor).now, 5000);
+    assert.equal(r.result, null);
+  });
+}

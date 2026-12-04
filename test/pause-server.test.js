@@ -202,3 +202,42 @@ for (const [game, scenario] of Object.entries(cases)) {
     assert.ok((await host.ask('closeTable')).ok);
   });
 }
+
+for (const variant of ['classic', 'speed', 'junior']) {
+  test(`Monopoly ${variant}: Socket figure choice, pause and reconnect preserve the active deadline`, async (t) => {
+    const host = client(), partner = client();
+    t.after(() => { host.disconnect(); partner.disconnect(); });
+    const create = await host.ask('create', { game: 'monopoly', name: 'Anna', settings: { variant, turnTime: 60 } });
+    assert.ok(create.ok, create.error);
+    const joined = await partner.ask('join', { code: create.code, name: 'Ben' });
+    assert.ok(joined.ok, joined.error);
+    for (const peer of [host, partner]) assert.ok((await peer.ask('sit')).ok);
+    assert.ok((await host.ask('start')).ok);
+    await until(() => Number.isFinite(host.state?.deadline) && partner.state?.phase === 'playing');
+    assert.equal(host.state.variant, variant);
+    const before = structuredClone(host.state);
+    const id = partner.state.you.id;
+    assert.ok((await partner.ask('token', { token: 'cat' })).ok);
+    await until(() => host.state?.monopolyTokens[id] === 'cat');
+    assert.equal(host.state.deadline, before.deadline);
+    assert.equal(host.state.turnId, before.turnId);
+
+    assert.ok((await host.ask('gamePause', { paused: true })).ok);
+    const paused = host.state;
+    const rejected = await partner.ask('token', { token: 'shoe' });
+    assert.equal(rejected.ok, false);
+    assert.match(rejected.error, /angehalten/);
+    partner.disconnect();
+    partner.state = null;
+    partner.connect();
+    assert.ok((await partner.ask('join', { code: create.code, token: joined.token })).ok);
+    await until(() => partner.state?.gamePaused);
+    assert.equal(partner.state.you.id, id);
+    assert.equal(partner.state.monopolyTokens[id], 'cat');
+    assert.equal(partner.state.deadline, before.deadline);
+    assert.equal(partner.state.now, paused.now);
+    assert.deepEqual(host.state.g, paused.g);
+    assert.ok((await host.ask('gamePause', { paused: false })).ok);
+    assert.ok((await host.ask('closeTable')).ok);
+  });
+}

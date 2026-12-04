@@ -5,8 +5,9 @@ import { GAMES } from '../games/index.js';
 import { BOTS, pokerDecision } from '../games/bots.js';
 import { addBot, removeBot, nextBot, createBotRunner } from '../server/bots.js';
 
-function setup(game, settings = {}) {
+function setup(t, game, settings = {}) {
   const room = GAMES[game].create('BOTSX', settings, () => {});
+  t.after(() => room.dispose());
   room.game = game;
   const host = room.addPlayer('Anna', null);
   host.connected = true;
@@ -15,36 +16,35 @@ function setup(game, settings = {}) {
 
 // Spiele ohne Computer-Mitspieler: Wer bin ich? (Bots könnten die Fragen nicht sinnvoll beantworten)
 const NO_BOTS = ['wer-bin-ich', 'kritzelpost', 'bildunterschrift', 'malen-raten', 'meme-duell'];
-test('Spiele ohne Bots lehnen „Bot hinzufügen“ ab', () => {
+test('Spiele ohne Bots lehnen „Bot hinzufügen“ ab', (t) => {
   for (const game of NO_BOTS) {
-    const { room, host } = setup(game);
+    const { room, host } = setup(t, game);
     assert.equal(BOTS[game], undefined);
     assert.throws(() => addBot(room, host.id), /noch keinen Bot/);
   }
 });
 
 for (const game of Object.keys(GAMES).filter((g) => !NO_BOTS.includes(g))) {
-  test(`${game}: optionaler Bot sitzt, lädt wieder und lässt sich entfernen`, () => {
+  test(`${game}: optionaler Bot sitzt, lädt wieder und lässt sich entfernen`, (t) => {
     assert.equal(typeof BOTS[game], 'function');
-    const { room, host } = setup(game);
+    const { room, host } = setup(t, game);
     assert.equal([...room.players.values()].filter((p) => p.bot).length, 0);
     const bot = addBot(room, host.id);
     assert.ok(bot.bot && bot.connected);
     assert.throws(() => addBot(room, bot.id), /Host/);
     const restored = GAMES[game].restore(JSON.parse(JSON.stringify(room.snapshot())), () => {});
+    t.after(() => restored.dispose());
     restored.game = game;
-    try {
-      assert.equal(restored.players.get(bot.id).bot, true);
-      assert.equal(restored.players.get(bot.id).connected, true);
-      assert.equal(restored.hostId, host.id);
-      removeBot(restored, host.id, bot.id);
-      assert.equal(restored.players.has(bot.id), false);
-    } finally { restored.dispose(); room.dispose(); }
+    assert.equal(restored.players.get(bot.id).bot, true);
+    assert.equal(restored.players.get(bot.id).connected, true);
+    assert.equal(restored.hostId, host.id);
+    removeBot(restored, host.id, bot.id);
+    assert.equal(restored.players.has(bot.id), false);
   });
 }
 
-test('Bots bekommen keine Host-Rechte, halten verlassene Räume nicht offen; Tischlimit und Rundenwechsel', () => {
-  const { room, host } = setup('viergewinnt');
+test('Bots bekommen keine Host-Rechte, halten verlassene Räume nicht offen; Tischlimit und Rundenwechsel', (t) => {
+  const { room, host } = setup(t, 'viergewinnt');
   const b = addBot(room, host.id);
   addBot(room, host.id);
   assert.throws(() => addBot(room, host.id), /voll/);
@@ -58,12 +58,11 @@ test('Bots bekommen keine Host-Rechte, halten verlassene Räume nicht offen; Tis
   room.dropAway(1, 100);
   assert.equal(room.abandoned, true);
   assert.ok(room.players.has(b.id));
-  room.dispose();
 });
 
-test('Bots erledigen gleichzeitiges Setzen und Platzieren auch vor einem Menschen', () => {
+test('Bots erledigen gleichzeitiges Setzen und Platzieren auch vor einem Menschen', (t) => {
   for (const game of ['blackjack', 'schiffe']) {
-    const { room, host } = setup(game, { turnTime: 0 });
+    const { room, host } = setup(t, game, { turnTime: 0 });
     room.sit(host.id);
     const b = addBot(room, host.id);
     room.start(host.id);
@@ -72,12 +71,11 @@ test('Bots erledigen gleichzeitiges Setzen und Platzieren auch vor einem Mensche
     BOTS[game](room, b.id, Math.random);
     assert.equal(nextBot(room), null);
     assert.ok(game === 'schiffe' ? room.ready.has(b.id) : room.decided.has(b.id));
-    room.dispose();
   }
 });
 
-test('Bot-Timer spielt eine Runde, pausiert ohne Menschen und stoppt bei Raumwechsel', async () => {
-  const { room, host } = setup('viergewinnt', { turnTime: 0 });
+test('Bot-Timer spielt eine Runde, pausiert ohne Menschen und stoppt bei Raumwechsel', async (t) => {
+  const { room, host } = setup(t, 'viergewinnt', { turnTime: 0 });
   addBot(room, host.id); addBot(room, host.id);
   room.start(host.id);
   let current = true, updates = 0;
@@ -99,26 +97,24 @@ test('Bot-Timer spielt eine Runde, pausiert ohne Menschen und stoppt bei Raumwec
     const before = updates;
     await wait(15);
     assert.equal(updates, before);
-  } finally { runner.stop(room); room.dispose(); }
+  } finally { runner.stop(room); }
 });
 
-test('Poker-Bots beenden Hände regelkonform und erhalten alle Chips', () => {
+test('Poker-Bots beenden Hände regelkonform und erhalten alle Chips', (t) => {
   for (let n = 0; n < 40; n++) {
-    const { room, host } = setup('poker', { autoNext: false, turnTime: 0, handStrength: false, oddsMode: 'off' });
+    const { room, host } = setup(t, 'poker', { autoNext: false, turnTime: 0, handStrength: false, oddsMode: 'off' });
     const count = 2 + n % 7;
     for (let i = 0; i < count; i++) addBot(room, host.id);
     const chips = room.table.totalChips();
-    try {
-      room.start(host.id);
-      let actions = 0;
-      while (!room.table.hand.done && actions++ < 300) {
-        const id = nextBot(room);
-        assert.ok(id);
-        BOTS.poker(room, id, Math.random);
-        assert.equal(room.table.totalChips(), chips);
-      }
-      assert.ok(room.table.hand.done);
-    } finally { room.dispose(); }
+    room.start(host.id);
+    let actions = 0;
+    while (!room.table.hand.done && actions++ < 300) {
+      const id = nextBot(room);
+      assert.ok(id);
+      BOTS.poker(room, id, Math.random);
+      assert.equal(room.table.totalChips(), chips);
+    }
+    assert.ok(room.table.hand.done);
   }
 });
 

@@ -8,8 +8,9 @@ import { Room as Huetchen } from '../games/huetchen/room.js';
 
 const seat = (r, names) => names.map((n) => { const p = r.addPlayer(n, null); r.sit(p.id); return p.id; });
 
-test('Sprechblasen: letzte Aktion je Spieler, neueste erkennbar, neue Runde leert', () => {
+test('Sprechblasen: letzte Aktion je Spieler, neueste erkennbar, neue Runde leert', (t) => {
   const r = new MauMau('X', {}, () => {});
+  t.after(() => r.dispose());
   const [a, b, c] = seat(r, ['Anna', 'Ben', 'Cem']);
   r.start(a);
   assert.deepEqual(r.view(a).acts, {});
@@ -31,8 +32,9 @@ test('Sprechblasen: letzte Aktion je Spieler, neueste erkennbar, neue Runde leer
   assert.deepEqual(r.view(a).acts, {});
 });
 
-test('Sprechblasen: „UNO!“, gezogene Strafkarten, Ansage bei Mäxchen, Würfel bei MÄDN', () => {
+test('Sprechblasen: „UNO!“, gezogene Strafkarten, Ansage bei Mäxchen, Würfel bei MÄDN', (t) => {
   const u = new Uno('U', {}, () => {});
+  t.after(() => u.dispose());
   const [a, b] = seat(u, ['Anna', 'Ben']);
   u.start(a);
   u.discard = ['5r']; u.hands[a] = ['Dr', '7r', '9g']; u.hands[b] = ['1b', '2b'];
@@ -42,6 +44,7 @@ test('Sprechblasen: „UNO!“, gezogene Strafkarten, Ansage bei Mäxchen, Würf
   assert.equal(u.view(b).acts[a].text, 'UNO!');
 
   const m = new Maexchen('M', {}, () => {});
+  t.after(() => m.dispose());
   const [x, y] = seat(m, ['Xa', 'Yo']);
   m.start(x);
   m.throwDice(x);
@@ -50,14 +53,16 @@ test('Sprechblasen: „UNO!“, gezogene Strafkarten, Ansage bei Mäxchen, Würf
   assert.equal(m.view(y).acts[x].text, 'sagt 32');
 
   const h = new Huetchen('H', {}, () => {});
+  t.after(() => h.dispose());
   const [p] = seat(h, ['Pia', 'Quentin']);
   h.start(p);
   h.throwDice(p);
   assert.match(h.view(p).acts[p].text, /^würfelt [1-6]$/);
 });
 
-test('Ergebnis nennt alle, die die Runde mitgespielt haben – auch wer unterwegs ausgestiegen ist', () => {
+test('Ergebnis nennt alle, die die Runde mitgespielt haben – auch wer unterwegs ausgestiegen ist', (t) => {
   const r = new MauMau('X', {}, () => {});
+  t.after(() => r.dispose());
   const [a, b, c] = seat(r, ['Anna', 'Ben', 'Cem']);
   r.start(a);
   r.stand(c); // Cem steigt aus

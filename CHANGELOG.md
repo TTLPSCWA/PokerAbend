@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.31 – 4. Dezember 2026
+
+- Die Figurenwahl in Monopoly Classic und Speed bleibt während der laufenden Partie möglich und setzt die Zuguhr nicht mehr zurück.
+- Scrabble hält beim Neuzeichnen die Brettposition. Gummiband-Challenge verwendet seine Tastatur-Listener nur in der geöffneten Arena. Skat und Städtehandel verarbeiten ihre Eingaben in der jeweiligen Spielansicht.
+- Der Tipp im Block-Puzzle berechnet den Platzierungsgewinn ohne Kopie der Rückgängig-Historie.
+
 ## 3.34.30 – 3. Dezember 2026
 
 - Hold’em und Omaha stoppen beim Parken die Hintergrundanzeige für ausgesetzte Spieler. Beim Wiederöffnen läuft die bestehende Szene mit genau einem Timer weiter.

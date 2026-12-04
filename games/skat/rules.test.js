@@ -151,8 +151,9 @@ test('Skat: Bockrunde wird durch verlorenes Spiel oder 60:60 ausgelöst', () => 
 });
 
 // ---------- Raum ----------
-function room(settings = {}, count = 3) {
+function room(t, settings = {}, count = 3) {
   const r = new Room('SKAT1', { turnTime: 0, ...settings }, () => {});
+  t.after(() => r.dispose());
   r.game = 'skat';
   const ids = Array.from({ length: count }, (_, i) => { const p = r.addPlayer('P' + i, null); r.sit(p.id); return p.id; });
   return { r, ids };
@@ -165,8 +166,8 @@ const SKAT = ['8h', '7h'];
 const fixed = hands(V, M, H, SKAT);
 const d = (r) => ({ key: r.dealKey, revision: r.revision });
 
-test('Skat: Raum – Reizen reihum, Alleinspieler nimmt Skat, drückt, sagt an und spielt', () => {
-  const { r, ids } = room();
+test('Skat: Raum – Reizen reihum, Alleinspieler nimmt Skat, drückt, sagt an und spielt', (t) => {
+  const { r, ids } = room(t);
   r.deckFactory = () => [...fixed];
   r.start(ids[0]);
   assert.deepEqual(r.pos, ids); assert.equal(r.currentId, ids[1]);
@@ -206,9 +207,9 @@ test('Skat: Raum – Reizen reihum, Alleinspieler nimmt Skat, drückt, sagt an u
   assert.equal(Object.values(dealt.points).reduce((a, b) => a + b, 0) === dealt.points[ids[2]] + (dealt.eval.won ? 0 : 60), true);
 });
 
-test('Skat: Raum – alle passen: Einwerfen ohne Ramsch, Ramsch mit Ramsch', () => {
+test('Skat: Raum – alle passen: Einwerfen ohne Ramsch, Ramsch mit Ramsch', (t) => {
   for (const ramsch of [false, true]) {
-    const { r, ids } = room({ ramsch });
+    const { r, ids } = room(t, { ramsch });
     r.deckFactory = () => [...fixed];
     r.start(ids[0]);
     r.bid(ids[1], { ...d(r), action: 'pass' });
@@ -228,8 +229,8 @@ test('Skat: Raum – alle passen: Einwerfen ohne Ramsch, Ramsch mit Ramsch', () 
   }
 });
 
-test('Skat: Raum – Vorhand kann nach allgemeinem Passen selbst spielen', () => {
-  const { r, ids } = room();
+test('Skat: Raum – Vorhand kann nach allgemeinem Passen selbst spielen', (t) => {
+  const { r, ids } = room(t);
   r.deckFactory = () => [...fixed];
   r.start(ids[0]);
   r.bid(ids[1], { ...d(r), action: 'pass' }); r.bid(ids[2], { ...d(r), action: 'pass' });
@@ -241,8 +242,8 @@ test('Skat: Raum – Vorhand kann nach allgemeinem Passen selbst spielen', () =>
   assert.equal(r.contract.hand && r.contract.schneider, true);
 });
 
-test('Skat: Null endet sofort, wenn der Alleinspieler einen Stich macht', () => {
-  const { r, ids } = room();
+test('Skat: Null endet sofort, wenn der Alleinspieler einen Stich macht', (t) => {
+  const { r, ids } = room(t);
   r.deckFactory = () => [...fixed];
   r.start(ids[0]);
   r.bid(ids[1], { ...d(r), action: 'pass' }); r.bid(ids[2], { ...d(r), action: 'pass' });
@@ -257,8 +258,8 @@ test('Skat: Null endet sofort, wenn der Alleinspieler einen Stich macht', () => 
   assert.equal(r.lastDeal.points[ids[0]], -(2 * 59 + 50)); // Null Ouvert Hand
 });
 
-test('Skat: Bockrunden – nach verlorenem Spiel zählen die nächsten drei doppelt, danach wieder normal', () => {
-  const { r, ids } = room({ bock: true, deals: 6 });
+test('Skat: Bockrunden – nach verlorenem Spiel zählen die nächsten drei doppelt, danach wieder normal', (t) => {
+  const { r, ids } = room(t, { bock: true, deals: 6 });
   r.deckFactory = () => [...fixed];
   r.start(ids[0]);
   const finish = () => {
@@ -274,8 +275,8 @@ test('Skat: Bockrunden – nach verlorenem Spiel zählen die nächsten drei dopp
   assert.match(r.log.at(-1).text, /Bock/);
 });
 
-test('Skat: Serie endet nach der eingestellten Spielzahl und bucht Punkte auf den Abend', () => {
-  const { r, ids } = room({ deals: 3 });
+test('Skat: Serie endet nach der eingestellten Spielzahl und bucht Punkte auf den Abend', (t) => {
+  const { r, ids } = room(t, { deals: 3 });
   r.deckFactory = () => [...fixed];
   r.start(ids[0]);
   for (let i = 0; i < 3; i++) {
@@ -288,8 +289,8 @@ test('Skat: Serie endet nach der eingestellten Spielzahl und bucht Punkte auf de
   assert.deepEqual(r.pos.length, 3);
 });
 
-test('Skat: Zuschauer und Gegner sehen weder fremde Hände noch den Skat', () => {
-  const { r, ids } = room();
+test('Skat: Zuschauer und Gegner sehen weder fremde Hände noch den Skat', (t) => {
+  const { r, ids } = room(t);
   r.deckFactory = () => [...fixed];
   r.start(ids[0]);
   const spectator = r.addPlayer('Zuschauer', null);
@@ -300,8 +301,8 @@ test('Skat: Zuschauer und Gegner sehen weder fremde Hände noch den Skat', () =>
   assert.equal(r.view(spectator.id).g.hand, null);
 });
 
-test('Skat: Bot-Beobachtung enthält keine fremden Karten, Entscheidung bleibt bei Änderung verdeckter Karten gleich', () => {
-  const { r, ids } = room();
+test('Skat: Bot-Beobachtung enthält keine fremden Karten, Entscheidung bleibt bei Änderung verdeckter Karten gleich', (t) => {
+  const { r, ids } = room(t);
   r.deckFactory = () => [...fixed];
   r.start(ids[0]);
   const o = botObservation(r, ids[1]);
@@ -316,9 +317,10 @@ test('Skat: Bot-Beobachtung enthält keine fremden Karten, Entscheidung bleibt b
   assert.ok(r.revision > o.g.revision);
 });
 
-function botSeries(levels, seed, settings = {}) {
+function botSeries(t, levels, seed, settings = {}) {
   const rng = seededRandom(seed), integer = (n) => Math.floor(rng() * n);
   const r = new Room('BOTS', { turnTime: 0, ...settings }, () => {});
+  t.after(() => r.dispose());
   r.game = 'skat';
   const host = r.addPlayer('Host', null); host.connected = true;
   const bots = levels.map((l) => addBot(r, host.id, l));
@@ -333,26 +335,26 @@ function botSeries(levels, seed, settings = {}) {
   return { r, bots };
 }
 
-test('Skat: kompletter Bot-Durchlauf einer Serie mit Ramsch und Bock für leicht, mittel und schwer', () => {
-  const { r, bots } = botSeries(['easy', 'medium', 'hard'], 21, { deals: 12, ramsch: true, bock: true });
+test('Skat: kompletter Bot-Durchlauf einer Serie mit Ramsch und Bock für leicht, mittel und schwer', (t) => {
+  const { r, bots } = botSeries(t, ['easy', 'medium', 'hard'], 21, { deals: 12, ramsch: true, bock: true });
   assert.equal(r.phase, 'over'); assert.equal(r.stage, 'match-over'); assert.equal(r.dealNo, 12);
   for (const b of bots) assert.equal(r.scores[b.id], r.totals[b.id]);
   assert.ok(r.result.winners.length >= 1);
 });
 
-test('Skat: schwere Bots schlagen leichte Bots über viele Serien', () => {
+test('Skat: schwere Bots schlagen leichte Bots über viele Serien', (t) => {
   let hard = 0, easy = 0;
   for (let i = 0; i < 24; i++) {
     const levels = i % 2 ? ['easy', 'hard', 'easy'] : ['hard', 'easy', 'hard'];
-    const { r, bots } = botSeries(levels, 700 + i, { deals: 12 });
+    const { r, bots } = botSeries(t, levels, 700 + i, { deals: 12 });
     const h = bots.filter((b) => b.botDifficulty === 'hard'), e = bots.filter((b) => b.botDifficulty === 'easy');
     hard += h.reduce((n, b) => n + r.scores[b.id], 0) / h.length; easy += e.reduce((n, b) => n + r.scores[b.id], 0) / e.length;
   }
   assert.ok(hard > easy, `${hard} vs ${easy}`);
 });
 
-test('Skat: Zeitüberschreitung entscheidet mit der mittleren Strategie legal', () => {
-  const { r, ids } = room({ turnTime: 5 });
+test('Skat: Zeitüberschreitung entscheidet mit der mittleren Strategie legal', (t) => {
+  const { r, ids } = room(t, { turnTime: 5 });
   r.deckFactory = () => [...fixed];
   r.start(ids[0]);
   const before = r.revision;
@@ -362,8 +364,8 @@ test('Skat: Zeitüberschreitung entscheidet mit der mittleren Strategie legal', 
   assert.ok(['bid', 'ramschChoice', 'pickup', 'discard', 'declare', 'play'].includes(action.method));
 });
 
-test('Skat: Aussteigen bricht die Serie ohne Wertung ab', () => {
-  const { r, ids } = room();
+test('Skat: Aussteigen bricht die Serie ohne Wertung ab', (t) => {
+  const { r, ids } = room(t);
   r.start(ids[0]);
   r.stand(ids[2]);
   assert.equal(r.phase, 'over'); assert.deepEqual(r.result.winners, []);

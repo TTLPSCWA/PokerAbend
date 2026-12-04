@@ -387,7 +387,7 @@ test('Sieg: nur im eigenen Zug, versteckte Bauwerke zählen mit, Zielpunkte eins
 });
 
 // ---------- Raum, Geheimhaltung, Speichern ----------
-function room(n = 3, settings = {}, levels = []) {
+function room(ctx, n = 3, settings = {}, levels = []) {
   const r = GAME.create('TEST1', { turnTime: 0, ...settings }, () => {});
   r.game = 'staedtehandel'; r.rng = seeded(11);
   const host = r.addPlayer('Host', '🦊'); r.hostId = host.id; r.sit(host.id);
@@ -400,28 +400,28 @@ function finishBots(r, limit = 20000, rng = seeded(7)) {
   while (r.phase === 'playing' && steps++ < limit) { const id = r.botDue(); assert.ok(id, `niemand dran in Stufe ${r.s.stage}`); stepBot(r, id, { rng }); }
   return steps;
 }
-test('Spiel registriert: Backlog-Eintrag ersetzt, kein Duplikat, 3–6 Spieler und Bot-Stufen', () => {
+test('Spiel registriert: Backlog-Eintrag ersetzt, kein Duplikat, 3–6 Spieler und Bot-Stufen', (ctx) => {
   assert.ok(GAMES.staedtehandel); assert.ok(!PLANNED.some((p) => p.id === 'staedtehandel'));
   assert.equal(GAMES.staedtehandel.name, 'Städtehandel');
   assert.deepEqual(botLevels('staedtehandel'), ['easy', 'medium', 'hard']);
   assert.deepEqual(Object.keys(GAMES).filter((k) => /stadt|staedte|catan|siedler/i.test(k)), ['staedtehandel']);
-  const { r } = room(3);
+  const { r } = room(ctx, 3);
   assert.equal(r.opts.minPlayers, 3); assert.equal(r.opts.maxPlayers, 6);
   // keine geschützten Namen in den eigenen Texten
   const text = JSON.stringify([GAMES.staedtehandel.rules, GAMES.staedtehandel.description, GAMES.staedtehandel.name]);
   assert.ok(!/catan|siedler von|klaus teuber|kosmos|brick|ore\b|erz\b|getreide/i.test(text));
 });
-test('Raum: Spielerzahl passt zum Brett, 5–6 Spieler brauchen das große Brett', () => {
-  const a = room(5, { size: 'standard' });
+test('Raum: Spielerzahl passt zum Brett, 5–6 Spieler brauchen das große Brett', (ctx) => {
+  const a = room(ctx, 5, { size: 'standard' });
   assert.throws(() => a.r.start(a.host.id), /3–4 Spieler/);
-  const b = room(4, { size: 'xl' });
+  const b = room(ctx, 4, { size: 'xl' });
   assert.throws(() => b.r.start(b.host.id), /5–6 Spieler/);
-  const c = room(2); assert.throws(() => c.r.start(c.host.id), /mindestens 3/);
-  const d = room(6, { size: 'xl' }); d.r.start(d.host.id);
+  const c = room(ctx, 2); assert.throws(() => c.r.start(c.host.id), /mindestens 3/);
+  const d = room(ctx, 6, { size: 'xl' }); d.r.start(d.host.id);
   assert.equal(d.r.s.players.length, 6); assert.equal(topology(d.r.s.size).hexes.length, 30);
 });
-test('Geheimhaltung: Ansicht und Bot-Beobachtung zeigen nie fremde Rohstoffe, Karten oder den Stapel', () => {
-  const { r, host, ids } = room(4);
+test('Geheimhaltung: Ansicht und Bot-Beobachtung zeigen nie fremde Rohstoffe, Karten oder den Stapel', (ctx) => {
+  const { r, host, ids } = room(ctx, 4);
   host.bot = true;
   r.start(host.id);
   // Aufbau fertig spielen, dann ein paar Würfe
@@ -446,8 +446,8 @@ test('Geheimhaltung: Ansicht und Bot-Beobachtung zeigen nie fremde Rohstoffe, Ka
   r.s.last = { kind: 'steal', from: ids[1], to: ids[2], res: 'kupfer' };
   assert.equal(r.gameView(host.id).last.res, undefined); assert.equal(r.gameView(ids[2]).last.res, 'kupfer'); assert.equal(r.gameView(ids[1]).last.res, 'kupfer');
 });
-test('Server-Prüfung: Fehlbedienung und fremde Eingriffe sind wirkungslos', () => {
-  const { r, host, ids } = room(3);
+test('Server-Prüfung: Fehlbedienung und fremde Eingriffe sind wirkungslos', (ctx) => {
+  const { r, host, ids } = room(ctx, 3);
   r.start(host.id);
   assert.throws(() => r.ssRoll(ids[1]), /nicht dran/);
   assert.throws(() => r.ssBuild(host.id, { kind: 'castle', at: 1 }), /Ungültiger/);
@@ -459,10 +459,10 @@ test('Server-Prüfung: Fehlbedienung und fremde Eingriffe sind wirkungslos', () 
   r.gamePaused;
   r.clock.setPaused(true); assert.throws(() => r.ssBuild(host.id, { kind: 'settlement', at: 1 }), /angehalten/); r.clock.setPaused(false);
 });
-test('Bots: vollständige Partien bis zum Sieg in allen Stufen, 3 bis 6 Spieler, Ressourcen bleiben erhalten', () => {
+test('Bots: vollständige Partien bis zum Sieg in allen Stufen, 3 bis 6 Spieler, Ressourcen bleiben erhalten', (ctx) => {
   const lv = ['easy', 'medium', 'hard'];
   for (const [n, seed, size] of [[3, 1, 'standard'], [4, 2, 'standard'], [4, 3, 'standard'], [5, 4, 'xl'], [6, 5, 'xl'], [3, 6, 'standard']]) {
-    const { r, host } = room(n, { size, layout: seed % 2 ? 'beginner' : 'random' }, Array.from({ length: n }, (_, i) => lv[(i + seed) % 3]));
+    const { r, host } = room(ctx, n, { size, layout: seed % 2 ? 'beginner' : 'random' }, Array.from({ length: n }, (_, i) => lv[(i + seed) % 3]));
     r.rng = seeded(seed * 17); host.bot = true; host.botDifficulty = lv[seed % 3];
     r.start(host.id);
     finishBots(r, 20000, seeded(seed));
@@ -476,18 +476,18 @@ test('Bots: vollständige Partien bis zum Sieg in allen Stufen, 3 bis 6 Spieler,
     assert.equal(r.scores[w], 1);
   }
 });
-test('Bots: Schwierigkeitsstufen unterscheiden sich messbar (schwer schlägt leicht)', () => {
+test('Bots: Schwierigkeitsstufen unterscheiden sich messbar (schwer schlägt leicht)', (ctx) => {
   const wins = { easy: 0, hard: 0 };
   for (let seed = 40; seed < 52; seed++) {
-    const { r, host } = room(3, {}, ['hard', 'easy', 'easy']);
+    const { r, host } = room(ctx, 3, {}, ['hard', 'easy', 'easy']);
     r.rng = seeded(seed); host.bot = true; host.botDifficulty = 'hard';
     r.start(host.id); finishBots(r, 20000, seeded(seed + 1));
     const w = r.result.winners[0]; wins[r.players.get(w).botDifficulty]++;
   }
   assert.ok(wins.hard > wins.easy, `hard ${wins.hard} : easy ${wins.easy}`);
 });
-test('Bots antworten außerhalb des eigenen Zuges: Abwerfen bei einer Sieben und Angebote von Menschen', () => {
-  const { r, host, ids } = room(3);
+test('Bots antworten außerhalb des eigenen Zuges: Abwerfen bei einer Sieben und Angebote von Menschen', (ctx) => {
+  const { r, host, ids } = room(ctx, 3);
   r.start(host.id); r.diceQueue = [];
   // Aufbau schnell erledigen
   for (let i = 0; i < 100 && r.s.stage === 'setup'; i++) { const id = r.s.cur; r.apply(id, fallback({ game: 'staedtehandel', id, g: r.gameView(id) })); }
@@ -514,8 +514,8 @@ test('Bots antworten außerhalb des eigenen Zuges: Abwerfen bei einer Sieben und
   assert.equal(r.botDue(), null, 'jetzt entscheidet der Mensch');
   assert.ok(Object.values(r.s.offer.res).every((v) => v === 'accept' || v === 'decline'));
 });
-test('Zeitablauf und Fehlerfall: Fallback beendet den Zug sicher, auch beim Abwerfen und im Aufbau', () => {
-  const { r, host, ids } = room(3);
+test('Zeitablauf und Fehlerfall: Fallback beendet den Zug sicher, auch beim Abwerfen und im Aufbau', (ctx) => {
+  const { r, host, ids } = room(ctx, 3);
   r.start(host.id);
   r.onTimeout(host.id); // Aufbau: setzt automatisch Siedlung und Straße
   assert.equal(r.s.cur, ids[1]);
@@ -531,8 +531,8 @@ test('Zeitablauf und Fehlerfall: Fallback beendet den Zug sicher, auch beim Abwe
   // Fallback liefert in jeder Lage eine gültige Aktion
   for (const stg of ['roll', 'main']) { const g = r.gameView(r.currentId); g.stage = stg; assert.ok(fallback({ game: 'staedtehandel', id: r.currentId, g }).method); }
 });
-test('Neustart-fest: Speicherstand mitten im Spiel, Wiederherstellung und Weiterspielen bis zum Sieg', () => {
-  const { r, host } = room(3);
+test('Neustart-fest: Speicherstand mitten im Spiel, Wiederherstellung und Weiterspielen bis zum Sieg', (ctx) => {
+  const { r, host } = room(ctx, 3);
   host.bot = true; r.rng = seeded(99);
   r.start(host.id);
   for (let i = 0; i < 160 && r.phase === 'playing'; i++) stepBot(r, r.botDue(), { rng: seeded(i) });
@@ -540,6 +540,7 @@ test('Neustart-fest: Speicherstand mitten im Spiel, Wiederherstellung und Weiter
   assert.equal(r.persistMidGame, true);
   const snap = JSON.parse(JSON.stringify(r.snapshot()));
   const back = GAME.restore(snap, () => {});
+  ctx.after(() => back.dispose());
   back.game = 'staedtehandel';
   assert.equal(back.phase, 'playing'); assert.equal(back.currentId, r.currentId);
   assert.deepEqual(back.s, r.s); assert.deepEqual(back.gameView(host.id), r.gameView(host.id));
@@ -548,16 +549,18 @@ test('Neustart-fest: Speicherstand mitten im Spiel, Wiederherstellung und Weiter
   finishBots(back, 20000, seeded(5));
   assert.equal(back.phase, 'over');
   // Aufbau mitten im Spiel zwischen zwei Zügen wird ebenfalls gespeichert
-  const x = room(3); x.r.start(x.host.id); x.r.onTimeout(x.host.id);
+  const x = room(ctx, 3); x.r.start(x.host.id); x.r.onTimeout(x.host.id);
   const copy = GAME.restore(JSON.parse(JSON.stringify(x.r.snapshot())), () => {});
+  ctx.after(() => copy.dispose());
   assert.equal(copy.s.stage, 'setup'); assert.equal(copy.s.cur, x.r.s.cur);
   // Bot-Angebot ohne Uhr wird nach dem Neustart nicht festgehalten
-  const y = room(3); y.r.start(y.host.id); y.r.s.stage = 'main'; y.r.s.cur = y.ids[1]; y.r.s.offer = { id: 1, from: y.ids[1], give: { holz: 1 }, want: { ton: 1 }, res: {} };
+  const y = room(ctx, 3); y.r.start(y.host.id); y.r.s.stage = 'main'; y.r.s.cur = y.ids[1]; y.r.s.offer = { id: 1, from: y.ids[1], give: { holz: 1 }, want: { ton: 1 }, res: {} };
   const z = GAME.restore(JSON.parse(JSON.stringify(y.r.snapshot())), () => {});
+  ctx.after(() => z.dispose());
   assert.equal(z.s.offer, null);
 });
-test('Mitten im Spiel gehen: Zug und Abwurf werden sauber übernommen, Gebäude bleiben, der Rest spielt weiter', () => {
-  const { r, host, ids } = room(4);
+test('Mitten im Spiel gehen: Zug und Abwurf werden sauber übernommen, Gebäude bleiben, der Rest spielt weiter', (ctx) => {
+  const { r, host, ids } = room(ctx, 4);
   r.start(host.id);
   for (let i = 0; i < 100 && r.s.stage === 'setup'; i++) r.onTimeout(r.s.cur);
   const gone = ids[2], built = Object.values(r.s.buildings).filter((b) => b.o === gone).length;
@@ -573,11 +576,11 @@ test('Mitten im Spiel gehen: Zug und Abwurf werden sauber übernommen, Gebäude 
   finishBots(r, 20000, seeded(8));
   assert.equal(r.phase, 'over'); assert.notEqual(r.result.winners[0], gone);
   // Verlassen während des Aufbaus
-  const t = room(3); t.r.start(t.host.id); t.r.leaveGame(t.r.players.get(t.ids[1]));
+  const t = room(ctx, 3); t.r.start(t.host.id); t.r.leaveGame(t.r.players.get(t.ids[1]));
   assert.ok(!t.r.s.setup.order.includes(t.ids[1])); assert.equal(t.r.currentId, t.r.s.cur);
 });
-test('Bot-Plattform: Aktionen laufen nur über die erlaubten Methoden, die Strategie liefert für jede Lage etwas Legales', () => {
-  const { r, host, ids } = room(3, {}, ['easy', 'hard', 'easy']);
+test('Bot-Plattform: Aktionen laufen nur über die erlaubten Methoden, die Strategie liefert für jede Lage etwas Legales', (ctx) => {
+  const { r, host, ids } = room(ctx, 3, {}, ['easy', 'hard', 'easy']);
   r.start(host.id);
   assert.throws(() => applyBotAction(r, host.id, { method: 'finishRound', args: [] }), /Ungültige/);
   assert.throws(() => applyBotAction(r, host.id, { method: 'ssBuild', args: 'x' }), /Ungültige/);
@@ -589,8 +592,8 @@ test('Bot-Plattform: Aktionen laufen nur über die erlaubten Methoden, die Strat
   }
   void ids;
 });
-test('Sieg zu Beginn des eigenen Zuges: Punkte, die im fremden Zug entstanden sind, werden beim Zugwechsel gewertet', () => {
-  const { r, host, ids } = room(3);
+test('Sieg zu Beginn des eigenen Zuges: Punkte, die im fremden Zug entstanden sind, werden beim Zugwechsel gewertet', (ctx) => {
+  const { r, host, ids } = room(ctx, 3);
   r.start(host.id);
   for (let i = 0; i < 100 && r.s.stage === 'setup'; i++) r.onTimeout(r.s.cur);
   assert.equal(r.currentId, host.id);

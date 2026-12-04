@@ -153,8 +153,9 @@ test('Doppelkopf: Sonderpunkte fließen als Differenz in den Spielwert ein', () 
 });
 
 // ---------- Raum ----------
-function room(settings = {}) {
+function room(t, settings = {}) {
   const r = new Room('DK001', { turnTime: 0, ...settings }, () => {});
+  t.after(() => r.dispose());
   r.game = 'doppelkopf';
   const ids = Array.from({ length: 4 }, (_, i) => { const p = r.addPlayer('P' + i, null); r.sit(p.id); return p.id; });
   return { r, ids };
@@ -167,8 +168,8 @@ function deckWith(first) {
 }
 const HAND_WEDDING = ['Qc0', 'Qc1', 'Qs0', 'Th0', 'Ad0', 'Ac0', 'Ac1', 'Tc0', 'Kc0', '9c0', 'Ks0', '9s0'];
 
-test('Doppelkopf: Raum – gesund-Parteien, Re sind die Kreuz-Damen-Halter, Vorbehalte reihum', () => {
-  const { r, ids } = room();
+test('Doppelkopf: Raum – gesund-Parteien, Re sind die Kreuz-Damen-Halter, Vorbehalte reihum', (t) => {
+  const { r, ids } = room(t);
   r.deckFactory = () => dkDeck(true); // Karten der Reihe nach
   r.start(ids[0]);
   assert.equal(r.stage, 'reserve'); assert.equal(r.currentId, ids[0]);
@@ -182,8 +183,8 @@ test('Doppelkopf: Raum – gesund-Parteien, Re sind die Kreuz-Damen-Halter, Vorb
   assert.ok(r.hands[ids[0]].length === 12);
 });
 
-test('Doppelkopf: Raum – Solo setzt den Solisten als Re, überstimmt Hochzeit und führt aus', () => {
-  const { r, ids } = room();
+test('Doppelkopf: Raum – Solo setzt den Solisten als Re, überstimmt Hochzeit und führt aus', (t) => {
+  const { r, ids } = room(t);
   r.deckFactory = () => deckWith(HAND_WEDDING);
   r.start(ids[0]);
   r.reserve(ids[0], { ...d(r), choice: 'hochzeit' });
@@ -194,8 +195,8 @@ test('Doppelkopf: Raum – Solo setzt den Solisten als Re, überstimmt Hochzeit 
   assert.equal(r.gameView(ids[2]).soloist, ids[1]);
 });
 
-test('Doppelkopf: Raum – Hochzeit findet den Partner im ersten fremden Stich', () => {
-  const { r, ids } = room();
+test('Doppelkopf: Raum – Hochzeit findet den Partner im ersten fremden Stich', (t) => {
+  const { r, ids } = room(t);
   r.deckFactory = () => deckWith(HAND_WEDDING);
   r.start(ids[0]);
   r.reserve(ids[0], { ...d(r), choice: 'hochzeit' });
@@ -212,8 +213,8 @@ test('Doppelkopf: Raum – Hochzeit findet den Partner im ersten fremden Stich',
   else assert.equal(r.partner, null);
 });
 
-test('Doppelkopf: Raum – Hochzeit ohne Partner nach drei Stichen wird zum Solo', () => {
-  const { r, ids } = room();
+test('Doppelkopf: Raum – Hochzeit ohne Partner nach drei Stichen wird zum Solo', (t) => {
+  const { r, ids } = room(t);
   // Der Hochzeiter hält beide Dullen und beide Kreuz-Damen und gewinnt mit ihnen die ersten drei Stiche
   const first = ['Qc0', 'Qc1', 'Th0', 'Th1', 'Qs0', 'Ac0', 'Ac1', 'Tc0', 'Kc0', '9c0', 'Ks0', '9s0'];
   r.deckFactory = () => deckWith(first);
@@ -233,8 +234,8 @@ test('Doppelkopf: Raum – Hochzeit ohne Partner nach drei Stichen wird zum Solo
   assert.equal(scoreDeal(deal({ contract: r.contract, re: [ids[0]], kontra: ids.slice(1), points: { re: 130, kontra: 110 } })).per[ids[0]], 3);
 });
 
-test('Doppelkopf: Raum – Ansagen auch außerhalb des eigenen Zugs, nur für die eigene Partei und innerhalb der Frist (DDV 6.4)', () => {
-  const { r, ids } = room();
+test('Doppelkopf: Raum – Ansagen auch außerhalb des eigenen Zugs, nur für die eigene Partei und innerhalb der Frist (DDV 6.4)', (t) => {
+  const { r, ids } = room(t);
   r.deckFactory = () => deckWith(HAND_WEDDING.map((c) => c)); // ids[0] hat beide Kreuz-Damen
   r.start(ids[0]);
   for (const id of ids) r.reserve(id, { ...d(r), choice: 'healthy' });
@@ -255,8 +256,8 @@ test('Doppelkopf: Raum – Ansagen auch außerhalb des eigenen Zugs, nur für di
   assert.equal(r.nextAnnounce(ids[0]), 0);
 });
 
-test('Doppelkopf: Raum – ganzes Spiel mit Sonderpunkten und Abrechnung, Summe der Punkte ist null', () => {
-  const { r, ids } = room({ deals: 4 });
+test('Doppelkopf: Raum – ganzes Spiel mit Sonderpunkten und Abrechnung, Summe der Punkte ist null', (t) => {
+  const { r, ids } = room(t, { deals: 4 });
   r.deckFactory = () => shuffle(dkDeck(true), (n) => Math.floor(seededRandom(77)() * n));
   r.start(ids[0]);
   for (const id of r.pos) r.reserve(id, { ...d(r), choice: 'healthy' });
@@ -269,8 +270,8 @@ test('Doppelkopf: Raum – ganzes Spiel mit Sonderpunkten und Abrechnung, Summe 
   assert.equal(Object.values(r.totals).reduce((a, b) => a + b, 0), 0);
 });
 
-test('Doppelkopf: Raum – Variante ohne Neunen gibt zehn Karten, Schweinchen wird erkannt', () => {
-  const { r, ids } = room({ nines: false, schweine: true });
+test('Doppelkopf: Raum – Variante ohne Neunen gibt zehn Karten, Schweinchen wird erkannt', (t) => {
+  const { r, ids } = room(t, { nines: false, schweine: true });
   r.deckFactory = (nines) => deckWith(['Ad0', 'Ad1', 'Qc0', 'Th0', 'Tc0', 'Kc0', 'Ks0', 'Tc1', 'Kc1', 'As0']).filter((c) => !nines === false || c[0] !== '9');
   r.start(ids[0]);
   assert.equal(r.hands[ids[0]].length, 10); assert.equal(r.N, 10);
@@ -280,8 +281,8 @@ test('Doppelkopf: Raum – Variante ohne Neunen gibt zehn Karten, Schweinchen wi
   assert.equal(r.gameView(ids[2]).schweine, ids[0]);
 });
 
-test('Doppelkopf: Zuschauer und Mitspieler sehen weder fremde Hände noch fremde Parteien', () => {
-  const { r, ids } = room();
+test('Doppelkopf: Zuschauer und Mitspieler sehen weder fremde Hände noch fremde Parteien', (t) => {
+  const { r, ids } = room(t);
   r.deckFactory = () => deckWith(HAND_WEDDING);
   r.start(ids[0]);
   const spectator = r.addPlayer('Zuschauer', null);
@@ -294,8 +295,8 @@ test('Doppelkopf: Zuschauer und Mitspieler sehen weder fremde Hände noch fremde
   assert.equal(r.view(ids[2]).players.every((p) => p.party === null), true);
 });
 
-test('Doppelkopf: Bot-Beobachtung leakt keine fremden Karten', () => {
-  const { r, ids } = room();
+test('Doppelkopf: Bot-Beobachtung leakt keine fremden Karten', (t) => {
+  const { r, ids } = room(t);
   r.deckFactory = () => deckWith(HAND_WEDDING);
   r.start(ids[0]);
   const o = botObservation(r, ids[2]);
@@ -305,9 +306,10 @@ test('Doppelkopf: Bot-Beobachtung leakt keine fremden Karten', () => {
   applyBotAction(r, ids[0], chooseBotAction(botObservation(r, ids[0]), 'hard', { budgetMs: 0 }).action);
 });
 
-function botSeries(levels, seed, settings = {}) {
+function botSeries(t, levels, seed, settings = {}) {
   const rng = seededRandom(seed), integer = (n) => Math.floor(rng() * n);
   const r = new Room('BOTS', { turnTime: 0, ...settings }, () => {});
+  t.after(() => r.dispose());
   r.game = 'doppelkopf';
   const host = r.addPlayer('Host', null); host.connected = true;
   const bots = levels.map((l) => addBot(r, host.id, l));
@@ -322,27 +324,27 @@ function botSeries(levels, seed, settings = {}) {
   return { r, bots };
 }
 
-test('Doppelkopf: kompletter Bot-Durchlauf mit allen Stufen, Neunen und Schweinchen', () => {
+test('Doppelkopf: kompletter Bot-Durchlauf mit allen Stufen, Neunen und Schweinchen', (t) => {
   for (const settings of [{ deals: 8 }, { deals: 8, nines: false, schweine: true }]) {
-    const { r, bots } = botSeries(['easy', 'medium', 'hard', 'hard'], 5, settings);
+    const { r, bots } = botSeries(t, ['easy', 'medium', 'hard', 'hard'], 5, settings);
     assert.equal(r.phase, 'over'); assert.equal(r.stage, 'match-over'); assert.equal(r.dealNo, 8);
     assert.equal(Object.values(r.totals).reduce((a, b) => a + b, 0), 0);
     for (const b of bots) assert.equal(r.scores[b.id], r.totals[b.id]);
   }
 });
 
-test('Doppelkopf: schwere Bots schlagen leichte Bots über viele Serien', () => {
+test('Doppelkopf: schwere Bots schlagen leichte Bots über viele Serien', (t) => {
   let hard = 0, easy = 0;
   for (let i = 0; i < 20; i++) {
     const levels = i % 2 ? ['easy', 'hard', 'easy', 'hard'] : ['hard', 'easy', 'hard', 'easy'];
-    const { r, bots } = botSeries(levels, 900 + i, { deals: 12 });
+    const { r, bots } = botSeries(t, levels, 900 + i, { deals: 12 });
     for (const b of bots) if (b.botDifficulty === 'hard') hard += r.scores[b.id]; else easy += r.scores[b.id];
   }
   assert.ok(hard > easy, `${hard} vs ${easy}`);
 });
 
-test('Doppelkopf: Zeitüberschreitung entscheidet legal, Aussteigen bricht ab', () => {
-  const { r, ids } = room({ turnTime: 5 });
+test('Doppelkopf: Zeitüberschreitung entscheidet legal, Aussteigen bricht ab', (t) => {
+  const { r, ids } = room(t, { turnTime: 5 });
   r.start(ids[0]);
   const before = r.revision;
   r.onTimeout(r.currentId);

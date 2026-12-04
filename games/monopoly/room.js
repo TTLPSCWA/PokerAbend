@@ -58,7 +58,7 @@ export class Room extends TurnRoom {
   chooseToken(id, token) {
     if (!this.players.has(id) || !TOKENS[token]) throw new Error('Unbekannte Spielfigur');
     if (Object.entries(this.tokens).some(([p, t]) => p !== id && t === token && this.seats.includes(p))) throw new Error('Diese Figur ist schon gewählt');
-    this.tokens[id] = token; this.act(id, `wählt ${this.worldTexts()?.tokens?.[token] || themeRegistry().get(this.settings.theme)?.presentation?.tokenNames?.[token] || TOKENS[token].name}`);
+    this.tokens[id] = token; this.recordAction(id, `wählt ${this.worldTexts()?.tokens?.[token] || themeRegistry().get(this.settings.theme)?.presentation?.tokenNames?.[token] || TOKENS[token].name}`);
   }
   saveExtra() { return { tokens: this.tokens }; }
   loadExtra(x) { this.tokens = x.tokens || {}; }

@@ -63,10 +63,15 @@ export class TurnRoom extends BaseRoom {
   name(id) { return this.players.get(id)?.name ?? '?'; }
   // Kurz, was jemand gerade getan hat („zieht 2“, „sagt 52“) – erscheint als Sprechblase an seinem Platz
   act(id, text, detail) {
+    this.recordAction(id, text, detail);
+    this.moveNo++;
+  }
+
+  // Visible action without advancing the turn clock or bot epoch.
+  recordAction(id, text, detail) {
     if (id) this.acts[id] = { text, n: ++this.actSeq };
     this.moves.push({ n: id ? this.name(id) : '', t: text, ...(detail !== undefined ? { d: detail } : {}) });
     if (this.moves.length > 80) this.moves.shift();
-    this.moveNo++;
   }
 
   // ---------- Zug-Timer ----------

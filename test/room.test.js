@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { Room } from '../games/poker/room.js';
 
 // Tisch ohne Zug-Timer und ohne automatische nächste Hand – die Tests steuern alles selbst
-function room(names = ['Anna', 'Ben', 'Carla']) {
+function room(t, names = ['Anna', 'Ben', 'Carla']) {
   const r = new Room('TESTX', { autoNext: false, turnTime: 0 }, () => {});
+  t.after(() => r.dispose());
   const ids = names.map((n, i) => { const p = r.addPlayer(n, null); r.sit(p.id, i); return p.id; });
   return { r, ids };
 }
@@ -14,10 +15,9 @@ const toAct = (r) => r.playerAt(r.table.hand.toAct).id;
 function finishHand(r) {
   while (r.handRunning) { r.act(toAct(r), { type: 'fold' }); r.afterChange(); }
 }
-const stop = (r) => { r.clock.clearTimeout(r.turnTimer); r.clock.clearTimeout(r.nextTimer); };
 
-test('Aufstehen mitten in der Hand: spielt zu Ende, steht erst danach auf', () => {
-  const { r, ids } = room();
+test('Aufstehen mitten in der Hand: spielt zu Ende, steht erst danach auf', (t) => {
+  const { r, ids } = room(t);
   r.start(ids[0]);
   const ben = r.players.get(ids[1]);
   r.stand(ben.id);
@@ -33,11 +33,10 @@ test('Aufstehen mitten in der Hand: spielt zu Ende, steht erst danach auf', () =
   r.nextHand(ids[0]);
   assert.equal(ben.seat, null, 'nach der Hand aufgestanden');
   assert.ok(!r.table.hand.players[1], 'bekommt in der nächsten Hand keine Karten');
-  stop(r);
 });
 
-test('Wiedereinstieg zu früh abgelehnt, nach einer ausgesetzten Hand erlaubt', () => {
-  const { r, ids } = room();
+test('Wiedereinstieg zu früh abgelehnt, nach einer ausgesetzten Hand erlaubt', (t) => {
+  const { r, ids } = room(t);
   r.start(ids[0]);
   finishHand(r); // Hand 1 vorbei
   const ben = r.players.get(ids[1]);
@@ -56,11 +55,10 @@ test('Wiedereinstieg zu früh abgelehnt, nach einer ausgesetzten Hand erlaubt', 
   finishHand(r);
   r.nextHand(ids[0]);
   assert.ok(r.table.hand.players[1], 'ab Hand 3 wieder dabei');
-  stop(r);
 });
 
-test('Aufstehen während der Hand → genau die nächste Hand aussetzen', () => {
-  const { r, ids } = room();
+test('Aufstehen während der Hand → genau die nächste Hand aussetzen', (t) => {
+  const { r, ids } = room(t);
   r.start(ids[0]);
   const ben = r.players.get(ids[1]);
   r.stand(ben.id);
@@ -70,11 +68,10 @@ test('Aufstehen während der Hand → genau die nächste Hand aussetzen', () => 
   assert.equal(r.view(ben.id).you.sitLocked, false, 'Hand 2 läuft bereits ohne ihn');
   r.sit(ben.id, 1);
   assert.ok(!r.table.hand.players[1]);
-  stop(r);
 });
 
-test('Pause und Verbindungsabbruch lösen keine Sperre aus', () => {
-  const { r, ids } = room();
+test('Pause und Verbindungsabbruch lösen keine Sperre aus', (t) => {
+  const { r, ids } = room(t);
   r.start(ids[0]);
   const ben = r.players.get(ids[1]);
   r.setSittingOut(ben.id, true);
@@ -85,31 +82,29 @@ test('Pause und Verbindungsabbruch lösen keine Sperre aus', () => {
   assert.equal(ben.seat, 1);
   assert.ok(r.table.hand.players[1], 'nach der Pause direkt wieder Karten');
   assert.ok(!ben.sitLock);
-  stop(r);
 });
 
-test('Zu zweit gibt es keine Hand ohne ihn – dann gilt keine Sperre', () => {
-  const { r, ids } = room(['Anna', 'Ben']);
+test('Zu zweit gibt es keine Hand ohne ihn – dann gilt keine Sperre', (t) => {
+  const { r, ids } = room(t, ['Anna', 'Ben']);
   r.start(ids[0]);
   finishHand(r);
   r.stand(ids[1]);
   assert.equal(r.view(ids[1]).you.sitLocked, false);
   r.sit(ids[1], 1);
-  stop(r);
 });
 
-test('Sperre übersteht das Speichern und Laden', () => {
-  const { r, ids } = room();
+test('Sperre übersteht das Speichern und Laden', (t) => {
+  const { r, ids } = room(t);
   r.start(ids[0]);
   finishHand(r);
   r.stand(ids[1]);
   const copy = Room.restore(JSON.parse(JSON.stringify(r.snapshot())), () => {});
+  t.after(() => copy.dispose());
   assert.throws(() => copy.sit(ids[1], 1), /setzt noch eine Hand aus/);
   assert.equal(copy.view(ids[1]).you.lastSeat, 1);
-  stop(r);
 });
 
-test('Alte Spielstände mit Feldern früherer Versionen laden weiter', () => {
+test('Alte Spielstände mit Feldern früherer Versionen laden weiter', (t) => {
   const old = {
     code: 'ALTE1', settings: { smallBlind: 50, bigBlind: 100 }, hostId: 'a1', button: 0, handNo: 7, log: [],
     players: [
@@ -119,6 +114,7 @@ test('Alte Spielstände mit Feldern früherer Versionen laden weiter', () => {
     ],
   };
   const r = Room.restore(old, () => {});
+  t.after(() => r.dispose());
   const ben = r.players.get('b2');
   assert.equal(r.code, 'ALTE1');
   assert.equal(r.table.seats[1].stack, 11000);

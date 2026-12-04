@@ -174,6 +174,7 @@ function realtimeGame(def) {
     stopResize?.();
     stopResize = observed = canvas = null;
     keys.clear(); held.clear(); jump = false; def.release?.();
+    def.onHide?.();
   }
   function bind() {
     if (parked) return;

@@ -108,7 +108,7 @@
       if (me && g.stage === 'bid') {
         if (g.bd.phase === 'call') {
           const options = g.bids.filter((v) => v > g.bd.value), pick = options.includes(bidPick) ? bidPick : options[0];
-          controls = `<label class="sk-pick">${tx('Gebot', 'Bid')} <select id="sk-bid" aria-label="${tx('Gebot', 'Bid')}">${options.slice(0, 40).map((v) => `<option value="${v}" ${v === pick ? 'selected' : ''}>${v}</option>`).join('')}</select></label>${btn('sk-bid', tx('Reizen', 'Bid'), `data-v="${pick}"`)}${btn('sk-pass', tx('Passen', 'Pass'), '', '')}`;
+          controls = `<label class="sk-pick">${tx('Gebot', 'Bid')} <select id="sk-bid" data-g="sk-bid-level" aria-label="${tx('Gebot', 'Bid')}">${options.slice(0, 40).map((v) => `<option value="${v}" ${v === pick ? 'selected' : ''}>${v}</option>`).join('')}</select></label>${btn('sk-bid', tx('Reizen', 'Bid'), `data-v="${pick}"`)}${btn('sk-pass', tx('Passen', 'Pass'), '', '')}`;
         } else controls = `${btn('sk-hold', `${tx('Ja, halte', 'Yes, hold')} ${g.bd.value}`)}${btn('sk-pass', tx('Passen', 'Pass'), '', '')}`;
       } else if (me && g.stage === 'ramschChoice') controls = `${btn('sk-ramsch', tx('Spiel ansagen', 'Call a game'), 'data-play="1"')}${btn('sk-ramsch', g.ramsch ? 'Ramsch' : tx('Einwerfen', 'Throw in'), 'data-play="0"', '')}`;
       else if (me && g.stage === 'pickup') controls = `${btn('sk-pickup', tx('Skat aufnehmen', 'Take the Skat'), 'data-take="1"')}${btn('sk-pickup', tx('Hand spielen', 'Play Hand'), 'data-take="0"', '')}`;
@@ -125,6 +125,12 @@
       }
       const selectable = me && (g.stage === 'play' || g.stage === 'discard');
       return `<div class="sk-hand" aria-label="${tx('Eigene Hand', 'Your hand')}">${sortHand(g.hand).map((c) => card(c, `data-g="sk-card" data-card="${c}" aria-pressed="${selected.has(c)}" ${off || !selectable || g.stage === 'play' && !g.legal.includes(c) ? 'disabled' : ''}`, selected.has(c) ? 'sk-selected' : '')).join('')}</div><div class="sk-actions">${controls}</div>${commands.notice()}`;
+    },
+    onChange(t) {
+      if (t.dataset.g === 'sk-bid-level') {
+        bidPick = Number(t.value);
+        kit.render();
+      }
     },
     onClick(t, S, e) {
       const a = t.dataset.g, g = S.g;
@@ -153,5 +159,4 @@
       else if (a === 'sk-next') commands.run('nextDeal', data);
     },
   });
-  document.addEventListener('change', (e) => { if (e.target.id === 'sk-bid') { bidPick = Number(e.target.value); kit.render(); } });
 }

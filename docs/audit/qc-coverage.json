@@ -1390,7 +1390,8 @@
    "testStatus": null,
    "checkedCommit": "62edca7",
    "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei."
   },
   "games/doppelkopf/ui.spec.js": {
    "sha256": "927b91151b517f6c2aa8df329fc355012e1efef871d16c54c6046eeedbdd3303",
@@ -4473,7 +4474,7 @@
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
    "precheckedCommit": "a0da7f9",
-   "note": "Lauf 13: Pause in active geprüft. Reiner Figurenwechsel und mögliche Zeitwirkung unter QC-F-123 offen."
+   "note": "Lauf 15: Figurenwahl in Classic und Speed zaehlte als spielrelevanter Zug und startete die Zuguhr neu."
   },
   "games/monopoly/speed.js": {
    "sha256": "4b19c5b6a86606807db2b5005cf8f36694ace103b1992769e6f5710c34aec8cb",
@@ -6901,7 +6902,8 @@
    "testStatus": "10 Browserfaelle mit echten und synthetischen Quittungen.",
    "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "7cc1c68"
+   "precheckedCommit": "7cc1c68",
+   "note": "Lauf 15: neue Regression zum geaenderten Produktpfad ausgefuehrt."
   },
   "games/scrabble/words.js": {
    "sha256": "792162986cc34344f4673fbb9d6c63be7c778eb4d8b3719994e90d8714ccd4c0",
@@ -7589,7 +7591,8 @@
    "testStatus": null,
    "checkedCommit": "62edca7",
    "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei."
   },
   "games/skat/ui.spec.js": {
    "sha256": "9374c5302a78c9e707482740aa60a6a09c862ef4103c5436d5bd10ae54dccc5b",
@@ -10454,7 +10457,7 @@
    "checkedCommit": "b593e6a",
    "checkedBy": "codex",
    "precheckedCommit": "a0da7f9",
-   "note": "Weitere vorhandene Befunde bleiben zur Einzelprüfung offen."
+   "note": "Lauf 15: Das Challenge-Kit registrierte je Variante globale Tastatur-Listener, die nur das Band benoetigt."
   },
   "public/games/challenge.css": {
    "sha256": "25ec8c02fa32cb8cc360d04767d63d1554824a8e02c20b8b441a252147852bdf",
@@ -13825,7 +13828,7 @@
     "test/fixtures/source-archive/c07c9815cf909495b851cd24aaae6a2a4e70c128bc3ec6313533ff42468a4cb6/public/games/realtime-kit.js",
     "test/fixtures/source-archive/ff03eba801f78faa6dda759afa949ccea8e5654f372d2b1f8df2c534f00ca0df/public/games/realtime-kit.js"
    ],
-   "status": "refactoring-umgesetzt",
+   "status": "geaendert-seit-pruefung",
    "findings": [
     "QC-05: siehe arcade-kit",
     "keydown-Handler prüft Strg/Cmd/Alt nicht (Z.69-71) und blockiert z. B. Strg+S/Strg+D in WASD-Spielen – Datei ist in Abnahme-Nachweisen per SHA-256 gebunden, Korrektur braucht Entscheidung/neue Abnahme; p.id ohne CSS.escape; Pumpe dauerhaft; ResizeObserver nicht getrennt",
@@ -13843,7 +13846,8 @@
    "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
    "precheckedCommit": "7cc1c68",
-   "note": "Bewusst getrennt (siehe arcade-kit.js)"
+   "note": "Lauf 15: Das Challenge-Kit registrierte je Variante globale Tastatur-Listener, die nur das Band benoetigt.",
+   "previousStatus": "refactoring-umgesetzt"
   },
   "public/games/realtime.css": {
    "sha256": "92e828161f47a5dd8f143acce9bb8f341d9b1c126dd553855d49895218e33dc5",
@@ -14922,7 +14926,8 @@
    "testStatus": null,
    "checkedCommit": "62edca7",
    "checkedBy": "claude-subagent-D3 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Jedes Scrabble-Rendern plante einen Frame zur Wiederherstellung der Scrollposition."
   },
   "public/games/sechs-nimmt/sechs-nimmt.css": {
    "sha256": "1d0701cd7ea83bfb3fba43937a069c5d28cd8eacf5f8e3c0b3409853ae807a58",
@@ -15239,7 +15244,8 @@
    "testStatus": null,
    "checkedCommit": "73a4091",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Dieselbe Skat-Eingabe wurde ausserhalb der bestehenden Delegation behandelt."
   },
   "public/games/solo/rng.js": {
    "sha256": "8f4e68d485946ae3c4b5a51b8badbf40873ab2e86ea8fda3d1916eb7eae70f1a",
@@ -15488,7 +15494,7 @@
    "checkedCommit": "62edca7",
    "checkedBy": "claude-subagent-D3 (Lauf 3)",
    "precheckedCommit": "a0da7f9",
-   "note": "Lauf 3: nur Musterscan (Subagent D2, Kontingent); vollständige Durchsicht im nächsten Lauf offen"
+   "note": "Lauf 15: Dieselbe per Bild registrierte Fehlerbehandlung wie QC-F-522."
   },
   "public/games/stapelrennen/art.css": {
    "sha256": "4c5f0969d72adb1e61271be4363347ea65ff4f53fc483c9789d3794713b30fc6",
@@ -17910,7 +17916,8 @@
    "testStatus": null,
    "checkedCommit": "3f49e0a",
    "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Die Tippsuche klonte je gueltigem Zug die gesamte Rueckgaengig-Historie und simulierte unnoetig Austeilen und Spielende."
   },
   "public/singleplayer/collection-runtime.js": {
    "sha256": "f9b9447a6d332b665bb6ca41544c3310d708187a7d9a6c641fe10d79e75b8774",
@@ -21442,24 +21449,25 @@
    "precheckedCommit": "a0da7f9"
   },
   "server/turn-game.js": {
-   "sha256": "af375ae296ff055dbbcbd2b10178f0ab47eb02eabcd5cee0fa6467981ecab468",
+   "sha256": "79970d03457492e82bc0eb2c0fe2c53b62e009d2ffe374af02b17542b3ab4cf5",
    "area": "server",
-   "lines": 18,
+   "lines": 24,
    "deps": [
     "../games/variants.js",
     "./turn-room.js"
    ],
    "tests": [],
-   "status": "refactoring-erforderlich",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "create und restore mit gleicher Nachbearbeitung (Z.12/13)"
    ],
    "potential": "niedrig",
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "b9bb247",
-   "checkedBy": "claude-subagent (vollständig gelesen; Stichproben durch claude verifiziert)",
-   "precheckedCommit": "a0da7f9"
+   "testStatus": "gezielte Abnahme Lauf 15",
+   "checkedCommit": "4298c63",
+   "checkedBy": "codex",
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Erzeugung und Wiederherstellung duplizierten Variantenname und Platzgrenzen."
   },
   "server/turn-room.js": {
    "sha256": "056787d8f32b5f6c879e412492f3c44282727f40f0d15ce20ebf7a52df4abcb0",
@@ -21473,7 +21481,7 @@
    "tests": [
     "test/turn-room-regression.test.js"
    ],
-   "status": "ohne-handlungsbedarf",
+   "status": "geaendert-seit-pruefung",
    "findings": [
     "clampSettings semantisch doppelt zu party-program; view() pro Betrachter (unkritisch)"
    ],
@@ -21486,7 +21494,9 @@
    "testStatus": "157 Node-Faelle inklusive Frist, Restzeit, Abbruch, ausgeschalteter Uhr und UNO-Varianten bestanden.",
    "checkedCommit": "9220179",
    "checkedBy": "codex",
-   "precheckedCommit": "9220179"
+   "precheckedCommit": "9220179",
+   "note": "Lauf 15: Figurenwahl in Classic und Speed zaehlte als spielrelevanter Zug und startete die Zuguhr neu.",
+   "previousStatus": "ohne-handlungsbedarf"
   },
   "test/3d-assets.test.js": {
    "sha256": "f695e32ed0858773e566f65201c0a7973147210497ae85a749e5972c8897eb1f",
@@ -22521,7 +22531,8 @@
    "testStatus": null,
    "checkedCommit": "73a4091",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei."
   },
   "test/bot-difficulty-harness.js": {
    "sha256": "0f21a10befdc9e0ca477d9ac0d7a2a101d0e126f07756dcc717867cfcd5893eb",
@@ -22656,7 +22667,8 @@
    "testStatus": "Acht Bot-Strategietests einschließlich Fehler- und Ersatzpfad grün.",
    "checkedCommit": "06399b2",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei."
   },
   "test/bots.test.js": {
    "sha256": "eb7fb8e02a9448b2ee36ff8ad23012ed033372194d017820afd93f21434fb959",
@@ -22680,7 +22692,8 @@
    "testStatus": null,
    "checkedCommit": "62edca7",
    "checkedBy": "claude-subagent-T1 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei."
   },
   "test/card-action.test.js": {
    "sha256": "89afbbf03311993d3ec983c1da3300a955ef4689d64003159448da5ac8d3be43",
@@ -25173,7 +25186,8 @@
    "testStatus": null,
    "checkedCommit": "73a4091",
    "checkedBy": "codex",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei."
   },
   "test/monopoly-variants.test.js": {
    "sha256": "6b93ba6717a56a5564c107b98ea5b0628a27e26cfbf08b1207a2889ed4279ab0",
@@ -25589,9 +25603,9 @@
    "precheckedCommit": "a0da7f9"
   },
   "test/pause-server.test.js": {
-   "sha256": "5fdb6663002f70fa96c1ff878baf476bef3613f63bb1903a00448302a39afecc",
+   "sha256": "5c883dff06a0a9e38675a816be93a07e90d924706fbb68d77745ed02df021a74",
    "area": "test/node",
-   "lines": 205,
+   "lines": 244,
    "deps": [
     "./helpers/server.js",
     "./helpers/socket.js",
@@ -25600,7 +25614,7 @@
     "node:test"
    ],
    "tests": [],
-   "status": "geaendert-seit-pruefung",
+   "status": "refactoring-umgesetzt",
    "findings": [
     "Z.10-34 Harness, until und client kopiert; Z.30 Client ohne reconnection:false (beim Abbau können Reconnect-Versuche hängen); Z.56 fester Sleep wait(250); Z.15 tmp DATA_DIR wird nicht gelöscht"
    ],
@@ -25608,12 +25622,11 @@
    "measures": [
     "T-01/T-02: gemeinsame Testhelfer (server/socket/http), feste Wartezeiten durch Zustände ersetzt, Prüfungen erhalten bzw. verschärft (2eae699)"
    ],
-   "testStatus": null,
-   "checkedCommit": "2eae699",
-   "checkedBy": "claude (Lauf 4)",
+   "testStatus": "gezielte Abnahme Lauf 15",
+   "checkedCommit": "4298c63",
+   "checkedBy": "codex",
    "precheckedCommit": "4240019",
-   "previousStatus": "refactoring-umgesetzt",
-   "note": "Lauf 14: Socket-Abnahmen mit frischer Serveransicht, erfolgreicher Aktion nach Freigabe und isolierten Fixtures erweitert."
+   "note": "Socket-Pause und frische Ansichten sowie drei Monopoly-Varianten mit Pause und Reconnect geprueft."
   },
   "test/phase10.test.js": {
    "sha256": "d9e18bc6683cf8648b1467f70ffcd15dd75ca29283ccfd7eaff3b7e5f8bbd6ec",
@@ -26218,7 +26231,8 @@
    "testStatus": null,
    "checkedCommit": "62edca7",
    "checkedBy": "claude-subagent-T3 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei."
   },
   "test/rooms-unit.test.js": {
    "sha256": "9a8ae15ec04dd6a30ed59b2800240c2a43fa367aa3c3fc2a5d7d2b09c890d92c",
@@ -26934,7 +26948,8 @@
    "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
    "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "7cc1c68"
+   "precheckedCommit": "7cc1c68",
+   "note": "Lauf 15: neue Regression zum geaenderten Produktpfad ausgefuehrt."
   },
   "test/sound-samples.test.js": {
    "sha256": "cf83bf6208c1abe059938bfbdb57a556f9bbbe56c705ee9b2f5cd71c25371824",
@@ -26975,16 +26990,15 @@
     "node:test"
    ],
    "tests": [],
-   "status": "geaendert-seit-pruefung",
+   "status": "ohne-handlungsbedarf",
    "findings": [],
    "potential": null,
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T3 (Lauf 3)",
+   "testStatus": "gezielte Abnahme Lauf 15",
+   "checkedCommit": "4298c63",
+   "checkedBy": "codex",
    "precheckedCommit": "4240019",
-   "note": "Lauf 14: zentraler Tonkanal und Kontextfreigabe fuer Slot Arcade geprueft.",
-   "previousStatus": "ohne-handlungsbedarf"
+   "note": "Zentralen Audiomixer, Fake-Kontext, keine erneute Wiedergabe bei Sichtbarkeit, Abmeldung und Einstellungen vollstaendig nachgeprueft."
   },
   "test/spectators.test.js": {
    "sha256": "78f92a6f2c44659bf431cb76b2747d96f0ed6d73046f8c73f2a35ddabde67cfc",
@@ -27160,7 +27174,8 @@
    "testStatus": "239 gezielte Node-Faelle, sieben Seeds x 128 Schritte und drei Werteformen bitgleich.",
    "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
-   "precheckedCommit": "7cc1c68"
+   "precheckedCommit": "7cc1c68",
+   "note": "Lauf 15: Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei."
   },
   "test/studio-playthrough.js": {
    "sha256": "1dd48a2fd70dad6003fad5fda7bbb8bf488c7490f3f7d9d22332b1a65fe7daa9",
@@ -27251,7 +27266,8 @@
    "testStatus": null,
    "checkedCommit": "62edca7",
    "checkedBy": "claude-subagent-T4 (Lauf 3)",
-   "precheckedCommit": "a0da7f9"
+   "precheckedCommit": "a0da7f9",
+   "note": "Lauf 15: Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei."
   },
   "test/theme-worlds.test.js": {
    "sha256": "0257e258bfb369b130f9da2f6d6b498a16ffa3047cd22094ac3069e275854b64",
@@ -28271,7 +28287,7 @@
    "checkedCommit": "7cc1c68",
    "checkedBy": "codex",
    "precheckedCommit": "7cc1c68",
-   "note": "Lauf 12: Zuschauer in separatem Kontext über exp-helpers.watch. Andere Fixtures und Timings gesondert."
+   "note": "Lauf 15: Nach Reload wurden identische Host-Listener und Fortsetzen zweimal aufgerufen."
   },
   "test/ui/backlog11-controls.spec.js": {
    "sha256": "068e2f5ea8de905766a7ccf6b427dc84f145493c40f28294049156e357a91636",
@@ -30412,16 +30428,15 @@
     "node:fs"
    ],
    "tests": [],
-   "status": "geaendert-seit-pruefung",
+   "status": "ohne-handlungsbedarf",
    "findings": [],
    "potential": null,
    "measures": [],
-   "testStatus": null,
-   "checkedCommit": "62edca7",
-   "checkedBy": "claude-subagent-T5 (Lauf 3)",
+   "testStatus": "gezielte Abnahme Lauf 15",
+   "checkedCommit": "4298c63",
+   "checkedBy": "codex",
    "precheckedCommit": "4240019",
-   "note": "Lauf 14: Mixer, geparkter Raum, Tabwechsel und Wiedereinstieg abgedeckt.",
-   "previousStatus": "ohne-handlungsbedarf"
+   "note": "Alle drei Desktop-/Mobilfaelle, Kontext, Spielwechsel, Neuladen und Audio ohne Wiederholung nachgeprueft."
   },
   "test/ui/smoke.spec.js": {
    "sha256": "dad3b2ad44b4af825d83028fc66b91054ee5f3dc2960436f794f2ee72f0949ff",
@@ -31008,7 +31023,7 @@
    "checkedCommit": "1b6c2b7",
    "checkedBy": "codex",
    "precheckedCommit": "a0da7f9",
-   "note": "Maßnahme für Teilbefund umgesetzt; weitere Befunde nach Sachprüfung offen."
+   "note": "Lauf 15: Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei."
   },
   "test/v2-13-14-proof.test.js": {
    "sha256": "f1de4b03a9c8a3c45332527d74a001c1424b5c76373b65ba56743f118a50c4f8",
@@ -40713,13 +40728,13 @@
    "files": [
     "games/doppelkopf/rules.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei.",
    "description": "room() Z.156-161 ohne dispose, Raum mit turnTime 5 Z.345 hinterlässt Timer",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/doppelkopf/rules.test.js",
@@ -40727,13 +40742,23 @@
      "excerpt": "room() Z.156-161 ohne dispose, Raum mit turnTime 5 Z.345 hinterlässt Timer"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "games/doppelkopf/rules.test.js",
+      "sha256": "a5e3298a26fbe37db4a92e41d3263a71ca43008d546bc1500777ffd47b80ff38"
+     }
+    ]
+   },
+   "tests": [
+    "games/doppelkopf/rules.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dispose ueber den Node-Testkontext oder bestehenden finally-Block, auch wenn Setup oder Assertion abbricht. Vorhandene Assertions blieben erhalten und die Datei wurde ausgefuehrt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-055": {
    "files": [
@@ -42634,13 +42659,13 @@
    "files": [
     "games/monopoly/room.js"
    ],
-   "cause": "Figurenwechsel ist im laufenden Spiel vorgesehen. Die Nebenwirkung auf die Zuguhr muss fachlich entschieden werden.",
+   "cause": "Figurenwahl in Classic und Speed zaehlte als spielrelevanter Zug und startete die Zuguhr neu.",
    "description": "chooseToken ohne Phasenprüfung",
    "measure": "QC-12",
    "group": "Sicherheit und Autorisierung prüfen",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/monopoly/room.js",
@@ -42648,16 +42673,27 @@
      "excerpt": "chooseToken ohne Phasenprüfung"
     }
    ],
-   "implementation": null,
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "games/monopoly/room.js",
+      "sha256": "de5528548fba37673ed7b8552e82f5f0c74b0426103a2dde04fcc98d1cc467ab"
+     },
+     {
+      "path": "server/turn-room.js",
+      "sha256": "95259c45a2e3fb8e5b3b85b76f352e6172a43a1c9283f59ee1db6b195913ea43"
+     }
+    ]
+   },
    "tests": [
     "test/monopoly-variants.test.js",
     "test/pause-server.test.js"
    ],
    "legacyReview": "quelltext-bestaetigt",
-   "testEvidence": "Picker in Lobby und Ich-Menue; nur eigene Token-Zuordnung, belegte Figuren anderer sitzender Spieler bleiben geschuetzt. Classic und Speed nutzen beim Wechsel act; der Timerschluessel haengt von moveNo ab. Junior hat eine eigene Wahl ohne act. Reconnect nutzt dieselbe Spieler-ID.",
-   "remaining": [
-    "Klaeren, ob die kosmetische Wahl ohne Zeitwirkung protokolliert werden soll. Keine Aenderung von Phase, Berechtigungen oder Spielregel in Lauf 14."
-   ],
+   "testEvidence": "Kontrollierte Uhr: vor der Korrektur 16.000 statt 15.000 ms. Danach Frist in drei Varianten stabil, auch 1 ms vor Ablauf und nach Reconnect. Echte Entscheidung startet die Frist weiterhin; Pausen- und Belegungsregeln unveraendert.",
+   "remaining": [],
    "validation": "quelltext-bestaetigt"
   },
   "QC-F-124": {
@@ -44705,13 +44741,13 @@
    "files": [
     "games/skat/rules.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei.",
    "description": "room() Z.154-159 ohne dispose (turnTime 5 Z.355 hinterlässt Timer)",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "games/skat/rules.test.js",
@@ -44719,13 +44755,23 @@
      "excerpt": "room() Z.154-159 ohne dispose (turnTime 5 Z.355 hinterlässt Timer)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "games/skat/rules.test.js",
+      "sha256": "88e127143175b13ff85b6058a3b03eae7ba9d719136cc6d88bc0786ad49a5169"
+     }
+    ]
+   },
+   "tests": [
+    "games/skat/rules.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dispose ueber den Node-Testkontext oder bestehenden finally-Block, auch wenn Setup oder Assertion abbricht. Vorhandene Assertions blieben erhalten und die Datei wurde ausgefuehrt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-193": {
    "files": [
@@ -47038,13 +47084,13 @@
    "files": [
     "public/games/challenge-kit.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Das Challenge-Kit registrierte je Variante globale Tastatur-Listener, die nur das Band benoetigt.",
    "description": "globale Tasten-Listener je Instanz",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/challenge-kit.js",
@@ -47052,13 +47098,27 @@
      "excerpt": "globale Tasten-Listener je Instanz"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "public/games/challenge-kit.js",
+      "sha256": "d87fc94adf8f9536b4700b6fb382a991cbb6a577ed3fe99ab93c8bdfad8dd148"
+     },
+     {
+      "path": "public/games/realtime-kit.js",
+      "sha256": "7502b9cf21b6f0fc64b6b8cba3fa0a27108c522513a6c48d09fc9f38de8655e1"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/backlog10.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus b593e6a. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Chromium Desktop und Mobil: 0 im Lobbyzustand, 2 in der Arena, nach zwei Parkzyklen wieder 2, nach Abbruch 0. Vorhandene Tastatur-/Touch-Aktionen weiter getestet.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-277": {
    "files": [
@@ -52665,13 +52725,13 @@
    "files": [
     "public/games/scrabble/scrabble.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Jedes Scrabble-Rendern plante einen Frame zur Wiederherstellung der Scrollposition.",
    "description": "Z.21: main() plant bei jedem Render ein requestAnimationFrame mit querySelector('.sc-scroll')",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/scrabble/scrabble.js",
@@ -52679,13 +52739,23 @@
      "excerpt": "Z.21: main() plant bei jedem Render ein requestAnimationFrame mit querySelector('.sc-scroll')"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "public/games/scrabble/scrabble.js",
+      "sha256": "b1c801a07f7aa81270f92e0b6c87bf8598bee03107d22a5572badc2d87cad5e5"
+     }
+    ]
+   },
+   "tests": [
+    "games/scrabble/ui.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Der bestehende afterRender-Haken setzt die Position am eingehaengten Knoten synchron. Desktop und Mobil vergleichen die Position noch im selben Ereignishandler.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-477": {
    "files": [
@@ -53297,13 +53367,13 @@
    "files": [
     "public/games/skat/skat.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Reizauswahl nutzte einen globalen Change-Handler.",
    "description": "change-Listener ohne session.game-Prüfung",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/skat/skat.js",
@@ -53311,13 +53381,23 @@
      "excerpt": "change-Listener ohne session.game-Prüfung"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "public/games/skat/skat.js",
+      "sha256": "30d2edeb85988a2482c2d9c2da7816a426ca5db7c687968bc52029688e7b2a27"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/skat-doppelkopf.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Kitaenderung delegiert nur in der aktuellen Ansicht. Desktop und Mobil pruefen Reizen, Ansage, Reconnect und Ergebnis.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-501": {
    "files": [
@@ -53375,13 +53455,13 @@
    "files": [
     "public/games/skat/skat.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Dieselbe Skat-Eingabe wurde ausserhalb der bestehenden Delegation behandelt.",
    "description": "Z.156: change-Listener ohne session.game-Prüfung, rendert bei jedem #sk-bid-Change",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/skat/skat.js",
@@ -53389,13 +53469,23 @@
      "excerpt": "Z.156: change-Listener ohne session.game-Prüfung, rendert bei jedem #sk-bid-Change"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "public/games/skat/skat.js",
+      "sha256": "30d2edeb85988a2482c2d9c2da7816a426ca5db7c687968bc52029688e7b2a27"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/skat-doppelkopf.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Gebotsvorschlag und Abgabe bleiben ueber das aktive Spiel-Kit erreichbar.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-504": {
    "files": [
@@ -53885,13 +53975,13 @@
    "files": [
     "public/games/staedtehandel/staedtehandel.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Fehlerbehandlung wurde je SVG-Bild registriert. Der aktuelle Render ersetzt den Kartenknoten; dauerhafte Mehrfachregistrierung desselben Bildes war nicht belegt.",
    "description": "(Teilprüfung per Musterscan) Z.233–237: afterRender hängt bei jedem Render an jedes .st-building-art-Bild einen error-Listener an (once, aber pro Render neu, wenn das Element bleibt)",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/staedtehandel/staedtehandel.js",
@@ -53899,25 +53989,35 @@
      "excerpt": "(Teilprüfung per Musterscan) Z.233–237: afterRender hängt bei jedem Render an jedes .st-building-art-Bild einen error-Listener an (once, aber pro Render neu, wenn das Element bleibt)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "public/games/staedtehandel/staedtehandel.js",
+      "sha256": "f9254685dc3e3d1f83da10c7eed2cef9ea05aee6eb1c3a0ec4d97b72b5fe73f9"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/staedtehandel-art.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 62edca7. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Ein Capture-Handler je Karte. Alle drei bis sechs Spielerzahlen und vier fehlgeschlagene oder teilweise geladene Bildszenarien in Desktop und Mobil geprueft.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-523": {
    "files": [
     "public/games/staedtehandel/staedtehandel.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Keydown-Handler fuer die Bauauswahl gehoerte zum gesamten Dokument.",
    "description": "Z.335: keydown-Listener ohne session.game-Prüfung",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/staedtehandel/staedtehandel.js",
@@ -53925,13 +54025,23 @@
      "excerpt": "Z.335: keydown-Listener ohne session.game-Prüfung"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "public/games/staedtehandel/staedtehandel.js",
+      "sha256": "f9254685dc3e3d1f83da10c7eed2cef9ea05aee6eb1c3a0ec4d97b72b5fe73f9"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/staedtehandel-art.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 62edca7. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Tastenereignis an der Karte delegiert. Enter am Baupunkt und Touch ueber Bauliste weiterhin wirksam.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-524": {
    "files": [
@@ -54078,13 +54188,13 @@
    "files": [
     "public/games/staedtehandel/staedtehandel.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Dieselbe per Bild registrierte Fehlerbehandlung wie QC-F-522.",
    "description": "afterRender 233-238 hängt je Render neue error-Listener an",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "hoch",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/games/staedtehandel/staedtehandel.js",
@@ -54092,13 +54202,23 @@
      "excerpt": "afterRender 233-238 hängt je Render neue error-Listener an"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "public/games/staedtehandel/staedtehandel.js",
+      "sha256": "f9254685dc3e3d1f83da10c7eed2cef9ea05aee6eb1c3a0ec4d97b72b5fe73f9"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/staedtehandel-art.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 62edca7. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Ein Handler je Karte, Fallback bei defekten Dateien und echten SVG-Fehlern weiter sichtbar.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-530": {
    "files": [
@@ -55368,13 +55488,13 @@
    "files": [
     "public/games/wuerfeljagd/wuerfeljagd.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die historische Formulierung zum vollstaendigen Zustand trifft bereits seit der Erstimplementierung 8751c0b nicht zu.",
    "description": "keepMain serialisiert je State-Paket den ganzen Zustand per JSON.stringify",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "public/games/wuerfeljagd/wuerfeljagd.js",
@@ -55383,24 +55503,25 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/ui/backlog-dice.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Serialisiert wird eine beschraenkte Ansichts-Signatur ohne fremden Gesamtzustand. Die gezielten DOM-Abfragen erhalten aktuellen Zaehler und Fokus. Desktop und Mobil bestaetigen das Verhalten.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-577": {
    "files": [
     "public/games/wuerfeljagd/wuerfeljagd.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die historische Formulierung zum vollstaendigen Zustand trifft bereits seit der Erstimplementierung 8751c0b nicht zu.",
    "description": "Z.9: keepMain serialisiert bei jedem State-Paket den kompletten Zustand per JSON.stringify und ruft danach zwei querySelector auf (häufige Pakete anderer Spieler)",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "public/games/wuerfeljagd/wuerfeljagd.js",
@@ -55409,12 +55530,13 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/ui/backlog-dice.spec.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Serialisiert wird eine beschraenkte Ansichts-Signatur ohne fremden Gesamtzustand. Die gezielten DOM-Abfragen erhalten aktuellen Zaehler und Fokus. Desktop und Mobil bestaetigen das Verhalten.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-578": {
    "files": [
@@ -56242,13 +56364,13 @@
    "files": [
     "public/i18n-en.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die doppelten Uebersetzungsschluessel wurden in Lauf 5 entfernt.",
    "description": "doppelte Schlüssel (u. a. „Tisch erstellen“, „(du)“, „Anzahl Runden“, „Einstellungen“, „Hausregeln“)",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/i18n-en.js",
@@ -56256,13 +56378,25 @@
      "excerpt": "doppelte Schlüssel (u. a. „Tisch erstellen“, „(du)“, „Anzahl Runden“, „Einstellungen“, „Hausregeln“)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "b593e6aa2cd479dc1fba0be24d22bb0a9da4cf0a",
+    "commit": "f94c53be1a363575d2ea117b87db18d338157db6",
+    "version": "3.34.15",
+    "files": [
+     {
+      "path": "public/i18n-en.js",
+      "sha256": "a9e5cc03106c9c355bf3f7c3892b80b9632991854c96cc31661d2853baa606d3"
+     }
+    ]
+   },
+   "tests": [
+    "test/i18n.test.js",
+    "test/release-language.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 1b6c2b7. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die vom Befund genannten Nachrichten existieren im aktuellen Dictionary jeweils genau einmal. Historisches Delta f94c53b nachvollzogen.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-610": {
    "files": [
@@ -57287,13 +57421,13 @@
    "files": [
     "public/singleplayer/blockpuzzle-logic.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die Tippsuche klonte je gueltigem Zug die gesamte Rueckgaengig-Historie und simulierte unnoetig Austeilen und Spielende.",
    "description": "hint() klont je Platzierung den ganzen Zustand samt History (Z.32)",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "public/singleplayer/blockpuzzle-logic.js",
@@ -57301,13 +57435,23 @@
      "excerpt": "hint() klont je Platzierung den ganzen Zustand samt History (Z.32)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "public/singleplayer/blockpuzzle-logic.js",
+      "sha256": "2932e3dcea20512e45006aaad0f7ac70f516bb852c35b8680a938896ab0e070b"
+     }
+    ]
+   },
+   "tests": [
+    "test/solo-puzzles.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 3f49e0a. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Die Tippsuche kopiert einmal das Raster und verwendet dieselbe Linien- und Punkteberechnung. Alle drei Schwierigkeitsgrade, Gleichstand, Combo, History, pausierter Zustand und volle Punktegleichheit mit echtem Setzen geprueft.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-648": {
    "files": [
@@ -58675,7 +58819,7 @@
    "files": [
     "server/backup.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "verifyBackup und restoreDataBackup lesen das Manifest getrennt.",
    "description": "Manifest wird in verify und restore doppelt gelesen (Z.63/81)",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
@@ -58690,18 +58834,21 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/backup.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "testEvidence": "Die synthetische Probe bewies eine erkannte Integritaetsabweichung bei geaenderter Quelldatei zwischen Pruefung und Kopie; die abschliessende Meldung folgt erst nach Publikation.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Pruefnachweis und vorbereiteten Bestand als geschlossenes Arbeitspaket halten. Entscheidung zum Restore-Ablauf ausstehend."
+   ],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-699": {
    "files": [
     "server/backup.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Der Restore entfernt Altdateien und publiziert Dateien nacheinander.",
    "description": "restore entfernt Fremddateien vor dem Kopieren (Z.83) – Abbruch hinterlässt Mischstand, Rettung über vorherige Sicherung",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
@@ -58716,12 +58863,15 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/backup.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "testEvidence": "Windows: simulierte Kopier-, Umbenennungs- und Loeschfehler sowie Prozessabbruch hinterliessen einen Teilbestand. Die verifizierte Vorsicherung lieferte in sechs Faellen manuell den urspruenglichen synthetischen Bestand.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Freigabe fuer Staging und wiederanlaufbares Journal abwarten. Linux und reales Test-Mount gesondert pruefen."
+   ],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-700": {
    "files": [
@@ -58909,7 +59059,7 @@
    "files": [
     "server/bots.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Bot-Runner besitzt Wartezeit, Auswahl, Worker-Abbruch und den fachlichen Ersatzpfad.",
    "description": "Timer-Callback (Z.86-122) mit vielen Aufgaben",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
@@ -58924,12 +59074,16 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/bot-difficulty.test.js",
+    "test/bot-strategy.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "testEvidence": "Aktiver Worker und Standabgleich umfassen isCurrent, Teilnehmer, Pause, Bot-ID und Fingerabdruck. Der Produktionsdienst loest Abbruch mit einem Kandidaten auf, den der Runner als veraltet verwirft.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Gezielte Entflechtung der Worker- und Ersatzzugpfade bleibt separat."
+   ],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-708": {
    "files": [
@@ -59117,7 +59271,7 @@
    "files": [
     "server/idle/factory.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Factory normalisiert beim Lesen Phasenreserven auf einer Kopie, nicht am gespeicherten Zustand.",
    "description": "deriveView verändert Zustand",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
@@ -59132,12 +59286,16 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/factory.test.js",
+    "test/idle-engine.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "testEvidence": "public/idle/engine.js klont vor deriveView; enterPhase bereitet auch in command und advance Ressourcen auf. Das Aufrufen der Ansicht bucht im Original keine Gutschrift.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Eine rein funktionale Projektion und eine ausdrueckliche Phasennormalisierung erst mit Altstand- und Uebergangsnachweis vereinfachen."
+   ],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-716": {
    "files": [
@@ -59726,13 +59884,13 @@
    "files": [
     "server/turn-game.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Erzeugung und Wiederherstellung duplizierten Variantenname und Platzgrenzen.",
    "description": "create und restore mit gleicher Nachbearbeitung (Z.12/13)",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "server/turn-game.js",
@@ -59740,13 +59898,24 @@
      "excerpt": "create und restore mit gleicher Nachbearbeitung (Z.12/13)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "server/turn-game.js",
+      "sha256": "79970d03457492e82bc0eb2c0fe2c53b62e009d2ffe374af02b17542b3ab4cf5"
+     }
+    ]
+   },
+   "tests": [
+    "test/room-restore.test.js",
+    "test/monopoly-variants.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus b9bb247. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Ein gemeinsamer Schritt nach Varianten-Konstruktion oder Restore. Classic-Fallback und Spielergrenzen semantisch unveraendert.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-739": {
    "files": [
@@ -60881,13 +61050,13 @@
    "files": [
     "test/blackjack.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei.",
    "description": "setup() Z.10-15 ohne dispose",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/blackjack.test.js",
@@ -60895,13 +61064,23 @@
      "excerpt": "setup() Z.10-15 ohne dispose"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "test/blackjack.test.js",
+      "sha256": "b66776ef7439feb86473629d0e571a1691820ff968c8b0d94f816bcea2bb24ea"
+     }
+    ]
+   },
+   "tests": [
+    "test/blackjack.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dispose ueber den Node-Testkontext oder bestehenden finally-Block, auch wenn Setup oder Assertion abbricht. Vorhandene Assertions blieben erhalten und die Datei wurde ausgefuehrt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-772": {
    "files": [
@@ -61169,13 +61348,13 @@
    "files": [
     "test/bot-strategy.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei.",
    "description": "Räume Z.33-50 nur im Erfolgsfall disposed",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/bot-strategy.test.js",
@@ -61183,13 +61362,23 @@
      "excerpt": "Räume Z.33-50 nur im Erfolgsfall disposed"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "test/bot-strategy.test.js",
+      "sha256": "52bee06ada0a45b0287d23edf39cc0a44bc3ff70f6b667de72fd38e3278fa06d"
+     }
+    ]
+   },
+   "tests": [
+    "test/bot-strategy.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 06399b2. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dispose ueber den Node-Testkontext oder bestehenden finally-Block, auch wenn Setup oder Assertion abbricht. Vorhandene Assertions blieben erhalten und die Datei wurde ausgefuehrt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-781": {
    "files": [
@@ -61273,13 +61462,13 @@
    "files": [
     "test/bots.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei.",
    "description": "Räume Z.18-24 nicht disposed",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/bots.test.js",
@@ -61287,13 +61476,23 @@
      "excerpt": "Räume Z.18-24 nicht disposed"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "test/bots.test.js",
+      "sha256": "dfdc67f4ee86bceb81bd252898618d006c15b9c31e885d975552245b2e8230d6"
+     }
+    ]
+   },
+   "tests": [
+    "test/bots.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dispose ueber den Node-Testkontext oder bestehenden finally-Block, auch wenn Setup oder Assertion abbricht. Vorhandene Assertions blieben erhalten und die Datei wurde ausgefuehrt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-785": {
    "files": [
@@ -62249,13 +62448,13 @@
    "files": [
     "test/monopoly-themes.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei.",
    "description": "Z.49-51, Z.63-64, Z.70-71, Z.76, Z.84-85 Räume ohne dispose",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/monopoly-themes.test.js",
@@ -62263,13 +62462,23 @@
      "excerpt": "Z.49-51, Z.63-64, Z.70-71, Z.76, Z.84-85 Räume ohne dispose"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "test/monopoly-themes.test.js",
+      "sha256": "ea597ec08d2ce441be531bcec8a778340bbaf99fcace467acf6de0e1ef6be8e2"
+     }
+    ]
+   },
+   "tests": [
+    "test/monopoly-themes.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dispose ueber den Node-Testkontext oder bestehenden finally-Block, auch wenn Setup oder Assertion abbricht. Vorhandene Assertions blieben erhalten und die Datei wurde ausgefuehrt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-818": {
    "files": [
@@ -62773,13 +62982,13 @@
    "files": [
     "test/room.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Poker-Raumtests ersetzen lokales Stoppen einzelner Timer durch den gemeinsamen Dispose-Haken.",
    "description": "Poker-Helfer room/finishHand/stop/toAct l.7-17 dreifach vorhanden (rules.test.js l.8-15, table-feel.test.js l.8-23)",
    "measure": "QC-12",
    "group": "Raumlebenszyklus und Zustandsübergänge",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "teilweise-behoben",
    "sources": [
     {
      "path": "test/room.test.js",
@@ -62788,24 +62997,27 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/room.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
+   "testEvidence": "Aufgeraeumt wird auch bei Assertions und bei einem Restore.",
    "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+    "Gemeinsamkeit von toAct und finishHand gegen Poker-Nachbartests noch pruefen."
+   ],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-833": {
    "files": [
     "test/room.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei.",
    "description": "wiederhergestellte Räume werden nicht disposed l.106/121",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/room.test.js",
@@ -62813,13 +63025,23 @@
      "excerpt": "wiederhergestellte Räume werden nicht disposed l.106/121"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "test/room.test.js",
+      "sha256": "718c795b73b32563795c41a5fc9e0205fd9c18ac07b91afba984db241dce1a85"
+     }
+    ]
+   },
+   "tests": [
+    "test/room.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dispose ueber den Node-Testkontext oder bestehenden finally-Block, auch wenn Setup oder Assertion abbricht. Vorhandene Assertions blieben erhalten und die Datei wurde ausgefuehrt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-834": {
    "files": [
@@ -63776,13 +63998,13 @@
    "files": [
     "test/staedtehandel.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei.",
    "description": "Räume nie disposed",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/staedtehandel.test.js",
@@ -63790,13 +64012,23 @@
      "excerpt": "Räume nie disposed"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "test/staedtehandel.test.js",
+      "sha256": "213ccb7338021de6b8e599acb5710fa34fde1bae159c8c34183823cc16007ada"
+     }
+    ]
+   },
+   "tests": [
+    "test/staedtehandel.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dispose ueber den Node-Testkontext oder bestehenden finally-Block, auch wenn Setup oder Assertion abbricht. Vorhandene Assertions blieben erhalten und die Datei wurde ausgefuehrt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-869": {
    "files": [
@@ -63906,13 +64138,13 @@
    "files": [
     "test/table-ui.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei.",
    "description": "Räume (MauMau/Uno/Mäxchen/Hütchen) werden nie mit r.dispose() abgebaut (Z. 12, 35, 44, 52, 60), anders als in turn-room-regression Z. 7: möglicherweise offene Timer",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/table-ui.test.js",
@@ -63920,13 +64152,23 @@
      "excerpt": "Räume (MauMau/Uno/Mäxchen/Hütchen) werden nie mit r.dispose() abgebaut (Z. 12, 35, 44, 52, 60), anders als in turn-room-regression Z. 7: möglicherweise offene Timer"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "test/table-ui.test.js",
+      "sha256": "b80a588e5864b46f432225e9c2176833b790a9dbbb868407f1dbad65d172fc86"
+     }
+    ]
+   },
+   "tests": [
+    "test/table-ui.test.js"
+   ],
    "legacyReview": "originaldatei-unveraendert",
-   "testEvidence": "Originalbefund aus 62edca7. Der Git-Dateiinhalt ist auf dem Audit-Ausgangsstand unverändert.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dispose ueber den Node-Testkontext oder bestehenden finally-Block, auch wenn Setup oder Assertion abbricht. Vorhandene Assertions blieben erhalten und die Datei wurde ausgefuehrt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-874": {
    "files": [
@@ -64690,13 +64932,13 @@
    "files": [
     "test/ui/backlog07.spec.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die beiden Arena-Listener sind auf unterschiedliche Dokumente vor und nach page.reload verteilt.",
    "description": "Der arena-Listener wird in Z. 15 für page erneut registriert, obwohl Z. 11 schon einen setzt: Frames landen doppelt in arenaPackets",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "mittel",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "test/ui/backlog07.spec.js",
@@ -64705,12 +64947,13 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/ui/backlog07.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Auf beiden Seiten des Reload ist je Dokument genau eine Registrierung im Quellcode. Das Entfernen der zweiten Registrierung wuerde die Beobachtung nach dem Reload verhindern.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-902": {
    "files": [
@@ -65038,13 +65281,13 @@
    "files": [
     "test/ui/backlog09.spec.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Die beiden Arena-Listener sind auf unterschiedliche Dokumente vor und nach page.reload verteilt.",
    "description": "Der arena-Listener in Z. 84 kommt zu dem aus Z. 68 hinzu (doppelte packets)",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "begruendet-nicht-sinnvoll",
    "sources": [
     {
      "path": "test/ui/backlog09.spec.js",
@@ -65053,12 +65296,13 @@
     }
    ],
    "implementation": null,
-   "tests": [],
+   "tests": [
+    "test/ui/backlog09.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Auf beiden Seiten des Reload ist je Dokument genau eine Registrierung im Quellcode. Das Entfernen der zweiten Registrierung wuerde die Beobachtung nach dem Reload verhindern.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-914": {
    "files": [
@@ -65203,13 +65447,13 @@
    "files": [
     "test/ui/backlog10.spec.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Nach Reload wurden identische Host-Listener und Fortsetzen zweimal aufgerufen.",
    "description": "Z. 125 und Z. 127 sind identisch (Listener plus gamePause false doppelt, dazu doppelte Listener-Registrierung)",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/ui/backlog10.spec.js",
@@ -65217,13 +65461,23 @@
      "excerpt": "Z. 125 und Z. 127 sind identisch (Listener plus gamePause false doppelt, dazu doppelte Listener-Registrierung)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "test/ui/backlog10.spec.js",
+      "sha256": "9d225386ed380fb7951b7bacccdb1d049242b25622b35f0958287e67698e6f25"
+     }
+    ]
+   },
+   "tests": [
+    "test/ui/backlog10.spec.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 7cc1c68. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Ein neuer Listener nach Reload, genau ein Fortsetzen vor Zoom- und Ergebniskontrolle.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-920": {
    "files": [
@@ -67989,13 +68243,13 @@
    "files": [
     "test/uno-variants.test.js"
    ],
-   "cause": "Ursprünglicher Prüfhinweis; technische Ursache im Maßnahmenpaket bestätigen.",
+   "cause": "Testaufbau gab Raeume nicht auf allen Kontrollpfaden frei.",
    "description": "r.dispose() am Testende statt t.after/finally (48, 56, 62 …)",
    "measure": "P-03",
    "group": "Timer, Listener und Ressourcenbesitz",
    "priority": "niedrig",
    "risk": "ungeprueft",
-   "status": "offen",
+   "status": "vollstaendig-behoben",
    "sources": [
     {
      "path": "test/uno-variants.test.js",
@@ -68003,13 +68257,23 @@
      "excerpt": "r.dispose() am Testende statt t.after/finally (48, 56, 62 …)"
     }
    ],
-   "implementation": null,
-   "tests": [],
+   "implementation": {
+    "base": "4298c63b9156380a83efad3ad87451853583f954",
+    "version": "3.34.31",
+    "files": [
+     {
+      "path": "test/uno-variants.test.js",
+      "sha256": "5eecdf34fc32fd29d582f2fce8096e1172878e78249524091f9f7f1fa1131427"
+     }
+    ]
+   },
+   "tests": [
+    "test/uno-variants.test.js"
+   ],
    "legacyReview": "delta-erneut-pruefen",
-   "testEvidence": "Originalbefund aus 1b6c2b7. Diese Datei wurde seitdessen geändert. Aktueller Befund und Maßnahmen sind zu prüfen.",
-   "remaining": [
-    "Konkrete Auswirkung vor Umsetzung im aktuellen Zusammenhang bestätigen."
-   ]
+   "testEvidence": "Dispose ueber den Node-Testkontext oder bestehenden finally-Block, auch wenn Setup oder Assertion abbricht. Vorhandene Assertions blieben erhalten und die Datei wurde ausgefuehrt.",
+   "remaining": [],
+   "validation": "quelltext-bestaetigt"
   },
   "QC-F-1025": {
    "files": [

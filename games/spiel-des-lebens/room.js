@@ -24,7 +24,7 @@ export class Room extends TurnRoom {
   spin(reason = '') { const value = this.spinValue(); if (!Number.isInteger(value) || value < 1 || value > 10) throw new Error('Ungültiges Drehrad-Ergebnis'); this.lastSpin = { n: ++this.spinNo, value, reason }; return value; }
   borrow(id, units = 1) { const p = this.member(id); if (!unitsValid(units)) throw new Error('Wähle 1–20 Kredite zu je 50.000'); p.money += units * 50000; p.loans += units; this.bankAct(id, `nimmt ${units * 50000} Kredit auf`); }
   // Bankgeschäfte sind kein Zug: Sprechblase ja, aber die Zuguhr des Aktiven nicht neu starten (moveNo bleibt)
-  bankAct(id, text) { const n = this.moveNo; this.act(id, text); this.moveNo = n; }
+  bankAct(id, text) { this.recordAction(id, text); }
   repay(id, units = 1) { const p = this.member(id); if (!unitsValid(units) || units > p.loans || units * 60000 > p.money) throw new Error('Tilgung kostet 60.000 je offenem Kredit'); p.money -= units * 60000; p.loans -= units; this.bankAct(id, `tilgt ${units} Kredit${units === 1 ? '' : 'e'}`); }
   pay(id, amount, event = false) {
     const p = this.people[id], job = JOBS.find((j) => j.id === p.job);

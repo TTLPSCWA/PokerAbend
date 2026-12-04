@@ -129,6 +129,50 @@ for(const id of ids)test(`BACKLOG-10 ${id}: original lobby and scene, DE/EN rule
   for(const [width,height]of (touch?[[390,844],[360,800]]:[[1920,1080],[1440,900],[768,1024],[390,844],[360,800],[900,450]])){await page.setViewportSize({width,height});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${id} ${width}`).toBe(true);await capture(page,info,id,`${width}x${height}`);}await page.setViewportSize(touch?{width:390,height:844}:{width:1440,height:900});
   await page.evaluate(()=>{window.challengeFrame=lastState.g;socket.on('arena',g=>challengeFrame=g);});await emit(page,'gamePause',{paused:false});
   if(id!=='gummiband-challenge'&&id!=='wortjagd'){await page.locator('[data-g=ch-zoom]').click();await expect(page.locator('[data-g=ch-zoom]')).toHaveAttribute('aria-pressed','true');expect(await page.evaluate(()=>{const w=document.querySelector('.rt-wrap');return w.scrollWidth>w.clientWidth;})).toBe(true);await capture(page,info,id,'zoom');await page.locator('[data-g=ch-zoom]').click();}
-  await page.evaluate(()=>{window.challengeFrame=lastState.g;socket.on('arena',g=>challengeFrame=g);});await emit(page,'gamePause',{paused:false});await expect.poll(()=>page.evaluate(()=>lastState.phase),{timeout:id==='wortjagd'?70000:25000}).toBe('over');await expect(page.locator('.kg-over')).toBeVisible();await expect(page.locator('#kg-over-title')).toHaveText('The highest score wins.');expect(await page.evaluate(()=>Object.values(lastState.result.points).every(Number.isFinite))).toBe(true);if(id==='wortjagd'){await expect(page.locator('.ch-word-results')).toBeVisible();await expect(page.locator('.ch-duplicate').first()).toBeVisible();}await capture(page,info,id,'result');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>lastState.phase),{timeout:id==='wortjagd'?70000:25000}).toBe('over');await expect(page.locator('.kg-over')).toBeVisible();await expect(page.locator('#kg-over-title')).toHaveText('The highest score wins.');expect(await page.evaluate(()=>Object.values(lastState.result.points).every(Number.isFinite))).toBe(true);if(id==='wortjagd'){await expect(page.locator('.ch-word-results')).toBeVisible();await expect(page.locator('.ch-duplicate').first()).toBeVisible();}await capture(page,info,id,'result');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }finally{await guestContext.close();await observer?.close();}
+});
+
+test('Gummiband-Challenge: keyboard listeners belong to the visible arena', async ({ page, app }, info) => {
+  await page.addInitScript(() => {
+    const active = new Set();
+    const add = document.addEventListener;
+    document.addEventListener = function (type, listener, options) {
+      if (['bandKeyDown', 'bandKeyUp'].includes(listener?.name)) {
+        const signal = options?.signal;
+        const entry = { type, signal };
+        active.add(entry);
+        signal?.addEventListener('abort', () => active.delete(entry), { once: true });
+      }
+      return add.call(this, type, listener, options);
+    };
+    window.activeBandKeys = () => [...active].map(({ type, signal }) => [type, Boolean(signal)]);
+  });
+  const keys = () => page.evaluate(() => window.activeBandKeys());
+  const pair = [['keydown', true], ['keyup', true]];
+  const rows = {};
+  await login(page, app);
+  await selectGame(page, 'gummiband-challenge');
+  await page.locator('#host-form button[type=submit]').click();
+  await expect(page.locator('.ch-lobby')).toBeVisible();
+  expect(rows.lobby = await keys()).toEqual([]);
+  await emit(page, 'settings', { playSecs: 45 });
+  await emit(page, 'sit');
+  await emit(page, 'addBot');
+  await emit(page, 'start');
+  await expect(page.locator('#rt-canvas')).toBeVisible();
+  expect(rows.playing = await keys()).toEqual(pair);
+  await emit(page, 'gamePause', { paused: true });
+  for (let i = 0; i < 2; i++) {
+    await page.evaluate(() => parkRoom());
+    await expect(page.locator('#hub')).toBeVisible();
+    expect(rows['parked' + i] = await keys()).toEqual([]);
+    await page.evaluate(() => returnToRoom());
+    await expect(page.locator('#rt-canvas')).toBeVisible();
+    expect(rows['resumed' + i] = await keys()).toEqual(pair);
+  }
+  await emit(page, 'abortRound');
+  await expect(page.locator('.ch-lobby')).toBeVisible();
+  expect(rows.aborted = await keys()).toEqual([]);
+  await info.attach('band-key-listener-counts', { body: JSON.stringify(rows), contentType: 'application/json' });
 });

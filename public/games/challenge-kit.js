@@ -6,6 +6,23 @@ function challengeGame(def){
  const me=g=>g?.bodies.find(p=>p.id===kit.S?.you?.id);
  const action=async(data)=>{const g=current();if(!g||!active()||!kit.S.you?.inRound||me(g)?.finished)return;seq=Math.max(seq,kit.S.g?.commandSeq||0)+1;return sendExpeditionAction({runId:g.runId,round:g.round,seq,...data});};
  const release=()=>{pressed=false;document.querySelector('[data-ch-hold]')?.setAttribute('aria-pressed','false');};
+ let bandKeys;
+ function stopBandKeys(){
+  bandKeys?.abort();
+  bandKeys=undefined;
+ }
+ function bandKeyDown(e){
+  if(e.code!=='Space'||e.repeat||!active()||e.target.closest?.('input,textarea,select,dialog,.panel'))return;
+  e.preventDefault();
+  pressed=true;
+  document.querySelector('[data-ch-hold]')?.setAttribute('aria-pressed','true');
+  pump(true);
+ }
+ function bandKeyUp(e){
+  if(e.code!=='Space'||!pressed)return;
+  release();
+  pump(true);
+ }
  const illustration=()=>`<svg class="game-art" viewBox="0 0 240 150" aria-hidden="true"><rect x="4" y="4" width="232" height="142" rx="20" fill="${def.bg}" stroke="${def.accent}" stroke-width="2"/>${def.art}</svg>`;
  function paint(ctx,g,S){ctx.fillStyle=def.bg;ctx.fillRect(0,0,900,600);ctx.textAlign='center';ctx.textBaseline='middle';
   if(kind==='puzzle'||kind==='words'){
@@ -32,7 +49,18 @@ function challengeGame(def){
   fit:({wrap,canvas,frame:g})=>{if(!zoom)return false;canvas.style.width=Math.max(wrap.clientWidth*1.6,(kind==='crates'?g?.cols:g?.size||4)*48,(kind==='crates'?g?.rows:g?.size||4)*72)+'px';},
   dock(S,controls){if(kind==='words')return `<form class="ch-word-form" autocomplete="off"><label for="ch-word">${t('Wort','Word')} (${S.g?.language.toUpperCase()})</label><input id="ch-word" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn btn-brass" type="submit">${t('Wort prüfen','Check word')}</button><button class="btn" data-g="ch-clear" type="button">${t('Löschen','Clear')}</button></form>`;return `<div class="ch-dock">${kind==='band'?`<button type="button" class="btn btn-brass ch-hold" data-ch-hold aria-pressed="false">${t('Dehnen halten','Hold to stretch')} / Space</button>`:controls}${kind!=='band'?`<button class="btn" data-g="ch-zoom" aria-pressed="${zoom}">Zoom ${zoom?'−':'+'}</button>`:''}${kind==='crates'?`<button class="btn" data-g="ch-reset">${t('Eigene freie Kisten zurück','Reset own free crates')}</button>`:''}</div>`;},
   onClick(el){if(el.dataset.g==='ch-zoom'){zoom=!zoom;fit();el.setAttribute('aria-pressed',String(zoom));el.textContent='Zoom '+(zoom?'−':'+');}if(el.dataset.g==='ch-reset')action({action:'reset'});if(el.dataset.g==='ch-clear'){selection=[];const input=document.querySelector('#ch-word');if(input)input.value='';}},
-  bind(S,api){current=api.frame;active=api.active;fit=api.fit;pump=api.pump;const g=current();if(g?.runId!==run){run=g?.runId;seq=0;selection=[];release();}seq=Math.max(seq,S.g?.commandSeq||0);
+  onHide: stopBandKeys,
+  bind(S,api){
+   if(kind==='band'){
+    if(S.phase!=='playing'||!api.canvas)stopBandKeys();
+    else if(!bandKeys){
+     bandKeys=new AbortController();
+     const options={signal:bandKeys.signal};
+     document.addEventListener('keydown',bandKeyDown,options);
+     document.addEventListener('keyup',bandKeyUp,options);
+    }
+   }
+   current=api.frame;active=api.active;fit=api.fit;pump=api.pump;const g=current();if(g?.runId!==run){run=g?.runId;seq=0;selection=[];release();}seq=Math.max(seq,S.g?.commandSeq||0);
    if(S.phase==='over'){const title=document.querySelector('#kg-over-title');if(title&&S.result?.text==='Die höchste Punktzahl gewinnt.')title.textContent=t('Die höchste Punktzahl gewinnt.','The highest score wins.');document.querySelectorAll('#kg [data-kit=start]').forEach(b=>{if(b.textContent.trim()==='Nochmal')b.textContent=t('Nochmal','Play again');});}
    if(kind==='words'&&S.phase==='over'&&S.g?.wordResults&&!document.querySelector('.ch-word-results')){const box=document.createElement('section');box.className='ch-word-results';box.innerHTML=`<h3>${t('Wortauswertung','Word results')}</h3>`+Object.entries(S.g.wordResults).map(([id,words])=>`<details${id===S.you?.id?' open':''}><summary>${esc(S.players.find(p=>p.id===id)?.name||'?')}</summary><p>${words.map(w=>`<span${w.points===0?' class="ch-duplicate"':''}>${esc(w.word)} (${w.points})</span>`).join(' · ')||t('Keine Wörter','No words')}</p></details>`).join('');document.querySelector('.kg-over-card')?.append(box);}
    const c=api.canvas;if(c&&!c.dataset.chBound){c.dataset.chBound='1';c.addEventListener('click',e=>{const f=current();if(!active()||!kit.S.you?.inRound||f?.elapsed<0)return;const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
@@ -44,7 +72,5 @@ function challengeGame(def){
    const button=document.querySelector('[data-ch-hold]');if(button&&!button.dataset.bound){button.dataset.bound='1';button.addEventListener('pointerdown',e=>{if(!active())return;e.preventDefault();button.setPointerCapture(e.pointerId);pressed=true;button.setAttribute('aria-pressed','true');pump(true);});for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,()=>{release();pump(true);});}
   }
  });
- document.addEventListener('keydown',e=>{if(kind==='band'&&e.code==='Space'&&!e.repeat&&active()&&!e.target.closest?.('input,textarea,select,dialog,.panel')){e.preventDefault();pressed=true;document.querySelector('[data-ch-hold]')?.setAttribute('aria-pressed','true');pump(true);}});
- document.addEventListener('keyup',e=>{if(kind==='band'&&e.code==='Space'){release();pump(true);}});
  return kit;
 }
