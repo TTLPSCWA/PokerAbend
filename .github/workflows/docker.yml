@@ -24,7 +24,10 @@ jobs:
   fast:
     name: Schnelle Tests und Rauchprobe
     if: github.event_name != 'schedule' && !inputs.volllauf
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container: &playwright_container
+      image: &playwright_image mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      options: --init --shm-size=1g
     steps:
       - name: Repository herunterladen
         uses: actions/checkout@v7
@@ -44,8 +47,10 @@ jobs:
       - name: Schnelle Tests (ohne Simulationen und Langläufer)
         run: npm run test:fast
 
-      - name: Browser für die Rauchprobe installieren
-        run: bash scripts/install-ci-browsers.sh chromium
+      - name: Vorinstallierten Browser prüfen
+        env:
+          PLAYWRIGHT_CI_IMAGE: *playwright_image
+        run: node scripts/check-ci-browser.mjs chromium
 
       - name: Rauchprobe (Startseite, Kartenspiel, Brettspiel, Handy-Ansicht)
         run: npm run test:smoke
@@ -140,7 +145,8 @@ jobs:
   nightly-ui:
     name: Nacht · Browser-Prüfungen (Teil ${{ matrix.shard }} von 12)
     if: github.event_name == 'schedule' || inputs.volllauf || (github.event_name == 'push' && contains(github.event.head_commit.message, '[pokerabend:full-ci]'))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container: *playwright_container
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -162,8 +168,10 @@ jobs:
       - name: Lokale 3D-Ressourcen bauen
         run: npm run build:3d
 
-      - name: Browser installieren
-        run: bash scripts/install-ci-browsers.sh chromium
+      - name: Vorinstallierten Browser prüfen
+        env:
+          PLAYWRIGHT_CI_IMAGE: *playwright_image
+        run: node scripts/check-ci-browser.mjs chromium
 
       - name: Browser-Prüfungen – ein Zwölftel (Desktop und Mobil)
         # Derselbe Befehl wie lokal (`npm run test:all`), hier nur der Browser-Teil und ein Zwölftel.
@@ -192,15 +200,11 @@ jobs:
     if: github.event_name == 'schedule' || inputs.volllauf || (github.event_name == 'push' && contains(github.event.head_commit.message, '[pokerabend:full-ci]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    container:
-      image: ${{ matrix.image }}
-      options: --init
+    container: *playwright_container
     strategy:
       fail-fast: false
       matrix:
         browser: [firefox, webkit]
-        # Pin the Noble image to the Playwright version in package-lock.json.
-        image: [mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f]
     steps:
       - name: Repository herunterladen
         uses: actions/checkout@v7
@@ -219,23 +223,8 @@ jobs:
 
       - name: Vorinstallierten Browser prüfen
         env:
-          PLAYWRIGHT_CI_IMAGE: ${{ matrix.image }}
-          PLAYWRIGHT_CI_BROWSER: ${{ matrix.browser }}
-        run: |
-          node --input-type=module <<'JS'
-          import { accessSync, constants } from 'node:fs';
-          import { createRequire } from 'node:module';
-          import { firefox, webkit } from 'playwright';
-          const require = createRequire(import.meta.url);
-          const { version } = require('playwright-core/package.json');
-          if (!process.env.PLAYWRIGHT_CI_IMAGE.startsWith('mcr.microsoft.com/playwright:v' + version + '-noble@')) {
-            throw new Error('Das Playwright-Image passt nicht zur installierten Version ' + version);
-          }
-          const browser = { firefox, webkit }[process.env.PLAYWRIGHT_CI_BROWSER];
-          const executable = browser.executablePath();
-          accessSync(executable, constants.X_OK);
-          console.log('Playwright %s: %s', version, executable);
-          JS
+          PLAYWRIGHT_CI_IMAGE: *playwright_image
+        run: node scripts/check-ci-browser.mjs ${{ matrix.browser }}
 
       - name: Gezielte Browser-Prüfungen
         shell: bash

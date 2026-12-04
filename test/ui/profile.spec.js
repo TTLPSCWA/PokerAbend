@@ -120,3 +120,55 @@ test('Gerade online und Offene Tische: Personen mit Game-ID öffnen ihr Profil',
     expect(await overflow(page)).toBe(true);
   } finally { await context.close(); }
 });
+
+test('Profile replies belong to the current open dialog', async ({ page, app }) => {
+  await login(page, app);
+  const pending = [];
+  await page.route('**/api/profile/**', route => { pending.push(route); });
+  await page.evaluate(() => { window.profileTestRequests = []; });
+  const start = async (id) => {
+    const index = pending.length;
+    await page.evaluate(id => { window.profileTestRequests.push(Profile.open(id)); }, id);
+    await expect.poll(() => pending.length).toBe(index + 1);
+    return index;
+  };
+  const respond = async (index, name) => {
+    const response = name === null
+      ? { contentType: 'text/html', body: '<p>Login required</p>' }
+      : { json: { name, gameId: '#TEST' } };
+    await pending[index].fulfill(response);
+    await page.evaluate(index => window.profileTestRequests[index], index);
+  };
+  const dialog = page.locator('#player-profile-dlg');
+  const title = dialog.locator('#player-profile-title');
+  for (const [close, name] of [
+    [() => page.keyboard.press('Escape'), 'Stale'],
+    [() => page.mouse.click(1, 1), null],
+  ]) {
+    const request = await start('#AAAA');
+    await expect(dialog).toBeVisible();
+    await close();
+    await expect(dialog).toBeHidden();
+    const closedContent = await dialog.innerHTML();
+    await respond(request, name);
+    await expect(dialog).toBeHidden();
+    expect(await dialog.innerHTML()).toBe(closedContent);
+  }
+  const first = await start('#AAAA');
+  const latest = await start('#BBBB');
+  await respond(latest, 'Ben');
+  await respond(first, 'Stale');
+  await page.evaluate(() => window.dispatchEvent(new Event('languagechange')));
+  await expect(title).toHaveText('Ben');
+
+  const pendingAgain = await start('#BBBB');
+  await dialog.locator('button[data-profile-close]').click();
+  await respond(pendingAgain, 'Stale');
+  await expect(dialog).toBeHidden();
+  const failed = await start('#BBBB');
+  await respond(failed, null);
+  await expect(dialog.getByRole('alert')).toHaveText('Bitte melde dich erneut auf der Seite an');
+  const reopened = await start('#BBBB');
+  await respond(reopened, 'Ben again');
+  await expect(title).toHaveText('Ben again');
+});

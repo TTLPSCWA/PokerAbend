@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.32 – 4. Dezember 2026
+
+- Ein geschlossenes Spielerprofil bleibt geschlossen, wenn eine Antwort verspätet eintrifft. Beim schnellen Wechsel zwischen Profilen erscheint nur das zuletzt angeforderte Profil.
+
 ## 3.34.31 – 4. Dezember 2026
 
 - Die Figurenwahl in Monopoly Classic und Speed bleibt während der laufenden Partie möglich und setzt die Zuguhr nicht mehr zurück.

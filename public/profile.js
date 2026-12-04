@@ -35,30 +35,32 @@ const Profile = (() => {
     document.body.append(dlg);
     return dlg;
   }
-  function show(p) {
-    const d = frame();
-    d.innerHTML = `<div class="profile-body">${render(p)}<div class="profile-actions"><button type="button" class="btn" data-profile-close>${esc(tx('Schließen', 'Close'))}</button></div></div>`;
-    if (!d.open) d.showModal();
+  function renderDialog(dialog, body) {
+    dialog.innerHTML = `<div class="profile-body">${body}<div class="profile-actions"><button type="button" class="btn" data-profile-close>${esc(tx('Schließen', 'Close'))}</button></div></div>`;
   }
   async function open(id) {
     const mine = ++token, d = frame();
-    d.innerHTML = `<div class="profile-body"><h2 id="player-profile-title">${esc(tx('Profil', 'Profile'))}</h2><p class="hint" role="status">${esc(tx('Wird geladen …', 'Loading …'))}</p></div>`;
+    const isCurrent = () => mine === token && d.open;
+    current = null;
+    renderDialog(d, `<h2 id="player-profile-title">${esc(tx('Profil', 'Profile'))}</h2><p class="hint" role="status">${esc(tx('Wird geladen …', 'Loading …'))}</p>`);
     if (!d.open) d.showModal();
     try {
       const result = await call(id === 'me' ? '/me' : '/' + encodeURIComponent(String(id).replace(/^#/, '')));
+      if (!isCurrent()) return;
       if (result.available === false) throw Object.assign(new Error(result.error), { status: 404 });
-      current = result; if (mine === token) show(current);
-    }
-    catch (error) {
-      if (mine !== token) return;
-      d.innerHTML = `<div class="profile-body"><h2 id="player-profile-title">${esc(tx('Profil', 'Profile'))}</h2><p class="hint profile-error" role="alert">${esc(error.status === 404 ? tx('Dieses Profil ist nicht öffentlich.', 'This profile is not public.') : error.message)}</p><div class="profile-actions"><button type="button" class="btn" data-profile-close>${esc(tx('Schließen', 'Close'))}</button></div></div>`;
+      current = result;
+      renderDialog(d, render(result));
+    } catch (error) {
+      if (!isCurrent()) return;
+      const message = error.status === 404 ? tx('Dieses Profil ist nicht öffentlich.', 'This profile is not public.') : error.message;
+      renderDialog(d, `<h2 id="player-profile-title">${esc(tx('Profil', 'Profile'))}</h2><p class="hint profile-error" role="alert">${esc(message)}</p>`);
     }
   }
   document.addEventListener('click', (e) => {
     const link = e.target.closest('[data-profile]');
     if (link && link.dataset.profile) { e.preventDefault(); e.stopPropagation(); open(link.dataset.profile); }
   });
-  window.addEventListener('languagechange', () => { if (dlg?.open && current) show(current); });
+  window.addEventListener('languagechange', () => { if (dlg?.open && current) renderDialog(dlg, render(current)); });
   window.addEventListener('discordaccesschange', () => {
     token++;
     current = null;
