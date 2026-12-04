@@ -99,7 +99,7 @@ const interruptedWorker = [
   "const [data, source, root, mode, point] = process.argv.slice(1);",
   "const work = join(data, '.restore-operation');",
   "let completed = 0;",
-  "const affected = (path) => { const rel = relative(data, path); return rel && !rel.split(sep)[0].startsWith('.'); };",
+  "const affected = (path) => { const rel = relative(data, Buffer.isBuffer(path) ? path.toString() : path); return rel && !rel.split(sep)[0].startsWith('.'); };",
   "const pause = () => { fs.writeSync(1, 'RESTORE_TEST_WAIT\\n'); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0); };",
   "const after = () => { if (++completed === Number(point)) pause(); };",
   "const rename = fs.renameSync, unlink = fs.unlinkSync;",
