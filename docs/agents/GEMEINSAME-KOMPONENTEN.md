@@ -27,6 +27,7 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Pokerspiele mit Spiel-Kit | `PokerChips.forKit` (Chips und Chip-Flüge am eigenen Tisch, Nachkauf, Betrag zum Erhöhen) | `test/client-shared-helpers.test.js` |
 | Knöpfe der Welt-Auswahl | `ThemeWorlds.pickButton`, `standardButton`, `pickHint` | `test/client-shared-helpers.test.js` |
 | Arena-Steuerung am Handy | `virtualStick` (`public/games/realtime-kit.js`) | `test/client-shared-helpers.test.js` |
+| Oberfläche der Idle-Spiele | `public/idle/client.js`: `createRequest`, `createLease`, `pollSession`, `importFile`, `downloadFile`, `confirmDialog`, `markup`, Fokus und Reiter | `test/idle-client.test.js`, `test/ui/idle-quality.spec.js` |
 | Vorgemalte Canvas-Bilder | `spriteCache` (`public/games/experience-common.js`) | `test/client-shared-helpers.test.js` |
 | Gleichzeitige Spielaktionen mit Frist | `TurnRoom.syncGroupTimer` (`server/turn-room.js`) | `test/game-pause.test.js` |
 | Ressourcen einer Spielansicht freigeben | `onHide` bei `registerGame` oder `kitGame`, Größenüberwachung `Responsive.observe` mit Abmeldung, gemeinsame 3D-Architektur `createTableView` | `test/ui/three-d-table.spec.js`, Brett- und Arena-Lebenszyklustests |

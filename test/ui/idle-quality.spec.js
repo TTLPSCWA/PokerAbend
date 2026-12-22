@@ -207,12 +207,12 @@ for (const game of accessibilityCases) {
   });
 }
 
-async function holdStudioView(page, endpoint) {
+async function holdView(page, endpoint) {
   await page.evaluate((url) => {
     const fetchView = window.fetch;
     let received, release;
     const held = new Promise((resolve) => { release = resolve; });
-    window.studioViewProbe = { received: new Promise((resolve) => { received = resolve; }), release };
+    window.viewProbe = { received: new Promise((resolve) => { received = resolve; }), release };
     window.fetch = async (input, init) => {
       if (new URL(input, location.href).href !== url || (init?.method ?? 'GET') !== 'GET') {
         return fetchView.call(window, input, init);
@@ -226,67 +226,139 @@ async function holdStudioView(page, endpoint) {
   }, endpoint);
 }
 
-async function releaseStudioView(page) {
+async function releaseView(page) {
   await page.evaluate(async () => {
-    window.studioViewProbe.release();
+    window.viewProbe.release();
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
 }
-async function settleStudioView(page, delivered) {
+async function settleView(page, delivered) {
   const response = await delivered;
   expect(response.ok()).toBe(true);
   await response.finished();
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
-test('Studio: Speichern bleibt bei einer laufenden Hintergrundabfrage bedienbar', async ({ page, app }, info) => {
-  await login(page, app, 'Studio Resize QA');
-  await page.clock.install();
-  await openGame(page, games[1]);
-  const save = button(page, 'Speichern');
-  await save.focus();
-  const endpoint = app.url + '/api/idle/studio';
+// Abstand der Hintergrundabfrage (pollSession in public/idle/client.js)
+const every = (id) => id === 'factory' ? 10_000 : 5000;
+const unsavedNotice = (page) => page.getByText('Ungespeicherte Aktionen', { exact: true });
+const confirmed = (page, revision) => page.getByText('Gespeichert · Rev. ' + revision, { exact: true });
 
-  const refreshed = page.waitForResponse((response) => response.url() === endpoint);
-  const previousSave = await save.elementHandle();
-  await page.clock.runFor(5100);
-  await settleStudioView(page, refreshed);
-  await expect.poll(() => previousSave.evaluate((node) => node.isConnected)).toBe(false);
-  await expect(save).toBeFocused();
+for (const entry of games) {
+  test(entry.id + ': Speichern bleibt bei einer laufenden Hintergrundabfrage bedienbar', async ({ page, app }, info) => {
+    await login(page, app, 'Idle Resize QA');
+    await page.clock.install();
+    await openGame(page, entry);
+    const save = button(page, 'Speichern');
+    await save.focus();
+    const endpoint = app.url + '/api/idle/' + entry.id;
 
-  // Hold a real server response at revision 0 until the first save is confirmed.
-  await holdStudioView(page, endpoint);
-  await page.clock.runFor(5000);
-  expect((await page.evaluate(() => window.studioViewProbe.received)).revision).toBe(0);
-  if (info.project.name === 'mobil') await save.tap();
-  else await save.click();
-  await expect(page.getByText('Gespeichert · Rev. 1', { exact: true })).toBeVisible();
-  await releaseStudioView(page);
-  // The next write must use revision 1, even after the old response arrived.
-  await save.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByText('Gespeichert · Rev. 2', { exact: true })).toBeVisible();
-});
+    const refreshed = page.waitForResponse((response) => response.url() === endpoint);
+    const previousSave = await save.elementHandle();
+    await page.clock.runFor(every(entry.id) + 100);
+    await settleView(page, refreshed);
+    await expect.poll(() => previousSave.evaluate((node) => node.isConnected)).toBe(false);
+    await expect(save).toBeFocused();
 
-test('Studio: Hintergrunddaten ersetzen keinen gedrückten Speicherbutton', async ({ page, app }) => {
-  await login(page, app, 'Studio Pointer QA');
-  await page.clock.install();
-  await openGame(page, games[1]);
-  const save = button(page, 'Speichern');
-  await save.scrollIntoViewIfNeeded();
-  const before = await save.elementHandle();
-  const rect = await save.boundingBox();
-  await holdStudioView(page, app.url + '/api/idle/studio');
-  await page.clock.runFor(5100);
-  expect((await page.evaluate(() => window.studioViewProbe.received)).revision).toBe(0);
-  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
-  await page.mouse.down();
-  try {
-    await releaseStudioView(page);
-    expect(await before.evaluate((node) => node.isConnected)).toBe(true);
-  } finally { await page.mouse.up(); }
-  await expect(page.getByText('Gespeichert · Rev. 1', { exact: true })).toBeVisible();
-});
+    // Hold a real server response at revision 0 until the first save is confirmed.
+    await holdView(page, endpoint);
+    await page.clock.runFor(every(entry.id));
+    expect((await page.evaluate(() => window.viewProbe.received)).revision).toBe(0);
+    if (info.project.name === 'mobil') await save.tap();
+    else await save.click();
+    await expect(confirmed(page, 1)).toBeVisible();
+    await releaseView(page);
+    // The next write must use revision 1, even after the old response arrived.
+    await save.focus();
+    await page.keyboard.press('Enter');
+    await expect(confirmed(page, 2)).toBeVisible();
+  });
+
+  test(entry.id + ': Hintergrunddaten ersetzen keinen gedrückten Speicherbutton', async ({ page, app }) => {
+    await login(page, app, 'Idle Pointer QA');
+    await page.clock.install();
+    await openGame(page, entry);
+    const save = button(page, 'Speichern');
+    await save.scrollIntoViewIfNeeded();
+    const before = await save.elementHandle();
+    const rect = await save.boundingBox();
+    await holdView(page, app.url + '/api/idle/' + entry.id);
+    await page.clock.runFor(every(entry.id) + 100);
+    expect((await page.evaluate(() => window.viewProbe.received)).revision).toBe(0);
+    await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    await page.mouse.down();
+    try {
+      await releaseView(page);
+      expect(await before.evaluate((node) => node.isConnected)).toBe(true);
+    } finally { await page.mouse.up(); }
+    await expect(confirmed(page, 1)).toBeVisible();
+  });
+
+  test(entry.id + ': offene Rückfrage hält die Ansicht an, nicht die Schreibsitzung', async ({ page, app }) => {
+    await login(page, app, 'Idle Rückfrage QA');
+    await page.clock.install();
+    await openGame(page, entry);
+    const download = page.waitForEvent('download');
+    await button(page, 'Speichern & exportieren').click();
+    const path = await (await download).path();
+    await makeUnsavedChanges(page, entry.id);
+    await page.locator(accessibilityCases.find(({ id }) => id === entry.id).file).setInputFiles(path);
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible();
+
+    const calls = [], prefix = app.url + '/api/idle/' + entry.id;
+    page.on('request', (request) => { if (request.url().startsWith(prefix)) calls.push(request.url().slice(prefix.length) || 'view'); });
+    for (let minute = 0; minute < 6; minute++) { // länger als die fünf Minuten, die der Server ohne Lebenszeichen wartet
+      const beat = page.waitForResponse((response) => response.url() === prefix + '/session/heartbeat');
+      await page.clock.runFor(60_000);
+      expect((await beat).ok()).toBe(true);
+    }
+    expect(calls).toEqual(Array(6).fill('/session/heartbeat'));
+    await modal.getByRole('button', { name: 'Abbrechen', exact: true }).click();
+    await expect(unsavedNotice(page)).toBeVisible();
+    await button(page, 'Speichern').click();
+    await expect(confirmed(page, 2)).toBeVisible();
+  });
+
+  test(entry.id + ': Netzausfall beim Speichern, danach dieselbe Anfrage noch einmal', async ({ browser, app }) => {
+    // Eigene Seite: Der Browser meldet den herbeigeführten Ausfall in der Konsole, die Seite aus der Vorrichtung ließe das nicht zu
+    const context = await browser.newContext(), page = await context.newPage(), problems = [];
+    page.on('pageerror', (error) => problems.push(error.message));
+    page.on('console', (entry) => { if (entry.type() === 'error') problems.push(entry.text()); });
+    await login(page, app, 'Idle Netz QA');
+    await openGame(page, entry);
+    await makeUnsavedChanges(page, entry.id);
+    const bodies = [];
+    await page.route('**/api/idle/' + entry.id + '/save', async (route) => {
+      bodies.push(route.request().postDataJSON());
+      if (bodies.length === 1) await route.abort('connectionfailed'); else await route.continue();
+    });
+    await button(page, 'Speichern').click();
+    const retry = button(page, { spielhalle: 'Dieselbe Anfrage erneut senden', studio: 'Erneut senden', factory: 'Aktion wiederholen' }[entry.id]);
+    await expect(retry).toBeVisible();
+    await expect(unsavedNotice(page)).toBeVisible();
+    await retry.click();
+    await expect(confirmed(page, 1)).toBeVisible();
+    await expect(retry).toHaveCount(0);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toEqual(bodies[0]); // gleiche Kennung: Der Server führt sie höchstens einmal aus
+    expect(problems).toHaveLength(1); // nur der Ausfall selbst
+    await context.close();
+  });
+
+  test(entry.id + ': gesperrter Browserspeicher, Spiel startet und speichert trotzdem', async ({ page, app }) => {
+    await login(page, app, 'Idle Speicher QA');
+    await page.addInitScript(() => Object.defineProperty(window, 'sessionStorage', { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } }));
+    await page.reload();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await openGame(page, entry);
+    await makeUnsavedChanges(page, entry.id);
+    await button(page, 'Speichern').click();
+    await expect(confirmed(page, 1)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
 
 test('Idle Bedienung: fünf Bildschirmgrößen und reduzierte Bewegung', async ({ page, app }) => {
   test.setTimeout(60_000);

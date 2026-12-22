@@ -84,3 +84,22 @@ Version 3.34.34, Ausgangsstand `312a2f6`. Die [Abdeckungsmatrix](qc-coverage.jso
 - **Wächter:** `test/client-shared-helpers.test.js` verbietet neue Kopien von Sprachauswahl, Schutz-Kopfzeile, Seitennavigation und zweiten Fehlermeldungen nach `send()`.
 - **Prüfsummen:** `scripts/audit-coverage.mjs` rechnet jetzt unabhängig von Zeilenenden. Vorher galten 447 unter Windows geprüfte Dateien auf Linux als geändert, tatsächlich waren es 97. Dateien, die frühere Aufträge nach ihrer letzten Prüfung verändert haben, stehen ehrlich auf `geaendert-seit-pruefung`, bis ein Paket sie wieder prüft.
 - **Offen:** Zugmeldungen mit eingesetzten Zahlen, Karten oder Namen (QC-F-1052). Zuhörer und Sekundentakt geladener, aber verlassener Kit-Spiele (QC-F-1054, folgt in RF-03).
+
+### Korrektur 3.34.35: zu Unrecht entfernter Code
+
+Zwei Stellen galten als ungenutzt und waren es nicht. Beide sind behoben und mit Tests abgesichert.
+
+- **QC-F-1055 (aus 3.34.34):** `card-shedding.js` liest `pendingText` aus den Optionen von UNO. Ohne den Text zeichnete der Tisch nicht mehr, solange Strafkarten offen waren. Die lokalen Browserläufe von RF-01 enthielten die Kartenprüfungen nicht, gefunden hat es die CI.
+- **QC-F-1056 (aus 3.34.6):** `poker.js` rief eine aus `core.js` entfernte Hilfsfunktion auf. „Fold“ blieb wirkungslos, wenn Checken möglich war.
+- **Vorgehen seitdem:** Vor jedem Push prüft ein Linter außerhalb des Projekts alle rund 1.100 Quelldateien auf nicht definierte Namen. Ein zweiter Vergleich zeigt Optionen, die ein Spiel früher an die gemeinsamen Kits übergab und jetzt nicht mehr. Er reicht bis vor den ersten Audit-Lauf zurück. Weitere Fehler dieser Art fanden beide nicht.
+
+## Lauf 18 – Gemeinsame Teile der Idle-Oberflächen (RF-02)
+
+Version 3.34.36, Ausgangsstand `53ba3f4`. Betroffen sind QC-F-615 bis QC-F-617, QC-F-619 bis QC-F-625 und QC-F-627. Die Bereinigung von Zuhörern und Takten aus 3.34.30 (QC-F-618, QC-F-626) bestand schon und blieb erhalten.
+
+- **Gemeinsam:** [`public/idle/client.js`](../../public/idle/client.js) enthält Anfragen, Netzausfall, Schlüssel der Schreibsitzung, Import und Sicherungsdatei, Rückfrage, Fokus, Reiter, HTML-Bausteine und Hintergrundabfrage. Vorher standen sie zwei- oder dreimal in `factory.js`, `studio.js` und `spielhalle.js`.
+- **Hintergrundabfrage:** Alle drei verwenden den Ablauf, der im Studio schon galt. Eigene Aktionen gehen vor, ein gedrückter Knopf bleibt stehen, eine verspätete Antwort verfällt. Im verborgenen Tab und bei offener Rückfrage läuft nur das Lebenszeichen einmal je Minute. Vorher endete es in allen drei Spielen, solange eine Rückfrage offen war, und die Schreibsitzung lief nach fünf Minuten ab.
+- **Gesperrter Speicher:** Das Studio brach beim Start ab, wenn der Browser `sessionStorage` sperrt. Jetzt lebt die Schreibsitzung dann im Arbeitsspeicher, wie in den beiden anderen Spielen.
+- **Unverändert:** Wirtschaft, Spielstandformat, Signatur, Schlüsselring, Kontobindung, Schreibsitzung, Revisionen und der Vertrag für Export und Import. An `server/idle` und `engine.js` wurde nichts geändert.
+- **Zuhörer je geöffnetem Spiel (Wurzel, Fenster, Dokument):** Factory 10, Studio 12, Spielhalle 9, nach dem Schließen jeweils 0, über drei Durchgänge. Je Spiel läuft ein Takt.
+- **Tests:** [`test/idle-client.test.js`](../../test/idle-client.test.js) (16 Prüfungen mit gestellter Uhr) und für jedes Spiel im Browser: Speichern während der Abfrage, gedrückter Knopf, Rückfrage über sechs Minuten, Netzausfall mit gleicher Anfrage, gesperrter Speicher. Nur synthetische Testkonten.

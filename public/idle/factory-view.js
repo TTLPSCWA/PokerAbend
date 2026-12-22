@@ -1,3 +1,4 @@
+import { markup } from './client.js';
 import { formatQuantity } from './engine.js';
 import { words } from './factory-text.js';
 
@@ -24,16 +25,8 @@ export function factoryMarkup(view, ui, common) {
   const amount = (key) => BigInt(d.amounts[key] ?? '0');
   const field = (x, y) => d.fields.find((row) => row.region === region.id && row.areas.some(([fx, fy, w, h]) =>
     x >= fx && x < fx + w && y >= fy && y < fy + h));
-  const section = (label, contents) => '<section class="fe-card"><h2>' + esc(label) + '</h2>' + contents + '</section>';
-  const local = (label, key) => '<button type="button" data-fe-local="' + esc(key) + '">' + esc(label) + '</button>';
-  const send = (label, action, reason = '') => '<button type="button" data-fe-action="' + esc(JSON.stringify(action)) +
-    (readonly || reason ? '" aria-disabled="true" title="' + esc(reason || tr('Nur Ansicht', 'Read only')) : '') +
-    '">' + esc(label) + '</button>' + (reason ? '<small class="fe-lock">' + esc(reason) + '</small>' : '');
-  const stat = (label, value) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>';
-  const option = (value, title, selected) => '<option value="' + esc(String(value)) + '"' +
-    (String(value) === String(selected) ? ' selected' : '') + '>' + esc(title) + '</option>';
-  const select = (label, key, values, selected, display = name) => '<label>' + esc(label) + '<select name="' + key + '">' +
-    values.map((value) => option(value, display(value), selected)).join('') + '</select></label>';
+  const { section, local, stat, select, action } = markup('fe', esc, name);
+  const send = (label, data, reason = '') => action(label, data, reason, reason || (readonly ? tr('Nur Ansicht', 'Read only') : ''));
   const submit = (label) => '<button type="submit"' + (readonly ? ' disabled' : '') + '>' + esc(label) + '</button>';
   const storeNode = (row) => ['warehouse', 'station', 'lab'].includes(row.type);
   const techLabel = (id) => id === 'warehouse' ? tr('Lagerausbau', 'Warehouse expansion') : name(id);

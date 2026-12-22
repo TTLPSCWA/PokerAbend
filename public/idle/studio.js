@@ -1,11 +1,9 @@
 import { formatQuantity } from './engine.js';
 import { notices, vocabulary } from './studio-text.js';
+import { confirmDialog, createLease, createRequest, downloadFile, focusMark, hasUnsaved, importFile, markup, moveTab, pollSession,
+  requestId, restoreFocus, restoreQuestion, warnBeforeLeaving } from './client.js';
 
-const endpoint = '/api/idle/studio';
-const leaseKey = 'poker:studio:lease';
-const markerKey = leaseKey + ':tab';
-const uid = () => Array.from(crypto.getRandomValues(new Uint32Array(4)),
-  (n) => n.toString(16).padStart(8, '0')).join('');
+const request = createRequest('studio');
 const day = 86_400_000;
 
 export function mountStudio(root, { english, esc, played }) {
@@ -24,25 +22,13 @@ export function mountStudio(root, { english, esc, played }) {
     return seconds >= 86400 ? n(Math.floor(seconds / 86400)) + ' ' + tr('Tage', 'days') :
       seconds >= 60 ? Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s' : seconds + ' s';
   };
-  // Both games use the same non-secret window marker. Each game keeps its own lease.
-  if (!window.name.startsWith('poker-hall-')) window.name = 'poker-hall-' + uid();
-  const tab = window.name;
-  let snapshot, tabId = 'projects', status = '', busy = false, ended = false;
-  let form = {}, details = false, retry, phaseSeen, beat = 0;
-  let pollPending = false, foregroundRevision = 0, pressedPointer;
+  const lease = createLease('poker:studio:lease');
+  let snapshot, tabId = 'projects', status = '', busy = false, foreground = 0;
+  let form = {}, details = false, retry, phaseSeen;
 
-  const section = (caption, html) => '<section class="gs-card"><h2>' + esc(caption) + '</h2>' + html + '</section>';
-  const action = (label, data, reason = '') => '<button type="button" data-gs-action="' + esc(JSON.stringify(data)) +
-    '"' + (reason ? ' aria-disabled="true" title="' + esc(reason) + '"' : '') + '>' + esc(label) + '</button>' +
-    (reason ? '<small class="gs-lock">' + esc(reason) + '</small>' : '');
-  const local = (label, key) => '<button type="button" data-gs-local="' + key + '">' + esc(label) + '</button>';
-  const option = (label, value, selected) => '<option value="' + esc(String(value)) + '"' +
-    (String(value) === String(selected) ? ' selected' : '') + '>' + esc(label) + '</option>';
-  const select = (caption, field, values, selected, label = name) => '<label>' + esc(caption) + '<select name="' + field + '">' +
-    values.map((key) => option(label(key), key, selected)).join('') + '</select></label>';
+  const { section, action, local, select, stat } = markup('gs', esc, name);
   const field = (caption, key, value, min, max) => '<label>' + esc(caption) + '<input name="' + key + '" type="number" required min="' + min +
     '" max="' + max + '" value="' + esc(String(value)) + '"></label>';
-  const stat = (caption, value) => '<div><dt>' + esc(caption) + '</dt><dd>' + esc(String(value)) + '</dd></div>';
   const readonly = () => snapshot?.readOnly ? messageFor('lease-conflict') : '';
 
   function projects(data, at) {
@@ -297,10 +283,8 @@ export function mountStudio(root, { english, esc, played }) {
   }
 
   function render() {
-    if (ended) return;
-    const focused = root.contains(document.activeElement) ? document.activeElement : null;
-    const key = ['data-gs-action', 'data-gs-local', 'data-gs-tab', 'data-gs-import', 'name'].find((attr) => focused?.hasAttribute(attr));
-    const value = key && focused.getAttribute(key);
+    if (signal.aborted) return;
+    const mark = focusMark(root, ['data-gs-action', 'data-gs-local', 'data-gs-tab', 'data-gs-import', 'name']);
     const tabScroll = root.querySelector('.gs-tabs')?.scrollLeft ?? 0;
     const v = snapshot?.view;
     const active = snapshot?.sessionId && v;
@@ -312,80 +296,44 @@ export function mountStudio(root, { english, esc, played }) {
           tr('Studio starten', 'Start studio'), 'open') : local(tr('Ansicht neu laden', 'Reload view'), 'refresh')))) +
       '</div><dialog class="gs-dialog" aria-labelledby="gs-dialog-title" aria-describedby="gs-dialog-description"></dialog>';
     root.querySelector('.gs-tabs')?.scrollTo(tabScroll, 0);
-    if (key) {
-      const target = [...root.querySelectorAll('[' + key + ']')].find((el) => el.getAttribute(key) === value);
-      (target ?? root.querySelector('[data-gs-local="save"], [data-gs-local="takeover"]'))?.focus({ preventScroll: true });
-    }
-  }
-
-  async function request(path = '', body, token) {
-    const headers = { Accept: 'application/json' };
-    if (token) headers['X-Idle-Token'] = token;
-    if (body) Object.assign(headers, { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' });
-    let result;
-    try { result = await fetch(endpoint + path, body ? { method: 'POST', body: JSON.stringify(body), headers } : { headers }); }
-    catch { throw Object.assign(new Error('network'), { code: 'network' }); }
-    const data = await result.json().catch(() => ({}));
-    if (!result.ok) throw Object.assign(new Error('request'), { code: data.code, status: result.status });
-    return data;
+    restoreFocus(root, mark, '[data-gs-local="save"], [data-gs-local="takeover"]');
   }
 
   function adopt(value) {
-    if (ended) return;
+    if (signal.aborted) return;
     snapshot = value;
     const phase = value.view?.phase.id;
     if (phaseSeen && phase && phase !== phaseSeen) status = tr('Freigeschaltet · ', 'Unlocked · ') + name(phase);
     phaseSeen = phase ?? phaseSeen;
-    try {
-      if (value.token) { sessionStorage.setItem(markerKey, tab); sessionStorage.setItem(leaseKey, value.token); }
-      else sessionStorage.removeItem(leaseKey);
-    } catch { /* the live lease remains available in memory */ }
+    if (value.token) lease.keep(value.token); else lease.drop();
   }
   async function refresh() {
-    if (snapshot?.token) adopt(await request('', undefined, snapshot.token));
+    const token = snapshot?.token ?? lease.stored();
+    if (token) adopt(await request('', undefined, token));
     else if (snapshot?.sessionId) adopt(await request('/session', {}));
-    else if (sessionStorage.getItem(markerKey) === tab && sessionStorage.getItem(leaseKey)) {
-      adopt(await request('', undefined, sessionStorage.getItem(leaseKey)));
-    } else adopt(await request());
+    else adopt(await request());
   }
-  async function recover(err, current = () => !ended) {
+  async function recover(err, current = () => !signal.aborted) {
     status = messageFor(err.code);
     if (err.code !== 'lease-conflict') return;
-    sessionStorage.removeItem(leaseKey);
+    lease.drop();
     try {
       const value = await request();
       if (current()) adopt(value);
     } catch { if (current()) snapshot = null; }
   }
   async function perform(fn, repaint = true) {
-    if (busy || ended) return;
-    foregroundRevision++;
+    if (busy || signal.aborted) return;
+    foreground++;
     busy = true;
     try { await fn(); }
     catch (err) { await recover(err); repaint = true; }
     finally { busy = false; if (repaint) render(); }
   }
-  function confirm(heading, paragraph, operation) {
-    const dlg = root.querySelector('dialog');
-    const trigger = document.activeElement;
-    dlg.innerHTML = '<form method="dialog"><h2 id="gs-dialog-title">' + esc(heading) +
-      '</h2><p id="gs-dialog-description">' + esc(paragraph) +
-      '</p><div class="gs-actions"><button value="cancel" autofocus>' + tr('Abbrechen', 'Cancel') +
-      '</button><button value="confirm">' + tr('Bestätigen', 'Confirm') + '</button></div></form>';
-    dlg.returnValue = '';
-    dlg.addEventListener('close', () => {
-      if (trigger.isConnected) trigger.focus({ preventScroll: true });
-      if (dlg.returnValue === 'confirm') operation();
-    }, { once: true });
-    dlg.showModal();
-  }
-  function download(file) {
-    const href = URL.createObjectURL(new Blob([file], { type: 'text/plain' }));
-    const anchor = document.createElement('a');
-    anchor.href = href; anchor.download = 'studio-spielstand.spieleabend'; anchor.click();
-    setTimeout(() => URL.revokeObjectURL(href), 1500);
-  }
-  const fields = () => ({ id: uid(), revision: snapshot.revision, sessionVersion: snapshot.sessionVersion, token: snapshot.token });
+  const confirm = (title, text, approved) => confirmDialog(root.querySelector('dialog'),
+    { prefix: 'gs', title, text, cancel: tr('Abbrechen', 'Cancel'), confirm: tr('Bestätigen', 'Confirm') }, approved);
+  const download = (file) => downloadFile(file, 'studio-spielstand.spieleabend');
+  const fields = () => ({ id: requestId(), revision: snapshot.revision, sessionVersion: snapshot.sessionVersion, token: snapshot.token });
   async function send(path, body) {
     retry = null;
     let result;
@@ -462,13 +410,7 @@ export function mountStudio(root, { english, esc, played }) {
     }
   }, { signal });
 
-  root.addEventListener('keydown', (event) => {
-    const tabs = [...root.querySelectorAll('[role="tab"]')];
-    const i = tabs.indexOf(event.target);
-    if (i < 0) return;
-    const next = { ArrowLeft: (i - 1 + tabs.length) % tabs.length, ArrowRight: (i + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
-    if (Object.hasOwn(next, event.key)) { event.preventDefault(); tabs[next[event.key]].click(); }
-  }, { signal });
+  root.addEventListener('keydown', (event) => moveTab(root, event), { signal });
   root.addEventListener('input', (event) => {
     if (event.target.form?.dataset.gsForm === 'project') form[event.target.name] = event.target.value;
   }, { signal });
@@ -478,17 +420,9 @@ export function mountStudio(root, { english, esc, played }) {
     if (!event.target.matches('[data-gs-import]') || !event.target.files[0]) return;
     const file = event.target.files[0];
     event.target.value = '';
-    perform(async () => {
-      if (file.size > 350000) throw Object.assign(new Error('file'), { code: 'payload-too-large' });
-      const { previewId, revision, savedAt } = await request('/import/preview', { token: snapshot.token, file: await file.text() });
-      if (ended) return;
-      if (!snapshot.unsavedActions) { status = tr('Diese Revision ist bereits aktiv.', 'This revision is already active.'); render(); return; }
-      confirm(tr('Bestätigte Revision laden', 'Restore confirmed revision'),
-        tr('Signatur, Spiel und Konto geprüft. Ungespeicherte Aktionen verwerfen und Revision ',
-          'Signature, game and account verified. Discard unsaved actions and restore revision ') + revision +
-        ' (' + new Date(savedAt).toLocaleString(locale) + ')?',
-        () => perform(() => send('/import/confirm', { token: snapshot.token, previewId, confirm: true })));
-    }, false);
+    perform(() => importFile(file, { request, session: () => snapshot, signal, load: (path, body) => perform(() => send(path, body)),
+      active: () => { status = tr('Diese Revision ist bereits aktiv.', 'This revision is already active.'); render(); },
+      ask: (preview, approved) => confirm(...restoreQuestion(english, preview), approved) }), false);
   }, { signal });
   root.addEventListener('toggle', (event) => {
     if (event.target.matches('[data-gs-form] details')) details = event.target.open;
@@ -507,59 +441,11 @@ export function mountStudio(root, { english, esc, played }) {
     };
     perform(async () => { await send('/actions', { ...fields(), action: payload }); form = {}; });
   }, { signal });
-  const unload = (event) => {
-    if (snapshot?.unsavedActions && !snapshot.readOnly) { event.preventDefault(); event.returnValue = ''; }
-  };
-  window.addEventListener('beforeunload', unload, { signal });
-  const press = (event) => {
-    if (event.isPrimary && event.button === 0 && event.target.closest('button')) pressedPointer = event;
-  };
-  const release = (event) => {
-    const pressEvent = pressedPointer;
-    if (pressEvent?.pointerId !== event.pointerId) return;
-    // Keep the button through the click that follows pointerup.
-    setTimeout(() => { if (pressedPointer === pressEvent) pressedPointer = undefined; }, 0);
-  };
-  const clearPress = () => { pressedPointer = undefined; };
-  root.addEventListener('pointerdown', press, { signal });
-  window.addEventListener('pointerup', release, { capture: true, signal });
-  window.addEventListener('pointercancel', release, { capture: true, signal });
-  window.addEventListener('blur', clearPress, { signal });
-
-  const canRefresh = () => !pressedPointer && !root.querySelector('dialog[open]') &&
-    (!root.contains(document.activeElement) || !document.activeElement.closest('[data-gs-form], .gs-file'));
-  const timer = setInterval(async () => {
-    if (busy || pollPending || !snapshot?.sessionId) return;
-    const token = snapshot.token;
-    if (!token) {
-      if (canRefresh()) perform(refresh);
-      return;
-    }
-    // Foreground actions can run during a background read. Its response may
-    // only replace the view if it still belongs to the same foreground state.
-    const revision = foregroundRevision;
-    const current = () => !ended && revision === foregroundRevision && canRefresh();
-    pollPending = true;
-    try {
-      if (++beat % 12 === 0) await request('/session/heartbeat', { token });
-      if (!current()) return;
-      const value = await request('', undefined, token);
-      if (!current()) return;
-      adopt(value);
-      render();
-    } catch (err) {
-      if (!current()) return;
-      await recover(err, current);
-      if (current()) render();
-    } finally { pollPending = false; }
-  }, 5000);
+  const unsaved = () => hasUnsaved(snapshot);
+  warnBeforeLeaving(unsaved, signal);
+  pollSession({ root, signal, every: 5000, fields: '[data-gs-form], .gs-file', request, session: () => snapshot, busy: () => busy,
+    foreground: () => foreground, show: (next) => { adopt(next); render(); },
+    failed: async (err, current) => { await recover(err, current); if (current()) render(); }, reopen: () => perform(refresh) });
   perform(refresh);
-  return {
-    unsaved: () => Boolean(snapshot?.unsavedActions && !snapshot.readOnly),
-    destroy() {
-      ended = true;
-      clearInterval(timer);
-      listeners.abort();
-    },
-  };
+  return { unsaved, destroy: () => listeners.abort() };
 }

@@ -1,22 +1,17 @@
 import { formatQuantity } from './engine.js';
 import { errors, names } from './spielhalle-text.js';
+import { confirmDialog, createLease, createRequest, downloadFile, focusMark, hasUnsaved, importFile, pollSession, requestId,
+  restoreFocus, warnBeforeLeaving } from './client.js';
 
-const endpoint = '/api/idle/spielhalle';
-const storage = 'poker:spielhalle:lease';
-const tabStorage = storage + ':tab';
+const request = createRequest('spielhalle');
 const coinsUnit = 1_000_000_000_000n, rateUnit = 1_000_000_000n;
 const marks = { cards: '♣', dice: '⚄', chess: '♞', poker: '♠', arcade: '✦', blackjack: '♦',
   boardGames: '⬡', roulette: '◎', vipLounge: '★' };
-const requestId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)),
-  (value) => value.toString(16).padStart(8, '0')).join('');
 
 export function mountHall(root, { english, esc, played }) {
   const listeners = new AbortController();
   const { signal } = listeners;
-  // Opening a new window can clone sessionStorage from its opener. The
-  // current window keeps its own non-secret marker across ordinary reloads.
-  const tab = window.name.startsWith('poker-hall-') ? window.name : 'poker-hall-' + requestId();
-  window.name = tab;
+  const lease = createLease('poker:spielhalle:lease');
   const tr = (de, en) => english ? en : de;
   const name = (key) => names[key]?.[english ? 1 : 0] ?? key;
   const errorText = (code) => errors[code]?.[english ? 1 : 0] ?? tr('Verbindung oder Aktion fehlgeschlagen. Bitte erneut versuchen.', 'Connection or action failed. Try again.');
@@ -38,36 +33,18 @@ export function mountHall(root, { english, esc, played }) {
   const section = (title, content, cls = '') => '<section class="hall-card ' + cls + '"><h2>' + esc(title) + '</h2>' + content + '</section>';
   const datum = (label, data) => '<div class="hall-datum"><dt>' + esc(label) + '</dt><dd>' + esc(data) + '</dd></div>';
   const title = tr('Die Spielhalle', 'The Game Hall');
-  let snapshot, menu = 'stations', selected = 'altstadt', busy = false, disposed = false;
-  let message = '', phaseMessage = '', failedOperation = null, lastPreview = null;
-  let previousPhase = '', timer;
-
-  async function request(path = '', data, token) {
-    const headers = { Accept: 'application/json' };
-    if (token) headers['X-Idle-Token'] = token;
-    if (data !== undefined) {
-      headers['Content-Type'] = 'application/json';
-      headers['X-Requested-With'] = 'spieleabend';
-    }
-    const response = await fetch(endpoint + path, { credentials: 'same-origin', headers,
-      ...(data !== undefined ? { method: 'POST', body: JSON.stringify(data) } : {}) });
-    const json = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error(response.status), { code: json.code || 'invalid-action', path });
-    return json;
-  }
+  let snapshot, menu = 'stations', selected = 'altstadt', busy = false, foreground = 0;
+  let message = '', phaseMessage = '', failedOperation = null, previousPhase = '';
 
   function adopt(next) {
-    if (disposed) return;
+    if (signal.aborted) return;
     snapshot = next;
     const phaseId = next.view?.phase.id;
     if (phaseId && previousPhase && phaseId !== previousPhase) {
       phaseMessage = tr('Freigeschaltet', 'Unlocked') + ' · ' + name(phaseId);
     }
     previousPhase = phaseId ?? previousPhase;
-    try {
-      if (next.token) { sessionStorage.setItem(tabStorage, tab); sessionStorage.setItem(storage, next.token); }
-      else if (next.readOnly) sessionStorage.removeItem(storage);
-    } catch { /* lease remains available in memory */ }
+    if (next.token) lease.keep(next.token); else lease.drop();
   }
 
   function intro() {
@@ -235,10 +212,8 @@ export function mountHall(root, { english, esc, played }) {
   }
 
   function render() {
-    if (disposed) return;
-    const focus = root.contains(document.activeElement) ? document.activeElement : null;
-    const selector = ['data-hall-action', 'data-hall-local', 'data-hall-menu', 'data-hall-site', 'data-hall-import', 'name'].find((key) => focus?.hasAttribute(key));
-    const on = selector ? focus.getAttribute(selector) : null;
+    if (signal.aborted) return;
+    const mark = focusMark(root, ['data-hall-action', 'data-hall-local', 'data-hall-menu', 'data-hall-site', 'data-hall-import', 'name']);
     const data = snapshot?.view?.data;
     const opening = !snapshot?.sessionId;
     const banner = '<div class="hall-notices" role="status" aria-live="polite">' +
@@ -255,37 +230,26 @@ export function mountHall(root, { english, esc, played }) {
             localButton(tr('Renommee-Vorschau', 'Renown preview'), 'prestige'))) : '') + '</aside></div>';
     })();
     root.innerHTML = '<div class="hall-shell"' + (data ? ' data-phase="' + snapshot.view.phase.id + '"' : '') + '>' + banner + body + '</div><dialog class="hall-dialog" aria-labelledby="hall-dialog-title" aria-describedby="hall-dialog-description"></dialog>';
-    if (selector) {
-      const target = [...root.querySelectorAll('[' + selector + ']')].find((el) => el.getAttribute(selector) === on);
-      (target ?? root.querySelector('[data-hall-local="save"], [data-hall-local="takeover"]'))?.focus({ preventScroll: true });
-    }
+    restoreFocus(root, mark, '[data-hall-local="save"], [data-hall-local="takeover"]');
   }
 
-  function dialog(title, text, confirm, caption = tr('Bestätigen', 'Confirm')) {
-    const host = root.querySelector('dialog');
-    const trigger = document.activeElement;
-    host.innerHTML = '<form method="dialog"><h2 id="hall-dialog-title">' + esc(title) +
-      '</h2><p id="hall-dialog-description">' + esc(text) +
-      '</p><div class="hall-actions"><button class="hall-button" value="cancel" autofocus>' + tr('Abbrechen', 'Cancel') +
-      '</button><button class="hall-button primary" value="confirm">' + esc(caption) + '</button></div></form>';
-    host.returnValue = '';
-    host.addEventListener('close', () => {
-      if (trigger.isConnected) trigger.focus({ preventScroll: true });
-      if (host.returnValue === 'confirm') confirm();
-    }, { once: true });
-    host.showModal();
-  }
+  const dialog = (title, text, approved) => confirmDialog(root.querySelector('dialog'),
+    { prefix: 'hall', button: 'hall-button', title, text, cancel: tr('Abbrechen', 'Cancel'), confirm: tr('Bestätigen', 'Confirm') }, approved);
 
-  async function perform(fn) {
-    if (busy || disposed) return;
+  function recover(error) {
+    message = error.code === 'revision-conflict' && !error.path?.startsWith('/import') ?
+      tr('Die bestätigte Revision hat sich geändert. Lade die Ansicht neu.', 'The confirmed revision changed. Refresh the view.') : errorText(error.code ?? 'invalid-action');
+    if (error.code !== 'lease-conflict') return;
+    message += ' ' + tr('Die nächste Sitzung ist lesend oder beginnt beim letzten Save.', 'The next session is read-only or starts at the last save.');
+    snapshot = { ...snapshot, readOnly: true, token: undefined };
+  }
+  async function perform(fn, repaint = true) {
+    if (busy || signal.aborted) return;
+    foreground++;
     busy = true;
     try { await fn(); }
-    catch (error) {
-      message = error.code === 'revision-conflict' && !error.path?.startsWith('/import') ?
-        tr('Die bestätigte Revision hat sich geändert. Lade die Ansicht neu.', 'The confirmed revision changed. Refresh the view.') : errorText(error.code);
-      if (error.code === 'lease-conflict') message += ' ' + tr('Die nächste Sitzung ist lesend oder beginnt beim letzten Save.', 'The next session is read-only or starts at the last save.');
-      if (error.code === 'lease-conflict') snapshot = { ...snapshot, readOnly: true, token: undefined };
-    } finally { busy = false; render(); }
+    catch (error) { recover(error); repaint = true; }
+    finally { busy = false; if (repaint) render(); }
   }
 
   const operationFields = () => ({ id: requestId(), token: snapshot.token,
@@ -296,21 +260,14 @@ export function mountHall(root, { english, esc, played }) {
     adopt(next);
   }
 
-  function download(file) {
-    const href = URL.createObjectURL(new Blob([file], { type: 'text/plain' }));
-    const link = document.createElement('a');
-    link.href = href;
-    link.download = 'spielhalle-spielstand.spieleabend';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(href), 1500);
-  }
+  const download = (file) => downloadFile(file, 'spielhalle-spielstand.spieleabend');
 
   async function send(path, body) {
     failedOperation = null;
     let answer;
     try { answer = await request(path, body); }
     catch (error) {
-      if (!error.code) failedOperation = { path, body };
+      if (error.code === 'network') failedOperation = { path, body };
       throw error;
     }
     if (answer.file) download(answer.file);
@@ -391,55 +348,33 @@ export function mountHall(root, { english, esc, played }) {
     action(command);
   }, { signal });
 
-  root.addEventListener('change', async (event) => {
+  root.addEventListener('change', (event) => {
     if (!event.target.hasAttribute('data-hall-import') || !event.target.files[0] || busy) return;
     const file = event.target.files[0];
     event.target.value = '';
-    lastPreview = null;
-    await perform(async () => {
-      if (file.size > 350_000) throw Object.assign(new Error('file'), { code: 'payload-too-large' });
-      lastPreview = await request('/import/preview', { token: snapshot.token, file: await file.text() });
-      if (!snapshot.unsavedActions) message = tr('Diese Revision ist bereits aktiv.', 'This revision is already active.');
-    });
-    if (!lastPreview || !snapshot?.unsavedActions || disposed) return;
-    const { previewId, revision } = lastPreview;
-    lastPreview = null;
-    dialog(tr('Ungespeicherte Aktionen verwerfen', 'Discard unsaved actions'),
-      tr('Der bestätigte Stand wird erneut geladen. Die aktuelle Revision bleibt ', 'Reload the confirmed save. The current revision remains ') + revision + '.',
-      () => perform(() => send('/import/confirm', { token: snapshot.token, previewId, confirm: true })));
+    perform(() => importFile(file, { request, session: () => snapshot, signal, load: (path, body) => perform(() => send(path, body)),
+      active: () => { message = tr('Diese Revision ist bereits aktiv.', 'This revision is already active.'); render(); },
+      ask: ({ revision }, approved) => dialog(tr('Ungespeicherte Aktionen verwerfen', 'Discard unsaved actions'),
+        tr('Der bestätigte Stand wird erneut geladen. Die aktuelle Revision bleibt ', 'Reload the confirmed save. The current revision remains ') + revision + '.',
+        approved) }), false);
   }, { signal });
 
-  const warnUnload = (event) => {
-    if (snapshot?.unsavedActions && !snapshot.readOnly) { event.preventDefault(); event.returnValue = ''; }
-  };
-  window.addEventListener('beforeunload', warnUnload, { signal });
-  let tick = 0;
-  timer = setInterval(() => {
-    if (disposed || busy || !snapshot?.sessionId || root.querySelector('dialog[open]') ||
-        root.contains(document.activeElement) && document.activeElement.closest('form, .hall-file')) return;
-    perform(async () => {
-      if (snapshot.token && ++tick % 12 === 0) await request('/session/heartbeat', { token: snapshot.token });
-      await reload();
-    });
-  }, 5000);
+  const unsaved = () => hasUnsaved(snapshot);
+  warnBeforeLeaving(unsaved, signal);
+  pollSession({ root, signal, every: 5000, fields: 'form, .hall-file', request, session: () => snapshot, busy: () => busy,
+    foreground: () => foreground, show: (next) => { adopt(next); render(); },
+    failed: async (error) => { recover(error); render(); }, reopen: () => perform(reload) });
   perform(async () => {
-    let token;
-    try {
-      if (sessionStorage.getItem(tabStorage) === tab) token = sessionStorage.getItem(storage);
-      else sessionStorage.removeItem(storage);
-    } catch { /* disabled */ }
+    const token = lease.stored();
     if (token) {
       try { adopt(await request('', undefined, token)); return; }
       catch (error) {
         if (error.code !== 'lease-conflict') throw error;
-        try { sessionStorage.removeItem(storage); } catch { /* disabled */ }
+        lease.drop();
         message = tr('Die vorherige Schreibsitzung ist abgelaufen. Nur bestätigte Aktionen sind dauerhaft.', 'The previous writing session expired. Only confirmed actions are permanent.');
       }
     }
     adopt(await request());
   });
-  return {
-    unsaved: () => Boolean(snapshot?.unsavedActions && !snapshot.readOnly),
-    destroy() { disposed = true; listeners.abort(); clearInterval(timer); },
-  };
+  return { unsaved, destroy: () => listeners.abort() };
 }

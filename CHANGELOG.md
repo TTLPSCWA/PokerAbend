@@ -2,6 +2,14 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.36 – 22. Dezember 2026
+
+- Spielhalle und Factory Empire blockieren deine Aktionen nicht mehr, während sie den Stand im Hintergrund nachladen. Ein gerade gedrückter Knopf bleibt dabei stehen. Im Studio war das schon so.
+- Bleibt eine Rückfrage länger offen, läuft die Schreibsitzung aller drei Idle-Spiele weiter.
+- Game Studio Tycoon startet auch, wenn der Browser seinen Sitzungsspeicher sperrt.
+- In einem verborgenen Tab laden die Idle-Spiele den Stand nicht mehr alle paar Sekunden neu.
+- Anfragen, Import, Sicherungsdatei, Rückfragen und Hintergrundabfrage der drei Spiele liegen jetzt an einer gemeinsamen Stelle. Regeln und Spielstände sind unverändert.
+
 ## 3.34.35 – 22. Dezember 2026
 
 - UNO zeichnet den Tisch wieder vollständig, solange Strafkarten offen sind. Der Fehler kam mit 3.34.34.

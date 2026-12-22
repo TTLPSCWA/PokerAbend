@@ -10,6 +10,7 @@ Die Phasenkonfiguration folgt den bestätigten Fachregeln von IDLE-D00. IDLE-D03
 | --- | --- |
 | [public/idle/engine.js](../public/idle/engine.js) | Reine Engine für Zeit, Ressourcen, Produktionszyklen, Preise, Upgrades, Automatisierung und Phasen. Läuft als ES-Modul ohne Node- oder DOM-Abhängigkeiten. |
 | [public/idle/progression.js](../public/idle/progression.js) | Fünf Phasen pro Spiel mit messbaren Eintrittsbedingungen, Freischaltungen, Ressourcen, Engpässen, Automatisierung und Abschlusszielen. |
+| [public/idle/client.js](../public/idle/client.js) | Gemeinsame technische Teile der drei Oberflächen: Anfragen, Schlüssel der Schreibsitzung im Tab, Import und Sicherungsdatei, Rückfrage, Fokus, HTML-Bausteine und Hintergrundabfrage. Enthält keine Spielregeln. |
 | [server/idle/savepoints.js](../server/idle/savepoints.js) | Autoritative Sitzungen, Tab-Übernahme, Savepoints, revisionsgebundene Kommandos, Importvorschau und lokaler Dateiadapter. |
 | [server/idle/exports.js](../server/idle/exports.js) | Versionierte und auf Konto und Spiel gebundene HMAC-Exporte, kanonisches JSON und Prüfsummen. |
 | [server/idle/api.js](../server/idle/api.js) und [runtime.js](../server/idle/runtime.js) | API-Vertrag, Fehlercodes, konfigurierter Schlüsselring und Kontolebenszyklus. |

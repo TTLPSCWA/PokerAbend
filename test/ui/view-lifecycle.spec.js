@@ -284,7 +284,7 @@ test('solo collection starts the simulation clock only for a running board', asy
   expect(await active(page, 'solo')).toBe(0);
 });
 
-test('all Idle renders release their root and window listeners when reusing the root', async ({ page, app }) => {
+test('all Idle renders release their root, window and document listeners when reusing the root', async ({ page, app }) => {
   await installViewTimers(page);
   await login(page, app);
   await page.route(/\/api\/idle\/(factory|studio|spielhalle)(?:\/|$)/, route => route.fulfill({ json: {} }));
@@ -309,7 +309,7 @@ test('all Idle renders release their root and window listeners when reusing the 
           };
           return () => { target.addEventListener = addEventListener; target.removeEventListener = removeEventListener; };
         }
-        const restore = [observe(root), observe(window)];
+        const restore = [observe(root), observe(window), observe(document)];
         const measure = () => [
           refs.filter(ref => !ref.removed && !ref.signal?.aborted).length,
           window.viewTimers.active(id),
@@ -326,7 +326,8 @@ test('all Idle renders release their root and window listeners when reusing the 
     } finally { root.remove(); }
     return rows;
   });
-  const expected = { factory: 5, studio: 11, spielhalle: 4 };
+  // Je Spiel eigene Zuhörer, dazu gemeinsam (public/idle/client.js): gedrückter Knopf 4, Schließen-Nachfrage 1, Sichtbarkeit 1
+  const expected = { factory: 4 + 6, studio: 6 + 6, spielhalle: 3 + 6 };
   expect(counts).toEqual(Object.entries(expected).flatMap(([id, listeners]) =>
     Array.from({ length: 3 }, () => [[id, 'mounted', listeners, 1], [id, 'closed', 0, 0]]).flat()));
 });

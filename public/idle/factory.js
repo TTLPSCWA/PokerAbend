@@ -1,11 +1,10 @@
 import { factoryMarkup } from './factory-view.js';
 import { problems, words } from './factory-text.js';
+import { confirmDialog, createLease, createRequest, downloadFile, focusMark, hasUnsaved, importFile, markup, moveTab, pollSession,
+  requestId, restoreFocus, restoreQuestion, warnBeforeLeaving } from './client.js';
 
-const endpoint = '/api/idle/factory';
-const leaseKey = 'poker:factory:lease';
-const tabKey = leaseKey + ':tab';
+const request = createRequest('factory');
 const directions = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-const id = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, '0')).join('');
 const coord = (x, y) => x + ',' + y;
 
 function guide(start, end, places, side) {
@@ -36,20 +35,13 @@ export function mountFactory(root, { english, esc, played }) {
   const text = (key) => words[key]?.[english ? 1 : 0] ?? key;
   const ui = { region: 1, node: 0, x: 0, y: 0, panel: 'build', zoom: false,
     scope: 'free', rotation: 0, level: 1, tool: 'drill', selection: [], start: null };
-  // The marker is shared across the Idle tabs. Tokens are isolated per game.
-  if (!window.name.startsWith('poker-hall-')) window.name = 'poker-hall-' + id();
-  const tab = window.name;
-  const get = (key) => { try { return sessionStorage.getItem(key); } catch { return null; } };
-  const drop = () => { try { sessionStorage.removeItem(leaseKey); } catch { /* in-memory lease only */ } };
-  let snapshot, busy = false, ended = false, message = '', retries, pulse = 0, seen;
-  const local = (caption, action) => '<button type="button" data-fe-local="' + action + '">' + esc(caption) + '</button>';
+  const lease = createLease('poker:factory:lease');
+  let snapshot, busy = false, message = '', retries, foreground = 0, seen;
+  const { local } = markup('fe', esc, text);
 
   function render(focus = null) {
-    if (ended) return;
-    const focused = root.contains(document.activeElement) ? document.activeElement : null;
-    const attr = ['data-fe-tile', 'data-fe-panel', 'data-fe-local', 'data-fe-region', 'data-fe-action', 'data-fe-import', 'name']
-      .find((key) => focused?.hasAttribute(key));
-    const info = focus ?? (attr ? [attr, focused.getAttribute(attr)] : null);
+    if (signal.aborted) return;
+    const mark = focus ?? focusMark(root, ['data-fe-tile', 'data-fe-panel', 'data-fe-local', 'data-fe-region', 'data-fe-action', 'data-fe-import', 'name']);
     const scroller = root.querySelector('.fe-map-scroll');
     const pos = scroller && [scroller.scrollLeft, scroller.scrollTop];
     const tabScroll = root.querySelector('.fe-tabs')?.scrollLeft ?? 0;
@@ -75,64 +67,45 @@ export function mountFactory(root, { english, esc, played }) {
       '</div><dialog class="fe-dialog" aria-labelledby="fe-dialog-title" aria-describedby="fe-dialog-description"></dialog>';
     if (pos) root.querySelector('.fe-map-scroll')?.scrollTo(...pos);
     root.querySelector('.fe-tabs')?.scrollTo(tabScroll, 0);
-    if (info) {
-      const [attribute, value] = info;
-      const target = [...root.querySelectorAll('[' + attribute + ']')].find((el) => el.getAttribute(attribute) === value);
-      (target ?? root.querySelector('[data-fe-local="save"], [data-fe-local="takeover"]'))?.focus({ preventScroll: true });
-    }
+    restoreFocus(root, mark, '[data-fe-local="save"], [data-fe-local="takeover"]');
   }
 
-  async function request(path = '', body, token) {
-    const headers = { Accept: 'application/json' };
-    if (token) headers['X-Idle-Token'] = token;
-    if (body) Object.assign(headers, { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' });
-    let response;
-    try { response = await fetch(endpoint + path, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers }); }
-    catch { throw Object.assign(new Error('network'), { code: 'network' }); }
-    const json = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error('request'), { code: json.code });
-    return json;
-  }
   function accept(next) {
-    if (ended) return;
+    if (signal.aborted) return;
     snapshot = next;
     const phase = next.view?.phase.id;
     if (phase && seen && phase !== seen) message = tr('Freigeschaltet · ', 'Unlocked · ') + text(phase);
     seen = phase ?? seen;
     if (ui.scope !== next.view?.data.scope) ui.scope = 'free';
-    if (!next.token) drop();
-    else try {
-      sessionStorage.setItem(tabKey, tab);
-      sessionStorage.setItem(leaseKey, next.token);
-    } catch { /* in-memory lease only */ }
+    if (next.token) lease.keep(next.token); else lease.drop();
   }
   async function refresh() {
-    const token = snapshot?.token ?? (get(tabKey) === tab ? get(leaseKey) : null);
+    const token = snapshot?.token ?? lease.stored();
     if (token) accept(await request('', undefined, token));
     else if (snapshot?.sessionId) accept(await request('/session', {}));
     else accept(await request());
   }
+  // current: Beim Scheitern einer Hintergrundabfrage darf inzwischen keine eigene Aktion gelaufen sein
+  async function recover(err, current = () => !signal.aborted) {
+    message = problems[err.code]?.[english ? 1 : 0] ??
+      tr('Aktion fehlgeschlagen. Prüfe den aktuellen Spielstand.', 'Action failed. Check the current game state.');
+    if (err.code !== 'lease-conflict') return;
+    lease.drop();
+    try {
+      const next = await request();
+      if (current()) accept(next);
+    } catch { if (current()) snapshot = null; }
+  }
   async function perform(fn, update = true) {
-    if (busy || ended) return;
+    if (busy || signal.aborted) return;
+    foreground++;
     busy = true;
     try { await fn(); }
-    catch (err) {
-      message = problems[err.code]?.[english ? 1 : 0] ??
-        tr('Aktion fehlgeschlagen. Prüfe den aktuellen Spielstand.', 'Action failed. Check the current game state.');
-      if (err.code === 'lease-conflict') {
-        drop();
-        try { accept(await request()); } catch { snapshot = null; }
-      }
-      update = true;
-    } finally { busy = false; if (update) render(); }
+    catch (err) { await recover(err); update = true; }
+    finally { busy = false; if (update) render(); }
   }
-  const fields = () => ({ id: id(), token: snapshot.token, revision: snapshot.revision, sessionVersion: snapshot.sessionVersion });
-  function download(file) {
-    const href = URL.createObjectURL(new Blob([file], { type: 'text/plain' }));
-    const a = document.createElement('a');
-    a.href = href; a.download = 'factory-spielstand.spieleabend'; a.click();
-    setTimeout(() => URL.revokeObjectURL(href), 1500);
-  }
+  const fields = () => ({ id: requestId(), token: snapshot.token, revision: snapshot.revision, sessionVersion: snapshot.sessionVersion });
+  const download = (file) => downloadFile(file, 'factory-spielstand.spieleabend');
   async function send(path, body) {
     let answer;
     retries = null;
@@ -146,20 +119,8 @@ export function mountFactory(root, { english, esc, played }) {
     if (snapshot?.token) perform(() => send('/actions', { ...fields(), action: command }));
   };
 
-  function dialog(title, paragraph, approved) {
-    const dlg = root.querySelector('dialog');
-    const trigger = document.activeElement;
-    dlg.innerHTML = '<form method="dialog"><h2 id="fe-dialog-title">' + esc(title) +
-      '</h2><p id="fe-dialog-description">' + esc(paragraph) +
-      '</p><div class="fe-actions"><button value="cancel" autofocus>' + tr('Abbrechen', 'Cancel') +
-      '</button><button value="confirm">' + tr('Bestätigen', 'Confirm') + '</button></div></form>';
-    dlg.returnValue = '';
-    dlg.addEventListener('close', () => {
-      if (trigger.isConnected) trigger.focus({ preventScroll: true });
-      if (dlg.returnValue === 'confirm') approved();
-    }, { once: true });
-    dlg.showModal();
-  }
+  const dialog = (title, text, approved) => confirmDialog(root.querySelector('dialog'),
+    { prefix: 'fe', title, text, cancel: tr('Abbrechen', 'Cancel'), confirm: tr('Bestätigen', 'Confirm') }, approved);
 
   function selectTile(el, focus = false) {
     [ui.x, ui.y] = el.dataset.feTile.split(',').map(Number);
@@ -242,14 +203,7 @@ export function mountFactory(root, { english, esc, played }) {
   }, { signal });
 
   root.addEventListener('keydown', (event) => {
-    const tabs = [...root.querySelectorAll('[role="tab"]')];
-    const i = tabs.indexOf(event.target);
-    if (i >= 0) {
-      const next = { ArrowLeft: (i + tabs.length - 1) % tabs.length, ArrowRight: (i + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
-      if (Object.hasOwn(next, event.key)) { event.preventDefault(); tabs[next[event.key]].click(); }
-      return;
-    }
-    if (!event.target.dataset.feTile) return;
+    if (moveTab(root, event) || !event.target.dataset.feTile) return;
     const dir = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].indexOf(event.key);
     if (dir < 0) return;
     event.preventDefault();
@@ -267,17 +221,9 @@ export function mountFactory(root, { english, esc, played }) {
     if (!event.target.matches('[data-fe-import]') || !event.target.files[0] || !snapshot?.token) return;
     const file = event.target.files[0];
     event.target.value = '';
-    perform(async () => {
-      if (file.size > 350000) throw Object.assign(new Error('file'), { code: 'payload-too-large' });
-      const { previewId, revision, savedAt } = await request('/import/preview', { token: snapshot.token, file: await file.text() });
-      if (ended) return;
-      if (!snapshot.unsavedActions) { message = tr('Diese Revision ist bereits aktiv.', 'This revision is already active.'); render(); return; }
-      dialog(tr('Bestätigte Revision laden', 'Restore confirmed revision'),
-        tr('Signatur, Spiel und Konto geprüft. Ungespeicherte Aktionen verwerfen und Revision ',
-          'Signature, game and account verified. Discard unsaved actions and restore revision ') + revision +
-        ' (' + new Date(savedAt).toLocaleString(tr('de-DE', 'en-GB')) + ')?',
-        () => perform(() => send('/import/confirm', { token: snapshot.token, previewId, confirm: true })));
-    }, false);
+    perform(() => importFile(file, { request, session: () => snapshot, signal, load: (path, body) => perform(() => send(path, body)),
+      active: () => { message = tr('Diese Revision ist bereits aktiv.', 'This revision is already active.'); render(); },
+      ask: (preview, approved) => dialog(...restoreQuestion(english, preview), approved) }), false);
   }, { signal });
 
   root.addEventListener('submit', (event) => {
@@ -310,21 +256,11 @@ export function mountFactory(root, { english, esc, played }) {
     action(cmd);
   }, { signal });
 
-  const unload = (event) => {
-    if (snapshot?.unsavedActions && !snapshot.readOnly) { event.preventDefault(); event.returnValue = ''; }
-  };
-  window.addEventListener('beforeunload', unload, { signal });
-  const timer = setInterval(() => {
-    if (!snapshot?.sessionId || busy || root.querySelector('dialog[open]')) return;
-    const editing = root.contains(document.activeElement) && document.activeElement.closest('form,.fe-file');
-    perform(async () => {
-      if (snapshot.token && ++pulse % 6 === 0) await request('/session/heartbeat', { token: snapshot.token });
-      if (!editing) await refresh();
-    }, !editing);
-  }, 10000);
+  const unsaved = () => hasUnsaved(snapshot);
+  warnBeforeLeaving(unsaved, signal);
+  pollSession({ root, signal, every: 10_000, fields: 'form, .fe-file', request, session: () => snapshot, busy: () => busy,
+    foreground: () => foreground, show: (next) => { accept(next); render(); },
+    failed: async (err, current) => { await recover(err, current); if (current()) render(); }, reopen: () => perform(refresh) });
   perform(refresh);
-  return {
-    unsaved: () => Boolean(snapshot?.unsavedActions && !snapshot.readOnly),
-    destroy() { ended = true; listeners.abort(); clearInterval(timer); },
-  };
+  return { unsaved, destroy: () => listeners.abort() };
 }
