@@ -48,14 +48,16 @@ export class Position {
       out.push({from,to,castle:side,rook,rookTo,piece:'k',san:side==='k'?'O-O':'O-O-O'});
     }return out;
   }
-  legal(){return [...this.chess.moves({verbose:true}).map(m=>({from:m.from,to:m.to,promotion:m.promotion,piece:m.piece,captured:m.captured,san:m.san})),...this.castles()];}
+  // Zug, Ergebnis und Ansicht fragen dieselbe Stellung mehrfach ab. Jede Abfrage bekommt eigene Objekte, damit niemand den Merkzettel verändert.
+  legal(){this.moves??=this.findMoves();return this.moves.map(m=>({...m}));}
+  findMoves(){return [...this.chess.moves({verbose:true}).map(m=>({from:m.from,to:m.to,promotion:m.promotion,piece:m.piece,captured:m.captured,san:m.san})),...this.castles()];}
   play(move){
     const legal=this.legal().find(m=>m.from===move.from&&m.to===move.to&&(m.promotion||null)===(move.promotion||null)&&(m.castle||null)===(move.castle||null));
     if(!legal)throw Error('Dieser Schachzug ist nicht erlaubt');return this.playLegal(legal);
   }
   // Search/perft only pass moves obtained from legal() on this exact position.
   playLegal(move){
-    const c=this.turn;let san;
+    const c=this.turn;let san;this.moves=null;
     if(move.castle){
       const parts=this.fen().split(' ');this.chess.remove(move.from);this.chess.remove(move.rook);this.chess.put({type:'r',color:c},move.rookTo);this.chess.put({type:'k',color:c},move.to);
       parts[0]=this.chess.fen().split(' ')[0];parts[1]=opposite(c);parts[2]='-';parts[3]='-';parts[4]=String(Number(parts[4])+1);parts[5]=String(Number(parts[5])+(c==='b'?1:0));this.chess.load(parts.join(' '));this.rights[c]={};

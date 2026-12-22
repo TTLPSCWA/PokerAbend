@@ -69,8 +69,15 @@ for (const mode of ['text','image','creator']) {
       await Promise.all(players.map(p=>state(p,'write')));
       const contributors = mode==='text' ? players.slice(1) : players;
       if (mode==='creator') {
+        // Beim Tippen wechselt nur die Schrift, das Bild darunter bleibt stehen
+        const picture = await page.locator('[data-meme-preview] .meme-picture > :first-child').elementHandle();
+        await page.locator('.meme-editor textarea').fill('Weg damit');
+        await expect(page.locator('[data-meme-preview] .meme-field')).toHaveText(['Weg damit']);
+        await page.locator('.meme-editor textarea').fill('');
+        await expect(page.locator('[data-meme-preview] .meme-field')).toHaveCount(0);
         await page.locator('.meme-editor textarea').fill('Ein Text mit < und > bleibt Text.');
         await expect(page.locator('[data-meme-preview]')).toContainText('< und >');
+        expect(await picture.evaluate((el) => el.isConnected)).toBe(true);
         const addField=page.locator('[data-g="add-text"]');
         if (info.project.use.hasTouch) await addField.tap();
         else await addField.press('Enter');

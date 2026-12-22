@@ -38,8 +38,6 @@ button.hb-piece { cursor: pointer; }
 .hb-target b { color: #fff; font-size: 20px; text-shadow: 0 1px 2px #000; }
 .hb-hit { color: #FF8A80; }
 /* Laufende Figur (Animation) */
-.hb-ghost { position: fixed; margin: 0; z-index: 40; pointer-events: none; transition: left .1s ease-out, top .1s ease-out; }
-.hb-ghost.fly { transition: left .32s ease-in, top .32s ease-in; }
 
 .hb-dice { grid-area: 6 / 6; display: grid; place-items: center; z-index: 3; }
 .hb-dice .die.big { --d: min(44px, 9vw); }

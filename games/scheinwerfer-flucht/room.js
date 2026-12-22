@@ -1,4 +1,4 @@
-import {ExpeditionRoom,distance,clamp} from '../expedition-room.js';import {aroundCenter,inArena} from '../grid.js';
+import {ExpeditionRoom,distance,clamp} from '../expedition-room.js';import {aroundCenter,inArena,toward} from '../grid.js';
 export class Room extends ExpeditionRoom {
  static KIND='spotlight';static OPTIONS=[...ExpeditionRoom.OPTIONS,{key:'keysNeeded',label:'Schlüssel für den Ausgang',type:'number',min:1,max:3},{key:'doubleLight',label:'Zwei Scheinwerfer',type:'bool'},{key:'fasterLight',label:'Schneller werdendes Licht',type:'bool'}];
  defaultSettings(){return {playSecs:60,keysNeeded:2,doubleLight:false,fasterLight:false};}
@@ -10,5 +10,5 @@ export class Room extends ExpeditionRoom {
   if(escaped.length){for(const id of escaped)this.points[id]+=1000;return this.finish(escaped,'Mit genügend Schlüsseln zuerst am Ausgang – entkommen!');}if(!this.bodies.some(p=>p.alive)||this.elapsed>=this.settings.playSecs*1000)this.finish([],'Niemand ist rechtzeitig entkommen – unentschieden.');
  }
  worldView(id){const mine=this.cells.get(id);return {lights:(this.lights||[]).map(l=>({...l})),tokens:(this.tokens||[]).map(t=>({...t,taken:mine?.has(t.id)||false,lit:this.lit(t)})),exit:{...this.exit},keysNeeded:this.settings.keysNeeded};}
- botStep(id){const p=this.bodies.find(p=>p.id===id),v=this.gameView(id);if(!p?.alive)return;let target;if(p.heat>40){const light=[...v.lights].sort((a,b)=>distance(a,p)-distance(b,p))[0];target={x:p.x+(p.x-light.x||1)*2,y:p.y+(p.y-light.y||1)*2};}else if(p.keys>=v.keysNeeded)target=v.exit;else{const tokens=v.tokens.filter(t=>!t.taken).sort((a,b)=>distance(a,p)+(a.lit?0:300)-distance(b,p)-(b.lit?0:300));target=tokens[0]||v.exit;}this.setInput(p,Math.abs(target.x-p.x)>8?Math.sign(target.x-p.x):0,Math.abs(target.y-p.y)>8?Math.sign(target.y-p.y):0);}
+ botStep(id){const p=this.bodies.find(p=>p.id===id),v=this.gameView(id);if(!p?.alive)return;let target;if(p.heat>40){const light=[...v.lights].sort((a,b)=>distance(a,p)-distance(b,p))[0];target={x:p.x+(p.x-light.x||1)*2,y:p.y+(p.y-light.y||1)*2};}else if(p.keys>=v.keysNeeded)target=v.exit;else{const tokens=v.tokens.filter(t=>!t.taken).sort((a,b)=>distance(a,p)+(a.lit?0:300)-distance(b,p)-(b.lit?0:300));target=tokens[0]||v.exit;}this.setInput(p,toward(target.x-p.x,8),toward(target.y-p.y,8));}
 }

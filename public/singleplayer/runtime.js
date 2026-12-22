@@ -113,6 +113,6 @@ export function mount(root,id,memory,ctx){
   on(document,'visibilitychange',()=>{if(document.hidden&&state&&!setup&&!state.paused){state.paused=true;persist();render();}});
   on(window,'pagehide',()=>{if(state){state.paused=true;persist();}});
   frame();render();last=performance.now();
-  if(id==='sudoku')timer=setInterval(()=>{if(dead||!state||setup||state.paused||state.status!=='playing'||document.hidden){last=performance.now();return;}const now=performance.now();if(id==='sudoku'){state.elapsedMs+=Math.min(1000,now-last);const clock=q('[data-clock]');if(clock)clock.textContent=formatTime(state.elapsedMs);if(now-lastSave>1500)persist();last=now;}},250);
+  if(id==='sudoku')timer=setInterval(()=>{if(dead||!state||setup||state.paused||state.status!=='playing'||document.hidden){last=performance.now();return;}const now=performance.now();state.elapsedMs+=Math.min(1000,now-last);const clock=q('[data-clock]');if(clock)clock.textContent=formatTime(state.elapsedMs);if(now-lastSave>1500)persist();last=now;},250);
   return {destroy(pause=true){dead=true;abort.abort();clearInterval(timer);cancelAnimationFrame(raf);observer?.disconnect();const scroller=q('.ww-scroll');if(scroller)viewScroll={x:scroller.scrollLeft,y:scroller.scrollTop};if(state){if(pause)state.paused=true;persist();}return {state,saveStatus,setup,chosen,zoom,draft,viewScroll};}};
 }

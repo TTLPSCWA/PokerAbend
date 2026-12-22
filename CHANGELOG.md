@@ -2,6 +2,14 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.40 – 22. Dezember 2026
+
+- Poker: Der Server braucht für die Gewinnchancen zu Beginn einer Hand nur noch etwa ein Fünftel der Zeit. Bei bekannten Starthänden sind sie sofort da.
+- Reaktor-Notfall: Neue Aufgaben entstehen etwa 18-mal so schnell.
+- Schach: Weniger Rechenarbeit je Zug und kleinere Datenpakete in langen Partien.
+- Gebietskampf und Städtehandel: Wählst du nur eine Menge oder einen Handel, bleibt die Karte stehen, statt neu aufgebaut zu werden.
+- Meme-Duell: Beim Tippen lädt der Browser ein eigenes Bild nicht mehr bei jedem Buchstaben neu.
+
 ## 3.34.39 – 22. Dezember 2026
 
 - Monopoly Deal: Verlässt jemand nach dem Ende einer Runde den Tisch, sehen die anderen den Tisch weiter.

@@ -224,7 +224,7 @@
   }
 
   const kit = kitGame({
-    id: 'staedtehandel', name: 'Städtehandel', ring: false, direction: false,
+    id: 'staedtehandel', name: 'Städtehandel', ring: false, direction: false, steadyMain: true,
     onState(S) {
       const g = S.g; if (!g) return;
       const key = `${S.roundNo}:${S.turnId}:${g.turnNo}:${g.stage}`;

@@ -1,7 +1,6 @@
 import {Table} from '../poker/engine/table.js';
-import {RANKS,bestHand,compareScores} from '../poker/engine/cards.js';
+import {bestHand,compareScores,value} from '../poker/engine/cards.js';
 const STREETS=['third','fourth','fifth','sixth','seventh'];
-const value=c=>RANKS.indexOf(c[0])+2;
 // Exposed hands contain at most four cards. Straights/flushes cannot start action.
 export function exposedRank(cards){const counts=new Map();for(const c of cards)counts.set(value(c),(counts.get(value(c))||0)+1);const groups=[...counts].sort((a,b)=>b[1]-a[1]||b[0]-a[0]),kind=groups[0]?.[1]||0,cat=kind===4?7:kind===3?3:kind===2&&groups[1]?.[1]===2?2:kind===2?1:0;return [cat,...groups.map(x=>x[0])];}
 export function lowestDoor(players){return Object.keys(players).map(Number).sort((a,b)=>{const x=players[a].cards[2],y=players[b].cards[2];return value(x)-value(y)||'cdhs'.indexOf(x[1])-'cdhs'.indexOf(y[1]);})[0];}

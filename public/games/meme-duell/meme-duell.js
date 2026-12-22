@@ -55,8 +55,10 @@
     return `<span class="meme-field" style="--meme-x:${pos(field.x)}%;--meme-y:${pos(field.y)}%;--meme-size:${textSize(field.size)/28}em;text-align:${alignment}">${esc(field.text)}</span>`;
   }
 
+  const textsHtml = fields => fields.filter(f => f.text).map(fieldHtml).join('');
+
   function preview(template, fields = []) {
-    return `<div class="meme-picture">${background(template)}${fields.filter(f => f.text).map(fieldHtml).join('')}</div>`;
+    return `<div class="meme-picture">${background(template)}${textsHtml(fields)}</div>`;
   }
 
   function card(entry, index, button = '') {
@@ -105,8 +107,11 @@
     if (!field) return;
     const prop = control.dataset.memeProp;
     field[prop] = control.type === 'range' ? Number(control.value) : control.value;
-    const show = document.querySelector('[data-meme-preview]');
-    if (show) show.innerHTML = preview(editor.template,draft);
+    // Nur die Schrift neu setzen: Ein eigenes Bild müsste der Browser sonst bei jedem Buchstaben neu laden
+    const picture = document.querySelector('[data-meme-preview] .meme-picture');
+    if (!picture) return;
+    picture.querySelectorAll('.meme-field').forEach(el => el.remove());
+    picture.insertAdjacentHTML('beforeend', textsHtml(draft));
   }
 
   async function exportPng() {

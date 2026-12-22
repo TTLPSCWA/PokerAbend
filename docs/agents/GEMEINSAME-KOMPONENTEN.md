@@ -16,7 +16,7 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Uhr für Züge und Entscheidungen | `TurnRoom.syncTimer` mit den Haken `turnMs()` (Frist), `turnKey()` (wann die Uhr neu anläuft), `expireTurn()` und `clearTurnTimer()` | `test/room-steps.test.js` verbietet Kopien |
 | Laufende Partie sichern | `TurnRoom.saveRound` / `loadRound` für Räume, deren ganzer Stand in `this.s` liegt | `test/shared-rules.test.js` |
 | Schritt und Eingabe der Echtzeitspiele | `arenaStep`, `arenaBody`, `requireDirection`, `liveInput` (`games/realtime-room.js`) | `test/room-steps.test.js` verbietet Kopien |
-| Rechnen auf Arena und Raster | `games/grid.js`: Grenzen, Abstand, Startkreis, Feldmitte, Nachbarn, kürzester Weg | `test/shared-rules.test.js` |
+| Rechnen auf Arena und Raster | `games/grid.js`: Grenzen, Abstand, Startkreis, Feldmitte, Nachbarn, kürzester Weg, Richtung zum Ziel (`toward`) | `test/shared-rules.test.js`, `test/repeated-work.test.js` |
 | Erst schreiben, dann abstimmen | `VotingRoom` (`games/voting-room.js`) | `test/shared-rules.test.js` |
 | Anstupsen, Menschen am Tisch | `passNudge`, `sendNudge`, `humanOnline` in `BaseRoom` | `test/shared-rules.test.js`, `test/room-steps.test.js` |
 | Mischen und Würfeln auf dem Server | `server/random.js`; Tests geben ihren Zufall als Parameter mit | `test/shared-rules.test.js` |
@@ -40,6 +40,7 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Vorgemalte Canvas-Bilder | `spriteCache` (`public/games/experience-common.js`) | `test/client-shared-helpers.test.js` |
 | Gleichzeitige Spielaktionen mit Frist | `TurnRoom.syncGroupTimer` (`server/turn-room.js`) | `test/game-pause.test.js` |
 | Ressourcen einer Spielansicht freigeben | `kit.on` und `kit.every` für Zuhörer und Takte eines Kit-Spiels, `onHide` bei `registerGame` oder `kitGame`, Größenüberwachung `Responsive.observe` mit Abmeldung, gemeinsame 3D-Architektur `createTableView` | `test/ui/three-d-table.spec.js`, Brett- und Arena-Lebenszyklustests |
+| Großes Brett nicht unnötig neu aufbauen | `steadyMain: true` bei `kitGame`: Ein gleicher Tisch bleibt stehen. Nur für Bretter, deren Elemente niemand sonst verändert | `test/ui/steady-table.spec.js` |
 | Separate Browser-Sitzung am gleichen Tisch | `openRoomPeer` (`test/ui/helpers.js`) wartet auf die erste Ansicht; Aufrufer schließt den zurückgegebenen Kontext | Mehrspieler- und Zuschauertests für Karten-, Brett- und Würfelspiele |
 | Browser-Aktionsquittung | `expectRoomAction` oder `sendRoomAction` in `test/ui/room-action.js` | Echte Ablehnung, fehlende und ungültige Antwort in `test/ui/room-action.spec.js` |
 | Räume in Tests | `ownRoom` (`test/helpers/rooms.js`) schließt sie nach jedem Test, `kitStub` (`test/helpers/client-helpers.js`) ersetzt das Kit | `test/games.test.js`, `test/client-shared-helpers.test.js` |

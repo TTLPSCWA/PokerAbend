@@ -1,5 +1,5 @@
 // Bauart C: feste Server-Schritte, kleine öffentliche Frames, ausschließlich Richtungseingaben.
-import { ARENA, aroundCenter, distance, inArena } from './grid.js';
+import { ARENA, aroundCenter, distance, inArena, toward } from './grid.js';
 import { randomBytes } from 'node:crypto';
 import { TurnRoom } from '../server/turn-room.js';
 
@@ -213,7 +213,7 @@ export class RealtimeRoom extends TurnRoom {
         });
         if (candidates.length) { const best = candidates[0]; p.goal = { x: best.x * 60 + 30, y: best.y * 60 + 30 }; }
       }
-      if (p.goal) { dx = Math.abs(p.goal.x - p.x) > 7 ? Math.sign(p.goal.x - p.x) : 0; dy = Math.abs(p.goal.y - p.y) > 7 ? Math.sign(p.goal.y - p.y) : 0; }
+      if (p.goal) { dx = toward(p.goal.x - p.x, 7); dy = toward(p.goal.y - p.y, 7); }
       const tile = this.tiles[this.tileOf(p)]; jump = tile === -1 || tile > 0 && tile - this.elapsed < 350;
     } else if (this.kind === 'crown') {
       const others = this.bodies.filter((b) => b.alive && b.id !== id).sort((a, b) => distance(a, p) - distance(b, p));

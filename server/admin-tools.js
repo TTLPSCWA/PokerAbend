@@ -9,6 +9,21 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 const DAY = 86400000, PAGE_SIZES = [25, 50, 100], DELETE_ALL = 'ALLE SPIELER LÖSCHEN', MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts, changed = () => {}, erase = null, activeAccounts = () => new Set(), backup = null, idleSaves = () => 0, now = () => Date.now(), gameIds = null }) {
+  // Alle Konten zu einer Suche, sortiert: list() zeigt davon eine Seite, ids() die Game-IDs
+  function playerRows({ q = '', filter = 'all', sort = 'recent' } = {}) {
+    if (!['all', 'guest', 'discord', 'active', 'inactive'].includes(filter) || !['recent', 'name', 'created', 'wins'].includes(sort)) throw fail(400, 'Ungültige Auswahl');
+    const term = String(q).trim().toLowerCase().slice(0, 40);
+    const stats = new Map(leaderboard.rankedTable('all', 'all', false, { withOwner: true }).map((r) => [r.owner, r]));
+    const online = activeAccounts(), t = now();
+    const rows = accounts.all().map((a) => {
+      const st = stats.get(a.id), discord = accounts.isRegistered(a.id), recent = (a.lastSeen || 0) >= t - 30 * DAY;
+      return { gameId: a.gameId, name: a.name || '', avatar: a.avatar || '', discord, createdAt: a.createdAt || 0, lastSeen: a.lastSeen || 0, played: st?.played || 0, wins: st?.wins || 0, status: online.has(a.id) ? 'in-spiel' : recent ? 'aktiv' : 'inaktiv', type: discord ? 'discord' : 'gast' };
+    }).filter((r) => (!term || r.gameId.toLowerCase().includes(term) || r.name.toLowerCase().includes(term))
+      && (filter === 'all' || (filter === 'guest' ? r.type === 'gast' : filter === 'discord' ? r.discord : filter === 'active' ? r.status !== 'inaktiv' : r.status === 'inaktiv')));
+    const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
+    rows.sort(sort === 'name' ? (a, b) => collator.compare(a.name || '~', b.name || '~') || collator.compare(a.gameId, b.gameId) : sort === 'created' ? (a, b) => b.createdAt - a.createdAt : sort === 'wins' ? (a, b) => b.wins - a.wins || b.played - a.played : (a, b) => b.lastSeen - a.lastSeen);
+    return rows;
+  }
   let busy = false; // ein Masseneingriff nach dem anderen
   const exclusive = (fn) => { if (busy) throw fail(409, 'Es läuft schon ein Eingriff. Bitte kurz warten.'); busy = true; try { return fn(); } finally { busy = false; } };
   const gameIdOf = (owner) => (owner ? accounts.get(owner)?.gameId || '' : '');
@@ -92,23 +107,13 @@ export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts
     players: {
       search: (q) => ({ items: accounts.search(typeof q === 'string' ? q.slice(0, 40) : '') }),
       // Vollständige, seitenweise Liste. Nur Game-ID, Anzeigename und Kennzahlen – nie interne Konto-IDs oder Discord-Kennungen.
-      list({ q = '', filter = 'all', sort = 'recent', page = 1, pageSize = 50 } = {}) {
-        if (!['all', 'guest', 'discord', 'active', 'inactive'].includes(filter) || !['recent', 'name', 'created', 'wins'].includes(sort)) throw fail(400, 'Ungültige Auswahl');
-        const size = PAGE_SIZES.includes(Number(pageSize)) ? Number(pageSize) : 50, term = String(q).trim().toLowerCase().slice(0, 40);
-        const stats = new Map(leaderboard.rankedTable('all', 'all', false, { withOwner: true }).map((r) => [r.owner, r]));
-        const online = activeAccounts(), t = now();
-        const rows = accounts.all().map((a) => {
-          const st = stats.get(a.id), discord = accounts.isRegistered(a.id), recent = (a.lastSeen || 0) >= t - 30 * DAY;
-          return { gameId: a.gameId, name: a.name || '', avatar: a.avatar || '', discord, createdAt: a.createdAt || 0, lastSeen: a.lastSeen || 0, played: st?.played || 0, wins: st?.wins || 0, status: online.has(a.id) ? 'in-spiel' : recent ? 'aktiv' : 'inaktiv', type: discord ? 'discord' : 'gast' };
-        }).filter((r) => (!term || r.gameId.toLowerCase().includes(term) || r.name.toLowerCase().includes(term))
-          && (filter === 'all' || (filter === 'guest' ? r.type === 'gast' : filter === 'discord' ? r.discord : filter === 'active' ? r.status !== 'inaktiv' : r.status === 'inaktiv')));
-        const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
-        rows.sort(sort === 'name' ? (a, b) => collator.compare(a.name || '~', b.name || '~') || collator.compare(a.gameId, b.gameId) : sort === 'created' ? (a, b) => b.createdAt - a.createdAt : sort === 'wins' ? (a, b) => b.wins - a.wins || b.played - a.played : (a, b) => b.lastSeen - a.lastSeen);
+      list({ page = 1, pageSize = 50, ...search } = {}) {
+        const rows = playerRows(search), size = PAGE_SIZES.includes(Number(pageSize)) ? Number(pageSize) : 50;
         const pages = Math.max(1, Math.ceil(rows.length / size)), current = Math.min(pages, Math.max(1, Number(page) | 0 || 1));
         return { total: rows.length, all: accounts.count(), page: current, pages, pageSize: size, items: rows.slice((current - 1) * size, current * size) };
       },
       // Auswahl aller Treffer eines Filters (nur Game-IDs, damit die Oberfläche „alle Treffer“ auswählen kann)
-      ids(opts = {}) { const first = this.list({ ...opts, page: 1, pageSize: 100 }); const out = first.items.map((i) => i.gameId); for (let page = 2; page <= first.pages && out.length < 2000; page++) out.push(...this.list({ ...opts, page, pageSize: 100 }).items.map((i) => i.gameId)); return { ids: out, total: first.total }; },
+      ids(search = {}) { const rows = playerRows(search); return { ids: rows.slice(0, 2000).map((r) => r.gameId), total: rows.length }; },
       // Vergleich vor dem Zusammenführen
       compare(fromGameId, toGameId) {
         const [from, to] = pair(fromGameId, toGameId);

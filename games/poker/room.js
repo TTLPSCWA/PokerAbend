@@ -2,7 +2,7 @@
 // Die Regeln selbst stecken in engine/table.js – hier geht es um Menschen und Zeit.
 import { randomBytes } from 'node:crypto';
 import { Table, SEATS } from './engine/table.js';
-import { compareScores, outlook, equity, cardText as fmtCard } from './engine/cards.js';
+import { compareScores, outlook, openingOutlook, equity, cardText as fmtCard } from './engine/cards.js';
 import { BLIND_MODES, BLIND_PRESETS, blindLevels, levelIndex, untilNext, parseBlindList } from './blinds.js';
 import { cleanText } from '../../server/security.js';
 import { BaseRoom, AVATARS, HISTORY_ROUNDS } from '../../server/base-room.js';
@@ -806,7 +806,8 @@ export class Room extends BaseRoom {
     const key = seat + ':' + h.board.length;
     let odds = this.oddsCache.map.get(key);
     if (!odds) {
-      odds = outlook(h.players[seat].cards, h.board).map((p) => Math.round(p * 1000) / 10);
+      const { cards } = h.players[seat];
+      odds = (h.board.length ? outlook(cards, h.board) : openingOutlook(cards)).map((p) => Math.round(p * 1000) / 10);
       this.oddsCache.map.set(key, odds);
     }
     return odds;

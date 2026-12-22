@@ -11,6 +11,7 @@
 //   status(S, myTurn) → eigene Statuszeile oben, direction: false → keinen Richtungspfeil zeigen, afterRender(S) → nach dem Zeichnen (z. B. Animationen),
 //   Rückgabe: S, render(), command(…) und für alles, was am Dokument hängt oder tickt: on(ziel, ereignis, fn), every(ms, fn) – läuft nur in der sichtbaren Ansicht;
 //   imageFallback(selektor, fehlt, geladen) für Zierbilder über einem Zeichen,
+//   steadyMain: true → gleicher Tisch wird nicht neu aufgebaut (für große Bretter, deren Elemente niemand sonst verändert),
 //   resultTitle(S) → eigene Überschrift am Rundenende (sonst Text bzw. Sieger), rootAttr → festes Attribut am Spielbereich (z. B. für art.css),
 //   prefs() → eigene Schalter im Reiter „Ich“, standExtra(S) → zusätzlicher Teil im Reiter „Stand“,
 //   intro: [[Überschrift, Text], …] → Erste Schritte beim ersten Spiel (3 Schritte), sounds(S, prev) → eigene Töne (Namen aus SFX),
@@ -253,6 +254,7 @@ function kitGame(def) {
   on(WIDE, 'change', () => { if (isMine()) render(); });
   const FINE = matchMedia('(pointer: fine)');
   let dockKeyPrev = null; // Schlüssel der zuletzt gezeichneten Aktionsleiste (dockKey)
+  let mainSource = null; // zuletzt gezeichneter Tisch (steadyMain)
   let pickedPrev = new Set(); // CARD-UX-01: zuletzt gezeichnete Auswahl (Kartenschlüssel)
   let resultFresh = false;
   let xp = null; // Erlebnis-Modul dieses Spiels (EXP-Paket), falls vorhanden
@@ -376,7 +378,9 @@ function kitGame(def) {
     main.classList.toggle('has-program', !!S.partyProgram);
     if (!def.keepMain?.(S)) {
       const html=GameDesign.backdrop(def.id)+help+programBannerHTML(S)+(ring?ringHTML(center):center)+(S.phase==='over'&&S.result&&resultClosed!==S.roundNo?resultHTML():'');
-      if(def.cardUX)CardInteraction.patch(main,html);else main.innerHTML=html;
+      // steadyMain: Ändert eine Auswahl nur die Aktionsleiste, bleibt der große Tisch stehen, mit Fokus und Scrollstand
+      if(!(def.steadyMain&&S.phase==='playing'&&html===mainSource&&main.firstChild)){if(def.cardUX)CardInteraction.patch(main,html);else main.innerHTML=html;}
+      mainSource=html;
     }
     lobbyLife?.observe(S, $('#kg'));
 

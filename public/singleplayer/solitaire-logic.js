@@ -61,12 +61,12 @@ export function hint(s){
 }
 // Automatisches Ablegen: möglich, wenn alle Karten aufgedeckt sind und der Vorrat leer ist
 export const canAutoFinish=s=>s.status==='playing'&&!s.stock.length&&s.tableau.every(p=>p.every(x=>x.up));
-export function autoStep(s){
-  if(!playable(s))return false;
+export function autoSource(s){
+  if(!playable(s))return null;
   const sources=[];if(s.waste.length)sources.push({k:'waste'});s.tableau.forEach((p,col)=>{if(p.length)sources.push({k:'tab',col,index:p.length-1});});
-  for(const from of sources)if(canMove(s,from,{k:'found'}))return move(s,from,{k:'found'});
-  return false;
+  return sources.find(from=>canMove(s,from,{k:'found'}))??null;
 }
+export function autoStep(s){const from=autoSource(s);return from?move(s,from,{k:'found'}):false;}
 export function autoFinish(s){let n=0;while(canAutoFinish(s)&&autoStep(s)&&n++<60);return n;}
 export const tick=(s,ms)=>{clock(s,ms);return false;};
 const validCard=c=>typeof c==='string'&&c.length===2&&RANKS.includes(c[0])&&SUITS.includes(c[1]);

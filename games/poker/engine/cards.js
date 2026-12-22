@@ -14,7 +14,8 @@ export function newDeck() {
   return deck;
 }
 
-const value = (card) => RANKS.indexOf(card[0]) + 2;
+/** Wert einer Karte, 2 bis 14 (Ass). */
+export const value = (card) => RANKS.indexOf(card[0]) + 2;
 
 export const HAND_NAMES = [
   'Höchste Karte', 'Paar', 'Zwei Paare', 'Drilling', 'Straße',
@@ -113,146 +114,162 @@ export function omahaBest(hole, board) {
   return { score: best, cards: bestCards, name: describe(best), category: best[0] };
 }
 
-// Nur die Kategorie einer 5–7-Karten-Hand – deutlich schneller als bestHand, für Wahrscheinlichkeiten
+// ---------- Schnelle Bewertung für Wahrscheinlichkeiten und Bots ----------
+// Eine Karte als Zahl: Wert (2–14) × 4 + Farbe (0–3). Die Hand liegt als Zähler vor, Karten lassen sich einzeln dazulegen und wieder wegnehmen.
+const CODE = new Map(newDeck().map((card) => [card, value(card) << 2 | SUITS.indexOf(card[1])]));
+const counts = new Uint8Array(15), suitMask = new Uint16Array(4), suitCount = new Uint8Array(4);
+let ranks = 0;
+function put(code) {
+  const v = code >> 2, s = code & 3;
+  counts[v]++; ranks |= 1 << v; suitMask[s] |= 1 << v; suitCount[s]++;
+}
+function take(code) {
+  const v = code >> 2, s = code & 3;
+  if (--counts[v] === 0) ranks &= ~(1 << v);
+  suitMask[s] &= ~(1 << v); suitCount[s]--;
+}
+function lay(cards) {
+  counts.fill(0); suitMask.fill(0); suitCount.fill(0); ranks = 0;
+  for (const card of cards) put(CODE.get(card));
+}
+function flushMask() {
+  for (let s = 0; s < 4; s++) if (suitCount[s] >= 5) return suitMask[s];
+  return 0;
+}
 function straightTop(mask) {
   if ((mask & 0x403c) === 0x403c) mask |= 2; // Ass zählt auch als 1 (A-2-3-4-5)
   for (let v = 14; v >= 5; v--) if (((mask >> (v - 4)) & 31) === 31) return v;
   return 0;
 }
-export function category(cards) {
-  const counts = new Array(15).fill(0);
-  const suitMask = { s: 0, h: 0, d: 0, c: 0 };
-  const suitCount = { s: 0, h: 0, d: 0, c: 0 };
-  let mask = 0;
-  for (const c of cards) {
-    const v = value(c);
-    counts[v]++; mask |= 1 << v;
-    suitMask[c[1]] |= 1 << v; suitCount[c[1]]++;
-  }
-  const fs = SUITS.split('').find((x) => suitCount[x] >= 5);
-  if (fs) {
-    const top = straightTop(suitMask[fs]);
+function categoryNow() {
+  const flush = flushMask();
+  if (flush) {
+    const top = straightTop(flush);
     if (top) return top === 14 ? 9 : 8;
   }
   let trips = 0, pairs = 0;
   for (let v = 2; v <= 14; v++) {
-    if (counts[v] === 4) return 7;
-    if (counts[v] === 3) trips++;
-    else if (counts[v] === 2) pairs++;
+    const n = counts[v];
+    if (n === 4) return 7;
+    if (n === 3) trips++;
+    else if (n === 2) pairs++;
   }
   if (trips && (pairs || trips > 1)) return 6;
-  if (fs) return 5;
-  if (straightTop(mask)) return 4;
+  if (flush) return 5;
+  if (straightTop(ranks)) return 4;
   if (trips) return 3;
-  if (pairs >= 2) return 2;
-  return pairs ? 1 : 0;
+  return Math.min(pairs, 2);
+}
+/** Nur die Kategorie einer 5–7-Karten-Hand (0 = Höchste Karte … 9 = Royal Flush). */
+export function category(cards) { lay(cards); return categoryNow(); }
+
+// Kategorie, dann bis zu fünf entscheidende Werte, je vier Bit: größer = besser, gleich = Split
+const packed = (cat, a = 0, b = 0, c = 0, d = 0, e = 0) => ((((cat * 16 + a) * 16 + b) * 16 + c) * 16 + d) * 16 + e;
+/** Höchster Wert unter `below`, der in der Maske steht (0 = keiner). */
+function topRank(mask, below = 15) {
+  for (let v = below - 1; v >= 2; v--) if (mask >> v & 1) return v;
+  return 0;
+}
+function packTop(cat, mask, first = 0, count = 5) {
+  const out = [first, 0, 0, 0, 0];
+  for (let i = first ? 1 : 0, v = 15; i < count; i++) { v = topRank(mask, v); if (!v) break; out[i] = v; }
+  return packed(cat, ...out);
+}
+function scoreNow() {
+  const flush = flushMask();
+  if (flush) {
+    const top = straightTop(flush);
+    if (top) return packed(top === 14 ? 9 : 8, top);
+  }
+  let quads = 0, trips = 0, trips2 = 0, pair = 0, pair2 = 0;
+  for (let v = 14; v >= 2; v--) {
+    const n = counts[v];
+    if (n === 4) quads ||= v;
+    else if (n === 3) { if (!trips) trips = v; else trips2 ||= v; }
+    else if (n === 2) { if (!pair) pair = v; else pair2 ||= v; }
+  }
+  if (quads) return packed(7, quads, topRank(ranks & ~(1 << quads)));
+  if (trips && (trips2 || pair)) return packed(6, trips, Math.max(trips2, pair));
+  if (flush) return packTop(5, flush);
+  const straight = straightTop(ranks);
+  if (straight) return packed(4, straight);
+  if (trips) return packTop(3, ranks & ~(1 << trips), trips, 3);
+  if (pair2) return packed(2, pair, pair2, topRank(ranks & ~(1 << pair) & ~(1 << pair2)));
+  if (pair) return packTop(1, ranks & ~(1 << pair), pair, 4);
+  return packTop(0, ranks);
+}
+/** Wie bestHand, aber als eine Zahl: größer = besser, gleich = Split. */
+export function score7(cards) { lay(cards); return scoreNow(); }
+
+/** Alle Möglichkeiten für die fehlenden Karten durchgehen, vor dem Flop eine Stichprobe. visit(codes) sieht jeweils `need` Karten. */
+function runouts(known, need, samples, rng, visit) {
+  const rest = [...CODE].filter(([card]) => !known.includes(card)).map(([, code]) => code), extra = new Array(need);
+  if (need <= 2) {
+    let n = 0;
+    const deal = (start, k) => { if (k === need) { visit(extra); n++; return; } for (let i = start; i <= rest.length - (need - k); i++) { extra[k] = rest[i]; deal(i + 1, k + 1); } };
+    deal(0, 0);
+    return n;
+  }
+  for (let k = 0; k < samples; k++) {
+    // Teil-Fisher-Yates: nur die benötigten Karten nach vorne holen
+    for (let j = 0; j < need; j++) {
+      const r = j + Math.floor(rng() * (rest.length - j)), card = rest[r];
+      rest[r] = rest[j]; rest[j] = extra[j] = card;
+    }
+    visit(extra);
+  }
+  return samples;
 }
 
 // Welche Hand wird es bis zum River? Anteil je Kategorie (0 = Höchste Karte … 9 = Royal Flush).
 // Gegner bleiben unbekannt. Flop/Turn: alle restlichen Karten durchrechnen, Pre-Flop: Stichprobe.
 export function outlook(hole, board, { samples = 20000, rng = Math.random } = {}) {
-  const known = new Set([...hole, ...board]);
-  const rest = newDeck().filter((c) => !known.has(c));
-  const need = 5 - board.length;
-  const counts = Array(HAND_NAMES.length).fill(0);
-  let n = 0;
-  const add = (extra) => { counts[category([...hole, ...board, ...extra])]++; n++; };
-  if (need === 0) add([]);
-  else if (need <= 2) for (const combo of combinations(rest, need)) add(combo);
-  else {
-    for (let k = 0; k < samples; k++) {
-      const pool = rest.slice();
-      const extra = [];
-      for (let j = 0; j < need; j++) extra.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
-      add(extra);
-    }
-  }
-  return counts.map((c) => c / n);
+  const seen = new Array(HAND_NAMES.length).fill(0), known = [...hole, ...board];
+  lay(known);
+  const n = runouts(known, 5 - board.length, samples, rng, (extra) => {
+    for (const code of extra) put(code);
+    seen[categoryNow()]++;
+    for (const code of extra) take(code);
+  });
+  return seen.map((c) => c / n);
 }
-
-// ---------- Schnelle Bewertung ganzer Hände (für Gewinnchancen) ----------
-// Wie bestHand, aber als eine Zahl: größer = besser, gleich = Split. Kategorie × 16⁵ + bis zu 5 Tiebreaker.
-const pack = (cat, vals) => { let n = cat; for (let i = 0; i < 5; i++) n = n * 16 + (vals[i] || 0); return n; };
-const topBits = (mask, k, skip = 0) => {
-  const out = [];
-  for (let v = 14; v >= 2 && out.length < k; v--) if ((mask >> v) & 1 && v !== skip) out.push(v);
-  return out;
-};
-export function score7(cards) {
-  const counts = new Array(15).fill(0);
-  const suitMask = { s: 0, h: 0, d: 0, c: 0 };
-  const suitCount = { s: 0, h: 0, d: 0, c: 0 };
-  let mask = 0;
-  for (const c of cards) {
-    const v = value(c);
-    counts[v]++; mask |= 1 << v;
-    suitMask[c[1]] |= 1 << v; suitCount[c[1]]++;
-  }
-  const fs = SUITS.split('').find((x) => suitCount[x] >= 5);
-  if (fs) {
-    const top = straightTop(suitMask[fs]);
-    if (top) return pack(top === 14 ? 9 : 8, [top]);
-  }
-  const quads = [], trips = [], pairs = [];
-  for (let v = 14; v >= 2; v--) {
-    if (counts[v] === 4) quads.push(v);
-    else if (counts[v] === 3) trips.push(v);
-    else if (counts[v] === 2) pairs.push(v);
-  }
-  if (quads.length) return pack(7, [quads[0], topBits(mask, 1, quads[0])[0]]);
-  if (trips.length && (trips.length > 1 || pairs.length)) {
-    const pair = Math.max(trips[1] || 0, pairs[0] || 0);
-    return pack(6, [trips[0], pair]);
-  }
-  if (fs) return pack(5, topBits(suitMask[fs], 5));
-  const st = straightTop(mask);
-  if (st) return pack(4, [st]);
-  if (trips.length) return pack(3, [trips[0], ...topBits(mask & ~(1 << trips[0]), 2)]);
-  if (pairs.length >= 2) {
-    const [a, b] = pairs;
-    return pack(2, [a, b, topBits(mask & ~(1 << a) & ~(1 << b), 1)[0]]);
-  }
-  if (pairs.length) return pack(1, [pairs[0], ...topBits(mask & ~(1 << pairs[0]), 3)]);
-  return pack(0, topBits(mask, 5));
+// Vor dem Flop zählen nur die beiden Werte und ob die Farbe gleich ist: höchstens 169 Fälle, jeder wird einmal geschätzt.
+const openings = new Map();
+export function openingOutlook(hole) {
+  const key = hole.map((card) => card[0]).sort().join('') + (hole[0][1] === hole[1][1] ? 's' : '');
+  if (!openings.has(key)) openings.set(key, outlook(hole, []));
+  return openings.get(key);
 }
 
 // Omaha-Hand als eine Zahl (wie score7): beste Kombination aus 2 eigenen + 3 Gemeinschaftskarten, für Bots
 export function omahaScore(hole, board) {
+  const own = hole.map((card) => CODE.get(card)), shared = board.map((card) => CODE.get(card));
   let best = -1;
-  for (const h of combinations(hole, 2)) for (const b of combinations(board, 3)) { const s = score7([...h, ...b]); if (s > best) best = s; }
+  lay([]);
+  for (const pair of combinations(own, 2)) {
+    pair.forEach(put);
+    for (let a = 0; a < shared.length - 2; a++) for (let b = a + 1; b < shared.length - 1; b++) for (let c = b + 1; c < shared.length; c++) {
+      put(shared[a]); put(shared[b]); put(shared[c]);
+      const score = scoreNow(); if (score > best) best = score;
+      take(shared[a]); take(shared[b]); take(shared[c]);
+    }
+    pair.forEach(take);
+  }
   return best;
 }
 
 // Gewinnchancen bekannter Hände gegeneinander (z. B. nach dem Showdown). Split zählt anteilig.
 // Ergebnis: Anteil je Hand (Summe 1). Flop/Turn/River: alles durchrechnen, Pre-Flop: Stichprobe.
 export function equity(hands, board = [], { samples = 20000, rng = Math.random } = {}) {
-  const known = new Set([...hands.flat(), ...board]);
-  const rest = newDeck().filter((c) => !known.has(c));
-  const need = 5 - board.length;
-  const share = hands.map(() => 0);
-  let n = 0;
-  const run = (extra) => {
-    const full = [...board, ...extra];
-    let best = -1, winners = [];
-    hands.forEach((h, i) => {
-      const s = score7([...h, ...full]);
-      if (s > best) { best = s; winners = [i]; } else if (s === best) winners.push(i);
+  const share = hands.map(() => 0), scores = hands.map(() => 0);
+  const n = runouts([...hands.flat(), ...board], 5 - board.length, samples, rng, (extra) => {
+    let best = -1, winners = 0;
+    hands.forEach((hand, i) => {
+      lay(hand); for (const card of board) put(CODE.get(card)); for (const code of extra) put(code);
+      const score = scores[i] = scoreNow();
+      if (score > best) { best = score; winners = 1; } else if (score === best) winners++;
     });
-    for (const w of winners) share[w] += 1 / winners.length;
-    n++;
-  };
-  if (need === 0) run([]);
-  else if (need <= 2) for (const combo of combinations(rest, need)) run(combo);
-  else {
-    const pool = rest.slice();
-    for (let k = 0; k < samples; k++) {
-      // Teil-Fisher-Yates: nur die benötigten Karten nach vorne holen
-      for (let j = 0; j < need; j++) {
-        const r = j + Math.floor(rng() * (pool.length - j));
-        [pool[j], pool[r]] = [pool[r], pool[j]];
-      }
-      run(pool.slice(0, need));
-    }
-  }
-  return share.map((x) => x / n);
+    scores.forEach((score, i) => { if (score === best) share[i] += 1 / winners; });
+  });
+  return share.map((s) => s / n);
 }

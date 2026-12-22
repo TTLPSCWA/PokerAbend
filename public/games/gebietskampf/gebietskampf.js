@@ -20,8 +20,18 @@
 
   const colorOf = (g, owner) => (owner && g.colors[owner] !== undefined ? COLORS[g.colors[owner]] : NEUTRAL);
   const ownerName = (S, id) => (id ? name(S, id) : tx('Neutral', 'Neutral')); // escapt wie BacklogKit.name
-  const terr = (g, t) => g.map.nodes.find((n) => n.id === t);
-  const adj = (g) => { const m = new Map(g.map.nodes.map((n) => [n.id, []])); for (const [a, b] of g.map.edges) { m.get(a).push(b); m.get(b).push(a); } return m; };
+  // Die Karte bleibt während einer Partie gleich, kommt aber mit jedem Spielstand neu. Gebiete, Nachbarn und der Kartengrund entstehen deshalb einmal je Karte.
+  const atlases = new Map();
+  function atlas({ map }) {
+    if (!atlases.has(map.id)) {
+      const near = new Map(map.nodes.map((n) => [n.id, []]));
+      for (const [a, b] of map.edges) { near.get(a).push(b); near.get(b).push(a); }
+      atlases.set(map.id, { land: new Map(map.nodes.map((n) => [n.id, n])), near, ground: {} });
+    }
+    return atlases.get(map.id);
+  }
+  const terr = (g, t) => atlas(g).land.get(t);
+  const adj = (g) => atlas(g).near;
 
   // Konvexe Hülle (Monotone Chain) – damit jede Landmasse einen weichen Hintergrund bekommt
   function hull(points) {
@@ -31,6 +41,8 @@
     for (const q of [...p].reverse()) { while (upper.length >= 2 && cross(upper.at(-2), upper.at(-1), q) <= 0) upper.pop(); upper.push(q); }
     return [...lower.slice(0, -1), ...upper.slice(0, -1)];
   }
+
+  const continentName = (c) => (I18n.language === 'en' ? c.nameEn : c.name);
 
   function clearSelection() { sel = { from: null, to: null }; }
   // Welche Gebiete kann man gerade antippen, und wozu?
@@ -53,23 +65,29 @@
     return out;
   }
 
-  function mapSVG(S) {
-    const g = S.g, me = S.you?.id, t = targets(S), conts = g.map.continents;
+  // Landmassen, ihre Namen und die Verbindungen: hängen nur von Karte und Sprache ab
+  function ground(g) {
+    const { nodes, edges, continents } = g.map, xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
     // Zuschnitt auf die tatsächlich genutzten Gebiete (kleine Karte: weniger Meer)
-    const xs = g.map.nodes.map((n) => n.x), ys = g.map.nodes.map((n) => n.y), pad = 62, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad - 14, vb = [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0].join(' ');
-    const halos = conts.map((c) => {
-      const pts = hull(g.map.nodes.filter((n) => n.c === c.id).map((n) => [n.x, n.y]));
-      return `<polygon class="gk-halo" points="${pts.map((p) => p.join(',')).join(' ')}" fill="${c.color}" stroke="${c.color}" stroke-width="64" stroke-linejoin="round"/>`;
+    const pad = 62, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad - 14, viewBox = [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0].join(' ');
+    const lands = continents.map((c) => ({ c, nodes: nodes.filter((n) => n.c === c.id) }));
+    const halos = lands.map((l) => {
+      const pts = hull(l.nodes.map((n) => [n.x, n.y]));
+      return `<polygon class="gk-halo" points="${pts.map((p) => p.join(',')).join(' ')}" fill="${l.c.color}" stroke="${l.c.color}" stroke-width="64" stroke-linejoin="round"/>`;
     }).join('');
-    const labels = conts.map((c) => {
-      const ns = g.map.nodes.filter((n) => n.c === c.id), cx = ns.reduce((n, p) => n + p.x, 0) / ns.length, cy = Math.min(...ns.map((n) => n.y)) - 44;
-      const lang = I18n.language === 'en' ? c.nameEn : c.name;
-      return `<text class="gk-cont" x="${cx}" y="${cy}" text-anchor="middle">${esc(lang)} +${c.bonus}</text>`;
+    const labels = lands.map((l) => {
+      const cx = l.nodes.reduce((n, p) => n + p.x, 0) / l.nodes.length, cy = Math.min(...l.nodes.map((n) => n.y)) - 44;
+      return `<text class="gk-cont" x="${cx}" y="${cy}" text-anchor="middle">${esc(continentName(l.c))} +${l.c.bonus}</text>`;
     }).join('');
-    const lines = g.map.edges.map(([a, b]) => {
+    const lines = edges.map(([a, b]) => {
       const A = terr(g, a), B = terr(g, b), sea = A.c !== B.c;
       return `<line class="gk-edge ${sea ? 'sea' : ''}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`;
     }).join('');
+    return { viewBox, svg: halos + labels + lines };
+  }
+
+  function mapSVG(S, t) {
+    const g = S.g, me = S.you?.id, { viewBox, svg } = atlas(g).ground[I18n.language] ||= ground(g);
     const tokens = g.map.nodes.map((n) => {
       const owner = g.owners[n.id], color = colorOf(g, owner), idx = owner ? g.colors[owner] : null, armies = g.armies[n.id];
       const cls = ['gk-t', owner === me ? 'mine' : '', t.pick.has(n.id) ? 'pick' : '', t.hit.has(n.id) ? 'hit' : '', sel.from === n.id ? 'from' : '', sel.to === n.id ? 'to' : '', g.last?.to === n.id ? 'recent' : ''].join(' ');
@@ -82,21 +100,21 @@
         <text class="gk-num" y="9" text-anchor="middle">${armies}</text>
         <text class="gk-name" y="44" text-anchor="middle">${esc(n.name)}</text></g>`;
     }).join('');
-    return `<svg class="gk-svg" viewBox="${vb}" role="group" aria-label="${tx('Weltkarte Meridia', 'World map of Meridia')}" style="width:${Math.round(zoom * 100)}%">${halos}${labels}${lines}${tokens}</svg>`;
+    return `<svg class="gk-svg" viewBox="${viewBox}" role="group" aria-label="${tx('Weltkarte Meridia', 'World map of Meridia')}" style="width:${Math.round(zoom * 100)}%">${svg}${tokens}</svg>`;
   }
 
   const stageName = (st) => ({ reinforce: tx('Verstärken', 'Reinforce'), attack: tx('Angreifen', 'Attack'), fortify: tx('Verschieben', 'Fortify') }[st]);
   const cardLabel = (g, c) => c.t === null ? cardType(c) : `${cardType(c)}: ${terr(g, c.t)?.name || ''}`;
   const tradeCards = (g, set) => `<span class="gk-trade-icons" aria-hidden="true">${set.map((i) => cardIcon(g.hand[i])).join('')}</span>`;
 
-  function sidePanel(S) {
+  function sidePanel(S, t) {
     const g = S.g, me = S.you?.id;
     const players = S.players.filter((p) => g.colors[p.id] !== undefined);
     const rows = players.map((p) => `<li class="${p.out ? 'out' : ''} ${p.id === S.turnId ? 'turn' : ''}"><span class="gk-chip" style="background:${COLORS[g.colors[p.id]]}" aria-hidden="true">${GLYPH[g.colors[p.id]]}</span><b>${esc(p.name)}${p.id === me ? ` (${tx('du', 'you')})` : ''}</b>
       <small>${p.out ? tx('ausgeschieden', 'eliminated') : `${p.terr} ${tx('Gebiete', 'territories')} · ${p.troops} ${tx('Truppen', 'armies')} · ${p.cards} ${tx('Karten', 'cards')}`}</small></li>`).join('');
     const own = g.map.continents.map((c) => {
       const ids = g.map.nodes.filter((n) => n.c === c.id), owners = new Set(ids.map((n) => g.owners[n.id])), full = owners.size === 1 && [...owners][0];
-      return `<li><span class="gk-dot" style="background:${c.color}"></span>${esc(I18n.language === 'en' ? c.nameEn : c.name)} <b>+${c.bonus}</b>${full ? ` <small>· ${name(S, full)}</small>` : ''}</li>`;
+      return `<li><span class="gk-dot" style="background:${c.color}"></span>${esc(continentName(c))} <b>+${c.bonus}</b>${full ? ` <small>· ${name(S, full)}</small>` : ''}</li>`;
     }).join('');
     let battle = '';
     if (g.last) {
@@ -108,19 +126,19 @@
     }
     const hand = g.hand?.length ? `<section class="gk-hand" aria-label="${tx('Deine Karten', 'Your cards')}"><h3>${tx('Deine Karten', 'Your cards')} (${g.hand.length})</h3><ul>${g.hand.map((c) => `<li class="gk-card ${c.t === null ? 'wild' : ''}">${cardIcon(c)}<span class="gk-card-copy"><small class="gk-card-type">${esc(cardType(c))}</small><b>${c.t === null ? tx('Beliebiges Symbol', 'Any symbol') : esc(terr(g, c.t)?.name || '')}</b></span></li>`).join('')}</ul><small>${tx('Nächster Tausch', 'Next trade')}: +${g.nextTrade}</small><p class="gk-card-note">${tx('Kartensätze geben Verstärkung, keine Kampfboni.', 'Card sets grant reinforcements, not combat bonuses.')}</p></section>` : '';
     const mission = g.mission ? `<section class="gk-mission ${g.mission.done ? 'done' : ''}"><h3>${tx('Deine geheime Mission', 'Your secret mission')}</h3><p>${esc(tx(g.mission.de, g.mission.en))}</p></section>` : '';
-    return `<aside class="gk-side"><section><h3>${tx('Spieler', 'Players')}</h3><ul class="gk-players">${rows}</ul></section>${mission}${hand}${battle}${territoryList(S)}<section><h3>${tx('Landmassen', 'Continents')}</h3><ul class="gk-conts">${own}</ul><small><a href="/games/gebietskampf/credits.html" target="_blank" rel="noopener">${tx('Grafiknachweise', 'Artwork credits')}</a></small></section></aside>`;
+    return `<aside class="gk-side"><section><h3>${tx('Spieler', 'Players')}</h3><ul class="gk-players">${rows}</ul></section>${mission}${hand}${battle}${territoryList(S, t)}<section><h3>${tx('Landmassen', 'Continents')}</h3><ul class="gk-conts">${own}</ul><small><a href="/games/gebietskampf/credits.html" target="_blank" rel="noopener">${tx('Grafiknachweise', 'Artwork credits')}</a></small></section></aside>`;
   }
 
   // Alternative zur Karte: alle Gebiete als zugängliche Liste (Tastatur, Screenreader, schmale Handys) – antippen wirkt wie auf der Karte
-  function territoryList(S) {
-    const g = S.g, t = targets(S), a = adj(g);
+  function territoryList(S, t) {
+    const g = S.g, a = adj(g);
     const groups = g.map.continents.map((c) => {
       const rows = g.map.nodes.filter((n) => n.c === c.id).map((n) => {
         const owner = g.owners[n.id], cls = ['gk-li', t.pick.has(n.id) ? 'pick' : '', t.hit.has(n.id) ? 'hit' : '', sel.from === n.id ? 'from' : '', sel.to === n.id ? 'to' : ''].join(' ');
         const act = t.hit.has(n.id) ? (g.stage === 'fortify' ? tx(' · Ziel', ' · target') : tx(' · angreifen', ' · attack')) : t.pick.has(n.id) ? tx(' · wählbar', ' · selectable') : '';
         return `<li><button type="button" class="${cls}" data-g="gk-t" data-t="${n.id}" ${t.pick.has(n.id) || t.hit.has(n.id) ? '' : 'aria-disabled="true"'}><span class="gk-chip" style="background:${colorOf(g, owner)}" aria-hidden="true">${owner && g.colors[owner] !== undefined ? GLYPH[g.colors[owner]] : ''}</span><b>${esc(n.name)}</b><small>${ownerName(S, owner)} · ${g.armies[n.id]} ${tx('Truppen', 'armies')} · ${a.get(n.id).length} ${tx('Nachbarn', 'neighbours')}${act}</small></button></li>`;
       }).join('');
-      return `<details><summary>${esc(I18n.language === 'en' ? c.nameEn : c.name)}</summary><ul>${rows}</ul></details>`;
+      return `<details><summary>${esc(continentName(c))}</summary><ul>${rows}</ul></details>`;
     }).join('');
     return `<section class="gk-listbox"><h3>${tx('Gebietsliste', 'Territory list')}</h3>${groups}</section>`;
   }
@@ -135,7 +153,7 @@
   }
 
   const kit = kitGame({
-    id: 'gebietskampf', name: 'Gebietskampf', ring: false, direction: false,
+    id: 'gebietskampf', name: 'Gebietskampf', ring: false, direction: false, steadyMain: true,
     onState(S) {
       const g = S.g; if (!g) return;
       const key = `${S.roundNo}:${S.turnId}:${g.turnNo}:${g.stage}:${g.pending ? 1 : 0}`;
@@ -174,7 +192,8 @@
     },
     main(S) {
       if (zoom === null) zoom = window.innerWidth < 760 ? 2 : 1;
-      return `<section class="gk-wrap">${statusStrip(S)}<div class="gk-board"><div class="gk-viewport" tabindex="0" aria-label="${tx('Verschiebbare Weltkarte', 'Scrollable world map')}">${mapSVG(S)}</div>${sidePanel(S)}</div></section>`;
+      const t = targets(S);
+      return `<section class="gk-wrap">${statusStrip(S)}<div class="gk-board"><div class="gk-viewport" tabindex="0" aria-label="${tx('Verschiebbare Weltkarte', 'Scrollable world map')}">${mapSVG(S, t)}</div>${sidePanel(S, t)}</div></section>`;
     },
     dock(S, mine) {
       const g = S.g, btn = (data, label, cls = 'btn', extra = '') => `<button type="button" class="${cls}" ${data} ${extra}>${label}</button>`;

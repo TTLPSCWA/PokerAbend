@@ -6,6 +6,8 @@ const CENTER = { x: ARENA.width / 2, y: ARENA.height / 2 };
 
 export const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+/** Richtung zum Ziel auf einer Achse: −1, 0 oder 1. Näher als `slack` gilt als angekommen. */
+export const toward = (d, slack) => (Math.abs(d) > slack ? Math.sign(d) : 0);
 /** Punkt so begrenzen, dass eine Figur dort ganz auf der Fläche steht. */
 export const inArena = (x, y) => ({ x: clamp(x, ARENA.radius, ARENA.width - ARENA.radius), y: clamp(y, ARENA.radius, ARENA.height - ARENA.radius) });
 /** Punkt auf einer Ellipse um die Mitte: Startplätze, Schlüssel, Scheinwerfer. */

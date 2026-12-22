@@ -15,8 +15,6 @@
   const MARK = ['r', 'b', 'g', 'y', 'b', 'r'];
   let lastRoll = null;
   let sel = null;        // gewählte eigene Figur (Index)
-  let prevPieces = null; // für die Zug-Animation
-  let anim = null;       // laufende Animation (Figuren, die gerade unterwegs sind, bleiben unsichtbar)
 
   const where = (color, progress, i) => (progress < 0 ? HOUSES[color][i] : progress >= 40 ? GOALS[color][progress - 40] : PATH[(color * 10 + progress) % 40]);
   const absField = (color, progress) => (color * 10 + progress) % 40;
@@ -52,12 +50,11 @@
     house: () => [tx('Die Runde endet beim ersten Sieger', 'The round ends with the first winner')],
     playerInfo: (p, S) => (p.color !== null && p.color !== undefined ? I18n.html`<span class="hc-dot hc-${p.color}">${colorMark(MARK[p.color])}</span>${I18n.t(NAMES[p.color])} · ${p.home}/4 im Ziel${S.g?.partners?.[p.id] ? I18n.html` · Partner: ${esc(S.players.find((q) => q.id === S.g.partners[p.id])?.name || '')}` : ''}` : ''),
     direction: false, // man zieht immer im Uhrzeigersinn ums Brett
-    onState(S, prev) {
+    onState(S) {
       if (S.g?.rolled) lastRoll = S.g.rolled;
       const opts = S.turnId === S.you?.id ? S.g?.options || [] : [];
       if (!opts.includes(sel)) sel = null;
       if (opts.length === 1) sel = opts[0]; // nur eine Möglichkeit: gleich zeigen, wohin es geht
-      if (prev?.roundNo !== S.roundNo) prevPieces = null;
     },
     hint(S, myTurn) {
       if (!myTurn) return '';
@@ -96,18 +93,16 @@
         const hit = victim(g, me, sel);
         goalCell = I18n.html`<button type="button" class="hb-target ${hit ? 'hit' : ''}" style="${area(x, y)}" data-g="move" data-piece="${sel}" aria-label="${hit ? tx('Hierhin ziehen und schlagen', 'Move here and capture') : tx('Hierhin ziehen', 'Move here')}">${hit ? '<b>✕</b>' : ''}</button>`;
       }
-      const moving = anim?.hide || new Set();
       const pieces = Object.entries(g.pieces).map(([id, list]) => {
         const c = g.color[id];
         const who = nameOf(S, id);
         return list.map((p, i) => {
           const [x, y] = where(c, p, i);
           const can = mine && id === (g.controlled || S.you.id) && g.options.includes(i);
-          const hidden = moving.has(`${id}:${i}`) ? 'style="visibility:hidden;' : 'style="';
           const inner = `<span class="hb-top"></span>${colorMark(MARK[c])}`;
           return can
-            ? I18n.html`<button type="button" class="hb-piece hc-${c} can ${sel === i ? 'sel' : ''}" ${hidden}${area(x, y)}" data-g="pick" data-piece="${i}" data-pc="${id}:${i}" aria-pressed="${sel === i}" aria-label="Figur ${i + 1} von ${who}${sel === i ? tx(' – gewählt', ' – selected') : ''}">${inner}</button>`
-            : I18n.html`<span class="hb-piece hc-${c}" ${hidden}${area(x, y)}" data-pc="${id}:${i}" role="img" aria-label="Figur von ${who}">${inner}</span>`;
+            ? I18n.html`<button type="button" class="hb-piece hc-${c} can ${sel === i ? 'sel' : ''}" style="${area(x, y)}" data-g="pick" data-piece="${i}" data-pc="${id}:${i}" aria-pressed="${sel === i}" aria-label="Figur ${i + 1} von ${who}${sel === i ? tx(' – gewählt', ' – selected') : ''}">${inner}</button>`
+            : I18n.html`<span class="hb-piece hc-${c}" style="${area(x, y)}" data-pc="${id}:${i}" role="img" aria-label="Figur von ${who}">${inner}</span>`;
         }).join('');
       }).join('');
       // Mitte: Würfel; daneben (in der Ecke seiner Farbe), wer gerade würfelt
@@ -118,31 +113,6 @@
           <b>${esc(cur.name)}</b><small>${g.rolled ? tx(`hat eine ${g.rolled}`, `rolled ${g.rolled}`) : tx('würfelt', 'is rolling')}</small></div>` : '';
       return I18n.html`<div class="kg-table"><div class="hb-wrap"><div class="hb-board" role="img" aria-label="Spielbrett">${[...cells.values()].join('')}${goalCell}${pieces}
         <div class="hb-dice">${dice ? dieHTML(dice, { cls: `big ${g.rolled ? '' : 'old'}` }) : ''}</div>${turn}</div></div></div>`;
-    },
-    // Figur hüpft Feld für Feld; geschlagene Figuren fliegen zurück ins Haus
-    afterRender(S) {
-      const g = S.g;
-      if (g?.track === 60) return;
-      if (!g?.pieces) return;
-      const before = prevPieces;
-      prevPieces = JSON.parse(JSON.stringify(g.pieces));
-      if (globalThis.__experiences?.huetchen) return; // EXP-007: Bewegung und Klang übernimmt /games/huetchen/experience.js
-      if (!before || anim || motionOff()) return;
-      const moves = [];
-      for (const [id, list] of Object.entries(g.pieces)) {
-        const c = g.color[id];
-        list.forEach((p, i) => {
-          const q = before[id]?.[i];
-          if (q === undefined || q === p) return;
-          if (p === -1) moves.push({ id, i, c, cells: [where(c, q, i), where(c, -1, i)], fly: true });
-          else if (p > q) {
-            const steps = [];
-            for (let s = q; s <= p; s++) steps.push(where(c, s, i));
-            moves.push({ id, i, c, cells: steps });
-          }
-        });
-      }
-      if (moves.length) animate(moves);
     },
     dock(S, myTurn) {
       if (!myTurn) return '';
@@ -184,42 +154,4 @@
     return I18n.html`<div class="kg-table"><div class="hb-hex" aria-label="Sechseckiges Brett mit 60 Feldern">${fields}${pieces}<div class="hb-hex-die">${g.rolled ? dieHTML(g.rolled, { cls: 'big' }) : I18n.html('<b>6 Farben</b>')}</div></div></div>`;
   }
 
-  // Animation: eine Kopie der Figur springt von Feld zu Feld (je 110 ms), die echte Figur ist so lange unsichtbar.
-  // Die Kopie liegt über der Seite (position: fixed) – so übersteht sie es, wenn der Tisch zwischendurch neu gezeichnet wird.
-  function animate(moves) {
-    const cellRect = ([x, y]) => {
-      const board = $('#kg .hb-board');
-      if (!board) return null;
-      const b = board.getBoundingClientRect();
-      const cs = getComputedStyle(board);
-      const pad = parseFloat(cs.paddingLeft), gap = parseFloat(cs.columnGap) || 0;
-      const w = (b.width - 2 * pad - 10 * gap) / 11;
-      return { left: b.left + pad + x * (w + gap), top: b.top + pad + y * (w + gap), w };
-    };
-    anim = { hide: new Set(moves.map((m) => `${m.id}:${m.i}`)) };
-    kit.render(); // echte Figuren am Ziel ausblenden
-    let left = moves.length;
-    const done = (el) => { el.remove(); if (--left === 0) { anim = null; kit.render(); } };
-    for (const m of moves) {
-      const el = document.createElement('span');
-      el.className = `hb-piece hc-${m.c} hb-ghost ${m.fly ? 'fly' : ''}`;
-      el.innerHTML = '<span class="hb-top"></span>';
-      const place = (cell) => {
-        const r = cellRect(cell);
-        if (!r) return false;
-        el.style.left = `${r.left + r.w * .14}px`; el.style.top = `${r.top + r.w * .14}px`; el.style.width = el.style.height = `${r.w * .72}px`;
-        return true;
-      };
-      if (!place(m.cells[0])) { done(el); continue; }
-      document.body.append(el);
-      const wait = m.fly ? 340 : 110;
-      let k = 0;
-      const step = () => {
-        k++;
-        if (k >= m.cells.length || !place(m.cells[k])) { setTimeout(() => done(el), wait); return; }
-        setTimeout(step, wait);
-      };
-      requestAnimationFrame(() => requestAnimationFrame(step));
-    }
-  }
 }

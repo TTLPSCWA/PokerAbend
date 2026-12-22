@@ -93,6 +93,11 @@ export function createSoundEngine({ settings = () => MIXER_DEFAULTS, game = () =
     const id = game();
     if (id !== activeGame) { activeGame = id; ambientName = defaultAmbient(id) || null; ambientExplicit = false; stopAll(); palette = standard; selection++; loading = null; }
   }
+  function applyMixer() {
+    const m = mixer();
+    master.gain.value = m.enabled && !m.mutedGames.includes(game()) && !hidden() ? m.master : 0;
+    effects.gain.value = m.effects; atmosphere.gain.value = m.atmosphere;
+  }
   function ensureContext() {
     if (disposed) return null;
     try {
@@ -102,9 +107,7 @@ export function createSoundEngine({ settings = () => MIXER_DEFAULTS, game = () =
         effects.connect(master); atmosphere.connect(master); master.connect(context.destination);
         decodeSamples();
       }
-      const m = mixer();
-      master.gain.value = m.enabled && !m.mutedGames.includes(game()) ? m.master : 0;
-      effects.gain.value = m.effects; atmosphere.gain.value = m.atmosphere;
+      applyMixer();
       // A rejected resume (autoplay restrictions) is harmless. Never replay a backlog after unlocking.
       if (context.state === 'suspended') context.resume().catch(() => {});
       return context;
@@ -125,7 +128,7 @@ export function createSoundEngine({ settings = () => MIXER_DEFAULTS, game = () =
     sources[0].onended = () => stopVoice(voice);
     return voice;
   }
-  function render(note, channel, volume = 1, loop = false) {
+  function render(note, channel, volume = 1) {
     const ctx = ensureContext();
     if (!ctx || ctx.state === 'suspended') return null;
     const now = ctx.currentTime, at = now + (Math.max(0, note.at || 0) + Math.random() * (note.jitter || 0)) / 1000;
@@ -141,9 +144,9 @@ export function createSoundEngine({ settings = () => MIXER_DEFAULTS, game = () =
     if (note.kind === 'noise') {
       const len = Math.max(1, Math.floor(ctx.sampleRate * duration));
       const buffer = ctx.createBuffer(1, len, ctx.sampleRate), data = buffer.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (loop ? 1 : 1 - i / len);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
       const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
-      source.buffer = buffer; source.loop = loop;
+      source.buffer = buffer;
       filter.type = note.type || 'bandpass'; filter.frequency.value = note.freq; filter.Q.value = note.q ?? 1;
       source.connect(filter); filter.connect(gain); sources.push(source); nodes.push(source, filter);
       gain.gain.value = level; // The original noise already decays in the sample buffer.
@@ -165,7 +168,7 @@ export function createSoundEngine({ settings = () => MIXER_DEFAULTS, game = () =
       gain.gain.exponentialRampToValueAtTime(note.releaseLevel ?? 0.0001, note.releaseMs ? at + Math.min(duration, note.releaseMs / 1000) : end);
     }
     const voice = reserve(sources, nodes, end);
-    for (const source of sources) { source.start(at); if (!loop) source.stop(end); }
+    for (const source of sources) { source.start(at); source.stop(end); }
     return voice;
   }
   function playNotes(event, notes, opts = {}) {
@@ -286,11 +289,7 @@ export function createSoundEngine({ settings = () => MIXER_DEFAULTS, game = () =
     if (logging() || hidden() || !allowed('effects')) {
       for (const voice of [...voices]) if (voice !== ambientVoice) stopVoice(voice);
     }
-    if (context) {
-      const m = mixer();
-      master.gain.value = m.enabled && !m.mutedGames.includes(game()) && !hidden() ? m.master : 0;
-      effects.gain.value = m.effects; atmosphere.gain.value = m.atmosphere;
-    }
+    if (context) applyMixer();
     if (!allowed('atmosphere') || logging()) stopVoice(ambientVoice);
     else if (ambientName && !ambientVoice) startAmbient();
   }

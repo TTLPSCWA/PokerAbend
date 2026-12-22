@@ -34,13 +34,15 @@ export function randomClue(sol,rng){
   case 6:return sol[a]%3===0?{k:'mult3',a}:randomClue(sol,rng);
   default:return n>=3?{k:'total',v:sol.reduce((s,x)=>s+x,0)}:randomClue(sol,rng);}
 }
-export function solutions(len,clues,limit=2){const out=[],max=10**len;for(let i=0;i<max&&out.length<limit;i++){const d=digitsOf(i,len);if(clues.every(c=>holds(c,d)))out.push(d.join(''));}return out;}
-const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Alle Codes einer Länge als Ziffernlisten, einmal angelegt und danach nur gelesen
+const tables=new Map(),codes=len=>{if(!tables.has(len))tables.set(len,Array.from({length:10**len},(_,i)=>digitsOf(i,len)));return tables.get(len);};
+export function solutions(len,clues,limit=2){const out=[];for(const d of codes(len)){if(!clues.every(c=>holds(c,d)))continue;out.push(d.join(''));if(out.length>=limit)break;}return out;}
+const same=(a,b)=>a.k===b.k&&a.a===b.a&&a.b===b.b&&a.v===b.v;
 export function makeTask(index,players,rng=Math.random){
  const len=sizeFor(index);
  for(let attempt=0;attempt<200;attempt++){
-  const sol=Array.from({length:len},()=>Math.floor(rng()*10));let clues=[],cand=Array.from({length:10**len},(_,i)=>i);
-  while(cand.length>1&&clues.length<16){const c=randomClue(sol,rng);if(clues.some(x=>same(x,c)))continue;const next=cand.filter(i=>holds(c,digitsOf(i,len)));if(next.length<cand.length){clues.push(c);cand=next;}}
+  const sol=Array.from({length:len},()=>Math.floor(rng()*10));let clues=[],cand=codes(len);
+  while(cand.length>1&&clues.length<16){const c=randomClue(sol,rng);if(clues.some(x=>same(x,c)))continue;const next=cand.filter(d=>holds(c,d));if(next.length<cand.length){clues.push(c);cand=next;}}
   if(cand.length!==1)continue;
   for(let i=clues.length-1;i>=0;i--){const rest=clues.filter((_,j)=>j!==i);if(solutions(len,rest).length===1)clues=rest;}
   for(let guard=0;clues.length<players&&guard<200;guard++){const c=randomClue(sol,rng);if(!clues.some(x=>same(x,c)))clues.push(c);}

@@ -161,3 +161,52 @@ Mit Fristen unterscheiden sich zusätzlich einzelne Läufe. Dort zeigte der alte
 - **Nicht nachvollziehbar:** QC-F-231. In 400 zufälligen Schlussrunden von Zehntausend mit Ausstiegen hatte jede Person genau einen Zug.
 - **Absichtlich nicht angefasst:** die Uhr von Doppelagent, deren Frist zum Spielstand gehört, und eine ungenutzte Variable in der Anmeldung.
 - **Tests:** [`test/room-steps.test.js`](../../test/room-steps.test.js) und [`test/shared-rules.test.js`](../../test/shared-rules.test.js). Gegen den alten Stand scheitern 9 von 15 und 6 von 16, die übrigen halten den unveränderten Vertrag fest.
+
+## Lauf 21 – Wiederholte Berechnungen (RF-05)
+
+Version 3.34.40, Ausgangsstand `f339c43`. Die Zuordnung steht je Befund im [Register](qc-coverage.json). Neu gefunden und behoben ist QC-F-1061.
+
+Alle Zeiten sind Mittelwerte vom selben Rechner (2 Kerne, Node 22, Chromium ohne Grafikkarte), alter und neuer Stand direkt nacheinander.
+
+| Server | vorher | nachher |
+| --- | --- | --- |
+| Poker: Gewinnchancen vor dem Flop, je Person und Hand (QC-F-1061) | 19,9 ms | 3,5 bis 4,1 ms, bei bekannter Starthand 0 |
+| Poker: Gewinnchancen auf dem Flop | 0,75 ms | 0,15 ms |
+| Poker: Vergleich von drei Händen nach dem Showdown | 15,8 ms | 4,0 ms |
+| Poker und Omaha: 1.000 Hände bewerten | 0,67 ms | 0,30 ms |
+| Reaktor-Notfall: neue Aufgabe | 19,3 ms | 1,1 ms |
+| Reaktor-Notfall: längste von 200 Aufgaben | 47,7 ms | 3,3 ms |
+| Schach: Ansicht für die Person am Zug | 1,2 bis 2,7 ms | 0,01 ms |
+| Schach: Datenmenge je Zug nach 120 Halbzügen | 52,9 KB | 44,0 KB |
+| Schatzgräber: ein Bot-Schritt | 0,23 ms | 0,02 ms |
+| Admin: alle 1.500 Konten auswählen | 8,4 ms, 15 Ranglisten | 0,5 ms, 1 Rangliste |
+
+| Browser | vorher | nachher |
+| --- | --- | --- |
+| Gebietskampf: Menge oder Würfel wählen | 8,3 ms, Tisch neu aufgebaut (684 Elemente) | 2,2 ms, Tisch bleibt stehen |
+| Städtehandel: gleicher Stand, etwa Aktionsleiste | 9,6 ms, Tisch neu aufgebaut (735 Elemente) | 2,5 ms, Tisch bleibt stehen |
+| Gebietskampf: `targets()` je Zeichnen | 2 Aufrufe | 1 Aufruf |
+| Gebietskampf: Landmassen, Namen, Verbindungen | bei jedem Zeichnen | einmal je Karte und Sprache |
+| Meme-Duell: Buchstabe tippen bei eigenem Bild | Bild neu geladen | nur die Schrift wechselt |
+| Hütchen: Kopie aller Figuren je Zeichnen | 1 | 0, die alte zweite Bewegung ist entfernt |
+
+- **Was den Server am meisten kostete:** Die Gewinnchancen sind an jedem Pokertisch voreingestellt. Bei sechs Personen stand der Server zu Beginn jeder Hand rund 0,1 Sekunden still, für alle Tische. Vor dem Flop zählen nur die beiden Kartenwerte und ob die Farbe gleich ist. Diese höchstens 169 Fälle merkt sich der Server, ohne Bezug zu Person oder Tisch.
+- **Gleiche Ergebnisse:** 600.000 Pokerhände, 40.000 Omaha-Hände, 400 Reaktor-Aufgaben und 1.985 Schachstellungen lieferten dasselbe wie vorher. Die Schätzung vor dem Flop weicht höchstens 0,24 Prozentpunkte ab, das ist ihre Zufallsstreuung.
+- **Vergleich ganzer Partien:** 80 Läufe mit 17 Spielen, gleichen Zufallszahlen und gestellter Uhr. Bis auf die Schätzung vor dem Flop und das weggelassene Feld `fen` in der Schach-Zugliste war alles gleich.
+- **Kein Merken über Personen hinweg:** Gemerkt werden nur Karten- und Regelwissen. Der Test gibt der Gegenseite andere Karten und vergleicht die eigene Anzeige.
+
+Geprüft und wegen zu kleiner Wirkung verworfen:
+
+| Befund | Gemessen |
+| --- | --- |
+| Monopoly: Kopie des Bretts je Ansicht (QC-F-122) | 0,003 von 0,022 ms |
+| Städtehandel: längste Straße mit 15 Straßen (QC-F-205) | 0,06 ms |
+| Zehntausend: alle Teilmengen je Wurf (QC-F-232) | 0,04 ms |
+| Wortjagd: Nachbarfelder je Suche (QC-F-220) | 0,03 ms |
+| Wellenwacht: Wege je Schritt (QC-F-664, 665) | 0,01 ms alle 50 ms |
+| Spielstand je Eingabe speichern (QC-F-548, 661) | 0,01 bis 0,23 ms |
+| Anwesenheit: 100 Verbindungen laufen gleichzeitig ab (QC-F-736) | 0,3 ms, einmalig |
+| Tonausgabe im verborgenen Tab anhalten (QC-F-669) | 0,5 % eines Kerns, dafür braucht iOS danach eine neue Berührung |
+| Unveränderte Stilwerte nicht noch einmal setzen | kein messbarer Unterschied in vier Spielen |
+
+- **Tests:** [`test/repeated-work.test.js`](../../test/repeated-work.test.js) und [`test/ui/steady-table.spec.js`](../../test/ui/steady-table.spec.js). Sie zählen Aufrufe und Elemente statt Zeiten.

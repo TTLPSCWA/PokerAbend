@@ -170,7 +170,7 @@ export function mount(root,id,remember,ctx){
   if(locked())return;
   if(id==='block-puzzle'){hintMove=blockpuzzle.hint(state);if(hintMove){piece=hintMove.piece;preview={r:hintMove.row,c:hintMove.col};}}
   else if(id==='solitaire'){hintMove=solitaire.hint(state);}
-  else if(id==='mahjong-solitaire'){hintMove=mahjong.hint(state);persist();}
+  else if(id==='mahjong-solitaire')hintMove=mahjong.hint(state);
   else hintMove=match3.hint(state);
   if(id==='match-3'||id==='mahjong-solitaire')persist();
   render();
@@ -235,7 +235,7 @@ export function mount(root,id,remember,ctx){
   engine.tick(state,dt);
   const clock=q('[data-clock]');if(clock)clock.textContent=time(state.elapsedMs);
   if(Math.floor(state.elapsedMs/5000)!==Math.floor((state.elapsedMs-dt)/5000))persist();
-  if(id==='solitaire'&&!autoRun&&state.history.length&&solitaire.canAutoFinish(state)&&solitaire.autoStep(structuredClone(state)))autoRun=true; // am Ende automatisch ablegen
+  if(id==='solitaire'&&!autoRun&&state.history.length&&solitaire.canAutoFinish(state)&&solitaire.autoSource(state))autoRun=true; // am Ende automatisch ablegen
  },100);
  return {destroy(shouldPause=true){dead=true;abort.abort();clearInterval(timer);if(state){if(shouldPause&&state.status==='playing')state.paused=true;persist();}return {state,saveStatus,setup,draft};}};
 }
