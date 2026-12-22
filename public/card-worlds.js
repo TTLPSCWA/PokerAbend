@@ -5,7 +5,7 @@
 // und liefert die Auswahl im Host-Menü (kit.js). Daten: /games/card-worlds/worlds.js (über die Registry auch vom Server geprüft).
 const CardWorlds = (() => {
   let mod = null, lastAudio = null;
-  const t = (de, en) => (I18n.language === 'en' ? en : de);
+  const t = I18n.content;
   const loaded = import('/games/card-worlds/worlds.js').then((m) => { mod = m; return m; }).catch(() => null);
   const ready = Promise.all([loaded, ThemeWorlds.ready]).then(([m]) => m);
   // UNO-Varianten mit eigener Gestaltung (Flip, No Mercy, All Wild, Spuknacht) behalten ihr Aussehen (Registry: variants)
@@ -94,16 +94,15 @@ const CardWorlds = (() => {
   });
 
   const swatch = (w) => `<span class="cwp-card" style="--c:${w.cols[0][1]};background-image:url('/games/card-worlds/art/${esc(w.id)}/0.svg')"></span>`;
-  const pick = (w, selected) => `<button type="button" class="cwp-pick" data-card-world-pick="${esc(w.id)}" aria-pressed="${selected}">${swatch(w)}<span class="cwp-txt"><b>${esc(w.name)}</b><small>${esc(w.world)}</small></span></button>`;
   function controlsHTML(S) {
     if (!mod || !S?.you?.isHost) return '';
     if (!mod.CARD_WORLD_GAMES.includes(S.game)) return ThemeWorlds.controlsHTML(S); // andere Spiele: allgemeine Themenwelten (heute keine)
     const list = mod.worldsFor(S.game), own = list.filter((w) => w.game !== 'all'), winter = list.filter((w) => w.game === 'all');
-    const sel = S.cardWorld || '';
+    const sel = S.cardWorld || '', pick = (w) => ThemeWorlds.pickButton(w.id, w.name, w.world, w.id === sel, swatch(w));
     const off = !applies(S) ? `<p class="hint">${t('Kartenwelten gelten nur für die Classic-Variante. Diese Variante behält ihr eigenes Aussehen.', 'Card worlds apply to the Classic variant only. This variant keeps its own look.')}</p>` : '';
-    return `<section class="cwp"><h3>${t('Kartenwelt', 'Card world')}</h3><p class="hint">${t('Nur Aussehen, für alle am Tisch. Geht auch mitten in der Runde.', 'Looks only, for everyone at the table. Works mid-round too.')}</p>${off}
-      <div class="cwp-grid"><button type="button" class="cwp-pick cwp-std" data-card-world-pick="" aria-pressed="${!sel}"><span class="cwp-card cwp-none"></span><span class="cwp-txt"><b>${t('Standard', 'Standard')}</b><small>${t('Bisheriges Aussehen', 'Current look')}</small></span></button>${own.map((w) => pick(w, w.id === sel)).join('')}</div>
-      <h4 class="cwp-sub">${t('Winter (alle drei Spiele)', 'Winter (all three games)')}</h4><div class="cwp-grid">${winter.map((w) => pick(w, w.id === sel)).join('')}</div></section>`;
+    return `<section class="cwp"><h3>${t('Kartenwelt', 'Card world')}</h3>${ThemeWorlds.pickHint()}${off}
+      <div class="cwp-grid">${ThemeWorlds.standardButton(!sel)}${own.map(pick).join('')}</div>
+      <h4 class="cwp-sub">${t('Winter (alle drei Spiele)', 'Winter (all three games)')}</h4><div class="cwp-grid">${winter.map(pick).join('')}</div></section>`;
   }
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-card-world-pick]');

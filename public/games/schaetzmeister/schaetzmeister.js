@@ -67,7 +67,7 @@
     dockState: (S) => `${S.g?.mine ?? ''}`,
     submit: (kind, text) => {
       const value = I18n.number(text);
-      if (value === null) { toast('Please enter a number, for example 206 or 3.5', true); return Promise.resolve({ ok: false }); }
+      if (value === null) { toast(I18n.content('Bitte eine Zahl eingeben, zum Beispiel 206 oder 3,5', 'Please enter a number, for example 206 or 3.5'), true); return Promise.resolve({ ok: false }); }
       return send('guess', { text: value });
     },
     reveal(S) {

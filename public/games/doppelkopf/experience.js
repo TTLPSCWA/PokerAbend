@@ -2,7 +2,7 @@
 // Ansagen klingen als Messington (Re) oder tieferer Gegenton (Kontra). Wird eine Partei bekannt, dreht sich der Aufsteller um.
 // Gefangene Füchse springen als Fuchs-Plakette zum Stich-Gewinner (Jagdhorn). Highlight: Doppelkopf (40 Augen im Stich) – „Doko!“.
 // Geheimnisse: Aufsteller zeigen nur Parteien, die der Server öffentlich nennt (`known`); sonst steht ein Fragezeichen.
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
+import { t } from '../experience-common.js';
 const seatOf = (x, id) => x.$(`.ks[data-pid="${CSS.escape(id)}"]`) || x.$(`.kp[data-pid="${CSS.escape(id)}"]`);
 const FOX = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 6l9 8h10l9-8-2 15-12 15L8 21z" fill="#d9772e" stroke="#5a2a0c" stroke-width="2" stroke-linejoin="round"/><path d="M14 22l6 8 6-8-6 3z" fill="#fff3e0"/><circle cx="15" cy="19" r="1.800" fill="#2a1406"/><circle cx="25" cy="19" r="1.800" fill="#2a1406"/><path d="M19 29h2" stroke="#2a1406" stroke-width="2.500" stroke-linecap="round"/></svg>';
 const base = (c) => String(c).slice(0, 2);

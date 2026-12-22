@@ -41,7 +41,7 @@
       const pick = myTurn && g.throws && g.throws < g.maxThrows;
       const slots = g.dice.map((d, i) => {
         const kept = pick ? keep.has(i) : g.kept.includes(i);
-        const die = dieHTML(d, pick ? { tag: 'button', cls: I18n.html`big ${kept ? 'kept' : ''}`, attrs: `type="button" data-g="keep" data-i="${i}" aria-pressed="${kept}" aria-label="${t('Würfel', 'Die')} ${i + 1}: ${d}${kept ? ', ' + t('behalten', 'kept') : ''}"` } : { cls: I18n.html`big ${kept ? 'kept' : ''}` });
+        const die = dieHTML(d, pick ? { tag: 'button', cls: `big ${kept ? 'kept' : ''}`, attrs: `type="button" data-g="keep" data-i="${i}" aria-pressed="${kept}" aria-label="${t('Würfel', 'Die')} ${i + 1}: ${d}${kept ? ', ' + t('behalten', 'kept') : ''}"` } : { cls: `big ${kept ? 'kept' : ''}` });
         return `<span class="wp-slot ${kept ? 'kept' : ''}">${die}<small>${kept ? '✓ ' + t('behalten', 'kept') : '&nbsp;'}</small></span>`;
       }).join('');
       const left = Math.max(0, g.maxThrows - g.throws);
@@ -59,7 +59,7 @@
       if (!myTurn) return '';
       const can = g.throws < g.maxThrows;
       const roll = !g.throws ? I18n.html('<button class="btn btn-brass" data-g="throw">Würfeln</button>')
-        : can ? `<button class="btn btn-brass" data-g="throw">${keep.size ? I18n.html`${5 - keep.size} neu würfeln` : 'Alle neu würfeln'}</button>` : '';
+        : can ? `<button class="btn btn-brass" data-g="throw">${keep.size ? I18n.html`${5 - keep.size} neu würfeln` : I18n.content('Alle neu würfeln', 'Reroll all')}</button>` : '';
       return `<div class="kg-acts">${roll}${g.throws ? I18n.html('<button class="btn" data-g="stop">Fertig</button>') : ''}</div>`;
     },
     onClick(t) {

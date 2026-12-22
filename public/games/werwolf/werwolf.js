@@ -11,9 +11,10 @@
   };
   let pick = []; // gewählte Ziele (Amor: zwei)
   let witchTarget = false;
+  const { tx, nameOf: nm } = BacklogKit;
   const pl = (S, id) => S.players.find((p) => p.id === id);
-  const nm = (S, id) => esc(pl(S, id)?.name ?? '?');
   const role = (r) => (ROLE[r] ? I18n.t(ROLE[r][0]) : '?');
+  globalThis.WerwolfRoles = { name: role }; // Rollennamen für das Erlebnis-Modul (nur Darstellung)
 
   const targets = (S, ids, act, { skip = null } = {}) => I18n.html`<div class="ww-targets" role="group" aria-label="Spieler wählen">${ids.map((id) => `<button type="button" class="ww-target ${pick.includes(id) ? 'sel' : ''}" data-g="${act}" data-id="${esc(id)}"><span class="ww-av" aria-hidden="true">${avatarHTML(pl(S, id))}</span>${nm(S, id)}</button>`).join('')}${skip ? `<button type="button" class="ww-target skip" data-g="${skip[0]}">${esc(skip[1])}</button>` : ''}</div>`;
 
@@ -32,35 +33,35 @@
       'Tag: Das Dorf diskutiert am Tisch und stimmt ab; wer die meisten Stimmen hat, wird hingerichtet. Der Jäger nimmt jemanden mit.',
       'Das Dorf gewinnt, wenn alle Werwölfe tot sind; die Werwölfe, wenn sie mindestens so viele sind wie alle anderen.',
     ],
-    house: (S) => [S.settings.revealRole ? 'Rolle wird beim Tod aufgedeckt' : 'Rolle bleibt beim Tod geheim'],
+    house: (S) => [S.settings.revealRole ? tx('Rolle wird beim Tod aufgedeckt', 'Roles are revealed on death') : tx('Rolle bleibt beim Tod geheim', 'Roles stay secret on death')],
     playerInfo(p, S) {
       if (S.phase !== 'playing') return '';
-      return p.dead ? I18n.html`tot${p.deadRole ? ` · ${role(p.deadRole)}` : ''}` : (p.voted ? 'hat abgestimmt' : 'lebt');
+      return p.dead ? I18n.html`tot${p.deadRole ? ` · ${role(p.deadRole)}` : ''}` : I18n.t(p.voted ? 'hat abgestimmt' : 'lebt');
     },
-    seat: (p) => `<span>${p.dead ? I18n.html`tot${p.deadRole ? ` · ${role(p.deadRole)}` : ''}` : 'lebt'}</span>`,
+    seat: (p) => `<span>${p.dead ? I18n.html`tot${p.deadRole ? ` · ${role(p.deadRole)}` : ''}` : I18n.t('lebt')}</span>`,
     sounds(S, prev) { return S.g?.stage !== prev.g?.stage && S.g?.stage === 'day' ? 'draw' : null; },
     onState(S, prev) { if (S.g?.stage !== prev?.g?.stage || S.g?.todo?.type !== prev?.g?.todo?.type) { pick = []; witchTarget = false; } },
     status(S) {
       const g = S.g;
       if (S.phase !== 'playing' || !g) return null;
-      return { night: I18n.html`Nacht ${g.day}`, day: I18n.html`Tag ${g.day}`, vote: I18n.html`Abstimmung (Tag ${g.day})`, hunter: 'Der Jäger schießt' }[g.stage] || null;
+      return { night: I18n.html`Nacht ${g.day}`, day: I18n.html`Tag ${g.day}`, vote: I18n.html`Abstimmung (Tag ${g.day})`, hunter: tx('Der Jäger schießt', 'The hunter fires') }[g.stage] || null;
     },
     hint(S) {
       const g = S.g;
       if (!g || S.phase !== 'playing') return '';
-      if (g.dead) return 'Du bist tot – du siehst alles, aber verrate nichts';
+      if (g.dead) return tx('Du bist tot – du siehst alles, aber verrate nichts', 'You are dead – you see everything, but give nothing away');
       if (!S.you?.inRound) return I18n.t('Du schaust zu');
       const t = g.todo;
       if (t) return I18n.t({ amor: 'Wähl zwei Spieler, die sich verlieben', wolf: 'Wählt ein Opfer', seer: 'Wen willst du ansehen?', witch: 'Willst du etwas tun?', vote: 'Wer soll hingerichtet werden?', shoot: 'Wen nimmst du mit?' }[t.type]);
-      return I18n.t({ night: I18n.t('Es ist Nacht – du schläfst'), day: 'Besprecht euch am Tisch', vote: 'Du hast abgestimmt', hunter: 'Der Jäger schießt gerade' }[g.stage] || '');
+      return I18n.t({ night: 'Es ist Nacht – du schläfst', day: 'Besprecht euch am Tisch', vote: 'Du hast abgestimmt', hunter: 'Der Jäger schießt gerade' }[g.stage] || '');
     },
     main(S) {
       const g = S.g;
       if (!g || !g.stage || g.stage === 'over') return I18n.html('<div class="kg-table ww-wrap"><p class="hint">Die Partie ist zu Ende.</p></div>');
       const me = g.role ? `<div class="ww-role ${g.role}" role="status"><small>${I18n.t(g.dead ? 'Du warst' : 'Deine Rolle')}</small><b>${role(g.role)}</b><span>${esc(I18n.t(ROLE[g.role][1]))}</span>
         ${g.wolves && g.role === 'wolf' ? I18n.html`<span class="ww-pack">Das Rudel: ${g.wolves.map((id) => nm(S, id)).join(', ')}</span>` : ''}
-        ${g.lovers ? I18n.html`<span class="ww-pack">❤ Verliebt: ${g.lovers.map((id) => nm(S, id)).join(' und ')}</span>` : ''}
-        ${g.potions && g.role === 'hexe' ? I18n.html`<span class="ww-pack">Heiltrank: ${g.potions.heal ? 'da' : 'verbraucht'} · Gifttrank: ${g.potions.poison ? 'da' : 'verbraucht'}</span>` : ''}</div>` : '';
+        ${g.lovers ? I18n.html`<span class="ww-pack">❤ Verliebt: ${g.lovers.map((id) => nm(S, id)).join(tx(' und ', ' and '))}</span>` : ''}
+        ${g.potions && g.role === 'hexe' ? I18n.html`<span class="ww-pack">Heiltrank: ${g.potions.heal ? tx('da', 'available') : tx('verbraucht', 'used')} · Gifttrank: ${g.potions.poison ? tx('da', 'available') : tx('verbraucht', 'used')}</span>` : ''}</div>` : '';
       const stageBox = {
         night: I18n.html('<div class="ww-stage night"><b>🌙 Nacht</b><span>Das Dorf schläft. Wer eine Aufgabe hat, sieht sie unten.</span></div>'),
         day: I18n.html`<div class="ww-stage day"><b>☀ Tag ${g.day}</b><span>Besprecht euch am Tisch. Danach wird abgestimmt.</span>${g.deadline ? '<span class="ww-timer" data-dl="' + g.deadline + '"></span>' : ''}</div>`,
@@ -68,8 +69,8 @@
         hunter: I18n.html('<div class="ww-stage hunter"><b>🏹 Der Jäger schießt</b></div>'),
       }[g.stage] || '';
       const lv = g.lastVote && g.stage === 'night' || g.lastVote && g.stage === 'day' || g.lastVote && g.stage === 'hunter'
-        ? I18n.html`<details class="ww-last"><summary>Letzte Abstimmung (Tag ${g.lastVote.day}): ${g.lastVote.executed ? I18n.html`${nm(S, g.lastVote.executed)} hingerichtet` : 'niemand'}</summary><ul>${Object.entries(g.lastVote.votes).map(([a, b]) => `<li>${nm(S, a)} → ${b ? nm(S, b) : 'Enthaltung'}</li>`).join('')}</ul></details>` : '';
-      const deaths = g.deaths.length ? I18n.html`<div class="ww-deaths"><small>Gestorben:</small> ${g.deaths.map((d) => `<i>${nm(S, d.id)}${d.role ? ` (${role(d.role)})` : ''}${d.cause === 'weg' ? ' · weg' : ''}</i>`).join('')}</div>` : '';
+        ? I18n.html`<details class="ww-last"><summary>Letzte Abstimmung (Tag ${g.lastVote.day}): ${g.lastVote.executed ? I18n.html`${nm(S, g.lastVote.executed)} hingerichtet` : tx('niemand', 'nobody')}</summary><ul>${Object.entries(g.lastVote.votes).map(([a, b]) => `<li>${nm(S, a)} → ${b ? nm(S, b) : tx('Enthaltung', 'abstained')}</li>`).join('')}</ul></details>` : '';
+      const deaths = g.deaths.length ? I18n.html`<div class="ww-deaths"><small>Gestorben:</small> ${g.deaths.map((d) => `<i>${nm(S, d.id)}${d.role ? ` (${role(d.role)})` : ''}${d.cause === 'weg' ? tx(' · weg', ' · left') : ''}</i>`).join('')}</div>` : '';
       const secret = g.roles ? I18n.html`<details class="ww-secret" open><summary>Alle Rollen (nur Tote sehen das)</summary><ul>${S.players.filter((p) => g.roles[p.id]).map((p) => `<li class="${g.alive.includes(p.id) ? '' : 'dead'}"><b>${esc(p.name)}</b> ${role(g.roles[p.id])}</li>`).join('')}</ul>
         ${g.nightLog ? `<ol class="ww-nlog">${g.nightLog.slice(-14).map((t) => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}</details>` : '';
       const seen = g.seen && g.seen.length ? I18n.html`<div class="ww-seen"><small>Deine Visionen:</small> ${g.seen.map((x) => `<i>${nm(S, x.id)}: ${role(x.role)}</i>`).join('')}</div>` : '';
@@ -88,12 +89,12 @@
         : `${t.votes && Object.keys(t.votes).length ? I18n.html`<p class="hint">Bisher: ${Object.entries(t.votes).map(([w, v]) => `${nm(S, w)} → ${v ? nm(S, v) : '–'}`).join(', ')}</p>` : ''}${targets(S, t.targets, 'ww-wolf')}`;
       if (t.type === 'seer') return targets(S, t.targets, 'ww-seer');
       if (t.type === 'witch') return witchTarget ? I18n.html`${targets(S, t.targets, 'ww-poison')}<div class="kg-acts"><button class="btn btn-ghost" data-g="ww-back">Zurück</button></div>`
-        : I18n.html`<div class="kg-acts"><span>${t.victim ? I18n.html`Die Werwölfe haben <b>${nm(S, t.victim)}</b> gewählt.` : 'Heute Nacht gibt es kein Opfer.'}</span>
+        : I18n.html`<div class="kg-acts"><span>${t.victim ? I18n.html`Die Werwölfe haben <b>${nm(S, t.victim)}</b> gewählt.` : tx('Heute Nacht gibt es kein Opfer.', 'There is no victim tonight.')}</span>
           <button class="btn btn-brass" data-g="ww-heal" ${t.heal ? '' : 'disabled'}>Heilen</button>
           <button class="btn btn-outline-red" data-g="ww-poisonmode" ${t.poison ? '' : 'disabled'}>Vergiften …</button>
           <button class="btn" data-g="ww-none">Nichts tun</button></div>`;
-      if (t.type === 'vote') return t.done ? I18n.html`<div class="kg-acts"><span class="waiting">Du hast ${t.mine ? I18n.html`für ${nm(S, t.mine)} ` : 'dich enthalten und '}abgestimmt – du kannst bis zum Ende noch ändern.</span></div>${targets(S, t.targets, 'ww-vote', { skip: ['ww-abstain', 'Enthalten'] })}${host}`
-        : `${targets(S, t.targets, 'ww-vote', { skip: ['ww-abstain', 'Enthalten'] })}${host}`;
+      if (t.type === 'vote') return t.done ? I18n.html`<div class="kg-acts"><span class="waiting">Du hast ${t.mine ? I18n.html`für ${nm(S, t.mine)} ` : tx('dich enthalten und ', 'abstained and ')}abgestimmt – du kannst bis zum Ende noch ändern.</span></div>${targets(S, t.targets, 'ww-vote', { skip: ['ww-abstain', tx('Enthalten', 'Abstain')] })}${host}`
+        : `${targets(S, t.targets, 'ww-vote', { skip: ['ww-abstain', tx('Enthalten', 'Abstain')] })}${host}`;
       if (t.type === 'shoot') return targets(S, t.targets, 'ww-shoot');
       return '';
     },

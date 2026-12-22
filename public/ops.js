@@ -3,7 +3,7 @@
 'use strict';
 Object.assign(window.EN || {}, { 'Was ist neu?': 'What’s new?', 'Fehler melden': 'Report a problem' });
 (() => {
-  const T = (de, en) => (window.I18n?.language === 'en' ? en : de);
+  const T = I18n.content;
   const minutesText = (ms) => {
     const m = Math.ceil(ms / 60000);
     return m <= 1 ? T('weniger als einer Minute', 'under a minute') : T(`${m} Minuten`, `${m} minutes`);
@@ -63,10 +63,9 @@ Object.assign(window.EN || {}, { 'Was ist neu?': 'What’s new?', 'Fehler melden
   }
   async function whatsNew(auto) {
     let data;
-    try { data = await (await fetch('/api/whats-new', { credentials: 'same-origin', cache: 'no-store' })).json(); }
+    try { const res = await fetch('/api/whats-new', apiOptions()); if (!res.ok) throw new Error(res.status); data = await res.json(); }
     catch { if (!auto) toast(T('„Was ist neu“ lässt sich gerade nicht laden', 'Could not load “What’s new”'), true); return; }
-    let dialog = document.getElementById('whatsnew-dlg');
-    if (!dialog) { dialog = document.createElement('dialog'); dialog.id = 'whatsnew-dlg'; dialog.className = 'dlg'; dialog.setAttribute('aria-labelledby', 'whatsnew-title'); document.body.append(dialog); }
+    const dialog = dialogElement('whatsnew-dlg', { labelledby: 'whatsnew-title' });
     // Abschnitte aus CHANGELOG.md der laufenden Version (vom Server, nie aus dem Browser-Cache)
     const rows = (data.releases || []).map((r) => `<li><b>${esc(T(`Version ${r.version}`, `Version ${r.version}`))}</b> <small>${esc(r.date)}</small><ul>${r.items.map((i) => `<li${i.sub ? ' class="whatsnew-sub"' : ''}>${esc(i.text)}</li>`).join('')}</ul></li>`).join('')
       || `<li>${esc(T('Für diese Version sind keine Hinweise hinterlegt.', 'No notes for this version.'))}</li>`;

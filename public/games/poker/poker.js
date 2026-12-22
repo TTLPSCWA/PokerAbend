@@ -121,7 +121,6 @@ const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.
 usePrefs(PREF_DEFAULTS);
 function applyPrefs() {
   document.body.classList.toggle('four', prefs.fourColor);
-  document.body.classList.toggle('calm', prefs.calm);
   document.body.classList.toggle('cards-l', prefs.cardSize === 'large');
   document.body.classList.toggle('cards-xl', prefs.cardSize === 'xl');
   document.documentElement.dataset.theme = prefs.theme;
@@ -280,7 +279,7 @@ function cardHTML(c, extra = '') {
   const red = s === 'h' || s === 'd' ? 'red' : '';
   return `<div class="card ${red} ${s} ${extra}"${'JQK'.includes(c[0]) ? ' data-face' : ''} aria-label="${r}${SUIT[s]}"><span class="r">${r}</span><span class="s">${SUIT[s]}</span></div>`;
 }
-const {chipClass,chipStack,animateChips}=PokerChips.create({getState:()=>S,$,$$});
+const {chipStack,animateChips}=PokerChips.create({getState:()=>S,$,$$});
 
 // ---------- Töne ----------
 const sounds = {
@@ -428,6 +427,15 @@ function blindMarker(hand, seat) {
 const RING = 138.2; // Umfang des Timer-Rings (r = 22)
 const ringSVG = '<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-bg" cx="24" cy="24" r="22"/><circle class="ring-fg" cx="24" cy="24" r="22" stroke-dasharray="138.2" stroke-dashoffset="0"/></svg>';
 
+// „Gewertet“ hängt von den Mitspielern ab und kann sich mit jedem Stand ändern, das Bild dahinter nicht.
+function renderRankNote() {
+  const html = GameDesign.rankedChip(), note = $('.table-wrap > .rank-chip');
+  if (note?.shownNote === html) return;
+  note?.remove();
+  if (!html) return;
+  $('.table-wrap > .scene-backdrop').insertAdjacentHTML('afterend', html);
+  $('.table-wrap > .rank-chip').shownNote = html;
+}
 function render() {
   if (!S || S.code !== session?.code || !pokerTableVisible()) return;
   GameDesign.apply($('#game'), session.game);
@@ -436,6 +444,7 @@ function render() {
   $('#poker-program').innerHTML = programBannerHTML(S);
   document.documentElement.style.setProperty('--program-h', $('#poker-program').offsetHeight + 'px');
   if (!$('.table-wrap > .scene-backdrop')) $('.table-wrap').insertAdjacentHTML('afterbegin', GameDesign.backdrop(session.game));
+  renderRankNote();
   document.documentElement.style.setProperty('--topbar', $('.topbar').offsetHeight + 'px');
   $('#room-code').textContent = S.code;
   $('#nav-host').hidden = !S.you?.isHost;
@@ -448,7 +457,7 @@ function render() {
   fb.hidden = !S.you?.isHost || !S.started;
   fb.classList.toggle('btn-brass', !!S.frozen);
   fb.innerHTML = S.frozen ? I18n.html`${ICON.play}<span class="long">Weiterspielen</span>` : I18n.html`${ICON.pause}<span class="long">Alle anhalten</span>`;
-  fb.title = S.frozen ? 'Weiterspielen' : 'Spiel für alle sofort anhalten';
+  fb.title = S.frozen ? I18n.t('Weiterspielen') : I18n.content('Spiel für alle sofort anhalten', 'Pause the game for everyone now');
   fb.setAttribute('aria-label', fb.title);
   document.body.classList.toggle('frozen', !!S.frozen);
   artPoker();
@@ -519,11 +528,11 @@ function renderTable() {
   // Nachricht auf dem Filz
   let msg = '';
   if (S.frozen) {
-    msg = I18n.html`<div class="big">${ICON.pause} Angehalten</div><div class="sub">${S.you?.isHost ? I18n.html('Mit <b>Weiterspielen</b> oben geht es genau hier weiter.') : 'Der Host hat das Spiel angehalten. Gleich geht es weiter.'}</div>`;
+    msg = I18n.html`<div class="big">${ICON.pause} Angehalten</div><div class="sub">${S.you?.isHost ? I18n.html('Mit <b>Weiterspielen</b> oben geht es genau hier weiter.') : I18n.content('Der Host hat das Spiel angehalten. Gleich geht es weiter.', 'The host has paused the game. It will continue shortly.')}</div>`;
   } else if (!h || (!S.started && !h)) {
     const seated = S.seats.filter(Boolean).length;
     msg = S.you?.isHost
-      ? `<div class="big">${seated < 2 ? 'Warte auf Mitspieler' : 'Alle da?'}</div><div class="sub">${seated < 2 ? 'Teil den Link oben – sobald 2 sitzen, kannst du starten.' : I18n.html`<button class="btn btn-brass" data-do="start">Spiel starten</button>`}</div>`
+      ? `<div class="big">${seated < 2 ? I18n.content('Warte auf Mitspieler', 'Waiting for players') : I18n.content('Alle da?', 'Everyone here?')}</div><div class="sub">${seated < 2 ? I18n.content('Teil den Link oben – sobald 2 sitzen, kannst du starten.', 'Share the link at the top – you can start once 2 are seated.') : I18n.html`<button class="btn btn-brass" data-do="start">Spiel starten</button>`}</div>`
       : I18n.html`<div class="big">Gleich geht’s los</div><div class="sub">Der Host startet das Spiel.</div>`;
   } else if (h.done && h.result) {
     const lines = h.result.pots.map((p, i) => `<div class="${i ? 'sub' : 'big'}">${esc(p.names.join(' & '))} ${I18n.language === 'en' ? (p.winners.length > 1 ? 'share' : 'wins') : (p.winners.length > 1 ? 'teilen sich' : 'gewinnt')} ${amt(p.amount)}${p.hand ? (I18n.language === 'en' ? ` with ${esc(pokerHandEnglish(p.hand))}` : I18n.html` mit ${esc(p.hand)}`) : ''}</div>`);
@@ -549,7 +558,7 @@ function renderTable() {
   for (const [key, p] of Object.entries(pos)) {
     const i = Number(key);
     const s = S.seats[i];
-    const style = I18n.html`left:${p.x}%;top:${p.y}%`;
+    const style = `left:${p.x}%;top:${p.y}%`;
     if (!s) {
       seatsHTML += `<div class="empty-seat" style="${style}">${!iAmSeated && seatedCount < S.settings.maxPlayers ? I18n.html`<button class="sit-btn" data-sit="${i}" aria-label="Hier sitzen" ${S.you?.sitLocked ? 'disabled title="Du setzt noch eine Hand aus"' : ''}><span class="plus" aria-hidden="true">+</span><span class="long">Hier sitzen</span></button>` : '<div class="empty-dot"></div>'}</div>`;
       continue;
@@ -838,12 +847,12 @@ async function giftDialog(id) {
   const name = playerName(id);
   const amount = await ask({
     title: I18n.html`${name} Chips schenken`, text: I18n.html`Nur Spielgeld. ${name} muss zustimmen, das Angebot gilt 60 Sekunden.`, ok: I18n.t('Weiter'),
-    input: { type: 'number', value: Math.min(1000, S.standings.find((p) => p.id === S.you?.id)?.chips || 0), label: 'Wie viele Chips?' },
+    input: { type: 'number', value: Math.min(1000, S.standings.find((p) => p.id === S.you?.id)?.chips || 0), label: I18n.content('Wie viele Chips?', 'How many chips?') },
   });
   if (amount === false) return;
   const message = await ask({
-    title: 'Nachricht dazu?', text: 'Optional, höchstens 100 Zeichen.', ok: I18n.t('Senden'), cancel: 'Ohne Nachricht', cancelValue: '',
-    input: { value: '', label: 'Nachricht', maxLength: 100, placeholder: 'z. B. Für die nächste Runde' },
+    title: I18n.content('Nachricht dazu?', 'Add a message?'), text: I18n.content('Optional, höchstens 100 Zeichen.', 'Optional, up to 100 characters.'), ok: I18n.t('Senden'), cancel: I18n.content('Ohne Nachricht', 'No message'), cancelValue: '',
+    input: { value: '', label: I18n.content('Nachricht', 'Message'), maxLength: 100, placeholder: I18n.content('z. B. Für die nächste Runde', 'e.g. For the next round') },
   });
   if (message === false) return;
   send('gift', { id, amount: Number(amount), message }).then((r) => r?.ok && toast(I18n.html`Angebot an ${name} geschickt`));
@@ -854,8 +863,8 @@ async function checkGifts() {
   if (!g || $('#dlg').open) return;
   seenGifts.add(g.id);
   const r = await ask({
-    title: I18n.html`${g.from} möchte dir ${amt(g.amount)} Chips schenken`, text: g.message ? `„${g.message}“` : 'Ohne Nachricht.',
-    ok: 'Annehmen', cancel: 'Ablehnen', cancelValue: 'no',
+    title: I18n.html`${g.from} möchte dir ${amt(g.amount)} Chips schenken`, text: g.message ? `„${g.message}“` : I18n.content('Ohne Nachricht.', 'No message.'),
+    ok: I18n.content('Annehmen', 'Accept'), cancel: I18n.content('Ablehnen', 'Decline'), cancelValue: 'no',
   });
   if (r === true) send('giftAnswer', { id: g.id, accept: true }).then((x) => x?.ok && toast('Angenommen 🎁'));
   else if (r === 'no') send('giftAnswer', { id: g.id, accept: false });
@@ -890,7 +899,7 @@ function showNudge({ from, text }) {
 // Einsätze fliegen in die Mitte, Pots fliegen zum Gewinner
 function showReaction(seat, id, text) {
   const el = seat !== null && seat !== undefined ? $(`.seat[data-seat="${seat}"]`) : null;
-  if (!el) { const who = S?.standings.find((p) => p.id === id); toast(`${who?.name || 'Jemand'}: ${text}`); return; }
+  if (!el) { const who = S?.standings.find((p) => p.id === id); toast(`${who?.name || I18n.content('Jemand', 'Someone')}: ${text}`); return; }
   const b = document.createElement('div');
   b.className = 'reaction'; b.textContent = text;
   b.style.left = el.style.left; b.style.top = el.style.top;
@@ -969,8 +978,8 @@ function startSebJokes(el) {
 function sebWho(sebs) {
   const meIn = sebs.some((s) => s.id === S.you?.id);
   const others = sebs.filter((s) => s.id !== S.you?.id).map((s) => esc(s.name));
-  const list = others.length > 1 ? others.slice(0, -1).join(', ') + ' und ' + others[others.length - 1] : others[0];
-  if (meIn) return 'Alle warten darauf, dass du wiederkommst.' + (others.length ? I18n.html` Und auf ${list}.` : '');
+  const list = others.length > 1 ? others.slice(0, -1).join(', ') + I18n.content(' und ', ' and ') + others[others.length - 1] : others[0];
+  if (meIn) return I18n.content('Alle warten darauf, dass du wiederkommst.', 'Everyone is waiting for you to come back.') + (others.length ? I18n.html` Und auf ${list}.` : '');
   return I18n.html`${list} ${others.length > 1 ? 'machen' : 'macht'} gerade Pause.`;
 }
 function renderSeb() {
@@ -1333,9 +1342,9 @@ async function doAction(type) {
   if (type === 'fold' && L.canCheck) {
     const lines = S.settings.foldLines || [];
     const choice = await ask({
-      title: prefs.foldJokes && lines.length ? pick(lines) : 'Wirklich folden?',
-      text: 'Du könntest kostenlos checken und bleibst trotzdem in der Hand.',
-      ok: 'Trotzdem folden', danger: true, cancel: 'Doch checken', cancelValue: 'check',
+      title: prefs.foldJokes && lines.length ? pick(lines) : I18n.content('Wirklich folden?', 'Really fold?'),
+      text: I18n.content('Du könntest kostenlos checken und bleibst trotzdem in der Hand.', 'You could check for free and stay in the hand.'),
+      ok: I18n.content('Trotzdem folden', 'Fold anyway'), danger: true, cancel: I18n.content('Doch checken', 'Check instead'), cancelValue: 'check',
     });
     if (!S?.legal || !choice) return;
     if (choice === 'check') type = 'check';
@@ -1349,7 +1358,7 @@ function closeMenu() {
   if (!openMenu) return;
   const id = openMenu; openMenu = null;
   renderPanel(true);
-  $(I18n.html`[data-menu="${id}"]`)?.focus();
+  $(`[data-menu="${id}"]`)?.focus();
 }
 const playerName = (id) => S.standings.find((x) => x.id === id)?.name || I18n.t('Spieler');
 
@@ -1371,7 +1380,7 @@ document.addEventListener('click', async (e) => {
   else if (t.dataset.gift) giftDialog(t.dataset.gift);
   else if (t.dataset.giftAnswer) { seenGifts.add(t.dataset.giftAnswer); send('giftAnswer', { id: t.dataset.giftAnswer, accept: t.dataset.accept === '1' }); }
   else if (t.dataset.newGame !== undefined) {
-    if (await ask({ title: I18n.t('Neues Spiel starten?'), text: 'Alle bekommen wieder die Startchips, die Blinds gehen auf Level 1 und Nachkäufe auf 0. Der jetzige Abendstand wird im Verlauf gespeichert.', ok: I18n.t('Neues Spiel'), danger: true })) {
+    if (await ask({ title: I18n.t('Neues Spiel starten?'), text: I18n.content('Alle bekommen wieder die Startchips, die Blinds gehen auf Level 1 und Nachkäufe auf 0. Der jetzige Abendstand wird im Verlauf gespeichert.', 'Everyone gets the starting chips again, blinds return to level 1 and rebuys to 0. The current evening standings are saved in the history.'), ok: I18n.t('Neues Spiel'), danger: true })) {
       send('newGame').then((r) => r?.ok && toast('Neues Spiel – viel Glück!'));
     }
   }
@@ -1388,11 +1397,11 @@ document.addEventListener('click', async (e) => {
   } else if (t.dataset.react) socket.emit('react', { text: t.dataset.react });
   else if (t.dataset.panelOpen) { openPanel(t.dataset.panelOpen); $('#panel-body tr.now')?.scrollIntoView({ block: 'center' }); }
   else if (t.dataset.sebToggle !== undefined) { sebSmall = !sebSmall; renderSeb(); }
-  else if (t.dataset.hostTab) { hostTab = t.dataset.hostTab; openMenu = null; renderPanel(true); $(I18n.html`[data-host-tab="${hostTab}"]`)?.focus(); }
+  else if (t.dataset.hostTab) { hostTab = t.dataset.hostTab; openMenu = null; renderPanel(true); $(`[data-host-tab="${hostTab}"]`)?.focus(); }
   else if (t.dataset.menu) {
     openMenu = openMenu === t.dataset.menu ? null : t.dataset.menu;
     renderPanel(true);
-    if (openMenu) $('.menu button')?.focus(); else $(I18n.html`[data-menu="${t.dataset.menu}"]`)?.focus();
+    if (openMenu) $('.menu button')?.focus(); else $(`[data-menu="${t.dataset.menu}"]`)?.focus();
   } else if (t.dataset.kickOpen) {
     const id = t.dataset.kickOpen; openMenu = null; renderPanel(true);
     const name = playerName(id);
@@ -1400,12 +1409,12 @@ document.addEventListener('click', async (e) => {
   } else if (t.dataset.adjustOpen) {
     const id = t.dataset.adjustOpen; openMenu = null; renderPanel(true);
     const p = S.standings.find((x) => x.id === id);
-    const v = await ask({ title: 'Chips korrigieren', text: I18n.html`Neuer Chipstand für ${p?.name || I18n.t('Spieler')}. Die Korrektur steht im Verlauf.`, ok: I18n.t('Speichern'), input: { type: 'number', value: p?.chips ?? 0, label: 'Neuer Chipstand' } });
+    const v = await ask({ title: I18n.content('Chips korrigieren', 'Adjust chips'), text: I18n.html`Neuer Chipstand für ${p?.name || I18n.t('Spieler')}. Die Korrektur steht im Verlauf.`, ok: I18n.t('Speichern'), input: { type: 'number', value: p?.chips ?? 0, label: I18n.content('Neuer Chipstand', 'New chip count') } });
     if (v !== false) send('adjust', { id, amount: v }).then((r) => r?.ok && toast('Chips korrigiert'));
   } else if (t.dataset.hostOpen) {
     const id = t.dataset.hostOpen; openMenu = null; renderPanel(true);
     const name = playerName(id);
-    if (await ask({ title: I18n.t('Host weitergeben?'), text: I18n.html`${name} wird Host und kann das Spiel steuern. Du bist danach normaler Spieler.`, ok: 'Weitergeben' })) send('makeHost', { id });
+    if (await ask({ title: I18n.t('Host weitergeben?'), text: I18n.html`${name} wird Host und kann das Spiel steuern. Du bist danach normaler Spieler.`, ok: I18n.content('Weitergeben', 'Hand over') })) send('makeHost', { id });
   } else if (t.dataset.do) {
     const map = { start: 'start', nextHand: 'nextHand', pause: 'pause', freeze: 'freeze', show: 'show', rebuy: 'rebuy', stand: 'stand' };
     if (t.dataset.do === 'sitout') send('sitOut', { value: true });
@@ -1535,11 +1544,7 @@ function padPress(i) {
 // B24: gemeinsamer, pro Bildschirmbild gedrosselter Größentakt statt Neuzeichnen bei jedem resize-Ereignis
 if (window.Responsive) Responsive.onResize(() => render()); else window.addEventListener('resize', () => render());
 
-$('#copy-link').addEventListener('click', async () => {
-  const link = I18n.html`${location.origin}/?t=${S?.code || ''}`;
-  try { await navigator.clipboard.writeText(link); toast(I18n.t('Link kopiert – schick ihn in eure Gruppe')); }
-  catch { ask({ title: I18n.t('Einladungslink'), text: I18n.t('Kopieren hat nicht geklappt. Markier den Link und kopier ihn selbst.'), ok: I18n.t('Fertig'), input: { value: link, readOnly: true, noCancel: true, label: I18n.t('Einladungslink') } }); }
-});
+$('#copy-link').addEventListener('click', () => copyLink(`${location.origin}/?t=${S?.code || ''}`));
 
 // ---------- Anmelden bei core.js ----------
 let pokerIntroTimer = null;

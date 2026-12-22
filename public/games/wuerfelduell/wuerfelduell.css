@@ -1,4 +1,5 @@
 @import url('/games/world-kit.css');
+@import url('/games/backlog.css');
 /* Würfelduell: ruhige dunkle Arena, Angreifer links, Verteidiger rechts, Schaden als gemeinsames Ergebnis in der Mitte */
 .kg-wuerfelduell .kg-main { background: radial-gradient(120% 90% at 50% 15%, #2b3447, #10141d); }
 .wd-stage { --wk-bg: linear-gradient(165deg,#222a3b,#12161f); --wk-edge:#8fa4d055; --wk-accent:#e6a68f; --wk-max:900px; }

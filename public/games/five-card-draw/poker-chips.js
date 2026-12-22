@@ -33,7 +33,7 @@ function animateChips(a, b) {
   });
   const winners = b.hand.done ? [...new Set(b.hand.result?.pots.flatMap((p) => p.winners) || [])] : [];
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    for (const [f, dx, dy] of flights) { f.style.transform = I18n.html`translate(${dx}px, ${dy}px) scale(.8)`; f.style.opacity = '0'; }
+    for (const [f, dx, dy] of flights) { f.style.transform = `translate(${dx}px, ${dy}px) scale(.8)`; f.style.opacity = '0'; }
     setTimeout(() => { flights.forEach(([f]) => f.remove()); potEl.classList.add('pulse'); setTimeout(() => potEl.classList.remove('pulse'), 400); }, 400);
     if (winners.length) {
       setTimeout(() => {
@@ -44,7 +44,7 @@ function animateChips(a, b) {
           f.innerHTML = `<span class="chip c5" style="width:26px;height:26px;display:block"></span>`;
           f.style.left = tx + 'px'; f.style.top = ty + 'px';
           document.body.appendChild(f);
-          requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = I18n.html`translate(${r.left + r.width / 2 - tx}px, ${r.top - ty}px)`; f.style.opacity = '.2'; }));
+          requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = `translate(${r.left + r.width / 2 - tx}px, ${r.top - ty}px)`; f.style.opacity = '.2'; }));
           setTimeout(() => f.remove(), 420);
         }
       }, 420);
@@ -55,3 +55,31 @@ function animateChips(a, b) {
 
 return {chipClass,chipStack,animateChips};
 }};
+// Gemeinsame Tischteile der Pokerspiele mit Spiel-Kit (Five Card Draw und die PokerWorld-Varianten): Chips und Chip-Flüge am eigenen Tisch,
+// Nachkauf zwischen zwei Händen und der eingetippte Betrag. Namen im Markup: data-<short>-pot, #<short>-amount, #<short>-raise.
+window.PokerChips.forKit = ({ id, short, getKit, commands }) => {
+  const active = () => session?.game === id, root = () => document.querySelector('.kg-' + id);
+  const chips = PokerChips.create({ getState: () => getKit().S, $: (s) => root()?.querySelector(s === '#pot' ? `[data-${short}-pot]` : s), $$: (s) => [...(root()?.querySelectorAll(s) || [])] });
+  const hand = (S) => (S?.g?.street ? { hand: { no: S.g.no, street: S.g.street, done: S.phase === 'over', result: S.g.result } } : {});
+  const gate = CardInteraction.gate(send, () => getKit().render(), () => active() && getKit().S.phase !== 'playing' && !commands.blocked(getKit().S));
+  const turn = (S) => ({ revision: S.g.revision, handKey: S.g.handKey }); // Zugkennung: Der Server lehnt veraltete Aktionen ab
+  let amount = '';
+  socket.on('disconnect', () => { if (active()) gate.invalidate(); });
+  document.addEventListener('input', (e) => { if (active() && e.target.id === short + '-amount') amount = e.target.value; });
+  document.addEventListener('submit', (e) => {
+    if (!active() || e.target.id !== short + '-raise') return;
+    e.preventDefault();
+    commands.run('action', { ...turn(getKit().S), type: 'raise', amount: Number(amount) });
+  });
+  return {
+    chipStack: chips.chipStack, turn,
+    get amount() { return amount; },
+    get rebuying() { return gate.busy; },
+    // Neuer Stand: Mit jeder Setzrunde beginnt der Betrag beim Mindestwert, die Einsätze fliegen in den Pot
+    update(S, prev) {
+      if (S.g?.legal && (!prev?.g?.legal || prev.g.street !== S.g.street)) amount = String(S.g.legal.minTo);
+      chips.animateChips(hand(prev), hand(S));
+    },
+    rebuy(S) { if (!commands.blocked(S)) gate.run('rebuy').then((r) => { if (r.uncertain) toast(r.error, true); }); },
+  };
+};

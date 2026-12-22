@@ -3,7 +3,6 @@
 // Highlight „Stapel-Schlacht“: Wird +2 auf +2 gestapelt, wächst der Zähler über der Ablage („+6!“), der Verlierer bekommt den ganzen Schwall.
 // Geheimnisse: Fremde Karten fliegen nur als Kartenrücken; die Werte kennt diese Ansicht gar nicht.
 import { shedEvents, skipped, seatOf, flyBacks, fanIn, handKeys } from '/games/shedding-events.js';
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
 const HUE = { r: '#d9423a', y: '#e9b320', g: '#2f9a55', b: '#2f6fd0', p: '#d94f9a', t: '#22a5a0', o: '#e27a2c', v: '#8455c8' };
 const RING = '<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><path d="M50 12a38 38 0 0 1 36 26M50 88a38 38 0 0 1-36-26"/><path d="M78 20l9 18-19 2M22 80l-9-18 19-2" stroke-linejoin="round"/></svg>';
 let known = new Set(), battle = 0;

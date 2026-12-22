@@ -41,7 +41,7 @@
       return I18n.html`<div class="wk-stage zz-stage">${W.head({ eyebrow: tt('Tierpark', 'Zoo'), title: tt('Schau genau hin', 'Look closely'), chips: [W.chip('⏱', `${left} s`, left <= 3 ? 'warn' : ''), W.chip('🐾', `${c.round.types.length} ${tt('Tierarten', 'animal kinds')}`)] })}<div class="zz-scene" role="img" aria-label="Tiere im Bild">${rows}</div></div>`;
     },
     question: (c) => (c.round ? `<div class="pk-q"><h2>${esc(questionText(c.round.question.text))}</h2></div>` : ''),
-    hint: () => 'Schau genau hin und tipp die Zahl ein, sobald du sie weißt',
+    hint: () => I18n.t('Schau genau hin und tipp die Zahl ein, sobald du sie weißt'),
     form: () => pkForm({ kind: 'answer', label: I18n.t('Deine Antwort als Zahl'), placeholder: I18n.t('Deine Zahl'), inputmode: 'numeric', max: 4, button: I18n.t('Antworten') }),
     formPayload(text) { const n = Number(String(text).replace(',', '.')); return Number.isFinite(n) ? { answer: n } : null; },
     solution: (sol) => I18n.html`<div class="sm-answer" role="status"><small>Richtig ist</small><b>${sol.answer}</b><span>${esc(questionText(sol.question))}</span></div>`,

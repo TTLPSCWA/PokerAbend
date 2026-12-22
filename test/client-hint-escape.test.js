@@ -27,8 +27,7 @@ function definitionOf(id) {
 const players = [{ id: 'me', name: 'Anna' }, { id: 'evil', name: EVIL }];
 
 test('BacklogKit escapes player names and preserves both existing fallback policies', () => {
-  const window = {};
-  vm.runInNewContext(read('public/games/backlog-kit.js'), { window, esc });
+  const window = { BacklogKit: backlogKitFor({ esc }) };
   const S = { players: [...players, { id: 'empty', name: '' }] };
   for (const getName of [window.BacklogKit.name, window.BacklogKit.nameOf]) {
     assert.equal(getName(S, 'me'), 'Anna');

@@ -3,12 +3,12 @@
 // Mit einer Handkarte gewählt: eigene Ablage antippen = abwerfen und Zug beenden.
 'use strict';
 {
-  const tx = (de, en) => I18n.language === 'en' ? en : de;
+  const { tx } = BacklogKit;
   let sel = null; // { kind: 'hand' | 'stock' | 'pile', index }
   // Karte: 1–4 blau, 5–8 grün, 9–12 rot (mit Form je Gruppe), große Zahl und kleine in den Ecken. Joker: dunkel mit Goldstern – deutlich anders.
   const num = (n, { cls = '', attrs = '', tag = 'button' } = {}) => {
     const corner = n === 0 ? '★' : n;
-    return `<${tag} ${tag === 'button' ? 'type="button"' : 'role="img"'} class="kc kc-st ${n === 0 ? 'joker' : I18n.html`st-${Math.ceil(n / 4)}`} ${cls}" ${attrs} aria-label="${n === 0 ? 'Joker' : n}">${n ? colorMark('bgr'[Math.ceil(n / 4) - 1]) : ''}
+    return `<${tag} ${tag === 'button' ? 'type="button"' : 'role="img"'} class="kc kc-st ${n === 0 ? 'joker' : `st-${Math.ceil(n / 4)}`} ${cls}" ${attrs} aria-label="${n === 0 ? 'Joker' : n}">${n ? colorMark('bgr'[Math.ceil(n / 4) - 1]) : ''}
       <span class="cr tl">${corner}</span><span class="v">${n === 0 ? I18n.html('★<small>Joker</small>') : n}</span><span class="cr br">${corner}</span></${tag}>`;
   };
   const same = (a, b) => a && b && a.kind === b.kind && (a.index ?? 0) === (b.index ?? 0) && (a.owner || null) === (b.owner || null);
@@ -33,7 +33,7 @@
   const depth = (n) => n >= 7 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0;
   const kit = kitGame({
     id: 'stapelrennen',
-    afterRender() { document.querySelector('.kg-stapelrennen')?.setAttribute('data-art-skipbo', ''); }, // ART-009 (art.css)
+    rootAttr: 'data-art-skipbo', // ART-009 (art.css)
     cardUX: true,
     sort: {color:(n)=>n===0?999:Math.ceil(n/4)*100+n,number:(n)=>n===0?13:n},
     onClear(){sel=null;},
@@ -48,7 +48,7 @@
       const topCard = (c) => (c === null || c === undefined ? '' : num(c, { tag: 'span' }));
       const builds = `<ul class="look-list">${g.build.map((b, i) => I18n.html`<li><b>Reihe ${i + 1}:</b> ${b.count ? `1–${b.count}${b.jokers.length ? I18n.html` (★ als ${b.jokers.map((j) => j + 1).join(', ')})` : ''}` : I18n.t('leer')} · nächste: <b>${b.next}</b></li>`).join('')}</ul>`;
       const people = S.players.filter((p) => p.inRound).sort((a, b) => (b.id === S.you?.id) - (a.id === S.you?.id));
-      return [{ title: 'Baureihen in der Mitte', html: builds }, ...people.map((p) => ({
+      return [{ title: tx('Baureihen in der Mitte', 'Building piles in the middle'), html: builds }, ...people.map((p) => ({
         title: p.id === S.you?.id ? I18n.t('Deine Ablagen') : I18n.html`Ablagen von ${p.name}`,
         html: I18n.html`<p class="look-stock">Stapel: <b>${p.stock} Karte${p.stock === 1 ? '' : 'n'}</b>${p.stock ? ' · oben:' : ''} ${topCard(p.stockTop)}</p>${(p.piles || []).map((pile, i) => I18n.html`<div class="look-pile"><h4>Ablage ${i + 1} · ${pile.length} Karte${pile.length === 1 ? '' : 'n'}</h4>${lookFan(pile.map((c) => num(c, { tag: 'span' })), { topLabel: 'oben – spielbar' })}</div>`).join('')}`,
       }))];
@@ -68,7 +68,7 @@
       "Zug beenden: eine Handkarte auf eine deiner 4 Ablagen.",
       "Punkte: 25 plus 5 je Restkarte im Stapel der anderen.",
     ],
-    house: () => ['Ohne Hand- und Nachziehkarten darfst du weitergeben. Kann niemand mehr legen, endet die Runde unentschieden.'],
+    house: () => [tx('Ohne Hand- und Nachziehkarten darfst du weitergeben. Kann niemand mehr legen, endet die Runde unentschieden.', 'With no hand cards and an empty draw pile you may pass. If nobody can play, the round is a draw.')],
     playerInfo: (p) => I18n.html`Stapel ${p.stock}${p.stockTop !== null && p.stockTop !== undefined ? I18n.html` (oben ${p.stockTop === 0 ? '★' : p.stockTop})` : ''} · ${p.cards} Handkarten`,
     onState(S, prev) { if (!prev||CardInteraction.context(S)!==CardInteraction.context(prev)) sel = null; },
     // Am Platz: oberste Karte des Spielstapels mit Restanzahl, darunter die vier Ablagen klein
@@ -111,7 +111,7 @@
       const ending = mine && sel?.kind === 'hand';
       const mineHTML = me?.inRound ? I18n.html`<section class="st-mine"><div class="cw-section-head"><span class="cw-eyebrow">${tx('DEIN BEREICH', 'YOUR PLAY AREA')}</span><span>${ending ? tx('Handkarte gewählt · Ablage beendet den Zug', 'Hand card selected · Discard to end your turn') : tx('Karte wählen, dann Ziel antippen', 'Choose a card, then tap its destination')}</span></div><div class="st-row">
         <div class="st-piles ${ending ? 'ending' : ''}"><div class="st-row">${piles(me, true)}</div><small>${ending ? I18n.html('<b>Handkarte auf eine Ablage = Zug beenden</b>') : I18n.t('Deine Ablagen')} <button type="button" class="look-btn" data-g="look" aria-label="Alle Ablagen ansehen">${svg('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>')}</button></small></div>
-        <div class="st-stock st-goal-stock" data-depth="${depth(me.stock)}"><span class="cw-eyebrow">${tx('DEIN ZIEL', 'YOUR GOAL')}</span>${me.stock ? num(me.stockTop, { cls: I18n.html`big ${same(sel, { kind: 'stock' }) ? 'sel' : ''}`, attrs: mine ? `data-g="pick" data-kind="stock" data-drag="stock" data-card-key="source:${me.id}:stock" aria-pressed="${!!same(sel,{kind:'stock'})}"` : 'disabled' }) : '<span class="kc kc-empty big"></span>'}<small>Dein Stapel: <b>${me.stock}</b></small><span class="st-goal-note">${tx('Diesen Stapel leeren', 'Clear this pile')}</span></div>
+        <div class="st-stock st-goal-stock" data-depth="${depth(me.stock)}"><span class="cw-eyebrow">${tx('DEIN ZIEL', 'YOUR GOAL')}</span>${me.stock ? num(me.stockTop, { cls: `big ${same(sel, { kind: 'stock' }) ? 'sel' : ''}`, attrs: mine ? `data-g="pick" data-kind="stock" data-drag="stock" data-card-key="source:${me.id}:stock" aria-pressed="${!!same(sel,{kind:'stock'})}"` : 'disabled' }) : '<span class="kc kc-empty big"></span>'}<small>Dein Stapel: <b>${me.stock}</b></small><span class="st-goal-note">${tx('Diesen Stapel leeren', 'Clear this pile')}</span></div>
         </div></section>` : '';
       // Am großen Tisch sitzen die Gegner mit Stapel und Ablagen an ihren Plätzen
       return `<div class="kg-table st-workbench"><header class="cw-table-head"><div><span class="cw-eyebrow">SKIP-BO · ${tx('REIHE FÜR REIHE', 'ONE STACK AT A TIME')}</span><h2>${tx('Die nächste Zahl wartet.', 'The next number awaits.')}</h2></div><span class="cw-turn ${mine ? 'is-mine' : ''}">${S.phase === 'over' ? tx('Runde beendet', 'Round complete') : mine ? tx('Du bist am Zug', 'Your turn') : `${esc(S.players.find((p) => p.id === S.turnId)?.name || '')} · ${tx('am Zug', 'on turn')}`}</span></header><section class="st-shared"><div class="cw-section-head"><span class="cw-eyebrow">${tx('GEMEINSAME BAUREIHEN', 'SHARED BUILDING PILES')}</span><span>1 → 12</span></div><div class="st-builds">${build}</div></section>${mineHTML}${partnerHTML}${ui.ring ? '' : `<section class="st-opponents"><div class="cw-section-head"><span class="cw-eyebrow">${tx('OFFENE STAPEL AM TISCH', 'PUBLIC PILES AT THE TABLE')}</span></div><div class="st-others">${others}</div></section>`}</div>`;

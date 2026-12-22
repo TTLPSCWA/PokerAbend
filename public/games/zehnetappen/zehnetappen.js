@@ -4,7 +4,7 @@
 // Die Prüfung im Browser ist nur Anzeige – der Server entscheidet.
 'use strict';
 {
-  const tx = (de, en) => I18n.language === 'en' ? en : de;
+  const { tx, nameOf } = BacklogKit;
   const COLOR = { r: 'Rot', g: 'Grün', b: 'Blau', y: 'Gelb' };
   const SKIP = '<svg class="sym" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6.5 17.5l11-11" stroke="currentColor" stroke-width="3"/></svg>';
   let picked = new Set();  // gewählte Karte(n) zum Anlegen oder Abwerfen
@@ -24,21 +24,9 @@
     return `<${tag} ${tag === 'button' ? 'type="button"' : 'role="img"'} class="kc kc-ze ze-${c.c} ${cls}" ${attrs} aria-label="${esc(I18n.t(label))}">${colorMark(c.c)}
       <span class="cr tl">${corner}</span><span class="v">${face}</span><span class="cr br">${corner}</span>${badge}</${tag}>`;
   };
-  const TYPE = { set: 'gleiche Zahl', run: 'Folge', color: 'eine Farbe' };
+  const typeName = (gr) => ({ set: tx('gleiche Zahl', 'same number'), run: tx('Folge', 'run'), color: tx('eine Farbe', 'one colour') }[gr.type]);
   const SET_WORD = { 2: 'Zwilling', 3: 'Drilling', 4: 'Vierling', 5: 'Fünfling' };
   const groupName = (gr) => (gr.type === 'set' ? tx(SET_WORD[gr.size],`${gr.size} of a kind`) : gr.type === 'run' ? tx(`${gr.size}er-Folge`,`${gr.size}-card run`) : tx(`${gr.size} einer Farbe`,`${gr.size} of one colour`));
-  // Passen die Karten als Gruppe? (wie auf dem Server: Joker füllen Lücken, Aussetzen nie, mindestens eine echte Karte)
-  function validGroup(type, cards) {
-    if (cards.some((c) => c.c === 's')) return false;
-    const nat = cards.filter((c) => c.c !== 'j');
-    if (!nat.length) return false;
-    if (type === 'set') return new Set(nat.map((c) => c.n)).size <= 1;
-    if (type === 'color') return new Set(nat.map((c) => c.c)).size <= 1;
-    if (cards.length > 12) return false;
-    const ns = nat.map((c) => c.n);
-    if (new Set(ns).size !== ns.length) return false;
-    return Math.max(...ns) - Math.min(...ns) + 1 <= cards.length;
-  }
   // Kurzer Grund, warum ein Feld noch nicht passt (null = passt)
   function reason(gr, cards, exact) {
     if (!cards.length) return tx(`noch ${gr.size} Karten`,`${gr.size} cards still needed`);
@@ -67,7 +55,7 @@
     if (c.c === 'j') return [...(hi < 12 ? ['high'] : []), ...(lo > 1 ? ['low'] : [])];
     return c.n === hi + 1 && hi < 12 ? ['high'] : c.n === lo - 1 && lo > 1 ? ['low'] : [];
   }
-  const jokerLabel = (gr, i) => `★ = ${gr.type === 'color' ? COLOR[gr.vals[i]] : gr.vals[i]}`;
+  const jokerLabel = (gr, i) => `★ = ${gr.type === 'color' ? CardInteraction.term(COLOR[gr.vals[i]]) : gr.vals[i]}`;
   const groupCards = (gr, tag = 'span') => gr.cards.map((c, i) => (c.c === 'j'
     ? `<span class="ze-cw">${card(c, { tag })}<small class="ze-jv">${jokerLabel(gr, i)}</small></span>` : card(c, { tag }))).join('');
 
@@ -115,7 +103,7 @@
 
   const kit = kitGame({
     id: 'zehnetappen',
-    afterRender() { document.querySelector('.kg-zehnetappen')?.setAttribute('data-art-phase10', ''); }, // ART-008 (art.css)
+    rootAttr: 'data-art-phase10', // ART-008 (art.css)
     cardUX: true,
     onClear: clearSelection,
     ring: false,
@@ -125,12 +113,12 @@
     },
     resultExtra(S) { return `<div class="cw-result ze-result"><span class="cw-eyebrow">PHASE 10</span><h3>${tx('Runde ausgewertet.', 'Round scored.')}</h3><p>${tx('Die bestätigte Wertung und die erreichten Phasen findest du im Stand. Der Host startet die nächste Runde.', 'Find confirmed scores and completed phases in the standings. The host starts the next round.')}</p></div>`; },
     look(S) {
-      const laid = Object.entries(S.g.laid).filter(([, gs]) => gs.length).map(([id, gs]) => I18n.html`<div class="look-pile"><h4>${esc(S.players.find((p) => p.id === id)?.name ?? '?')} · Phase ${S.players.find((p) => p.id === id)?.phase ?? ''}</h4>${gs.map((gr) => `<p class="hint" style="margin:6px 0 2px">${TYPE[gr.type]}</p><div class="look-fan">${groupCards(gr)}</div>`).join('')}</div>`).join('');
+      const laid = Object.entries(S.g.laid).filter(([, gs]) => gs.length).map(([id, gs]) => I18n.html`<div class="look-pile"><h4>${nameOf(S, id)} · Phase ${S.players.find((p) => p.id === id)?.phase ?? ''}</h4>${gs.map((gr) => `<p class="hint" style="margin:6px 0 2px">${typeName(gr)}</p><div class="look-fan">${groupCards(gr)}</div>`).join('')}</div>`).join('');
       const thrown = S.moves.filter((m) => m.t === 'wirft ab' && m.d).slice(-5).map((m) => card(m.d, { tag: 'span' }));
-      return [{ title: 'Ausgelegte Phasen', html: laid || I18n.html('<p class="hint">Noch hat niemand eine Phase ausgelegt.</p>') },
-        { title: 'Ablage – die letzten 5 Karten', note: 'Ganz rechts liegt die oberste Karte.', html: lookFan(thrown, { topLabel: 'oben' }) }];
+      return [{ title: tx('Ausgelegte Phasen', 'Completed phases'), html: laid || I18n.html('<p class="hint">Noch hat niemand eine Phase ausgelegt.</p>') },
+        { title: tx('Ablage – die letzten 5 Karten', 'Discard pile – the last 5 cards'), note: tx('Ganz rechts liegt die oberste Karte.', 'The top card is on the far right.'), html: lookFan(thrown) }];
     },
-    moveDetail: (m) => (m.d && m.d.c ? `<span class="look-d">${m.d.c === 'j' ? 'Joker' : m.d.c === 's' ? 'Aussetzen' : `${COLOR[m.d.c]} ${m.d.n}`}</span>` : ''),
+    moveDetail: (m) => (m.d && m.d.c ? `<span class="look-d">${m.d.c === 'j' ? 'Joker' : m.d.c === 's' ? CardInteraction.term('Aussetzen') : `${CardInteraction.term(COLOR[m.d.c])} ${m.d.n}`}</span>` : ''),
     name: 'Phase 10',
     // Erste Schritte beim ersten Spiel (3 Schritte, abschaltbar unter „Ich“)
     intro: [
@@ -162,7 +150,7 @@
       const g = S.g;
       const m = modeOf(S);
       if (skipFor !== null) return tx('Wer soll aussetzen?', 'Who should skip a turn?');
-      if (!myTurn) return `${esc(S.players.find((p) => p.id === S.turnId)?.name ?? '?')} ${tx('ist dran – du kannst schon Karten in die Gruppen legen','is on turn — you may already prepare your groups')}`;
+      if (!myTurn) return `${nameOf(S, S.turnId)} ${tx('ist dran – du kannst schon Karten in die Gruppen legen','is on turn — you may already prepare your groups')}`;
       if (g.step === 'draw') return tx('Zieh eine Karte – vom Stapel oder die oberste der Ablage', 'Draw a card — from the deck or the top of the discard pile');
       if (m === 'discard') return tx('Abwerfen: genau eine Karte wählen, dann „Abwerfen“ oder die Ablage antippen', 'Discard: choose exactly one card, then confirm “Discard” or choose the discard pile');
       if (m === 'hit') return picked.size ? tx('Die leuchtenden Auslagen passen – antippen zum Anlegen', 'Highlighted groups fit — choose one to add your card') : tx('Anlegen: Karte wählen – oder „Abwerfen“, wenn du fertig bist', 'Add cards: select a card — or choose “Discard” when finished');
@@ -203,7 +191,7 @@
     main(S) {
       const g = S.g;
       const me = meOf(S);
-      const name = (id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+      const name = (id) => nameOf(S, id);
       const playing = canAct(S);
       const m = modeOf(S);
       const one = picked.size === 1 ? handCard(S, [...picked][0]) : null;
@@ -215,10 +203,10 @@
         const sd = hitting ? sides(gr, one) : [];
         const fits = sd.length > 0;
         const both = fits && one.c === 'j' && gr.type === 'run' && sd.length === 2;
-        const label = I18n.html`Gruppe ${TYPE[gr.type]} von ${name(id)}${fits ? ' – passt, antippen zum Anlegen' : ''}`;
+        const label = I18n.html`Gruppe ${typeName(gr)} von ${name(id)}${fits ? tx(' – passt, antippen zum Anlegen', ' – fits, tap to add') : ''}`;
         return `<div class="ze-group ${fits ? 'can' : ''}" ${playing && m === 'hit' ? 'data-drop="group"' : ''} data-owner="${id}" data-group="${i}">
           <button type="button" class="ze-gbtn" data-g="hit" data-owner="${id}" data-group="${i}" ${fits && !both ? '' : 'disabled'} aria-label="${label}">
-            <small>${TYPE[gr.type]}${gr.type === 'run' ? ` ${gr.vals[0]}–${gr.vals[gr.vals.length - 1]}` : ''}</small><span class="ze-cards">${groupCards(gr)}</span></button>
+            <small>${typeName(gr)}${gr.type === 'run' ? ` ${gr.vals[0]}–${gr.vals[gr.vals.length - 1]}` : ''}</small><span class="ze-cards">${groupCards(gr)}</span></button>
           ${both ? I18n.html`<span class="ze-ends"><button type="button" class="btn btn-sm btn-brass" data-g="hit" data-owner="${id}" data-group="${i}" data-side="low">${tx('unten','Low')} (${gr.vals[0] - 1})</button><button type="button" class="btn btn-sm btn-brass" data-g="hit" data-owner="${id}" data-group="${i}" data-side="high">${tx('oben','High')} (${gr.vals[gr.vals.length - 1] + 1})</button></span>` : ''}</div>`;
       }).join('')}</div>`).join('');
       const targetPile = playing && (m === 'discard' && picked.size === 1 || draggingId !== null);
@@ -229,7 +217,7 @@
         ${me?.inRound ? `<ol class="ze-flow" aria-label="${tx('Schritte deines Zugs', 'Your turn steps')}"><li ${ownTurn && g.step === 'draw' ? 'aria-current="step"' : ''}><b>01</b>${tx('Ziehen', 'Draw')}</li><li ${ownTurn && g.step === 'play' && m !== 'discard' ? 'aria-current="step"' : ''}><b>02</b>${me.laidDone ? tx('Anlegen', 'Add cards') : tx('Auslegen', 'Lay down')}</li><li ${ownTurn && m === 'discard' ? 'aria-current="step"' : ''}><b>03</b>${tx('Abwerfen', 'Discard')}</li></ol>` : ''}
         <div class="ze-top">${phase}
         <div class="kg-piles"><div class="kg-pile">${backCard(g.deck)}<small>Stapel</small></div>
-          <div class="kg-pile ${targetPile ? 'ze-target' : ''}" ${playing ? 'data-drop="discard"' : ''}><button type="button" class="ze-pile-btn" data-g="discard-pile" ${targetPile ? '' : 'disabled'} aria-label="Ablage${targetPile ? ' – hier abwerfen' : ''}">${top}</button><small>${targetPile ? 'Hier abwerfen' : I18n.t('Ablage')}</small></div></div></div>
+          <div class="kg-pile ${targetPile ? 'ze-target' : ''}" ${playing ? 'data-drop="discard"' : ''}><button type="button" class="ze-pile-btn" data-g="discard-pile" ${targetPile ? '' : 'disabled'} aria-label="${I18n.t('Ablage')}${targetPile ? tx(' – hier abwerfen', ' – discard here') : ''}">${top}</button><small>${targetPile ? tx('Hier abwerfen', 'Discard here') : I18n.t('Ablage')}</small></div></div></div>
         ${selectionGroups(S)}
         <section class="ze-public"><div class="cw-section-head"><span class="cw-eyebrow">${tx('OFFENE AUSLAGEN', 'PUBLIC GROUPS')}</span><span>${tx('Hier kannst du nach deiner Phase anlegen', 'Add cards here after completing your phase')}</span></div><div class="ze-table">${laid || I18n.html('<p class="hint">Noch hat niemand eine Phase ausgelegt.</p>')}</div></section>
       </div>`;

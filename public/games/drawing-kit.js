@@ -10,7 +10,7 @@ function drawingHTML(strokes, label = 'Zeichnung') {
 }
 
 function drawingGame({ id, name, short, intro }) {
-  const isChain = id === 'kritzelpost', isGuess = id === 'malen-raten';
+  const tx = I18n.content, isChain = id === 'kritzelpost', isGuess = id === 'malen-raten';
   let draftKey = '', strokes = [], color = DRAW_COLORS[0], size = 8;
   let pointer = null, editor = null, timer = null, dirty = false, serial = 0;
   const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -70,7 +70,7 @@ function drawingGame({ id, name, short, intro }) {
     editor.querySelector('[data-undo]').addEventListener('click', () => { strokes.pop(); changed(); paint(); });
     editor.querySelector('[data-clear]').addEventListener('click', async () => {
       const key = draftKey;
-      if (!strokes.length || !await ask({ title: 'Zeichnung leeren?', text: 'Alle Striche dieser Zeichnung entfernen?', ok: 'Leeren', danger: true })) return;
+      if (!strokes.length || !await ask({ title: tx('Zeichnung leeren?', 'Clear the drawing?'), text: tx('Alle Striche dieser Zeichnung entfernen?', 'Remove every stroke of this drawing?'), ok: tx('Leeren', 'Clear'), danger: true })) return;
       if (key !== draftKey || !valid()) return;
       strokes = []; changed(); paint();
     });
@@ -78,7 +78,7 @@ function drawingGame({ id, name, short, intro }) {
     const point = (e) => { const rect = canvas.getBoundingClientRect(); return [Math.max(0, Math.min(1000, Math.round((e.clientX - rect.left) / rect.width * 1000))), Math.max(0, Math.min(1000, Math.round((e.clientY - rect.top) / rect.height * 1000)))]; };
     canvas.addEventListener('pointerdown', (e) => {
       if (pointer !== null || e.button !== 0 || !valid()) return;
-      if (strokes.length >= 60 || strokes.reduce((n, s) => n + s.points.length, 0) >= 800) return toast('Zeichnung voll – nutze Rückgängig', true);
+      if (strokes.length >= 60 || strokes.reduce((n, s) => n + s.points.length, 0) >= 800) return toast(tx('Zeichnung voll – nutze Rückgängig', 'The drawing is full – use Undo'), true);
       pointer = e.pointerId; canvas.setPointerCapture(pointer);
       strokes.push({ color, size, points: [point(e)] }); paint(); e.preventDefault();
     });
@@ -96,8 +96,8 @@ function drawingGame({ id, name, short, intro }) {
   }
   const reveal = (S) => {
     const G = S.g;
-    if (isChain) return `<div class="draw-chains">${(G.chains || []).map((chain) => I18n.html`<details open><summary>Kette von ${esc(pkName(S, chain.owner))}</summary><ol>${chain.pages.map((page) => `<li><b>${esc(pkName(S, page.author))}</b>${page.image ? drawingHTML(page.image) : `<p>${esc(page.text || 'Keine Beschreibung abgegeben')}</p>`}</li>`).join('')}</ol></details>`).join('')}</div>`;
-    return `${drawingHTML(G.image)}${isGuess ? I18n.html`<h2 class="draw-solution">Gesucht: ${esc(G.prompt)}</h2><p>${(G.guessed || []).map((id) => esc(pkName(S, id))).join(', ') || 'Niemand'} hat richtig geraten.</p>` : I18n.html`<p>Gezeichnet von ${esc(pkName(S, G.artist))}</p><ol class="draw-results">${(G.results || []).map((row) => I18n.html`<li><b>${esc(row.text)}</b><span>${esc(pkName(S, row.id))} · ${row.votes} Stimmen · ${row.votes * 100} Punkte</span></li>`).join('')}</ol>`}`;
+    if (isChain) return `<div class="draw-chains">${(G.chains || []).map((chain) => I18n.html`<details open><summary>Kette von ${esc(pkName(S, chain.owner))}</summary><ol>${chain.pages.map((page) => `<li><b>${esc(pkName(S, page.author))}</b>${page.image ? drawingHTML(page.image) : `<p>${esc(page.text || tx('Keine Beschreibung abgegeben', 'No description submitted'))}</p>`}</li>`).join('')}</ol></details>`).join('')}</div>`;
+    return `${drawingHTML(G.image)}${isGuess ? I18n.html`<h2 class="draw-solution">Gesucht: ${esc(G.prompt)}</h2><p>${(G.guessed || []).map((id) => esc(pkName(S, id))).join(', ') || tx('Niemand', 'Nobody')} hat richtig geraten.</p>` : I18n.html`<p>Gezeichnet von ${esc(pkName(S, G.artist))}</p><ol class="draw-results">${(G.results || []).map((row) => I18n.html`<li><b>${esc(row.text)}</b><span>${esc(pkName(S, row.id))} · ${row.votes} Stimmen · ${row.votes * 100} Punkte</span></li>`).join('')}</ol>`}`;
   };
   const kit = partyGame({
     id, name, short, intro, noBots: true, rules: `<h3>${esc(name)}</h3><ul>${short.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>`,
@@ -108,28 +108,28 @@ function drawingGame({ id, name, short, intro }) {
     keepMain: (S) => !!editor?.isConnected && currentKey(S) === draftKey && S.phase === 'playing' && S.g?.draw && (!S.g.ready || isGuess),
     hint(S) {
       const G = S.g;
-      if (G.ready) return isGuess ? 'Richtig! Warte, bis die anderen fertig sind.' : 'Dein Beitrag ist abgegeben. Warte auf die anderen.';
-      if (G.draw) return 'Zeichne ohne Buchstaben. Farben und Werkzeuge stehen über dem Bild.';
-      if (G.stage === 'vote') return 'Wähle deine Lieblings-Bildunterschrift. Die eigene zählt nicht.';
-      return G.canWrite ? isGuess ? 'Welcher Begriff ist gesucht? Deine Vermutungen sieht niemand sonst.' : isChain && G.step === 1 ? 'Schreib einen kurzen Begriff oder Satz für deine Kette.' : 'Beschreibe das Bild mit wenigen Worten.' : 'Du schaust zu – die Mitspieler arbeiten gerade.';
+      if (G.ready) return isGuess ? tx('Richtig! Warte, bis die anderen fertig sind.', 'Correct! Wait until the others are done.') : tx('Dein Beitrag ist abgegeben. Warte auf die anderen.', 'Your entry is submitted. Wait for the others.');
+      if (G.draw) return tx('Zeichne ohne Buchstaben. Farben und Werkzeuge stehen über dem Bild.', 'Draw without letters. Colours and tools are above the picture.');
+      if (G.stage === 'vote') return tx('Wähle deine Lieblings-Bildunterschrift. Die eigene zählt nicht.', 'Vote for your favourite caption. Your own does not count.');
+      return G.canWrite ? isGuess ? tx('Welcher Begriff ist gesucht? Deine Vermutungen sieht niemand sonst.', 'Which word is it? Nobody else sees your guesses.') : isChain && G.step === 1 ? tx('Schreib einen kurzen Begriff oder Satz für deine Kette.', 'Write a short word or sentence for your chain.') : tx('Beschreibe das Bild mit wenigen Worten.', 'Describe the picture in a few words.') : tx('Du schaust zu – die Mitspieler arbeiten gerade.', 'You are watching – the players are busy.');
     },
     question(S) {
       const G = S.g;
-      if (G.stage === 'reveal') return `<div class="pk-q"><h2>${isChain ? 'Eure Kritzelpost' : isGuess ? I18n.t('Auflösung') : 'Eure Bildunterschriften'}</h2></div>`;
-      return `<div class="pk-q"><h2>${G.prompt ? esc(G.prompt) : G.stage === 'vote' ? 'Welche Bildunterschrift gefällt dir?' : isChain ? I18n.html`Kritzelpost · Schritt ${G.step || 1} von ${G.steps || 1}` : isGuess ? I18n.html`${esc(pkName(S, G.artist))} zeichnet` : G.step === 1 ? 'Eine Zeichnung entsteht' : 'Finde eine Bildunterschrift'}</h2>${G.previous?.text ? `<p>${esc(G.previous.text || 'Keine Vorlage')}</p>` : ''}${isGuess && G.mine && !G.ready && G.stage === 'write' ? I18n.html`<small>„${esc(G.mine)}“ ist noch nicht richtig. Versuch es erneut.</small>` : ''}</div>`;
+      if (G.stage === 'reveal') return `<div class="pk-q"><h2>${isChain ? tx('Eure Kritzelpost', 'Your doodle mail') : isGuess ? I18n.t('Auflösung') : tx('Eure Bildunterschriften', 'Your captions')}</h2></div>`;
+      return `<div class="pk-q"><h2>${G.prompt ? esc(G.prompt) : G.stage === 'vote' ? tx('Welche Bildunterschrift gefällt dir?', 'Which caption do you like?') : isChain ? I18n.html`Kritzelpost · Schritt ${G.step || 1} von ${G.steps || 1}` : isGuess ? I18n.html`${esc(pkName(S, G.artist))} zeichnet` : G.step === 1 ? tx('Eine Zeichnung entsteht', 'A drawing is taking shape') : tx('Finde eine Bildunterschrift', 'Find a caption')}</h2>${G.previous?.text ? `<p>${esc(G.previous.text)}</p>` : ''}${isGuess && G.mine && !G.ready && G.stage === 'write' ? I18n.html`<small>„${esc(G.mine)}“ ist noch nicht richtig. Versuch es erneut.</small>` : ''}</div>`;
     },
     board(S) {
       sync(S); const G = S.g;
-      if (G.stage === 'vote') return `${drawingHTML(G.image)}<div class="draw-answers">${G.answers.map((a) => `<button class="btn ${G.myVote === a.i ? 'btn-brass' : ''}" data-g="draw-vote" data-choice="${a.i}" ${!G.canVote || a.mine ? 'disabled' : ''}>${esc(a.text)}${a.mine ? ' (deine)' : G.myVote === a.i ? ' ✓' : ''}</button>`).join('')}</div>`;
+      if (G.stage === 'vote') return `${drawingHTML(G.image)}<div class="draw-answers">${G.answers.map((a) => `<button class="btn ${G.myVote === a.i ? 'btn-brass' : ''}" data-g="draw-vote" data-choice="${a.i}" ${!G.canVote || a.mine ? 'disabled' : ''}>${esc(a.text)}${a.mine ? tx(' (deine)', ' (yours)') : G.myVote === a.i ? ' ✓' : ''}</button>`).join('')}</div>`;
       if (G.draw && (!G.ready || isGuess)) return editorHTML();
-      return `${G.previous?.image ? drawingHTML(G.previous.image, 'Vorlage zum Beschreiben') : !isChain ? drawingHTML(G.image) : ''}${G.ready ? I18n.html('<p class="pk-mine">✓ Beitrag abgegeben</p>') : ''}`;
+      return `${G.previous?.image ? drawingHTML(G.previous.image, tx('Vorlage zum Beschreiben', 'Picture to describe')) : !isChain ? drawingHTML(G.image) : ''}${G.ready ? I18n.html('<p class="pk-mine">✓ Beitrag abgegeben</p>') : ''}`;
     },
     reveal,
     writeForm(S) {
       const G = S.g;
       if (G.draw && (!G.ready || isGuess)) return isGuess ? I18n.html('<span class="waiting">Deine Zeichnung wird automatisch geteilt.</span>') : I18n.html('<button class="btn btn-brass" data-g="draw-done">Zeichnung abgeben</button>');
       if (!G.canWrite || G.ready) return '';
-      return pkForm({ kind: 'answer', label: isGuess ? 'Deine Vermutung' : 'Dein Text', placeholder: isGuess ? 'Welcher Begriff ist das?' : 'Dein Begriff oder deine Beschreibung', value: isGuess ? '' : G.mine || '', button: isGuess ? 'Raten' : 'Abgeben', counter: !isGuess });
+      return pkForm({ kind: 'answer', label: isGuess ? tx('Deine Vermutung', 'Your guess') : tx('Dein Text', 'Your text'), placeholder: isGuess ? tx('Welcher Begriff ist das?', 'Which word is this?') : tx('Dein Begriff oder deine Beschreibung', 'Your word or description'), value: isGuess ? '' : G.mine || '', button: isGuess ? tx('Raten', 'Guess') : tx('Abgeben', 'Submit'), counter: !isGuess });
     },
     dockState: (S) => { const G = S.g || {}; return `${G.key}|${G.canWrite}|${G.draw}|${G.ready}|${G.mine || ''}`; },
     submit: (_kind, text) => send('answer', { key: lastState.g.key, text }),

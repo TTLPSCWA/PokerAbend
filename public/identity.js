@@ -80,11 +80,7 @@ const Identity = (() => {
   }
   async function call(path, body) {
     const url = '/api/identity' + path;
-    const options = { method: body ? 'POST' : 'GET', cache: 'no-store', credentials: 'same-origin' };
-    if (body) {
-      options.headers = { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' };
-      options.body = JSON.stringify(body);
-    }
+    const options = apiOptions(body ? 'POST' : 'GET', body);
     if (['/legacy', '/claim'].includes(path)) return DiscordAccess.json(url, options);
     // Eigenes Konto und Gerätekopplung bleiben bei einem Discord-Statuswechsel gültig.
     const response = await fetch(url, options);
@@ -97,7 +93,7 @@ const Identity = (() => {
     try { const data = await call(''); state.gameId = data.gameId; state.claimed = data.claimed || []; discordOn = !!data.discord; }
     catch { state.gameId = null; }
     state.discord = null;   // ohne Einrichtung gar nicht erst anfragen (die Routen antworten dann 404)
-    if (discordOn) { try { const res = await fetch('/auth/discord/status', { cache: 'no-store', credentials: 'same-origin' }); state.discord = res.ok ? await res.json() : null; } catch { state.discord = null; } }
+    if (discordOn) { try { const res = await fetch('/auth/discord/status', apiOptions()); state.discord = res.ok ? await res.json() : null; } catch { state.discord = null; } }
     adoptDiscordName();
     window.dispatchEvent(new Event('identityready'));
     paint();
@@ -130,7 +126,7 @@ const Identity = (() => {
       <div class="identity-row">${login}<button type="button" class="btn" id="p-discord-unlink">${esc(I18n.t('Trennen'))}</button><button type="button" class="btn btn-ghost" id="p-discord-logout-all">${esc(I18n.t('Überall abmelden'))}</button></div></div>`;
   }
   const discordPost = async (path, body = {}) => {
-    const res = await fetch('/auth/discord' + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' }, body: JSON.stringify(body) });
+    const res = await fetch('/auth/discord' + path, apiOptions('POST', body));
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || I18n.t('Die Verknüpfung hat nicht geklappt.'));
     return data;

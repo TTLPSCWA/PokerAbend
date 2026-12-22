@@ -2,7 +2,7 @@
 // In der Auflösung strahlt der Spot die bessere Antwort an, die andere wird abgedunkelt; das Publikum lacht je nach Stimmenzahl.
 // Highlight: Alle Stimmen für eine Antwort – Standing Ovation mit Applaus und Rosen.
 // Geheimnisse: Autoren und Stimmen erscheinen erst mit der Auflösung des Servers.
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
+import { t } from '../experience-common.js';
 const HA = '<svg class="xp-sl-ha" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd98a" stroke="#3a2a12" stroke-width="1.800"/><path d="M7 9.500l3 1.500-3 1M17 9.500l-3 1.500 3 1" fill="none" stroke="#3a2a12" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 14.500h10a5 5 0 0 1-10 0z" fill="#3a2a12"/></svg>';
 const MIC = '<svg viewBox="0 0 40 120" aria-hidden="true"><rect x="13" y="4" width="14" height="26" rx="7" fill="#c9ccd1" stroke="#22252b" stroke-width="2"/><path d="M13 13h14M13 19h14" stroke="#22252b" stroke-width="1.500"/><path d="M9 24a11 11 0 0 0 22 0M20 35v70M8 114h24" fill="none" stroke="#22252b" stroke-width="3" stroke-linecap="round"/><path d="M20 104l-12 10M20 104l12 10" stroke="#22252b" stroke-width="3" stroke-linecap="round"/></svg>';
 /** Wie ging ein Duell aus? `winner` ist der Index der Antwort mit den meisten Stimmen, `tie` bei Gleichstand, `ovation` beim Volltreffer. */

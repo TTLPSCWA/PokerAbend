@@ -4,8 +4,8 @@
   let sel = null; // gewählte Handkarte
   const RANKS = '6789TJQKA';
   const SIGN = { c: '♣', d: '♦', h: '♥', s: '♠' };
-  const SUIT_NAME = { c: 'Kreuz', d: 'Karo', h: 'Herz', s: 'Pik' };
-  const nameOf = BacklogKit.nameOf;
+  const { tx, nameOf } = BacklogKit;
+  const suitName = (s) => tx(...{ c: ['Kreuz', 'Clubs'], d: ['Karo', 'Diamonds'], h: ['Herz', 'Hearts'], s: ['Pik', 'Spades'] }[s]);
   const idx = (c) => RANKS.indexOf(c[0]);
   const beats = (g, def, atk) => (def[1] === atk[1] ? idx(def) > idx(atk) : def[1] === g.trump && atk[1] !== g.trump);
   const sortHand = (g, h) => [...h].sort((a, b) => (a[1] === g.trump) - (b[1] === g.trump) || 'cdhs'.indexOf(a[1]) - 'cdhs'.indexOf(b[1]) || idx(a) - idx(b));
@@ -26,7 +26,7 @@
       'Wer als Letzter Karten hat, ist der Durak.',
     ],
     house: () => [],
-    playerInfo: (p) => `${p.out ? 'fertig' : I18n.html`${p.cards} Karte${p.cards === 1 ? '' : 'n'}`}${p.role === 'attack' ? ' · greift an' : p.role === 'defend' ? ' · verteidigt' : ''}`,
+    playerInfo: (p) => `${p.out ? tx('fertig', 'done') : I18n.html`${p.cards} Karte${p.cards === 1 ? '' : 'n'}`}${p.role === 'attack' ? tx(' · greift an', ' · attacking') : p.role === 'defend' ? tx(' · verteidigt', ' · defending') : ''}`,
     seat: (p) => `${p.out ? I18n.html('<span>fertig</span>') : I18n.html`${fanHTML(p.cards)}<span>${p.cards} Karte${p.cards === 1 ? '' : 'n'}</span>`}${p.role === 'attack' ? I18n.html('<b class="kg-call">Angriff</b>') : p.role === 'defend' ? I18n.html('<b class="kg-call">Abwehr</b>') : ''}`,
     onState(S) {
       if (S.turnId !== S.you?.id || !(S.g?.hand || []).includes(sel)) sel = null;
@@ -35,9 +35,9 @@
       const g = S.g;
       const me = S.you?.id;
       if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} ist dran`;
-      if (me === g.defender) return sel ? 'Jetzt die Angriffskarte antippen, die du schlagen willst' : 'Wähl eine Karte zum Schlagen – oder nimm die Karten auf';
-      if (!g.table.length) return 'Du greifst an: Karte wählen, „Angreifen“';
-      return g.taking ? I18n.html`${nameOf(S, g.defender)} nimmt auf – du darfst noch Karten dazulegen` : 'Nachlegen (liegende Werte) oder „Genug“';
+      if (me === g.defender) return sel ? tx('Jetzt die Angriffskarte antippen, die du schlagen willst', 'Now tap the attacking card you want to beat') : tx('Wähl eine Karte zum Schlagen – oder nimm die Karten auf', 'Choose a card to beat with – or pick up the cards');
+      if (!g.table.length) return tx('Du greifst an: Karte wählen, „Angreifen“', 'You attack: choose a card, then “Attack”');
+      return g.taking ? I18n.html`${nameOf(S, g.defender)} nimmt auf – du darfst noch Karten dazulegen` : tx('Nachlegen (liegende Werte) oder „Genug“', 'Add cards of the ranks on the table, or “Enough”');
     },
     main(S) {
       const g = S.g;
@@ -50,8 +50,8 @@
           ${p.d ? `<span class="du-def">${frenchCard(p.d, { attrs: 'disabled tabindex="-1"' })}</span>` : ''}</div>`;
       }).join('');
       const trump = I18n.html`<div class="du-deck"><span class="du-trump-card">${g.trumpCard ? frenchCard(g.trumpCard, { cls: 'sideways', attrs: 'disabled tabindex="-1"' }) : ''}</span><span class="du-stack">${g.deck ? fanHTML(2) : ''}</span>
-        <small>Trumpf <b class="du-trump">${SIGN[g.trump]} ${SUIT_NAME[g.trump]}</b> · Stapel ${g.deck} · abgelegt ${g.discard}</small></div>`;
-      const roles = I18n.html`<div class="kg-chips"><div class="kg-chip">${nameOf(S, g.attacker)} greift ${nameOf(S, g.defender)} an${g.taking ? ' – wird aufgenommen' : ''}</div></div>`;
+        <small>Trumpf <b class="du-trump">${SIGN[g.trump]} ${suitName(g.trump)}</b> · Stapel ${g.deck} · abgelegt ${g.discard}</small></div>`;
+      const roles = I18n.html`<div class="kg-chips"><div class="kg-chip">${nameOf(S, g.attacker)} greift ${nameOf(S, g.defender)} an${g.taking ? tx(' – wird aufgenommen', ' – picking up') : ''}</div></div>`;
       return I18n.html`<div class="kg-table du-wrap">${trump}<div class="du-table" role="group" aria-label="Tisch">${pairs || I18n.html('<p class="hint">Noch keine Angriffskarte</p>')}</div>${roles}</div>`;
     },
     dock(S, myTurn) {

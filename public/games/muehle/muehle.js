@@ -10,10 +10,10 @@
   const MILLS = [];
   for (const r of [0, 8, 16]) for (const s of [0, 2, 4, 6]) MILLS.push([r + s, r + s + 1, r + ((s + 2) % 8)]);
   for (const m of [1, 3, 5, 7]) MILLS.push([m, m + 8, m + 16]);
-  const COLOR = ['Weiß', 'Schwarz'];
+  const { tx, nameOf } = BacklogKit;
+  const colorName = (i) => (i === 0 ? tx('Weiß', 'White') : tx('Schwarz', 'Black'));
   let from = null; // gewählter eigener Stein beim Ziehen
-  const nameOf = BacklogKit.nameOf;
-  const pos = (p) => I18n.html`left:${((XY[p][0] + 0.5) / 7) * 100}%;top:${((XY[p][1] + 0.5) / 7) * 100}%`;
+  const pos = (p) => `left:${((XY[p][0] + 0.5) / 7) * 100}%;top:${((XY[p][1] + 0.5) / 7) * 100}%`;
   const closes = (board, who, to, src = null) => { const b = [...board]; if (src !== null) b[src] = null; b[to] = who; return MILLS.some((m) => m.includes(to) && m.every((q) => b[q] === who)); };
   const stone = (color) => `<span class="mu-stone mu-${color}" aria-hidden="true"></span>`;
 
@@ -25,13 +25,14 @@
     id: 'muehle',
     moveDetail: (m) => (m.d && m.d.to !== undefined ? I18n.html`<span class="look-d">${m.d.from === null || m.d.from === undefined ? '' : I18n.html`Punkt ${m.d.from + 1} → `}Punkt ${m.d.to + 1}</span>` : ''),
     name: 'Mühle',
+    translate: (t) => (t === 'zieht' ? I18n.content('zieht', 'moves') : t), // im Wörterbuch steht das Kartenziehen
     direction: false,
     // Erste Schritte beim ersten Spiel (3 Schritte, abschaltbar unter „Ich“)
-    intro: [
-      ['Setzen', 'Abwechselnd setzt jeder seine 9 Steine auf freie Punkte. Drei eigene in einer Linie sind eine Mühle.'],
-      ['Ziehen', 'Danach tippst du einen eigenen Stein an und ziehst ihn auf einen leuchtenden Nachbarpunkt. Mit nur 3 Steinen darfst du springen.'],
+    get intro() { return [
+      [I18n.content('Setzen', 'Placing'), 'Abwechselnd setzt jeder seine 9 Steine auf freie Punkte. Drei eigene in einer Linie sind eine Mühle.'],
+      [I18n.content('Ziehen', 'Moving'), 'Danach tippst du einen eigenen Stein an und ziehst ihn auf einen leuchtenden Nachbarpunkt. Mit nur 3 Steinen darfst du springen.'],
       ['Mühle!', 'Für jede neue Mühle nimmst du dem anderen einen Stein. Wer nur noch 2 Steine hat oder nicht mehr ziehen kann, verliert.'],
-    ],
+    ]; },
     short: [
       'Jeder hat 9 Steine. Erst abwechselnd setzen, dann entlang der Linien auf freie Nachbarpunkte ziehen.',
       'Drei eigene Steine in einer Linie = Mühle: Nimm dem anderen einen Stein (Steine in Mühlen sind geschützt).',
@@ -40,7 +41,7 @@
       'Unentschieden: 50 Züge ohne Schlagen oder dreimal dieselbe Stellung.',
     ],
     house: () => [],
-    playerInfo: (p) => (p.color === null || p.color === undefined ? '' : I18n.html`<span class="mu-dot mu-${p.color}"></span>${I18n.t(COLOR[p.color])} · ${p.hand ? I18n.html`${p.hand} zum Setzen · ` : ''}${p.stones} auf dem Brett${p.flying ? I18n.html(' · <b>springt</b>') : ''}`),
+    playerInfo: (p) => (p.color === null || p.color === undefined ? '' : I18n.html`<span class="mu-dot mu-${p.color}"></span>${colorName(p.color)} · ${p.hand ? I18n.html`${p.hand} zum Setzen · ` : ''}${p.stones} auf dem Brett${p.flying ? I18n.html(' · <b>springt</b>') : ''}`),
     onState(S, prev) { if (S.turnId !== prev?.turnId || S.g?.step !== 'move') from = null; },
     hint(S, myTurn) {
       const g = S.g;
@@ -65,12 +66,12 @@
         const color = owner === null ? null : g.colors[owner];
         const cls = [color === null ? 'empty' : '', last && (last.to === p || last.from === p) ? 'last' : '', from === p ? 'sel' : ''];
         let action = null, label = '';
-        if (removable.has(p)) { action = 'take'; cls.push('hit'); label = I18n.html`${COLOR[color]}en Stein nehmen`; }
-        else if (placeable.has(p)) { action = 'place'; cls.push('can'); if (closes(g.board, me, p)) cls.push('mill'); label = 'hier setzen'; }
-        else if (targets.has(p)) { action = 'to'; cls.push('target'); if (closes(g.board, me, p, from)) cls.push('mill'); label = 'hierhin ziehen'; }
-        else if (movable.has(p)) { action = 'from'; cls.push('mine'); label = 'diesen Stein ziehen'; }
+        if (removable.has(p)) { action = 'take'; cls.push('hit'); label = color === 0 ? tx('Weißen Stein nehmen', 'take white piece') : tx('Schwarzen Stein nehmen', 'take black piece'); }
+        else if (placeable.has(p)) { action = 'place'; cls.push('can'); if (closes(g.board, me, p)) cls.push('mill'); label = tx('hier setzen', 'place here'); }
+        else if (targets.has(p)) { action = 'to'; cls.push('target'); if (closes(g.board, me, p, from)) cls.push('mill'); label = tx('hierhin ziehen', 'move here'); }
+        else if (movable.has(p)) { action = 'from'; cls.push('mine'); label = tx('diesen Stein ziehen', 'move this piece'); }
         const inner = (color === null ? '' : stone(color)) + (cls.includes('mill') ? I18n.html('<em class="mu-millmark">Mühle</em>') : '') + (cls.includes('hit') ? '<b class="mu-x" aria-hidden="true">✕</b>' : '');
-        const name = I18n.html`Punkt ${p + 1}${color === null ? ' frei' : ` ${COLOR[color]}`}`;
+        const name = `${tx('Punkt', 'Point')} ${p + 1} ${color === null ? tx('frei', 'free') : colorName(color)}`;
         return action
           ? `<button type="button" class="mu-pt ${cls.join(' ')}" style="${pos(p)}" data-g="${action}" data-p="${p}" aria-label="${name} – ${label}">${inner}</button>`
           : `<span class="mu-pt ${cls.join(' ')}" style="${pos(p)}" role="img" aria-label="${name}">${inner}</span>`;
@@ -78,7 +79,7 @@
       // Gebildete Mühlen als goldene Linie
       const mills = (g.mills || []).map((m) => { const [a, , c] = m.map((p) => XY[p]); return `<line x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}"/>`; }).join('');
       const side = (id) => `<div class="mu-side ${id === S.turnId ? 'turn' : ''}"><span class="mu-stack">${'<i></i>'.repeat(g.inHand[id] || 0)}</span>
-        <small>${nameOf(S, id)} (${COLOR[g.colors[id]]}): ${g.inHand[id] ? I18n.html`${g.inHand[id]} zum Setzen` : 'alle gesetzt'}</small></div>`;
+        <small>${nameOf(S, id)} (${colorName(g.colors[id])}): ${g.inHand[id] ? I18n.html`${g.inHand[id]} zum Setzen` : tx('alle gesetzt', 'all placed')}</small></div>`;
       const ids = Object.keys(g.colors).sort((x, y) => g.colors[x] - g.colors[y]);
       const W = WorldKit, t = W.t, placing = Object.values(g.inHand).some((n) => n > 0);
       const chips = [W.chip(placing ? '◉' : '↔', placing ? t('Phase: Setzen', 'Phase: placing') : t('Phase: Ziehen', 'Phase: moving'), ''), removable.size ? W.chip('✕', t('Mühle! Gegnerischen Stein nehmen', 'Mill! Take an opposing stone'), 'warn') : (g.mills || []).length ? W.chip('▬', `${(g.mills || []).length} ${t('Mühle(n) stehen', 'mill(s) formed')}`, 'good') : '', from !== null && myTurn ? W.chip('✔', t('Stein gewählt – Ziel antippen', 'Stone selected – tap a target'), 'good') : ''].filter(Boolean);

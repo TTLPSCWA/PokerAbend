@@ -1,10 +1,10 @@
 // Chicago im Browser (Regeln: games/chicago/room.js). Einfach würfeln: Trifft die Summe die Zielzahl der Runde, gibt es diese Punkte.
 'use strict';
 {
-  const nameOf = BacklogKit.nameOf;
+  const { tx, nameOf } = BacklogKit;
   const pair = (d, cls = '') => `<span class="ch-pair">${d.map((x) => dieHTML(x, { cls })).join('')}</span>`;
 
-  const kit = kitGame({
+  kitGame({
     id: 'chicago',
     name: 'Chicago',
     direction: false,
@@ -25,7 +25,7 @@
     sounds(S, prev) { return S.g && prev.g && JSON.stringify(S.g.rolled) !== JSON.stringify(prev.g.rolled) && Object.keys(S.g.rolled).length ? 'dice' : null; },
     hint(S, myTurn) {
       const g = S.g;
-      if (g.stage === 'tie') return myTurn ? 'Stechen: würfle – die höhere Summe gewinnt' : I18n.html`Stechen – ${nameOf(S, S.turnId)} würfelt`;
+      if (g.stage === 'tie') return myTurn ? tx('Stechen: würfle – die höhere Summe gewinnt', 'Tie-break: roll – the higher total wins') : I18n.html`Stechen – ${nameOf(S, S.turnId)} würfelt`;
       return myTurn ? I18n.html`Würfle: Ziel ist die ${g.target}` : I18n.html`${nameOf(S, S.turnId)} ist dran`;
     },
     main(S) {

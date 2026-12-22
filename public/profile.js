@@ -3,15 +3,10 @@
 // Öffnen: Profile.open('#K7Q2') oder 'me'; jedes Element mit data-profile="#K7Q2" öffnet das Profil per Klick.
 'use strict';
 const Profile = (() => {
-  const tx = (de, en) => (I18n.language === 'en' ? en : de);
+  const tx = I18n.content;
   let dlg = null, current = null, token = 0;
   const date = (at) => (at ? new Date(at).toLocaleDateString(I18n.locale || undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-  async function call(path, body) {
-    return DiscordAccess.json('/api/profile' + path, {
-      method: body ? 'POST' : 'GET', cache: 'no-store', credentials: 'same-origin',
-      headers: body ? { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' } : {}, body: body ? JSON.stringify(body) : undefined,
-    }, false);
-  }
+  const call = (path) => DiscordAccess.json('/api/profile' + path, apiOptions(), false); // eigenes Profil auch ohne Discord-Anmeldung
   const hiddenNote = () => `<p class="hint profile-hidden">${esc(tx('Nicht freigegeben', 'Not shared'))}</p>`;
   function section(title, body) { return `<section class="profile-section"><h3>${esc(title)}</h3>${body}</section>`; }
   function render(p) {
@@ -27,14 +22,7 @@ const Profile = (() => {
         <p class="profile-id"><output class="identity-id" data-profile-id>${esc(p.gameId)}</output>${p.discord ? ` · Discord: <strong data-profile-discord>${esc(p.discord.name)}</strong>` : ''}</p></div></header>
       ${section(tx('Statistik', 'Statistics'), stats)}${section(tx('Lieblingsspiele', 'Favourite games'), favorites)}${section(tx('Letzte Partien', 'Recent games'), recent)}${section(tx('Erfolge', 'Achievements'), achievements)}${privacy}`;
   }
-  function frame() {
-    if (dlg) return dlg;
-    dlg = document.createElement('dialog');
-    dlg.id = 'player-profile-dlg'; dlg.className = 'dlg player-profile-dlg'; dlg.setAttribute('aria-labelledby', 'player-profile-title');
-    dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-profile-close]')) dlg.close(); });
-    document.body.append(dlg);
-    return dlg;
-  }
+  const frame = () => (dlg = dialogElement('player-profile-dlg', { className: 'dlg player-profile-dlg', labelledby: 'player-profile-title', closeOn: '[data-profile-close]' }));
   function renderDialog(dialog, body) {
     dialog.innerHTML = `<div class="profile-body">${body}<div class="profile-actions"><button type="button" class="btn" data-profile-close>${esc(tx('Schließen', 'Close'))}</button></div></div>`;
   }

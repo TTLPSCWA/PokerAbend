@@ -3,7 +3,7 @@
 // Highlight „Mau-Mau!“: Die Tasse hüpft, Kaffee schwappt, der Gewinner bekommt einen Herz-Stempel.
 // Geheimnisse: Fremde Karten fliegen nur als Kartenrücken; die Werte kennt diese Ansicht gar nicht.
 import { shedEvents, skipped, seatOf, flyBacks, fanIn, handKeys } from '/games/shedding-events.js';
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
+import { t } from '../experience-common.js';
 // Eigene Zeichnungen: Tasse mit Löffel und Brotkorb.
 const CUP = '<svg viewBox="0 0 64 56" aria-hidden="true"><ellipse cx="28" cy="50" rx="24" ry="5" fill="#00000030"/><path d="M8 18h40v12c0 11-9 18-20 18S8 41 8 30z" fill="#f6efe0" stroke="#3a2a1a" stroke-width="2.500"/><path d="M48 22h5a7 7 0 0 1 0 14h-6" fill="none" stroke="#3a2a1a" stroke-width="2.500"/><ellipse class="xp-mm-coffee" cx="28" cy="19" rx="18" ry="4.500" fill="#5a3418"/><path d="M38 17 56 4" stroke="#c9ccd1" stroke-width="3" stroke-linecap="round"/><path class="xp-mm-drop" d="M14 9c3 4 3 6 0 8-3-2-3-4 0-8zM30 4c3 4 3 6 0 8-3-2-3-4 0-8z" fill="#5a3418"/></svg>';
 const BASKET = '<svg viewBox="0 0 80 52" aria-hidden="true"><ellipse cx="40" cy="47" rx="34" ry="4" fill="#00000030"/><ellipse cx="30" cy="20" rx="17" ry="11" fill="#d9a55b" stroke="#6b4320" stroke-width="2"/><ellipse cx="52" cy="22" rx="15" ry="10" fill="#c98f45" stroke="#6b4320" stroke-width="2"/><path d="M24 16l5 4M33 14l5 4M48 18l5 4" stroke="#6b4320" stroke-width="1.800" stroke-linecap="round"/><path d="M8 24h64l-7 22H15z" fill="#a8733a" stroke="#6b4320" stroke-width="2.500" stroke-linejoin="round"/><path d="M12 32h56M14 39h52M24 24l3 22M40 24v22M56 24l-3 22" stroke="#6b432088" stroke-width="1.800"/></svg>';

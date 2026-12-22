@@ -61,7 +61,7 @@ $('#profile-dlg').addEventListener('click', (e) => { if (e.target.closest('[data
 // V2-05: geänderte Einstellungen wirken sofort auf Navigation und Listen (auf der Einstellungsseite selbst nur auf die Navigation)
 window.addEventListener('settingschange', () => {
   if (!hubVisible()) return;
-  if (route.page === 'einstellungen') { $('#side-nav').innerHTML = navHTML(); $('#hub-tabbar').innerHTML = tabbarHTML(); $('#hub-menu-nav').innerHTML = navHTML(); } else renderHub();
+  if (route.page === 'einstellungen') drawNavigation(); else renderHub();
 });
 $('#profile-dlg').addEventListener('cancel', (e) => { if ($('#profile-dlg').dataset.first) e.preventDefault(); }); // Esc
 $('#profile-chip').addEventListener('click', () => openProfile(false));
@@ -85,18 +85,18 @@ function joinTable(code) {
 async function joinAndEnter(code, mode = '') {
   if (!profile.name) { openProfile(true); return false; }
   const r = await joinTable(code);
-  if (!r?.ok) { toast(r?.error || I18n.t('Verbindung fehlgeschlagen'), true); return false; }
+  if (!r?.ok) { toast(r?.error || 'Verbindung fehlgeschlagen', true); return false; }
   if (mode === 'sit') {
     // Poker braucht einen bestimmten Platz – den sucht man am Tisch aus
     if (r.game === 'poker' || r.game === 'omaha') toast(I18n.t('Such dir am Tisch einen freien Platz aus'));
-    else socket.emit('sit', {}, (s) => { if (!s?.ok) toast(s?.error || I18n.t('Der Platz ist leider schon weg – du schaust zu'), true); });
+    else socket.emit('sit', {}, (s) => { if (!s?.ok) toast(s?.error || 'Der Platz ist leider schon weg – du schaust zu', true); });
   }
   enterGame(r);
   return true;
 }
 
 // ---------- Seiten und Navigation ----------
-const GAME_CATEGORIES = [['karten', 'Kartenspiele'], ['wuerfel', 'Würfelspiele'], ['brett', 'Brettspiele'], ['party', 'Party'], ['einzelspieler', 'Einzelspieler'], ['idle', 'Idle']]; // wie games/index.js und server/settings.js
+const GAME_CATEGORIES = Settings.CATEGORIES; // [Kennung, deutscher Titel, englischer Titel]: eine Liste für Bibliothek und Einstellungen
 // Ausgeblendete Kategorien fehlen in Bibliothek und Listen, bleiben aber über Adresse (#spiele/brett) und Einladungslinks erreichbar
 const catalogGames = () => [...(account.games || []), ...(account.singleplayerGames || []), ...(account.idleGames || [])];
 const libraryGames = () => catalogGames().filter((g) => !Settings.categoryHidden(g.category || 'karten') || route.sub === (g.category || 'karten'));
@@ -152,9 +152,15 @@ function navHTML() {
   const n = openTableCount();
   const badge = n ? I18n.html`<span class="badge" aria-label="${n} offene${n === 1 ? 'r' : ''} Tisch${n === 1 ? '' : 'e'}">${n}</span>` : '';
   const games = libraryGames();
-  return I18n.html`${item('#start', 'start', I18n.t('Start'))}${item('#spiele', 'spiele', I18n.t('Spielebibliothek'))}${show('tables', item('#tische', 'tische', I18n.t('Offene Tische'), badge))}${show('favorites', item('#favoriten', 'favoriten', I18n.t('Favoriten')))}${show('planning', item('#planung', 'planung', I18n.t('Abend planen')))}${show('leaderboard', item('#bestenliste', 'bestenliste', I18n.t('Bestenliste')))}${show('achievements', item('#erfolge', 'erfolge', I18n.t('Erfolge & Abzeichen')))}${show('reviews', item('#rueckblick', 'rueckblick', I18n.t('Rückblick')))}${show('roadmap', item('#roadmap', 'roadmap', 'Roadmap'))}${show('tickets', item('#tickets', 'tickets', 'Tickets'))}${item('#einstellungen', 'einstellungen', I18n.t('Einstellungen'))}
+  return `${item('#start', 'start', I18n.t('Start'))}${item('#spiele', 'spiele', I18n.t('Spielebibliothek'))}${show('tables', item('#tische', 'tische', I18n.t('Offene Tische'), badge))}${show('favorites', item('#favoriten', 'favoriten', I18n.t('Favoriten')))}${show('planning', item('#planung', 'planung', I18n.t('Abend planen')))}${show('leaderboard', item('#bestenliste', 'bestenliste', I18n.t('Bestenliste')))}${show('achievements', item('#erfolge', 'erfolge', I18n.t('Erfolge & Abzeichen')))}${show('reviews', item('#rueckblick', 'rueckblick', I18n.t('Rückblick')))}${show('roadmap', item('#roadmap', 'roadmap', 'Roadmap'))}${show('tickets', item('#tickets', 'tickets', 'Tickets'))}${item('#einstellungen', 'einstellungen', I18n.t('Einstellungen'))}
     ${GAME_CATEGORIES.some(([id]) => catShown(id)) ? `<details class="side-categories" ${route.sub && route.page === 'spiele' ? 'open' : ''}><summary class="nav-item">${ico(ICONS.karten)}<span class="side-label">Spielarten</span></summary>
-    ${GAME_CATEGORIES.filter(([id]) => catShown(id)).map(([id, title]) => item(I18n.html`#spiele/${id}`, id, title, I18n.html`<span class="count side-label" aria-label="${games.filter((g) => (g.category || 'karten') === id).length} Spiele">${games.filter((g) => (g.category || 'karten') === id).length}</span>`)).join('')}</details>` : ''}`;
+    ${GAME_CATEGORIES.filter(([id]) => catShown(id)).map(([id, title]) => item(`#spiele/${id}`, id, title, I18n.html`<span class="count side-label" aria-label="${games.filter((g) => (g.category || 'karten') === id).length} Spiele">${games.filter((g) => (g.category || 'karten') === id).length}</span>`)).join('')}</details>` : ''}`;
+}
+// Die Navigation steht dreimal auf der Seite: Seitenleiste, Leiste unten (Handy) und Menü.
+function drawNavigation() {
+  const nav = navHTML();
+  $('#side-nav').innerHTML = nav; $('#hub-menu-nav').innerHTML = nav;
+  $('#hub-tabbar').innerHTML = tabbarHTML();
 }
 function tabbarHTML() {
   const cur = route.page;
@@ -173,9 +179,7 @@ function renderHub(focus = false) {
   if (route.page === 'spiele' && route.sub === 'einzelspieler' && RANGES[gamesFilter]) gamesFilter = 'all';
   Singleplayer.leave(route.page === 'solo' ? route.sub : '');
   $('#hub-language').innerHTML = I18n.selector();
-  $('#side-nav').innerHTML = navHTML();
-  $('#hub-tabbar').innerHTML = tabbarHTML();
-  $('#hub-menu-nav').innerHTML = navHTML();
+  drawNavigation();
   const page = { start: pageStart, spiele: pageGames, favoriten: pageGames, tische: pageTables, bestenliste: pageBoard, roadmap: pageRoadmap, tickets: pageTickets, rueckblick: EveningReviews.page, planung: EveningPlans.page, erfolge: Achievements.page, solo: pageSolo, idle: pageIdle, einstellungen: Settings.page }[route.page];
   const main = $('#hub-main');
   $('#hub').dataset.page = route.page;
@@ -200,11 +204,7 @@ window.addEventListener('discordaccesschange', () => queueMicrotask(() => {
   const protectedPage = discordPages.has(route.page);
   if (protectedPage || route.page === 'start' || route.page === 'erfolge') {
     renderHub(protectedPage && !DiscordAccess.allowed());
-  } else {
-    $('#side-nav').innerHTML = navHTML();
-    $('#hub-tabbar').innerHTML = tabbarHTML();
-    $('#hub-menu-nav').innerHTML = navHTML();
-  }
+  } else drawNavigation();
 }));
 function pageSolo() { return route.sub ? '<div id="singleplayer-root" aria-live="off"></div>' : `<p><a href="#spiele/einzelspieler">${I18n.t('Einzelspieler')}</a></p>`; }
 function pageIdle() {
@@ -251,7 +251,8 @@ function showHub(error = '', { keepUrl = false } = {}) {
   if (!keepUrl && roomCodeFromUrl()) history.replaceState(null, '', '/' + (location.hash || '#start')); // ?t=CODE gehört zum Tisch, nicht zur Startseite
   resumeAt = 0; // „Weiterspielen“ neu laden: der gerade verlassene Tisch soll dort stehen
   renderProfileChip();
-  if (!profile.name && parseRoute().page !== 'solo' && !(parseRoute().page === 'spiele' && parseRoute().sub === 'einzelspieler')) openProfile(true); // lokale Spiele brauchen kein Profil
+  const { page, sub } = parseRoute();
+  if (!profile.name && page !== 'solo' && !(page === 'spiele' && sub === 'einzelspieler')) openProfile(true); // lokale Spiele brauchen kein Profil
   renderHub();
 }
 const showLobby = (error = '') => showHub(error);
@@ -408,8 +409,9 @@ function filterGames(list) {
     return true;
   }).filter((g) => !q || [g.name, g.description || '', displayName(g), displayDescription(g)].some((text) => text.toLocaleLowerCase(I18n.locale).includes(q))));
 }
-function gameHTML(g, tiles) {
-  const fav = favs().has(g.id);
+// favorites: einmal je Liste gelesen (favs() liest und prüft den Browserspeicher), nicht je Spiel
+function gameHTML(g, tiles, favorites) {
+  const fav = favorites.has(g.id);
   const name = esc(displayName(g));
   const count = g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}–${g.maxPlayers}`;
   const meta = g.idle ? `<span class="gr-meta">${I18n.content('Offline-Fortschritt', 'Offline progress')}</span>` :
@@ -435,7 +437,8 @@ function gamesBodyHTML() {
   const list = visibleGames();
   if (!list.length && !libraryGames().length && !GAME_CATEGORIES.some(([id]) => catShown(id))) return I18n.html`<p class="hint" data-all-hidden>Alle Spielkategorien sind in deinen Einstellungen ausgeblendet. <a href="#einstellungen/hub">Kategorien einblenden</a></p>`;
   if (!list.length) return `<p class="hint">${route.page === 'favoriten' ? I18n.t('Noch keine Favoriten – tipp bei einem Spiel auf den Stern.') : I18n.t('Dazu gibt es kein Spiel. Probier einen anderen Filter.')}</p>`;
-  return `<ul class="games ${gamesView === 'tiles' ? 'tiles' : 'rows'}">${list.map((g) => gameHTML(g, gamesView === 'tiles')).join('')}</ul>`;
+  const favorites = favs();
+  return `<ul class="games ${gamesView === 'tiles' ? 'tiles' : 'rows'}">${list.map((g) => gameHTML(g, gamesView === 'tiles', favorites)).join('')}</ul>`;
 }
 function pageGames() {
   const solo = route.page === 'spiele' && route.sub === 'einzelspieler';
@@ -476,8 +479,9 @@ function openPlan(id) {
 function gamesPreviewHTML() {
   if (!libraryGames().length) return ''; // alle Kategorien ausgeblendet: kein leerer Block
   const ranked = sortGames(libraryGames());
-  const list = favs().size || Object.keys(recent()).length ? ranked.slice(0, 4) : ['poker', 'kniffel', 'reversi', 'werwolf'].map((id) => ranked.find((g) => g.id === id)).filter(Boolean);
-  return I18n.html`<section class="hub-block home-panel featured-games"><div class="hub-block-head"><h2>Spiele entdecken</h2><a href="#spiele">Alle ansehen →</a></div><ul class="games tiles home-games">${list.map((g) => gameHTML(g, true)).join('')}</ul></section>`;
+  const favorites = favs();
+  const list = favorites.size || Object.keys(recent()).length ? ranked.slice(0, 4) : ['poker', 'kniffel', 'reversi', 'werwolf'].map((id) => ranked.find((g) => g.id === id)).filter(Boolean);
+  return I18n.html`<section class="hub-block home-panel featured-games"><div class="hub-block-head"><h2>Spiele entdecken</h2><a href="#spiele">Alle ansehen →</a></div><ul class="games tiles home-games">${list.map((g) => gameHTML(g, true, favorites)).join('')}</ul></section>`;
 }
 function localGamesHTML(kind) {
   const favorite = kind === 'favorites', f = favs(), r = recent();
@@ -600,7 +604,7 @@ function refreshTables() {
   const focused = document.activeElement?.closest?.('[data-tables]') ? document.activeElement.dataset.join + '|' + (document.activeElement.dataset.mode || '') : '';
   slots.forEach((el) => { el.innerHTML = tablesBlockHTML(Number(el.dataset.tables)); });
   if (focused) $$('[data-join]').find((b) => b.dataset.join + '|' + (b.dataset.mode || '') === focused)?.focus({ preventScroll: true });
-  if (hubTables.length !== shownCount) { shownCount = hubTables.length; $('#side-nav').innerHTML = navHTML(); $('#hub-tabbar').innerHTML = tabbarHTML(); $('#hub-menu-nav').innerHTML = navHTML(); }
+  if (hubTables.length !== shownCount) { shownCount = hubTables.length; drawNavigation(); }
 }
 // „Weiterspielen“: Tische, für die dieser Browser ein Token hat und die es noch gibt (private eingeschlossen)
 async function loadResume() {

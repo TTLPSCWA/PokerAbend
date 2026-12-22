@@ -82,7 +82,7 @@
       'Punkte: wer früher rät, bekommt mehr, dazu Bonus für wenige Fragen.',
     ],
     house: (S) => [
-      S.settings.fixedQ ? I18n.html`Feste Anzahl Fragen pro Zug: ${S.settings.fixedQ}` : S.settings.follow ? I18n.t('Bei „Ja“ weiterfragen') : 'Nach jeder Frage ist der Nächste dran',
+      S.settings.fixedQ ? I18n.html`Feste Anzahl Fragen pro Zug: ${S.settings.fixedQ}` : S.settings.follow ? I18n.t('Bei „Ja“ weiterfragen') : I18n.content('Nach jeder Frage ist der Nächste dran', 'The turn passes after every question'),
       ...(S.settings.maxQ ? [I18n.html`Höchstens ${S.settings.maxQ} Fragen pro Spieler`] : []),
       ...(S.settings.hints ? [I18n.t('Hinweis-Hilfe nach 15 Fragen')] : []),
       ...(S.settings.penalty ? [I18n.t('Falsch geraten: eine Runde aussetzen')] : []),
@@ -157,7 +157,7 @@
     hostExtra(S) {
       const off = S.phase === 'playing';
       const cats = Object.entries(S.categories || {}).map(([k, n]) => `<label class="toggle"><span>${esc(n)}</span><input type="checkbox" data-wb-cat="${esc(k)}" ${S.settings.cats?.includes(k) ? 'checked' : ''} ${off ? 'disabled' : ''}></label>`).join('');
-      const modes = [['mutual', 'Gegenseitig: jeder schreibt für einen zugelosten Mitspieler'], ['category', 'Aus Kategorie: Begriffe aus einer Liste'], ['custom', 'Eigene Liste des Hosts']];
+      const modes = [['mutual', I18n.content('Gegenseitig: jeder schreibt für einen zugelosten Mitspieler', 'Mutual: everyone writes for a randomly assigned player')], ['category', I18n.content('Aus Kategorie: Begriffe aus einer Liste', 'By category: terms from a list')], ['custom', I18n.content('Eigene Liste des Hosts', 'The host’s own list')]];
       return I18n.html`<section class="wb-host" aria-label="Begriffe"><h3>Woher kommen die Begriffe?</h3>
         <div class="wb-modes" role="radiogroup">${modes.map(([v, l]) => `<label class="toggle"><span>${esc(l)}</span><input type="radio" name="wb-mode" data-wb-mode="${v}" ${S.settings.mode === v ? 'checked' : ''} ${off ? 'disabled' : ''}></label>`).join('')}</div>
         ${S.settings.mode === 'category' ? I18n.html`<h3>Kategorien</h3><div class="kg-switches">${cats}</div>` : ''}
@@ -179,7 +179,7 @@
       else if (g === 'wb-vote') send('wbVote', { ok: el.dataset.ok === '1' });
       else if (g === 'wb-guess') { guessMode = true; kit.render(); }
       else if (g === 'wb-noguess') { guessMode = false; kit.render(); }
-      else if (g === 'wb-hint') send('wbHintAsk').then((r) => r?.ok && toast('Ein Mitspieler schreibt dir gleich einen Tipp'));
+      else if (g === 'wb-hint') send('wbHintAsk').then((r) => r?.ok && toast(I18n.content('Ein Mitspieler schreibt dir gleich einen Tipp', 'Another player is about to write you a hint')));
       else if (g === 'wb-skip') send('next');
       else if (g === 'wb-nudge') send('nudge', { id: el.dataset.id }).then((r) => r?.ok && toast(I18n.t('Angestupst 👉')));
       else if (g === 'wb-save') send('custom', { text: $('#wb-custom')?.value ?? '' }).then((r) => r?.ok && toast(I18n.html`${r.count} Begriffe gespeichert`));
@@ -219,7 +219,7 @@
     if (mode) { e.target.blur(); send('settings', { mode }); } // Fokus raus, damit sich das Menü mit den neuen Feldern neu zeichnet
     else if (e.target.dataset?.wbCat !== undefined) {
       const cats = [...document.querySelectorAll('[data-wb-cat]')].filter((c) => c.checked).map((c) => c.dataset.wbCat);
-      if (!cats.length) { e.target.checked = true; toast('Mindestens eine Kategorie', true); return; }
+      if (!cats.length) { e.target.checked = true; toast(I18n.content('Mindestens eine Kategorie', 'At least one category'), true); return; }
       e.target.blur();
       send('settings', { cats });
     }

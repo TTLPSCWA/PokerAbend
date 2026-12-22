@@ -1,8 +1,8 @@
 'use strict';
 {
-  const t=I18n.content,who=BacklogKit.name;
+  const {tx:t,name:who}=BacklogKit;
   let art=null,selected=[],target='',request='defuse',position=0,context='';
-  const label=kind=>art?art.INFO[kind]?.[I18n.language==='en'?'en':'de']||kind:kind;
+  const label=kind=>art?t(art.INFO[kind]?.de,art.INFO[kind]?.en)||kind:kind;
   const card=(c,interactive=false)=>`<button class="eb-card ${selected.includes(c.id)?'selected':''}" data-card-key="${esc(c.id)}" ${interactive?`data-g="card" data-id="${esc(c.id)}"`:'disabled'} aria-pressed="${selected.includes(c.id)}" aria-label="${esc(label(c.kind))}"><span class="eb-card-icon" style="--ink:${art?.INFO[c.kind]?.colour||'#dbac59'}">${art?.icon(c.kind)||''}</span><b>${esc(label(c.kind))}</b><small>${art?esc(t(...art.INFO[c.kind].hint)):''}</small></button>`;
   const kit=kitGame({id:'exploding-deck',cardUX:true,direction:false,get name(){return 'Exploding-Deck';},
     get short(){return [t('Spiele Aktionen, dann ziehe eine Karte. Eine Knallkiste braucht eine Sicherung.','Play actions, then draw. An exploding crate needs a fuse.'),t('Einspruch stoppt Aktionen; ein weiterer Einspruch hebt ihn auf.','Objection cancels actions; another objection restores them.'),t('Nur du siehst deine Karten, die Prüflampe und deine Einfügeposition.','Only you see your hand, inspection lamp and reinsertion position.')];},
@@ -22,5 +22,5 @@
   });
   document.addEventListener('input',e=>{if(e.target.id==='eb-position'){position=Number(e.target.value);e.target.parentElement.querySelector('output').textContent=position+' / '+kit.S.g.deckCount;}});
   document.addEventListener('change',e=>{if(e.target.id==='eb-target')target=e.target.value;if(e.target.id==='eb-request')request=e.target.value;});
-  import('/games/exploding-deck/cards.js').then(m=>{art=m;kit.render();});
+  BacklogKit.loadData([import('/games/exploding-deck/cards.js')],m=>{art=m;kit.render();});
 }

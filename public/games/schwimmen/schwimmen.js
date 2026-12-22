@@ -14,19 +14,19 @@
   const vText = (v) => (v === 30.5 ? '30½' : String(v));
   let sel = null;          // { side: 'hand' | 'mid', i }
   let closedDeal = 0;      // „Letzter Durchgang“ zugeklappt bis zu diesem Durchgang
-  const nameOf = BacklogKit.nameOf;
+  const { tx, nameOf } = BacklogKit;
   const lives = (p) => I18n.html`<span class="lives" aria-hidden="true">${'♥'.repeat(p.lives || 0)}</span><span class="sr-only">${p.lives} Leben</span>`;
   const badges = (p) => `${p.swimming ? I18n.html('<b class="sw-badge swim">schwimmt</b>') : ''}${p.knocked ? I18n.html('<b class="sw-badge knock">klopft</b>') : ''}`;
 
   const kit = kitGame({
     id: 'schwimmen',
-    look: (S) => [{ title: 'Tausche in dieser Runde', note: 'Links die Karten, die abgegeben wurden, rechts die genommenen – alle liegen offen in der Mitte.',
+    look: (S) => [{ title: tx('Tausche in dieser Runde', 'Swaps this round'), note: tx('Links die Karten, die abgegeben wurden, rechts die genommenen – alle liegen offen in der Mitte.', 'Cards given on the left, cards taken on the right – all of them lie face up in the middle.'),
       html: lookMoves(S.moves, { filter: (m) => /^tauscht/.test(m.t), n: 20, detail: (m) => (m.d ? `<span class="sw-mini">${m.d.gave.map((c) => deckCard(c, { attrs: 'disabled tabindex="-1"' })).join('')}</span> → <span class="sw-mini">${m.d.took.map((c) => deckCard(c, { attrs: 'disabled tabindex="-1"' })).join('')}</span>` : '') }) }],
     moveDetail: () => '',
     name: 'Schwimmen',
     // Erste Schritte beim ersten Spiel (3 Schritte, abschaltbar unter „Ich“)
     intro: [
-      ['Ziel', I18n.html('Sammle in <b>einer Farbe</b> möglichst viele Punkte: Ass 11, Bilder 10, Zahlen nach Augen. 31 ist das Höchste.')],
+      ['Ziel', 'Sammle in <b>einer Farbe</b> möglichst viele Punkte: Ass 11, Bilder 10, Zahlen nach Augen. 31 ist das Höchste.'],
       ['Dein Zug', 'Tipp eine deiner Karten und eine aus der Mitte an – dann tauschen sie. Oder alle drei tauschen, schieben oder klopfen.'],
       ['Leben', 'Wer am Ende eines Durchgangs am wenigsten hat, verliert ein Leben. Ohne Leben schwimmst du noch einmal mit – danach bist du raus.'],
     ],
@@ -41,7 +41,7 @@
     house: () => [],
     prefs: deckPrefHTML,
     translate: deckTranslate,
-    playerInfo: (p) => (p.out ? 'raus' : `${lives(p)}${badges(p)}`),
+    playerInfo: (p) => (p.out ? tx('raus', 'out') : `${lives(p)}${badges(p)}`),
     seat: (p) => (p.out ? I18n.html('<span>raus</span>') : `${fanHTML(3)}${lives(p)}${badges(p)}`),
     sounds(S, prev) {
       if (prev.g && S.g && S.g.dealNo !== prev.g.dealNo) return 'shuffle';
@@ -52,7 +52,7 @@
     },
     hint(S, myTurn) {
       const g = S.g;
-      if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} ist dran${g.knocker ? ' – letzter Zug nach dem Klopfen' : ''}`;
+      if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} ist dran${g.knocker ? tx(' – letzter Zug nach dem Klopfen', ' – final turn after the knock') : ''}`;
       if (sel?.side === 'hand') return I18n.t('Jetzt eine Karte aus der Mitte antippen – die beiden tauschen');
       if (sel?.side === 'mid') return I18n.t('Jetzt eine deiner Karten antippen – die beiden tauschen');
       if (g.lastTurn) return I18n.html`${nameOf(S, g.knocker)} hat geklopft – dein letzter Zug: tauschen oder schieben`;
@@ -63,7 +63,7 @@
       const myTurn = S.turnId === S.you?.id;
       const fire = S.settings.fire;
       const mid = g.middle.map((c, i) => deckCard(c, {
-        cls: I18n.html`big ${sel?.side === 'mid' && sel.i === i ? 'sel' : ''} ${myTurn && sel?.side === 'hand' ? 'can' : ''}`,
+        cls: `big ${sel?.side === 'mid' && sel.i === i ? 'sel' : ''} ${myTurn && sel?.side === 'hand' ? 'can' : ''}`,
         attrs: myTurn ? `data-g="mid" data-i="${i}" data-drop="mid"` : 'disabled',
       })).join('');
       const knock = g.knocker ? I18n.html`<div class="kg-chip warn">${nameOf(S, g.knocker)} hat geklopft – jeder hat noch einen Zug</div>` : '';
@@ -78,14 +78,14 @@
       let last = '';
       const L = g.lastDeal;
       if (L) {
-        const why = L.reason === '31' ? I18n.html`${nameOf(S, L.hero)} hatte 31!` : L.reason === 'feuer' ? I18n.html`Feuer! ${nameOf(S, L.hero)} hatte drei Asse` : L.knocker ? I18n.html`${nameOf(S, L.knocker)} hatte geklopft` : 'Aufgedeckt';
+        const why = L.reason === '31' ? I18n.html`${nameOf(S, L.hero)} hatte 31!` : L.reason === 'feuer' ? I18n.html`Feuer! ${nameOf(S, L.hero)} hatte drei Asse` : L.knocker ? I18n.html`${nameOf(S, L.knocker)} hatte geklopft` : tx('Aufgedeckt', 'Revealed');
         const ids = Object.keys(L.hands).sort((a, b) => L.values[b] - L.values[a]);
         last = I18n.html`<details class="sw-last" ${closedDeal >= L.no ? '' : 'open'} data-deal="${L.no}">
           <summary>Durchgang ${L.no}: ${why}</summary>
           <ol>${ids.map((id) => {
             const lost = L.losers.includes(id);
             const p = S.players.find((x) => x.id === id);
-            const fate = !lost ? '' : p?.out ? 'ist raus' : p?.swimming && !p?.lives ? 'verliert – schwimmt' : 'verliert ein Leben';
+            const fate = !lost ? '' : p?.out ? tx('ist raus', 'is out') : p?.swimming && !p?.lives ? tx('verliert – schwimmt', 'loses – swimming') : tx('verliert ein Leben', 'loses a life');
             return `<li class="${lost ? 'lost' : ''}"><b>${nameOf(S, id)}</b><span class="sw-mini">${L.hands[id].map((c) => deckCard(c, { attrs: 'disabled tabindex="-1"' })).join('')}</span>
               <span class="sw-v">${vText(L.values[id])}</span><small>${lost ? `✗ ${fate}` : ''}</small></li>`;
           }).join('')}</ol></details>`;
@@ -111,7 +111,7 @@
       if (myTurn) {
         acts = I18n.html`<button class="btn" data-g="swapAll">Alle drei tauschen</button>
           ${S.settings.passing ? I18n.html('<button class="btn" data-g="pass">Schieben</button>') : ''}
-          ${g.knocker ? '' : I18n.html`<button class="btn ${g.canKnock ? 'btn-brass' : ''}" data-g="knock" ${g.canKnock ? '' : 'disabled title="Klopfen geht erst ab der zweiten Runde"'}>Klopfen</button>`}
+          ${g.knocker ? '' : I18n.html`<button class="btn ${g.canKnock ? 'btn-brass' : ''}" data-g="knock" ${g.canKnock ? '' : `disabled title="${tx('Klopfen geht erst ab der zweiten Runde', 'Knocking is possible from the second round')}"`}>Klopfen</button>`}
           ${sel ? I18n.html('<button class="btn btn-ghost" data-g="nosel">Abbrechen</button>') : ''}`;
       }
       return I18n.html`<div class="kg-hand" role="group" aria-label="Deine Karten">${hand}</div><div class="kg-acts">${acts}</div>`;

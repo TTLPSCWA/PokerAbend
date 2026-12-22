@@ -3,32 +3,31 @@
 {
   const UPPER = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
   const LOWER = ['threeKind', 'fourKind', 'fullHouse', 'smallStraight', 'largeStraight', 'kniffel', 'chance'];
+  const { tx, nameOf } = BacklogKit;
+  // Name und Kurzregel je Feld, jeweils deutsch und englisch
   const NAME = {
-    ones: 'Einser', twos: 'Zweier', threes: 'Dreier', fours: 'Vierer', fives: 'Fünfer', sixes: 'Sechser',
-    threeKind: 'Dreierpasch', fourKind: 'Viererpasch', fullHouse: 'Full House', smallStraight: 'Kleine Straße', largeStraight: 'Große Straße', kniffel: 'Kniffel', chance: 'Chance',
+    ones: ['Einser', 'Ones'], twos: ['Zweier', 'Twos'], threes: ['Dreier', 'Threes'], fours: ['Vierer', 'Fours'], fives: ['Fünfer', 'Fives'], sixes: ['Sechser', 'Sixes'],
+    threeKind: ['Dreierpasch', 'Three of a kind'], fourKind: ['Viererpasch', 'Four of a kind'], fullHouse: ['Full House', 'Full house'],
+    smallStraight: ['Kleine Straße', 'Small straight'], largeStraight: ['Große Straße', 'Large straight'], kniffel: ['Kniffel', 'Five of a kind'], chance: ['Chance', 'Chance'],
   };
   const HINT = {
-    ones: 'nur Einser zählen', twos: 'nur Zweier', threes: 'nur Dreier', fours: 'nur Vierer', fives: 'nur Fünfer', sixes: 'nur Sechser',
-    threeKind: '3 gleiche: alle Augen', fourKind: '4 gleiche: alle Augen', fullHouse: '3 + 2 gleiche: 25', smallStraight: '4 in Folge: 30',
-    largeStraight: '5 in Folge: 40', kniffel: '5 gleiche: 50', chance: 'alle Augen',
+    ones: ['nur Einser zählen', 'count only ones'], twos: ['nur Zweier', 'only twos'], threes: ['nur Dreier', 'only threes'], fours: ['nur Vierer', 'only fours'], fives: ['nur Fünfer', 'only fives'], sixes: ['nur Sechser', 'only sixes'],
+    threeKind: ['3 gleiche: alle Augen', '3 alike: all dice'], fourKind: ['4 gleiche: alle Augen', '4 alike: all dice'], fullHouse: ['3 + 2 gleiche: 25', '3 + 2 alike: 25'],
+    smallStraight: ['4 in Folge: 30', '4 in sequence: 30'], largeStraight: ['5 in Folge: 40', '5 in sequence: 40'], kniffel: ['5 gleiche: 50', '5 alike: 50'], chance: ['alle Augen', 'all dice'],
   };
-  const EN_NAME = {ones:'Ones',twos:'Twos',threes:'Threes',fours:'Fours',fives:'Fives',sixes:'Sixes',threeKind:'Three of a kind',fourKind:'Four of a kind',fullHouse:'Full house',smallStraight:'Small straight',largeStraight:'Large straight',kniffel:'Five of a kind',chance:'Chance'};
-  const EN_HINT = {ones:'count only ones',twos:'only twos',threes:'only threes',fours:'only fours',fives:'only fives',sixes:'only sixes',threeKind:'3 alike: all dice',fourKind:'4 alike: all dice',fullHouse:'3 + 2 alike: 25',smallStraight:'4 in sequence: 30',largeStraight:'5 in sequence: 40',kniffel:'5 alike: 50',chance:'all dice'};
-  const label = f => I18n.language === 'en' ? EN_NAME[f] : NAME[f];
-  const hint = f => I18n.language === 'en' ? EN_HINT[f] : HINT[f];
+  const label = (f) => tx(...NAME[f]);
+  const hint = (f) => tx(...HINT[f]);
   let keep = new Set();
   let column = 0;
   let keepKey = '';
   let quickScores = false;
-  const nameOf = BacklogKit.nameOf;
 
   let dice3D, dice3DImport, rollPending;
   let dice3DState = 'idle';
   const graphicsKey = 'poker:three-d:quality:kniffel';
   const uses3D = () => store.get('poker:three-d:kniffel',false);
   const trayActive = () => session?.game === 'kniffel' && !parked && !$('#game-root').hidden && uses3D() && !motionOff();
-  const tx3 = I18n.content;
-  const ttWeighted = () => tx3('Gewichtete Summe','Weighted total');
+  const ttWeighted = () => tx('Gewichtete Summe','Weighted total');
   function trayStatus(value) {
     dice3DState = value;
     const slot = $('#kniffel-3d-stage');
@@ -39,10 +38,10 @@
     $('#kniffel-3d-angles').hidden = !ready;
     button.textContent = ready || value === 'loading' ? '2D' : '3D';
     button.setAttribute('aria-pressed',String(ready));
-    button.setAttribute('aria-label',ready || value==='loading' ? tx3('Zur 2D-Ansicht','Switch to 2D') : tx3('3D-Ansicht öffnen','Open 3D view'));
-    $('#kniffel-3d-status').textContent = value === 'loading' ? tx3('3D-Ansicht lädt','Loading 3D view') :
-      value === 'unavailable' ? tx3('3D ist hier gerade nicht verfügbar. Die 2D-Würfel bleiben bedienbar.','3D is unavailable. The 2D dice remain playable.') :
-      value === 'reduced' ? tx3('3D ist bei reduzierter Bewegung aus.','3D is off while motion is reduced.') : '';
+    button.setAttribute('aria-label',ready || value==='loading' ? tx('Zur 2D-Ansicht','Switch to 2D') : tx('3D-Ansicht öffnen','Open 3D view'));
+    $('#kniffel-3d-status').textContent = value === 'loading' ? tx('3D-Ansicht lädt','Loading 3D view') :
+      value === 'unavailable' ? tx('3D ist hier gerade nicht verfügbar. Die 2D-Würfel bleiben bedienbar.','3D is unavailable. The 2D dice remain playable.') :
+      value === 'reduced' ? tx('3D ist bei reduzierter Bewegung aus.','3D is off while motion is reduced.') : '';
   }
   function syncDice3D(S) {
     const slot = $('#kniffel-3d-stage');
@@ -80,13 +79,13 @@
     return '<button class="btn btn-sm kn-mode" type="button" id="kniffel-view3d" data-g="view3d" aria-pressed="false">3D</button>' +
       '<div class="td-surface" id="kniffel-3d-stage"></div>' +
       '<div class="td-controls kn-3d-angles" id="kniffel-3d-angles" hidden>' +
-      '<button type="button" class="btn btn-sm" data-g="home3d">'+tx3('Ausgangsposition','Reset view')+'</button>' +
-      '<button type="button" class="btn btn-sm" data-g="near3d">'+tx3('Nahansicht','Close-up')+'</button>' +
-      '<label class="td-quality">'+tx3('Grafik','Graphics')+' <select class="input" data-3d-quality><option value="auto">Auto</option>'+
-      '<option value="high">'+tx3('Hoch','High')+'</option><option value="medium">'+tx3('Mittel','Medium')+'</option>'+
-      '<option value="low">'+tx3('Sparsam','Low')+'</option></select></label>'+
-      '<a class="td-credit" href="/assets/3d/credits.html" target="_blank" rel="noopener">'+tx3('Grafiknachweise','Asset credits')+'</a>'+
-      '<span class="kn-hold-note">'+tx3('Halteablage hinter der Messingleiste','Held dice behind the brass rail')+'</span></div>' +
+      '<button type="button" class="btn btn-sm" data-g="home3d">'+tx('Ausgangsposition','Reset view')+'</button>' +
+      '<button type="button" class="btn btn-sm" data-g="near3d">'+tx('Nahansicht','Close-up')+'</button>' +
+      '<label class="td-quality">'+tx('Grafik','Graphics')+' <select class="input" data-3d-quality><option value="auto">Auto</option>'+
+      '<option value="high">'+tx('Hoch','High')+'</option><option value="medium">'+tx('Mittel','Medium')+'</option>'+
+      '<option value="low">'+tx('Sparsam','Low')+'</option></select></label>'+
+      '<a class="td-credit" href="/assets/3d/credits.html" target="_blank" rel="noopener">'+tx('Grafiknachweise','Asset credits')+'</a>'+
+      '<span class="kn-hold-note">'+tx('Halteablage hinter der Messingleiste','Held dice behind the brass rail')+'</span></div>' +
       '<small class="td-status" id="kniffel-3d-status" role="status"></small>';
   }
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{
@@ -101,9 +100,9 @@
 
   function rollAction(g, myTurn) {
     if (!myTurn || g.rolls >= 3) return '';
-    if (rollPending) return '<button type="button" class="btn kn-roll" data-g="roll" aria-disabled="true">'+tx3('Wurf läuft','Rolling')+'</button>';
+    if (rollPending) return '<button type="button" class="btn kn-roll" data-g="roll" aria-disabled="true">'+tx('Wurf läuft','Rolling')+'</button>';
     const all = g.rolls && keep.size === 5;
-    return `<button type="button" class="btn btn-brass kn-roll" data-g="roll" ${all ? 'disabled title="Alle Würfel liegen – trag ein Feld ein"' : ''}>${g.rolls ? I18n.html`Nochmal würfeln (${g.rolls + 1}. von 3)` : I18n.t('Würfeln')}</button>`;
+    return `<button type="button" class="btn btn-brass kn-roll" data-g="roll" ${all ? `disabled title="${tx('Alle Würfel liegen – trag ein Feld ein', 'All dice are kept – fill in a box')}"` : ''}>${g.rolls ? I18n.html`Nochmal würfeln (${g.rolls + 1}. von 3)` : I18n.t('Würfeln')}</button>`;
   }
 
   function rerenderAt(selector) {
@@ -131,19 +130,19 @@
       const row = (f) => `<tr><th scope="row">${label(f)}</th>${ids.map((id) => cell(id, f)).join('')}</tr>`;
       const head = ids.map((id) => `<th class="num" scope="col">${nameOf(S, id)}</th>`).join('');
       const sum = (label, fn) => `<tr class="kn-sum"><th scope="row">${label}</th>${ids.map((id) => `<td class="num"><b>${fn(g.totals[id])}</b></td>`).join('')}</tr>`;
-      return [{ title: I18n.t('Punkteblätter aller'), html: `<div class="look-table"><table class="look-big"><thead><tr><th></th>${head}</tr></thead><tbody>${UPPER.map(row).join('')}${sum(I18n.language === 'en' ? 'Upper total' : 'Summe oben', (t) => t.upper)}${LOWER.map(row).join('')}${sum(I18n.t('Gesamt'), (t) => t.total)}</tbody></table></div>` }];
+      return [{ title: I18n.t('Punkteblätter aller'), html: `<div class="look-table"><table class="look-big"><thead><tr><th></th>${head}</tr></thead><tbody>${UPPER.map(row).join('')}${sum(tx('Summe oben', 'Upper total'), (t) => t.upper)}${LOWER.map(row).join('')}${sum(I18n.t('Gesamt'), (t) => t.total)}</tbody></table></div>` }];
     },
     name: 'Kniffel',
     direction: false,
     afterRender: syncDice3D,
     lobbyExtra(S) {
       const triple = S.variant === 'triple';
-      const variant = triple ? tx3('Dreifachblatt','Triple sheet') : tx3('Klassisches Punkteblatt','Classic score sheet');
-      const rounds = triple ? tx3('39 Einträge mit Spaltenfaktoren ×1, ×2 und ×3','39 entries with column weights ×1, ×2 and ×3')
-        : tx3('13 Einträge auf einem Blatt','13 entries on one sheet');
+      const variant = triple ? tx('Dreifachblatt','Triple sheet') : tx('Klassisches Punkteblatt','Classic score sheet');
+      const rounds = triple ? tx('39 Einträge mit Spaltenfaktoren ×1, ×2 und ×3','39 entries with column weights ×1, ×2 and ×3')
+        : tx('13 Einträge auf einem Blatt','13 entries on one sheet');
       return '<div class="kn-lobby-card"><strong>'+variant+'</strong><p>'+rounds+'</p><div class="kn-rule-tags">'+
-        '<span>'+tx3('Extra-Kniffel','Extra five of a kind')+' · '+(S.settings.extraBonus ? tx3('an','on') : tx3('aus','off'))+'</span>'+
-        '<span>'+tx3('Joker','Joker')+' · '+(S.settings.joker ? tx3('an','on') : tx3('aus','off'))+'</span></div></div>';
+        '<span>'+tx('Extra-Kniffel','Extra five of a kind')+' · '+(S.settings.extraBonus ? tx('an','on') : tx('aus','off'))+'</span>'+
+        '<span>'+tx('Joker','Joker')+' · '+(S.settings.joker ? tx('an','on') : tx('aus','off'))+'</span></div></div>';
     },
 
     // Erste Schritte beim ersten Spiel (3 Schritte, abschaltbar unter „Ich“)
@@ -183,10 +182,10 @@
       const canKeep = myTurn && g.rolls > 0 && g.rolls < 3;
       const dice = g.dice.map((v, i) => {
         const kept = canKeep ? keep.has(i) : g.held[i];
-        const die = canKeep ? dieHTML(v, { tag: 'button', cls: I18n.html`big ${kept ? 'kept' : ''}`, attrs: `type="button" data-g="keep" data-i="${i}" aria-pressed="${kept}"` }) : dieHTML(v, { cls: I18n.html`big ${kept ? 'kept' : ''}` });
-        return `<span class="kn-slot ${kept ? 'kept' : ''}">${die}<small>${kept ? (I18n.language === 'en' ? 'kept' : 'bleibt') : ''}</small></span>`;
+        const die = canKeep ? dieHTML(v, { tag: 'button', cls: `big ${kept ? 'kept' : ''}`, attrs: `type="button" data-g="keep" data-i="${i}" aria-pressed="${kept}"` }) : dieHTML(v, { cls: `big ${kept ? 'kept' : ''}` });
+        return `<span class="kn-slot ${kept ? 'kept' : ''}">${die}<small>${kept ? tx('bleibt', 'kept') : ''}</small></span>`;
       }).join('');
-      const tray = `<div class="kn-tray">${trayExtras()}<small>${nameOf(S, S.turnId)}${g.rolls ? I18n.html` · ${g.rolls}. Wurf von 3` : (I18n.language === 'en' ? ' · not rolled yet' : ' · noch nicht gewürfelt')}</small><div class="kn-dice">${dice}</div>${rollAction(g, myTurn)}</div>`;
+      const tray = `<div class="kn-tray">${trayExtras()}<small>${nameOf(S, S.turnId)}${g.rolls ? I18n.html` · ${g.rolls}. Wurf von 3` : tx(' · noch nicht gewürfelt', ' · not rolled yet')}</small><div class="kn-dice">${dice}</div>${rollAction(g, myTurn)}</div>`;
       // Punkteblatt: alle Spieler nebeneinander, eigene Spalte hervorgehoben
       // Eigene Spalte zuerst (auf dem Handy sonst rechts abgeschnitten), dann die anderen in Sitzreihenfolge
       const ids = Object.keys(g.sheets).sort((x, y) => (y === me) - (x === me));
@@ -202,12 +201,12 @@
       const row = (f) => `<tr><th scope="row"><span>${label(f)}</span><small>${hint(f)}</small></th>${ids.map((id) => cell(id, f)).join('')}</tr>`;
       const sumRow = (label, fn, cls = '') => `<tr class="kn-sum ${cls}"><th scope="row">${label}</th>${ids.map((id) => `<td class="num ${id === me ? 'me' : ''}">${fn(g.totals[id], id)}</td>`).join('')}</tr>`;
       const head = ids.map((id) => `<th class="num ${id === me ? 'me' : ''} ${id === S.turnId && S.phase === 'playing' ? 'turn' : ''}" scope="col">${nameOf(S, id)}${id === me ? I18n.html(' <small>(du)</small>') : ''}</th>`).join('');
-      const sheet = `<div class="kn-sheet-wrap" tabindex="0" role="region" aria-label="${I18n.content('Punkteblatt', 'Score sheet')}"><table class="kn-sheet"><thead><tr><th></th>${head}</tr></thead><tbody>
+      const sheet = `<div class="kn-sheet-wrap" tabindex="0" role="region" aria-label="${tx('Punkteblatt', 'Score sheet')}"><table class="kn-sheet"><thead><tr><th></th>${head}</tr></thead><tbody>
         ${UPPER.map(row).join('')}
-        ${sumRow(I18n.language === 'en' ? 'Upper total' : 'Summe oben', (t) => t.upper)}
-        ${sumRow(I18n.html('Bonus <small>ab 63: 35</small>'), (t) => (t.bonus ? '35' : `<small>${I18n.language === 'en' ? 'need' : 'noch'} ${Math.max(0, 63 - t.upper)}</small>`))}
+        ${sumRow(tx('Summe oben', 'Upper total'), (t) => t.upper)}
+        ${sumRow(I18n.html('Bonus <small>ab 63: 35</small>'), (t) => (t.bonus ? '35' : `<small>${tx('noch', 'need')} ${Math.max(0, 63 - t.upper)}</small>`))}
         ${LOWER.map(row).join('')}
-        ${S.settings.extraBonus ? sumRow('Extra-Kniffel', (t) => t.extra || '–') : ''}
+        ${S.settings.extraBonus ? sumRow(tx('Extra-Kniffel', 'Extra five of a kind'), (t) => t.extra || '–') : ''}
         ${sumRow(I18n.t('Gesamt'), (t) => `<b>${t.total}</b>`, 'total')}
         ${triple ? sumRow(ttWeighted(),(_total,id)=>S.players.find(p=>p.id===id)?.total ?? 0,'total') : ''}
         </tbody></table></div>`;
@@ -248,7 +247,7 @@
       else if (g === 'score') {
         const f = t.dataset.f;
         const v = S.variant === 'triple' ? S.g.optionsByColumn?.[column]?.[f] : S.g.options?.[f];
-        if (!v && !(await ask({ title: I18n.html`${label(f)} streichen?`, text: 'Das Feld bekommt 0 Punkte und ist für dieses Spiel belegt.', ok: I18n.t('Streichen'), danger: true }))) return;
+        if (!v && !(await ask({ title: I18n.html`${label(f)} streichen?`, text: tx('Das Feld bekommt 0 Punkte und ist für dieses Spiel belegt.', 'The box scores 0 points and is used up for this game.'), ok: I18n.t('Streichen'), danger: true }))) return;
         send('score', { field: f, column });
       }
     },

@@ -18,7 +18,7 @@
       'Wer zu lange braucht, behält das Paket. Platzt es, gibt es einen Minuspunkt.',
       'Ob das Wort zur Kategorie passt, prüft die Gruppe – der Server prüft nur Buchstabe und Wiederholung.',
     ],
-    house: (S) => (S.settings.visibleFuse ? ['Sichtbarer Countdown'] : []),
+    house: (S) => (S.settings.visibleFuse ? [I18n.content('Sichtbarer Countdown', 'Visible countdown')] : []),
     playerInfo: (p) => I18n.html`${p.minus ?? 0} Minus${p.holder ? I18n.html(' · <b>hat das Paket</b>') : ''}`,
     seat: (p) => I18n.html`<span>${p.minus ?? 0} Minuspunkt${p.minus === 1 ? '' : 'e'}</span>${p.holder ? I18n.html('<b class="kg-call">Paket</b>') : ''}`,
     sounds(S, prev) { return S.g?.exploded?.bomb !== prev.g?.exploded?.bomb && S.g?.exploded ? 'drum' : null; },
@@ -68,12 +68,11 @@
     const input = f.querySelector('input');
     const text = input.value.trim();
     if (!text) return;
-    send('answer', { text }).then((r) => { if (r?.ok) { input.value = ''; sfx?.('card'); } else if (r?.error) toast(r.error, true); });
+    send('answer', { text }).then((r) => { if (r?.ok) { input.value = ''; sfx?.('card'); } });
   });
   // Sichtbarer Zünder: Sekunden herunterzählen (nur während einer Partie; sonst keine DOM-Abfrage alle 250 ms)
   setInterval(() => {
     if (session?.game !== 'tickendes-paket') return;
     document.querySelectorAll('[data-fuse]').forEach((el) => { el.textContent = `${Math.max(0, Math.ceil((Number(el.dataset.fuse) - gameNow(kit.S)) / 1000))} s`; });
   }, 250);
-  void kit;
 }

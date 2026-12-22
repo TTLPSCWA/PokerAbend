@@ -334,6 +334,7 @@ export const copy = {
   '{0}/60 Striche · {1}/800 Punkte':'{0}/60 strokes · {1}/800 points',
   'Deine Zeichnung wird automatisch geteilt.':'Your drawing is shared automatically.',
   'Karten wählen':'Choose cards',
+  'Brücke':'Bridge', 'Planke wählen':'Choose a plank', 'wählt …':'choosing …', 'spielt …':'playing …', 'kocht …':'cooking …', 'tippt …':'tapping …', 'überlegt …':'thinking …', 'sortiert …':'sorting …', 'Raten':'Guess', 'Beiträge':'Entries', 'arbeitet …':'working …',
   'Du spielst aus: 1 bis 4 Karten gleichen Werts':'Lead with one to four cards of the same rank',
   'Du bist dran: leg Karten verdeckt ab und sag „{0}“ – egal, was es wirklich ist':'Your turn: lay cards face down and claim “{0}”, whatever they really are',
   'Setz einen Stein auf einen freien Punkt (noch {0})':'Place a piece on a free point ({0} left)',

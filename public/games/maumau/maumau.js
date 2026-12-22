@@ -25,9 +25,9 @@
     name: 'Mau-Mau',
     // Erste Schritte beim ersten Spiel (3 Schritte, abschaltbar unter „Ich“)
     intro: [
-      ["Ziel", I18n.html("Werde als Erster alle Karten los. Leg eine Karte mit gleicher <b>Farbe</b> oder gleichem <b>Wert</b> auf die Ablage.")],
+      ["Ziel", "Werde als Erster alle Karten los. Leg eine Karte mit gleicher <b>Farbe</b> oder gleichem <b>Wert</b> auf die Ablage."],
       ["Deine Karten", "Karten mit Goldrand passen gerade – antippen legt sie (am Computer auch auf die Ablage ziehen). Passt nichts: „Karte ziehen“."],
-      ["Sonderkarten", I18n.html("<b>7</b>: der Nächste zieht 2. <b>8</b>: der Nächste setzt aus. <b>Bube</b>: du wünschst dir eine Farbe. Alles Weitere unter „?“.")],
+      ["Sonderkarten", "<b>7</b>: der Nächste zieht 2. <b>8</b>: der Nächste setzt aus. <b>Bube</b>: du wünschst dir eine Farbe. Alles Weitere unter „?“."],
     ],
     card,
     translate,
@@ -58,7 +58,7 @@
     wishName: (w) => suitName(w),
     // Gewünschte Farbe groß neben der Ablage
     wishBadge: (w) => `<span class="mm-wish-sign ${!german() && (w === 'h' || w === 'd') ? 'red' : ''}">${german() ? deSuit(w) : SUIT_SIGN[w]}</span>`,
-    wishLabel: 'Welche Farbe wünschst du dir?',
+    wishLabel: 'Welche Farbe wünschst du dir?', // kit.js übersetzt
     lastWord: 'Mau!',
     prefs: deckPrefHTML,
     get short() {
@@ -72,7 +72,7 @@
         'Punkte: die Augen der Restkarten – wenig ist gut.',
       ];
     },
-    house: () => ['Ab 6 Spielern mit zwei Kartenspielen'],
+    house: () => [I18n.t('Ab 6 Spielern mit zwei Kartenspielen')],
     get rules() {
       return translate(I18n.html`<p>Leg eine Karte, die in <b>Farbe oder Wert</b> zur obersten Karte passt. Wer zuerst keine Karten mehr hat, gewinnt die Runde.</p>
       <ul>

@@ -1,7 +1,7 @@
 // EXP-007 Mensch ärgere Dich nicht: Gartentisch im Sommer. Figuren hüpfen Feld für Feld, geschlagene fliegen im Bogen
 // zurück ins Haus, der Würfel kippt in seine Augenzahl, drei Sechsen in Folge feiern am eigenen Haus.
 const STEP = 150;
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
+import { t } from '../experience-common.js';
 // Zählt Sechsen in Folge je Spieler aus den bestätigten Würfel-Aktionen (reine Darstellung, kein Spielzustand).
 export function streak(state, rolls) {
   let { id = null, count = 0 } = state || {}, triple = null;

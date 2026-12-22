@@ -1,6 +1,6 @@
 'use strict';
 {
-  const tx = (de, en) => I18n.language === 'en' ? en : de;
+  const { tx } = BacklogKit;
   let pan = [0, 0], panRound = null;
   const kit = kitGame({
     id: 'hex', name: 'Hex', ring: false, direction: false,

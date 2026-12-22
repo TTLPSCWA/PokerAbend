@@ -2,6 +2,7 @@
 // Bierdeckel liegen als runder Stapel in der Mitte und wandern nach jedem Durchgang sichtbar zum Verlierer.
 'use strict';
 {
+  const { tx, nameOf } = BacklogKit;
   let keep = new Set();
   let keepKey = '';
   let passKey = null; // zuletzt gezeigter Durchgang (für die Deckel-Animation)
@@ -13,7 +14,7 @@
     look(S) {
       const g = S.g;
       const ids = Object.keys(g.dice).filter((id) => g.dice[id] && g.dice[id].length);
-      return [{ title: 'Würfel auf dem Tisch', html: ids.length ? `<ul class="look-list">${ids.map((id) => `<li><b>${esc(S.players.find((p) => p.id === id)?.name ?? '?')}</b> <span class="sc-mini">${g.dice[id].map((v) => dieHTML(v, {})).join('')}</span> ${esc(g.judged[id])}${g.done.includes(id) ? ' ✓' : ''}</li>`).join('')}</ul>` : I18n.html('<p class="hint">Noch hat niemand gewürfelt.</p>') }];
+      return [{ title: tx('Würfel auf dem Tisch', 'Dice on the table'), html: ids.length ? `<ul class="look-list">${ids.map((id) => `<li><b>${nameOf(S, id)}</b> <span class="sc-mini">${g.dice[id].map((v) => dieHTML(v, {})).join('')}</span> ${esc(g.judged[id])}${g.done.includes(id) ? ' ✓' : ''}</li>`).join('')}</ul>` : I18n.html('<p class="hint">Noch hat niemand gewürfelt.</p>') }];
     },
     name: 'Schocken',
     // Erste Schritte beim ersten Spiel (3 Schritte, abschaltbar unter „Ich“)
@@ -30,7 +31,7 @@
       "Erst aus der Mitte, dann vom Besten. Wer dann keinen Deckel hat, ist raus.",
       "Wer alle 13 Deckel hat, verliert die Halbzeit.",
     ],
-    house: () => ['Schock aus beendet die Halbzeit sofort', 'Gleichstand: weniger Würfe gewinnt, dann wer früher dran war'],
+    house: () => [tx('Schock aus beendet die Halbzeit sofort', 'Schock aus ends the half immediately'), tx('Gleichstand: weniger Würfe gewinnt, dann wer früher dran war', 'Ties: fewer rolls win, then whoever rolled earlier')],
     playerInfo: (p, S) => I18n.html`${p.deckel || 0} Deckel${S.phase === 'playing' && S.g?.done?.includes(p.id) ? ` · ${esc(S.g.judged[p.id])}` : ''}`,
     seat: (p, S) => I18n.html`<span class="sc-seat-deckel">${coaster('mini')}<b>${p.deckel || 0}</b> Deckel</span>${S.phase === 'playing' && S.g?.dice?.[p.id] ? `<span>${esc(S.g.judged[p.id])}${S.g.done.includes(p.id) ? ' ✓' : ''}</span>` : ''}`,
     sounds: (S, prev) => { const n = (g) => Object.values(g?.throws || {}).reduce((x, y) => x + y, 0); return n(S.g) > n(prev.g) ? 'dice' : null; },
@@ -43,17 +44,17 @@
       if (!myTurn) return '';
       const g = S.g;
       const n = g.throws[S.you.id] || 0;
-      if (!n) return g.first === S.you.id ? 'Würfle – du legst fest, wie oft alle würfeln dürfen' : I18n.html`Würfle – höchstens ${g.maxThrows}×`;
-      if (g.reroll?.[S.you.id] !== undefined) return 'Die zweite Sechs muss neu gewürfelt werden';
+      if (!n) return g.first === S.you.id ? I18n.t('Würfle – du legst fest, wie oft alle würfeln dürfen') : I18n.html`Würfle – höchstens ${g.maxThrows}×`;
+      if (g.reroll?.[S.you.id] !== undefined) return tx('Die zweite Sechs muss neu gewürfelt werden', 'The second six must be rolled again');
       if (n >= g.maxThrows) return I18n.html`Du hast ${esc(g.judged[S.you.id])} – tipp „Fertig“`;
-      return 'Tipp Würfel an, die liegen bleiben, und würfle nochmal – oder „Fertig“';
+      return tx('Tipp Würfel an, die liegen bleiben, und würfle nochmal – oder „Fertig“', 'Tap dice to keep and roll again – or “Done”');
     },
     main(S) {
       const g = S.g;
-      const name = (id) => esc(S.players.find((p) => p.id === id)?.name ?? '?');
+      const name = (id) => nameOf(S, id);
       const myTurn = S.turnId === S.you?.id;
       // Oben: welche Halbzeit
-      const half = S.settings.fullGame ? (g.finale ? 'Finale' : g.series.length ? '2. Halbzeit' : '1. Halbzeit') : '';
+      const half = S.settings.fullGame ? (g.finale ? tx('Finale', 'Final') : g.series.length ? tx('2. Halbzeit', 'Second half') : tx('1. Halbzeit', 'First half')) : '';
       const halfNote = S.settings.fullGame && !g.finale && g.series.length ? I18n.html`<small>Die 1. Halbzeit hat ${esc(g.series[0])} verloren</small>` : '';
       // Tablett: Würfel des Aktiven. Antippen = liegen lassen (rutscht nach vorne, mit „bleibt“ beschriftet)
       const id = S.turnId;
@@ -62,8 +63,8 @@
           <div class="sc-dice">${d.map((v, i) => {
             const kept = myTurn ? held(g, id, i) : !!g.kept[id]?.[i];
             const die = myTurn && !g.done.includes(id)
-              ? dieHTML(v, { tag: 'button', cls: I18n.html`big ${kept ? 'kept' : ''}`, attrs: `type="button" data-g="keep" data-i="${i}" aria-pressed="${kept}" ${g.forced?.[id] === i || g.reroll?.[id] === i ? 'disabled' : ''}` })
-              : dieHTML(v, { cls: I18n.html`big ${kept ? 'kept' : ''}` });
+              ? dieHTML(v, { tag: 'button', cls: `big ${kept ? 'kept' : ''}`, attrs: `type="button" data-g="keep" data-i="${i}" aria-pressed="${kept}" ${g.forced?.[id] === i || g.reroll?.[id] === i ? 'disabled' : ''}` })
+              : dieHTML(v, { cls: `big ${kept ? 'kept' : ''}` });
             return `<span class="sc-slot ${kept ? 'kept' : ''}">${die}<small>${kept ? I18n.t('bleibt') : ''}</small></span>`;
           }).join('')}</div>
           <div class="sc-judge"><small>${name(id)} · ${g.throws[id]}. Wurf von ${g.maxThrows}</small><b>${esc(g.judged[id])}</b></div>
@@ -74,10 +75,10 @@
       const list = current
         ? g.rank.map((p) => ({ id: p, name: g.judged[p], dice: g.dice[p], throws: g.throws[p], done: g.done.includes(p) }))
         : (g.lastPass?.rank || []).map((r) => ({ ...r, done: true }));
-      const overview = list.length ? `<div class="sc-overview"><h3>${current ? 'Dieser Durchgang' : 'Letzter Durchgang'}</h3><ol>
+      const overview = list.length ? `<div class="sc-overview"><h3>${current ? tx('Dieser Durchgang', 'This round') : tx('Letzter Durchgang', 'Last round')}</h3><ol>
           ${list.map((r, k) => `<li class="${k === 0 ? 'best' : k === list.length - 1 && list.length > 1 ? 'worst' : ''}">
             <span class="sc-pos">${k + 1}.</span><b>${name(r.id)}</b><span class="sc-mini">${r.dice.map((v) => dieHTML(v, {})).join('')}</span>
-            <span class="sc-name">${esc(r.name)}</span><small>${r.throws}× ${r.done ? '' : '· würfelt noch'}</small></li>`).join('')}
+            <span class="sc-name">${esc(r.name)}</span><small>${r.throws}× ${r.done ? '' : tx('· würfelt noch', '· still rolling')}</small></li>`).join('')}
         </ol>${!current && g.lastPass ? I18n.html`<p class="sc-result">${name(g.lastPass.worst)} bekommt <b>${g.lastPass.deckel} Deckel</b> (${esc(g.lastPass.name)} von ${name(g.lastPass.best)})</p>` : ''}</div>` : '';
       const W = WorldKit, tt = W.t;
       const chips = [W.chip('◎', `${g.stack} ${tt('Deckel in der Mitte', 'coasters in the middle')}`), half ? W.chip('½', half, g.finale ? 'warn' : '') : '', d ? W.chip('🎲', `${g.throws[id]} / ${g.maxThrows} ${tt('Würfe', 'throws')}`, g.throws[id] >= g.maxThrows ? 'warn' : '') : ''].filter(Boolean);
@@ -97,18 +98,18 @@
       const fresh = passKey !== null && key && key !== passKey;
       passKey = key;
       if (!fresh || motionOff()) return;
-      const from = lp.fromStack ? $('#kg .sc-stack') : $(I18n.html`#kg [data-pid="${CSS.escape(lp.best)}"]`);
-      const to = $(I18n.html`#kg [data-pid="${CSS.escape(lp.worst)}"]`);
+      const from = lp.fromStack ? $('#kg .sc-stack') : $(`#kg [data-pid="${CSS.escape(lp.best)}"]`);
+      const to = $(`#kg [data-pid="${CSS.escape(lp.worst)}"]`);
       if (!from || !to) return;
       const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
       for (let k = 0; k < Math.min(lp.deckel, 4); k++) {
         const el = document.createElement('span');
         el.className = 'sc-deckel sc-fly';
-        el.style.left = I18n.html`${a.left + a.width / 2 - 22}px`; el.style.top = I18n.html`${a.top + 10 - k * 4}px`;
+        el.style.left = `${a.left + a.width / 2 - 22}px`; el.style.top = `${a.top + 10 - k * 4}px`;
         document.body.append(el);
         requestAnimationFrame(() => requestAnimationFrame(() => {
-          el.style.transitionDelay = I18n.html`${k * 40}ms`;
-          el.style.transform = I18n.html`translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - 10}px) scale(.5)`;
+          el.style.transitionDelay = `${k * 40}ms`;
+          el.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - 10}px) scale(.5)`;
           el.style.opacity = '.2';
         }));
         setTimeout(() => el.remove(), 520);
@@ -125,7 +126,7 @@
       const sixes = S.settings.sixToOne && n < g.maxThrows && g.forced?.[S.you.id] === undefined && d.filter((x) => x === 6).length >= 2
         ? I18n.html('<button class="btn" data-g="sixes" title="Eine der Sechsen wird zur Eins und bleibt liegen, die andere wirfst du neu">Zwei Sechsen → Eins</button>') : '';
       return sixes + I18n.html`${n < g.maxThrows ? I18n.html`<button class="btn btn-brass" data-g="roll" ${heldCount === 3 ? 'disabled' : ''}>Nochmal würfeln${heldCount ? ` (${3 - heldCount})` : ''}</button>` : ''}
-        <button class="btn" data-g="stop" ${mustRoll ? 'disabled title="Erst die zweite Sechs neu würfeln"' : ''}>Fertig</button>`;
+        <button class="btn" data-g="stop" ${mustRoll ? `disabled title="${tx('Erst die zweite Sechs neu würfeln', 'Roll the second six again first')}"` : ''}>Fertig</button>`;
     },
     onClick(t) {
       const g = t.dataset.g;

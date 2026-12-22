@@ -35,7 +35,7 @@ const ThemeWorlds = (() => {
     return scope;
   }
 
-  const t = (de, en) => (typeof I18n !== 'undefined' && I18n.language === 'en' ? en : de);
+  const t = I18n.content;
   const ctxOf = (world, S, scope) => ({ world, S, scope, t, reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, refresh: () => apply(last) });
   // Welt gilt nur für den Tisch, an dem man gerade sitzt (core.js: session, parked); verspätete Stände anderer Räume ändern nichts
   const forTable = (S) => (S && typeof session !== 'undefined' && session && (!S.code || S.code === session.code) && !(typeof parked !== 'undefined' && parked) ? S : null);
@@ -118,19 +118,22 @@ const ThemeWorlds = (() => {
   // Seite verlassen: alles abräumen (Rückkehr aus dem Zurück-Cache lädt core.js ohnehin neu)
   window.addEventListener('pagehide', () => apply(null));
 
+  // Ein Knopf der Auswahl im Host-Menü, für Themen- und Kartenwelten gleich (id '' = Standard); den Klick verarbeitet card-worlds.js
+  const pickButton = (id, name, desc, selected, art = '<span class="cwp-card cwp-none"></span>') => `<button type="button" class="cwp-pick" data-card-world-pick="${esc(id)}" aria-pressed="${selected}">${art}<span class="cwp-txt"><b>${esc(name)}</b><small>${esc(desc)}</small></span></button>`;
+  const standardButton = (selected) => pickButton('', 'Standard', t('Bisheriges Aussehen', 'Current look'), selected);
+  const pickHint = () => `<p class="hint">${t('Nur Aussehen, für alle am Tisch. Geht auch mitten in der Runde.', 'Looks only, for everyone at the table. Works mid-round too.')}</p>`;
   // Host-Menü für Spiele ohne eigene Kartenwelt-Auswahl: alle freigegebenen Themenwelten, die für Spiel und Variante gelten
   function controlsHTML(S) {
     if (!reg || !S?.you?.isHost) return '';
     const list = reg.worldsForGame(S.game).filter((w) => reg.appliesTo(w, S.game, S.variant)); if (!list.length) return '';
-    const sel = S.cardWorld || '', lang = typeof I18n !== 'undefined' && I18n.language === 'en' ? 'en' : 'de';
-    const art = (src) => (src ? `<span class="cwp-card twp-preview" style="background-image:url('${esc(src)}')"></span>` : '<span class="cwp-card cwp-none"></span>');
-    const pick = (id, name, desc, on, src) => `<button type="button" class="cwp-pick" data-card-world-pick="${esc(id)}" aria-pressed="${on}">${art(src)}<span class="cwp-txt"><b>${esc(name)}</b><small>${esc(desc)}</small></span></button>`;
-    return `<section class="cwp twp"><h3>${t('Themenwelt', 'Theme world')}</h3><p class="hint">${t('Nur Aussehen, für alle am Tisch. Geht auch mitten in der Runde.', 'Looks only, for everyone at the table. Works mid-round too.')}</p><div class="cwp-grid">${pick('', t('Standard', 'Standard'), t('Bisheriges Aussehen', 'Current look'), !sel, null)}${list.map((w) => pick(w.id, w.name[lang], w.description[lang], w.id === sel, w.assets.preview)).join('')}</div></section>`;
+    const sel = S.cardWorld || '', lang = I18n.language;
+    const art = (src) => (src ? `<span class="cwp-card twp-preview" style="background-image:url('${esc(src)}')"></span>` : undefined);
+    return `<section class="cwp twp"><h3>${t('Themenwelt', 'Theme world')}</h3>${pickHint()}<div class="cwp-grid">${standardButton(!sel)}${list.map((w) => pickButton(w.id, w.name[lang], w.description[lang], w.id === sel, art(w.assets.preview))).join('')}</div></section>`;
   }
 
   return {
     ready,
-    controlsHTML,
+    controlsHTML, pickButton, standardButton, pickHint,
     apply: (S) => apply(forTable(S)),
     reapply: () => apply(forTable(raw)),
     cleanup: () => apply(null),

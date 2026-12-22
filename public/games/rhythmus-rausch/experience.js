@@ -2,8 +2,8 @@
 // Treffer spielen Töne der Melodie, perfekte Treffer lassen die Spur aufleuchten, der Serien-Zähler wächst.
 // Highlight: 50er-Serie – sanfte Lichtshow (kein Stroboskop) und Publikumsjubel.
 // Jeder hört und sieht nur die eigenen Treffer; alles stammt aus den Frames des Servers.
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
-const LINE = 500, SHOW = 4200;
+import { t, spriteCache } from '../experience-common.js';
+const SHOW = 4200;
 /** Grundschlag des Lieds aus den Notenabständen: 560 ms (ruhig) oder 420 ms (schnell). */
 export function beatOf(notes) {
   let slow = 0, fast = 0;
@@ -21,11 +21,9 @@ export function beats(from, to, beat) {
 }
 /** Neue eigene Wertung im Frame (Treffer oder Fehltipp)? */
 export const judged = (next, prev) => (next?.last && next.last.at !== prev?.last?.at ? next.last : null);
-const geometry = (lanes) => { const lw = lanes === 1 ? 240 : 124; return { lw, x0: 450 - lanes * lw / 2 - 40 }; };
 
 let beat = 560, glow = [0, 0, 0, 0], pop = 0, show = 0, cheered = '', combo = 0;
-const sprites = new Map();
-function sprite(key, width, height, draw) { let c = sprites.get(key); if (!c) { c = document.createElement('canvas'); c.width = width; c.height = height; draw(c.getContext('2d')); sprites.set(key, c); } return c; }
+const sprite = spriteCache();
 // Lautsprecher: Gehäuse, zwei Membranen.
 function speaker(c, x, y, w, h) {
   c.fillStyle = '#17121f'; c.strokeStyle = '#3b3352'; c.lineWidth = 3; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill(); c.stroke();
@@ -84,7 +82,7 @@ export default {
   },
   paint(c, { frame, now }, { animated }) {
     if (frame.kind !== 'rhythm') return;
-    const lanes = frame.lanes, { lw, x0 } = geometry(lanes);
+    const { LINE, geometry } = globalThis.RhythmusStage, lanes = frame.lanes, { lw, x0 } = geometry(lanes); // wie die Bühne in rhythmus-rausch.js
     // Perfekte Treffer: Die Spur leuchtet von der Trefferlinie nach oben auf.
     for (let i = 0; i < lanes; i++) {
       const k = (now - glow[i]) / 420; if (k < 0 || k >= 1) continue;

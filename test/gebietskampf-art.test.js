@@ -5,10 +5,11 @@ import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {Room} from '../games/gebietskampf/room.js';
 import {cardFixture} from './helpers/gebietskampf-art-fixture.js';
+import {backlogKitFor,i18nFor} from './helpers/client-helpers.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url)),text=p=>read(p).toString('utf8'),manifest=JSON.parse(text('public/games/gebietskampf/asset-manifest.json'));
 function renderer(language='de') {
- let def;const sent=[];
- vm.runInNewContext(text('public/games/gebietskampf/gebietskampf.js'),{I18n:{language},window:{innerWidth:1440},document:{addEventListener(){},querySelector:()=>null},esc:s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),kitGame:d=>{def=d;return{render(){}};},send:(event,payload)=>sent.push([event,JSON.parse(JSON.stringify(payload))])});
+ let def;const sent=[],I18n=i18nFor(language),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+ vm.runInNewContext(text('public/games/gebietskampf/gebietskampf.js'),{I18n,BacklogKit:backlogKitFor({esc,I18n}),window:{innerWidth:1440},document:{addEventListener(){},querySelector:()=>null},esc,kitGame:d=>{def=d;return{render(){}};},send:(event,payload)=>sent.push([event,JSON.parse(JSON.stringify(payload))])});
  return{def,sent,render(S){def.onState(S);return def.main(S)+def.dock(S,S.turnId===S.you?.id);}};
 }
 test('Gebietskampf art: only three prepared CC0 WebPs, exact byte hashes and individual source/license records',()=>{

@@ -1,20 +1,14 @@
 'use strict';
 const EveningPlans = (() => {
-  const validId = (id) => typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
-  const known = () => { const ids = store.get('poker:planIds', []); return Array.isArray(ids) ? ids.filter(validId).slice(0, 100) : []; };
-  const remember = (id) => { if (validId(id)) store.set('poker:planIds', [id, ...known().filter((v) => v !== id)].slice(0, 100)); };
+  const { validId, known, remember } = knownIds('poker:planIds');
   const labels = { open: 'Abstimmung offen', fixed: 'Termin steht', cancelled: 'Abgesagt' };
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const date = (at) => new Intl.DateTimeFormat('de-DE', { dateStyle: 'full', timeStyle: 'short' }).format(at);
-  const localDate = (at) => { const d = new Date(at); return I18n.html`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const date = (at) => new Intl.DateTimeFormat(I18n.locale, { dateStyle: 'full', timeStyle: 'short' }).format(at);
+  const localDate = (at) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   let current = null, generation = 0, query = '', filter = 'all', pageNumber = 1, timer;
   const drafts = new Map();
   const active = (g) => g === generation && hubVisible() && route.page === 'planung';
-  async function request(path, method = 'GET', data = {}) {
-    const options = { method, credentials: 'same-origin', cache: 'no-store' };
-    if (method !== 'GET') { options.headers = { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' }; options.body = JSON.stringify({ ...data, name: profile.name, avatar: profile.avatar }); }
-    return DiscordAccess.json('/api/plans' + path, options);
-  }
+  const request = (path, method, data) => profileRequest('/api/plans' + path, method, data);
   window.addEventListener('discordaccesschange', () => {
     generation++;
     current = null;
@@ -32,7 +26,7 @@ const EveningPlans = (() => {
       const data = await request('?' + new URLSearchParams({ q: query, status: filter, page: pageNumber, known: known().join(',') })); if (!active(g)) return;
       pageNumber = data.page; $('#plan-new').disabled = false;
       $('#plan-results').innerHTML = I18n.html`<p class="hint">${data.total} Planung${data.total === 1 ? '' : 'en'}</p><div class="plan-cards">${data.items.map((p) => I18n.html`<a class="plan-card" href="#planung/${p.id}"><small>${labels[p.status]}${p.private ? ' · Privater Link' : ''}${p.canManage ? ' · Von dir' : ''}</small><h2>${esc(p.title)}</h2><p>${esc(p.owner.avatar)} ${esc(p.owner.name)} · ${p.participants} Teilnehmer</p><p>${p.selected ? esc(date(p.slots.find((s) => s.id === p.selected.slot).at)) : I18n.html`${p.slots.length} Terminvorschläge · ${p.games.length} Spiele`}</p></a>`).join('') || I18n.html('<p>Noch keine passende Planung. Lade die Gruppe zum nächsten Spieleabend ein.</p>')}</div>
-        ${data.pages > 1 ? I18n.html`<nav class="plan-actions" aria-label="Planungsseiten"><button class="btn" data-plan-page="${data.page - 1}" ${data.page <= 1 ? 'disabled' : ''}>Zurück</button><span>Seite ${data.page}/${data.pages}</span><button class="btn" data-plan-page="${data.page + 1}" ${data.page >= data.pages ? 'disabled' : ''}>Weiter</button></nav>` : ''}`;
+        ${pagerHTML({ name: 'plan', className: 'plan-actions', label: I18n.t('Planungsseiten'), page: data.page, pages: data.pages })}`;
     } catch (error) { if (active(g)) $('#plan-results').innerHTML = errorHTML(error); }
   }
   function gameChoices(selected = []) {
@@ -78,7 +72,7 @@ const EveningPlans = (() => {
     return I18n.html`<section class="hub-head"><h1>Abend planen</h1><p>Termine finden, Zusagen sammeln und gemeinsam Spiele wählen.</p></section><div class="plan-actions"><button class="btn btn-brass" id="plan-new" data-plan-new disabled>Spieleabend planen</button></div><div class="plan-filters"><label class="field"><span>Planungen suchen</span><input class="input" id="plan-search" type="search" maxlength="80" value="${esc(query)}"></label><label class="field"><span>Status</span><select class="input" id="plan-filter" aria-label="Planungsstatus">${[['all', I18n.t('Alle')], ...Object.entries(labels)].map(([v, name]) => `<option value="${v}" ${filter === v ? 'selected' : ''}>${name}</option>`).join('')}</select></label></div><div id="plan-results" aria-live="polite"><p>Lade Planungen …</p></div>`;
   }
   function dialog(id, title) {
-    let d = $('#' + id); if (!d) { d = document.createElement('dialog'); d.id = id; d.className = 'dlg plan-editor'; d.addEventListener('cancel', (e) => { if (d.dataset.busy === '1') e.preventDefault(); }); document.body.append(d); }
+    const d = dialogElement(id, { className: 'dlg plan-editor', setup: (el) => el.addEventListener('cancel', (e) => { if (el.dataset.busy === '1') e.preventDefault(); }) });
     d.setAttribute('aria-label', title); return d;
   }
   function addSlot() {
@@ -141,10 +135,7 @@ const EveningPlans = (() => {
     if (b.hasAttribute('data-plan-slot-add')) return addSlot();
     if (b.hasAttribute('data-plan-slot-remove')) { if ($$('.plan-slot-input').length <= 1) return; b.closest('label').remove(); $$('.plan-slot-edit').forEach((label, i) => { $('span', label).textContent = 'Terminvorschlag ' + (i + 1); $('input', label).setAttribute('aria-label', 'Terminvorschlag ' + (i + 1)); }); $('#plan-slot-add').disabled = false; return; }
     if (b.hasAttribute('data-plan-refresh') || b.dataset.planPage) { const g = ++generation; if (route.sub) { drafts.delete(route.sub); loadDetail(route.sub, g); } else { if (b.dataset.planPage) pageNumber = Number(b.dataset.planPage); loadList(g); } return; }
-    if (b.dataset.planShare) {
-      const link = I18n.html`${location.origin}/#planung/${b.dataset.planShare}`;
-      try { await navigator.clipboard.writeText(link); toast('Planungslink kopiert'); } catch { ask({ title: 'Planungslink', text: 'Markiere und kopiere den Link.', ok: I18n.t('Fertig'), input: { value: link, readOnly: true, noCancel: true, label: 'Planungslink' } }); } return;
-    }
+    if (b.dataset.planShare) return copyLink(`${location.origin}/#planung/${b.dataset.planShare}`, { title: 'Planungslink', done: 'Planungslink kopiert' });
     action(b, async () => {
       const p = current;
       if (b.hasAttribute('data-plan-import')) return openImport();

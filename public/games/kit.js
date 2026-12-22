@@ -9,6 +9,7 @@
 //   onDrop(quelle, ziel, S) → Karte per Ziehen abgelegt (Desktop; Ziele tragen data-drop),
 //   peek: true → bei überlappender Hand (Handy) erst vergrößern, zweites Tippen spielt,
 //   status(S, myTurn) → eigene Statuszeile oben, direction: false → keinen Richtungspfeil zeigen, afterRender(S) → nach dem Zeichnen (z. B. Animationen),
+//   resultTitle(S) → eigene Überschrift am Rundenende (sonst Text bzw. Sieger), rootAttr → festes Attribut am Spielbereich (z. B. für art.css),
 //   prefs() → eigene Schalter im Reiter „Ich“, standExtra(S) → zusätzlicher Teil im Reiter „Stand“,
 //   intro: [[Überschrift, Text], …] → Erste Schritte beim ersten Spiel (3 Schritte), sounds(S, prev) → eigene Töne (Namen aus SFX),
 //   translate(text) → Texte vom Server anders benennen (z. B. deutsches Blatt), onClick(el, S) für Elemente mit data-g,
@@ -92,8 +93,9 @@ function frenchCard(c, { cls = '', attrs = '' } = {}) {
 }
 // Würfel mit Augen (3 × 3 Raster)
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const pipGrid = (n) => [...Array(9)].map((_, i) => `<i class="${PIPS[n]?.includes(i) ? 'on' : ''}"></i>`).join(''); // Augen im 3×3-Raster (Würfel, Domino)
 function dieHTML(n, { cls = '', attrs = '', tag = 'span' } = {}) {
-  return I18n.html`<${tag} class="die ${cls}" ${attrs} role="img" aria-label="Würfel ${n || I18n.t('leer')}">${[...Array(9)].map((_, i) => `<i class="${PIPS[n]?.includes(i) ? 'on' : ''}"></i>`).join('')}</${tag}>`;
+  return I18n.html`<${tag} class="die ${cls}" ${attrs} role="img" aria-label="Würfel ${n || I18n.t('leer')}">${pipGrid(n)}</${tag}>`;
 }
 const backCard = (label = '') => `<div class="kc kc-back" aria-hidden="true">${label}</div>`;
 
@@ -182,12 +184,12 @@ function kitGame(def) {
 
   // Was „Ansehen“ zeigt: die Teile des Spiels (def.look) und die letzten Züge – alles aus dem öffentlichen Zustand
   function lookSheet(st) {
-    return { title: I18n.html`${def.name} ansehen`, sections: [...(def.look?.(st) || []), { title: I18n.t('Letzte Züge'), html: lookMoves(st.moves, { detail: def.moveDetail ? (m) => def.moveDetail(m, st) : null }) }] };
+    return { title: I18n.html`${I18n.t(def.name)} ansehen`, sections: [...(def.look?.(st) || []), { title: I18n.t('Letzte Züge'), html: lookMoves(st.moves, { detail: def.moveDetail ? (m) => def.moveDetail(m, st) : null }) }] };
   }
   mod.lookSheet = lookSheet;
 
   function mount() {
-    $('#game-root').innerHTML = I18n.html`<div id="kg" class="kg kg-${def.id}${def.cardUX ? ' cix-game' : ''}">
+    $('#game-root').innerHTML = I18n.html`<div id="kg" class="kg kg-${def.id}${def.cardUX ? ' cix-game' : ''}" ${def.rootAttr || ''}>
       <header class="topbar">
         <div class="top-left">
           ${homeButtonHTML()}
@@ -226,7 +228,7 @@ function kitGame(def) {
   const nameOf = (id) => S.players.find((p) => p.id === id)?.name ?? '?';
   // Regel-Optionen kommen vom Server (games/<id>/room.js → static OPTIONS), über /me in account.games
   const gameOptions = () => variantMeta(def.id, S?.variant)?.options || account.games.find((g) => g.id === def.id)?.options || [];
-  const optionLines = () => gameOptions().map((o) => `${uiText(o.label)}: <b>${o.type === 'bool' ? (S.settings[o.key] ? 'an' : 'aus') : esc(o.type === 'select' ? o.values.find((v) => v.value === S.settings[o.key])?.label || S.settings[o.key] : S.settings[o.key])}</b>`);
+  const optionLines = () => gameOptions().map((o) => `${uiText(o.label)}: <b>${o.type === 'bool' ? (S.settings[o.key] ? I18n.content('an', 'on') : I18n.content('aus', 'off')) : o.type === 'select' ? uiText(String(o.values.find((v) => v.value === S.settings[o.key])?.label ?? S.settings[o.key])) : esc(S.settings[o.key])}</b>`);
   const seatedCount = () => S.players.filter((p) => p.seated).length;
 
   // Große Bildschirme: Gegner sitzen rund um den Tisch. Handy und kleine Fenster: kompakte Leiste oben.
@@ -244,7 +246,7 @@ function kitGame(def) {
   // Was am Platz bzw. in der Leiste über einen Spieler steht
   // Am eigenen Platz unten reicht die kurze Zeile – Hand, Stapel usw. liegen ohnehin vor dir
   const infoOf = (p, seat) => (S.phase !== 'lobby' && p.inRound !== undefined ? (seat && def.seat && p.id !== S.you?.id ? def.seat(p, S) : def.playerInfo?.(p, S)) || '' : '');
-  const tr = (t) => (def.translate ? def.translate(t) : t);
+  const tr = (t) => I18n.t(def.translate ? def.translate(t) : t); // feste Zugmeldungen des Servers stehen im Wörterbuch
   let RW = I18n.t(def.roundWord || 'Runde');
   const lastAct = () => Math.max(0, ...Object.values(S.acts || {}).map((a) => a.n));
   const bubble = (p, cls) => {
@@ -330,7 +332,6 @@ function kitGame(def) {
     const stageBefore = $('#kg [data-result-stage]'); // läuft dort schon die Feier zu diesem Ergebnis, bleibt sie beim Neuzeichnen erhalten
     GameDesign.apply($('#kg'), def.id);
     document.documentElement.style.setProperty('--topbar', $('#kg .topbar').offsetHeight + 'px');
-    document.body.classList.toggle('calm', !!prefs.calm);
     document.body.classList.toggle('marks', !!prefs.marks);
     $('#kg-code').textContent = S.code;
     $('#kg-nav-host').hidden = !S.you?.isHost;
@@ -422,8 +423,8 @@ function kitGame(def) {
     // So weit überlappen, dass alles in eine Zeile passt – aber von jeder Karte bleibt ein Streifen zu sehen
     const step = Math.max(20, (avail - w) / (cards.length - 1));
     hand.classList.add('overlap');
-    hand.style.setProperty('--ov', I18n.html`${Math.min(0, step - w)}px`);
-    if (peekKey) hand.querySelector(I18n.html`[data-peek="${CSS.escape(peekKey)}"]`)?.classList.add('peek');
+    hand.style.setProperty('--ov', `${Math.min(0, step - w)}px`);
+    if (peekKey) hand.querySelector(`[data-peek="${CSS.escape(peekKey)}"]`)?.classList.add('peek');
   }
 
   function lobbyHTML() {
@@ -456,9 +457,9 @@ function kitGame(def) {
     const eveningDone = S.partyProgram?.config.mode === 'abend' && S.partyProgram.status === 'done';
     // The server's free-form result sentence contains names and is German.
     // Use structured winners in English rather than translating player input.
-    const resultTitle = I18n.language === 'en'
+    const resultTitle = def.resultTitle?.(S) ?? (I18n.language === 'en'
       ? r.winners.length ? `${r.winners.map(id => esc(nameOf(id))).join(' & ')} ${r.winners.length === 1 ? 'wins' : 'share the win'}` : 'Round complete'
-      : esc(r.text);
+      : esc(r.text));
     return I18n.html`<div class="kg-over" role="dialog" aria-labelledby="kg-over-title"><div class="kg-over-card">
       <small class="kg-over-kicker">${eveningDone ? 'Abend-Modus' : I18n.html`${RW} #${S.roundNo} vorbei`}</small>
       <h2 id="kg-over-title">${eveningDone ? I18n.t('Spieleabend beendet') : resultTitle}</h2>
@@ -480,7 +481,7 @@ function kitGame(def) {
     // hint() liefert HTML – Namen darin escapt das Spiel selbst
     const text = (def.hint && def.hint(S, myTurn)) || (myTurn ? I18n.t('Du bist dran') : I18n.html`${esc(nameOf(S.turnId))} ist dran`);
     const sortKey = prefs['sort:' + def.id] || 'none';
-    const sort = !def.sort ? '' : def.cardUX ? `<button class="btn btn-sm btn-ghost kg-sort" data-kit="sort" title="${CardInteraction.tx('Handkarten sortieren','Sort your hand')}">${CardInteraction.tx('Sortieren','Sort')}: ${{none:CardInteraction.tx('aus','off'),color:CardInteraction.tx('Farbe','colour'),number:CardInteraction.tx('Zahl','number')}[sortKey]}</button>` : I18n.html`<button class="btn btn-sm btn-ghost kg-sort" data-kit="sort" title="Handkarten sortieren">Sortieren: ${{ none: 'aus', color: 'Farbe', number: 'Zahl' }[sortKey]}</button>`;
+    const sort = !def.sort ? '' : def.cardUX ? `<button class="btn btn-sm btn-ghost kg-sort" data-kit="sort" title="${CardInteraction.tx('Handkarten sortieren','Sort your hand')}">${CardInteraction.tx('Sortieren','Sort')}: ${{none:CardInteraction.tx('aus','off'),color:CardInteraction.tx('Farbe','colour'),number:CardInteraction.tx('Zahl','number')}[sortKey]}</button>` : I18n.html`<button class="btn btn-sm btn-ghost kg-sort" data-kit="sort" title="Handkarten sortieren">Sortieren: ${{ none: I18n.content('aus', 'off'), color: I18n.content('Farbe', 'colour'), number: I18n.content('Zahl', 'number') }[sortKey]}</button>`;
     if(def.cardUX){
       const tx=CardInteraction.tx,own=S.phase==='playing'&&myTurn;
       const title=reconnecting||!socket.connected?tx('Verbindung wird wiederhergestellt','Reconnecting'):S.gamePaused?tx('Spiel pausiert','Game paused'):actionGate.busy?tx('Warte auf Bestätigung','Waiting for confirmation'):S.phase==='over'?tx('Runde beendet','Round complete'):S.phase==='lobby'?tx('Warte auf Mitspieler','Waiting for players'):!S.you?.inRound?tx('Du schaust zu','You are watching'):own?tx('DU BIST DRAN','YOUR TURN'):esc(nameOf(S.turnId))+' '+tx('ist dran','is on turn');
@@ -504,14 +505,14 @@ function kitGame(def) {
       parts.push(I18n.html('<button class="btn btn-ghost" data-kit="stand">Zuschauen</button>'));
     } else {
       parts.push(I18n.html('<span class="waiting">Du schaust zu.</span>'));
-      parts.push(I18n.html`<button class="btn btn-brass" data-kit="sit" ${seatedCount() >= S.maxPlayers ? 'disabled title="Alle Plätze sind besetzt"' : ''}>Mitspielen</button>`);
+      parts.push(I18n.html`<button class="btn btn-brass" data-kit="sit" ${seatedCount() >= S.maxPlayers ? `disabled title="${I18n.content('Alle Plätze sind besetzt', 'All seats are taken')}"` : ''}>Mitspielen</button>`);
     }
     if (me?.isHost && S.phase !== 'playing') {
       const p = S.partyProgram;
       const pending = p?.status === 'ready' || programRunning(S);
       const enough = pending ? seatedCount() > 0 : seatedCount() >= S.minPlayers;
       const label = p?.status === 'ready' ? I18n.t('Abendprogramm starten') : p?.status === 'between' ? I18n.t('Nächstes Programm-Spiel') : programRunning(S) ? I18n.t('Partie wiederholen') : S.phase === 'over' ? I18n.t('Nochmal') : S.roundNo ? I18n.html`Nächste ${RW}` : I18n.html`${RW} starten`;
-      parts.push(p?.status === 'done' ? (DiscordAccess.allowed() ? I18n.html('<button type="button" class="btn btn-brass" data-program="plan">Programm planen</button>') : '') : `<button class="btn btn-brass" data-kit="start" ${enough ? '' : `disabled title="Es müssen mindestens ${S.minPlayers} mitspielen"`}>${label}</button>`);
+      parts.push(p?.status === 'done' ? (DiscordAccess.allowed() ? I18n.html('<button type="button" class="btn btn-brass" data-program="plan">Programm planen</button>') : '') : `<button class="btn btn-brass" data-kit="start" ${enough ? '' : `disabled title="${I18n.html`Es müssen mindestens ${S.minPlayers} mitspielen`}"`}>${label}</button>`);
       if (S.phase === 'over') parts.push(`<button class="btn" data-kit-panel="host">${programRunning(S) ? I18n.t('Programm verwalten') : I18n.t('Anderes Spiel …')}</button>`);
     }
     const row = `<div class="kg-dock-row">${parts.join('')}</div>`;
@@ -641,18 +642,15 @@ function kitGame(def) {
       if (S.phase === 'playing' && S.you?.inRound && !(await ask({ title: I18n.t('Aus der Runde aussteigen?'), text: I18n.t('Deine Karten bzw. dein Spielstand in dieser Runde sind dann weg.'), ok: I18n.t('Aussteigen'), danger: true }))) return;
       send('stand');
     } else if (k === 'help') {
-      showHelp({ title: I18n.html`${def.name} – kurz erklärt`, short: variantRuleLines(S)?.slice(1) || def.short || [], house: [...optionLines(), ...(def.house?.(S) || [])], more: () => openPanel('rules', true) });
+      showHelp({ title: I18n.html`${I18n.t(def.name)} – kurz erklärt`, short: variantRuleLines(S)?.slice(1) || def.short || [], house: [...optionLines(), ...(def.house?.(S) || [])], more: () => openPanel('rules', true) });
     } else if (k === 'look') openLook(lookSheet(S));
     else if (k === 'start') send('start');
     else if (k === 'newGame') {
       if (await ask({ title: I18n.t('Neues Spiel starten?'), text: I18n.t('Alle Punkte und Siege gehen auf null. Der alte Stand kommt in den Verlauf.'), ok: I18n.t('Neues Spiel'), danger: true })) send('newGame');
     } else if (k === 'history') {
       socket.emit('history', { after: 0 }, (r) => { if (r?.ok) { fullLog = r.entries; renderPanel(true); } });
-    } else if (k === 'copy') {
-      const link = I18n.html`${location.origin}/?t=${S.code}`;
-      try { await navigator.clipboard.writeText(link); toast(I18n.t('Link kopiert – schick ihn in eure Gruppe')); }
-      catch { ask({ title: I18n.t('Einladungslink'), text: I18n.t('Kopieren hat nicht geklappt. Markier den Link und kopier ihn selbst.'), ok: I18n.t('Fertig'), input: { value: link, readOnly: true, noCancel: true, label: I18n.t('Einladungslink') } }); }
-    } else if (t.dataset.g !== undefined) {
+    } else if (k === 'copy') copyLink(`${location.origin}/?t=${S.code}`);
+    else if (t.dataset.g !== undefined) {
       if(def.cardUX&&(actionGate.busy||reconnecting||!socket.connected||S.gamePaused))return;
       def.onClick?.(t,S,e);
     }
@@ -800,8 +798,8 @@ function kitShedding(opts) {
     hint(S, myTurn) {
       const g = S.g;
       const special = opts.specialHint?.(S, myTurn); if (special) return special;
-      if (g.forgot && g.forgot !== S.you?.id) return I18n.html`<b>${esc(S.players.find((p) => p.id === g.forgot)?.name ?? '?')} hat „${opts.lastWord.replace('!', '')}“ vergessen</b> – tipp schnell auf „Erwischt!“`;
-      if (!myTurn) return I18n.html`${esc(S.players.find((p) => p.id === S.turnId)?.name ?? '?')} ist dran`;
+      if (g.forgot && g.forgot !== S.you?.id) return I18n.html`<b>${BacklogKit.nameOf(S, g.forgot)} hat „${opts.lastWord.replace('!', '')}“ vergessen</b> – tipp schnell auf „Erwischt!“`;
+      if (!myTurn) return I18n.html`${BacklogKit.nameOf(S, S.turnId)} ist dran`;
       if (wishFor) return esc(I18n.t(opts.wishLabel));
       if (g.forgot === S.you?.id) return I18n.html`Du hast „${opts.lastWord.replace('!', '')}“ vergessen – schnell nachholen, bevor dich jemand erwischt!`;
       const n = g.playable.length;
@@ -857,7 +855,7 @@ function kitShedding(opts) {
           : `<button class="btn ${playable.size ? '' : 'btn-brass'}" data-g="draw">${g.pending ? I18n.html`${g.pending} Karten ziehen` : I18n.t('Karte ziehen')}</button>`);
       }
       if (g.forgot === S.you?.id) acts = `<button class="btn btn-call" data-g="late">${opts.lastWord}</button>` + acts;
-      else if (g.forgot) acts = I18n.html`<button class="btn btn-call catch" data-g="catch">Erwischt! (+2 für ${esc(S.players.find((p) => p.id === g.forgot)?.name ?? '?')})</button>` + acts;
+      else if (g.forgot) acts = I18n.html`<button class="btn btn-call catch" data-g="catch">Erwischt! (+2 für ${BacklogKit.nameOf(S, g.forgot)})</button>` + acts;
       acts = opts.specialDock?.(S, myTurn) ?? acts;
       return I18n.html`<div class="kg-hand" role="group" aria-label="Deine Karten">${hand}</div><div class="kg-acts">${acts}</div>`;
     },

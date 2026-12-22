@@ -63,3 +63,24 @@ Die [Abdeckungsmatrix](qc-coverage.json) führt 19 behandelte Befunde. 13 in die
 - **Ansichten:** Gummiband-Challenge weist beim wiederholten Parken zwei, null und erneut zwei Tastatur-Listener nach. Scrabble restauriert die Brettposition nach dem aktualisierten DOM. Skat nutzt die bestehende Eingabedelegation. Städtehandel behält Build-Tastatursteuerung und SVG-Fallback bei einem Bildfehler.
 - **Konsolidierung:** Die Varianteninitialisierung teilt die Nachbearbeitung von Erzeugung und Wiederherstellung. Der Block-Puzzle-Tipp verwendet eine Arbeitskopie des Rasters und dieselbe Punkteberechnung wie der Spielzug. Test-Fixtures geben ihre Räume auch bei abgebrochener Prüfung frei.
 - **Restore-Prüfung:** Windows-Tests mit synthetischen Konten, Räumen und Wertungen bestätigen Teilzustände nach I/O-Fehlern und Prozessabbruch. Die geprüfte Vorsicherung ermöglichte einen ausdrücklich gestarteten zweiten Durchlauf. Die Restore-Architektur bleibt ein offener Folgepunkt im Befundregister.
+
+## Lauf 17 – Gemeinsame Client-Helfer (RF-01)
+
+Version 3.34.34, Ausgangsstand `312a2f6`. Die [Abdeckungsmatrix](qc-coverage.json) führt jeden behandelten Befund mit `package: RF-01`, die neuen Befunde sind QC-F-1049 bis QC-F-1054.
+
+| Umsetzung | Vorher | Nachher | Gemeinsame Stelle |
+| --- | ---: | ---: | --- |
+| Sprachauswahl für Textpaare | 31 | 1 | `I18n.content`; `celebrate.js` bekommt die Sprache als Wert |
+| Dialog anlegen | 11 | 1 | `dialogElement` |
+| Schutz-Kopfzeile außerhalb der Idle-Spiele | 9 | 1 | `apiOptions` |
+| Link kopieren | 4 | 1 | `copyLink` |
+| Klasse für reduzierte Bewegung | 4 | 1 | `ui-theme.js` |
+| Richtungsstick, Bildspeicher, Seitennavigation | je 3 | je 1 | `virtualStick`, `spriteCache`, `pagerHTML` |
+| Tischteile der Pokerspiele mit Kit | 2 | 1 | `PokerChips.forKit` |
+
+- **Sprache:** 854 Textstücke in Vorlagen hatten keine englische Fassung, übrig sind 48, die in beiden Sprachen gleich lauten. Die Ausnahmeliste der englischen Browserprüfung ist entfallen. Ganze Sätze der „Ersten Schritte“ gehen vor Einzelwörtern, weil Wörter wie „Karte“ oder „Setzen“ je Spiel etwas anderes bedeuten.
+- **Gefundene Fehler:** Das Kennzeichen „Gewertet“ blieb in Hold’em und Omaha auf dem ersten Stand stehen. Der Knopf „Karte“ hieß im englischen Blackjack „Map“. Abgelehnte Aktionen wurden in mehreren Spielen zweimal gemeldet. Fehlgeschlagene Nachladeversuche ließen vier Spiele bei „Lade …“ stehen.
+- **Bewusst getrennt:** Aktionen von Werkstatt- und Herausforderungsräumen (anderer Serververtrag), Punktvorschau im Browser und Wertung auf dem Server. Für Zehntausend (923 Würfe, zwei Einstellungen) und Schwimmen (4.960 Hände, mit und ohne Feuer) weisen Tests gleiche Ergebnisse nach.
+- **Wächter:** `test/client-shared-helpers.test.js` verbietet neue Kopien von Sprachauswahl, Schutz-Kopfzeile, Seitennavigation und zweiten Fehlermeldungen nach `send()`.
+- **Prüfsummen:** `scripts/audit-coverage.mjs` rechnet jetzt unabhängig von Zeilenenden. Vorher galten 447 unter Windows geprüfte Dateien auf Linux als geändert, tatsächlich waren es 97. Dateien, die frühere Aufträge nach ihrer letzten Prüfung verändert haben, stehen ehrlich auf `geaendert-seit-pruefung`, bis ein Paket sie wieder prüft.
+- **Offen:** Zugmeldungen mit eingesetzten Zahlen, Karten oder Namen (QC-F-1052). Zuhörer und Sekundentakt geladener, aber verlassener Kit-Spiele (QC-F-1054, folgt in RF-03).

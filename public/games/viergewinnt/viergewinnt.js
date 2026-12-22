@@ -2,14 +2,14 @@
 // Wohin er fällt, zeigt ein blasser Vorschau-Stein; die Gewinn-Reihe leuchtet.
 'use strict';
 {
-  const COLOR = ['Rot', 'Gelb'];
+  const { tx, nameOf } = BacklogKit;
+  const colorName = (i) => (i === 0 ? tx('Rot', 'Red') : tx('Gelb', 'Yellow'));
   const MARK = ['r', 'y']; // Farbsymbole: Dreieck, Kreis
   let seenLast = null;     // zuletzt gezeigter Stein (für die Fall-Animation)
-  const nameOf = BacklogKit.nameOf;
   const landing = (board, cols, rows, c) => { for (let r = rows - 1; r >= 0; r--) if (board[r * cols + c] === null) return r; return -1; };
   const disc = (color, cls = '', style = '') => `<span class="vg-disc vg-${color} ${cls}" ${style}>${colorMark(MARK[color])}</span>`;
 
-  const kit = kitGame({
+  kitGame({
     id: 'viergewinnt',
     name: 'Vier gewinnt',
     direction: false,
@@ -25,12 +25,11 @@
       'Volles Feld ohne vier = unentschieden. Wer anfängt, wechselt jede Partie.',
     ],
     house: () => [],
-    playerInfo: (p) => (p.color === null || p.color === undefined ? '' : `<span class="vg-dot vg-${p.color}">${colorMark(MARK[p.color])}</span>${I18n.language === 'en' ? ['Red','Yellow'][p.color] : COLOR[p.color]}`),
+    playerInfo: (p) => (p.color === null || p.color === undefined ? '' : `<span class="vg-dot vg-${p.color}">${colorMark(MARK[p.color])}</span>${colorName(p.color)}`),
     hint(S, myTurn) {
       if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} ist dran`;
       const c = S.g.colors[S.you.id];
-      if (I18n.language === 'en') return `Tap a column — your ${c === 0 ? 'red' : 'yellow'} piece falls to the bottom`;
-      return I18n.html`Tipp eine Spalte an – dein ${c === 0 ? 'roter' : 'gelber'} Stein fällt nach unten`;
+      return tx(`Tipp eine Spalte an – dein ${c === 0 ? 'roter' : 'gelber'} Stein fällt nach unten`, `Tap a column — your ${c === 0 ? 'red' : 'yellow'} piece falls to the bottom`);
     },
     main(S) {
       const g = S.g;
@@ -58,7 +57,7 @@
       if (fresh) seenLast = g.last;
       const filled = g.board.filter((x) => x !== null).length;
       const W = WorldKit, t = W.t, need = g.need || 4;
-      const chips = [W.chip('◎', `${g.cols} × ${g.rows}`), W.chip('▬', `${need} ${t('in einer Reihe', 'in a row')}`, need > 4 ? 'warn' : ''), S.variant === 'popout' ? W.chip('⇩', t('Pop Out: unten herausziehen', 'Pop Out: pull from the bottom')) : '', mine !== undefined && mine !== null ? W.chip('●', `${t('Du', 'You')}: ${t(mine === 0 ? 'Rot' : 'Gelb', mine === 0 ? 'Red' : 'Yellow')}`) : ''].filter(Boolean);
+      const chips = [W.chip('◎', `${g.cols} × ${g.rows}`), W.chip('▬', `${need} ${t('in einer Reihe', 'in a row')}`, need > 4 ? 'warn' : ''), S.variant === 'popout' ? W.chip('⇩', t('Pop Out: unten herausziehen', 'Pop Out: pull from the bottom')) : '', mine !== undefined && mine !== null ? W.chip('●', `${t('Du', 'You')}: ${colorName(mine)}`) : ''].filter(Boolean);
       return I18n.html`<div class="kg-table vg-wrap wk-stage vg-stage">${W.head({ eyebrow: t('Spielrahmen', 'Game frame'), title: g.win ? t('Reihe gelegt!', 'Line completed!') : myTurn ? t('Du bist dran', 'Your turn') : t('Am Zug', 'On the move'), chips })}<div class="vg-frame"><div class="vg-board" style="grid-template-columns:repeat(${g.cols},minmax(0,1fr))" role="grid" aria-label="Spielfeld, ${filled} von ${g.cols * g.rows} Feldern belegt">${cols}</div><span class="vg-foot" aria-hidden="true"></span></div>
         ${g.win ? I18n.html`<p class="vg-banner" role="status">${g.need || 4} in einer Reihe: ${nameOf(S, g.board[g.win[0]])}!</p>` : ''}</div>`;
     },

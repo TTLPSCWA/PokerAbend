@@ -2,7 +2,7 @@
 // Würfel und Zugprüfung liegen beim Server – dieser Code zeigt nur den Zustand und schickt Wünsche (gkPlace, gkAttack …).
 'use strict';
 {
-  const tx = (de, en) => (I18n.language === 'en' ? en : de);
+  const { tx, name } = BacklogKit;
   const COLORS = ['#d9534f', '#4a8fd8', '#e0b341', '#5fb36b', '#a273d1', '#e58a3c'];
   const GLYPH = ['●', '▲', '■', '◆', '★', '✚'];
   const COLOR_NAMES = [['Rot', 'Red'], ['Blau', 'Blue'], ['Gelb', 'Yellow'], ['Grün', 'Green'], ['Violett', 'Purple'], ['Orange', 'Orange']];
@@ -28,7 +28,7 @@
   let sel = { from: null, to: null }, amt = 1, dice = 3, zoom = null, pan = null, panKey = null, lastKey = '';
 
   const colorOf = (g, owner) => (owner && g.colors[owner] !== undefined ? COLORS[g.colors[owner]] : NEUTRAL);
-  const nameOf = (S, id) => (id ? S.players.find((p) => p.id === id)?.name || '?' : tx('Neutral', 'Neutral'));
+  const ownerName = (S, id) => (id ? name(S, id) : tx('Neutral', 'Neutral')); // escapt wie BacklogKit.name
   const terr = (g, t) => g.map.nodes.find((n) => n.id === t);
   const adj = (g) => { const m = new Map(g.map.nodes.map((n) => [n.id, []])); for (const [a, b] of g.map.edges) { m.get(a).push(b); m.get(b).push(a); } return m; };
 
@@ -82,9 +82,9 @@
     const tokens = g.map.nodes.map((n) => {
       const owner = g.owners[n.id], color = colorOf(g, owner), idx = owner ? g.colors[owner] : null, armies = g.armies[n.id];
       const cls = ['gk-t', owner === me ? 'mine' : '', t.pick.has(n.id) ? 'pick' : '', t.hit.has(n.id) ? 'hit' : '', sel.from === n.id ? 'from' : '', sel.to === n.id ? 'to' : '', g.last?.to === n.id ? 'recent' : ''].join(' ');
-      const who = owner ? `${nameOf(S, owner)} (${tx(...COLOR_NAMES[idx])})` : tx('Neutral', 'Neutral');
+      const who = owner ? `${name(S, owner)} (${tx(...COLOR_NAMES[idx])})` : tx('Neutral', 'Neutral');
       const act = t.hit.has(n.id) ? (g.stage === 'fortify' ? tx(', hierher verschieben', ', move here') : tx(', angreifen', ', attack')) : t.pick.has(n.id) ? tx(', antippen', ', tap') : '';
-      return `<g class="${cls}" tabindex="0" role="button" data-g="gk-t" data-t="${n.id}" transform="translate(${n.x} ${n.y})" aria-label="${esc(n.name)}: ${esc(who)}, ${armies} ${tx('Truppen', 'armies')}${act}">
+      return `<g class="${cls}" tabindex="0" role="button" data-g="gk-t" data-t="${n.id}" transform="translate(${n.x} ${n.y})" aria-label="${esc(n.name)}: ${who}, ${armies} ${tx('Truppen', 'armies')}${act}">
         <circle class="gk-hit-area" r="34" fill="transparent"/>
         <circle class="gk-ring" r="30"/><circle class="gk-disc" r="24" fill="${color}"/>
         <text class="gk-glyph" y="-9" text-anchor="middle">${idx === null ? '' : GLYPH[idx]}</text>
@@ -105,7 +105,7 @@
       <small>${p.out ? tx('ausgeschieden', 'eliminated') : `${p.terr} ${tx('Gebiete', 'territories')} · ${p.troops} ${tx('Truppen', 'armies')} · ${p.cards} ${tx('Karten', 'cards')}`}</small></li>`).join('');
     const own = g.map.continents.map((c) => {
       const ids = g.map.nodes.filter((n) => n.c === c.id), owners = new Set(ids.map((n) => g.owners[n.id])), full = owners.size === 1 && [...owners][0];
-      return `<li><span class="gk-dot" style="background:${c.color}"></span>${esc(I18n.language === 'en' ? c.nameEn : c.name)} <b>+${c.bonus}</b>${full ? ` <small>· ${esc(nameOf(S, full))}</small>` : ''}</li>`;
+      return `<li><span class="gk-dot" style="background:${c.color}"></span>${esc(I18n.language === 'en' ? c.nameEn : c.name)} <b>+${c.bonus}</b>${full ? ` <small>· ${name(S, full)}</small>` : ''}</li>`;
     }).join('');
     let battle = '';
     if (g.last) {
@@ -127,7 +127,7 @@
       const rows = g.map.nodes.filter((n) => n.c === c.id).map((n) => {
         const owner = g.owners[n.id], cls = ['gk-li', t.pick.has(n.id) ? 'pick' : '', t.hit.has(n.id) ? 'hit' : '', sel.from === n.id ? 'from' : '', sel.to === n.id ? 'to' : ''].join(' ');
         const act = t.hit.has(n.id) ? (g.stage === 'fortify' ? tx(' · Ziel', ' · target') : tx(' · angreifen', ' · attack')) : t.pick.has(n.id) ? tx(' · wählbar', ' · selectable') : '';
-        return `<li><button type="button" class="${cls}" data-g="gk-t" data-t="${n.id}" ${t.pick.has(n.id) || t.hit.has(n.id) ? '' : 'aria-disabled="true"'}><span class="gk-chip" style="background:${colorOf(g, owner)}" aria-hidden="true">${owner && g.colors[owner] !== undefined ? GLYPH[g.colors[owner]] : ''}</span><b>${esc(n.name)}</b><small>${esc(nameOf(S, owner))} · ${g.armies[n.id]} ${tx('Truppen', 'armies')} · ${a.get(n.id).length} ${tx('Nachbarn', 'neighbours')}${act}</small></button></li>`;
+        return `<li><button type="button" class="${cls}" data-g="gk-t" data-t="${n.id}" ${t.pick.has(n.id) || t.hit.has(n.id) ? '' : 'aria-disabled="true"'}><span class="gk-chip" style="background:${colorOf(g, owner)}" aria-hidden="true">${owner && g.colors[owner] !== undefined ? GLYPH[g.colors[owner]] : ''}</span><b>${esc(n.name)}</b><small>${ownerName(S, owner)} · ${g.armies[n.id]} ${tx('Truppen', 'armies')} · ${a.get(n.id).length} ${tx('Nachbarn', 'neighbours')}${act}</small></button></li>`;
       }).join('');
       return `<details><summary>${esc(I18n.language === 'en' ? c.nameEn : c.name)}</summary><ul>${rows}</ul></details>`;
     }).join('');
@@ -138,7 +138,7 @@
     const g = S.g, mine = S.turnId === S.you?.id, steps = ['reinforce', 'attack', 'fortify'];
     const parts = g.reinforcement ? `${g.reinforcement.territories} ${tx('aus Gebieten', 'from territories')}${g.reinforcement.continents.length ? ` + ${g.reinforcement.continents.map((c) => c.bonus).join(' + ')} ${tx('Landmasse', 'continent')}` : ''}` : '';
     return `<div class="gk-strip" role="status"><ol class="gk-steps">${steps.map((st) => `<li class="${g.stage === st ? 'on' : ''}">${st === 'reinforce' ? artIcon('flag', '⚑') : st === 'attack' ? artIcon('attack', '⚔') : ''}${stageName(st)}</li>`).join('')}</ol>
-      <span class="gk-chipline"><b>${esc(nameOf(S, S.turnId))}</b> ${mine ? '' : tx('ist dran', 'is playing')}</span>
+      <span class="gk-chipline"><b>${ownerName(S, S.turnId)}</b> ${mine ? '' : tx('ist dran', 'is playing')}</span>
       ${g.stage === 'reinforce' ? `<span class="gk-reserve" title="${esc(parts)}">${tx('Verstärkung', 'Reserve')}: <b>${g.reserve}</b></span>` : ''}
       <span class="gk-zoom" role="group" aria-label="Zoom"><button type="button" class="btn" data-g="gk-zoom" data-z="-" aria-label="${tx('Verkleinern', 'Zoom out')}">−</button><button type="button" class="btn" data-g="gk-zoom" data-z="fit" aria-label="${tx('Ganze Karte', 'Fit map')}">⤢</button><button type="button" class="btn" data-g="gk-zoom" data-z="+" aria-label="${tx('Vergrößern', 'Zoom in')}">+</button></span></div>`;
   }
@@ -174,7 +174,7 @@
     hint(S, mine) {
       const g = S.g;
       // hint() liefert HTML (kit.js): Spielernamen müssen escapt werden (QC-FULL-AUDIT-REFACTOR-01, XSS-Befund)
-      if (!mine) return tx(`${esc(nameOf(S, S.turnId))} ist am Zug.`, `${esc(nameOf(S, S.turnId))} is playing.`);
+      if (!mine) return tx(`${ownerName(S, S.turnId)} ist am Zug.`, `${ownerName(S, S.turnId)} is playing.`);
       if (g.needTrade) return tx('Du hast zu viele Karten – tausche einen Satz ein.', 'You hold too many cards – trade a set.');
       if (g.pending) return tx('Gebiet erobert! Wie viele Truppen ziehen nach?', 'Territory conquered! How many armies move in?');
       if (g.stage === 'reinforce') return g.reserve ? tx(`Tippe eigene Gebiete an, um ${g.reserve} Truppen zu verteilen.`, `Tap your territories to place ${g.reserve} armies.`) : tx('Verstärkung verteilt – weiter zum Angriff.', 'Reinforcements placed – on to the attack.');
@@ -182,7 +182,6 @@
       return sel.from === null ? tx('Verschieben: Gebiet mit Truppen antippen – oder Zug beenden.', 'Fortify: tap a territory with armies – or end your turn.') : sel.to === null ? tx('Tippe das Zielgebiet an.', 'Tap the destination.') : tx('Wie viele Truppen verschieben?', 'How many armies?');
     },
     main(S) {
-      const g = S.g;
       if (zoom === null) zoom = window.innerWidth < 760 ? 2 : 1;
       return `<section class="gk-wrap">${statusStrip(S)}<div class="gk-board"><div class="gk-viewport" tabindex="0" aria-label="${tx('Verschiebbare Weltkarte', 'Scrollable world map')}">${mapSVG(S)}</div>${sidePanel(S)}</div></section>`;
     },
@@ -223,7 +222,7 @@
       else if (d.g === 'gk-next') { clearSelection(); send('gkNext'); }
       else if (d.g === 'gk-end') { clearSelection(); send('gkEnd'); }
       else if (d.g === 'gk-occ') send('gkOccupy', { n: Number(d.n) });
-      else if (d.g === 'gk-attack') { const from = sel.from, to = sel.to; send('gkAttack', { from, to, dice: Number(d.d), blitz: d.blitz === '1' }); if (d.blitz !== '1') { /* Auswahl bleibt, solange das Gebiet noch angreifen kann */ } }
+      else if (d.g === 'gk-attack') { const from = sel.from, to = sel.to; send('gkAttack', { from, to, dice: Number(d.d), blitz: d.blitz === '1' }); } // Auswahl bleibt, solange das Gebiet noch angreifen kann (onState räumt auf)
       else if (d.g === 'gk-fort') { const from = sel.from, to = sel.to; clearSelection(); send('gkFortify', { from, to, n: Number(d.n) }); }
       else if (d.g === 'gk-t') {
         const t = Number(d.t), tg = targets(S), own = g.owners[t] === me;

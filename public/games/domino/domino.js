@@ -2,8 +2,8 @@
 'use strict';
 {
   let pending = null; // Stein, für den noch das Ende gewählt wird
-  const nameOf = BacklogKit.nameOf;
-  const half = (n) => `<span class="dn-half" aria-hidden="true">${[...Array(9)].map((_, i) => `<i class="${PIPS[n]?.includes(i) ? 'on' : ''}"></i>`).join('')}</span>`;
+  const { tx, nameOf } = BacklogKit;
+  const half = (n) => `<span class="dn-half" aria-hidden="true">${pipGrid(n)}</span>`;
   // Stein waagerecht (Kette, Hand): [a, b]
   const tile = (a, b, { cls = '', attrs = '', tag = 'span' } = {}) => I18n.html`<${tag} class="dn-tile ${cls}" ${attrs} ${tag === 'button' ? 'type="button"' : 'role="img"'} aria-label="Stein ${a} zu ${b}">${half(a)}<span class="dn-bar"></span>${half(b)}</${tag}>`;
   const parts = (t) => t.split('-').map(Number);
@@ -32,9 +32,9 @@
       const g = S.g;
       if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} ist dran`;
       if (g.starter) return I18n.html`Du fängst an: lege ${g.starter.replace('-', '|')}`;
-      if (pending) return 'Wähl das Ende der Kette';
-      if (g.playable.length) return 'Tipp einen passenden Stein an';
-      return g.canDraw ? 'Nichts passt – zieh aus dem Vorrat' : g.canPass ? 'Nichts passt und der Vorrat ist leer – du setzt aus' : '';
+      if (pending) return tx('Wähl das Ende der Kette', 'Choose an end of the chain');
+      if (g.playable.length) return tx('Tipp einen passenden Stein an', 'Tap a matching tile');
+      return g.canDraw ? tx('Nichts passt – zieh aus dem Vorrat', 'Nothing fits – draw from the stock') : g.canPass ? tx('Nichts passt und der Vorrat ist leer – du setzt aus', 'Nothing fits and the stock is empty – you pass') : '';
     },
     main(S) {
       const g = S.g;
@@ -52,7 +52,7 @@
       let acts = '';
       if (myTurn && pending) acts = I18n.html`<button class="btn btn-brass" data-g="side" data-s="L">Links anlegen (${g.ends[0]})</button><button class="btn btn-brass" data-g="side" data-s="R">Rechts anlegen (${g.ends[1]})</button><button class="btn btn-ghost" data-g="cancel">Abbrechen</button>`;
       else if (myTurn && g.canDraw) acts = I18n.html('<button class="btn btn-brass" data-g="draw">Aus dem Vorrat ziehen</button>');
-      else if (myTurn && g.canPass) acts = I18n.html('<button class="btn" data-g="pass">Aussetzen</button>');
+      else if (myTurn && g.canPass) acts = `<button class="btn" data-g="pass">${I18n.content('Aussetzen', 'Pass')}</button>`;
       return I18n.html`<div class="kg-hand dn-hand" role="group" aria-label="Deine Steine">${hand}</div><div class="kg-acts">${acts}</div>`;
     },
     onClick(t, S) {

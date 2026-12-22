@@ -268,7 +268,7 @@
 
   const kit = kitGame({
     id: 'meme-duell',
-    name: t('Meme-Duell','Meme Duel'),
+    get name() { return t('Meme-Duell', 'Meme Duel'); },
     ring: false,
     playerInfo: (p) => `${p.pts || 0} ${t('Punkte', 'points')}`,
     status: S => S.g?.stage ? `${t('Runde', 'Round')} ${S.g.q}/${S.g.of} · ${t(...modes[S.g.mode])}` : '',
@@ -293,8 +293,8 @@
       : t('Die Runde ist ausgewertet', 'Round scored'),
     dock: S => S.you?.isHost && S.phase === 'playing' && S.g?.stage === 'reveal'
       ? action('meme-next',t('Weiter', 'Next')) : '',
-    rules: `<p>${t('Im Textmodus wählt die wechselnde Jury. Bei der Bildwahl stimmt die Gruppe für fremde Beiträge. Für eigene Memes kann der Host auch eine Jury wählen. Bei Gleichstand erhalten alle Erstplatzierten einen Punkt.',
-      'A rotating judge picks in caption mode. In picture mode, everyone votes for another player. The host may choose a judge for creator mode. Tied winners receive one point each.')}</p>`,
+    get rules() { return `<p>${t('Im Textmodus wählt die wechselnde Jury. Bei der Bildwahl stimmt die Gruppe für fremde Beiträge. Für eigene Memes kann der Host auch eine Jury wählen. Bei Gleichstand erhalten alle Erstplatzierten einen Punkt.',
+      'A rotating judge picks in caption mode. In picture mode, everyone votes for another player. The host may choose a judge for creator mode. Tied winners receive one point each.')}</p>`; },
     async onClick(button,S) {
       const g = S.g;
       const index = Number(button.dataset.memeIndex);

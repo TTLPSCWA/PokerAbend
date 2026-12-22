@@ -1,6 +1,7 @@
 // Phase 10: feste Joker in Auslagen, Phasen mit mehr Karten auslegen (Mindestangaben), Hausregel „genaue Kartenanzahl“.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { GAMES } from '../games/index.js';
 import { fixGroup, hitSide, partitionMin, PHASES } from '../games/zehnetappen/room.js';
 
@@ -133,4 +134,13 @@ test('Hausregel „nur genaue Kartenanzahl“: Standard aus; mehr Karten werden 
   r.layPhase(a, exact.map((c) => c.id));
   assert.ok(r.done.has(a));
   assert.equal(partitionMin([C('r', 2), C('b', 2), C('g', 2), C('y', 5)], PHASES[2]), null);
+});
+
+test('Abwerfen: Wortlaut und Karte stehen in den Zügen, daraus baut „Ansehen“ die Ablage', () => {
+  const { r, a, b } = table(), card = C('r', 5);
+  give(r, a, [card, C('b', 1)]);
+  r.throwAway(a, card.id);
+  const move = JSON.parse(JSON.stringify(r.view(b).moves.at(-1)));
+  assert.deepEqual(move, { n: 'Anna', t: 'wirft ab', d: { ...card } });
+  assert.ok(readFileSync('public/games/zehnetappen/zehnetappen.js', 'utf8').includes(`m.t === '${move.t}' && m.d`));
 });

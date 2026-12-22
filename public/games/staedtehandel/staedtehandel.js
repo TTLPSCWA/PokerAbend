@@ -2,7 +2,7 @@
 // Würfel, Kosten und Baurechte prüft allein der Server – dieser Code zeigt den Zustand und schickt Wünsche (ssBuild, ssBank …).
 'use strict';
 {
-  const tx = (de, en) => (I18n.language === 'en' ? en : de);
+  const { tx, name } = BacklogKit;
   const RES = ['holz', 'ton', 'wolle', 'korn', 'kupfer'];
   const RN = { holz: ['Holz', 'Wood'], ton: ['Ton', 'Clay'], wolle: ['Wolle', 'Wool'], korn: ['Korn', 'Grain'], kupfer: ['Kupfer', 'Copper'], duene: ['Düne', 'Dunes'] };
   const TN = { holz: ['Wald', 'Forest'], ton: ['Tongrube', 'Clay pit'], wolle: ['Weide', 'Pasture'], korn: ['Acker', 'Fields'], kupfer: ['Gebirge', 'Mountains'], duene: ['Düne', 'Dunes'] };
@@ -10,7 +10,6 @@
   const TERRAIN = { holz: '#3e7c4c', ton: '#bd6a42', wolle: '#9fd07c', korn: '#e5c453', kupfer: '#8b93a3', duene: '#e2d2a2' };
   const COLORS = ['#d9534f', '#4a8fd8', '#e6b23c', '#5fb36b', '#a273d1', '#e58a3c'];
   const GLYPH = ['●', '▲', '■', '◆', '★', '✚'];
-  const COLOR_NAMES = [['Rot', 'Red'], ['Blau', 'Blue'], ['Gelb', 'Yellow'], ['Grün', 'Green'], ['Violett', 'Purple'], ['Orange', 'Orange']];
   const COST = { road: { holz: 1, ton: 1 }, settlement: { holz: 1, ton: 1, wolle: 1, korn: 1 }, city: { korn: 2, kupfer: 3 }, dev: { wolle: 1, korn: 1, kupfer: 1 } };
   const DEV = { ritter: ['Ritter', 'Knight'], siegpunkt: ['Bauwerk', 'Landmark'], strassenbau: ['Straßenbau', 'Road building'], erfindung: ['Erfindung', 'Invention'], monopol: ['Handelsmonopol', 'Trade monopoly'] };
   // Kleine Symbole auf einem 24×24-Raster (eigene Zeichnung)
@@ -48,7 +47,6 @@
   let draft = { give: {}, want: {} }, bankDraft = { give: null, get: null }, dropDraft = {}, plenty = [], monoPick = null, devMode = null;
 
   const colorOf = (g, p) => (p && g.colors[p] !== undefined ? COLORS[g.colors[p]] : NEUTRAL);
-  const nameOf = (S, id) => S.players.find((p) => p.id === id)?.name || '?';
   const sum = (o) => RES.reduce((n, r) => n + (o[r] || 0), 0);
   const chipsOf = (cards) => RES.filter((r) => cards[r] > 0).map((r) => `<span class="st-chip">${icon(r, 15)}<b>${cards[r]}</b> ${esc(rn(r))}</span>`).join('') || `<i>${tx('nichts', 'nothing')}</i>`;
   const pip = (n) => (n ? 6 - Math.abs(7 - n) : 0);
@@ -97,7 +95,7 @@
       const [x, y] = vsPts[v], idx = g.colors[bd.o], city = bd.t === 'c', col = colorOf(g, bd.o);
       const shape = city ? 'M-15 10V-3h9v-9l8-7 8 7v9h5v13z' : 'M-11 9V-2l11-10 11 10v11z';
       const art = BUILDING_ART[bd.t], width = city ? 32 : 28, height = city ? 30.75 : 24.04;
-      return `<g class="st-bld ${city ? 'city' : ''} ${loadedArt.has(art) ? 'art-ready' : ''}" transform="translate(${x} ${y})"><title>${city ? tx('Stadt', 'City') : tx('Siedlung', 'Settlement')} – ${esc(nameOf(S, bd.o))}</title>
+      return `<g class="st-bld ${city ? 'city' : ''} ${loadedArt.has(art) ? 'art-ready' : ''}" transform="translate(${x} ${y})"><title>${city ? tx('Stadt', 'City') : tx('Siedlung', 'Settlement')} – ${name(S, bd.o)}</title>
         <g class="st-building-fallback"><path d="${shape}" fill="${col}" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><text y="${city ? 7 : 6}" text-anchor="middle" class="st-glyph">${GLYPH[idx] ?? ''}</text></g>
         ${art && loadedArt.has(art) ? `<g class="st-building-illustration" aria-hidden="true"><image class="st-building-art" href="${art}" data-art-src="${art}" x="${-width / 2}" y="${6 - height}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet"/>
         <ellipse cx="0" cy="7" rx="${city ? 14 : 12}" ry="6" fill="${col}" stroke="#fff" stroke-width="1.5"/><text y="11" text-anchor="middle" class="st-glyph">${GLYPH[idx] ?? ''}</text></g>` : ''}</g>`;
@@ -135,7 +133,7 @@
     const costs = [['road', tx('Straße', 'Road')], ['settlement', tx('Siedlung', 'Settlement')], ['city', tx('Stadt', 'City')], ['dev', tx('Entw.-Karte', 'Dev. card')]]
       .map(([k, n]) => `<li><b>${esc(n)}</b> ${RES.filter((r) => COST[k][r]).map((r) => `${COST[k][r] > 1 ? COST[k][r] : ''}${icon(r, 13)}`).join(' ')}</li>`).join('');
     const mine = g.hand ? `<p class="st-mine">${tx('Deine Punkte', 'Your points')}: <b>${g.myPoints}</b> / ${g.target}${g.myPoints !== g.points[me] ? ` <small>(${tx('inkl. geheimer Bauwerke', 'incl. hidden landmarks')})</small>` : ''}</p>` : '';
-    const awards = `<p class="st-awards">🛣 ${g.longest.holder ? `${esc(nameOf(S, g.longest.holder))} (${g.longest.len})` : tx('längste Handelsstraße: ab 5', 'longest road: from 5')}<br>⚔ ${g.army.holder ? `${esc(nameOf(S, g.army.holder))} (${g.army.n})` : tx('größte Rittermacht: ab 3', 'largest army: from 3')}</p>`;
+    const awards = `<p class="st-awards">🛣 ${g.longest.holder ? `${name(S, g.longest.holder)} (${g.longest.len})` : tx('längste Handelsstraße: ab 5', 'longest road: from 5')}<br>⚔ ${g.army.holder ? `${name(S, g.army.holder)} (${g.army.n})` : tx('größte Rittermacht: ab 3', 'largest army: from 3')}</p>`;
     return `<aside class="st-side"><section><h3>${tx('Spieler', 'Players')}</h3><ul class="st-players">${rows}</ul>${mine}${awards}</section>${buildList(S)}
       <section><h3>${tx('Bank', 'Bank')}</h3><ul class="st-bank" aria-label="${tx('Vorrat der Bank', 'Bank stock')}">${bank}</ul><small>${tx('Entwicklungskarten im Stapel', 'Development cards left')}: ${g.deckLeft}</small></section>
       <section><h3>${tx('Baukosten', 'Costs')}</h3><ul class="st-costs">${costs}</ul><small><a href="/games/staedtehandel/credits.html" target="_blank" rel="noopener">${tx('Grafiknachweise', 'Artwork credits')}</a></small></section></aside>`;
@@ -147,7 +145,7 @@
     const steps = ['roll', 'main'].map((st) => `<li class="${g.stage === st ? 'on' : ''}">${st === 'roll' ? tx('Würfeln', 'Roll') : tx('Handeln & Bauen', 'Trade & build')}</li>`).join('');
     const steal = g.last?.kind === 'steal' && g.last.res ? `<span class="st-note">${g.last.to === S.you?.id ? tx(`Du hast ${rn(g.last.res)} gestohlen`, `You stole ${rn(g.last.res)}`) : tx(`Dir wurde ${rn(g.last.res)} gestohlen`, `${rn(g.last.res)} was stolen from you`)}</span>` : '';
     return `<div class="st-strip" role="status"><ol class="st-steps" aria-label="${tx('Zugphase', 'Turn phase')}">${g.stage === 'setup' ? `<li class="on">${stage}${g.setup ? ` ${g.setup.i + 1}/${g.setup.total}` : ''}</li>` : steps}</ol>
-      <span class="st-chipline"><b>${esc(nameOf(S, S.turnId))}</b> ${S.turnId === S.you?.id ? '' : tx('ist dran', 'is playing')}</span>${dice}${steal}
+      <span class="st-chipline"><b>${name(S, S.turnId)}</b> ${S.turnId === S.you?.id ? '' : tx('ist dran', 'is playing')}</span>${dice}${steal}
       <span class="st-zoom" role="group" aria-label="Zoom"><button type="button" class="btn" data-g="st-zoom" data-z="-" aria-label="${tx('Verkleinern', 'Zoom out')}">−</button><button type="button" class="btn" data-g="st-zoom" data-z="fit" aria-label="${tx('Ganzes Brett', 'Fit board')}">⤢</button><button type="button" class="btn" data-g="st-zoom" data-z="+" aria-label="${tx('Vergrößern', 'Zoom in')}">+</button></span></div>`;
   }
 
@@ -163,14 +161,14 @@
     const names = (cards) => chipsOf(cards);
     if (o.from === me) {
       const ans = Object.entries(o.res).map(([p, v]) => {
-        const nm = esc(nameOf(S, p));
+        const nm = name(S, p);
         return v === 'accept' ? btn(`data-g="st-confirm" data-with="${p}" data-offer="${o.id}"`, tx(`Tauschen mit ${nm}`, `Trade with ${nm}`), 'btn btn-brass') : `<span class="st-ans ${v || 'wait'}">${nm}: ${v === 'decline' ? tx('lehnt ab', 'declines') : tx('überlegt …', 'thinking …')}</span>`;
       }).join('');
       return `<div class="st-offer mine" role="group" aria-label="${tx('Dein Angebot', 'Your offer')}"><p>${tx('Dein Angebot', 'Your offer')}: ${names(o.give)} ${tx('gegen', 'for')} ${names(o.want)}</p><div class="st-ans-row">${ans}</div>${btn('data-g="st-cancel"', tx('Zurückziehen', 'Withdraw'), 'btn btn-ghost')}</div>`;
     }
     const a = o.res[me], can = RES.every((r) => (g.hand?.[r] || 0) >= (o.want[r] || 0));
     if (a === undefined) return '';
-    return `<div class="st-offer" role="group" aria-label="${tx('Angebot', 'Offer')}"><p><b>${esc(nameOf(S, o.from))}</b> ${tx('bietet', 'offers')} ${names(o.give)} ${tx('für', 'for')} ${names(o.want)}</p>
+    return `<div class="st-offer" role="group" aria-label="${tx('Angebot', 'Offer')}"><p><b>${name(S, o.from)}</b> ${tx('bietet', 'offers')} ${names(o.give)} ${tx('für', 'for')} ${names(o.want)}</p>
       ${a === null ? `<div class="kg-acts">${btn(`data-g="st-respond" data-offer="${o.id}" data-a="1"`, tx('Annehmen', 'Accept'), 'btn btn-brass', can ? '' : 'disabled')}${btn(`data-g="st-respond" data-offer="${o.id}" data-a="0"`, tx('Ablehnen', 'Decline'))}</div>${can ? '' : `<small>${tx('Dir fehlen die gefragten Rohstoffe.', 'You lack the requested resources.')}</small>`}` : `<small>${a === 'accept' ? tx('Du hast zugestimmt – warte auf die Entscheidung.', 'You accepted – waiting for the decision.') : tx('Du hast abgelehnt.', 'You declined.')}</small>`}</div>`;
   }
   function discardUI(S) {
@@ -264,8 +262,8 @@
     hint(S, mine) {
       const g = S.g, me = S.you?.id;
       if (g.discard?.[me]) return tx(`Wirf ${g.discard[me]} Karten ab.`, `Discard ${g.discard[me]} cards.`);
-      if (g.offer && g.offer.from !== me && g.offer.res[me] === null) return tx(`${esc(nameOf(S, g.offer.from))} macht dir ein Angebot.`, `${esc(nameOf(S, g.offer.from))} made you an offer.`);
-      if (!mine) return g.stage === 'discard' ? tx('Es wird abgeworfen …', 'Players are discarding …') : tx(`${esc(nameOf(S, S.turnId))} ist am Zug.`, `${esc(nameOf(S, S.turnId))} is playing.`);
+      if (g.offer && g.offer.from !== me && g.offer.res[me] === null) return tx(`${name(S, g.offer.from)} macht dir ein Angebot.`, `${name(S, g.offer.from)} made you an offer.`);
+      if (!mine) return g.stage === 'discard' ? tx('Es wird abgeworfen …', 'Players are discarding …') : tx(`${name(S, S.turnId)} ist am Zug.`, `${name(S, S.turnId)} is playing.`);
       if (g.stage === 'setup') return g.setup.step === 'settlement' ? tx('Tippe einen markierten Platz für deine Siedlung an.', 'Tap a highlighted spot for your settlement.') : tx('Setze jetzt eine Straße an deine neue Siedlung.', 'Now place a road next to your new settlement.');
       if (g.stage === 'roll') return tx('Würfle, um Rohstoffe zu bekommen.', 'Roll the dice to collect resources.');
       if (g.stage === 'discard') return tx('Warte, bis alle abgeworfen haben.', 'Waiting for everyone to discard.');
@@ -288,7 +286,7 @@
         const kn = g.devPlayable.ritter > 0 && !g.devPlayed;
         return out + row(`${btn('data-g="st-roll"', `🎲 ${tx('Würfeln', 'Roll')}`, 'btn btn-brass')}${kn ? btn('data-g="st-play" data-card="ritter"', tx('Ritter spielen', 'Play knight')) : ''}`);
       }
-      if (g.stage === 'steal') return out + row(g.legal.victims.map((v) => btn(`data-g="st-steal" data-v="${v}"`, tx(`Von ${esc(nameOf(S, v))} stehlen`, `Steal from ${esc(nameOf(S, v))}`), 'btn btn-brass')).join(''));
+      if (g.stage === 'steal') return out + row(g.legal.victims.map((v) => btn(`data-g="st-steal" data-v="${v}"`, tx(`Von ${name(S, v)} stehlen`, `Steal from ${name(S, v)}`), 'btn btn-brass')).join(''));
       if (g.stage === 'roadbuilding') return out + row(btn('data-g="st-endroads"', tx('Straßenbau beenden', 'Finish road building'), 'btn btn-brass'));
       if (g.stage !== 'main') return out;
       const can = g.legal.can, left = g.left;

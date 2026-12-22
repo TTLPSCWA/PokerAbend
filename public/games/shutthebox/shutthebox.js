@@ -4,7 +4,7 @@
 {
   let sel = new Set();
   let selKey = '';
-  const nameOf = BacklogKit.nameOf;
+  const { tx, nameOf, plainName } = BacklogKit;
   // Klappen, die zusammen mit der Auswahl noch zu einer passenden Kombination gehören
   const reachable = (combos) => {
     const fit = combos.filter((c) => [...sel].every((f) => c.includes(f)));
@@ -31,8 +31,8 @@
     look(S) {
       const g = S.g;
       return Object.keys(g.boxes).map((id) => ({
-        title: nameOf(S, id).replace(/&amp;/g, '&') + (id === S.you?.id ? ' (du)' : ''),
-        note: (g.results[id] || []).length ? I18n.html`Ergebnisse: ${g.results[id].join(' · ')}` : 'Noch kein Ergebnis',
+        title: plainName(S, id) + (id === S.you?.id ? I18n.t(' (du)') : ''), // openLook escapt selbst
+        note: (g.results[id] || []).length ? I18n.html`Ergebnisse: ${g.results[id].join(' · ')}` : tx('Noch kein Ergebnis', 'No result yet'),
         html: box(S, id, false),
       }));
     },
@@ -68,7 +68,7 @@
     hint(S, myTurn) {
       const g = S.g;
       if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} würfelt`;
-      if (!g.pending) return g.canOneDie ? 'Würfle – mit einem oder zwei Würfeln (7, 8, 9 sind zu)' : I18n.t('Würfle');
+      if (!g.pending) return g.canOneDie ? tx('Würfle – mit einem oder zwei Würfeln (7, 8, 9 sind zu)', 'Roll – with one or two dice (7, 8, 9 are shut)') : I18n.t('Würfle');
       return I18n.html`Schließ Klappen, die zusammen genau <b>${g.sum}</b> ergeben – leuchtende passen`;
     },
     main(S) {

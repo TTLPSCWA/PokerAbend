@@ -1,9 +1,7 @@
 'use strict';
 {
-  const tx = (de, en) => I18n.language === 'en' ? en : de;
+  const { tx, name: person, plainName } = BacklogKit;
   const modeName = (m) => ({ taxi: 'Taxi', bus: 'Bus', underground: tx('U-Bahn', 'Underground'), black: tx('Black-Ticket', 'Black ticket'), ferry: tx('Fähre (Black)', 'Ferry (black)') }[m] || m);
-  const nameOf = (S, id) => S.players.find((p) => p.id === id)?.name || '?';
-  const person = (S, id) => esc(nameOf(S, id));
   // Presentation coordinates only. Every connection still comes from g.map.edges.
   const layout = [[105,120],[240,80],[415,110],[560,75],[760,115],[960,75],[1090,130], [85,250],[270,225],[410,275],[570,210],[735,255],[920,225],[1120,275], [140,370],[300,360],[455,410],[615,350],[805,375],[975,360],[1110,410], [80,490],[260,485],[410,520],[575,475],[760,500],[935,495],[1120,530], [150,600],[315,575],[495,625],[645,575],[820,625],[980,590],[1110,635], [85,720],[270,690],[430,740],[590,700],[740,735],[925,700],[1120,755], [150,835],[320,825],[480,855],[640,820],[800,855],[980,830],[1115,860]];
   const symbols = {
@@ -20,11 +18,14 @@
   const agent = (S, id) => Math.max(0, S.g?.detectives.findIndex((p) => p.id === id) ?? S.players.filter((p) => p.seated).findIndex((p) => p.id === id)) % 5 + 1;
   const badge = (S, p) => `<span class="sy-agent" data-agent="${agent(S, p.id)}">${esc(Array.from(p.name)[0] || '?')}</span>`;
   const point = (id) => layout[id - 1];
+  // Wölbung der Linien je Verkehrsmittel. Das Erlebnis-Modul fährt die Figuren auf denselben Linien und liest die Werte hier.
+  const OFFSET = { taxi: 5, bus: -14, underground: 28, ferry: -42 };
   function route(e) {
     const [ax, ay] = point(e.a), [bx, by] = point(e.b), distance = Math.hypot(bx - ax, by - ay);
-    const offset = { taxi: 5, bus: -14, underground: 28, ferry: -42 }[e.mode] || 0;
+    const offset = OFFSET[e.mode] || 0;
     return `M${ax} ${ay}Q${(ax + bx) / 2 - (by - ay) / distance * offset} ${(ay + by) / 2 + (bx - ax) / distance * offset} ${bx} ${by}`;
   }
+  globalThis.ScotlandYardMap = { OFFSET, route };
   function roster(S, lobby = false) {
     const players = S.players.filter((p) => lobby ? p.seated : p.inRound);
     return `<ul class="sy-roster">${players.map((p) => {
@@ -80,7 +81,7 @@
       }).join('');
       const stations = g.map.nodes.map((n) => {
         const detective = g.detectives.find((p) => p.station === n.id), x = g.xPosition === n.id, ghost = !x && g.lastSeen?.station === n.id;
-        const title = `${tx('Station', 'Stop')} ${n.id}${detective ? ' · ' + nameOf(S, detective.id) : ''}${x ? ' · Mr. X' : ghost ? ' · ' + tx('zuletzt gesehen', 'last seen') : ''}${legal.has(n.id) ? ' · ' + tx('erreichbar', 'reachable') : ''}`;
+        const title = `${tx('Station', 'Stop')} ${n.id}${detective ? ' · ' + plainName(S, detective.id) : ''}${x ? ' · Mr. X' : ghost ? ' · ' + tx('zuletzt gesehen', 'last seen') : ''}${legal.has(n.id) ? ' · ' + tx('erreichbar', 'reachable') : ''}`;
         const [px, py] = point(n.id);
         return `<button type="button" class="sy-stop ${legal.has(n.id) ? 'can' : ''} ${detective ? 'detective' : ''} ${x ? 'mister' : ''} ${ghost ? 'ghost' : ''}" style="left:${px / 1200 * 100}%;top:${py / 920 * 100}%" ${detective ? `data-agent="${agent(S, detective.id)}"` : ''} data-g="sy-stop" data-to="${n.id}" aria-label="${esc(title)}" ${legal.has(n.id) ? '' : 'disabled'}><b>${n.id}</b>${detective ? `<small class="sy-piece">${agent(S, detective.id)}</small>` : x ? `<small class="sy-piece">${icon('black')}</small>` : ghost ? '<small class="sy-piece">?</small>' : ''}${legal.has(n.id) ? '<span class="sy-destination-dot" aria-hidden="true"></span>' : ''}</button>`;
       }).join('');

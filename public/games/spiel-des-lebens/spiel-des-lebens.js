@@ -3,9 +3,9 @@
   let data = null, zoom = 1, viewport = null, stopObserving = null, animatedMove = 0, animatedSpin = 0;
   const colors = ['#da6553', '#4b95bd', '#d2a73d', '#72a168', '#a37aba', '#dc8e48'];
   const money = I18n.formatNumber;
-  const name = BacklogKit.name;
+  const { tx, name } = BacklogKit;
   const car = (p, color) => `<svg viewBox="0 0 80 50" aria-hidden="true"><path d="M5 35V20q0-8 8-8h54q8 0 8 8v15z" fill="${color}" stroke="#3b4640" stroke-width="2"/><rect x="8" y="18" width="15" height="12" rx="3" fill="#c4e8eb"/><circle cx="17" cy="36" r="7" fill="#33423c"/><circle cx="64" cy="36" r="7" fill="#33423c"/>${Array.from({ length: Math.min(8, 1 + (p.partner ? 1 : 0) + p.kids) }, (_, i) => `<circle cx="${29 + i % 4 * 11}" cy="${i < 4 ? 18 : 29}" r="4" fill="${i === 0 ? '#fff5d3' : i === 1 && p.partner ? '#efd0db' : '#b9e3ec'}" stroke="#4c5545"/>`).join('')}</svg>`;
-  const label = (kind) => ({ start: 'Studium oder Beruf', job: 'Beruf wählen', house: 'Haus kaufen', wedding: 'Hochzeitsgeschenke', route: 'Weg wählen', chance: 'Glück versuchen' })[kind] || 'Drehen und weiterfahren';
+  const label = (kind) => ({ start: tx('Studium oder Beruf', 'College or career'), job: tx('Beruf wählen', 'Choose a job'), house: tx('Haus kaufen', 'Buy a house'), wedding: tx('Hochzeitsgeschenke', 'Wedding gifts'), route: tx('Weg wählen', 'Choose a path'), chance: tx('Glück versuchen', 'Try your luck') })[kind] || tx('Drehen und weiterfahren', 'Spin and drive on');
   const icon = (kind) => ({ payday: '$', event: '?', life: '♥', child: '+1', raise: '↑', job: '★', 'risk-event': '!', graduation: 'UNI', wedding: '♥', house: '⌂', family: 'Y', risk: 'Y', retirement: 'Ziel', start: 'Los' })[kind] || '•';
   function scenery(g) {
     const points = g.board.fields, near = (kind) => points.find((f) => f.kind === kind);
@@ -19,12 +19,12 @@
   }
   function wheel(S) {
     const value = S.g.spin?.value || 1;
-    return `<div class="life-wheel-box"><span class="life-pointer" aria-hidden="true">▼</span><div class="life-wheel" style="transform:rotate(${(11 - value) * 36}deg)">${Array.from({ length: 10 }, (_, i) => `<span style="transform:rotate(${i * 36}deg) translateY(-39px) rotate(${-i * 36}deg)">${i + 1}</span>`).join('')}<b>✦</b></div><output aria-live="polite">${S.g.spin ? `${S.g.spin.value} · ${esc(S.g.spin.reason)}` : 'Drehrad 1–10'}</output></div>`;
+    return `<div class="life-wheel-box"><span class="life-pointer" aria-hidden="true">▼</span><div class="life-wheel" style="transform:rotate(${(11 - value) * 36}deg)">${Array.from({ length: 10 }, (_, i) => `<span style="transform:rotate(${i * 36}deg) translateY(-39px) rotate(${-i * 36}deg)">${i + 1}</span>`).join('')}<b>✦</b></div><output aria-live="polite">${S.g.spin ? `${S.g.spin.value} · ${esc(S.g.spin.reason)}` : tx('Drehrad 1–10', 'Wheel 1–10')}</output></div>`;
   }
   function stats(S) {
     return S.players.filter((p) => S.g.people[p.id]).map((p, i) => {
       const x = S.g.people[p.id], job = data.JOBS.find((j) => j.id === x.job);
-      return I18n.html`<article class="life-player ${p.id === S.you?.id ? 'own' : ''}" style="--car:${colors[i % colors.length]}"><h3>${name(S, p.id)}${x.retired ? ' · Ruhestand' : ''}</h3><b>${money(x.money)} Geld</b><p>${job ? I18n.html`${esc(job.name)}<br>${money(x.salary)} je Zahltag` : 'Noch in Ausbildung'}</p>${job ? `<small>${esc(job.text)}</small>` : ''}<p>${x.partner ? 'Mit Partner' : 'Ohne Partner'} · ${x.kids} Kinder<br>${x.loans} Kredite (${money(x.loans * 60000)} Tilgung)</p><p>${x.houses.map((id) => esc(data.HOUSES.find((h) => h.id === id).name)).join(', ') || 'Noch kein Haus'}</p><div class="life-cards" aria-label="${x.lifeCards} verdeckte Lebenskarten">${Array.from({ length: Math.min(12, x.lifeCards) }, () => '<i>♥</i>').join('')}<b>${x.lifeCards}</b></div></article>`;
+      return I18n.html`<article class="life-player ${p.id === S.you?.id ? 'own' : ''}" style="--car:${colors[i % colors.length]}"><h3>${name(S, p.id)}${x.retired ? tx(' · Ruhestand', ' · retired') : ''}</h3><b>${money(x.money)} Geld</b><p>${job ? I18n.html`${esc(job.name)}<br>${money(x.salary)} je Zahltag` : tx('Noch in Ausbildung', 'Still in training')}</p>${job ? `<small>${esc(job.text)}</small>` : ''}<p>${x.partner ? tx('Mit Partner', 'With partner') : tx('Ohne Partner', 'No partner')} · ${x.kids} Kinder<br>${x.loans} Kredite (${money(x.loans * 60000)} Tilgung)</p><p>${x.houses.map((id) => esc(data.HOUSES.find((h) => h.id === id).name)).join(', ') || tx('Noch kein Haus', 'No house yet')}</p><div class="life-cards" aria-label="${x.lifeCards} verdeckte Lebenskarten">${Array.from({ length: Math.min(12, x.lifeCards) }, () => '<i>♥</i>').join('')}<b>${x.lifeCards}</b></div></article>`;
     }).join('');
   }
   function follow() {
@@ -35,14 +35,14 @@
     if (a.top < b.top + pad) viewport.scrollTop -= b.top + pad - a.top;
     if (a.bottom > b.bottom - pad) viewport.scrollTop += a.bottom - b.bottom + pad;
   }
-  function fit() { const map = viewport?.querySelector('.life-map'); if (map) map.style.width = I18n.html`${Math.max(viewport.clientWidth, 700) * zoom}px`; }
+  function fit() { const map = viewport?.querySelector('.life-map'); if (map) map.style.width = `${Math.max(viewport.clientWidth, 700) * zoom}px`; }
   const kit = kitGame({
     id: 'spiel-des-lebens', name: 'Spiel des Lebens', ring: false, direction: false,
     short: ['Starte mit 200.000: Studium mit 100.000 Kredit oder direkt ins Berufsleben.', 'Drehe 1–10. Zahltag zählt beim Überqueren. An jedem STOPP hältst du an, der Rest verfällt.', 'Wähle Beruf, Haus und Wege. Familiengeschenke und Ereignisse können Kredite nötig machen.', 'Kredite: 50.000 bekommen, 60.000 zurückzahlen. Lebenskarten bleiben bis zum Ende verdeckt.', 'Am Ende zählen Geld, Hausverkauf, Lebenskarten und 50.000 je Kind minus Kredite.'],
     rules: I18n.html('<p>Eine eigene Lebensreise für 2–6 Spieler. Studium kostet 100.000 aus zwei Krediten; danach stehen besser bezahlte Berufe zur Wahl. Direkter Beruf überspringt den Studienweg.</p><p>Der Server dreht 1–10. Alle überquerten Zahltage zahlen das aktuelle Gehalt. STOPP-Felder beenden die Fahrt sofort: Abschluss, Hochzeit, Hauskauf, Familie/Karriere, Sicher/Riskant und Ruhestand. Du entscheidest dort, bevor der nächste Spieler fährt.</p><p>Hochzeit: Drehrad ×10.000 als Geschenk von jedem aktiven Mitspieler. Kinder: 10.000 pro Kind von jedem aktiven Mitspieler, eine Lebenskarte pro Kind. Familienweg bringt mehr Kinder und Lebensmomente, Karriereweg Berufschancen und Gehaltserhöhungen. Der riskante Weg bietet beim Drehen bis 5 einen Verlust von 80.000, ab 6 einen Gewinn von 180.000.</p><p>Berufe haben eigene Fähigkeiten. Häuser zeigen Kaufpreis und zwei spätere Verkaufspreise. Beim Verkauf entscheidet ein neuer Dreh: ungerade erster, gerade zweiter Preis. Verdeckte Lebenskarten sind 50.000–250.000 wert und werden erst bei der Endabrechnung aufgedeckt.</p><p>Bankkredite sind jederzeit während der eigenen aktiven Teilnahme möglich: je 50.000 erhalten, je 60.000 tilgen. Fehlt Geld bei einer Pflichtzahlung, leiht die Bank genau den benötigten Rest auf volle 50.000 aufgerundet. Im Ruhestand sind keine neuen Kredite möglich.</p><p>Ruhestand belohnt die Reihenfolge mit 4, 3, 2, danach je 1 Lebenskarte. Sobald alle dort sind, werden Häuser verkauft und Kredite automatisch getilgt. Vermögen = Bargeld + Hausverkäufe + Lebenskarten + 50.000 je Kind − 60.000 je Kredit. Höchster Wert gewinnt.</p>'),
-    status: (S) => S.g.choice ? label(S.g.choice.kind) : 'Drehen und weiterfahren',
+    status: (S) => label(S.g.choice?.kind),
     playerInfo: (p) => I18n.html`${money(p.money)} · ${p.kids || 0} Kinder · ${p.lifeCards || 0} Lebenskarten`,
-    hint: (S, mine) => mine ? S.g.choice ? label(S.g.choice.kind) : 'Drehe das Rad und fahre zum nächsten Lebensmoment' : I18n.html`${name(S, S.turnId)} ist dran`,
+    hint: (S, mine) => mine ? S.g.choice ? label(S.g.choice.kind) : tx('Drehe das Rad und fahre zum nächsten Lebensmoment', 'Spin the wheel and drive to the next moment of your life') : I18n.html`${name(S, S.turnId)} ist dran`,
     main(S) {
       if (!data) return I18n.html('<p>Lade die Landschaft …</p>');
       const g = S.g, fields = new Map(g.board.fields.map((f) => [f.id, f])), main = g.board.fields.filter((f) => !f.route);
@@ -60,11 +60,11 @@
       const pick = (value, text) => `<button class="btn btn-brass" data-g="choose" data-value="${value}">${text}</button>`;
       if (mine) {
         if (!choice) actions = I18n.html('<button class="btn btn-brass life-spin-btn" data-g="spin">Drehrad drehen</button>');
-        else if (choice.kind === 'start') actions = pick('college', 'Studium · 100.000 Kredit') + pick('work', 'Direkt Beruf · ohne Studienkredit');
+        else if (choice.kind === 'start') actions = pick('college', tx('Studium · 100.000 Kredit', 'College · 100,000 loan')) + pick('work', tx('Direkt Beruf · ohne Studienkredit', 'Straight to work · no student loan'));
         else if (choice.kind === 'job') actions = choice.offers.map((id) => { const j = data.JOBS.find((j) => j.id === id); return pick(id, `${esc(j.name)} · ${money(j.salary)}<small>${esc(j.text)}</small>`); }).join('');
-        else if (choice.kind === 'house') actions = choice.offers.map((id) => { const h = data.HOUSES.find((h) => h.id === id); return pick(id, I18n.html`${esc(h.name)} · ${money(h.price)}<small>Verkauf ungerade ${money(h.sale[0])}, gerade ${money(h.sale[1])}</small>`); }).join('') + pick('skip', 'Kein Haus kaufen');
-        else if (choice.kind === 'route') { const f = S.g.board.fields.find((f) => f.id === p.position); actions = f.kind === 'family' ? pick('family', 'Familienweg') + pick('career', 'Karriereweg') : pick('safe', 'Sicherer Weg') + pick('risk', 'Riskanter Weg'); }
-        else actions = pick('spin', choice.kind === 'wedding' ? 'Geschenke ausdrehen' : 'Ereignis ausdrehen');
+        else if (choice.kind === 'house') actions = choice.offers.map((id) => { const h = data.HOUSES.find((h) => h.id === id); return pick(id, I18n.html`${esc(h.name)} · ${money(h.price)}<small>Verkauf ungerade ${money(h.sale[0])}, gerade ${money(h.sale[1])}</small>`); }).join('') + pick('skip', tx('Kein Haus kaufen', 'Buy no house'));
+        else if (choice.kind === 'route') { const f = S.g.board.fields.find((f) => f.id === p.position); actions = f.kind === 'family' ? pick('family', tx('Familienweg', 'Family path')) + pick('career', tx('Karriereweg', 'Career path')) : pick('safe', tx('Sicherer Weg', 'Safe path')) + pick('risk', tx('Riskanter Weg', 'Risky path')); }
+        else actions = pick('spin', choice.kind === 'wedding' ? tx('Geschenke ausdrehen', 'Spin for gifts') : tx('Ereignis ausdrehen', 'Spin for the event'));
       }
       const bank = p.retired ? '' : I18n.html`<details class="life-bank"><summary>Bank · ${p.loans} Kredite</summary><div class="kg-acts"><button class="btn" data-g="borrow">50.000 leihen</button><button class="btn" data-g="repay" ${p.loans > 0 && p.money >= 60000 ? '' : 'disabled'}>60.000 tilgen</button></div></details>`;
       return `<div class="kg-acts life-actions">${actions}</div>${bank}`;
@@ -86,10 +86,10 @@
         stopObserving = viewport ? Responsive.observe(viewport, fit) : null;
       }
       fit();
-      if (S.g.spin && S.g.spin.n !== animatedSpin) { animatedSpin = S.g.spin.n; const w = document.querySelector('.life-wheel'); if (w && !motionOff()) { const angle = (11 - S.g.spin.value) * 36; w.animate([{ transform: I18n.html`rotate(${angle - 900}deg)` }, { transform: I18n.html`rotate(${angle}deg)` }], { duration: 950, easing: 'cubic-bezier(.12,.7,.15,1)' }); } }
+      if (S.g.spin && S.g.spin.n !== animatedSpin) { animatedSpin = S.g.spin.n; const w = document.querySelector('.life-wheel'); if (w && !motionOff()) { const angle = (11 - S.g.spin.value) * 36; w.animate([{ transform: `rotate(${angle - 900}deg)` }, { transform: `rotate(${angle}deg)` }], { duration: 950, easing: 'cubic-bezier(.12,.7,.15,1)' }); } }
       const move = S.g.lastMove;
       if (move && move.n !== animatedMove) {
-        animatedMove = move.n; const car = viewport?.querySelector(I18n.html`[data-car="${move.id}"]`);
+        animatedMove = move.n; const car = viewport?.querySelector(`[data-car="${CSS.escape(move.id)}"]`);
         if (car && !motionOff()) { const fields = new Map(S.g.board.fields.map((f) => [f.id, f])); const animation = car.animate(move.path.map((id) => { const f = fields.get(id); return { left: `${f.x / 10}%`, top: `${f.y / S.g.board.height * 100}%` }; }), { duration: Math.max(250, (move.path.length - 1) * 130), easing: 'linear' }); if (move.id === S.you?.id) { const track = () => { if (!viewport || !car.isConnected) return; follow(); if (animation.playState === 'running') requestAnimationFrame(track); }; requestAnimationFrame(track); } }
       }
       follow();
@@ -102,5 +102,5 @@
       if (g === 'own') follow();
     },
   });
-  import('/games/spiel-des-lebens/data.js').then((module) => { data = module; kit.render(); });
+  BacklogKit.loadData([import('/games/spiel-des-lebens/data.js')], (module) => { data = module; kit.render(); });
 }

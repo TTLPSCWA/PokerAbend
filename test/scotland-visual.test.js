@@ -4,14 +4,16 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { Room } from '../games/scotland-yard/room.js';
 import { CITY } from '../games/scotland-yard/map.js';
+import { backlogKitFor, i18nFor } from './helpers/client-helpers.js';
 
 function renderer(language = 'de') {
   let definition;
   const context = vm.createContext({
-    I18n: { language }, document: { addEventListener() {}, querySelector() { return null; } },
+    I18n: i18nFor(language), document: { addEventListener() {}, querySelector() { return null; } },
     esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     kitGame: (def) => { definition = def; return { render() {} }; },
   });
+  context.BacklogKit = backlogKitFor(context);
   vm.runInContext(readFileSync(new URL('../public/games/scotland-yard/scotland-yard.js', import.meta.url), 'utf8'), context);
   return definition;
 }

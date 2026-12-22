@@ -1,7 +1,7 @@
 // EXP-079 Schubsarena: Sumo-Ring auf einer schrumpfenden Eisscholle. Avatare tragen einen Sumo-Gürtel, vom Rand bricht Eis ab,
 // wer rausfällt, landet mit einem Platsch im Wasser. Highlight: zwei Rauswürfe mit einem Stoß – „Doppelschubser!“.
 // Alles stammt aus den Frames, die der Server allen schickt (Positionen, Stöße, Scholle) – es gibt hier keine Geheimnisse.
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
+import { t, spriteCache } from '../experience-common.js';
 const WINDOW = 1500; // so lange zählt ein Rauswurf noch zum letzten Stoß (Spielzeit in ms)
 let splashes = [], chunks = [], lastPush = null, last = null, slideAt = -1e9, crackAt = -1e9, burst = 0;
 
@@ -23,8 +23,7 @@ export function inFront(pusher, other) {
 /** Zählt Rauswürfe, die zu einem Stoß gehören. Liefert die Zahl der Rauswürfe dieses Stoßes. */
 export function credit(push, fall, elapsed) { return push && push.victims.includes(fall.id) && elapsed - push.at <= WINDOW ? (push.count = (push.count || 0) + 1) : 0; }
 
-const sprites = new Map();
-function sprite(key, width, height, draw) { let c = sprites.get(key); if (!c) { c = document.createElement('canvas'); c.width = width; c.height = height; draw(c.getContext('2d')); sprites.set(key, c); } return c; }
+const sprite = spriteCache();
 // Wasser mit ruhigen Wellenlinien (einmal gemalt).
 const water = (a) => sprite(`water:${a.width}x${a.height}`, a.width, a.height, (c) => {
   c.fillStyle = '#12384f'; c.fillRect(0, 0, a.width, a.height);

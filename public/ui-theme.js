@@ -7,7 +7,7 @@ window.UITheme = (() => {
     const root = document.documentElement;
     root.dataset.glass = prefs.reduceGlass || transparency.matches ? 'reduced' : 'full';
     root.dataset.theme = prefs.theme === 'night' ? 'night' : 'classic';
-    document.body.classList.toggle('calm', motionOff());
+    document.body.classList.toggle('calm', motionOff()); // einzige Stelle: „Animationen aus“ oder Systemeinstellung, auch in Spielen
   }
   const glassPreference = () => I18n.html`<label class="toggle"><span>Glaseffekt reduzieren<small>Deckende Flächen und weniger Transparenz</small></span><input type="checkbox" role="switch" data-ui-pref="reduceGlass" ${prefs.reduceGlass ? 'checked' : ''}></label>`;
   const preferences = () => {

@@ -1,6 +1,12 @@
 // Pfeilfieber im Browser (Regeln, Prüfung und Wertung: public/games/pfeilfieber/logic.js). Pfeilfolgen nachtippen – Tasten, Knöpfe oder Wischen.
 'use strict';
 {
+  // Eine Eingabe (Pfeiltaste oder Knopf) mit Zeitstempel merken; nach Ablauf der Zeit zählt nichts mehr
+  const press = (c, arrow) => {
+    if (c.t >= c.round.playMs) return;
+    (c.local.inputs ||= []).push([arrow, Math.round(c.t)]);
+    c.refresh();
+  };
   const kit = soloGame({
     id: 'pfeilfieber',
     name: 'Pfeilfieber',
@@ -38,24 +44,18 @@
       const seq = st.seq.map((a, k) => `<i class="${k < st.pos ? 'done' : ''} ${k === st.pos ? 'now' : ''}" aria-hidden="true"><span>${c.L.ARROWS[rev ? a ^ 1 : a]}</span><small>${k < st.pos ? '✓' : k === st.pos ? '▲' : ''}</small></i>`).join('');
       const btn = (k, cls) => `<button type="button" class="pf-btn ${cls}" data-pf="${k}" ${locked ? 'disabled' : ''} aria-label="${names[k]}">${c.L.ARROWS[k]}</button>`;
       const pad = `<div class="so-btns pf-pad" role="group" aria-label="${t('Richtungen', 'Directions')}">${btn(0, 'up')}${btn(2, 'left')}${btn(1, 'down')}${btn(3, 'right')}</div>`;
-      const chips = [W.chip('✔', `${st.completed} ${t(st.completed === 1 ? 'Folge' : 'Folgen', st.completed === 1 ? 'sequence' : 'sequences')}`, st.completed ? 'good' : ''), W.chip('✕', `${st.errors} ${t(st.errors === 1 ? 'Fehler' : 'Fehler', st.errors === 1 ? 'error' : 'errors')}`, st.errors ? 'bad' : ''), W.chip('⏱', `${left} s`)];
+      const chips = [W.chip('✔', `${st.completed} ${t(st.completed === 1 ? 'Folge' : 'Folgen', st.completed === 1 ? 'sequence' : 'sequences')}`, st.completed ? 'good' : ''), W.chip('✕', `${st.errors} ${t('Fehler', st.errors === 1 ? 'error' : 'errors')}`, st.errors ? 'bad' : ''), W.chip('⏱', `${left} s`)];
       return `<div class="wk-stage pf-wrap"><div class="so-bar" role="progressbar" aria-label="${t('Zeit', 'Time')}" aria-valuemin="0" aria-valuemax="${Math.round(c.round.playMs / 1000)}" aria-valuenow="${left}"><i style="width:${Math.max(0, 100 - (c.t / c.round.playMs) * 100)}%"></i></div>
         <div class="pf-info">${W.head({ eyebrow: t('Signalstation', 'Signal station'), title: locked ? t('Kurz gesperrt', 'Briefly locked') : t('Tipp die Folge nach', 'Repeat the sequence'), chips })}</div>
         <div class="pf-seq ${locked ? 'locked' : ''}" role="status" aria-label="${t('Folge', 'Sequence')}${rev ? ' ' + t('(Pfeile umkehren)', '(reverse arrows)') : ''}">${seq}</div>${locked ? `<p class="pf-lock" role="status">✕ ${t('Fehler – die Folge beginnt von vorn.', 'Mistake – the sequence starts again.')}</p>` : ''}
         ${pad}<small class="wk-sub">${t('Pfeiltasten, Wischen oder Knöpfe', 'Arrow keys, swipe or buttons')}${rev ? ' · ' + t('Rückwärts-Modus: tipp jeweils den entgegengesetzten Pfeil', 'Reverse mode: tap the opposite arrow') : ''}</small></div>`;
     },
-    hint: () => 'Tipp die Pfeile nach – Pfeiltasten oder Knöpfe',
-    press(c, tok) {
-      const inputs = c.local.inputs ||= [];
-      if (c.t >= c.round.playMs) return;
-      inputs.push([tok, Math.round(c.t)]);
-      c.refresh();
-    },
+    hint: () => I18n.content('Tipp die Pfeile nach – Pfeiltasten oder Knöpfe', 'Repeat the arrows – arrow keys or buttons'),
     onKey(e, c) {
       const k = { ArrowUp: 0, ArrowDown: 1, ArrowLeft: 2, ArrowRight: 3 }[e.key];
       if (k === undefined) return;
       e.preventDefault();
-      this.press(c, k);
+      press(c, k);
     },
     payload: (c) => ({ inputs: c.local.inputs || [] }),
     solution: (sol) => I18n.html`<div class="sm-answer" role="status"><small>Die erste Folge war</small><b class="pf-first">${sol.first.map((a) => ['↑', '↓', '←', '→'][a]).join(' ')}</b></div>`,
@@ -67,7 +67,6 @@
     const c = kit.ctx();
     if (!c.round || !c.canPlay) return;
     e.preventDefault();
-    const inputs = c.local.inputs ||= [];
-    if (c.t < c.round.playMs) { inputs.push([Number(b.dataset.pf), Math.round(c.t)]); c.refresh(); }
+    press(c, Number(b.dataset.pf));
   });
 }

@@ -1,7 +1,7 @@
 // UNO im Browser (Regeln: games/farbenchaos/room.js). Sichere Auswahl mit ausdrücklicher Bestätigung über kitShedding.
 'use strict';
 {
-  const tx = (de, en) => I18n.language === 'en' ? en : de;
+  const { tx } = BacklogKit;
   const THEMES = {
     classic: ['Modern Card Table', 'Farbe bekennen.', 'Show your colours.', 'Gleiche Farbe oder Zahl. Deine Hausregeln, dein Spiel.', 'Match a colour or number. Your house rules, your game.'],
     flip: ['Dual World', 'Zwei Seiten. Ein Spiel.', 'Two sides. One game.', 'Hell und dunkel. Jede Wendung verändert den Tisch.', 'Light and dark. Every flip changes the table.'],
@@ -87,8 +87,6 @@
     animation.finished.catch(() => {}).finally(() => { if (activeEffect === animation) { activeEffect = null; delete root.dataset.unoEffect; } });
   }
 
-  const ADJ = { r: 'rote', y: 'gelbe', g: 'grüne', b: 'blaue', p: 'pinke', t: 'türkise', o: 'orange', v: 'lila' };
-  const VALUE_ACC = { S: 'ein Aussetzen', R: 'einen Richtungswechsel', D: 'eine +2', I: 'eine +1', H: 'eine +5', L: 'eine Flip-Karte', E: 'eine „Alle aussetzen“-Karte', A: 'eine „Alle ablegen“-Karte' };
   const VALS = '0123456789' + Object.keys(LABEL).join('');
   const COLORS = 'rygbptovw';
   kitShedding({
@@ -127,22 +125,12 @@
     afterRender: applyPresentation,
 
     // Erste Schritte beim ersten Spiel (3 Schritte, abschaltbar unter „Ich“)
-    intro: [
-      ["Ziel", I18n.html("Werde als Erster alle Karten los: gleiche <b>Farbe</b> oder gleiche <b>Zahl bzw. gleiches Symbol</b>.")],
+    get intro() { return [
+      ["Ziel", "Werde als Erster alle Karten los: gleiche <b>Farbe</b> oder gleiche <b>Zahl bzw. gleiches Symbol</b>."],
       ["Bedienung", tx('Karten mit gestricheltem Rand passen. Antippen wählt aus, „Ausspielen“ bestätigt. Bei der Farbwahl wählst du anschließend einen Farbkreis.', 'Cards with a dashed outline fit. Tap to select, then confirm with “Play card”. For wild cards, choose a colour next.')],
       ["Sonderkarten", "Aussetzen, Richtungswechsel, +2, Farbwahl und +4. Der Gewinner kassiert die Punkte der Restkarten. Welche Hausregeln gelten, steht unter „?“."],
-    ],
+    ]; },
     card,
-    // „Leg eine rote Karte oder eine 7“ – was gerade passt
-    playHint(g) {
-      const color = g.top[1] === 'w' ? g.wish : g.top[1];
-      const parts = color ? [I18n.html`eine ${ADJ[color]} Karte`] : [];
-      if (g.top[1] !== 'w') parts.push(VALUE_ACC[g.top[0]] || I18n.html`eine ${g.top[0]}`);
-      if (g.playable.some((c) => c[1] === 'w')) parts.push('eine schwarze');
-      return parts.length ? I18n.html`Leg ${parts.join(' oder ')}` : 'Leg eine beliebige Karte';
-    },
-    pendingHint: () => 'Leg eine Plus-Karte drauf',
-    pendingText: (g) => I18n.html`+${g.pending}: der Nächste zieht ${g.pending}, außer er legt eine Plus-Karte drauf`,
     sort: {
       color: (c) => COLORS.indexOf(c[1]) * 100 + VALS.indexOf(c[0]),
       number: (c) => VALS.indexOf(c[0]) * 10 + COLORS.indexOf(c[1]),
@@ -150,12 +138,12 @@
     needsWish: (c, S) => !noMercyLastCard(S) && S.variant !== 'all-wild' && c[1] === 'w' && c[0] !== 'Q',
     needsTarget: (c, S) => !noMercyLastCard(S) && ((S.variant === 'no-mercy' || S.settings.sevenZero) && c[0] === '7' || S.variant === 'all-wild' && ['T', 'X'].includes(c[0])),
     // Farbwahl: vier große Farbkreise (mit Name und Form – nicht nur Farbe)
-    wishes: (S) => (S.g.colors || ['r', 'y', 'g', 'b']).map((k) => [k, `<span class="wc-dot">${colorMark(k)}</span><span>${CardInteraction.term(COLOR[k])}</span>`, I18n.html`wish-circle fc-${k}`]),
+    wishes: (S) => (S.g.colors || ['r', 'y', 'g', 'b']).map((k) => [k, `<span class="wc-dot">${colorMark(k)}</span><span>${CardInteraction.term(COLOR[k])}</span>`, `wish-circle fc-${k}`]),
     seat: (p, S) => p.eliminated ? I18n.html('<span>Ausgeschieden (25 Karten)</span>') : S.g.inactiveHands?.[p.id] ? I18n.html`<div class="uno-backs">${S.g.inactiveHands[p.id].map((c) => card(c, { attrs: 'disabled', cls: 'inactive', inactive: true }, S)).join('')}</div><small>Inaktive Seite · ${p.cards} Karten</small>` : null,
     extraMain(S) {
       const inactive = (c) => card(c, { attrs: 'disabled', inactive: true }, S);
       const shown = (c) => card(c, { attrs: 'disabled' }, S);
-      return (S.variant === 'flip' ? I18n.html`<p class="hint">${S.g.side ? 'Dunkle' : 'Helle'} Seite · Gegner zeigen die inaktive Seite</p><div class="uno-backs">${S.players.filter((p) => p.inRound && p.id !== S.you?.id).map((p) => I18n.html`<div><small>${esc(p.name)} · inaktive Seite</small><div>${(S.g.inactiveHands?.[p.id] || []).map(inactive).join('')}</div></div>`).join('')}</div>` : '')
+      return (S.variant === 'flip' ? I18n.html`<p class="hint">${S.g.side ? tx('Dunkle', 'Dark') : tx('Helle', 'Light')} Seite · Gegner zeigen die inaktive Seite</p><div class="uno-backs">${S.players.filter((p) => p.inRound && p.id !== S.you?.id).map((p) => I18n.html`<div><small>${esc(p.name)} · inaktive Seite</small><div>${(S.g.inactiveHands?.[p.id] || []).map(inactive).join('')}</div></div>`).join('')}</div>` : '')
         + (S.g.revealed?.length ? I18n.html`<details><summary>Aufgedeckte Roulette-Karten (${S.g.revealed.length})</summary><div class="uno-backs">${S.g.revealed.map(shown).join('')}</div></details>` : '')
         + (S.g.challengeHand ? I18n.html`<details open><summary>Bei der Anfechtung vorgezeigte Hand</summary><div class="uno-backs">${S.g.challengeHand.map(shown).join('')}</div></details>` : '');
     },
@@ -163,7 +151,7 @@
     specialDock: (S, mine) => !mine ? null : S.g.colorChoice ? `<div class="kg-wishes">${S.g.colors.map((c) => `<button class="btn wish-circle fc-${c}" data-g="chooseColor" data-color="${c}">${CardInteraction.term(COLOR[c])}</button>`).join('')}</div>` : S.g.challenge ? `<button class="btn" data-g="acceptDraw">${tx('Strafe ziehen','Accept draw penalty')}</button><button class="btn" data-g="challengeDraw">${tx('Anfechten (+2 bei Irrtum)','Challenge (+2 if wrong)')}</button>` : null,
     onClick: (t, S, command = send) => { const g = t.dataset.g; if (g === 'chooseColor') { command('chooseColor', { color: t.dataset.color }); return true; } if (['acceptDraw', 'challengeDraw'].includes(g)) { command('challenge', { challenge: g === 'challengeDraw' }); return true; } return false; },
     // Gewählte Farbe: leuchtender Ring um die Ablage (dazu steht „Gewünscht: Rot“ darunter)
-    pileClass: (g) => (g.wish && g.top?.[1] === 'w' ? I18n.html`wish-ring ring-${g.wish}` : ''),
+    pileClass: (g) => (g.wish && g.top?.[1] === 'w' ? `wish-ring ring-${g.wish}` : ''),
     wishName: (w) => CardInteraction.term(COLOR[w]),
     wishLabel: 'Welche Farbe soll gelten?',
     lastWord: 'UNO!',
@@ -184,7 +172,7 @@
     house: (S) => ['flip', 'no-mercy', 'all-wild'].includes(S.variant)
       ? [tx('Sieben Startkarten. Die Variantenregeln sind fest.', 'Seven starting cards. The variant rules are fixed.'),
         ...(S.variant === 'no-mercy' ? [tx('Die letzte gespielte Karte gewinnt sofort, vor jeder Kartenaktion.', 'Playing your last card wins immediately, before its effect.')] : [])]
-      : ['Kein Ende bei 500 Punkten – gezählt wird über den Abend'],
+      : [tx('Kein Ende bei 500 Punkten – gezählt wird über den Abend', 'No finish at 500 points – scores count across the evening')],
     rules: I18n.html`<p>Leg eine Karte mit <b>gleicher Farbe oder gleichem Wert/Symbol</b>. Wer zuerst keine Karten mehr hat, gewinnt die Runde.</p>
       <ul>
         <li><b>⊘ Aussetzen</b>: Der Nächste setzt aus.</li>

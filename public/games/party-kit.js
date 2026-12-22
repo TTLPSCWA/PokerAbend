@@ -16,7 +16,7 @@ const pkAvatar = (S, id) => `<span class="pk-av" aria-hidden="true">${avatarHTML
 
 // Eingabezeile für die Aktionsleiste: ein Textfeld und „Senden“. max = Zeichen (Server kürzt ebenfalls auf 120).
 function pkForm({ kind, label, placeholder = '', value = '', max = 120, inputmode = 'text', button = I18n.t('Senden'), note = '', counter = false, data = {}, disabled = false }) {
-  const attrs = Object.entries(data).map(([k, v]) => I18n.html` data-${esc(k)}="${esc(v)}"`).join(''); // z. B. data-task für die Aufgabe, zu der die Antwort gehört
+  const attrs = Object.entries(data).map(([k, v]) => ` data-${esc(k)}="${esc(v)}"`).join(''); // z. B. data-task für die Aufgabe, zu der die Antwort gehört
   return `<form class="pk-form" data-pk="${esc(kind)}"${attrs} autocomplete="off">
     <label class="sr-only" for="pk-in">${esc(label)}</label>
     <input id="pk-in" class="pk-input" type="text" inputmode="${esc(inputmode)}" enterkeyhint="send" maxlength="${max}" placeholder="${esc(placeholder)}" value="${esc(value)}" autocomplete="off" autocorrect="off" spellcheck="false" ${disabled ? 'disabled' : ''}>
@@ -58,8 +58,8 @@ socket.on('nudge', ({ from, text }) => {
   const typing = () => document.activeElement?.matches?.('.pk-input, .pk-text');
   const fit = () => {
     const open = !!typing() && innerHeight - vv.height > 120;
-    root.style.setProperty('--vvh', I18n.html`${vv.height}px`);
-    root.style.setProperty('--vvt', I18n.html`${vv.offsetTop}px`);
+    root.style.setProperty('--vvh', `${vv.height}px`);
+    root.style.setProperty('--vvt', `${vv.offsetTop}px`);
     document.body.classList.toggle('pk-kb', open);
     if (open && scrollY) scrollTo(0, 0);
   };

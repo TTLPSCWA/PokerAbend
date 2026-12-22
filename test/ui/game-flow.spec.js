@@ -52,10 +52,9 @@ const configFor = (id) => CONFIG[id] || { bots: Math.max((GAMES[id].minPlayers |
 
 // Typische deutsche Wörter, die in der englischen Oberfläche nicht vorkommen dürfen (Spiel- und Eigennamen stehen nicht auf der Liste)
 const GERMAN = /(?:^|[^A-Za-zÄÖÜäöüß])(und|oder|nicht|noch|bitte|wird|werden|dein|deine|deiner|deinen|dich|euch|zum|zur|für|aus|sind|ist|der|die|das|dem|den|ein|eine|einen|einem|mit|bei|nach|von|über|Spieler|Mitspieler|Runde|Runden|Würfel|Karten?|Zug|dran|gewinnt|Punkte|Weiter|Schließen|Regeln|Neue|Neues|Wähle|Leben|Einsatz|Zuschauer|geworfen|gewürfelt|würfelt|würfeln)(?![A-Za-zÄÖÜäöüß])/;
-const germanWords = (text) => { const found = new Set(); for (const line of text.split(/\n+/)) { const m = line.match(GERMAN); if (m) found.add(`${m[1]} ← „${line.trim().slice(0, 60)}“`); } return [...found]; };
-
-const GAP = 'Spieltexte noch teilweise nur auf Deutsch (Stand der Prüfung: siehe Bericht zur Testabdeckung)';
-const UNTRANSLATED = new Map(['blackjack', 'broeckelboden', 'kronenjagd', 'laser-huepfer', 'maexchen', 'muehle', 'schlagfertig', 'schwimmen', 'shutthebox', 'werhatdasgesagt', 'zehntausend'].map((id) => [id, GAP]));
+// „die“ ist auf Englisch auch ein einzelner Würfel („one die“, „the higher die“) und zählt in dieser Verbindung nicht
+const ENGLISH_DIE = /\b(?:one|a|the|higher|scoring|single)[ -]die\b/gi;
+const germanWords = (text) => { const found = new Set(); for (const line of text.replace(ENGLISH_DIE, '').split(/\n+/)) { const m = line.match(GERMAN); if (m) found.add(`${m[1]} ← „${line.trim().slice(0, 60)}“`); } return [...found]; };
 
 test.use({ createLimit: '100' });
 
@@ -119,10 +118,7 @@ for (const id of IDS) {
     }
   });
 
-  // Bekannte Lücke: Die Spieltexte dieser Spiele sind in der englischen Oberfläche noch teilweise deutsch (Spielfeld, Kurzregeln).
-  // test.fail: der Test muss rot sein, solange die Reste da sind – wird ein Spiel übersetzt, schlägt er um und der Eintrag in UNTRANSLATED fliegt raus.
   test(`${name}: Englisch ohne deutsche Reste im Spielfeld und in den Kurzregeln`, async ({ page, app }, info) => {
-    test.fail(UNTRANSLATED.has(id), UNTRANSLATED.get(id));
     test.setTimeout(120000);
     await login(page, app); await selectGame(page, id);
     await page.locator('#host-form button[type=submit]').click();

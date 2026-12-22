@@ -3,7 +3,7 @@
 // Das Ausblenden betrifft nur die Anzeige. Rechte, Regeln und Einladungslinks bleiben unberührt; Privatsphäre ist getrennt (/api/profile/privacy).
 'use strict';
 const Settings = (() => {
-  const tx = (de, en) => (I18n.language === 'en' ? en : de);
+  const tx = I18n.content;
   const KEY = 'poker:settings';
   const DEFAULTS = { display: { theme: 'classic', cardSize: 'normal', calm: false, reduceGlass: false, language: 'de' }, controls: { doubleTap: true, confirmations: true }, hub: { hiddenCategories: [], defaultFilter: 'all', hiddenBlocks: [] }, sound: { enabled: true, master: 1, effects: 1, atmosphere: 0, speech: 1, mutedGames: [] } };
   const CATEGORIES = [['karten', 'Kartenspiele', 'Card games'], ['wuerfel', 'Würfelspiele', 'Dice games'], ['brett', 'Brettspiele', 'Board games'], ['party', 'Party', 'Party'], ['einzelspieler', 'Einzelspieler', 'Single player'], ['idle', 'Idle', 'Idle']];
@@ -79,7 +79,7 @@ const Settings = (() => {
   // ---------- Abgleich mit dem Konto ----------
   let pending = {};
   async function call(path, method = 'GET', body) {
-    const res = await fetch('/api/me' + path, { method, cache: 'no-store', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' } : method === 'POST' ? { 'X-Requested-With': 'spieleabend', 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined });
+    const res = await fetch('/api/me' + path, apiOptions(method, body));
     const json = res.headers.get('content-type')?.includes('application/json') ? await res.json() : {};
     if (!res.ok) throw Object.assign(new Error(json.error || tx('Das hat nicht geklappt.', 'That did not work.')), { status: res.status });
     return json;
@@ -117,7 +117,6 @@ const Settings = (() => {
 
   // ---------- Seite ----------
   const page = { mounted: false };
-  const row = (path, label, hint, control) => `<div class="set-row"><div><b>${esc(label)}</b>${hint ? `<small>${esc(hint)}</small>` : ''}</div>${control}</div>`;
   const toggle = (path, label, hint) => { const [s, k] = path.split('.'); return `<label class="toggle set-toggle"><span>${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ''}</span><input type="checkbox" role="switch" data-set="${path}" ${state[s][k] ? 'checked' : ''}></label>`; };
   const select = (path, label, options) => { const [s, k] = path.split('.'); return `<label class="field set-field"><span>${esc(label)}</span><select class="input" data-set="${path}">${options.map(([v, text]) => `<option value="${v}" ${state[s][k] === v ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`; };
   let categoryAvailable = () => true; // Idle erscheint erst, wenn ein Idle-Spiel registriert ist (vom Hub gesetzt)
@@ -185,7 +184,7 @@ const Settings = (() => {
   }
   async function download() {
     try {
-      const res = await fetch('/api/me/export', { credentials: 'same-origin', cache: 'no-store' });
+      const res = await fetch('/api/me/export', apiOptions());
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || tx('Export nicht möglich.', 'Export not possible.'));
       const url = URL.createObjectURL(await res.blob()), a = document.createElement('a');
       a.href = url; a.download = (res.headers.get('content-disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'spieleabend-daten.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -226,7 +225,7 @@ const Settings = (() => {
     if (t.matches?.('[data-set-privacy]')) {
       const key = t.dataset.setPrivacy; t.disabled = true;
       try {
-        const res = await fetch('/api/profile/privacy', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' }, body: JSON.stringify({ [key]: t.checked }) });
+        const res = await fetch('/api/profile/privacy', apiOptions('POST', { [key]: t.checked }));
         const json = await res.json(); if (!res.ok) throw new Error(json.error);
         privacy = json.privacy;
         if (key === 'showOnline') { try { localStorage.setItem('poker:presenceHidden', JSON.stringify(!t.checked)); } catch { /* egal */ } window.reportPresence?.(true); }
@@ -245,12 +244,12 @@ const Settings = (() => {
   document.addEventListener('click', (e) => { if (prefs.doubleTap === false) e.target.closest?.('[data-peek]')?.removeAttribute('data-peek'); }, true);
   window.addEventListener('identityready', sync);
   // Seite wird verlassen, bevor die verzögerte Übertragung lief: noch schnell senden (die lokale Kopie bleibt als Rückfall)
-  window.addEventListener('pagehide', () => { if (Object.keys(pending).length) { try { fetch('/api/me/settings', { method: 'PUT', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' }, body: JSON.stringify(pending) }); } catch { /* lokale Kopie reicht */ } } });
+  window.addEventListener('pagehide', () => { if (Object.keys(pending).length) { try { fetch('/api/me/settings', { ...apiOptions('PUT', pending), keepalive: true }); } catch { /* lokale Kopie reicht */ } } });
   window.addEventListener('languagechange', (e) => { if (!applying && state.display.language !== e.detail) { state.display.language = e.detail === 'en' ? 'en' : 'de'; changedAt = Date.now(); persist(); push({ display: { language: state.display.language } }); } if (page.mounted && document.getElementById('settings-root')) render(); });
   window.addEventListener('hashchange', () => { page.mounted = location.hash.startsWith('#einstellungen'); });
   apply();
   return {
-    get: () => state, page: pageHTML, fromPrefs, sync, reset, SECTIONS,
+    get: () => state, page: pageHTML, fromPrefs, sync, reset, SECTIONS, CATEGORIES,
     setCategoryAvailable: (fn) => { categoryAvailable = typeof fn === 'function' ? fn : () => true; },
     categoryHidden: (id) => state.hub.hiddenCategories.includes(id), blockHidden: (id) => state.hub.hiddenBlocks.includes(id),
   };

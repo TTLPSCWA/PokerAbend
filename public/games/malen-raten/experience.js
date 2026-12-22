@@ -1,7 +1,7 @@
 // EXP-040 Malen & Raten: Atelier. Die Farbauswahl ist eine Holzpalette, das Bild steht im Holzrahmen.
 // Die erste richtige Lösung rahmt das Bild golden ein; erraten es alle, hängt es an der „Galerie des Abends“.
 // Geheimnisse: Der Begriff erscheint nirgends vor der Auflösung des Servers; wer erraten hat, ist ohnehin öffentlich.
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
+import { t } from '../experience-common.js';
 /** Alle Ratenden haben den Begriff erraten (bei der Auflösung). */
 export const everyone = (view) => {
   const g = view?.g; if (!g || g.stage !== 'reveal') return false;

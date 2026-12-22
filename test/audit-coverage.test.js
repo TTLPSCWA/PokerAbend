@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { findingSummary, reviewQueue } from '../scripts/audit-coverage.mjs';
+import { fileHash, findingSummary, reviewQueue, sameContent } from '../scripts/audit-coverage.mjs';
 
 const path = 'test/ui/example.spec.js';
 const text = 'Kopie eines Quittungshelfers; Feste Wartezeit nach der Aktion';
@@ -57,4 +57,13 @@ test('Review queue keeps source evidence, filters by measure and reads a shared 
   assert.deepEqual(report.files[path], { hashStatus: 'matching', checkedCommit: '123abcd' });
   assert.equal(reviewQueue(matrix, {}, () => 'let ready = true;').files[path].hashStatus, 'different');
   assert.deepEqual(reviewQueue(matrix, { measure: 'QC-07' }), { findings: [], files: {} });
+});
+
+test('Prüfsummen hängen nicht von den Zeilenenden der Arbeitskopie ab', () => {
+  const hash = (value) => createHash('sha256').update(value).digest('hex');
+  const linux = 'eins\nzwei\n', windows = 'eins\r\nzwei\r\n';
+  assert.equal(fileHash(windows), hash(linux));
+  for (const stored of [hash(linux), hash(windows)]) for (const current of [linux, windows]) assert.equal(sameContent(stored, current), true);
+  assert.equal(sameContent(hash(linux), 'eins\nzwo\n'), false);
+  assert.equal(sameContent(hash('eins\r\nzwei\n'), 'eins\r\nzwei\n'), true, 'gemischte Zeilenenden, unverändert');
 });

@@ -1,8 +1,7 @@
 // EXP-001 Scotland Yard: Stadt Aure. Figuren fahren ihre Linie entlang, jedes Ticket hat seinen Klang, die Tageszeit
 // wechselt alle sechs Züge, Mr. X taucht im Nebel auf, die Festnahme endet mit Handschellen und Stempel.
 // Geheimnisse: Es wird nur gezeigt, was diese Ansicht vom Server bekommen hat. Das Fährhorn hört nur Mr. X selbst.
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
-const OFFSET = { taxi: 5, bus: -14, underground: 28, ferry: -42 };
+import { t } from '../experience-common.js';
 const TIMES = ['tag', 'daemmerung', 'nacht', 'morgen'];
 /** Tageszeit aus der Zahl der gespielten Mr.-X-Züge: alle sechs Züge eine Stufe weiter. */
 export const daytime = (move) => TIMES[Math.floor(Math.max(0, move || 0) / 6) % TIMES.length];
@@ -36,7 +35,7 @@ function ride(x, el, fromStop, toStop, edge, delay = 0) {
   if (!el || !fromStop || !toStop) return null;
   const a = middle(fromStop), b = middle(toStop), scale = (x.$('.sy-map')?.offsetWidth || 1200) / 1200;
   // Die Kurve ist in Kantenrichtung (a → b) gezeichnet; fährt die Figur rückwärts, wird die Punktfolge umgedreht.
-  const forward = !edge || edge.a === Number(fromStop.dataset.to), offset = (OFFSET[edge?.mode] || 0) * scale;
+  const forward = !edge || edge.a === Number(fromStop.dataset.to), offset = (globalThis.ScotlandYardMap?.OFFSET[edge?.mode] || 0) * scale; // Wölbung wie im Stadtplan (scotland-yard.js)
   const points = forward ? curve(a, b, offset) : curve(b, a, offset).reverse();
   const duration = Math.round(Math.min(900, Math.max(360, 280 + Math.hypot(b.x - a.x, b.y - a.y) * 1.3)));
   return (m) => {

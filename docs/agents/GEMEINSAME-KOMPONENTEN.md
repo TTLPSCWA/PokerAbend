@@ -16,7 +16,18 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | JSON-Schreibschutz | `rejectUnsafeWrite` | `test/write-guard.test.js` |
 | Spielerlisten sortieren | `games/game-sort.js` | – |
 | Nachweise mit Quell-Prüfsummen | `test/evidence-sources.js`, `scripts/archive-evidence-sources.mjs` ([Verfahren](../audit/NACHWEISE.md)) | `test/evidence-source-policy.test.js` |
-| Spielernamen im Client | `esc()`, `BacklogKit.name`, Ausgaben von `hint()` sind HTML | `test/client-hint-escape.test.js` |
+| Spielernamen im Client | `BacklogKit.name` / `nameOf` für HTML (immer escapt), `BacklogKit.plainName` für Stellen, die selbst escapen. Ausgaben von `hint()` sind HTML | `test/client-hint-escape.test.js`, `test/client-shared-helpers.test.js` |
+| Deutsche und englische Texte im Client | `I18n.content(de, en)` für Textpaare, in Spielen als `BacklogKit.tx`, in `experience.js` als `t` aus `public/games/experience-common.js`. `I18n.t` schlägt im Wörterbuch nach. `I18n.html` nur für Text mit Auszeichnung, nie für CSS, Selektoren oder interne Schlüssel | `test/client-shared-helpers.test.js` verbietet Kopien, `test/release-language.test.js` |
+| Abgelehnte Aktionen melden | `send()` meldet den Fehler selbst und übersetzt ihn, danach keine zweite Meldung. Für eigenes `socket.emit` gibt es `toastFailure` | `test/client-shared-helpers.test.js` |
+| Doppelte Klicks und unbestätigte Aktionen | `BacklogKit.commands` (Sperre bis zur Serverantwort, Hinweis, Neuladen) | `test/release-language.test.js`, `test/card-interaction.test.js` |
+| Spieldaten nachladen | `BacklogKit.loadData` (meldet einen Ladefehler, statt dauerhaft „Lade …“ zu zeigen) | `test/client-shared-helpers.test.js` |
+| Dialoge | `ask` für Rückfragen, `openLook` für offene Informationen, `dialogElement` für eigene Dialoge (`public/core.js`) | `test/client-shared-helpers.test.js` |
+| Link teilen, eigene API anfragen | `copyLink`, `apiOptions` (Schutz-Kopfzeile, Sitzung, kein Zwischenspeicher), `profileRequest`, `DiscordAccess.json` (`public/core.js`) | `test/client-shared-helpers.test.js` |
+| Blättern in Listen | `pagerHTML` (`public/core.js`), Knöpfe mit `data-<name>-page` | `test/client-shared-helpers.test.js` |
+| Pokerspiele mit Spiel-Kit | `PokerChips.forKit` (Chips und Chip-Flüge am eigenen Tisch, Nachkauf, Betrag zum Erhöhen) | `test/client-shared-helpers.test.js` |
+| Knöpfe der Welt-Auswahl | `ThemeWorlds.pickButton`, `standardButton`, `pickHint` | `test/client-shared-helpers.test.js` |
+| Arena-Steuerung am Handy | `virtualStick` (`public/games/realtime-kit.js`) | `test/client-shared-helpers.test.js` |
+| Vorgemalte Canvas-Bilder | `spriteCache` (`public/games/experience-common.js`) | `test/client-shared-helpers.test.js` |
 | Gleichzeitige Spielaktionen mit Frist | `TurnRoom.syncGroupTimer` (`server/turn-room.js`) | `test/game-pause.test.js` |
 | Ressourcen einer Spielansicht freigeben | `onHide` bei `registerGame` oder `kitGame`, Größenüberwachung `Responsive.observe` mit Abmeldung, gemeinsame 3D-Architektur `createTableView` | `test/ui/three-d-table.spec.js`, Brett- und Arena-Lebenszyklustests |
 | Separate Browser-Sitzung am gleichen Tisch | `openRoomPeer` (`test/ui/helpers.js`) wartet auf die erste Ansicht; Aufrufer schließt den zurückgegebenen Kontext | Mehrspieler- und Zuschauertests für Karten-, Brett- und Würfelspiele |

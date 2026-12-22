@@ -2,7 +2,7 @@
 // Die Säule steigt mit der Überhitzungsuhr, die Rohre glühen rot, jeder eingetragene Code zischt als Kühlung, ein richtiger Code
 // lässt eine Dampfwolke aufsteigen. Highlight: Gerettet bei 99 % – alle Instrumente fallen auf Grün, die Anlage seufzt.
 // Geheimnisse: Es wird nur gezeigt, was ohnehin alle sehen (Uhr, Vorschläge, Ergebnis); eigene Hinweise bleiben, wo sie sind.
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
+import { t } from '../experience-common.js';
 /** Verbrauchte Zeit 0…1 (1 = überhitzt). */
 export const heatOf = (g, elapsed = 0) => (g?.heatTotal ? Math.min(1, Math.max(0, 1 - Math.max(0, (g.heatMs || 0) - elapsed) / g.heatTotal)) : 0);
 /** Alarmstufe nach Temperatur: unter 60 % still, dann drei Stufen. */

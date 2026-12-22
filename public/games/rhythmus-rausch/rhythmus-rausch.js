@@ -5,6 +5,7 @@
   const LINE = 500, SPEED = 520 / 2300, LANE_COLORS = ['#f1d78a', '#7ad7c1', '#ef8196', '#9ab4ff'];
   const GRADE = { p: ['PERFECT', '#ffe27a'], g: ['GOOD', '#8fe3b0'], o: ['OK', '#b8c4d8'], m: ['MISS', '#ff7a8a'] };
   const geometry = (lanes) => { const lw = lanes === 1 ? 240 : 124; return { lw, x0: 450 - lanes * lw / 2 - 40 }; };
+  globalThis.RhythmusStage = { LINE, geometry }; // Trefferlinie und Bahnen für das Erlebnis-Modul (nur Darstellung)
   arcadeGame({
     id: 'rhythmus-rausch', kind: 'rhythm', de: 'Rhythmus-Rausch', en: 'Rhythm Rush', tag: 'NEON-BÜHNE / NEON STAGE', colors: ['#2a2150', '#7ad7c1'],
     brief: ['Tippe im Takt: Je genauer, desto mehr Punkte.', 'Tap on the beat: the more precise, the more points.'],

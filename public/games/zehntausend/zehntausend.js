@@ -34,14 +34,14 @@
   }
   let sel = new Set();
   let selKey = '';
-  const nameOf = BacklogKit.nameOf;
+  const { tx, nameOf } = BacklogKit;
 
   const kit = kitGame({
     id: 'zehntausend',
     look(S) {
       const g = S.g;
       const ids = Object.keys(g.banked).sort((a, b) => g.banked[b] - g.banked[a]);
-      return [{ title: 'Punkte aller', note: I18n.html`Ziel: ${fmt(g.target)}`, html: `<ul class="look-list">${ids.map((id) => `<li><b>${esc(S.players.find((p) => p.id === id)?.name ?? '?')}</b>: ${fmt(g.banked[id])}${g.entered.includes(id) ? '' : I18n.t(' · noch nicht drin')}</li>`).join('')}</ul>` }];
+      return [{ title: tx('Punkte aller', 'Everyone’s points'), note: I18n.html`Ziel: ${fmt(g.target)}`, html: `<ul class="look-list">${ids.map((id) => `<li><b>${nameOf(S, id)}</b>: ${fmt(g.banked[id])}${g.entered.includes(id) ? '' : I18n.t(' · noch nicht drin')}</li>`).join('')}</ul>` }];
     },
     name: 'Zehntausend',
     direction: false,
@@ -69,7 +69,7 @@
       const g = S.g;
       if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} würfelt${g.turnPoints ? I18n.html` – Zug ${fmt(g.turnPoints)}` : ''}`;
       if (g.rolled) return I18n.t('Tipp die Würfel an, die du herauslegst – jeder muss punkten');
-      if (!g.turnPoints) return g.final ? 'Dein letzter Zug – würfle' : I18n.t('Würfle');
+      if (!g.turnPoints) return g.final ? I18n.t('Dein letzter Zug – würfle') : I18n.t('Würfle');
       return g.canBank ? I18n.html`Weiterwürfeln mit ${g.remaining} Würfel${g.remaining === 1 ? '' : 'n'} – oder ${fmt(g.turnPoints)} sichern` : I18n.html`Noch nicht eingestiegen: ${fmt(g.entry)} nötig – weiterwürfeln`;
     },
     main(S) {
@@ -89,9 +89,9 @@
       const pick = [...sel].map((i) => g.dice[i]);
       const score = pick.length ? scoreDice(pick, g.scoring) : 0;
       const dice = g.rolled ? g.dice.map((d, i) => (myTurn
-        ? dieHTML(d, { tag: 'button', cls: I18n.html`big ${sel.has(i) ? 'kept' : ''}`, attrs: `type="button" data-g="pick" data-i="${i}" aria-pressed="${sel.has(i)}"` })
+        ? dieHTML(d, { tag: 'button', cls: `big ${sel.has(i) ? 'kept' : ''}`, attrs: `type="button" data-g="pick" data-i="${i}" aria-pressed="${sel.has(i)}"` })
         : dieHTML(d, { cls: 'big' }))).join('') : I18n.html`<span class="zt-wait">${g.remaining} Würfel bereit</span>`;
-      const preview = myTurn && g.rolled ? `<span class="zt-preview ${pick.length ? (score > 0 ? 'ok' : 'bad') : ''}">${pick.length ? (score > 0 ? I18n.html`Auswahl: +${fmt(score)}` : 'Auswahl punktet nicht ganz') : 'Würfel wählen'}</span>` : '';
+      const preview = myTurn && g.rolled ? `<span class="zt-preview ${pick.length ? (score > 0 ? 'ok' : 'bad') : ''}">${pick.length ? (score > 0 ? I18n.html`Auswahl: +${fmt(score)}` : tx('Auswahl punktet nicht ganz', 'Not every selected die scores')) : tx('Würfel wählen', 'Choose dice')}</span>` : '';
       const W = WorldKit, tt = W.t, mineBank = g.banked[S.you?.id];
       const chips = [W.chip('⚠', `${tt('Riskiert', 'At risk')}: ${fmt(g.turnPoints)}`, g.turnPoints ? 'warn' : ''), mineBank !== undefined ? W.chip('🔒', `${tt('Gesichert', 'Banked')}: ${fmt(mineBank)}`, 'good') : '', W.chip('🎯', `${tt('Ziel', 'Target')} ${fmt(g.target)}`), g.final ? W.chip('⏳', tt('Letzte Runde', 'Final round'), 'bad') : ''].filter(Boolean);
       return I18n.html`<div class="kg-table zt-table wk-stage zt-stage">${W.head({ eyebrow: tt('Würfelarena', 'Dice arena'), title: myTurn ? tt('Du bist dran', 'Your turn') : `${nameOf(S, S.turnId)} ${tt('würfelt', 'is rolling')}`, chips })}${final}
@@ -104,10 +104,10 @@
       if (g.rolled) {
         const pick = [...sel].map((i) => g.dice[i]);
         const score = pick.length ? scoreDice(pick, g.scoring) : -1;
-        return I18n.html`<button class="btn btn-brass" data-g="take" ${score > 0 ? '' : 'disabled title="Jeder herausgelegte Würfel muss punkten"'}>Herauslegen${score > 0 ? ` +${fmt(score)}` : ''}</button>
+        return I18n.html`<button class="btn btn-brass" data-g="take" ${score > 0 ? '' : `disabled title="${tx('Jeder herausgelegte Würfel muss punkten', 'Every die you set aside must score')}"`}>Herauslegen${score > 0 ? ` +${fmt(score)}` : ''}</button>
           <button class="btn" data-g="best">Beste Auswahl</button>`;
       }
-      const bank = g.turnPoints ? I18n.html`<button class="btn ${g.canBank ? 'btn-brass' : ''}" data-g="bank" ${g.canBank ? '' : `disabled title="Zum Einstieg brauchst du ${fmt(g.entry)} in einem Zug"`}>Aufhören: +${fmt(g.turnPoints)} sichern</button>` : '';
+      const bank = g.turnPoints ? I18n.html`<button class="btn ${g.canBank ? 'btn-brass' : ''}" data-g="bank" ${g.canBank ? '' : `disabled title="${tx(`Zum Einstieg brauchst du ${fmt(g.entry)} in einem Zug`, `You need ${fmt(g.entry)} in one turn to enter`)}"`}>Aufhören: +${fmt(g.turnPoints)} sichern</button>` : '';
       return I18n.html`<button class="btn ${g.turnPoints ? '' : 'btn-brass'}" data-g="roll">Würfeln (${g.remaining} Würfel)</button>${bank}`;
     },
     onClick(t, S) {

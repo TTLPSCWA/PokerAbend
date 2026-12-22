@@ -1,7 +1,7 @@
 // EXP-036 Werwolf: Dorfplatz. Himmel und Gestirn wechseln mit Tag und Nacht, Rollen stehen auf Holztafeln mit eigenen Zeichen,
 // beim Ausscheiden dreht sich die Tafel um, am Ende geht der Vollmond auf oder die Sonne siegt.
 // Geheimnisse: Zu hören und zu sehen ist nur Öffentliches (Phase, Tote, Stimmenzahl). Nachtaktionen bleiben stumm.
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
+import { t } from '../experience-common.js';
 const svg = (d) => `<svg class="xp-ww-glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 // Eigene Zeichen je Rolle.
 export const GLYPHS = {
@@ -12,7 +12,6 @@ export const GLYPHS = {
   amor: '<path d="M12 20s-7-4.4-7-9.5A3.5 3.5 0 0 1 12 8a3.5 3.5 0 0 1 7 2.500C19 15.600 12 20 12 20zM3 3l7 7M3 3h4M3 3v4"/>',
   jaeger: '<path d="M5 3c9 2 14 7 16 16M5 3l16 16M5 3v6M5 3h6"/>',
 };
-const ROLE_NAMES = { dorf: ['Dorfbewohner', 'Villager'], wolf: ['Werwolf', 'Werewolf'], seher: ['Seherin', 'Seer'], hexe: ['Hexe', 'Witch'], amor: ['Amor', 'Cupid'], jaeger: ['Jäger', 'Hunter'] };
 export const sky = (stage) => (stage === 'night' ? 'nacht' : stage === 'day' || stage === 'vote' || stage === 'hunter' ? 'tag' : null);
 /** Neu Gestorbene zwischen zwei bestätigten Zuständen. */
 export const fallen = (before, after) => (after || []).filter((d) => !(before || []).some((o) => o.id === d.id));
@@ -64,7 +63,7 @@ export default {
         if (!box) return;
         const el = document.createElement('div'); el.className = 'xp-ww-card';
         el.style.setProperty('--n', String(n - (shown.length - 1) / 2));
-        const role = d.role && ROLE_NAMES[d.role] ? t(...ROLE_NAMES[d.role]) : t('ausgeschieden', 'eliminated');
+        const role = d.role ? globalThis.WerwolfRoles.name(d.role) : t('ausgeschieden', 'eliminated');
         const label = document.createElement('b'); label.textContent = name(view, d.id); el.append(label);
         box.append(el);
         const delay = 350 + n * 160;

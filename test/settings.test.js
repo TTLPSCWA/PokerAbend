@@ -206,7 +206,8 @@ test('NAV-01: Server- und Browserlisten für Kategorien und Bereiche stimmen üb
   const client = readSrc('public/settings.js'), hub = readSrc('public/hub.js');
   assert.deepEqual(ids(client, 'CATEGORIES'), CATEGORIES, 'public/settings.js ↔ server/settings.js (Kategorien)');
   assert.deepEqual(ids(client, 'BLOCKS'), BLOCKS, 'public/settings.js ↔ server/settings.js (Bereiche)');
-  assert.deepEqual(ids(hub, 'GAME_CATEGORIES'), CATEGORIES, 'public/hub.js ↔ server/settings.js');
+  assert.match(hub, /const GAME_CATEGORIES = Settings\.CATEGORIES;/, 'public/hub.js nutzt die Liste aus public/settings.js');
+  assert.match(client, /\breturn \{[^}]*\bCATEGORIES\b/s, 'public/settings.js gibt sie heraus');
   // games/index.js (durch Beweisprüfungen fest verankert) kennt nur die fünf Spielkategorien; Idle wird erst mit einer Registrierung ergänzt
   const { CATEGORIES: gameCategories } = await import('../games/index.js');
   assert.deepEqual(gameCategories.map((c) => c[0]), CATEGORIES.filter((c) => c !== 'idle'), 'games/index.js ↔ server/settings.js (ohne idle)');

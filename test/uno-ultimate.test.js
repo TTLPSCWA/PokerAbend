@@ -8,6 +8,7 @@ import { BOTS } from '../games/bots.js';
 import { scoreKey, variantName } from '../games/variants.js';
 import { seeded } from './sim-helpers.js';
 import { i18nContext } from './i18n-harness.js';
+import { backlogKitFor } from './helpers/client-helpers.js';
 
 const ghost = 'halloween-ghosthunt', modes = ['classic','flip','no-mercy','all-wild',ghost];
 function table(t, settings = {}, variant = ghost) {
@@ -27,6 +28,7 @@ function renderer({ reduced = true, calm = false, language = 'de' } = {}) {
     esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     colorMark: () => '', kitShedding: (d) => { def = d; },
   }, language);
+  context.BacklogKit = backlogKitFor(context);
   vm.runInContext(readFileSync(new URL('../public/games/card-interaction.js',import.meta.url),'utf8'),context);
   vm.runInContext(readFileSync(new URL('../public/games/farbenchaos/farbenchaos.js', import.meta.url), 'utf8'), context);
   return { def, animations, dataset, prefs };
@@ -105,7 +107,7 @@ for (const variant of modes) test(`UNO material ${variant}: all actual card valu
     assert.match(face, /aria-label="[^"<>]+"/); assert.ok(!face.includes('undefined'));
     assert.ok(!face.includes('fc-corner-symbol"><span class="fc-composite">'));
     if (!/\d/.test(code[0])) assert.ok(face.includes('fc-symbol') || face.includes(`+${code[0] === 'Z' ? 10 : 2}`) || /\+\d/.test(face));
-    assert.ok(!def.playHint({top:code,playable:[code]}).includes('undefined'));
+    assert.match(def.cardLabel(code), /\S/); assert.ok(!def.cardLabel(code).includes('undefined')); // Text der Auswahl über der Hand
     assert.ok(Number.isFinite(def.sort.color(code))); assert.ok(Number.isFinite(def.sort.number(code)));
   }
   const before = def.backCard(17, state);

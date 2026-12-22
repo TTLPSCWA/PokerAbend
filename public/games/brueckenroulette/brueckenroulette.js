@@ -14,6 +14,6 @@
   writeForm(S){const g=S.g;if(!g.canAnswer||!S.you?.inRound)return '';if(g.own!==null&&g.own!==undefined)return `<p class="br-done">✓ ${tx('Planke','Plank')} ${NAMES[g.own]} ${tx('gewählt','chosen')}</p>`;return `<div class="br-choices" role="group" aria-label="${tx('Planke wählen','Choose a plank')}">${Array.from({length:g.planks},(_,i)=>`<button type="button" class="btn btn-brass br-pick" data-g="br-pick" data-plank="${i}" ${S.gamePaused?'disabled':''}>${tx('Planke','Plank')} ${NAMES[i]}</button>`).join('')}</div>`;},
   dockState:S=>String(S.g?.own??'')+':'+S.gamePaused,
   reveal(S){const o=S.g.outcome;if(!o)return '';return `${planks(S,o.counts,o.broken,o.rows)}<ul class="br-rows">${o.rows.map(r=>`<li class="${r.lost?'br-lost-row':''}"><b>${esc(pkName(S,r.id))}</b><span>${tx('Planke','Plank')} ${NAMES[r.plank]}${r.auto?' · '+tx('vom Server zugewiesen','assigned by the server'):''}</span><strong>${r.lost?'−1':'✓'}</strong></li>`).join('')}</ul>${board(S)}`;},
-  onClick(el){if(el.dataset.g!=='br-pick')return;const g=kit.S.g;send('plank',{key:g.key,question:g.question,plank:Number(el.dataset.plank)}).then(r=>{if(r&&!r.ok)toast(r.error?I18n.t(r.error):tx('Aktion nicht möglich','Action unavailable'),true);});},
+  onClick(el){if(el.dataset.g!=='br-pick')return;const g=kit.S.g;send('plank',{key:g.key,question:g.question,plank:Number(el.dataset.plank)});},
  });
 }

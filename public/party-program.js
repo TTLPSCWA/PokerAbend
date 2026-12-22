@@ -10,7 +10,7 @@ const programGameOptions = (g, variant = 'classic') => variantMeta(g.id, variant
 const programGameName = (entry) => { const base = account.games.find((g) => g.id === entry.game)?.name || entry.game; return entry.variant && entry.variant !== 'classic' ? `${base} ${variantMeta(entry.game, entry.variant)?.name || entry.variant}` : base; };
 const programGameSelect = (choices, selected) => ['karten', 'wuerfel', 'brett', 'party'].map((category, i) => {
   const games = choices.filter((g) => g.category === category);
-  return games.length ? `<optgroup label="${[I18n.t('Kartenspiele'), I18n.t('Würfelspiele'), I18n.t('Brettspiele'), 'Partyspiele'][i]}">${games.map((g) => `<option value="${g.id}" ${selected === g.id ? 'selected' : ''}>${esc(g.name)} (${g.minPlayers}–${g.maxPlayers})</option>`).join('')}</optgroup>` : '';
+  return games.length ? `<optgroup label="${[I18n.t('Kartenspiele'), I18n.t('Würfelspiele'), I18n.t('Brettspiele'), I18n.t('Partyspiele')][i]}">${games.map((g) => `<option value="${g.id}" ${selected === g.id ? 'selected' : ''}>${esc(g.name)} (${g.minPlayers}–${g.maxPlayers})</option>`).join('')}</optgroup>` : '';
 }).join('');
 const copyProgram = (value) => JSON.parse(JSON.stringify(value));
 let programDraft = null;
@@ -73,14 +73,7 @@ function programBannerHTML(S) {
   const status = p.status === 'done' ? 'Programm beendet · Siegerehrung' : p.status === 'stopped' ? 'Programm beendet' : p.status === 'ready' ? 'Programm vorbereitet' : I18n.html`Spiel ${p.index + 1} von ${p.config.mode === 'party-brett' ? p.config.boardRounds : p.config.mode === 'survival-abend' ? 60 : p.plan.length}${p.status === 'between' ? ' · bereit für das nächste Spiel' : ''}`;
   return extra + I18n.html`<section class="program-banner" aria-label="Aktuelles Abendprogramm"><div><b>${esc(p.config.name)}</b><small>${uiText(PROGRAM_LABELS[p.config.mode])} · ${status}</small></div><button type="button" class="btn" data-program="stand">${p.config.mode === 'party-brett' ? 'Party-Brett' : p.config.mode === 'survival-abend' ? 'Survival-Abend' : 'Gesamtwertung'}</button>${S.you?.isHost && p.status === 'between' ? I18n.html('<button type="button" class="btn btn-brass" data-program="next">Nächstes Programm-Spiel</button>') : ''}</section>${p.status === 'ready' ? programFeatureHTML(S) : ''}`;
 }
-function programDialog() {
-  let d = $('#program-dlg');
-  if (!d) {
-    d = document.createElement('dialog'); d.id = 'program-dlg'; d.className = 'dlg program-dlg'; document.body.appendChild(d);
-    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-program-close]')) d.close(); });
-  }
-  return d;
-}
+const programDialog = () => dialogElement('program-dlg', { className: 'dlg program-dlg', closeOn: '[data-program-close]' });
 function openProgramPlan() {
   const S = lastState;
   if (!S?.you?.isHost || programBusy(S) || programRunning(S)) return;
@@ -140,7 +133,7 @@ document.addEventListener('change', (e) => {
   if (e.target.dataset.programGame !== undefined) {
     const index = Number(e.target.dataset.programGame);
     programDraft.entries[index] = programEntry(e.target.value);
-    drawProgramPlan(); $(I18n.html`[data-program-game="${index}"]`).focus();
+    drawProgramPlan(); $(`[data-program-game="${index}"]`).focus();
   }
 });
 document.addEventListener('submit', async (e) => {

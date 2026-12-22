@@ -1,7 +1,7 @@
 // EXP-038 Kritzelpost: Postamt. Jeder Schritt trägt einen Poststempel mit seiner Nummer, Beiträge eine Eulen-Briefmarke.
 // Bei der Auflösung spult jede Kette wie beim Postboten ab; kommt der Anfangsbegriff wieder an, gibt es den Stempel „Zugestellt!“.
 // Geheimnisse: Fremde Beiträge erscheinen erst mit der Auflösung des Servers; vorher zählt nur, wer abgegeben hat.
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
+import { t } from '../experience-common.js';
 const norm = (text) => String(text || '').toLocaleLowerCase('de').normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
 /** Kette ist „zugestellt“, wenn die letzte Beschreibung wieder dem Anfangsbegriff entspricht. */
 export function delivered(chain) {

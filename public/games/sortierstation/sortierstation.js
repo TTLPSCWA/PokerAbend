@@ -52,7 +52,7 @@
       return `<div class="wk-stage ss-wrap ss-stage">${W.head({ eyebrow: t('Versandstation', 'Dispatch station'), title: `${t('Sortiere nach', 'Sort by')} ${I18n.t(c.L.ruleName(rule))}`, chips: [W.chip('★', `${ev.pts} ${t('Punkte', 'points')}`, 'good'), W.chip('⏱', `${left} s`, left <= 5 ? 'warn' : '')] })}
         <div class="ss-rulebar" aria-hidden="true">${t('Regel', 'Rule')}: <b>${I18n.t(c.L.ruleName(rule))}</b></div><div class="ss-belt" role="status">${item}</div><div class="ss-boxes so-btns">${boxes}</div></div>`;
     },
-    hint: () => 'Tipp das vorderste Ding in die richtige Kiste',
+    hint: () => I18n.t('Tipp das vorderste Ding in die richtige Kiste'),
     choose(c, b) {
       const it = this.front(c);
       if (!it || b >= c.round.boxes) return;

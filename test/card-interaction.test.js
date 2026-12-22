@@ -5,8 +5,9 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {GAMES} from '../games/index.js';
 import {evidenceSource} from './evidence-sources.js';
+import {i18nFor} from './helpers/client-helpers.js';
 const source=readFileSync(new URL('../public/games/card-interaction.js',import.meta.url),'utf8');
-function api(){const context=vm.createContext({window:{},I18n:{language:'de'},setTimeout,clearTimeout});vm.runInContext(source,context);return context.window.CardInteraction;}
+function api(){const context=vm.createContext({window:{},I18n:i18nFor(),setTimeout,clearTimeout});vm.runInContext(source,context);return context.window.CardInteraction;}
 const state=(hand)=>({code:'ABCDE',game:'farbenchaos',variant:'classic',roundNo:1,phase:'playing',turnId:'a',you:{id:'a'},players:[{id:'a',inRound:true}],g:{hand,playable:hand}});
 test('Card references distinguish equal values and expire primitive indices when the authoritative hand changes',()=>{
   const c=api(),tracker=c.tracker(),s=state(['7r','7r','Ww']);const old=tracker.update(s).map((r)=>r.key);assert.equal(new Set(old).size,3);assert.notEqual(old[0],old[1]);

@@ -8,14 +8,6 @@ const ticketURL = () => {
   const sub = parseRoute().sub;
   return sub ? `/api/tickets/${sub}` : '/api/tickets?' + new URLSearchParams({ ...ticketFilters, page: ticketPage });
 };
-async function ticketFetch(path, method = 'GET', data = null) {
-  const options = { method, credentials: 'same-origin', cache: 'no-store' };
-  if (method !== 'GET') {
-    options.headers = { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' };
-    options.body = JSON.stringify({ ...data, name: profile.name, avatar: profile.avatar });
-  }
-  return DiscordAccess.json(path, options);
-}
 window.addEventListener('discordaccesschange', () => {
   ticketRequest++;
   ticketCache = { key: '', data: null, error: '', loading: false };
@@ -31,7 +23,7 @@ async function loadTickets(force = false) {
   const request = ++ticketRequest;
   ticketCache = { key, data: ticketCache.key === key ? ticketCache.data : null, error: '', loading: true };
   try {
-    const data = await ticketFetch(key);
+    const data = await profileRequest(key);
     if (request !== ticketRequest) return;
     ticketCache.data = data;
   } catch (e) { if (request === ticketRequest) ticketCache.error = e.message; }
@@ -70,7 +62,7 @@ function pageTickets() {
       <div class="ticket-filter-actions"><button class="btn" type="submit">Filter anwenden</button><button class="btn btn-ghost" type="button" data-ticket-reset>Zurücksetzen</button></div></form></details>
     ${error}<p class="ticket-count" role="status">${data.total} ${data.total === 1 ? 'Ticket' : 'Tickets'}${ticketCache.loading ? ' · wird aktualisiert' : ''}</p>
     <div class="ticket-list">${data.tickets.map((t) => I18n.html`<article class="ticket-card">${ticketVote(t)}<div class="ticket-card-content"><div class="ticket-badges">${ticketBadge(t, data)}</div><h2><a href="#tickets/${t.id}"><small>#${t.id}</small> ${esc(t.title)}</a></h2><p>${esc(t.excerpt)}</p><div class="ticket-meta"><span>${esc(t.author.avatar)} ${esc(t.author.name)}</span><span>${t.commentCount} Kommentare</span><time datetime="${new Date(t.createdAt).toISOString()}">${ticketDate(t.createdAt)}</time></div></div></article>`).join('') || I18n.html('<div class="ticket-empty"><h2>Hier ist noch Platz für Ideen</h2><p>Für diese Auswahl gibt es keine Tickets. Erstelle ein Ticket oder ändere die Filter.</p></div>')}</div>
-    ${data.pages > 1 ? I18n.html`<nav class="ticket-pagination" aria-label="Ticket-Seiten"><button type="button" class="btn" data-ticket-page="${data.page - 1}" ${data.page === 1 ? 'disabled' : ''}>Zurück</button><span>Seite ${data.page} von ${data.pages}</span><button type="button" class="btn" data-ticket-page="${data.page + 1}" ${data.page === data.pages ? 'disabled' : ''}>Weiter</button></nav>` : ''}
+    ${pagerHTML({ name: 'ticket', className: 'ticket-pagination', label: I18n.t('Ticket-Seiten'), page: data.page, pages: data.pages })}
     <div class="ticket-admin-bar">${ticketAdminHTML(data)}</div>`;
 }
 function ticketDetailHTML(data) {
@@ -82,8 +74,7 @@ function ticketDetailHTML(data) {
       <form id="ticket-comment-form" data-id="${t.id}"><label class="field"><span>Dein Kommentar</span><textarea class="input" name="text" aria-label="Dein Kommentar" maxlength="2000" rows="4" required>${esc(ticketComments.get(t.id) || '')}</textarea></label><button class="btn btn-brass" type="submit">Kommentar senden</button></form></section><div class="ticket-admin-bar">${ticketAdminHTML(data)}<button type="button" class="btn btn-ghost" data-ticket-refresh>Aktualisieren</button></div>`;
 }
 function ticketDialog(id, title) {
-  let dialog = document.getElementById(id);
-  if (!dialog) { dialog = document.createElement('dialog'); dialog.id = id; dialog.className = 'dlg ticket-dialog'; dialog.setAttribute('aria-labelledby', id + '-title'); document.body.append(dialog); }
+  const dialog = dialogElement(id, { className: 'dlg ticket-dialog', labelledby: id + '-title' });
   dialog.dataset.title = title;
   return dialog;
 }
@@ -117,18 +108,18 @@ document.addEventListener('click', async (e) => {
   else if (b.hasAttribute('data-ticket-new')) openTicketEditor();
   else if (b.hasAttribute('data-ticket-admin')) openTicketAdmin();
   else if (b.hasAttribute('data-ticket-refresh')) loadTickets(true);
-  else if (b.hasAttribute('data-ticket-admin-out')) ticketAction(b, async () => { await ticketFetch('/api/tickets/admin/logout', 'POST', {}); await loadTickets(true); });
+  else if (b.hasAttribute('data-ticket-admin-out')) ticketAction(b, async () => { await profileRequest('/api/tickets/admin/logout', 'POST', {}); await loadTickets(true); });
   else if (b.hasAttribute('data-ticket-reset')) { Object.assign(ticketFilters, { q: '', type: 'all', status: 'all', game: 'all', sort: 'votes' }); ticketPage = 1; store.set('poker:ticketFilters', ticketFilters); await loadTickets(true); }
   else if (b.dataset.ticketPage) { ticketPage = Number(b.dataset.ticketPage); await loadTickets(true); }
-  else if (b.dataset.ticketEdit) ticketAction(b, async () => openTicketEditor((await ticketFetch(`/api/tickets/${b.dataset.ticketEdit}`)).ticket));
-  else if (b.dataset.ticketVote) ticketAction(b, async () => { await ticketFetch(`/api/tickets/${b.dataset.ticketVote}/vote`, 'PUT', { active: b.dataset.active === 'true' }); await loadTickets(true); });
+  else if (b.dataset.ticketEdit) ticketAction(b, async () => openTicketEditor((await profileRequest(`/api/tickets/${b.dataset.ticketEdit}`)).ticket));
+  else if (b.dataset.ticketVote) ticketAction(b, async () => { await profileRequest(`/api/tickets/${b.dataset.ticketVote}/vote`, 'PUT', { active: b.dataset.active === 'true' }); await loadTickets(true); });
   else if (b.dataset.ticketDelete) ticketAction(b, async () => {
     if (!await ask({ title: 'Ticket endgültig löschen?', text: 'Das Ticket, alle Kommentare und Stimmen werden entfernt.', ok: 'Ticket löschen', danger: true })) return;
-    await ticketFetch(`/api/tickets/${b.dataset.ticketDelete}`, 'DELETE', {}); location.hash = '#tickets'; await loadTickets(true);
+    await profileRequest(`/api/tickets/${b.dataset.ticketDelete}`, 'DELETE', {}); location.hash = '#tickets'; await loadTickets(true);
   });
   else if (b.dataset.ticketCommentDelete) ticketAction(b, async () => {
     if (!await ask({ title: 'Kommentar löschen?', text: 'Der Kommentar wird endgültig entfernt.', ok: 'Löschen', danger: true })) return;
-    await ticketFetch(`/api/tickets/${b.dataset.id}/comments/${b.dataset.ticketCommentDelete}`, 'DELETE', {}); await loadTickets(true);
+    await profileRequest(`/api/tickets/${b.dataset.id}/comments/${b.dataset.ticketCommentDelete}`, 'DELETE', {}); await loadTickets(true);
   });
 });
 document.addEventListener('input', (e) => {
@@ -147,13 +138,13 @@ document.addEventListener('submit', async (e) => {
   const button = f.querySelector('[type="submit"]'); if (button.disabled) return; button.disabled = true;
   const error = f.querySelector('[role="alert"]'); if (error) error.textContent = '';
   try {
-    if (f.id === 'ticket-admin-form') { await ticketFetch('/api/tickets/admin/login', 'POST', { password: values.password }); f.reset(); f.closest('dialog').close(); }
+    if (f.id === 'ticket-admin-form') { await profileRequest('/api/tickets/admin/login', 'POST', { password: values.password }); f.reset(); f.closest('dialog').close(); }
     else if (f.id === 'ticket-edit-form') {
       const id = f.dataset.id;
-      const result = await ticketFetch('/api/tickets' + (id ? '/' + id : ''), id ? 'PATCH' : 'POST', { ...values, ...(id ? { revision: Number(f.dataset.revision) } : {}) });
-      f.closest('dialog').close(); location.hash = I18n.html`#tickets/${result.ticket.id}`;
-    } else if (f.id === 'ticket-comment-form') { await ticketFetch(`/api/tickets/${f.dataset.id}/comments`, 'POST', values); ticketComments.delete(Number(f.dataset.id)); }
-    else if (f.id === 'ticket-status-form') await ticketFetch(`/api/tickets/${f.dataset.id}`, 'PATCH', { status: values.status, revision: ticketCache.data.ticket.revision });
+      const result = await profileRequest('/api/tickets' + (id ? '/' + id : ''), id ? 'PATCH' : 'POST', { ...values, ...(id ? { revision: Number(f.dataset.revision) } : {}) });
+      f.closest('dialog').close(); location.hash = `#tickets/${result.ticket.id}`;
+    } else if (f.id === 'ticket-comment-form') { await profileRequest(`/api/tickets/${f.dataset.id}/comments`, 'POST', values); ticketComments.delete(Number(f.dataset.id)); }
+    else if (f.id === 'ticket-status-form') await profileRequest(`/api/tickets/${f.dataset.id}`, 'PATCH', { status: values.status, revision: ticketCache.data.ticket.revision });
     await loadTickets(true);
   } catch (e) { if (error) error.textContent = e.message; else toast(e.message, true); }
   finally { if (button.isConnected) button.disabled = false; }

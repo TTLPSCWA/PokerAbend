@@ -1,7 +1,7 @@
 // EXP-042 Kronenjagd: Burghof mit Teppich und Thron. Die Krone ist ein goldenes Objekt, das im Bogen von Kopf zu Kopf springt;
 // daneben läuft der Krönchen-Zähler hoch. Highlight: 30 Sekunden durchgehend gekrönt – die Thronsaal-Banner wehen.
 // Alles wird aus den Frames gezeichnet, die der Server allen schickt (Positionen, Träger, Punkte) – es gibt hier keine Geheimnisse.
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
+import { t, spriteCache } from '../experience-common.js';
 const ARC = 420, REIGN = 30000, BANNERS = 3200;
 let arc = null, streak = null, banners = 0, pop = { points: -1, at: 0 }, hailed = null;
 
@@ -48,12 +48,7 @@ function courtyard(ctx, a) {
 }
 // Vorgezeichnete Bilder: Kulisse, Krone, Banner und Zählerstand werden einmal gemalt und danach nur noch kopiert.
 // Das hält den Canvas pro Bild billiger als die bisherige Gitterkulisse.
-const sprites = new Map();
-function sprite(key, width, height, draw) {
-  let c = sprites.get(key);
-  if (!c) { c = document.createElement('canvas'); c.width = width; c.height = height; draw(c.getContext('2d')); if (sprites.size > 40) sprites.clear(); sprites.set(key, c); }
-  return c;
-}
+const sprite = spriteCache();
 const crownSprite = () => sprite('crown', 64, 48, (c) => crown(c, 32, 28, 1));
 const bannerSprite = () => sprite('banner', 90, 130, (c) => banner(c, 45, 0));
 const countSprite = (n) => sprite('n' + n, 84, 34, (c) => { c.textAlign = 'left'; c.font = 'bold 24px system-ui'; c.lineWidth = 6; c.strokeStyle = '#1d1630'; c.strokeText(String(n), 4, 25); c.fillStyle = '#ffe9a8'; c.fillText(String(n), 4, 25); });

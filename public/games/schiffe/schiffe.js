@@ -7,7 +7,8 @@
   const SIZE = 10;
   const FLEETS_N = { standard: 5, classic: 10 }; // Schiffe je Flotte (Server: FLEETS in room.js)
   const COLS = 'ABCDEFGHIJ';
-  const SHIP = { 5: 'Flugzeugträger', 4: 'Schlachtschiff', 3: 'Kreuzer', 2: 'Zerstörer' };
+  const { tx, nameOf } = BacklogKit;
+  const shipName = (n) => ({ 5: tx('Flugzeugträger', 'Aircraft carrier'), 4: tx('Schlachtschiff', 'Battleship'), 3: tx('Kreuzer', 'Cruiser'), 2: tx('Zerstörer', 'Destroyer') }[n]);
   const cellName = (i) => `${COLS[i % SIZE]}${Math.floor(i / SIZE) + 1}`;
   const FINE = matchMedia('(pointer: fine)');
 
@@ -93,11 +94,11 @@
   // Passt Schiff k an diese Stelle (gegen die anderen schon gesetzten)? → Zellen oder Fehlertext
   function fits(fleet, draft, k, cell, horizontal, touch) {
     const cells = shipCells(cell, fleet[k], horizontal);
-    if (!cells) return 'Das Schiff ragt übers Meer hinaus';
+    if (!cells) return tx('Das Schiff ragt übers Meer hinaus', 'The ship extends beyond the sea');
     const others = new Set(), near = new Set();
     draft.forEach((d, j) => { if (d && j !== k) shipCells(d.cell, fleet[j], d.horizontal).forEach((c) => { others.add(c); around(c).forEach((n) => near.add(n)); }); });
-    if (cells.some((c) => others.has(c))) return 'Da liegt schon ein Schiff';
-    if (!touch && cells.some((c) => near.has(c))) return 'Schiffe dürfen sich nicht berühren – auch nicht über Eck';
+    if (cells.some((c) => others.has(c))) return tx('Da liegt schon ein Schiff', 'There is already a ship here');
+    if (!touch && cells.some((c) => near.has(c))) return tx('Schiffe dürfen sich nicht berühren – auch nicht über Eck', 'Ships must not touch – not even diagonally');
     return cells;
   }
   function randomDraft(fleet, touch) {
@@ -122,11 +123,10 @@
   let horizontal = true;    // Ausrichtung fürs nächste Setzen
   let aim = null;           // Handy: gewähltes Ziel, „Feuer“ schießt
   let volley = new Set(), volleyKey = '';
-  const nameOf = BacklogKit.nameOf;
   const meIn = (S) => S.you && S.g?.seas?.[S.you.id];
   const foeOf = (S, id) => Object.keys(S.g.seas).find((x) => x !== id);
 
-  // Ein Meer zeichnen. opts: { ships: [[Zellen]], target (anklickbar zum Schießen), place (anklickbar zum Setzen), small, title }
+  // Ein Meer zeichnen (title ist HTML, Namen darin schon escapt). opts: { ships: [[Zellen]], target (anklickbar zum Schießen), place (anklickbar zum Setzen), small, title }
   function board(sea, { ships = [], target = false, place = false, small = false, title = '', sel = null, label = '', owner = '' }) {
     const own = new Map(); ships.forEach((cells, k) => cells.forEach((c) => own.set(c, k)));
     const sunk = new Set((sea?.sunk || []).flatMap((s) => s.cells));
@@ -140,7 +140,7 @@
         const cls = ['sv-cell', own.has(i) ? 'ship' : '', sunk.has(i) ? 'sunk' : '', shot === 'hit' ? 'hit' : '', shot === 'miss' ? 'miss' : '', (sel instanceof Set ? sel.has(i) : sel === i) ? 'aim' : '',
           place && selShip !== null && own.get(i) === selShip ? 'picked' : ''].filter(Boolean).join(' ');
         const mark = shot === 'hit' ? '<i aria-hidden="true">✕</i>' : shot === 'miss' ? '<i aria-hidden="true">•</i>' : '';
-        const state = sunk.has(i) ? 'versenkt' : shot === 'hit' ? 'Treffer' : shot === 'miss' ? 'Wasser' : own.has(i) ? 'Schiff' : 'frei';
+        const state = sunk.has(i) ? tx('versenkt', 'sunk') : shot === 'hit' ? tx('Treffer', 'hit') : shot === 'miss' ? tx('Wasser', 'water') : own.has(i) ? tx('Schiff', 'ship') : tx('frei', 'free');
         const clickable = (target && !shot) || place;
         html += clickable
           ? `<button type="button" class="${cls}" data-g="${target ? 'aim' : 'cell'}" data-i="${i}" ${place ? `data-drop="cell"` : ''} aria-label="${cellName(i)} ${state}">${mark}</button>`
@@ -148,7 +148,7 @@
       }
     }
     html += ships.map((cells, k) => vesselHTML(cells, { owner, sunk, picked: place && selShip === k })).join('');
-    return `<div class="sv-sea ${small ? 'small' : ''}">${title ? `<h3>${title}${label ? ` <small>${label}</small>` : ''}</h3>` : ''}<div class="sv-board" role="grid" aria-label="${esc(title || 'Meer')}">${html}</div></div>`;
+    return `<div class="sv-sea ${small ? 'small' : ''}">${title ? `<h3>${title}${label ? ` <small>${label}</small>` : ''}</h3>` : ''}<div class="sv-board" role="grid" aria-label="${title || tx('Meer', 'Sea')}">${html}</div></div>`;
   }
   const draftCells = (fleet) => draft.map((d, k) => (d ? shipCells(d.cell, fleet[k], d.horizontal) : [])).map((x) => x || []);
   const shipList = (list) => (list || []).map((s) => s.cells);
@@ -219,7 +219,7 @@
     ],
     house: () => [],
     status: (S) => { applySkin(S); return S.g?.step === 'place' ? I18n.html`Runde #${S.roundNo} · Schiffe setzen` : null; },
-    playerInfo: (p, S) => (S.g?.step === 'place' ? (p.ready ? '✓ bereit' : 'setzt Schiffe') : p.afloat !== null && p.afloat !== undefined ? I18n.html`${p.afloat} Schiff${p.afloat === 1 ? '' : 'e'} übrig` : ''),
+    playerInfo: (p, S) => (S.g?.step === 'place' ? (p.ready ? tx('✓ bereit', '✓ ready') : tx('setzt Schiffe', 'placing ships')) : p.afloat !== null && p.afloat !== undefined ? I18n.html`${p.afloat} Schiff${p.afloat === 1 ? '' : 'e'} übrig` : ''),
     onState(S) {
       applySkin(S); // auch in der Lobby: das Design gehört zum Tisch
       const g = S.g;
@@ -240,17 +240,17 @@
       const g = S.g;
       const mine = meIn(S);
       if (g.step === 'place') {
-        if (!mine) return 'Die beiden setzen gerade ihre Schiffe';
+        if (!mine) return tx('Die beiden setzen gerade ihre Schiffe', 'Both players are placing their ships');
         if (mine.ready) return I18n.html`Fertig – warte, bis ${nameOf(S, foeOf(S, S.you.id))} seine Flotte gesetzt hat`;
-        if (draft.every(Boolean)) return 'Alles gesetzt – tipp „Fertig“ (oder verschieb noch Schiffe)';
-        if (selShip !== null) return I18n.html`Tipp aufs Meer: dort beginnt der ${SHIP[g.fleet[selShip]]} (${g.fleet[selShip]} Felder, ${horizontal ? 'nach rechts' : 'nach unten'})`;
-        return 'Wähle unten ein Schiff, dann tipp aufs Meer – oder „Zufällig verteilen“';
+        if (draft.every(Boolean)) return tx('Alles gesetzt – tipp „Fertig“ (oder verschieb noch Schiffe)', 'All set – tap “Done” (or keep moving ships)');
+        if (selShip !== null) return tx(`Tipp aufs Meer: dort beginnt der ${shipName(g.fleet[selShip])} (${g.fleet[selShip]} Felder, ${horizontal ? 'nach rechts' : 'nach unten'})`, `Tap the sea: the ${shipName(g.fleet[selShip])} starts there (${g.fleet[selShip]} squares, ${horizontal ? 'to the right' : 'downwards'})`);
+        return tx('Wähle unten ein Schiff, dann tipp aufs Meer – oder „Zufällig verteilen“', 'Choose a ship below, then tap the sea – or “Place randomly”');
       }
       if (!mine) return I18n.html`${nameOf(S, S.turnId)} schießt`;
-      if (S.variant === 'salvo') return g.salvoReady?.[S.you.id] ? 'Salve abgegeben – warte auf die andere Flotte' : I18n.html`Wähle ${g.salvoQuota} verschiedene Ziele. Beide Salven werden gemeinsam aufgelöst.`;
+      if (S.variant === 'salvo') return g.salvoReady?.[S.you.id] ? tx('Salve abgegeben – warte auf die andere Flotte', 'Salvo fired – wait for the other fleet') : I18n.html`Wähle ${g.salvoQuota} verschiedene Ziele. Beide Salven werden gemeinsam aufgelöst.`;
       if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} schießt auf dein Meer`;
       if (aim !== null) return I18n.html`Ziel <b>${cellName(aim)}</b> – „Feuer“ oder ein anderes Feld wählen`;
-      return 'Tipp ein Feld im gegnerischen Meer an';
+      return tx('Tipp ein Feld im gegnerischen Meer an', 'Tap a square in the opponent’s sea');
     },
     lobby(S) { return lobbyHTML(S); },
     main(S) {
@@ -269,18 +269,18 @@
       if (g.step === 'place' && !over) {
         if (!mine) return I18n.html`<div class="kg-table sv-wrap"><p class="hint">Die beiden setzen gerade ihre Schiffe – gleich geht es los.</p></div>`;
         const ships = mine.ready ? shipList(mine.ships) : draftCells(g.fleet);
-        return `<div class="kg-table sv-wrap">${board(mine, { ships, place: !mine.ready, title: skinNow === 'space' ? T('Eigener Sektor') : 'Dein Meer', label: mine.ready ? '✓ bereit' : '', owner: me })}</div>`;
+        return `<div class="kg-table sv-wrap">${board(mine, { ships, place: !mine.ready, title: skinNow === 'space' ? T('Eigener Sektor') : tx('Dein Meer', 'Your sea'), label: mine.ready ? tx('✓ bereit', '✓ ready') : '', owner: me })}</div>`;
       }
       // Zuschauer oder Spielende: beide Meere (nach Spielende mit allen Schiffen)
       if (!mine || over) {
-        return `<div class="kg-table sv-wrap"><div class="sv-two">${ids.map((id) => board(g.seas[id], { ships: shipList(g.seas[id].ships || g.seas[id].sunk), small: true, title: skinNow === 'space' ? I18n.html`Sektor von ${nameOf(S, id)}` : I18n.html`Meer von ${nameOf(S, id)}`, label: over ? 'aufgedeckt' : '', owner: id })).join('')}</div></div>`;
+        return `<div class="kg-table sv-wrap"><div class="sv-two">${ids.map((id) => board(g.seas[id], { ships: shipList(g.seas[id].ships || g.seas[id].sunk), small: true, title: skinNow === 'space' ? I18n.html`Sektor von ${nameOf(S, id)}` : I18n.html`Meer von ${nameOf(S, id)}`, label: over ? tx('aufgedeckt', 'revealed') : '', owner: id })).join('')}</div></div>`;
       }
       const foe = foeOf(S, me);
       const salvo = S.variant === 'salvo';
       const myTurn = salvo ? !g.salvoReady?.[me] : S.turnId === me;
       const space = skinNow === 'space';
-      const targetBoard = board(g.seas[foe], { ships: shipList(g.seas[foe].sunk), target: myTurn, sel: salvo ? volley : aim, title: space ? I18n.html`Zielsektor · Gegner ${nameOf(S, foe)}` : I18n.html`Meer von ${nameOf(S, foe)}`, label: myTurn ? 'du schießt' : '', owner: foe });
-      const ownBoard = board(mine, { ships: shipList(mine.ships), small: true, title: space ? T('Eigener Sektor') : 'Dein Meer', owner: me });
+      const targetBoard = board(g.seas[foe], { ships: shipList(g.seas[foe].sunk), target: myTurn, sel: salvo ? volley : aim, title: space ? I18n.html`Zielsektor · Gegner ${nameOf(S, foe)}` : I18n.html`Meer von ${nameOf(S, foe)}`, label: myTurn ? tx('du schießt', 'you are firing') : '', owner: foe });
+      const ownBoard = board(mine, { ships: shipList(mine.ships), small: true, title: space ? T('Eigener Sektor') : tx('Dein Meer', 'Your sea'), owner: me });
       // Taktik-Konsole: eigener Sektor und Flotte links, Zielsektor in der Mitte, Gegnerflotte und Protokoll rechts; auf dem Handy zwei Reiter
       if (space) return `<div class="kg-table sv-wrap sv-console" data-tab="${svTab}">${tabsHTML()}<div class="sv-two sv-three"><div class="sv-col sv-col-own">${ownBoard}${ownFleetHTML(mine)}</div><div class="sv-col sv-col-target">${targetBoard}</div><div class="sv-col sv-col-info">${foeFleetHTML(S, foe)}${logHTML(S)}</div></div></div>`;
       return `<div class="kg-table sv-wrap"><div class="sv-two">${targetBoard}${ownBoard}</div></div>`;
@@ -292,13 +292,13 @@
       if (g.step === 'place') {
         if (mine.ready) return I18n.html('<button class="btn" data-g="unplace">Doch nochmal umstellen</button>');
         const ships = g.fleet.map((size, k) => `<button type="button" class="sv-ship ${selShip === k ? 'sel' : ''} ${draft[k] ? 'set' : ''}" data-g="ship" data-k="${k}" data-drag="ship${k}" aria-pressed="${selShip === k}">
-            ${fleetIconHTML(size)}<span>${skinNow === 'space' ? T(spaceNames(g.fleet)[k]) : SHIP[size]}${draft[k] ? ' ✓' : ''}</span></button>`).join('');
+            ${fleetIconHTML(size)}<span>${skinNow === 'space' ? T(spaceNames(g.fleet)[k]) : shipName(size)}${draft[k] ? ' ✓' : ''}</span></button>`).join('');
         const done = draft.every(Boolean);
         return I18n.html`<div class="sv-ships" role="group" aria-label="Deine Flotte">${ships}</div>
-          <div class="kg-acts"><button class="btn" data-g="turn">Drehen (${horizontal ? 'quer' : 'längs'})</button>
+          <div class="kg-acts"><button class="btn" data-g="turn">Drehen (${horizontal ? tx('quer', 'horizontal') : tx('längs', 'vertical')})</button>
             <button class="btn" data-g="random">Zufällig verteilen</button>
             <button class="btn btn-ghost" data-g="clear">Alles neu</button>
-            <button class="btn ${done ? 'btn-brass' : ''}" data-g="ready" ${done ? '' : 'disabled title="Erst alle Schiffe setzen"'}>Fertig</button></div>`;
+            <button class="btn ${done ? 'btn-brass' : ''}" data-g="ready" ${done ? '' : `disabled title="${tx('Erst alle Schiffe setzen', 'Place all ships first')}"`}>Fertig</button></div>`;
       }
       if (S.variant === 'salvo') return g.salvoReady?.[S.you.id] ? I18n.html('<p class="hint">Salve festgelegt</p>') : I18n.html`<button class="btn btn-brass" data-g="salvo" ${volley.size === g.salvoQuota ? '' : 'disabled'}>Salve abgeben (${volley.size}/${g.salvoQuota})</button>`;
       if (myTurn && aim !== null) return I18n.html`<button class="btn btn-brass sv-fire" data-g="fire">Feuer auf ${cellName(aim)}</button><button class="btn btn-ghost" data-g="noaim">Anderes Feld</button>`;

@@ -110,13 +110,17 @@ document.addEventListener('click', (e) => {
 const avatarHTML = (p) => esc(p?.avatar || '🙂');
 const motionOff = () => prefs.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let toastTimer;
+// Eine Übersetzungsstelle für alle Meldungen, auch für die deutschen Fehlertexte des Servers. Nur ein exakt bekannter,
+// von uns verfasster Text wird übersetzt; Meldungen mit Namen oder fremdem Text bleiben, wie sie sind.
 function toast(text, bad = false) {
   const t = $('#toast');
-  t.textContent = text; t.classList.toggle('bad', bad); t.classList.add('show');
+  t.textContent = I18n.t(text); t.classList.toggle('bad', bad); t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
+// Abgelehnte Aktion melden. send() ruft das selbst auf – danach keine zweite Meldung ausgeben.
+const toastFailure = (r) => toast(r?.error || 'Das hat nicht geklappt', true);
 function send(event, data = {}) {
-  return new Promise((res) => socket.emit(event, data, (r) => { if (!r?.ok) toast(r?.error || I18n.t('Das hat nicht geklappt'), true); res(r); }));
+  return new Promise((res) => socket.emit(event, data, (r) => { if (!r?.ok) toastFailure(r); res(r); }));
 }
 
 // Kleine Symbole als Inline-SVG – nur wo sie Bedeutung tragen
@@ -173,18 +177,30 @@ function ask({ title, text = '', ok = 'OK', danger = false, input = null, cancel
   });
 }
 
+// Link in die Zwischenablage. Wo der Browser das nicht erlaubt (ohne HTTPS, abgelehnt), steht er zum Selbstkopieren im Dialog.
+async function copyLink(link, { title = 'Einladungslink', done = 'Link kopiert – schick ihn in eure Gruppe' } = {}) {
+  try { await navigator.clipboard.writeText(link); toast(done); }
+  catch { ask({ title: I18n.t(title), text: I18n.t('Kopieren hat nicht geklappt. Markier den Link und kopier ihn selbst.'), ok: I18n.t('Fertig'), input: { value: link, readOnly: true, noCancel: true, label: I18n.t(title) } }); }
+}
+
+// Dialog beim ersten Öffnen anlegen, danach wiederverwenden. closeOn: Auswahl der Schließen-Knöpfe – dann schließt auch ein Klick
+// neben den Dialog. setup: Zuhörer, die der Dialog genau einmal braucht.
+function dialogElement(id, { className = 'dlg', labelledby = '', closeOn = '', setup } = {}) {
+  let d = document.getElementById(id);
+  if (d) return d;
+  d = document.createElement('dialog');
+  d.id = id; d.className = className;
+  if (labelledby) d.setAttribute('aria-labelledby', labelledby);
+  if (closeOn) d.addEventListener('click', (e) => { if (e.target === d || e.target.closest(closeOn)) d.close(); });
+  setup?.(d);
+  document.body.append(d);
+  return d;
+}
+
 // Kurzregeln („?“ am Tisch): ein paar Zeilen und die Hausregeln, die an diesem Tisch gelten.
 // Zeilen sind HTML aus dem Spielcode (keine Eingaben von Spielern).
 function showHelp({ title, short, house = [], more = null }) {
-  let d = $('#help-dlg');
-  if (!d) {
-    d = document.createElement('dialog');
-    d.id = 'help-dlg'; d.className = 'dlg help-dlg';
-    d.setAttribute('aria-labelledby', 'help-title');
-    document.body.append(d);
-    // Klick neben den Dialog oder auf „Alles klar“ schließt
-    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-help-close]')) d.close(); });
-  }
+  const d = dialogElement('help-dlg', { className: 'dlg help-dlg', labelledby: 'help-title', closeOn: '[data-help-close]' });
   d.innerHTML = I18n.html`<div class="help-body"><h2 id="help-title">${esc(title)}</h2>
     <ul class="help-list">${short.map((l) => `<li>${I18n.html(l)}</li>`).join('')}</ul>
     ${house.length ? I18n.html`<h3>Hausregeln an diesem Tisch</h3><ul class="help-list house">${house.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}
@@ -232,23 +248,19 @@ const sfx = (name) => SFX[name]?.();
 // ---------- Erste Schritte: beim ersten Spiel einer Art eine kurze Einführung in 3 Schritten ----------
 // Wird pro Browser gemerkt (poker:intro); unter „Ich“ abschaltbar (prefs.intros).
 usePrefs({ intros: true });
+// Einführungstext: Im Wörterbuch steht der ganze Satz samt Auszeichnung. Stück für Stück wäre „<b>Karte</b>“ hier eine Landkarte.
+const introText = (text) => { const whole = I18n.t(text); return whole === text ? I18n.html(text) : whole; };
 function showIntro(gameId, title, steps, force = false) {
   const seen = store.get('poker:intro', {});
   if (!force && (!prefs.intros || seen[gameId] || !steps?.length)) return;
   seen[gameId] = true;
   store.set('poker:intro', seen);
-  let d = $('#intro-dlg');
-  if (!d) {
-    d = document.createElement('dialog');
-    d.id = 'intro-dlg'; d.className = 'dlg help-dlg intro-dlg';
-    d.setAttribute('aria-labelledby', 'intro-title');
-    document.body.append(d);
-  }
+  const d = dialogElement('intro-dlg', { className: 'dlg help-dlg intro-dlg', labelledby: 'intro-title' });
   let k = 0;
   const draw = () => {
     const [head, text] = steps[k];
-    d.innerHTML = I18n.html`<div class="help-body"><small class="intro-step">Erste Schritte · ${esc(title)} · Schritt ${k + 1} von ${steps.length}</small>
-      <h2 id="intro-title">${uiText(head)}</h2><p class="intro-text">${I18n.html(text)}</p>
+    d.innerHTML = I18n.html`<div class="help-body"><small class="intro-step">Erste Schritte · ${esc(I18n.t(title))} · Schritt ${k + 1} von ${steps.length}</small>
+      <h2 id="intro-title">${uiText(head)}</h2><p class="intro-text">${introText(text)}</p>
       <div class="intro-dots" aria-hidden="true">${steps.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
       <label class="toggle intro-off"><span>Keine Einführungen mehr zeigen<small>Wieder einschalten unter „Ich“</small></span><input type="checkbox" role="switch" data-intro-off ${prefs.intros ? '' : 'checked'}></label>
       <div class="dlg-actions"><button class="btn btn-ghost" data-intro="skip">${k ? I18n.t('Zurück') : I18n.t('Überspringen')}</button>
@@ -360,11 +372,11 @@ function endGameHTML(running, noun = I18n.t('Runde')) {
 async function endGameClick(kind, noun = I18n.t('Runde')) {
   if (kind === 'abort') {
     if (await ask({ title: I18n.html`Aktive ${noun} abbrechen?`, text: I18n.html`Die ${noun} endet sofort ohne Wertung. Einsätze und Chips gehen zurück, danach wartet der Tisch auf den Start.`, ok: I18n.html`${noun} abbrechen`, danger: true })) {
-      socket.emit('abortRound', {}, (r) => { if (r && !r.ok) toast(r.error, true); else toast(I18n.html`${noun} abgebrochen`); });
+      socket.emit('abortRound', {}, (r) => { if (r && !r.ok) toastFailure(r); else toast(I18n.html`${noun} abgebrochen`); });
     }
   } else if (kind === 'close') {
     if (await ask({ title: I18n.t('Tisch schließen?'), text: I18n.t('Alle gehen zur Startseite, der Tisch wird gelöscht und der Code wird frei. Ergebnisse bleiben in der Bestenliste.'), ok: I18n.t('Tisch schließen'), danger: true })) {
-      socket.emit('closeTable', {}, (r) => { if (r && !r.ok) toast(r.error, true); });
+      socket.emit('closeTable', {}, (r) => { if (r && !r.ok) toastFailure(r); });
     }
   }
 }
@@ -389,13 +401,7 @@ function leaveGame() {
 // Zeigt nur, was alle am Tisch ohnehin sehen dürfen. Am Handy als Blatt von unten, am großen Bildschirm mittig.
 // Schließen: Knopf, Klick daneben oder Esc. sections: [{ title, note?, html }] (HTML aus dem Spielcode, Texte von Spielern vorher mit esc())
 function openLook({ title = I18n.t('Ansehen'), sections = [] }) {
-  let d = $('#look-dlg');
-  if (!d) {
-    d = document.createElement('dialog');
-    d.id = 'look-dlg'; d.className = 'look-dlg'; d.setAttribute('aria-labelledby', 'look-title');
-    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-look-close]')) d.close(); });
-    document.body.append(d);
-  }
+  const d = dialogElement('look-dlg', { className: 'look-dlg', labelledby: 'look-title', closeOn: '[data-look-close]' });
   d.innerHTML = I18n.html`<div class="look-grip" aria-hidden="true"></div>
     <div class="look-head"><h2 id="look-title">${esc(title)}</h2>
       <button type="button" class="icon-btn" data-look-close aria-label="Schließen">${svg('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div>
@@ -404,7 +410,7 @@ function openLook({ title = I18n.t('Ansehen'), sections = [] }) {
   d.querySelector('[data-look-close]').focus();
 }
 // Fächer: Karten von unten nach oben, die oberste ist hervorgehoben und beschriftet
-function lookFan(cardsHTML, { topLabel = 'oben' } = {}) {
+function lookFan(cardsHTML, { topLabel = I18n.content('oben', 'top') } = {}) {
   if (!cardsHTML.length) return I18n.html('<p class="hint">leer</p>');
   return `<div class="look-fan" role="list">${cardsHTML.map((c, i) => `<div class="look-card${i === cardsHTML.length - 1 ? ' top' : ''}" role="listitem">${c}${i === cardsHTML.length - 1 ? `<small>${esc(topLabel)}</small>` : ''}</div>`).join('')}</div>`;
 }
@@ -412,7 +418,7 @@ function lookFan(cardsHTML, { topLabel = 'oben' } = {}) {
 function lookMoves(moves, { filter = null, n = 10, detail = null } = {}) {
   const list = (moves || []).filter((m) => (filter ? filter(m) : true)).slice().reverse();
   if (!list.length) return I18n.html('<p class="hint">Noch keine Züge in dieser Runde.</p>');
-  const row = (m) => `<li><b>${esc(m.n)}</b> ${esc(m.t)}${detail ? ' ' + (detail(m) || '') : ''}</li>`;
+  const row = (m) => `<li><b>${esc(m.n)}</b> ${uiText(m.t)}${detail ? ' ' + (detail(m) || '') : ''}</li>`;
   return `<ol class="look-moves">${list.slice(0, n).map(row).join('')}</ol>${list.length > n ? I18n.html`<details><summary>Alle ${list.length} Züge</summary><ol class="look-moves">${list.slice(n).map(row).join('')}</ol></details>` : ''}`;
 }
 
@@ -458,7 +464,7 @@ function returnToRoom() {
   if (mounted !== session.game) { parked = false; location.reload(); return; } // der Host hat das Spiel gewechselt, während wir auf der Startseite waren
   // Zurück an den Tisch: mit dem Token wieder anmelden, der Server schickt den frischen Stand
   socket.emit('join', { code: session.code, token: session.token }, (r) => {
-    if (!r?.ok) { store.set('poker:session:' + session.code, null); toast(r?.error, true); leaveGame(); showHub(); return; }
+    if (!r?.ok) { store.set('poker:session:' + session.code, null); toastFailure(r); leaveGame(); showHub(); return; }
     parked = false;
     $('#hub').hidden = true;
     $('#game-root').hidden = false;
@@ -517,20 +523,21 @@ function openRoomByUrl() {
 socket.on('connect', () => {
   $('#offline').hidden = true;
   syncRoomNotice();
-  if (session && !parked) socket.emit('join', { code: session.code, token: session.token }, (r) => { if (!r?.ok) { toast(r?.error, true); leaveGame(); showLobby(); } });
+  if (session && !parked) socket.emit('join', { code: session.code, token: session.token }, (r) => { if (!r?.ok) { toastFailure(r); leaveGame(); showLobby(); } });
 });
 socket.on('disconnect', () => { roomViewAudit?.invalidate(); if (session) $('#offline').hidden = false; syncRoomNotice(); });
+const toLogin = () => { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); };
 // Verbindung abgelehnt? Dann ist meist das Passwort-Cookie abgelaufen → zur Passwort-Seite
 socket.on('connect_error', async () => {
   try {
     const r = await fetch('/me', { credentials: 'same-origin' });
-    if (r.status === 401) location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search);
+    if (r.status === 401) toLogin();
   } catch { /* Server nicht erreichbar – Socket.IO versucht es weiter */ }
 });
 // SEC-SOCKET-01: Anmeldung abgelaufen oder abgemeldet – der Server hat die Verbindung getrennt. Zur Anmeldung; ist der
 // Zugang doch noch gültig (z. B. anderes Gerät), schickt /login sofort zurück. Der Platz-Token bleibt gespeichert, damit
 // „Weiterspielen“ nach der Neuanmeldung den Platz wiederfindet (innerhalb der Offline-Frist).
-socket.on('auth-expired', () => { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); });
+socket.on('auth-expired', toLogin);
 socket.on('replaced', () => { session = null; if (typeof CardWorlds !== 'undefined') CardWorlds.clear(); current?.onHide?.(); roomViewAudit?.invalidate(); document.body.innerHTML = I18n.html('<main class="lobby"><div class="lobby-felt"><h1 class="wordmark">Spieleabend</h1><p class="lobby-sub">Du spielst gerade in einem anderen Tab weiter. Diesen Tab kannst du schließen.</p></div></main>'); syncRoomNotice(); });
 socket.on('kicked', () => { if (session) store.set('poker:session:' + session.code, null); leaveGame(); toast(I18n.t('Der Host hat dich vom Tisch genommen'), true); showLobby(); });
 socket.on('state', (st) => {
@@ -548,6 +555,13 @@ socket.on('state', (st) => {
   if (session && current && !parked && (!st.game || !mounted || st.game === mounted)) applyRoomView(st);
 });
 
+// Optionen für Anfragen an die eigene API: eigene Sitzung, nie aus dem Zwischenspeicher. Schreibzugriffe tragen die Schutz-Kopfzeile,
+// die der Server verlangt (rejectUnsafeWrite in server/security.js), und immer einen JSON-Rumpf.
+function apiOptions(method = 'GET', body = {}) {
+  const options = { method, credentials: 'same-origin', cache: 'no-store' };
+  if (method !== 'GET') Object.assign(options, { headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' }, body: JSON.stringify(body) });
+  return options;
+}
 // AUTH-01: Serverstatus für geschützte Ansichten. Eine Generation bindet ausstehende Antworten an den Kontokontext.
 const DiscordAccess = (() => {
   let current = { required: true, active: false, login: false, code: 'discord-checking', viewer: null };
@@ -569,7 +583,7 @@ const DiscordAccess = (() => {
     if (!started || (!force && !current.required)) return;
     if (pending) return pending;
     const id = ++refreshId;
-    pending = fetch('/api/discord-access', { credentials: 'same-origin', cache: 'no-store' })
+    pending = fetch('/api/discord-access', apiOptions())
       .then((response) => {
         if (!response.ok) throw new Error('Zugangsstatus nicht erreichbar');
         return response.json();
@@ -616,6 +630,21 @@ socket.on('connect', () => {
   if (sawSocketConnect) DiscordAccess.refresh(true);
   sawSocketConnect = true;
 });
+// Anfrage im Namen des eigenen Profils (Planung, Ticket-Board): Schreibzugriffe tragen Name und Avatar.
+const profileRequest = (path, method = 'GET', data = null) =>
+  DiscordAccess.json(path, apiOptions(method, { ...data, name: profile.name, avatar: profile.avatar }));
+// Blättern in Listen (Tickets, Planungen, Rückblicke). Die Knöpfe tragen data-<name>-page mit der Zielseite.
+const pagerHTML = ({ name, className, label, page, pages }) => {
+  const button = (target, text, off) => `<button type="button" class="btn" data-${name}-page="${target}" ${off ? 'disabled' : ''}>${text}</button>`;
+  return pages > 1 ? I18n.html`<nav class="${className}" aria-label="${label}">${button(page - 1, I18n.t('Zurück'), page <= 1)}<span>Seite ${page} von ${pages}</span>${button(page + 1, I18n.t('Weiter'), page >= pages)}</nav>` : '';
+};
+// In diesem Browser geöffnete Planungen bzw. Rückblicke (UUIDs): neueste zuerst, höchstens 100
+function knownIds(key) {
+  const validId = (id) => typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
+  const known = () => { const ids = store.get(key, []); return Array.isArray(ids) ? ids.filter(validId).slice(0, 100) : []; };
+  const remember = (id) => { if (validId(id)) store.set(key, [id, ...known().filter((v) => v !== id)].slice(0, 100)); };
+  return { validId, known, remember };
+}
 window.addEventListener('focus', () => DiscordAccess.refresh());
 window.addEventListener('pageshow', (event) => { if (event.persisted) { DiscordAccess.invalidate(); DiscordAccess.refresh(true); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) DiscordAccess.refresh(); });
@@ -679,19 +708,11 @@ function leaderboardInner(r, pre = 'lb') {
 let lbView = 'ranked';
 async function showLeaderboard(game, period, view = lbView) {
   lbView = view;
-  let d = $('#lb-dlg');
-  if (!d) {
-    d = document.createElement('dialog');
-    d.id = 'lb-dlg'; d.className = 'dlg lb-dlg';
-    d.setAttribute('aria-labelledby', 'lb-title');
-    document.body.append(d);
-    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-lb-close]')) d.close(); });
-    d.addEventListener('change', (e) => {
-      if (!e.target.matches('[data-lb]')) return;
-      const next = $('#lb-view').value;
-      showLeaderboard($('#lb-game').value, next === lbView ? $('#lb-period').value : 'all', next);
-    });
-  }
+  const d = dialogElement('lb-dlg', { className: 'dlg lb-dlg', labelledby: 'lb-title', closeOn: '[data-lb-close]', setup: (el) => el.addEventListener('change', (e) => {
+    if (!e.target.matches('[data-lb]')) return;
+    const next = $('#lb-view').value;
+    showLeaderboard($('#lb-game').value, next === lbView ? $('#lb-period').value : 'all', next);
+  }) });
   const r = await fetchLeaderboard(game, period || 'all', view);
   if (!r && DiscordAccess.allowed()) return;
   d.innerHTML = I18n.html`<div class="help-body"><h2 id="lb-title">Bestenliste</h2>${r && DiscordAccess.allowed() ? leaderboardInner(r, 'lb') : DiscordAccess.notice()}
@@ -726,10 +747,10 @@ function botControlsHTML(state,busy){
 }
 document.addEventListener('change',e=>{
   if(e.target.matches('[data-add-bot-level]'))addBotDifficulty=e.target.value;
-  if(e.target.matches('[data-bot-level]:not(:disabled)'))send('setBotDifficulty',{id:e.target.dataset.botLevel,difficulty:e.target.value}).then(r=>{if(!r.ok)toast(r.error,true);});
+  if(e.target.matches('[data-bot-level]:not(:disabled)'))send('setBotDifficulty',{id:e.target.dataset.botLevel,difficulty:e.target.value});
 });
 document.addEventListener('click',e=>{
-  const add=e.target.closest('[data-add-bot]:not(:disabled)');if(add)send('addBot',{difficulty:add.closest('.bot-controls')?.querySelector('[data-add-bot-level]')?.value||'medium'}).then(r=>{if(!r.ok)toast(r.error,true);});
+  const add=e.target.closest('[data-add-bot]:not(:disabled)');if(add)send('addBot',{difficulty:add.closest('.bot-controls')?.querySelector('[data-add-bot-level]')?.value||'medium'});
   const remove=e.target.closest('[data-remove-bot]:not(:disabled)');if(remove)send('removeBot',{id:remove.dataset.removeBot});
 });
 
@@ -782,7 +803,7 @@ document.addEventListener('submit', async (e) => {
 async function boot() {
   try {
     const r = await fetch('/me', { credentials: 'same-origin' });
-    if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); return; }
+    if (r.status === 401) { toLogin(); return; }
     if (r.ok) {
       account = { games: [], ...(await r.json()) };
       DiscordAccess.update(account.discordAccess);

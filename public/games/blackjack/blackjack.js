@@ -15,7 +15,7 @@
     // Erste Schritte beim ersten Spiel (3 Schritte, abschaltbar unter „Ich“)
     intro: [
       ['Setzen', 'Wähle deinen Einsatz mit den Chip-Knöpfen und tipp „Setzen“. Gegeben wird, wenn alle gesetzt haben.'],
-      ['Spielen', I18n.html('So nah wie möglich an 21, ohne drüber: <b>Karte</b> oder <b>Stehen</b>. Mit zwei Karten auch <b>Verdoppeln</b>, bei gleichem Wert <b>Teilen</b>.')],
+      ['Spielen', 'So nah wie möglich an 21, ohne drüber: <b>Karte</b> oder <b>Stehen</b>. Mit zwei Karten auch <b>Verdoppeln</b>, bei gleichem Wert <b>Teilen</b>.'],
       ['Gewinnen', 'Höher als der Dealer (oder er über 21) = Einsatz doppelt zurück. Blackjack (Ass + Zehn) zahlt 3:2.'],
     ],
     short: [
@@ -110,7 +110,7 @@
       if (g.step === 'play') {
         const hs = g.hands[me] || [];
         const mine = hs.map((h, k) => `<div class="bj-hand big ${myTurn && k === g.handIdx ? 'now' : ''}">${h.cards.map((c) => card(c)).join('')}<span class="bj-total">${handTotal(h)}</span></div>`).join('');
-        const acts = myTurn ? I18n.html`<button class="btn btn-brass" data-g="hit">Karte</button><button class="btn" data-g="stay">Stehen</button>
+        const acts = myTurn ? I18n.html`<button class="btn btn-brass" data-g="hit">${I18n.content('Karte', 'Hit')}</button><button class="btn" data-g="stay">Stehen</button>
           ${g.canDouble ? I18n.html('<button class="btn" data-g="double">Verdoppeln</button>') : ''}${g.canSplit ? I18n.html('<button class="btn" data-g="split">Teilen</button>') : ''}` : '';
         return `<div class="kg-hand bj-mine">${mine}</div><div class="kg-acts">${acts}</div>`;
       }

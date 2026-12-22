@@ -27,7 +27,15 @@ export const STATUSES = {
 };
 const DONE = new Set(['inhaltlich-untersucht', 'refactoring-erforderlich', 'refactoring-umgesetzt', 'ohne-handlungsbedarf', 'ausgeschlossen']);
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
-const sha = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
+// Prüfsumme über den Text mit LF-Zeilenenden: Dieselbe Datei hat unter Windows (Arbeitskopie mit CRLF) und Linux dieselbe Kennung
+const digest = (text) => createHash('sha256').update(text).digest('hex');
+export const fileHash = (text) => digest(text.replaceAll('\r\n', '\n'));
+// Ältere Einträge entstanden aus der Windows-Fassung. Sie gelten weiter, solange sich nur die Zeilenenden unterscheiden.
+export function sameContent(stored, text) {
+  const lf = text.replaceAll('\r\n', '\n');
+  return [text, lf, lf.replaceAll('\n', '\r\n')].some((version) => digest(version) === stored);
+}
+const sha = (path) => fileHash(readFileSync(path, 'utf8'));
 
 // Begründete Ausschlüsse (Muster → Grund). Alles andere ist ein Prüfobjekt.
 const EXCLUDE = [
@@ -105,7 +113,8 @@ export function sync({ duplicates = null } = {}) {
     // Lauf 3: früher pauschal ausgeschlossener Testcode wird eigener Analysebereich; eingefrorene Vergleichsstände bleiben ausgeschlossen
     if (prev.status === 'ausgeschlossen' && /^Testcode/.test(prev.reason || '') && !excluded) { prev.status = 'automatisiert-vorgeprueft'; delete prev.reason; }
     if (excluded && prev.status === 'ausgeschlossen') prev.reason = excluded[1];
-    if (prev.sha256 !== hash) {
+    if (sameContent(prev.sha256, text)) prev.sha256 = hash;
+    else {
       changed++;
       if (DONE.has(prev.status) && prev.status !== 'ausgeschlossen') { prev.previousStatus = prev.status; prev.status = 'geaendert-seit-pruefung'; }
       prev.sha256 = hash;
@@ -157,11 +166,7 @@ export function reviewQueue(matrix, { measure, group } = {}, read = (path) => re
     let hashStatus = 'unrecorded';
     if (row?.sha256) {
       try {
-        const source = read(path);
-        const lf = source.replaceAll('\r\n', '\n');
-        const hashes = [source, lf, lf.replaceAll('\n', '\r\n')]
-          .map((text) => createHash('sha256').update(text).digest('hex'));
-        hashStatus = hashes.includes(row.sha256) ? 'matching' : 'different';
+        hashStatus = sameContent(row.sha256, read(path)) ? 'matching' : 'different';
       } catch (error) {
         if (error.code !== 'ENOENT') throw error;
         hashStatus = 'missing';

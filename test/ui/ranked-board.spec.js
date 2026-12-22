@@ -103,3 +103,18 @@ test('Tisch: Kennzeichnung gewertet / nicht gewertet im Spiel', async ({ page, a
   await expect(chip).toContainText('Computer-Mitspieler dabei');
   expect(await overflow(page)).toBe(true);
 });
+
+test('Pokertisch: Die Kennzeichnung folgt den Mitspielern und der Sprache', async ({ page, app }) => {
+  await login(page, app);
+  await selectGame(page, 'poker');
+  await page.locator('#host-form button[type=submit]').click();
+  const chip = page.locator('[data-ranked]');
+  await expect(chip).toHaveCount(1);
+  await expect(chip).toContainText('zu wenige registrierte Menschen');
+  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
+  await expect(chip).toContainText('Computer-Mitspieler dabei');
+  await expect(chip).toHaveCount(1);
+  await page.evaluate(() => I18n.select('en'));
+  await expect(chip).toContainText('Not ranked');
+  await expect(chip).toContainText('computer players present');
+});

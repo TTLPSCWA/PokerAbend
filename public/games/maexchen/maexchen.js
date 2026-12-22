@@ -3,6 +3,7 @@
 'use strict';
 {
   const MAEXCHEN = 21;
+  const { tx } = BacklogKit;
   const vName = (v) => (v === MAEXCHEN ? 'Mäxchen' : v % 11 === 0 ? I18n.html`Pasch ${v / 11}` : String(v));
   const digits = (v) => (v === MAEXCHEN ? [2, 1] : [Math.floor(v / 10), v % 10]);
   const valueOf = ([a, b]) => { const hi = Math.max(a, b), lo = Math.min(a, b); return hi === 2 && lo === 1 ? MAEXCHEN : hi * 10 + lo; };
@@ -19,19 +20,19 @@
   // Bühne: Würfel auf dem Filz, Becher darüber – angehoben oder zu
   const stage = ({ dice = null, open = false, cls = '', label = '' }) => `<div class="mx-stage ${open ? 'open' : ''} ${cls}" role="img" aria-label="${esc(label)}">
       <div class="mx-felt"></div>
-      <div class="mx-dice">${(dice || [0, 0]).map((d) => dieHTML(d, { cls: I18n.html`big ${dice ? '' : 'hidden'}` })).join('')}</div>
+      <div class="mx-dice">${(dice || [0, 0]).map((d) => dieHTML(d, { cls: `big ${dice ? '' : 'hidden'}` })).join('')}</div>
       <div class="mx-cup">${CUP}</div>
     </div>`;
 
   const kit = kitGame({
     id: 'maexchen',
-    look: (S) => [{ title: 'Ansagen in dieser Runde', note: 'Nur das, was gesagt wurde – die echten Würfel bleiben unter dem Becher.',
+    look: (S) => [{ title: tx('Ansagen in dieser Runde', 'Claims this round'), note: tx('Nur das, was gesagt wurde – die echten Würfel bleiben unter dem Becher.', 'Only what was claimed – the real dice stay under the cup.'),
       html: lookMoves(S.moves, { filter: (m) => /^(sagt|ungesehen|zweifelt|lässt)/.test(m.t), n: 20 }) }],
     name: 'Mäxchen',
     // Erste Schritte beim ersten Spiel (3 Schritte, abschaltbar unter „Ich“)
     intro: [
       ["Würfeln", "Du würfelst verdeckt. Tipp auf den Becher – nur du siehst den Wurf."],
-      ["Ansagen", I18n.html("Tipp einen Wert an, der höher ist als die letzte Ansage – ehrlich oder geblufft. <b>Mäxchen</b> (2 und 1) ist das Höchste.")],
+      ["Ansagen", "Tipp einen Wert an, der höher ist als die letzte Ansage – ehrlich oder geblufft. <b>Mäxchen</b> (2 und 1) ist das Höchste."],
       ["Glauben oder zweifeln", "Der Nächste glaubt (und würfelt selbst) oder zweifelt an. Wer beim Aufdecken falsch liegt, verliert ein Leben."],
     ],
     short: [
@@ -42,8 +43,8 @@
       "Aufgedeckt: gelogen → der Ansager verliert ein Leben, sonst der Zweifler.",
       "Ohne Leben ist man raus, der Letzte gewinnt.",
     ],
-    house: () => ['Auf Mäxchen: anzweifeln oder gelten lassen (kostet 1 Leben)'],
-    playerInfo: (p, S) => (p.out || (S.phase !== 'lobby' && !p.inRound && p.seated && !p.lives) ? 'raus' : I18n.html`<span class="lives" aria-hidden="true">${'♥'.repeat(p.lives || 0)}</span><span class="sr-only">${p.lives} Leben</span>`),
+    house: () => [tx('Auf Mäxchen: anzweifeln oder gelten lassen (kostet 1 Leben)', 'After Mäxchen: doubt it or accept it (costs 1 life)')],
+    playerInfo: (p, S) => (p.out || (S.phase !== 'lobby' && !p.inRound && p.seated && !p.lives) ? tx('raus', 'out') : I18n.html`<span class="lives" aria-hidden="true">${'♥'.repeat(p.lives || 0)}</span><span class="sr-only">${p.lives} Leben</span>`),
     onState(S, prev) {
       if (!S.g?.cup) lifted = false;
       if (S.turnId !== S.you?.id || S.g?.cup || !S.g?.last) blindMode = false;
@@ -53,11 +54,11 @@
       const g = S.g;
       const name = (id) => BacklogKit.nameOf(S, id);
       if (!myTurn) return g.last ? I18n.html`${name(S.turnId)} ist dran: glauben oder anzweifeln?` : I18n.html`${name(S.turnId)} ist dran`;
-      if (g.cup) return g.last ? I18n.html`Sag mehr als ${vName(g.last.value)} an – ehrlich oder geblufft` : 'Sag deinen Wurf an – ehrlich oder geblufft';
+      if (g.cup) return g.last ? I18n.html`Sag mehr als ${vName(g.last.value)} an – ehrlich oder geblufft` : tx('Sag deinen Wurf an – ehrlich oder geblufft', 'Announce your roll – honest or bluffing');
       if (blindMode) return I18n.html`Ungesehen weitergeben: sag mehr als ${vName(g.last.value)} an`;
       if (g.last?.value === MAEXCHEN) return I18n.html`${name(g.last.by)} sagt Mäxchen! Anzweifeln oder gelten lassen`;
       if (g.last) return I18n.html`${name(g.last.by)} sagt ${vName(g.last.value)} – glauben und würfeln oder anzweifeln`;
-      return 'Würfle und sag an';
+      return tx('Würfle und sag an', 'Roll and announce');
     },
     main(S) {
       const g = S.g;
@@ -72,21 +73,21 @@
         revealKey = key;
         center = I18n.html`<div class="mx-reveal ${fresh ? 'fresh' : ''}">
           ${stage({ dice: digits(r.actual), open: true, cls: fresh ? 'lifting' : '', label: I18n.html`Aufgedeckt: ${vName(r.actual)}` })}
-          <b class="mx-verdict ${lied ? 'lie' : 'true'}" role="status">${lied ? '✗ Gelogen!' : '✓ Stimmt!'}</b>
-          <p>Angesagt: <b>${vName(r.value)}</b> · unter dem Becher: <b>${vName(r.actual)}</b><br><b>${name(r.loser)}</b> verliert ${r.value === MAEXCHEN && S.settings.maexchenDouble ? 'zwei Leben' : 'ein Leben'}.</p>
+          <b class="mx-verdict ${lied ? 'lie' : 'true'}" role="status">${lied ? tx('✗ Gelogen!', '✗ Lied!') : tx('✓ Stimmt!', '✓ True!')}</b>
+          <p>Angesagt: <b>${vName(r.value)}</b> · unter dem Becher: <b>${vName(r.actual)}</b><br><b>${name(r.loser)}</b> verliert ${r.value === MAEXCHEN && S.settings.maexchenDouble ? tx('zwei Leben', 'two lives') : tx('ein Leben', 'one life')}.</p>
         </div>`;
       } else if (g.cup) {
         // Eigener Wurf: Becher zu, „Anheben“ zeigt ihn nur dir
         const v = valueOf(g.cup);
         center = `<div class="mx-mine">
-          <button type="button" class="mx-lift" data-g="lift" aria-pressed="${lifted}" aria-label="${lifted ? 'Becher wieder zu' : 'Becher anheben – nur du siehst den Wurf'}">
-            ${stage({ dice: g.cup, open: lifted, label: lifted ? I18n.html`Dein Wurf: ${vName(v)}` : 'Becher zu' })}</button>
-          <small>${lifted ? I18n.html`Dein Wurf: <b class="mx-val">${vName(v)}</b> – nur du siehst ihn` : 'Tipp auf den Becher: Anheben zeigt den Wurf nur dir'}</small>
+          <button type="button" class="mx-lift" data-g="lift" aria-pressed="${lifted}" aria-label="${lifted ? tx('Becher wieder zu', 'Close the cup again') : tx('Becher anheben – nur du siehst den Wurf', 'Lift the cup – only you see the roll')}">
+            ${stage({ dice: g.cup, open: lifted, label: lifted ? I18n.html`Dein Wurf: ${vName(v)}` : tx('Becher zu', 'Cup closed') })}</button>
+          <small>${lifted ? I18n.html`Dein Wurf: <b class="mx-val">${vName(v)}</b> – nur du siehst ihn` : tx('Tipp auf den Becher: Anheben zeigt den Wurf nur dir', 'Tap the cup: lifting shows the roll to you only')}</small>
         </div>`;
       } else if (g.last) {
         center = I18n.html`<div class="mx-said"><small>${name(g.last.by)} sagt</small><b class="${special(g.last.value)}">${vName(g.last.value)}</b>
-          ${stage({ label: 'Becher zu' })}<small>Becher zu – glaubst du es?</small></div>`;
-      } else center = I18n.html`<div class="mx-said"><small>Neue Runde</small><b>Würfeln und ansagen</b>${stage({ open: true, label: 'Leerer Becher' })}</div>`;
+          ${stage({ label: tx('Becher zu', 'Cup closed') })}<small>Becher zu – glaubst du es?</small></div>`;
+      } else center = I18n.html`<div class="mx-said"><small>Neue Runde</small><b>Würfeln und ansagen</b>${stage({ open: true, label: tx('Leerer Becher', 'Empty cup') })}</div>`;
       // Rangliste der Würfe zum Aufklappen, stärkster oben
       const last = g.last?.value;
       const ranks = I18n.html`<details class="mx-ranks"><summary>Rangliste der Würfe</summary>
@@ -102,7 +103,7 @@
       const buttons = (action) => {
         const from = g.last ? g.values.indexOf(g.last.value) + 1 : 0;
         const real = g.cup ? valueOf(g.cup) : null;
-        return I18n.html`<div class="mx-say" role="group" aria-label="Ansage">${g.values.slice(from).map((v) => `<button class="btn mx-v ${special(v)} ${v === real && lifted ? 'real' : ''}" data-g="${action}" data-v="${v}" ${v === real && lifted ? 'title="Das ist dein Wurf"' : ''}>${vName(v)}${v === real && lifted ? ' ✓' : ''}</button>`).join('')}</div>`;
+        return I18n.html`<div class="mx-say" role="group" aria-label="Ansage">${g.values.slice(from).map((v) => `<button class="btn mx-v ${special(v)} ${v === real && lifted ? 'real' : ''}" data-g="${action}" data-v="${v}" ${v === real && lifted ? `title="${tx('Das ist dein Wurf', 'This is your roll')}"` : ''}>${vName(v)}${v === real && lifted ? ' ✓' : ''}</button>`).join('')}</div>`;
       };
       if (g.cup) return buttons('announce');
       if (blindMode) return I18n.html`${buttons('blind')}<div class="kg-acts"><button class="btn btn-ghost" data-g="noblind">Doch nicht</button></div>`;

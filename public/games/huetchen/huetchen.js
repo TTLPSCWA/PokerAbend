@@ -10,6 +10,7 @@
   const HOUSES = [[[0, 0], [1, 0], [0, 1], [1, 1]], [[9, 0], [10, 0], [9, 1], [10, 1]], [[9, 9], [10, 9], [9, 10], [10, 10]], [[0, 9], [1, 9], [0, 10], [1, 10]]];
   // Freie 2 × 2-Ecke neben der Mitte, je Farbe – dort steht, wer gerade würfelt
   const CORNER = ['3 / 3 / 5 / 5', '3 / 8 / 5 / 10', '8 / 8 / 10 / 10', '8 / 3 / 10 / 5'];
+  const { tx, nameOf } = BacklogKit;
   const NAMES = ['Rot', 'Blau', 'Grün', 'Gelb', 'Lila', 'Orange'];
   const MARK = ['r', 'b', 'g', 'y', 'b', 'r'];
   let lastRoll = null;
@@ -35,11 +36,11 @@
     id: 'huetchen',
     name: 'Mensch ärgere Dich nicht',
     // Erste Schritte beim ersten Spiel (3 Schritte, abschaltbar unter „Ich“)
-    intro: [
-      ["Ziel", I18n.html("Bring alle vier Figuren deiner Farbe ins Ziel. Raus aus dem Haus geht es nur mit einer <b>6</b>.")],
-      ["Ziehen", "Würfeln, dann eine Figur mit weißem Rand antippen – ihr Zielfeld leuchtet. Nochmal antippen zieht."],
+    get intro() { return [
+      ["Ziel", "Bring alle vier Figuren deiner Farbe ins Ziel. Raus aus dem Haus geht es nur mit einer <b>6</b>."],
+      [I18n.content('Ziehen', 'Moving'), "Würfeln, dann eine Figur mit weißem Rand antippen – ihr Zielfeld leuchtet. Nochmal antippen zieht."],
       ["Schlagen", "Landest du auf einer fremden Figur, muss sie zurück ins Haus. Ein rotes Zielfeld mit ✕ zeigt dir das vorher an."],
-    ],
+    ]; },
     short: [
       I18n.html("Raus aus dem Haus nur mit einer <b>6</b>."),
       "Nach einer 6 darfst du nochmal würfeln.",
@@ -48,7 +49,7 @@
       "Ins Ziel nur mit passender Zahl, eigene Figuren im Ziel nicht überspringen.",
       "Wer zuerst alle vier im Ziel hat, gewinnt.",
     ],
-    house: () => ['Die Runde endet beim ersten Sieger'],
+    house: () => [tx('Die Runde endet beim ersten Sieger', 'The round ends with the first winner')],
     playerInfo: (p, S) => (p.color !== null && p.color !== undefined ? I18n.html`<span class="hc-dot hc-${p.color}">${colorMark(MARK[p.color])}</span>${I18n.t(NAMES[p.color])} · ${p.home}/4 im Ziel${S.g?.partners?.[p.id] ? I18n.html` · Partner: ${esc(S.players.find((q) => q.id === S.g.partners[p.id])?.name || '')}` : ''}` : ''),
     direction: false, // man zieht immer im Uhrzeigersinn ums Brett
     onState(S, prev) {
@@ -63,7 +64,7 @@
       const g = S.g;
       if (g.rolled && sel !== null) {
         const v = g.track === 60 ? null : victim(g, g.controlled || S.you.id, sel);
-        const name = v ? esc(S.players.find((p) => p.id === v)?.name ?? '?') : '';
+        const name = v ? nameOf(S, v) : '';
         return I18n.html`Du hast eine <b>${g.rolled}</b> – ${v ? I18n.html`<b class="hb-hit">schlägt ${name}!</b> ` : ''}nochmal antippen oder das leuchtende Feld = ziehen`;
       }
       if (g.rolled) return I18n.html`Du hast eine <b>${g.rolled}</b> – tipp eine Figur an, dann siehst du, wohin sie zieht`;
@@ -79,7 +80,7 @@
       if (g.track === 60) return hexBoard(S);
       const cells = new Map(); // "x,y" → HTML
       const key = (x, y) => `${x},${y}`;
-      const area = (x, y) => I18n.html`grid-area:${y + 1}/${x + 1}`;
+      const area = (x, y) => `grid-area:${y + 1}/${x + 1}`;
       PATH.forEach(([x, y], i) => cells.set(key(x, y), i % 10 === 0
         ? I18n.html`<div class="hb-cell path start hc-bg-${i / 10}" style="${area(x, y)}"><span>A</span></div>`
         : `<div class="hb-cell path" style="${area(x, y)}"></div>`));
@@ -93,19 +94,19 @@
         const t = target(g.pieces[me][sel], g.rolled);
         const [x, y] = where(c, t, sel);
         const hit = victim(g, me, sel);
-        goalCell = I18n.html`<button type="button" class="hb-target ${hit ? 'hit' : ''}" style="${area(x, y)}" data-g="move" data-piece="${sel}" aria-label="Hierhin ziehen${hit ? ' und schlagen' : ''}">${hit ? '<b>✕</b>' : ''}</button>`;
+        goalCell = I18n.html`<button type="button" class="hb-target ${hit ? 'hit' : ''}" style="${area(x, y)}" data-g="move" data-piece="${sel}" aria-label="${hit ? tx('Hierhin ziehen und schlagen', 'Move here and capture') : tx('Hierhin ziehen', 'Move here')}">${hit ? '<b>✕</b>' : ''}</button>`;
       }
       const moving = anim?.hide || new Set();
       const pieces = Object.entries(g.pieces).map(([id, list]) => {
         const c = g.color[id];
-        const who = esc(S.players.find((q) => q.id === id)?.name ?? '?');
+        const who = nameOf(S, id);
         return list.map((p, i) => {
           const [x, y] = where(c, p, i);
           const can = mine && id === (g.controlled || S.you.id) && g.options.includes(i);
           const hidden = moving.has(`${id}:${i}`) ? 'style="visibility:hidden;' : 'style="';
           const inner = `<span class="hb-top"></span>${colorMark(MARK[c])}`;
           return can
-            ? I18n.html`<button type="button" class="hb-piece hc-${c} can ${sel === i ? 'sel' : ''}" ${hidden}${area(x, y)}" data-g="pick" data-piece="${i}" data-pc="${id}:${i}" aria-pressed="${sel === i}" aria-label="Figur ${i + 1} von ${who}${sel === i ? ' – gewählt' : ''}">${inner}</button>`
+            ? I18n.html`<button type="button" class="hb-piece hc-${c} can ${sel === i ? 'sel' : ''}" ${hidden}${area(x, y)}" data-g="pick" data-piece="${i}" data-pc="${id}:${i}" aria-pressed="${sel === i}" aria-label="Figur ${i + 1} von ${who}${sel === i ? tx(' – gewählt', ' – selected') : ''}">${inner}</button>`
             : I18n.html`<span class="hb-piece hc-${c}" ${hidden}${area(x, y)}" data-pc="${id}:${i}" role="img" aria-label="Figur von ${who}">${inner}</span>`;
         }).join('');
       }).join('');
@@ -114,9 +115,9 @@
       const cur = S.players.find((p) => p.id === S.turnId);
       const cc = g.color[S.turnId];
       const turn = cur && cc !== undefined ? `<div class="hb-turn hc-line-${cc}" style="grid-area:${CORNER[cc]}"><span class="hc-dot hc-${cc}">${colorMark(MARK[cc])}</span>
-          <b>${esc(cur.name)}</b><small>${g.rolled ? I18n.html`hat eine ${g.rolled}` : 'würfelt'}</small></div>` : '';
+          <b>${esc(cur.name)}</b><small>${g.rolled ? tx(`hat eine ${g.rolled}`, `rolled ${g.rolled}`) : tx('würfelt', 'is rolling')}</small></div>` : '';
       return I18n.html`<div class="kg-table"><div class="hb-wrap"><div class="hb-board" role="img" aria-label="Spielbrett">${[...cells.values()].join('')}${goalCell}${pieces}
-        <div class="hb-dice">${dice ? dieHTML(dice, { cls: I18n.html`big ${g.rolled ? '' : 'old'}` }) : ''}</div>${turn}</div></div></div>`;
+        <div class="hb-dice">${dice ? dieHTML(dice, { cls: `big ${g.rolled ? '' : 'old'}` }) : ''}</div>${turn}</div></div></div>`;
     },
     // Figur hüpft Feld für Feld; geschlagene Figuren fliegen zurück ins Haus
     afterRender(S) {
@@ -175,8 +176,8 @@
     const vertex = (side, radius) => { const a = (side * 60 - 90) * Math.PI / 180; return [50 + radius * Math.cos(a), 50 + radius * Math.sin(a)]; };
     const path = Array.from({ length: 60 }, (_, i) => { const a = vertex(Math.floor(i / 10), 36), b = vertex(Math.floor(i / 10) + 1, 36), t = i % 10 / 10; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; });
     const pos = (c, p, i) => p < 0 ? (() => { const v = vertex(c, 45); return [v[0] + (i % 2 ? 2 : -2), v[1] + (i < 2 ? -2 : 2)]; })() : p >= 60 ? vertex(c, 27 - (p - 60) * 5) : path[(c * 10 + p) % 60];
-    const style = ([x, y]) => I18n.html`left:${x}%;top:${y}%`;
-    let fields = path.map((xy, i) => `<i class="hb-hex-cell" style="${style(xy)};${i % 10 === 0 ? I18n.html`background:${colors[i / 10]}` : ''}"></i>`).join('');
+    const style = ([x, y]) => `left:${x}%;top:${y}%`;
+    let fields = path.map((xy, i) => `<i class="hb-hex-cell" style="${style(xy)};${i % 10 === 0 ? `background:${colors[i / 10]}` : ''}"></i>`).join('');
     for (let c = 0; c < 6; c++) for (let i = 0; i < 4; i++) fields += `<i class="hb-hex-cell" style="${style(pos(c, 60 + i, i))};background:${colors[c]}"></i>`;
     const mine = S.turnId === S.you?.id;
     const pieces = Object.entries(g.pieces).map(([id, list]) => list.map((p, i) => { const can = mine && id === g.controlled && g.options.includes(i); return I18n.html`<button type="button" class="hb-piece hc-${g.color[id]} ${can ? 'can' : ''} ${can && sel === i ? 'sel' : ''}" style="${style(pos(g.color[id], p, i))}" ${can ? `data-g="pick" data-piece="${i}"` : 'disabled'} aria-label="${esc(S.players.find((p) => p.id === id)?.name || '')}, Figur ${i + 1}"><span class="hb-top"></span></button>`; }).join('')).join('');
@@ -201,12 +202,12 @@
     const done = (el) => { el.remove(); if (--left === 0) { anim = null; kit.render(); } };
     for (const m of moves) {
       const el = document.createElement('span');
-      el.className = I18n.html`hb-piece hc-${m.c} hb-ghost ${m.fly ? 'fly' : ''}`;
+      el.className = `hb-piece hc-${m.c} hb-ghost ${m.fly ? 'fly' : ''}`;
       el.innerHTML = '<span class="hb-top"></span>';
       const place = (cell) => {
         const r = cellRect(cell);
         if (!r) return false;
-        el.style.left = I18n.html`${r.left + r.w * .14}px`; el.style.top = I18n.html`${r.top + r.w * .14}px`; el.style.width = el.style.height = I18n.html`${r.w * .72}px`;
+        el.style.left = `${r.left + r.w * .14}px`; el.style.top = `${r.top + r.w * .14}px`; el.style.width = el.style.height = `${r.w * .72}px`;
         return true;
       };
       if (!place(m.cells[0])) { done(el); continue; }

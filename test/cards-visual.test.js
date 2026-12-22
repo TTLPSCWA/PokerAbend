@@ -3,18 +3,19 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { GAMES } from '../games/index.js';
+import { backlogKitFor } from './helpers/client-helpers.js';
 
 const variants = { farbenchaos: ['classic', 'flip', 'no-mercy', 'all-wild'], stapelrennen: ['classic', 'short', 'team'], zehnetappen: ['classic', 'short', 'team'] };
 function renderer(game, language = 'de') {
   let def;
   const html = (s, ...values) => typeof s === 'string' ? s : s.reduce((out, part, i) => out + part + (values[i] ?? ''), '');
   const context = vm.createContext({
-    I18n: { language, html, t: (s) => s },
+    I18n: { language, html, t: (s) => s, content: (de, en) => (language === 'en' ? en : de) },
     esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     colorMark: (c) => `<i data-colour="${c}"></i>`, svg: (s) => `<svg>${s}</svg>`, backCard: (n) => `<span>${n}</span>`,
     kitGame: (d) => { def = d; return { render() {} }; }, kitShedding: (d) => { def = d; },
   });
-  context.window=context;
+  context.window=context;context.BacklogKit=backlogKitFor(context);
   vm.runInContext(readFileSync(new URL('../public/games/card-interaction.js',import.meta.url),'utf8'),context);
   vm.runInContext(readFileSync(new URL(`../public/games/${game}/${game}.js`, import.meta.url), 'utf8'), context);
   return def;

@@ -1,9 +1,9 @@
 // Reversi im Browser (Regeln: games/reversi/room.js). Ein leuchtender Punkt zeigt, wo man setzen darf; letzter Stein und umgedrehte Steine sind markiert.
 'use strict';
 {
-  const COLOR = ['Schwarz', 'Weiß'];
+  const { tx, nameOf } = BacklogKit;
+  const colorName = (i) => (i === 0 ? tx('Schwarz', 'Black') : tx('Weiß', 'White'));
   const MARK = ['b', 'y']; // Farbsymbole für die Farbenblind-Hilfe: Raute, Kreis (Weiß)
-  const nameOf = BacklogKit.nameOf;
   const cname = (i) => `${'ABCDEFGH'[i % 8]}${Math.floor(i / 8) + 1}`;
 
   const kit = kitGame({
@@ -22,10 +22,10 @@
       'Schwarz fängt an: das ist, wer die Partie beginnt.',
     ],
     house: () => [],
-    playerInfo: (p) => (p.color === null || p.color === undefined ? '' : I18n.html`<span class="rv-dot rv-${p.color}">${colorMark(MARK[p.color])}</span>${COLOR[p.color]} · ${p.discs} Steine`),
+    playerInfo: (p) => (p.color === null || p.color === undefined ? '' : I18n.html`<span class="rv-dot rv-${p.color}">${colorMark(MARK[p.color])}</span>${colorName(p.color)} · ${p.discs} Steine`),
     hint(S, myTurn) {
       if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} ist dran`;
-      return S.g.legal.length ? 'Tipp ein Feld mit Punkt an' : '';
+      return S.g.legal.length ? tx('Tipp ein Feld mit Punkt an', 'Tap a square with a dot') : '';
     },
     main(S) {
       const g = S.g;
@@ -35,7 +35,7 @@
         let inner = '';
         if (owner !== null) inner = `<span class="rv-disc rv-${g.colors[owner]} ${flipped.has(i) ? 'flip' : ''} ${i === g.last ? 'last' : ''}">${colorMark(MARK[g.colors[owner]])}</span>`;
         else if (legal.has(i)) inner = '<span class="rv-hint" aria-hidden="true"></span>';
-        const label = owner === null ? `${cname(i)}${legal.has(i) ? ', erlaubt' : ''}` : `${cname(i)} ${COLOR[g.colors[owner]]}`;
+        const label = owner === null ? `${cname(i)}${legal.has(i) ? tx(', erlaubt', ', allowed') : ''}` : `${cname(i)} ${colorName(g.colors[owner])}`;
         return legal.has(i) ? `<button type="button" class="rv-cell can" data-g="cell" data-c="${i}" aria-label="${label}">${inner}</button>` : `<div class="rv-cell" role="gridcell" aria-label="${label}">${inner}</div>`;
       }).join('');
       const W = WorldKit, t = W.t, myTurn = S.turnId === S.you?.id && S.phase === 'playing';

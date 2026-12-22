@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import {i18nContext} from './i18n-harness.js';
 import {backlogKitFor} from './helpers/client-helpers.js';
 import {copy} from '../public/games/release-rules.js';
 import {describe} from '../games/poker/engine/cards.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function client(id){
- let def;const context=i18nContext({esc,PARTY_IDS:new Set(),matchMedia:()=>({addEventListener(){}}),BacklogKit:backlogKitFor({esc}),kitGame:d=>{def=d;return {render(){}};},kitShedding:d=>{def=d;},soloGame:d=>{def=d;},WorldKit:{t:(de,en)=>en,head:({title})=>title,chip:()=>''},colorMark:()=>'',isGermanDeck:()=>false,deckCard:()=>'',deckTranslate:s=>s,deckSuitName:s=>s,deckSuitSign:s=>s,deckSuit:s=>s,deckPrefHTML:()=>''},'en');
+ let def;const context=i18nContext({esc,frenchCard:()=>'',backCard:()=>'',setInterval(){},PARTY_IDS:new Set(),matchMedia:()=>({addEventListener(){}}),kitGame:d=>{def=d;return {render(){}};},kitShedding:d=>{def=d;},soloGame:d=>{def=d;},WorldKit:{t:(de,en)=>en,head:({title})=>title,chip:()=>''},colorMark:()=>'',isGermanDeck:()=>false,deckCard:()=>'',deckTranslate:s=>s,deckSuitName:s=>s,deckSuitSign:s=>s,deckSuit:s=>s,deckPrefHTML:()=>''},'en');
  for(const [key,value]of Object.entries(copy))if(!Object.hasOwn(context.EN,key))context.EN[key]=value;
- vm.runInContext(readFileSync(new URL(`../public/games/${id}/${id}.js`,import.meta.url),'utf8'),context);return {def,context};
+ context.BacklogKit=backlogKitFor(context);vm.runInContext(readFileSync(new URL(`../public/games/${id}/${id}.js`,import.meta.url),'utf8'),context);return {def,context};
 }
 test('Release English: mill placement, card claims and poker-dice instructions translate their live values',()=>{
  const base={players:[{id:'me',name:'Rot'}],you:{id:'me'},turnId:'me'};
@@ -61,6 +61,47 @@ test('Kniffel score-sheet sections follow the current language in both variants'
   assert.equal(def.look(classic)[0].title, 'Punkteblätter aller');
   assert.equal(def.look(triple)[0].title, 'Alle drei Spalten');
 });
+test('Gedächtnisküche: Zutaten heißen auf Englisch englisch, in der Reihenfolge der Spiellogik',async()=>{
+ const L=await import('../public/games/gedaechtnis-kueche/logic.js'),names=['Carrot','Onion','Tomato','Cheese','Egg','Mushroom','Chilli','Potato'];assert.deepEqual(L.INGREDIENTS.map(i=>i.icon),['🥕','🧅','🍅','🧀','🥚','🍄','🌶️','🥔']);
+ const {def,context}=client('gedaechtnis-kueche'),c={t:99999,L,round:{seq:[0,1,2],expected:[0,1,2],showMsPerItem:750},local:{taps:[]}},labels=()=>[...def.render(c).matchAll(/data-g="gk-tap" data-i="\d" aria-label="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(labels(),names);context.I18n.select('de');assert.deepEqual(labels(),L.INGREDIENTS.map(i=>i.name));
+});
+test('Würfelduell: ein Doppelklick schickt nur einen Angriff, bis der Server geantwortet hat',async()=>{
+ const sent=[],answers=[],S={phase:'playing',turnId:'me',you:{id:'me'},settings:{health:5},players:[{id:'me',name:'Rot',inRound:true},{id:'other',name:'Blau',inRound:true}],g:{targets:['other'],health:{me:5,other:4}}};
+ let def;const socket={connected:true,on(){}},session={game:'wuerfelduell'},context=i18nContext({esc,socket,session,setTimeout,clearTimeout,send:(event,data)=>{sent.push([event,{...data}]);return new Promise(resolve=>answers.push(resolve));},kitGame:d=>{def=d;return {S,render(){}};}});
+ for(const file of ['card-interaction.js','backlog-kit.js','wuerfelduell/wuerfelduell.js'])vm.runInContext(readFileSync(new URL('../public/games/'+file,import.meta.url),'utf8'),context);
+ const button={dataset:{g:'wd-attack',target:'other'}},disabled=()=>/data-g="wd-attack"[^>]*disabled/.test(def.dock(S));
+ assert.equal(disabled(),false);def.onClick(button);def.onClick(button);assert.deepEqual(sent,[['duelAttack',{target:'other'}]]);assert.equal(disabled(),true);
+ answers.shift()({ok:true});await new Promise(setImmediate);assert.equal(disabled(),false);S.turnId='other';def.onClick(button);assert.equal(sent.length,1,'nicht am Zug');
+});
+// RF-01: Hinweise, die bis dahin auch auf Englisch deutsch blieben. Jede Zeile: Spiel, Zustand, am Zug, deutsch, englisch.
+const table=(g,more={})=>({phase:'playing',settings:{},players:[{id:'me',name:'Rot'},{id:'other',name:'Blau'}],you:{id:'me',inRound:true},turnId:'me',g,...more});
+const HINTS=[
+ ['chicago',table({stage:'tie'}),'Stechen: würfle – die höhere Summe gewinnt','Tie-break: roll – the higher total wins'],
+ ['dame',table({chain:12,legal:{}}),'Weiterspringen mit demselben Stein','Keep jumping with the same piece'],
+ ['dame',table({chain:null,mustJump:true}),'Schlagzwang: spring über einen Gegner','You must capture: jump over an opponent'],
+ ['domino',table({starter:null,playable:[],canDraw:true}),'Nichts passt – zieh aus dem Vorrat','Nothing fits – draw from the stock'],
+ ['durak',table({table:[],defender:'other'}),'Du greifst an: Karte wählen, „Angreifen“','You attack: choose a card, then “Attack”'],
+ ['luegenwuerfel',table({bid:null}),'Du fängst an: gib ein Gebot ab','You start: place a bid'],
+ ['maexchen',table({last:null,cup:null}),'Würfle und sag an','Roll and announce'],
+ ['reversi',table({legal:[1]}),'Tipp ein Feld mit Punkt an','Tap a square with a dot'],
+ ['schocken',table({throws:{me:1},maxThrows:3,judged:{}}),'Tipp Würfel an, die liegen bleiben, und würfle nochmal – oder „Fertig“','Tap dice to keep and roll again – or “Done”'],
+ ['sechs-nimmt',table({stage:'pick',ready:false}),'Wähle eine Karte. Erst wenn alle fertig sind, wird aufgedeckt.','Choose a card. Cards are revealed once everyone is ready.'],
+ ['shutthebox',table({pending:false,canOneDie:true}),'Würfle – mit einem oder zwei Würfeln (7, 8, 9 sind zu)','Roll – with one or two dice (7, 8, 9 are shut)'],
+ ['spiel-des-lebens',table({choice:{kind:'route'}}),'Weg wählen','Choose a path'],
+ ['viergewinnt',table({colors:{me:1}}),'Tipp eine Spalte an – dein gelber Stein fällt nach unten','Tap a column — your yellow piece falls to the bottom'],
+ ['werwolf',table({dead:true}),'Du bist tot – du siehst alles, aber verrate nichts','You are dead – you see everything, but give nothing away'],
+ ['zehntausend',table({rolled:false,turnPoints:0,final:{by:'other'}}),'Dein letzter Zug – würfle','Your final turn — roll'],
+ ['monopoly-deal',table({pending:null,actor:'me',step:'play'}),'Karte antippen: auslegen, Aktion spielen oder einzahlen','Tap a card: lay it down, play its action or bank it'],
+ ['monopoly',table({auction:{}}),'Alle dürfen an der Versteigerung teilnehmen','Everyone may take part in the auction'],
+];
+test('Hinweise über der eigenen Hand folgen der Sprache, auch nach dem Umschalten',()=>{
+ for(const [game,state,german,english]of HINTS){
+  const {def,context}=client(game);
+  assert.equal(def.hint(state,true),english,`${game}: englisch`);
+  context.I18n.select('de');assert.equal(def.hint(state,true),german,`${game}: deutsch`);
+ }
+});
 test('Release English: all three generated zoo question kinds and revealed questions are English',()=>{
  const {def}=client('zahlenzoo');
  for(const [source,english]of [
@@ -87,4 +128,42 @@ test('Release English: every poker category and rank plural is translated as a c
  const source=readFileSync(new URL('../public/games/poker/poker.js',import.meta.url),'utf8').match(/function pokerHandEnglish\(value\) \{[\s\S]*?\n\}/)[0];const context=vm.createContext({});vm.runInContext(source,context);
  assert.equal(context.pokerHandEnglish(describe([6,14,13])),'Full House, aces over kings');assert.equal(context.pokerHandEnglish(describe([2,14,12])),'Two pair, aces and queens');assert.equal(context.pokerHandEnglish(describe([8,14])),'Straight Flush to Ace');
  for(let category=0;category<=9;category++)for(let rank=2;rank<=14;rank++)assert.doesNotMatch(context.pokerHandEnglish(describe([category,rank,2])),/Höchste|Paar|Drilling|Vierling|Straße|Asse|Könige|Damen|Buben|Zehnen|Zweien| bis | über | hoch/);
+});
+
+// Ein deutsches Wort, zwei Bedeutungen: Der Knopf nennt die Handlung am Tisch, nicht den Wörterbucheintrag eines anderen Spiels.
+test('Words with two meanings keep the meaning of their own game', () => {
+  const blackjack = client('blackjack'), S = { phase: 'playing', turnId: 'me', you: { id: 'me', inRound: true, isHost: false }, players: [{ id: 'me', name: 'Ana' }],
+    g: { step: 'play', handIdx: 0, bets: { me: 20 }, stack: 80, hands: { me: [{ cards: ['Ah', '5d'], total: 16, soft: true }] } } };
+  assert.match(blackjack.def.dock(S, true), /data-g="hit">Hit<.*data-g="stay"[^>]*>Stand</s, 'not “Map”');
+  blackjack.context.I18n.select('de'); assert.match(blackjack.def.dock(S, true), /data-g="hit">Karte<.*data-g="stay"[^>]*>Stehen</s);
+  const domino = client('domino'), D = { phase: 'playing', turnId: 'me', you: { id: 'me' }, players: [], g: { playable: [], hand: [], ends: [1, 2], canPass: true } };
+  assert.match(domino.def.dock(D, true), /data-g="pass">Pass</);
+  const mill = client('muehle'); assert.equal(mill.def.translate('zieht'), 'moves'); assert.equal(mill.def.translate('setzt'), 'setzt');
+  assert.deepEqual(Array.from(mill.def.intro, ([head]) => head), ['Placing', 'Moving', 'Mühle!']);
+  mill.context.I18n.select('de'); assert.equal(mill.def.translate('zieht'), 'zieht'); assert.deepEqual(Array.from(mill.def.intro, ([head]) => head), ['Setzen', 'Ziehen', 'Mühle!']);
+});
+
+test('First steps: every sentence has an English version, and whole sentences are never translated twice', () => {
+  const { I18n, EN } = client('dame').context, core = readFileSync(new URL('../public/core.js', import.meta.url), 'utf8');
+  const introText = vm.runInNewContext(core.match(/const introText = .*;/)[0].replace('const introText =', ''), { I18n });
+  let games = 0;
+  for (const id of readdirSync(new URL('../public/games', import.meta.url))) {
+    const file = new URL(`../public/games/${id}/${id}.js`, import.meta.url);
+    const source = existsSync(file) ? readFileSync(file, 'utf8') : '', block = (source.match(/\n    (?:intro: |get intro\(\) \{ return )(\[\n[\s\S]*?\n    \])/) || source.match(/"intro":(\[\[.*?\]\])/))?.[1];
+    if (!block) continue;
+    games++;
+    const steps = vm.runInNewContext(block, { I18n, BacklogKit: { tx: I18n.content }, tx: I18n.content, t: I18n.content });
+    for (const [head, text] of steps) {
+      if (I18n.t(head) === head) assert.doesNotMatch(head, /[äöüß]|^(Ziel|Dein|Der|Die|Das)\b/, `${id}: ${head}`);
+      if (Object.hasOwn(EN, text)) { assert.equal(introText(text), EN[text], id); continue; }
+      const plain = introText(text).replace(/ data-i18n-source="[^"]*"/g, '');
+      assert.doesNotMatch(plain, /\b(der|die|das|und|oder|nicht|Karte|Würfel|wer|dein|deine)\b/i, `${id}: ${plain}`);
+    }
+  }
+  assert.ok(games >= 40, `${games} games`);
+  const poker = readFileSync(new URL('../public/games/poker/poker.js', import.meta.url), 'utf8').match(/showIntro\('poker',[\s\S]*?\n {6}\]\)/)[0];
+  for (const [, , text] of poker.matchAll(/\[I18n\.t\('([^']+)'\), '([^']+)'\]/g)) assert.ok(Object.hasOwn(EN, text), text);
+  const blackjack = 'So nah wie möglich an 21, ohne drüber: <b>Karte</b> oder <b>Stehen</b>. Mit zwei Karten auch <b>Verdoppeln</b>, bei gleichem Wert <b>Teilen</b>.';
+  assert.match(introText(blackjack), /<b>Hit<\/b> or <b>Stand<\/b>/);
+  I18n.select('de'); assert.equal(introText(blackjack).replace(/ data-i18n-source="[^"]*"/g, ''), blackjack);
 });

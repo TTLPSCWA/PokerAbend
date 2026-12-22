@@ -2,6 +2,14 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.34 – 22. Dezember 2026
+
+- Die englische Oberfläche ist in den Spielen und auf den Hub-Seiten deutlich vollständiger: Hinweise, Knöpfe, Hausregeln, feste Zugmeldungen und die „Ersten Schritte“ erscheinen auf Englisch. Im Blackjack heißt der Knopf für eine weitere Karte dort jetzt „Hit“.
+- Das Kennzeichen „Gewertet“ oder „Nicht gewertet“ in Hold’em und Omaha folgt jedem Stand am Tisch, auch wenn jemand dazukommt.
+- Eine abgelehnte Aktion ergibt genau eine Meldung in deiner Sprache. Lassen sich Spieldaten nicht laden, sagt die Seite es, statt bei „Lade …“ stehen zu bleiben.
+- Im Würfelduell sperrt ein Angriff weitere Klicks, bis der Server geantwortet hat.
+- Dialoge, Fehlermeldungen, Link kopieren, Blättern in Listen und der Richtungsstick am Handy nutzen je eine gemeinsame Umsetzung statt mehrerer Kopien.
+
 ## 3.34.33 – 4. Dezember 2026
 
 - Ein unterbrochener Admin-Restore sperrt den Serverstart. Nach der Prüfung des Datenbestands lässt sich derselbe Restore fortsetzen oder aus seiner verifizierten Vorsicherung zurückrollen.

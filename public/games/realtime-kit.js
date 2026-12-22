@@ -1,11 +1,5 @@
 // Kleine Server-Frames werden interpoliert; kein DOM-Neubau pro Bewegungsbild.
 'use strict';
-async function sendExpeditionAction(payload) {
-  const result = await send('expeditionAction', payload);
-  if (!result?.ok) toast(result?.error ? I18n.t(result.error) : I18n.content('Aktion nicht möglich', 'Action unavailable'), true);
-  return result;
-}
-
 function createArenaInputLoop(tick) {
   let interval = null;
   return (running) => {
@@ -16,6 +10,38 @@ function createArenaInputLoop(tick) {
     }
   };
 }
+
+// Virtueller Richtungsstick für Touch (Expeditions- und Werkstatt-Arenen, Schatzgräber): halten = Richtung, loslassen = Stillstand.
+// name: Kürzel für Klasse und Datenattribut, z. B. 'ws' für .ws-stick und data-ws-stick.
+function virtualStick(name) {
+  const selector = `[data-${name}-stick]`;
+  let direction = { x: 0, y: 0 };
+  const reset = () => {
+    direction = { x: 0, y: 0 };
+    const knob = document.querySelector(selector + ' i');
+    if (knob) knob.style.transform = 'translate(-50%,-50%)';
+  };
+  // allowed: Darf gerade gesteuert werden? changed: neue Richtung sofort senden
+  function bind(allowed, changed) {
+    const pad = document.querySelector(selector);
+    if (!pad || pad.dataset.bound) return;
+    pad.dataset.bound = '1';
+    const move = (e) => {
+      const box = pad.getBoundingClientRect(), dx = e.clientX - box.x - box.width / 2, dy = e.clientY - box.y - box.height / 2;
+      const scale = Math.max(1, Math.hypot(dx, dy) / 34), x = dx / scale, y = dy / scale; // Der Knauf bleibt höchstens 34 px von der Mitte weg
+      direction = { x: Math.abs(x) > 12 ? Math.sign(x) : 0, y: Math.abs(y) > 12 ? Math.sign(y) : 0 };
+      pad.querySelector('i').style.transform = `translate(calc(-50% + ${x}px),calc(-50% + ${y}px))`;
+      changed();
+    };
+    pad.addEventListener('pointerdown', (e) => { if (!allowed()) return; e.preventDefault(); pad.setPointerCapture(e.pointerId); move(e); });
+    pad.addEventListener('pointermove', (e) => { if (pad.hasPointerCapture(e.pointerId)) move(e); });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(type, () => { reset(); changed(); });
+  }
+  const html = () => `<div class="${name}-stick" data-${name}-stick role="group" aria-label="${I18n.content('Virtueller Richtungsstick', 'Virtual direction stick')}"><span aria-hidden="true">↑<br>← · →<br>↓</span><i></i></div>`;
+  return { html, vector: () => direction, reset, bind };
+}
+// Überschrift am Rundenende für Arenen, deren Server den festen Satz schickt (sonst nennt kit.js auf Englisch die Sieger)
+const highestScoreTitle = (S) => (S.result?.text === 'Die höchste Punktzahl gewinnt.' ? I18n.content('Die höchste Punktzahl gewinnt.', 'The highest score wins.') : null);
 
 function realtimeGame(def) {
   const palette = ['#f4c95b', '#5fc8ee', '#ef8196', '#9bdb8d', '#bc9af4', '#ffa86b', '#75ddc1', '#e8e1c8'];
@@ -51,20 +77,20 @@ function realtimeGame(def) {
   function updateLabels() {
     if (!frame) return;
     const state = $('#rt-state');
-    if (state) state.textContent = def.state ? def.state(frame,kit.S) : frame.elapsed < 0 ? I18n.html`Start in ${Math.ceil(-frame.elapsed / 1000)} …` : kit.S.phase !== 'playing' ? 'Runde beendet' : frame.kind === 'laser' && frame.hazards.some((h) => h.warning) ? 'Laser angekündigt – Sprung vorbereiten' : !me()?.alive ? I18n.t('Du schaust zu') : 'Die Arena ist frei';
+    if (state) state.textContent = def.state ? def.state(frame,kit.S) : frame.elapsed < 0 ? I18n.html`Start in ${Math.ceil(-frame.elapsed / 1000)} …` : kit.S.phase !== 'playing' ? I18n.t('Runde beendet') : frame.kind === 'laser' && frame.hazards.some((h) => h.warning) ? I18n.content('Laser angekündigt – Sprung vorbereiten', 'Laser incoming – get ready to jump') : !me()?.alive ? I18n.t('Du schaust zu') : I18n.content('Die Arena ist frei', 'The arena is clear');
     const clock = $('#rt-time'); if (clock) clock.textContent = I18n.html`${Math.max(0, Math.ceil((frame.duration - Math.max(0, frame.elapsed)) / 1000))} s`;
     for (const p of frame.bodies) {
-      const row = document.querySelector(I18n.html`[data-rt-player="${p.id}"]`);
+      const row = document.querySelector(`[data-rt-player="${p.id}"]`);
       if (row) { row.textContent = I18n.html`${p.alive ? frame.kind === 'laser' ? '♥'.repeat(p.lives) : '●' : I18n.t('aus')} · ${I18n.html`${p.points} Pkt.`}${frame.crown?.holder === p.id ? ' · ♛' : ''}`; row.classList.toggle('rt-out', !p.alive); }
     }
     const button = document.querySelector('[data-rt-jump]');
-    if (button) { button.disabled = !me()?.alive || frame.elapsed < 0; button.textContent = (me()?.jumpReady || 0) > frame.elapsed ? 'Lädt …' : 'Springen'; }
+    if (button) { button.disabled = !me()?.alive || frame.elapsed < 0; button.textContent = (me()?.jumpReady || 0) > frame.elapsed ? I18n.content('Lädt …', 'Recharging …') : I18n.content('Springen', 'Jump'); }
     // Die kompakte Spielerleiste bleibt auch ohne vollständige Zustandsupdates aktuell.
     document.querySelectorAll('#kg-players .kp').forEach((row, i) => {
       const p = kit.S.players.filter((p) => p.seated)[i];
       const body = frame.bodies.find((b) => b.id === p?.id);
       const small = row.querySelector('.kp-txt > small');
-      if (body && small) small.textContent = I18n.html`${I18n.html`${body.points} Pkt.`}${body.alive ? '' : ' · '+I18n.t('ausgeschieden')}`;
+      if (body && small) small.textContent = `${I18n.html`${body.points} Pkt.`}${body.alive ? '' : ' · '+I18n.t('ausgeschieden')}`;
     });
   }
   function vector() {
@@ -165,7 +191,7 @@ function realtimeGame(def) {
     const style = getComputedStyle(main), gap = parseFloat(getComputedStyle(wrap).rowGap) || 0;
     const banner = main.querySelector('.program-banner');
     const height = main.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - wrap.querySelector('.rt-head').offsetHeight - wrap.querySelector('.rt-scores').offsetHeight - gap * 2 - (banner ? banner.offsetHeight + (parseFloat(style.rowGap) || 0) : 0);
-    canvas.style.width = I18n.html`${Math.floor(Math.min(wrap.clientWidth, Math.max(90, height) * 1.5))}px`;
+    canvas.style.width = `${Math.floor(Math.min(wrap.clientWidth, Math.max(90, height) * 1.5))}px`;
   }
   function hide() {
     inputLoop(false);
@@ -202,7 +228,7 @@ function realtimeGame(def) {
   }
   const controls = (S) => I18n.html`<div class="rt-controls"><div class="rt-pad" role="group" aria-label="Bewegungssteuerung">${[['up', '↑', 'oben'], ['left', '←', 'links'], ['down', '↓', 'unten'], ['right', '→', 'rechts']].map(([dir, icon, label]) => I18n.html`<button class="btn rt-dir rt-${dir}" type="button" data-rt-dir="${dir}" aria-label="Nach ${label} bewegen">${icon}</button>`).join('')}<button class="btn rt-stop" type="button" data-rt-stop aria-label="Bewegung stoppen">●</button></div>${S.g?.jumping ? I18n.html('<button class="btn btn-brass rt-jump" type="button" data-rt-jump>Springen</button>') : I18n.html('<p class="rt-keyhint">Pfeiltasten / WASD<br>Richtung halten zum Bewegen</p>')}</div>`;
   const kit = kitGame({
-    id: def.id, get name(){return def.name;}, ring: false, direction: false, roundWord: I18n.t('Runde'), get short(){return def.short;}, intro: def.intro, lobby:def.lobby,
+    id: def.id, get name(){return def.name;}, ring: false, direction: false, roundWord: I18n.t('Runde'), get short(){return def.short;}, intro: def.intro, lobby:def.lobby, resultTitle:def.resultTitle,
     get rules(){return def.rules || I18n.html`<h3>${uiText(def.name)}</h3><ul>${def.short.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><p>Pfeiltasten oder WASD zum Bewegen; Richtungsknöpfe am Handy halten. Leertaste oder Sprungknopf zum Springen. Bei Tabwechsel oder fehlenden Eingaben bleibt die Figur stehen; die Runde läuft weiter.</p>`;},
     onState(S) {
       seq = Math.max(seq, S.g?.inputSeq || 0);
@@ -216,7 +242,7 @@ function realtimeGame(def) {
     keepMain: (S) => !!$('#rt-canvas') && $('#rt-canvas').dataset.run === S.g?.runId && S.phase === 'playing',
     main(S) {
       const G = S.g;
-      return I18n.html`<section class="rt-wrap" aria-label="${uiText(def.name)} Arena"><div class="rt-head"><span class="rt-label">${esc(def.tag)}</span><b id="rt-state">Arena bereit</b><span id="rt-time"></span></div><canvas id="rt-canvas" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="Gemeinsames Spielfeld. Deine Figur hat einen weißen Rand. Status und Punkte stehen unter dem Feld."></canvas><ul class="rt-scores">${G.bodies.map((p, i) => `<li style="--player:${palette[i % palette.length]}"><b>${esc(S.players.find((person) => person.id === p.id)?.name || '?')}${p.id === S.you?.id ? ' '+I18n.t('(du)') : ''}</b><span data-rt-player="${p.id}"></span></li>`).join('')}</ul></section>`;
+      return I18n.html`<section class="rt-wrap" aria-label="${uiText(def.name)} Arena"><div class="rt-head"><span class="rt-label">${uiText(def.tag)}</span><b id="rt-state">Arena bereit</b><span id="rt-time"></span></div><canvas id="rt-canvas" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="Gemeinsames Spielfeld. Deine Figur hat einen weißen Rand. Status und Punkte stehen unter dem Feld."></canvas><ul class="rt-scores">${G.bodies.map((p, i) => `<li style="--player:${palette[i % palette.length]}"><b>${BacklogKit.name(S, p.id)}${p.id === S.you?.id ? ' '+I18n.t('(du)') : ''}</b><span data-rt-player="${p.id}"></span></li>`).join('')}</ul></section>`;
     },
     dock: (S) => def.dock ? def.dock(S,controls(S)) : controls(S),
     onClick: (el,S,e) => def.onClick?.(el,S,e),

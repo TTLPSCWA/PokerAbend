@@ -2,7 +2,7 @@
 // Bei einer Anklage drehen sich die Akten um, bei der Enthüllung schiebt der Agent die Sonnenbrille hoch,
 // und errät er den Ort, fliegt die Postkarte ins Bild: „Mission erfüllt“.
 // Geheimnisse: Alles hängt an öffentlichen Ereignissen (Protokoll, Anklage, Enthüllung). Wer der Agent ist, zeigt erst die Auflösung des Servers.
-const t = (de, en) => (globalThis.I18n?.language === 'en' ? en : de);
+import { t } from '../experience-common.js';
 const SHADES = '<svg class="xp-da-shades" viewBox="0 0 48 18" aria-hidden="true"><path d="M2 4h44M5 4c0 8 3 11 8 11s8-3 8-9c2-1.500 4-1.500 6 0 0 6 3 9 8 9s8-3 8-11" fill="#11181c" stroke="#d5af72" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 /** Was ist zwischen zwei bestätigten Zuständen öffentlich passiert? */
 export function events(before, after) {

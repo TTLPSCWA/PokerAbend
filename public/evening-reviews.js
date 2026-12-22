@@ -1,11 +1,9 @@
 // Rückblicke enthalten ausschließlich gewertete Ergebnisse des Abendprogramms.
 'use strict';
 const EveningReviews = (() => {
-  const validId = (id) => typeof id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
-  const known = () => { const ids = store.get('poker:reviewIds', []); return Array.isArray(ids) ? ids.filter(validId).slice(0, 100) : []; };
-  const remember = (id) => { if (validId(id)) store.set('poker:reviewIds', [id, ...known().filter((v) => v !== id)].slice(0, 100)); };
+  const { validId, known, remember } = knownIds('poker:reviewIds');
   const status = (s) => ({ done: 'Abgeschlossen', stopped: 'Vorzeitig beendet', running: 'Läuft noch', between: 'Läuft noch' })[s];
-  const date = (n) => n ? new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }).format(n) : 'Zeitpunkt nicht erfasst';
+  const date = (n) => n ? new Intl.DateTimeFormat(I18n.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }).format(n) : 'Zeitpunkt nicht erfasst';
   const table = (headers, rows) => `<div class="review-table"><table class="standings"><thead><tr>${headers.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   let generation = 0, current = null, query = '', pageNumber = 1, timer;
   window.addEventListener('discordaccesschange', () => { generation++; current = null; clearTimeout(timer); });
@@ -23,7 +21,7 @@ const EveningReviews = (() => {
       const data = await request('?' + new URLSearchParams({ q: query, page: pageNumber, known: known().join(',') }));
       if (!active(g)) return;
       target.innerHTML = I18n.html`<p class="hint">${data.total} Rückblick${data.total === 1 ? '' : 'e'}</p><div class="review-cards">${data.items.map((r) => I18n.html`<a class="review-card" href="#rueckblick/${r.id}"><span class="review-eyebrow">${esc(status(r.status))}${r.private ? ' · Privater Link' : ''}</span><h2>${esc(r.name)}</h2><p>${esc(date(r.startedAt))} · ${r.players} Mitspieler</p><p>${r.completed}/${r.planned} Stationen · ${esc([...new Set(r.games)].join(' · '))}</p>${r.winners.length ? `<strong>★ ${esc(r.winners.join(' & '))}</strong>` : ''}</a>`).join('') || I18n.html('<p>Noch kein abgeschlossener Spieleabend gefunden. Plane am Tisch unter „Host“ ein Abendprogramm.</p>')}</div>
-        ${data.total > 20 ? I18n.html`<nav class="review-actions" aria-label="Rückblick-Seiten"><button class="btn" data-review-page="${pageNumber - 1}" ${pageNumber <= 1 ? 'disabled' : ''}>Zurück</button><span>Seite ${pageNumber} / ${Math.ceil(data.total / 20)}</span><button class="btn" data-review-page="${pageNumber + 1}" ${pageNumber * 20 >= data.total ? 'disabled' : ''}>Weiter</button></nav>` : ''}`;
+        ${pagerHTML({ name: 'review', className: 'review-actions', label: I18n.t('Rückblick-Seiten'), page: pageNumber, pages: Math.ceil(data.total / 20) })}`;
     } catch (error) { if (active(g)) failure(target, error); }
     finally { if (active(g)) target.removeAttribute('aria-busy'); }
   }
@@ -87,14 +85,9 @@ const EveningReviews = (() => {
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-review-open], [data-review-retry], [data-review-page], [data-review-share]'); if (!b || b.disabled) return;
     if (b.dataset.reviewOpen) return open(b.dataset.reviewOpen);
-    if (b.dataset.reviewShare) {
-      const link = I18n.html`${location.origin}/#rueckblick/${b.dataset.reviewShare}`;
-      try { await navigator.clipboard.writeText(link); toast('Rückblick-Link kopiert'); }
-      catch { ask({ title: 'Rückblick-Link', text: 'Markiere und kopiere den Link.', ok: I18n.t('Fertig'), input: { value: link, readOnly: true, noCancel: true, label: 'Rückblick-Link' } }); }
-      return;
-    }
+    if (b.dataset.reviewShare) return copyLink(`${location.origin}/#rueckblick/${b.dataset.reviewShare}`, { title: 'Rückblick-Link', done: 'Rückblick-Link kopiert' });
     if (b.dataset.reviewPage) pageNumber = Number(b.dataset.reviewPage);
     const g = ++generation; if (route.sub) loadDetail(route.sub, g); else loadList(g);
   });
-  return { page, open, validId };
+  return { page, validId };
 })();

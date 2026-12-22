@@ -1,21 +1,21 @@
 // Dame im Browser (Regeln: games/dame/room.js). Stein antippen, dann ein markiertes Zielfeld. Bei Mehrfachsprüngen jeden Sprung einzeln.
 'use strict';
 {
-  const COLOR = ['Weiß', 'Schwarz'];
+  const { tx, nameOf } = BacklogKit;
+  const colorName = (i) => (i === 0 ? tx('Weiß', 'White') : tx('Schwarz', 'Black'));
   const MARK = ['y', 'b'];
   let sel = null;
-  const nameOf = BacklogKit.nameOf;
   const cname = (i) => `${'abcdefgh'[i % 8]}${8 - Math.floor(i / 8)}`;
 
   const kit = kitGame({
     id: 'dame',
     name: 'Dame',
     direction: false,
-    intro: [
+    get intro() { return [
       ['Ziel', 'Schlag alle gegnerischen Steine oder nimm ihnen alle Züge.'],
-      ['Ziehen', 'Stein antippen, dann ein leuchtendes Feld. Gewöhnliche Steine ziehen schräg vorwärts.'],
+      [I18n.content('Ziehen', 'Moving'), 'Stein antippen, dann ein leuchtendes Feld. Gewöhnliche Steine ziehen schräg vorwärts.'],
       ['Schlagzwang', 'Du musst springen, wenn du kannst – auch rückwärts. Geht ein weiterer Sprung, tipp ihn gleich an.'],
-    ],
+    ]; },
     short: [
       'Steine ziehen diagonal ein Feld vorwärts und schlagen vorwärts und rückwärts durch Überspringen.',
       'Es besteht Schlagzwang; Mehrfachsprünge müssen zu Ende gezogen werden.',
@@ -23,13 +23,13 @@
       'Wer nicht mehr ziehen kann, verliert. Weiß fängt an.',
     ],
     house: () => [],
-    playerInfo: (p) => (p.color === null || p.color === undefined ? '' : I18n.html`<span class="dm-dot dm-${p.color}">${colorMark(MARK[p.color])}</span>${COLOR[p.color]} · ${p.pieces} Steine`),
+    playerInfo: (p) => (p.color === null || p.color === undefined ? '' : I18n.html`<span class="dm-dot dm-${p.color}">${colorMark(MARK[p.color])}</span>${colorName(p.color)} · ${p.pieces} Steine`),
     onState(S) { if (S.turnId !== S.you?.id) sel = null; else if (S.g?.chain != null) sel = S.g.chain; },
     hint(S, myTurn) {
       const g = S.g;
       if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} ist dran`;
-      if (g.chain !== null) return 'Weiterspringen mit demselben Stein';
-      return g.mustJump ? 'Schlagzwang: spring über einen Gegner' : sel === null ? 'Wähl einen Stein' : 'Wähl ein leuchtendes Feld';
+      if (g.chain !== null) return tx('Weiterspringen mit demselben Stein', 'Keep jumping with the same piece');
+      return g.mustJump ? tx('Schlagzwang: spring über einen Gegner', 'You must capture: jump over an opponent') : sel === null ? tx('Wähl einen Stein', 'Choose a piece') : tx('Wähl ein leuchtendes Feld', 'Choose a highlighted square');
     },
     main(S) {
       const g = S.g;
@@ -45,7 +45,7 @@
           const c = p.toLowerCase() === 'w' ? 0 : 1;
           inner = `<span class="dm-piece dm-${c} ${p === p.toUpperCase() ? 'king' : ''} ${from === i ? 'sel' : ''}" aria-hidden="true">${p === p.toUpperCase() ? '♛' : colorMark(MARK[c])}</span>`;
         } else if (targets.has(i)) inner = '<span class="dm-hint" aria-hidden="true"></span>';
-        const label = p ? `${cname(i)} ${COLOR[p.toLowerCase() === 'w' ? 0 : 1]}${p === p.toUpperCase() ? ' Dame' : ''}` : `${cname(i)}${targets.has(i) ? ', Zielfeld' : ''}`;
+        const label = p ? `${cname(i)} ${colorName(p.toLowerCase() === 'w' ? 0 : 1)}${p === p.toUpperCase() ? tx(' Dame', ' king') : ''}` : `${cname(i)}${targets.has(i) ? tx(', Zielfeld', ', target square') : ''}`;
         const act = myTurn && ((p && movable.has(i) && g.chain === null) || targets.has(i));
         return act ? `<button type="button" class="dm-cell ${dark ? 'dark' : 'light'} can ${last ? 'last' : ''}" data-g="cell" data-c="${i}" aria-label="${label}">${inner}</button>`
           : `<div class="dm-cell ${dark ? 'dark' : 'light'} ${last ? 'last' : ''}" role="gridcell" aria-label="${label}">${inner}</div>`;
