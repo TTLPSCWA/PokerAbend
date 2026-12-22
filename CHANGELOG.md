@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.38 – 22. Dezember 2026
+
+- Nach „Zurück“ und „Vorwärts“ im Browser lässt sich der Tisch wieder bedienen. Mit 3.34.37 reagierte er danach auf keinen Klick mehr.
+
 ## 3.34.37 – 22. Dezember 2026
 
 - Bomben-Duell behält deine Laufrichtung, wenn du beim Laufen eine Bombe legst.

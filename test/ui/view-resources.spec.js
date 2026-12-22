@@ -101,6 +101,27 @@ for (const { id, kind, start } of games) {
   });
 }
 
+// Der Zurück-Knopf parkt den Tisch, der Vorwärts-Knopf holt ihn zurück: Danach muss alles wieder angemeldet sein, was beim Parken frei wurde.
+for (const { id, kind, start } of games) {
+  test(`${id} (${kind}): Nach Zurück und Vorwärts im Browser lässt sich der Tisch wieder bedienen`, async ({ page, app }) => {
+    await watchResources(page);
+    await login(page, app, 'Rückkehr');
+    await visit(page, id, start);
+    const panel = page.locator(id === 'poker' ? '#panel' : '#kg-panel'), stand = page.getByRole('navigation', { name: 'Seitenleisten' }).getByRole('button', { name: 'Stand' });
+    const open = await use(page);
+    for (let i = 0; i < 2; i++) {
+      await page.goBack(); await expect(page.locator('#hub')).toBeVisible();
+      await page.goForward(); await expect(page.locator('#game-root')).toBeVisible();
+      await expect.poll(async () => ({ ...await use(page), framesPerSecond: 0 }), `Rückkehr ${i + 1}: angemeldet wie vorher`).toEqual({ ...open, framesPerSecond: 0 });
+      await stand.click(); await expect(panel).toBeVisible();
+      await stand.click(); await expect(panel).toBeHidden();
+    }
+    if (!start) return;
+    await page.evaluate(() => { window.testSteers = 0; const emit = socket.emit; socket.emit = function (type, ...args) { if (type === 'steer') window.testSteers++; return emit.call(this, type, ...args); }; });
+    await page.keyboard.down('ArrowRight'); await expect.poll(() => page.evaluate(() => window.testSteers)).toBeGreaterThan(0); await page.keyboard.up('ArrowRight');
+  });
+}
+
 test('mehrere Spiele nacheinander: Jedes gehört nur seiner eigenen Ansicht', async ({ page, app }) => {
   test.setTimeout(120_000);
   await watchResources(page);
@@ -140,5 +161,7 @@ test('Controller: ein Knopfdruck in der Übersicht löst am geparkten Pokertisch
   await expect(page.locator('#hub')).toBeVisible();
   await press(); expect(await sent()).toBe(1);
   await page.getByRole('button', { name: 'Zurück an den Tisch' }).click(); await expect(page.locator('#game')).toBeVisible();
-  await press(); await expect.poll(sent).toBeGreaterThan(1);
+  await press(); await expect.poll(sent).toBe(2);
+  await page.goBack(); await expect(page.locator('#hub')).toBeVisible(); await press(); expect(await sent()).toBe(2);
+  await page.goForward(); await expect(page.locator('#game')).toBeVisible(); await press(); await expect.poll(sent, 'auch nach dem Vorwärts-Knopf').toBe(3);
 });

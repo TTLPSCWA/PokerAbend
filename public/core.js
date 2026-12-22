@@ -352,12 +352,16 @@ async function enterGame(r) {
   try { current = await loadGame(game); } catch (e) { session = null; showLobby(e.message); return; }
   if (!session) return; // inzwischen rausgeflogen
   mounted = game;
+  showRoom();
+}
+// Den geladenen Tisch zeigen: beim ersten Öffnen und bei jeder Rückkehr. Gegenstück zu onHide() – das Spiel gibt dort frei, was es hier wieder anmeldet.
+function showRoom() {
   parked = false;
   $('#hub').hidden = true;
   $('#game-root').hidden = false;
   current.show();
   if (typeof CardWorlds !== 'undefined') CardWorlds.reapply(); // der Raumstand kam schon vor der Join-Bestätigung, also vor session
-  if (lastState && (!lastState.game || lastState.game === game)) applyRoomView(lastState); // nie den Stand eines anderen Spiels in dieses Modul geben
+  if (lastState && (!lastState.game || lastState.game === mounted)) applyRoomView(lastState); // nie den Stand eines anderen Spiels in dieses Modul geben
 }
 // Gemeinsamer Teil des Host-Menüs „Spiel beenden“: zwei Knöpfe mit eigenen Bestätigungsdialogen
 function endGameHTML(running, noun = I18n.t('Runde')) {
@@ -465,11 +469,7 @@ function returnToRoom() {
   // Zurück an den Tisch: mit dem Token wieder anmelden, der Server schickt den frischen Stand
   socket.emit('join', { code: session.code, token: session.token }, (r) => {
     if (!r?.ok) { store.set('poker:session:' + session.code, null); toastFailure(r); leaveGame(); showHub(); return; }
-    parked = false;
-    $('#hub').hidden = true;
-    $('#game-root').hidden = false;
-    if (typeof CardWorlds !== 'undefined') CardWorlds.reapply();
-    if (lastState && (!lastState.game || lastState.game === mounted)) applyRoomView(lastState);
+    showRoom();
   });
 }
 window.addEventListener('popstate', () => {
