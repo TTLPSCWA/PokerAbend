@@ -89,8 +89,6 @@
 .ww-tower-symbol { font-size:27px; color:var(--tower-color); }
 @media(max-width:1100px) { .ww-layout { grid-template-columns:minmax(0,1fr); }.ww-shop { max-width:none; }.ww-towers { grid-template-columns:repeat(4,1fr); } }
 @media(max-width:740px) { .sdk-layout,.number-stage { grid-template-columns:1fr; gap:18px; }.sdk-grid { max-width:500px; margin:auto; }.sp-keypad { grid-template-columns:repeat(5,minmax(44px,1fr)); gap:5px; }.sp-keypad .btn { padding:3px; font-size:21px; min-height:48px; }.sp-heading { gap:8px; }.sp-private { font-size:11px; }.sp-metrics { gap:6px; }.sp-metrics>span { font-size:13px; padding:6px 8px; }.number-controls { text-align:center; }.number-pad { justify-content:center; }.ww-towers { grid-template-columns:repeat(2,1fr); }.singleplayer { padding:12px; }.sdk-cell { font-size:clamp(19px,5.5vw,28px); }.sdk-notes { font-size:9px; }.sp-paused p { margin:0; }.sp-paused h2 { margin:0; } }
-@media(prefers-reduced-motion:reduce) { .singleplayer * { animation:none!important; transition:none!important; } }
-.calm .singleplayer * { animation:none!important; transition:none!important; }
 [data-page=solo] #hub-search-slot { visibility:hidden; }
 .game-tile.cat-einzelspieler .gr-desc { display:block; font-size:13px; line-height:1.5; color:var(--hub-muted); white-space:normal; }
 @media(max-width:380px) { [data-page=solo] .hub-top .wordmark { font-size:23px; } }

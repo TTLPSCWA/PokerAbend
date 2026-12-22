@@ -26,7 +26,7 @@ Stand: 31.10.2026. Pilot: [Scotland Yard](SCOTLAND_YARD_REDESIGN.md), Implementi
 | Buttons | Eindeutige Labels, Fokus und mindestens 44-Pixel-Aktionsflächen | Symbole und farbliche Akzente; keine bloße Farbe als einzige Bedeutung |
 | Typografie | Plattformlesbarkeit und vorhandene lokale Fonts/Fallbacks | Serifenschrift für eine Ermittlungsakte, klare Sans für Arena oder Kartenwerte |
 | Responsive | Unveränderter erreichbarer Dock-/Panelrahmen | Echtes Brett einpassen oder intern verschieben; alternative Zielaktionen |
-| Bewegung | `prefers-reduced-motion` und persönliche Einstellung `prefs.calm` | Kurze reine Bestätigungseffekte; keine neue Zeit-/Trefferlogik |
+| Bewegung | `prefers-reduced-motion` und persönliche Einstellung `prefs.calm`, zentral in `public/style.css` | Kurze reine Bestätigungseffekte; keine neue Zeit-/Trefferlogik |
 
 Grundlagen: `public/games/kit.js`, `public/game-design.js/.css`, `public/ui-theme.css`, `public/style.css`. Poker/Omaha besitzen einen eigenen gemeinsamen Frontendpfad; Zeichnen, Solo und Echtzeit verwenden weitere gemeinsame Renderer. Die jeweils tatsächlich benutzten Dateien stehen pro Paket in der JSON-Datei.
 

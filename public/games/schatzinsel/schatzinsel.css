@@ -26,7 +26,7 @@
 .si-coast-se{background-image:url('/games/schatzinsel/art/tile_35.webp');background-size:100% 100%}
 .si-boat{position:absolute;bottom:0;left:24%;width:var(--si-shore);height:var(--si-shore);background-image:url('/games/schatzinsel/art/tile_81.webp');background-size:100% 100%}
 .si-grid{display:grid;grid-template-columns:repeat(8,minmax(44px,1fr));min-width:352px;width:100%;border:1px solid #826e3e88;border-radius:2px;overflow:hidden}
-.si-cell{position:relative;display:grid;place-items:center;align-content:center;gap:0;aspect-ratio:1;min-width:44px;min-height:44px;border:1px solid #967f405c;border-radius:0;padding:2px;background:#fff8e011;color:#493e26;font:700 13px/1.15 system-ui;opacity:1!important}
+.si-cell{position:relative;display:grid;place-items:center;align-content:center;gap:0;aspect-ratio:1;min-width:44px;min-height:44px;border:1px solid #967f405c;border-radius:0;padding:2px;background:#fff8e011;color:#493e26;font:700 13px/1.15 system-ui}
 .si-cell:not(:disabled):hover{background:#fff9db80}
 .si-mark{display:none}
 .si-cell.dug{background:radial-gradient(ellipse,#95744a4d 15%,#a88e5e15 60%,transparent 65%)}

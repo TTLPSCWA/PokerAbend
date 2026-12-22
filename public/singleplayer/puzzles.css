@@ -73,7 +73,6 @@
   .sol-top { gap:4px; }
   .m3-cell { padding:8%; }
 }
-@media (prefers-reduced-motion:reduce) { .bp-cell.cleared,.m3-bar span { animation:none; transition:none; } }
 
 /* ---------- VIS-104 … VIS-107: individuelle Spielwelten der vier lokalen Puzzle-Spiele (nur Darstellung) ---------- */
 /* Block Puzzle: materialhafte flache Formen – Muster zusätzlich zur Farbe (Belegung gerastert, Vorschau gepunktet, ungültig schraffiert) */

@@ -1,17 +1,8 @@
+@import url('/games/map-table.css');
 /* Gebietskampf: Seekarte „Meridia“ – dunkles Meer, Landmassen als weiche Flächen, Gebiete als Spielsteine (SVG, keine Bilddateien) */
 .kg-gebietskampf .kg-main { grid-template-columns: minmax(0, 1fr); background: radial-gradient(120% 90% at 50% 20%, #1c4252, #0b1f2b); }
-.gk-wrap { width: 100%; max-width: 1240px; min-width: 0; display: grid; gap: 10px; }
-.gk-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; border-radius: 12px; background: #0000004d; border: 1px solid #ffffff26; color: #f2ead6; }
-.gk-steps { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
-.gk-steps li { padding: 4px 10px; border-radius: 99px; border: 1px solid #ffffff33; font-size: 13px; color: #cdd8d6; }
-.gk-steps li.on { background: var(--gold, #c99a45); color: #2a1b08; border-color: transparent; font-weight: 700; }
+.gk-viewport { background: #0a2a36; }
 .gk-reserve { padding: 4px 12px; border-radius: 99px; border: 1px solid #e3c27a; background: #7a4d1c66; }
-.gk-zoom { margin-left: auto; display: inline-flex; gap: 4px; }
-.gk-zoom .btn { min-width: 44px; min-height: 44px; }
-.gk-board { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
-.gk-viewport { overflow: auto; border-radius: 14px; border: 2px solid #e3c27a66; background: #0a2a36; max-height: 72vh; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
-.gk-viewport:focus-visible { outline: 3px solid #e3c27a; outline-offset: 2px; }
-.gk-svg { display: block; height: auto; min-width: 100%; user-select: none; }
 .gk-halo { opacity: .24; }
 .gk-cont { fill: #f2ead6; font: 700 15px Georgia, serif; letter-spacing: .08em; opacity: .75; paint-order: stroke; stroke: #0b1f2b; stroke-width: 4px; }
 .gk-edge { stroke: #f2ead6; stroke-opacity: .45; stroke-width: 2.5; }
@@ -29,36 +20,20 @@
 .gk-t.from .gk-ring, .gk-t.to .gk-ring { stroke: #fff; stroke-width: 6; stroke-dasharray: none; }
 .gk-t.recent .gk-disc { stroke: #ffd36b; stroke-width: 4; }
 .gk-t:focus-visible .gk-ring { stroke: #fff; stroke-width: 6; }
-.gk-side { display: grid; gap: 10px; color: #f2ead6; }
-.gk-side section { padding: 10px 12px; border-radius: 12px; background: #0000004d; border: 1px solid #ffffff26; }
-.gk-side h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #e3c27a; }
-.gk-players, .gk-conts, .gk-hand ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.gk-players li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 4px 6px; border-radius: 8px; }
 .gk-players li small { grid-column: 2; color: #cdd8d6; }
-.gk-players li.turn { background: #e3c27a2e; outline: 1px solid #e3c27a; }
-.gk-players li.out { opacity: .5; text-decoration: line-through; }
-.gk-chip { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 13px; border: 2px solid #fff; text-shadow: 0 0 3px #000; }
 .gk-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; }
 .gk-hand li { padding: 4px 8px; border-radius: 6px; background: #f2e8cf; color: #2e2a20; font-weight: 600; font-size: 13px; }
 .gk-hand li.wild { background: #e3c27a; }
-.gk-mission { border-color: #e3c27a !important; }
-.gk-mission.done { border-color: #8fd3a2 !important; background: #2f6a4466 !important; }
+.gk-side .gk-mission { border-color: #e3c27a; }
+.gk-side .gk-mission.done { border-color: #8fd3a2; background: #2f6a4466; }
 .gk-mission p, .gk-battle p { margin: 0; font-size: 14px; }
 .gk-dice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
 .gk-dice span { font-size: 12px; color: #cdd8d6; }
 .gk-die { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 6px; font: 800 16px system-ui, sans-serif; font-style: normal; border: 2px solid #0007; }
 .gk-die.att { background: #d9534f; color: #fff; }
 .gk-die.def { background: #f4ead1; color: #2d2618; }
-.gk-acts { gap: 8px; flex-wrap: wrap; justify-content: center; }
 .gk-amts { display: inline-flex; gap: 4px; }
 .gk-wrap button, .gk-acts button { min-height: 44px; }
-@media (max-width: 900px) {
-  .gk-board { grid-template-columns: minmax(0, 1fr); }
-  .gk-viewport { max-height: 62vh; }
-  .gk-strip { gap: 6px 10px; }
-  .gk-steps li { padding: 3px 8px; font-size: 12px; }
-}
-@media (prefers-reduced-motion: reduce) { .gk-wrap * { transition: none !important; animation: none !important; } }
 
 /* VIS-090: Alternative Gebietsliste – gleiche Bedienung wie die Karte, für Tastatur, Screenreader und schmale Handys */
 .gk-listbox details { border-top: 1px solid #ffffff22; padding: 4px 0; }

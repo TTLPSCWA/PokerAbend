@@ -11,6 +11,6 @@
 .xp-dk-fox{position:absolute;width:46px;height:46px;padding:4px;border-radius:50%;background:#fff3e0;border:2px solid #d9772e;box-shadow:0 4px 10px #0007;opacity:0;transform:translate(-50%,-50%)}
 .xp-dk-fox svg{display:block;width:100%;height:100%}
 /* Doko!: Stich leuchtet. */
-.dk-trick article.xp-dk-glow .kc{box-shadow:0 0 0 3px #ffd98a,0 0 18px 4px #ffd98a99!important}
+.dk-trick article.xp-dk-glow .kc{box-shadow:0 0 0 3px #ffd98a,0 0 18px 4px #ffd98a99}
 .xp-plaque.xp-dk-doko{width:200px;margin:-140px 0 0 -100px}
 .xp-plaque.xp-dk-doko>b{padding:7px 22px;border:3px solid #fff3e0;border-radius:999px;background:#8a2f3a;color:#ffe9a8;font:900 26px/1.1 Georgia,serif;transform:rotate(-5deg);box-shadow:0 5px 0 #4a1219}

@@ -22,4 +22,3 @@
 .xp-plaque.xp-mm-stamp>b{padding:8px 18px;border:3px double #c0392b;border-radius:8px;background:#fff7e0f2;color:#c0392b;font:900 22px/1.15 Georgia,serif;transform:rotate(-6deg);box-shadow:none}
 .xp-plaque.xp-mm-stamp{width:280px;margin-left:-140px}
 @media(max-width:600px){.xp-mm-basket{display:none}.xp-mm-cup{width:44px}.xp-mm-props{right:6px;bottom:2px}.xp-plaque.xp-mm-stamp>b{font-size:17px}}
-@media(prefers-reduced-motion:reduce){.kg-maumau [data-xp]{animation:none!important}}

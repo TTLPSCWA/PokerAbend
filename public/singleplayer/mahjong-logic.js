@@ -4,7 +4,6 @@ import {base,validBase,restoreBase,playable,clock,integer} from './puzzle-base.j
 import {next,rng,shuffle} from './random.js';
 export const DIFFICULTIES={easy:{layout:'pyramide',kinds:12},normal:{layout:'bruecke',kinds:18},hard:{layout:'turm',kinds:18}};
 export const KINDS=18;
-export const LAYOUT_NAMES={pyramide:['Pyramide','Pyramid'],bruecke:['Brücke','Bridge'],turm:['Turm','Tower']};
 const block=(z,x0,y0,cols,rows)=>Array.from({length:cols*rows},(_,i)=>[z,x0+2*(i%cols),y0+2*Math.floor(i/cols)]);
 // Ein Stein belegt 2×2 Einheiten; [Ebene, x, y]. Alle Ebenen liegen auf demselben Raster.
 export const LAYOUTS={

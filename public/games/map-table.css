@@ -1,0 +1,31 @@
+/* Gemeinsames Kartenbrett für Gebietskampf und Städtehandel: Kopfleiste, verschiebbare Karte, Seitenspalte und Aktionen.
+   Meer, Spielsteine und alles Eigene stehen beim jeweiligen Spiel. */
+.gk-wrap, .st-wrap { width: 100%; max-width: 1240px; min-width: 0; display: grid; gap: 10px; }
+.gk-strip, .st-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; border-radius: 12px; background: #0000004d; border: 1px solid #ffffff26; color: #f2ead6; }
+.gk-steps, .st-steps { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.gk-steps li, .st-steps li { padding: 4px 10px; border-radius: 99px; border: 1px solid #ffffff33; font-size: 13px; color: #cdd8d6; }
+.gk-steps li.on, .st-steps li.on { background: var(--gold, #c99a45); color: #2a1b08; border-color: transparent; font-weight: 700; }
+.gk-zoom, .st-zoom { margin-left: auto; display: inline-flex; gap: 4px; }
+.gk-zoom .btn, .st-zoom .btn { min-width: 44px; min-height: 44px; }
+
+.gk-board, .st-board { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
+.gk-viewport, .st-viewport { overflow: auto; max-height: var(--map-height, 72vh); border-radius: 14px; border: 2px solid #e3c27a66; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+.gk-viewport:focus-visible, .st-viewport:focus-visible { outline: 3px solid #e3c27a; outline-offset: 2px; }
+.gk-svg, .st-svg { display: block; height: auto; min-width: 100%; user-select: none; }
+
+.gk-side, .st-side { display: grid; gap: 10px; color: #f2ead6; }
+.gk-side section, .st-side section { padding: 10px 12px; border-radius: 12px; background: #0000004d; border: 1px solid #ffffff26; }
+.gk-side h3, .st-side h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #e3c27a; }
+.gk-players, .gk-conts, .gk-hand ul, .st-players, .st-costs, .st-devs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gk-players li, .st-players li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 4px 6px; border-radius: 8px; }
+.gk-players li.turn, .st-players li.turn { background: #e3c27a2e; outline: 1px solid #e3c27a; }
+.gk-players li.out, .st-players li.out { opacity: .5; text-decoration: line-through; }
+.gk-chip, .st-pchip { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 13px; border: 2px solid #fff; text-shadow: 0 0 3px #000; }
+.gk-acts, .st-acts { gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+@media (max-width: 900px) {
+  .gk-board, .st-board { grid-template-columns: minmax(0, 1fr); }
+  .gk-viewport, .st-viewport { max-height: 62vh; }
+  .gk-strip, .st-strip { gap: 6px 10px; }
+  .gk-steps li, .st-steps li { padding: 3px 8px; font-size: 12px; }
+}

@@ -35,8 +35,6 @@
 @keyframes sm-flag { from { opacity: 0; } to { opacity: 1; } }
 .sm-m { animation: sm-pop .3s ease both; animation-delay: calc(var(--i, 0) * 70ms); }
 .sm-flag { animation: sm-flag .3s ease both; animation-delay: .1s; }
-body.calm .sm-m, body.calm .sm-flag { animation: none; }
-@media (prefers-reduced-motion: reduce) { .sm-m, .sm-flag { animation: none; } }
 @media (max-width: 640px) {
   .sm-rank li { grid-template-columns: 30px minmax(0, 1fr) auto; }
   .sm-rank .pts { grid-column: 3; grid-row: 1; }

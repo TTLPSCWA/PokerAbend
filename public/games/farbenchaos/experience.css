@@ -10,5 +10,4 @@
 @keyframes xp-uno-skip{30%,70%{opacity:.35}}
 .kg-farbenchaos [data-xp='schwall']{animation:xp-uno-swell .5s ease-in-out 3}
 @keyframes xp-uno-swell{50%{transform:scale(1.06)}}
-@media(prefers-reduced-motion:reduce){.kg-farbenchaos [data-xp]{animation:none!important}}
 .xp-plaque.xp-uno-count.is-seat>b{margin-top:38px;font-size:18px}

@@ -1,2 +1,26 @@
 @import url('/games/trick-table.css');
-.kg-hearts{--scene-accent:#f0c6cb}.hr-heading{text-align:center;color:#ffeddf}.hr-heading small{letter-spacing:.24em;color:#f1bcc4}.hr-heading h2{font:600 clamp(23px,3vw,36px) Georgia,serif;margin:9px 0}.hr-heading p{font-size:13px;color:#edd6cb}.hr-felt{width:100%;min-height:190px;display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:90px;border:10px ridge #735144;background:radial-gradient(ellipse,#643540,#341d2d 75%);box-shadow:inset 0 0 50px #0005,0 12px 24px #0003;padding:25px;color:#f7e6d6}.hr-trick{display:flex;justify-content:center;gap:22px;flex-wrap:wrap}.hr-trick .kc{width:64px;height:88px;opacity:1!important;filter:none!important}.hr-pass-seal{display:grid;place-items:center;gap:6px;text-align:center}.hr-pass-seal b{font:700 44px Georgia,serif;border:2px solid #c49b87;border-radius:50%;width:66px;height:66px}.hr-pass-seal small{color:#e9c4bd}.hr-ledger li{display:grid;grid-template-columns:1fr auto;gap:5px 14px;padding:13px 16px;background:#f1e7d5;color:#382431;border-radius:8px;min-width:170px;box-shadow:0 3px 8px #0002}.hr-ledger span,.hr-ledger small{font-size:12px}.hr-ledger strong{color:#7f3040}.hr-hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-height:176px;overflow:auto;padding:7px 8px;width:100%;max-width:820px;margin:auto}.hr-hand .kc:disabled{opacity:.55;filter:grayscale(.1)}.hr-actions{display:flex;align-items:center;justify-content:center;gap:15px;flex-wrap:wrap;padding:8px}.hr-moon{color:#f3d17c;font-size:20px}.kg-hearts #kg-main{background:radial-gradient(ellipse at top,#51313c88,#201e2700)}@media(max-width:600px){.hr-felt{border-radius:35px;padding:16px 9px;min-height:170px;border-width:6px}.hr-trick{gap:9px}.hr-trick .kc{width:49px;height:70px}.hr-ledger li{min-width:130px;flex:1;padding:10px}.hr-hand{max-height:150px;padding:7px 2px;gap:5px}.hr-hand .kc{flex-basis:46px;width:46px;height:67px}.hr-heading p{font-size:11px}.hr-heading h2{font-size:24px}}
+/* Hearts: weinroter Salon mit Siegel für die Weitergabe */
+.kg-hearts { --scene-accent: #f0c6cb; }
+.kg-hearts #kg-main { background: radial-gradient(ellipse at top, #51313c88, #201e2700); }
+.hr-heading { text-align: center; color: #ffeddf; }
+.hr-heading small { letter-spacing: .24em; color: #f1bcc4; }
+.hr-heading h2 { font: 600 clamp(23px, 3vw, 36px) Georgia, serif; margin: 9px 0; }
+.hr-heading p { font-size: 13px; color: #edd6cb; }
+.hr-felt { padding: 25px; border-color: #735144; border-radius: 90px; background: radial-gradient(ellipse, #643540, #341d2d 75%); box-shadow: inset 0 0 50px #0005, 0 12px 24px #0003; color: #f7e6d6; }
+.hr-pass-seal { display: grid; place-items: center; gap: 6px; text-align: center; }
+.hr-pass-seal b { font: 700 44px Georgia, serif; border: 2px solid #c49b87; border-radius: 50%; width: 66px; height: 66px; }
+.hr-pass-seal small { color: #e9c4bd; }
+.hr-ledger li { gap: 5px 14px; padding: 13px 16px; background: #f1e7d5; color: #382431; }
+.hr-ledger small { font-size: 12px; }
+.hr-ledger strong { color: #7f3040; }
+.hr-hand { max-width: 820px; }
+.hr-hand .kc:disabled { filter: grayscale(.1); }
+.hr-actions { gap: 15px; }
+.hr-moon { color: #f3d17c; font-size: 20px; }
+@media (max-width: 600px) {
+  .hr-heading h2 { font-size: 24px; }
+  .hr-heading p { font-size: 11px; }
+  .hr-felt { min-height: 170px; padding: 16px 9px; border-width: 6px; border-radius: 35px; }
+  .hr-ledger li { padding: 10px; }
+  .hr-hand { padding: 7px 2px; }
+}

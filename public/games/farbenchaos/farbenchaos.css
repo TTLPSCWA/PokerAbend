@@ -176,7 +176,5 @@
  .kg-farbenchaos .kg-piles{min-height:175px;gap:35px;padding:22px 15px}.kg-farbenchaos .kg-piles .kc,.fc-flip-deck,.fc-flip-deck>.kc{--w:74px}
  .kg-farbenchaos .kg-hand .kc-fc{--w:50px}.fc-lobby-art .kc-fc{--w:90px}.fc-lobby-art{min-height:290px}.fc-lobby-halo{width:240px;height:240px}.fc-penalty-meter+.kg-piles{min-height:175px}
 }
-@media(prefers-reduced-motion:reduce){.kg-farbenchaos .kc,.kg-farbenchaos .btn{animation:none!important;transition:none!important}}
-body.calm .kg-farbenchaos .kc,body.calm .kg-farbenchaos .btn{animation:none!important;transition:none!important}
 .kg-farbenchaos .fc-current-colour:is(.fc-r,.fc-y,.fc-g,.fc-b,.fc-o,.fc-t),.kg-farbenchaos .btn.wish-circle:is(.fc-r,.fc-y,.fc-g,.fc-b,.fc-o,.fc-t){color:#09110e}
 .kg-farbenchaos .uno-backs .kc{--w:44px}

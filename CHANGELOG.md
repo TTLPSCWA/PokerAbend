@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.41 – 22. Dezember 2026
+
+- Backgammon: Auf Handys im Querformat ist das Brett jetzt sofort zu sehen. Vorher verdeckte die Überschrift die Hälfte.
+- Gleiche Gestaltungsregeln stehen nur noch einmal, etwa für Skat, Doppelkopf und Hearts oder für Gebietskampf und Städtehandel. Das Aussehen ist unverändert.
+
 ## 3.34.40 – 22. Dezember 2026
 
 - Poker: Der Server braucht für die Gewinnchancen zu Beginn einer Hand nur noch etwa ein Fünftel der Zeit. Bei bekannten Starthänden sind sie sofort da.

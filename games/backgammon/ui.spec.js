@@ -107,6 +107,7 @@ test('Backgammon: two real players, legal preview, undo, pause, reconnect, spect
       for (const [width, height] of [[1920, 1080], [1440, 900], [768, 1024], [390, 844], [360, 800], [900, 450]]) {
         await actor.setViewportSize({ width, height });
         expect(await actor.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await expect(actor.locator('.bgm-heading')).toBeVisible({ visible: height > 550 }); // im niedrigen Querformat macht die Überschrift Platz für das Brett
         const dock = await actor.locator('#kg-dock').boundingBox();
         expect(dock.y).toBeGreaterThanOrEqual(0);
         expect(dock.y + dock.height).toBeLessThanOrEqual(height + 1);

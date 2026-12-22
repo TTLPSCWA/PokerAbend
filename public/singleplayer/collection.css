@@ -15,7 +15,7 @@
 .memory-card { aspect-ratio:4/5; min-width:0; min-height:44px; border:2px solid #9fae86; border-radius:12px; background:repeating-linear-gradient(45deg,#304c3c,#304c3c 8px,#345340 8px,#345340 10px); color:#dacb99; font-size:34px; padding:8px; }
 .solo-memory .memory-card.face { background:#e8dfbc; color:#325a49; }
 .memory-card svg { display:block; width:100%; height:100%; max-height:90px; }
-.solo-memory .memory-card.matched { opacity:1!important; border-color:#8bcaa0; background:#c3d5ae; }
+.solo-memory .memory-card.matched { opacity:1; border-color:#8bcaa0; background:#c3d5ae; }
 .singleplayer.solo-minesweeper { background:#253039; --sp-edge:#a7c3ce55; }
 .mine-field { --cell:34px; min-width:calc(var(--columns)*var(--cell)); width:min(100%,680px); margin:auto; gap:2px; background:#52606b; padding:4px; border:2px solid #a7b9bc; border-radius:7px; }
 .mine-cell { aspect-ratio:1; min-width:0; min-height:0; padding:0; color:#e9dbb2; font-weight:800; font-size:17px; border:1px solid #a1b3b3; border-radius:3px; background:linear-gradient(140deg,#435562,#283a46); }

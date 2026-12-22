@@ -1,4 +1,5 @@
 @import url('/games/world-kit.css');
+@import url('/games/voting.css');
 /* Schlagfertig: Aufgabenkarten, Duell mit zwei anonymen Antworten, Finale mit Auswahl, Auflösung mit Namen und Stimmen */
 .kg-schlagfertig .kg-main { background: radial-gradient(120% 90% at 50% 15%, #4A3A7A, #1F1838); }
 .sl-blank { display: inline-block; min-width: 3.2em; margin: 0 .15em; border-bottom: 3px solid var(--gold); transform: translateY(-.1em); }
@@ -39,14 +40,7 @@
 .sl-voters { display: inline-flex; gap: 2px; font-size: 18px; }
 .sl-pts { margin: 0; font-weight: 800; font-size: 20px; color: #7A4F00; }
 .sl-badge { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: var(--gold); color: #2A1B08; font-size: 13px; font-weight: 800; }
-.sl-gains { width: min(100%, 460px); display: grid; gap: 8px; }
-.sl-gains h3 { margin: 0; text-align: center; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #E7DFFA; }
-.sl-gains ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.sl-gains li { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: var(--r-m); background: rgba(0,0,0,.3); }
-.sl-gains li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes sl-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-body.calm .sl-card { animation: none; }
-@media (prefers-reduced-motion: reduce) { .sl-card { animation: none; } }
 @media (max-width: 640px) {
   .sl-answers.duel, .sl-pair { grid-template-columns: minmax(0, 1fr); }
   .sl-ans { min-height: 96px; padding: 12px 14px; }

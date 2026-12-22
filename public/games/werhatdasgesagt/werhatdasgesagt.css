@@ -1,4 +1,5 @@
 @import url('/games/world-kit.css');
+@import url('/games/voting.css');
 /* Wer hat das gesagt?: Antwort im Zitat, Spielerliste zum Tippen, Auflösung mit Autor und Tipps */
 .kg-werhatdasgesagt .kg-main { background: radial-gradient(120% 90% at 50% 15%, #4B3F82, #1D1A3A); }
 .wh-answer { margin: 0; width: 100%; padding: 18px 20px; border-radius: var(--r-l); background: var(--gold); color: #2A1B08; box-shadow: var(--shadow-1); position: relative; }
@@ -27,14 +28,7 @@
 .wh-guesses li.wrong { box-shadow: inset 3px 0 0 var(--danger-text); }
 .wh-guesses li.spec { opacity: .75; }
 .wh-disguise { margin: 0; color: var(--gold-text); }
-.sl-gains { width: min(100%, 460px); display: grid; gap: 8px; }
-.sl-gains h3 { margin: 0; text-align: center; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: #E7DFFA; }
-.sl-gains ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.sl-gains li { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: var(--r-m); background: rgba(0,0,0,.3); }
-.sl-gains li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes wh-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-body.calm .wh-card { animation: none; }
-@media (prefers-reduced-motion: reduce) { .wh-card { animation: none; } }
 @media (max-width: 640px) { .wh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Spielwelt: Antwortzettel mit Siegel, für alle Autoren gleich anonym */
 .wh-stage { --wk-bg:linear-gradient(170deg,#4b3f82,#1d1a3a); --wk-edge:#c99a4566; --wk-accent:#e8c276; --wk-max:760px; }

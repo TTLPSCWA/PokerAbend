@@ -22,7 +22,6 @@ figcaption small { display: block; overflow-wrap: anywhere; }
 select { min-height: 44px; font: inherit; border: 1px solid #8b7751; border-radius: 8px; background: #fffaf0; color: inherit; padding: 8px 12px; }
 select:focus-visible { outline: 3px solid #9c7032; outline-offset: 3px; }
 .material-avatar { width: 108px; height: 108px; font-size: 66px; line-height: 1; }
-.material-avatar-base.initials { border-radius: 50%; background: #dfd2b4; color: #344b41; font-size: 35px; font-weight: 750; }
 footer { margin-top: 24px; font-size: 13px; color: #695e49; }
 [data-palette="nacht"] { --material-primary: #353955; --material-secondary: #999ab0; --material-accent: #dc9b69; --material-paper: #f7ead5; --material-ink: #1a1926; }
 [data-palette="grau"] { --material-primary: #777; --material-secondary: #bbb; --material-accent: #ddd; --material-paper: #fafafa; --material-ink: #111; }

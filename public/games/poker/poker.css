@@ -292,11 +292,6 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 .ob-track i { display: block; height: 100%; border-radius: 4px; background: var(--gold); }
 .odds-bar b { color: var(--gold-text); font-weight: 700; min-width: 34px; text-align: right; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-.hranks { display: grid; gap: 6px; }
-.hrank { display: grid; gap: 6px; padding: 10px; border-radius: var(--r-m); background: var(--panel-2); border: 1px solid transparent; }
-.hrank.now { border-color: var(--gold); }
-.hr-head { display: flex; align-items: baseline; gap: 8px; }
-.hr-head small { color: var(--text-2); font-size: 12px; }
 .hr-now { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--gold); color: #1B1306; }
 .hr-pct { margin-left: auto; font-weight: 700; color: var(--gold-text); }
 .hr-pct.none { color: var(--text-2); font-weight: 400; }
@@ -516,10 +511,6 @@ body.cards-xl { --cs: 1.5; }
 .nudge-pop .icon-btn { flex: none; color: inherit; }
 .nudge-pop.go { animation: nudge-in .2s ease-out both; }
 @keyframes nudge-in { from { opacity: 0; } }
-body.calm .nudge-pop.go { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  .nudge-pop.go { animation: none; }
-}
 
 /* Gewinn: Chips regnen auf das Panel, bei großen Pots mehr und länger */
 .chip-rain { position: fixed; z-index: 30; pointer-events: none; }

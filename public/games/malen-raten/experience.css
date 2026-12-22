@@ -18,4 +18,3 @@
 .xp-mr-frame::after{content:'';position:absolute;left:50%;top:-44px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#b9b3a3;box-shadow:0 1px 2px #0008}
 .xp-mr-frame>svg{display:block;width:100%;height:auto}
 .xp-mr-frame>b{padding:3px 14px;border:1px solid #8a6512;border-radius:3px;background:linear-gradient(#f6dc8a,#d7a93a);color:#3a2a06;font:700 14px/1.2 Georgia,serif;letter-spacing:.04em}
-@media(prefers-reduced-motion:reduce){[data-xp='eieruhr']#kg-clock{animation:none}}

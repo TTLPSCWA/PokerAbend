@@ -1,160 +1,56 @@
-/* Shared table, hand and action styles for Skat, Doppelkopf and Hearts. */
+/* Gemeinsamer Stichtisch für Skat, Doppelkopf und Hearts: Filz, Stich, Abrechnung, Hand und Aktionen.
+   Farben, Rahmen und eigene Maße stehen beim jeweiligen Spiel. */
+.sk-world, .dk-world, .hr-world { max-width: 1000px; margin: auto; gap: 15px; }
+.sk-world button, .sk-hand button, .dk-world button, .dk-hand button { min-height: 44px; }
 
-.sk-world,
-.dk-world,
-.hr-world {
-  max-width: 1000px !important;
-  margin: auto;
-  gap: 15px !important;
-}
+.sk-head, .dk-head { text-align: center; }
+.sk-head small, .dk-head small { letter-spacing: .26em; }
+.sk-head h2, .dk-head h2 { font: 600 clamp(22px, 3vw, 34px) Georgia, serif; margin: 8px 0; }
+.sk-head p, .dk-head p { font-size: 13px; min-height: 1em; }
+.sk-chips, .dk-chips { justify-content: center; }
 
-.sk-trick article,
-.dk-trick article,
-.hr-trick article {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-}
+.sk-felt, .dk-felt, .hr-felt { width: 100%; min-height: 190px; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 10px ridge; }
+.sk-felt, .dk-felt { padding: 22px; border-radius: 80px; box-shadow: inset 0 0 50px #0006, 0 12px 24px #0003; text-align: center; }
+.sk-trick, .dk-trick, .hr-trick { display: flex; justify-content: center; gap: 22px; flex-wrap: wrap; }
+.sk-trick article, .dk-trick article, .hr-trick article { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12px; }
+.sk-trick .kc, .dk-trick .kc, .hr-trick .kc { width: 64px; height: 88px; }
 
-.sk-ledger,
-.dk-ledger,
-.hr-ledger {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  justify-content: center;
-  width: 100%;
+.sk-ledger, .dk-ledger, .hr-ledger { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 0; justify-content: center; width: 100%; }
+.sk-ledger li, .dk-ledger li, .hr-ledger li {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; min-width: var(--ledger-width, 170px); padding: 12px 16px;
+  border-radius: 8px; box-shadow: 0 3px 8px #0002;
 }
+.sk-ledger li, .dk-ledger li { border: 1px solid; border-radius: 10px; }
+.sk-ledger b, .dk-ledger b, .hr-ledger b { grid-column: 1 / -1; }
+.sk-ledger span, .dk-ledger span, .hr-ledger span { font-size: 12px; }
+.sk-ledger strong, .dk-ledger strong { grid-row: 2 / 4; grid-column: 2; font-size: 18px; }
 
-.sk-ledger b,
-.dk-ledger b,
-.hr-ledger b {
-  grid-column: 1/-1;
+.sk-hand, .dk-hand, .hr-hand {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; max-width: 860px; max-height: 176px; margin: auto; padding: 7px 8px; overflow: auto;
 }
+.sk-hand .kc, .dk-hand .kc, .hr-hand .kc { flex: 0 0 58px; width: 58px; height: 80px; font-size: 24px; min-width: 44px; touch-action: manipulation; }
+.sk-hand .kc:disabled, .dk-hand .kc:disabled, .hr-hand .kc:disabled { opacity: .55; }
+.sk-hand .kc.sk-selected, .dk-hand .kc.dk-selected, .hr-hand .kc.hr-selected { outline: 3px solid #e9c46d; outline-offset: -3px; transform: translateY(-4px); box-shadow: 0 4px 12px #0008; }
+.sk-hand .kc:focus-visible, .dk-hand .kc:focus-visible, .hr-hand .kc:focus-visible { outline: 3px solid #a7e3e5; outline-offset: 1px; }
 
-.sk-hand .kc,
-.dk-hand .kc,
-.hr-hand .kc {
-  flex: 0 0 58px;
-  width: 58px;
-  height: 80px;
-  font-size: 24px;
-  min-width: 44px;
-  touch-action: manipulation;
-}
+.sk-actions, .dk-actions, .hr-actions { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 8px; }
+.sk-actions .btn, .dk-actions .btn, .hr-actions .btn { min-height: 44px; }
+.sk-actions > span, .dk-actions > span, .hr-actions > span { font-size: 13px; }
+.sk-pick, .dk-pick { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
 
-.sk-hand .kc.sk-selected,
-.dk-hand .kc.dk-selected,
-.hr-hand .kc.hr-selected {
-  outline: 3px solid #e9c46d;
-  outline-offset: -3px;
-  transform: translateY(-4px);
-  box-shadow: 0 4px 12px #0008;
-}
-
-.sk-hand .kc:focus-visible,
-.dk-hand .kc:focus-visible,
-.hr-hand .kc:focus-visible {
-  outline: 3px solid #a7e3e5;
-  outline-offset: 1px;
-}
-
-.sk-actions .btn,
-.dk-actions .btn,
-.hr-actions .btn {
-  min-height: 44px;
-}
-
-.sk-actions>span,
-.dk-actions>span,
-.hr-actions>span {
-  font-size: 13px;
-}
-
-.sk-lobby,
-.dk-lobby {
-  max-width: 520px;
-  margin: 12px auto;
-  text-align: center;
-  font-size: 13px;
-}
-
-.sk-hand,
-.dk-hand {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  max-height: 176px;
-  overflow: auto;
-  padding: 7px 8px;
-  width: 100%;
-  max-width: 860px;
-  margin: auto;
-}
-
-.sk-hand .kc:disabled,
-.dk-hand .kc:disabled {
-  opacity: .55;
-}
-
-.sk-actions,
-.dk-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 8px;
-}
-
-.sk-pick,
-.dk-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.sk-result h3,
-.dk-result h3 {
-  font: 600 20px Georgia,serif;
-  margin: 0 0 6px;
-}
-
-.sk-result ul,
-.dk-result ul {
-  list-style: none;
-  padding: 0;
-  margin: 10px 0;
-  display: flex;
-  gap: 18px;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.sk-result li,
-.dk-result li {
-  display: grid;
-  gap: 2px;
-}
+.sk-lobby, .dk-lobby { max-width: 520px; margin: 12px auto; text-align: center; font-size: 13px; }
+.sk-result h3, .dk-result h3 { font: 600 20px Georgia, serif; margin: 0 0 6px; }
+.sk-result ul, .dk-result ul { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; list-style: none; margin: 10px 0; padding: 0; }
+.sk-result li, .dk-result li { display: grid; gap: 2px; }
 
 @media (max-width: 600px) {
-  .kg-skat .kg-table,
-  .kg-doppelkopf .kg-table,
-  .kg-hearts .kg-table {
-    padding: 12px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kg-skat *, .kg-doppelkopf *, .kg-hearts * {
-    transition: none !important;
-    animation: none !important;
-  }
+  .kg-skat .kg-table, .kg-doppelkopf .kg-table, .kg-hearts .kg-table { padding: 12px; }
+  .sk-head h2, .dk-head h2 { font-size: 22px; }
+  .sk-felt, .dk-felt { min-height: 150px; padding: 14px 8px; border-width: 6px; border-radius: 34px; }
+  .sk-trick, .hr-trick { gap: 9px; }
+  .sk-trick .kc, .hr-trick .kc { width: 49px; height: 70px; }
+  .sk-ledger li, .dk-ledger li, .hr-ledger li { flex: 1; min-width: 130px; padding: 9px; }
+  .sk-hand, .dk-hand, .hr-hand { max-height: 150px; gap: 5px; padding: 6px 2px; }
+  .sk-hand .kc, .dk-hand .kc, .hr-hand .kc { flex-basis: 46px; width: 46px; height: 67px; }
+  .sk-hand .kc, .dk-hand .kc { font-size: 20px; }
 }

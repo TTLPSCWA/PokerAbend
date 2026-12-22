@@ -22,7 +22,6 @@
 .pk-wait p { margin: 6px 0 0; }
 .pk-mine { color: var(--text); font-weight: 600; }
 .pk-mine b { color: var(--gold-text); }
-.pk-open { color: var(--gold-text); }
 
 /* Eingabezeile in der Aktionsleiste: ≥ 44 px hoch, Schrift ≥ 16 px (sonst zoomt iOS) */
 .pk-acts { width: 100%; }
@@ -67,5 +66,3 @@ body.pk-kb .kg-hint-row, body.pk-kb .pk-skip, body.pk-kb .pk-note { display: non
 .pk-nudge-hand { font-size: 44px; line-height: 1; }
 .pk-nudge-pop.go { animation: pk-nudge-in .35s ease both; }
 @keyframes pk-nudge-in { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.85); } 100% { opacity: 1; transform: translate(-50%, -50%); } }
-body.calm .pk-nudge-pop.go { animation: none; }
-@media (prefers-reduced-motion: reduce) { .pk-nudge-pop.go { animation: none; } }

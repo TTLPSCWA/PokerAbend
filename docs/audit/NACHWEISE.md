@@ -210,3 +210,32 @@ Geprüft und wegen zu kleiner Wirkung verworfen:
 | Unveränderte Stilwerte nicht noch einmal setzen | kein messbarer Unterschied in vier Spielen |
 
 - **Tests:** [`test/repeated-work.test.js`](../../test/repeated-work.test.js) und [`test/ui/steady-table.spec.js`](../../test/ui/steady-table.spec.js). Sie zählen Aufrufe und Elemente statt Zeiten.
+
+## Lauf 22 – Stylesheets (RF-06)
+
+Version 3.34.41, Ausgangsstand `76c9bba`. Die Zuordnung steht je Befund im [Register](qc-coverage.json). Neu gefunden und behoben ist QC-F-1062.
+
+- **Gemeinsame Tische:** `trick-table.css` trägt den Stichtisch von Skat, Doppelkopf und Hearts, `map-table.css` das Kartenbrett von Gebietskampf und Städtehandel, `voting.css` die Punkteliste der Abstimmungsspiele. Die Spiele behalten Farben und eigene Maße. Knobel- und Werkstattspiele teilen Lobby und Steuerleiste über `realtime.css`.
+- **Bewegung aus:** `style.css` schaltet Bewegung für alle Elemente ab. 60 Kopien davon in Spielen und Übersicht sind entfernt.
+- **`!important`:** 140 → 20. Übrig sind Stellen gegen `style`-Attribute, für versteckte Elemente, die Pause, zwei Linkfarben und „Bewegung aus“.
+- **Tote Selektoren:** 14 Klassen, zusammen 15 Regeln und fünf Teile von Regeln.
+- **Schreibweise:** Sieben Stylesheets standen in einer Zeile. Die Regeln darin sind vor und nach dem Umbruch gleich.
+- **QC-F-1062:** Backgammon hatte Regeln für Handys im Querformat, die kein Browser las. In der Abfrage fehlten Leerzeichen. Eine Prüfung aller 28.725 CSS-Angaben in Chromium fand keinen weiteren Fall.
+
+**Vergleich alt und neu:** Die echte Spiellogik erzeugte 1.362 Ansichten von 115 Spielen und Varianten, dazu Übersicht, Dialoge, Einzelspieler und Idle-Spiele. Jede gezeichnete Seite wurde gesichert und einmal mit den alten, einmal mit den neuen Stylesheets geladen. Verglichen wurden alle berechneten Eigenschaften aller Elemente samt `::before` und `::after`.
+
+| Prüfung in Chromium | Umfang | Unterschiede |
+| --- | --- | --- |
+| Alle Spiele und Seiten, 1440 × 900 und 390 × 844 | 652 Vergleiche, 287.840 Elemente | 0 |
+| Geänderte Spiele, 1920 × 1080, 768 × 1024, 844 × 390, 320 × 568 und 200 % Zoom (640 × 360) | 875 Vergleiche, 410.771 Elemente | 4, nur Backgammon im Querformat |
+| System verlangt weniger Bewegung | 326 Vergleiche | 0 |
+| Einstellung „Animationen aus“ | 326 Vergleiche | 0 |
+| UNO, Skip-Bo, Phase 10 und Knallkiste in acht Größen | 220 Vergleiche | 0 |
+| Bildvergleich Pixel für Pixel, fünf Größen | 360 Bildpaare | 1, Backgammon im Querformat |
+
+- **Gegenprobe:** Ein Pixel mehr Abstand am Skattisch wird gemeldet. Eine frühere Fassung des Vergleichs meldete ihn nicht und wurde deshalb verworfen.
+- **Zustände:** Für jedes entfernte `!important` ist im selben HTML gesucht, welche Regel sonst gewinnen könnte, auch für `hover`, `focus`, `active` und `disabled`.
+- **Beinahe geändert:** Drei Partyspiele laden `party-kit.css` ein zweites Mal. Ohne diesen Import wächst ihr Tisch auf großen Monitoren von 760 auf 998 px. Er bleibt.
+- **Nicht vereinheitlicht:** die Grenzen für Bildschirmbreiten. Jede gehört zu einem gemessenen Layout.
+- **Größe:** 817.721 → 809.819 Zeichen, obwohl sieben Dateien lesbar umbrochen sind.
+- **Tests:** [`test/css-architecture.test.js`](../../test/css-architecture.test.js) verbietet unlesbare Medienabfragen, Kopien von „Bewegung aus“, tote Selektoren und mehr als sechs gleiche Regeln in zwei Spielen. Gegen den alten Stand scheitern alle vier.

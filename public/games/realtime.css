@@ -13,13 +13,19 @@
 .rt-controls { display:flex; justify-content:center; gap:24px; align-items:center; width:100%; }
 .rt-pad { display:grid; grid-template-columns:repeat(3,52px); grid-template-rows:repeat(3,44px); gap:4px; }
 .rt-pad .btn { touch-action:none; user-select:none; -webkit-user-select:none; min-width:44px; min-height:44px; padding:0; font-size:1.4rem; }
-.rt-up { grid-area:1/2; } .rt-left { grid-area:2/1; } .rt-down { grid-area:3/2; } .rt-right { grid-area:2/3; } .rt-stop { grid-area:2/2; font-size:.8rem!important; }
+.rt-up { grid-area:1/2; } .rt-left { grid-area:2/1; } .rt-down { grid-area:3/2; } .rt-right { grid-area:2/3; } .rt-pad .rt-stop { grid-area:2/2; font-size:.8rem; }
 .rt-jump { min-height:76px; min-width:100px; touch-action:manipulation; }
 .rt-keyhint { color:#baccc1; font-size:.8rem; line-height:1.6; max-width:170px; }
 /* Gemeinsame Lobby-Geometrie der Party-Arena. Die Farben bleiben beim jeweiligen Spiel. */
 .pa-lobby { border-radius:18px; padding:24px; text-align:center; }
 .pa-lobby .game-art { width:min(100%,340px); height:auto; }
 .pa-lobby h2 { font:700 clamp(24px,4vw,38px) Georgia,serif; }
+/* Gemeinsame Lobby und Steuerleiste der Knobelspiele (challenge.css) und Werkstattspiele (workshop.css). */
+.ch-lobby .game-art,.ws-lobby .game-art { width:min(100%,320px); height:auto; max-height:190px; }
+.ch-lobby h2,.ws-lobby h2 { font:700 clamp(1.4rem,4vw,2.2rem) Georgia,serif; margin:10px; }
+.ch-lobby p,.ws-lobby p { line-height:1.6; }
+.ch-dock,.ws-dock { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; width:100%; }
+.ch-dock .rt-controls,.ws-dock .rt-controls { width:auto; }
 :is(.kg-infektionsjagd,.kg-jaeger-schatten,.kg-letzter-schutzplatz) #rt-state { font-size:clamp(12px,2vw,18px); overflow-wrap:anywhere; }
 .kg-broeckelboden .kg-main { background:radial-gradient(ellipse at top,#384b37,#171e21); }
 .kg-kronenjagd .kg-main { background:radial-gradient(ellipse at top,#42305d,#151c27); }
@@ -34,6 +40,10 @@
   .rt-head #rt-time { grid-row:1; grid-column:2; }
   .rt-label { font-size:.65rem; }
   .rt-scores li { padding:6px 8px; flex-basis:100px; } .rt-controls { gap:18px; }
+  .ch-lobby .game-art,.ws-lobby .game-art { max-height:160px; }
+  .ch-dock .rt-keyhint,.ws-dock .rt-keyhint { display:none; }
+  .ch-dock .rt-pad,.ws-dock .rt-pad { grid-template-columns:repeat(5,44px); grid-template-rows:44px; }
+  .ch-dock .rt-pad>.btn,.ws-dock .rt-pad>.btn { grid-area:auto; }
 }
 @media(max-height:550px) and (orientation:landscape) {
   .rt-head { padding-right:56px; }

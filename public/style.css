@@ -87,9 +87,9 @@ button { cursor: pointer; }
 .btn-brass:hover:not(:disabled) { background: var(--accent-hover); border-color: #8ED3AF70; }
 .btn-brass:active:not(:disabled) { background: #285E49; }
 /* Gefahr */
-.btn-red, .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-.btn-red:hover:not(:disabled), .btn-danger:hover:not(:disabled) { background: #C9504B; border-color: #C9504B; }
-.btn-red:active:not(:disabled), .btn-danger:active:not(:disabled) { background: #A23A36; }
+.btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: #C9504B; border-color: #C9504B; }
+.btn-danger:active:not(:disabled) { background: #A23A36; }
 /* Umriss-Variante für Fold */
 .btn-outline-red { background: transparent; border: 1.5px solid var(--danger); color: var(--danger-text); box-shadow: none; }
 .btn-outline-red:hover:not(:disabled) { background: rgba(184,67,63,.14); border-color: #D0605B; }

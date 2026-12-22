@@ -81,8 +81,6 @@ button.sv-cell:hover, button.sv-cell:focus-visible { outline: 2px solid var(--go
 .sv-vessel.picked img { filter: drop-shadow(0 0 3px #ffd27a) drop-shadow(0 0 7px rgba(255,210,122,.8)); }
 .sv-vessel.sinking img { animation: sv-sink .9s ease-out var(--sink-delay, 0s) both; }
 @keyframes sv-sink { 0% { transform: translate(-50%, -50%) rotate(0) scale(1); opacity: 1; } 55% { transform: translate(-50%, -47%) rotate(-6deg) scale(.95); opacity: .95; } 100% { transform: translate(-50%, -50%) rotate(-4deg) scale(1); opacity: .9; } }
-@media (prefers-reduced-motion: reduce) { .sv-vessel.sinking img { animation: none; } }
-body.calm .sv-vessel.sinking img { animation: none; }
 /* Flottenliste beim Setzen: Schiff als Bild statt Blöcken */
 .kg-schiffe[data-sv-skin=naval] .sv-hull-img { display: block; width: calc(var(--len) * 20px); height: calc(var(--wid) * 20px); position: relative; }
 .kg-schiffe[data-sv-skin=naval] .sv-hull-img img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -123,8 +121,6 @@ body.calm .sv-vessel.sinking img { animation: none; }
 .kg-schiffe[data-sv-skin=space] .sv-cell.aim { outline: 0; background: rgba(255,179,71,.12); }
 .kg-schiffe[data-sv-skin=space] .sv-cell.aim::after { content: ''; position: absolute; inset: -22%; z-index: 3; background: url('/games/schiffe/art/space/mark-aim.svg') center / 100% no-repeat; pointer-events: none; animation: sv-lock .6s ease-out; }
 @keyframes sv-lock { from { transform: scale(1.8) rotate(30deg); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .kg-schiffe[data-sv-skin=space] .sv-cell.aim::after { animation: none; } }
-body.calm .kg-schiffe[data-sv-skin=space] .sv-cell.aim::after { animation: none; }
 .kg-schiffe[data-sv-skin=space] .sv-cell.picked { box-shadow: inset 0 0 0 2px #ffb347; }
 /* Raumschiffe: Bild genau über den Zellen (n Felder breit, 130 % einer Zeile hoch) */
 .sv-vessel.space img { filter: none; }
@@ -134,8 +130,6 @@ body.calm .kg-schiffe[data-sv-skin=space] .sv-cell.aim::after { animation: none;
 .sv-vessel.space.picked img { filter: drop-shadow(0 0 4px #ffb347) drop-shadow(0 0 8px rgba(255,179,71,.7)); }
 .sv-vessel.space.sinking img { animation: sv-sink-space .9s ease-out var(--sink-delay, 0s) both; }
 @keyframes sv-sink-space { 0% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 40% { transform: translate(-50%, -50%) scale(1.04); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1); opacity: .95; } }
-@media (prefers-reduced-motion: reduce) { .sv-vessel.space.sinking img { animation: none; } }
-body.calm .sv-vessel.space.sinking img { animation: none; }
 /* Flottenliste (Setzen) und Flottenstatus */
 .kg-schiffe[data-sv-skin=space] .sv-ship { border-color: rgba(57,208,255,.35); background: #07121d; color: #d8f3ff; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; border-radius: 4px; }
 .kg-schiffe[data-sv-skin=space] .sv-ship.sel { border-color: #ffb347; background: rgba(255,179,71,.1); }

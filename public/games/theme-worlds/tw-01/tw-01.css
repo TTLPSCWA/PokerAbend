@@ -54,10 +54,6 @@ body[data-theme-world="TW-01"] .kg-monopoly .mo-decks > span { background: #3a2a
 body[data-theme-world="TW-01"] .kg-monopoly .mo-decks svg { display: none; }
 @keyframes tw1-fog { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
 @keyframes tw1-beam { from { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } to { transform: rotate(-12deg); } }
-@media (prefers-reduced-motion: reduce) {
-  body[data-theme-world="TW-01"] .kg-monopoly .mo-center::before,
-  body[data-theme-world="TW-01"] .kg-monopoly .mo-center::after { animation: none; }
-}
 
 /* Figuren: eigene Messingfiguren auf dem Farbring des Spielers (Spielerfarbe bleibt sichtbar) */
 body[data-theme-world="TW-01"] .kg-monopoly .mo-token[data-token] { background: var(--mo-owner); border-color: #11191e; }

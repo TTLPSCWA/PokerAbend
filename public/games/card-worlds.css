@@ -56,5 +56,4 @@
  :is(.kg-farbenchaos,.kg-stapelrennen,.kg-zehnetappen) .kg-main{padding:12px}
  .cw-table-head{gap:7px;padding-right:25px}.cw-table-head h2{font-size:22px}.cw-turn{font-size:9px;padding:5px 8px}.cw-lobby{grid-template-columns:.8fr 1fr;gap:18px}.cw-lobby-art{min-height:280px}.cw-brief h2{font-size:33px;margin:8px 0 12px}.cw-lead{font-size:11px;margin-bottom:14px}.cw-facts{gap:20px;padding:12px 0}.cw-facts b{font-size:22px}.cw-brief-steps{gap:14px}.cw-brief-steps>article>span{font-size:14px}
 }
-@media(prefers-reduced-motion:reduce){.cw-lobby *,.cw-result *{animation:none;transition:none}}
 .cw-table-head{padding-right:48px}

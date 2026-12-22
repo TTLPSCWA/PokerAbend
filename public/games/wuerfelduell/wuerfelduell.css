@@ -12,7 +12,7 @@
 .wd-die { display:grid; justify-items:center; gap:2px; }
 .wd-die small { font-size:13px; height:14px; color:var(--wk-muted); }
 .wd-dice .die { --d:46px; }
-.wd-atk .die,.wd-side.atk .die.wd-on { outline:3px solid #e6a68f; outline-offset:2px; }
+.wd-side.atk .die.wd-on { outline:3px solid #e6a68f; outline-offset:2px; }
 .wd-side.def .die.wd-on { outline:3px solid #8fc4e6; outline-offset:2px; }
 .wd-count { font-size:15px; }
 .wd-clash { display:grid; align-content:center; justify-items:center; gap:4px; min-width:104px; padding:10px; text-align:center; }

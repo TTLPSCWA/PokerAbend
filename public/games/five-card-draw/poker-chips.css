@@ -10,4 +10,3 @@
 .stack { display: inline-flex; flex-direction: column-reverse; }
 .stack .chip:where(span) + .chip:where(span) { margin-bottom: -14px; }
 .flying, .bet.flying { position: fixed; z-index: 50; pointer-events: none; transition: transform .38s cubic-bezier(.3,.7,.3,1), opacity .38s; }
-@media(prefers-reduced-motion:reduce){.flying{transition:none!important}}

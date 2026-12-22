@@ -69,8 +69,8 @@
   gap: .7rem;
 }
 .gs-header { background: linear-gradient(143deg, #302447, #241b36 60%, #1e3340); }
-.gs-kicker { font-weight: 720; color: var(--gs-accent) !important; margin-bottom: .25rem !important; }
-.gs-save-status { margin-top: .45rem !important; font-size: .88rem; }
+.gs-shell .gs-kicker { font-weight: 720; color: var(--gs-accent); margin-bottom: .25rem; }
+.gs-shell .gs-save-status { margin-top: .45rem; font-size: .88rem; }
 .gs-stats {
   margin: 0;
   display: grid;

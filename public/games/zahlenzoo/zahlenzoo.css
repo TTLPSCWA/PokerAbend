@@ -7,7 +7,6 @@
 .zz-over { display: grid; justify-items: center; gap: 6px; padding: 30px; font-size: 22px; border-radius: var(--r-l); background: rgba(0,0,0,.3); min-width: 260px; }
 .zz-over span { color: var(--text-2); font-size: 16px; }
 @keyframes zz-pop { from { transform: scale(.2); } }
-@media (prefers-reduced-motion: reduce) { .zz-icons i { animation: none; } }
 
 /* Spielwelt: freundlicher illustrativer Tierpark – Gehege-Zeilen, Tiergruppen umbrechen, Text nie über bewegten Tieren */
 .zz-stage { --wk-bg: linear-gradient(180deg, #3b6b3f, #244a2c); --wk-edge:#d9e8b266; --wk-accent:#ffe08a; --wk-max:620px; }

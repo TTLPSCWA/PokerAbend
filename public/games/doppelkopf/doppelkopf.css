@@ -1,23 +1,36 @@
 @import url('/games/world-kit.css');
 @import url('/games/trick-table.css');
-.kg-doppelkopf{--scene-accent:#e8b27c}
-.kg-doppelkopf #kg-main{background:radial-gradient(ellipse at top,#5a2f2f99,#24161600)}
+/* Doppelkopf: Vierersalon für das partnerschaftliche Stichspiel – Stich und öffentliche Ansagen getrennt, die eigene Partei nur in der eigenen Ansicht (VIS-087) */
+.kg-doppelkopf { --scene-accent: #e8b27c; }
+.kg-doppelkopf #kg-main { background: radial-gradient(ellipse at top, #5a2f2f99, #24161600); }
+.dk-head, .dk-call, .dk-felt, .dk-result { color: #f6e6d0; }
+.dk-head small, .dk-result strong, .dk-breakdown strong { color: #e8b27c; }
+.dk-head p { color: #dcc8b0; }
+.dk-felt { border-color: #6f4a2b; background: radial-gradient(ellipse, #5f3030, #2c1717 78%); }
 
-.dk-head{text-align:center;color:#f6e6d0}.dk-head small{letter-spacing:.26em;color:#e8b27c}.dk-head h2{font:600 clamp(22px,3vw,34px) Georgia,serif;margin:8px 0}.dk-head p{font-size:13px;color:#dcc8b0;min-height:1em}
-.dk-calls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}.dk-call{padding:4px 12px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid #e8b27c;color:#f6e6d0}.dk-call.re{background:#7f2c2c}.dk-call.kontra{background:#2c4a6f}
-.dk-felt{width:100%;min-height:190px;display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:80px;border:10px ridge #6f4a2b;background:radial-gradient(ellipse,#5f3030,#2c1717 78%);box-shadow:inset 0 0 50px #0006,0 12px 24px #0003;padding:22px;color:#f6e6d0;text-align:center}
-.dk-reserve{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.dk-reserve span{padding:10px 14px;border:1px solid #e8b27c66;border-radius:8px;font-size:13px}.dk-reserve span.now{border-color:#e8b27c;background:#e8b27c22}
-.dk-trick{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}.dk-trick .kc{width:62px;height:86px;opacity:1!important;filter:none!important}
+.dk-calls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+.dk-call { padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; border: 1px solid #e8b27c; }
+.dk-call.re { background: #7f2c2c; }
+.dk-call.kontra { background: #2c4a6f; }
+.dk-reserve { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.dk-reserve span { padding: 10px 14px; border: 1px solid #e8b27c66; border-radius: 8px; font-size: 13px; }
+.dk-reserve span.now { border-color: #e8b27c; background: #e8b27c22; }
+.dk-trick { gap: 18px; }
+.dk-trick .kc { width: 62px; height: 86px; }
 
-.dk-ledger li{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:12px 16px;background:#f3e8d6;color:#2f2018;border-radius:8px;min-width:170px;box-shadow:0 3px 8px #0002;border-top:4px solid #b9a98c}.dk-ledger li.re{border-top-color:#a63a3a}.dk-ledger li.kontra{border-top-color:#3a6aa6}.dk-ledger span{font-size:12px}.dk-ledger strong{color:#7a2d2d;font-size:18px;grid-row:2/4;grid-column:2}
-.dk-result{max-width:560px;color:#f6e6d0}.dk-result p{font-size:13px}.dk-result strong{font-size:20px;color:#e8b27c}
-
-.dk-pick select{min-height:44px}
-@media(max-width:600px){.dk-felt{border-radius:34px;padding:14px 8px;min-height:150px;border-width:6px}.dk-trick{gap:8px}.dk-trick .kc{width:46px;height:66px}.dk-ledger li{min-width:130px;flex:1;padding:9px}.dk-hand{max-height:150px;padding:6px 2px;gap:5px}.dk-hand .kc{flex-basis:46px;width:46px;height:67px;font-size:20px}.dk-head h2{font-size:22px}}
-
-/* VIS-087: Vierersalon für partnerschaftliches Stichspiel – Stich und öffentliche Ansagen getrennt, die eigene Partei nur in der eigenen Ansicht (Schloss-Chip) */
-.dk-chips { justify-content: center; }
-.dk-world .dk-ledger li { border: 1px solid #e8b9c844; border-radius: 10px; }
-.dk-world button, .dk-hand button { min-height: 44px; }
-.dk-breakdown{list-style:none;margin:8px auto;padding:0;display:grid;gap:3px;max-width:520px;text-align:left;font-size:13px}.dk-breakdown li{display:grid;grid-template-columns:4.5em 1fr auto;gap:8px;align-items:baseline;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.18)}.dk-breakdown li.re span:first-child{color:#f2c88f}.dk-breakdown li.kontra span:first-child{color:#bcd6f0}.dk-breakdown strong{font-size:14px;color:#e8b27c}
-.dk-actions .dk-skip{min-width:auto;padding-inline:10px}
+.dk-ledger li { border-color: #e8b9c844; background: #f3e8d6; color: #2f2018; }
+.dk-ledger strong { color: #7a2d2d; }
+.dk-result { max-width: 560px; }
+.dk-result p { font-size: 13px; }
+.dk-result strong { font-size: 20px; }
+.dk-breakdown { list-style: none; margin: 8px auto; padding: 0; display: grid; gap: 3px; max-width: 520px; text-align: left; font-size: 13px; }
+.dk-breakdown li { display: grid; grid-template-columns: 4.5em 1fr auto; gap: 8px; align-items: baseline; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,.18); }
+.dk-breakdown li.re span:first-child { color: #f2c88f; }
+.dk-breakdown li.kontra span:first-child { color: #bcd6f0; }
+.dk-breakdown strong { font-size: 14px; }
+.dk-pick select { min-height: 44px; }
+.dk-actions .dk-skip { min-width: auto; padding-inline: 10px; }
+@media (max-width: 600px) {
+  .dk-trick { gap: 8px; }
+  .dk-trick .kc { width: 46px; height: 66px; }
+}

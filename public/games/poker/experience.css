@@ -24,4 +24,3 @@
 #game[data-xp-poker] .card.win::after{content:'';position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 2px #e3c078,0 0 16px 3px #c99a45cc;opacity:.55}
 #game[data-xp='showdown'][data-xp-poker] .card.win::after{animation:xp-pk-brass 1.3s ease-in-out 2;will-change:opacity}
 @keyframes xp-pk-brass{50%{opacity:1}}
-@media(prefers-reduced-motion:reduce){#game[data-xp-poker] .card.win::after{animation:none!important}}
