@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.35 – 22. Dezember 2026
+
+- UNO zeichnet den Tisch wieder vollständig, solange Strafkarten offen sind. Der Fehler kam mit 3.34.34.
+- In Hold’em und Omaha funktioniert „Fold“ wieder, wenn du auch checken könntest. Seit 3.34.6 blieb der Klick dort wirkungslos.
+
 ## 3.34.34 – 22. Dezember 2026
 
 - Die englische Oberfläche ist in den Spielen und auf den Hub-Seiten deutlich vollständiger: Hinweise, Knöpfe, Hausregeln, feste Zugmeldungen und die „Ersten Schritte“ erscheinen auf Englisch. Im Blackjack heißt der Knopf für eine weitere Karte dort jetzt „Hit“.

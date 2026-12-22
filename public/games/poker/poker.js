@@ -1342,7 +1342,7 @@ async function doAction(type) {
   if (type === 'fold' && L.canCheck) {
     const lines = S.settings.foldLines || [];
     const choice = await ask({
-      title: prefs.foldJokes && lines.length ? pick(lines) : I18n.content('Wirklich folden?', 'Really fold?'),
+      title: prefs.foldJokes && lines.length ? lines[Math.floor(Math.random() * lines.length)] : I18n.content('Wirklich folden?', 'Really fold?'),
       text: I18n.content('Du könntest kostenlos checken und bleibst trotzdem in der Hand.', 'You could check for free and stay in the hand.'),
       ok: I18n.content('Trotzdem folden', 'Fold anyway'), danger: true, cancel: I18n.content('Doch checken', 'Check instead'), cancelValue: 'check',
     });

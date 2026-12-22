@@ -292,3 +292,20 @@ test('Blättern: eine Umsetzung für Tickets, Planungen und Rückblicke, Randkn�
   }
   for (const file of clients) if (file !== 'core.js') assert.doesNotMatch(read('public/' + file), /data-[a-z]+-page="\$\{/, file);
 });
+
+// 3.34.35: Seit 3.34.6 fehlte hier eine Hilfsfunktion. Der Klick auf „Fold“ blieb wirkungslos, wenn auch Checken möglich war.
+test('Hold’em: Folden trotz möglichem Check fragt nach, mit eigenem Spruch oder Standardtext', async () => {
+  const source = read('public/games/poker/poker.js'), from = source.indexOf('async function doAction(type)'), to = source.indexOf('function closeMenu()', from);
+  assert.ok(from > 0 && to > from);
+  for (const [language, standard] of [['de', 'Wirklich folden?'], ['en', 'Really fold?']]) {
+    const sent = [], asked = [], answers = [true, 'check', false, true], state = (canCheck) => ({ legal: { canCheck }, settings: { foldLines: ['Angsthase?'] } });
+    const context = i18nContext({ prefs: { foldJokes: true }, raiseValue: 40, newId: () => 'id', send: (event, data) => sent.push([event, { ...data }]),
+      ask: async (options) => { asked.push(options.title); return answers.shift(); } }, language);
+    const doAction = vm.runInContext(`let S = null; ${source.slice(from, to)} (type, next, jokes = true) => { S = next; prefs.foldJokes = jokes; return doAction(type); }`, context);
+    await doAction('fold', state(true)); await doAction('fold', state(true)); await doAction('fold', state(true)); await doAction('fold', state(true), false);
+    assert.deepEqual(asked, ['Angsthase?', 'Angsthase?', 'Angsthase?', standard]);
+    assert.deepEqual(sent.map(([, data]) => data.type), ['fold', 'check', 'fold'], 'bestätigt, doch gecheckt, geschlossen, bestätigt');
+    await doAction('fold', state(false)); await doAction('raise', state(false)); assert.equal(asked.length, 4, 'ohne Checkmöglichkeit keine Rückfrage');
+    assert.deepEqual(sent.slice(-2), [['action', { type: 'fold', id: 'id' }], ['action', { type: 'raise', id: 'id', amount: 40 }]]);
+  }
+});

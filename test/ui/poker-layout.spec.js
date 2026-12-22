@@ -50,3 +50,33 @@ test('Hold’em keeps blinds with their seats and reserves room for the hand ref
   await expect(panel).toBeHidden();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
+
+test('Hold’em: Folden trotz möglichem Check fragt nach und gilt erst mit der Bestätigung', async ({ page, app }) => {
+  await login(page, app);
+  await selectGame(page, 'poker');
+  await page.locator('#host-form button[type=submit]').click();
+  await page.locator('[data-sit]').first().click();
+  await command(page, 'addBot');
+  await command(page, 'settings', { turnTime: 0, autoNext: false });
+  // Mitgehen, bis Checken möglich ist; steigt der Bot vorher aus, beginnt die nächste Hand
+  const turn = () => page.evaluate(() => (!lastState.hand || lastState.hand.done ? 'start' : lastState.legal ? (lastState.legal.canCheck ? 'check' : 'call') : 'wait'));
+  for (let step = 0; step < 40 && await turn() !== 'check'; step++) {
+    const now = await turn();
+    if (now === 'start') await command(page, 'start');
+    else if (now === 'call') await command(page, 'action', { type: 'call', id: 'mitgehen-' + step });
+    await expect.poll(turn, { timeout: 15_000 }).not.toBe('wait');
+  }
+  expect(await turn()).toBe('check');
+
+  const fold = page.locator('#dock [data-act="fold"]:visible'), dialog = page.locator('#dlg');
+  await fold.click();
+  await expect(dialog).toBeVisible();
+  const lines = await page.evaluate(() => lastState.settings.foldLines);
+  expect(lines).toContain(await dialog.locator('h2').textContent());
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(await turn()).toBe('check');
+  await fold.click();
+  await dialog.getByRole('button', { name: 'Trotzdem folden', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => lastState.hand.done)).toBe(true);
+});

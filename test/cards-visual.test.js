@@ -6,17 +6,19 @@ import { GAMES } from '../games/index.js';
 import { backlogKitFor } from './helpers/client-helpers.js';
 
 const variants = { farbenchaos: ['classic', 'flip', 'no-mercy', 'all-wild'], stapelrennen: ['classic', 'short', 'team'], zehnetappen: ['classic', 'short', 'team'] };
-function renderer(game, language = 'de') {
+function renderer(game, language = 'de', prepare) {
   let def;
   const html = (s, ...values) => typeof s === 'string' ? s : s.reduce((out, part, i) => out + part + (values[i] ?? ''), '');
   const context = vm.createContext({
     I18n: { language, html, t: (s) => s, content: (de, en) => (language === 'en' ? en : de) },
     esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     colorMark: (c) => `<i data-colour="${c}"></i>`, svg: (s) => `<svg>${s}</svg>`, backCard: (n) => `<span>${n}</span>`,
-    kitGame: (d) => { def = d; return { render() {} }; }, kitShedding: (d) => { def = d; },
+    kitShedding: (d) => { def = d; }, prefs: {}, usePrefs() {},
   });
   context.window=context;context.BacklogKit=backlogKitFor(context);
+  const capture = () => { context.kitGame = (d) => { def = d; return { render() {}, cards: () => [] }; }; }; capture();
   vm.runInContext(readFileSync(new URL('../public/games/card-interaction.js',import.meta.url),'utf8'),context);
+  prepare?.(context); capture();
   vm.runInContext(readFileSync(new URL(`../public/games/${game}/${game}.js`, import.meta.url), 'utf8'), context);
   return def;
 }
@@ -27,6 +29,11 @@ function room(t, game, variant) {
   const watcher = r.addPlayer('Robin', null).id;
   r.start(ids[0]); return { r, ids, watcher };
 }
+// Der gemeinsame Tisch der Ablegespiele: card-shedding.js für UNO, kitShedding in kit.js für Mau-Mau
+const kit = readFileSync(new URL('../public/games/kit.js', import.meta.url), 'utf8'), shedding = readFileSync(new URL('../public/games/card-shedding.js', import.meta.url), 'utf8');
+const simpleShedding = kit.slice(kit.indexOf('function kitShedding(opts)'));
+const cardHelpers = (context) => vm.runInContext(kit.slice(kit.indexOf('const MARK_SHAPE'), kit.indexOf('function kitGame(def)')), context);
+const sharedTable = (game, language = 'de') => renderer(game, language, (context) => { cardHelpers(context); vm.runInContext(simpleShedding + shedding, context); });
 const surface = (def, s) => def.main ? def.main(s) : def.tableIntro(s) + def.extraMain(s);
 
 for (const [game, modes] of Object.entries(variants)) for (const variant of modes) {
@@ -73,4 +80,24 @@ test('Skip-Bo design: only open partner sources are interactive and retain their
   assert.ok(!own.includes('data-kind="hand" data-owner='));
   r.turn = 1;
   assert.ok(!def.main(r.view(owner)).includes(`data-owner="${partner}"`));
+});
+
+// 3.34.35: Die Ablegespiele lesen ihre Texte aus den Optionen des Spiels. Fehlt einer, zeichnet der Tisch nicht mehr.
+test('UNO und Mau-Mau: offene Strafkarten stehen am Tisch, auf Deutsch und Englisch', (t) => {
+  const { r, ids: [owner] } = room(t, 'farbenchaos', 'classic');
+  for (const [language, expected] of [['de', '+4: der Nächste zieht 4, außer er legt eine Plus-Karte drauf'], ['en', '+4: the next player draws 4 unless they stack a draw card']]) {
+    const s = r.view(owner); s.g.pending = 4;
+    assert.ok(sharedTable('farbenchaos', language).main(s).includes(`<div class="kg-chip warn">${expected}</div>`), language);
+  }
+  const { r: mau, ids: [first] } = room(t, 'maumau', 'classic'), s = mau.view(first); s.g.pending = 2;
+  assert.match(sharedTable('maumau').main(s), /<div class="kg-chip warn">der Nächste zieht 2, außer er legt eine 7<\/div>/);
+});
+
+test('Ablegespiele: Jede Option, die der gemeinsame Tisch ohne Rückfallwert liest, ist im Spiel vorhanden', () => {
+  const optional = new Set(['backCard', 'pileClass', 'wishBadge', 'cardLabel', 'filter']); // im Kit mit Rückfallwert
+  for (const [game, source] of [['farbenchaos', shedding], ['maumau', simpleShedding]]) {
+    const read = new Set([...source.matchAll(/\bopts\.(\w+)\(/g)].map((m) => m[1])), given = renderer(game, 'de', cardHelpers);
+    assert.ok(read.size >= 5, game);
+    for (const name of read) if (!optional.has(name) && !(name === 'wishes' && Array.isArray(given.wishes))) assert.equal(typeof given[name], 'function', `${game}: ${name}`);
+  }
 });

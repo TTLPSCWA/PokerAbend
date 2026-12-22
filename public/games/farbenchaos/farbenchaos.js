@@ -131,6 +131,7 @@
       ["Sonderkarten", "Aussetzen, Richtungswechsel, +2, Farbwahl und +4. Der Gewinner kassiert die Punkte der Restkarten. Welche Hausregeln gelten, steht unter „?“."],
     ]; },
     card,
+    pendingText: (g) => tx(`+${g.pending}: der Nächste zieht ${g.pending}, außer er legt eine Plus-Karte drauf`, `+${g.pending}: the next player draws ${g.pending} unless they stack a draw card`),
     sort: {
       color: (c) => COLORS.indexOf(c[1]) * 100 + VALS.indexOf(c[0]),
       number: (c) => VALS.indexOf(c[0]) * 10 + COLORS.indexOf(c[1]),
