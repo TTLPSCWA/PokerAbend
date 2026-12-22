@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import {i18nContext} from './i18n-harness.js';
-import {backlogKitFor} from './helpers/client-helpers.js';
+import {backlogKitFor,kitStub} from './helpers/client-helpers.js';
 import {copy} from '../public/games/release-rules.js';
 import {describe} from '../games/poker/engine/cards.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function client(id){
- let def;const context=i18nContext({esc,frenchCard:()=>'',backCard:()=>'',setInterval(){},PARTY_IDS:new Set(),matchMedia:()=>({addEventListener(){}}),kitGame:d=>{def=d;return {render(){}};},kitShedding:d=>{def=d;},soloGame:d=>{def=d;},WorldKit:{t:(de,en)=>en,head:({title})=>title,chip:()=>''},colorMark:()=>'',isGermanDeck:()=>false,deckCard:()=>'',deckTranslate:s=>s,deckSuitName:s=>s,deckSuitSign:s=>s,deckSuit:s=>s,deckPrefHTML:()=>''},'en');
+ let def;const context=i18nContext({esc,frenchCard:()=>'',backCard:()=>'',setInterval(){},PARTY_IDS:new Set(),matchMedia:()=>({addEventListener(){}}),kitGame:d=>{def=d;return kitStub();},kitShedding:d=>{def=d;},soloGame:d=>{def=d;},WorldKit:{t:(de,en)=>en,head:({title})=>title,chip:()=>''},colorMark:()=>'',isGermanDeck:()=>false,deckCard:()=>'',deckTranslate:s=>s,deckSuitName:s=>s,deckSuitSign:s=>s,deckSuit:s=>s,deckPrefHTML:()=>''},'en');
  for(const [key,value]of Object.entries(copy))if(!Object.hasOwn(context.EN,key))context.EN[key]=value;
  context.BacklogKit=backlogKitFor(context);vm.runInContext(readFileSync(new URL(`../public/games/${id}/${id}.js`,import.meta.url),'utf8'),context);return {def,context};
 }
@@ -68,7 +68,7 @@ test('Gedächtnisküche: Zutaten heißen auf Englisch englisch, in der Reihenfol
 });
 test('Würfelduell: ein Doppelklick schickt nur einen Angriff, bis der Server geantwortet hat',async()=>{
  const sent=[],answers=[],S={phase:'playing',turnId:'me',you:{id:'me'},settings:{health:5},players:[{id:'me',name:'Rot',inRound:true},{id:'other',name:'Blau',inRound:true}],g:{targets:['other'],health:{me:5,other:4}}};
- let def;const socket={connected:true,on(){}},session={game:'wuerfelduell'},context=i18nContext({esc,socket,session,setTimeout,clearTimeout,send:(event,data)=>{sent.push([event,{...data}]);return new Promise(resolve=>answers.push(resolve));},kitGame:d=>{def=d;return {S,render(){}};}});
+ let def;const socket={connected:true,on(){}},session={game:'wuerfelduell'},context=i18nContext({esc,socket,session,setTimeout,clearTimeout,send:(event,data)=>{sent.push([event,{...data}]);return new Promise(resolve=>answers.push(resolve));},kitGame:d=>{def=d;return kitStub({S});}});
  for(const file of ['card-interaction.js','backlog-kit.js','wuerfelduell/wuerfelduell.js'])vm.runInContext(readFileSync(new URL('../public/games/'+file,import.meta.url),'utf8'),context);
  const button={dataset:{g:'wd-attack',target:'other'}},disabled=()=>/data-g="wd-attack"[^>]*disabled/.test(def.dock(S));
  assert.equal(disabled(),false);def.onClick(button);def.onClick(button);assert.deepEqual(sent,[['duelAttack',{target:'other'}]]);assert.equal(disabled(),true);

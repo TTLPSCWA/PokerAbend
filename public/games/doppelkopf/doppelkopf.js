@@ -114,5 +114,5 @@
       else if (a === 'dk-next') commands.run('nextDeal', data);
     },
   });
-  document.addEventListener('change', (e) => { if (e.target.id === 'dk-solo') solo = e.target.value; });
+  kit.on(document, 'change', (e) => { if (e.target.id === 'dk-solo') solo = e.target.value; });
 }

@@ -57,9 +57,10 @@ for (const id of KEYBOARD_GAMES) {
       });
       await page.keyboard.down(key);
       try {
+        // Bricht in Bröckelboden die Startplatte, bevor alle vier Tasten dran waren, ist die Runde vorbei und es folgt kein Frame mehr.
         await page.waitForFunction(({ runId, round, elapsed }) => {
           const frame = window.__arenaFrame;
-          return frame?.runId === runId && frame.round === round && frame.elapsed > elapsed;
+          return lastState.phase !== 'playing' || (frame?.runId === runId && frame.round === round && frame.elapsed > elapsed);
         }, before);
       } finally {
         await page.keyboard.up(key);

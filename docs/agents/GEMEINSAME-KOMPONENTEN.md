@@ -27,12 +27,15 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Pokerspiele mit Spiel-Kit | `PokerChips.forKit` (Chips und Chip-Flüge am eigenen Tisch, Nachkauf, Betrag zum Erhöhen) | `test/client-shared-helpers.test.js` |
 | Knöpfe der Welt-Auswahl | `ThemeWorlds.pickButton`, `standardButton`, `pickHint` | `test/client-shared-helpers.test.js` |
 | Arena-Steuerung am Handy | `virtualStick` (`public/games/realtime-kit.js`) | `test/client-shared-helpers.test.js` |
+| Bühne der Echtzeitspiele | `arenaStage` (`public/games/realtime-kit.js`): Zeichenschleife, Einpassung, Tastatur, Halte-Knöpfe, Statuszeilen | `test/arena-stage.test.js`, `test/ui/view-resources.spec.js` |
+| Zierbilder mit Rückfall auf ein Zeichen | `kit.imageFallback` | `test/client-shared-helpers.test.js` |
 | Oberfläche der Idle-Spiele | `public/idle/client.js`: `createRequest`, `createLease`, `pollSession`, `importFile`, `downloadFile`, `confirmDialog`, `markup`, Fokus und Reiter | `test/idle-client.test.js`, `test/ui/idle-quality.spec.js` |
 | Vorgemalte Canvas-Bilder | `spriteCache` (`public/games/experience-common.js`) | `test/client-shared-helpers.test.js` |
 | Gleichzeitige Spielaktionen mit Frist | `TurnRoom.syncGroupTimer` (`server/turn-room.js`) | `test/game-pause.test.js` |
-| Ressourcen einer Spielansicht freigeben | `onHide` bei `registerGame` oder `kitGame`, Größenüberwachung `Responsive.observe` mit Abmeldung, gemeinsame 3D-Architektur `createTableView` | `test/ui/three-d-table.spec.js`, Brett- und Arena-Lebenszyklustests |
+| Ressourcen einer Spielansicht freigeben | `kit.on` und `kit.every` für Zuhörer und Takte eines Kit-Spiels, `onHide` bei `registerGame` oder `kitGame`, Größenüberwachung `Responsive.observe` mit Abmeldung, gemeinsame 3D-Architektur `createTableView` | `test/ui/three-d-table.spec.js`, Brett- und Arena-Lebenszyklustests |
 | Separate Browser-Sitzung am gleichen Tisch | `openRoomPeer` (`test/ui/helpers.js`) wartet auf die erste Ansicht; Aufrufer schließt den zurückgegebenen Kontext | Mehrspieler- und Zuschauertests für Karten-, Brett- und Würfelspiele |
 | Browser-Aktionsquittung | `expectRoomAction` oder `sendRoomAction` in `test/ui/room-action.js` | Echte Ablehnung, fehlende und ungültige Antwort in `test/ui/room-action.spec.js` |
+| Räume in Tests | `ownRoom` (`test/helpers/rooms.js`) schließt sie nach jedem Test, `kitStub` (`test/helpers/client-helpers.js`) ersetzt das Kit | `test/games.test.js`, `test/client-shared-helpers.test.js` |
 | Test-Zufallsfolgen | `test/helpers/seeded-random.js` für vorhandene 32-Bit-Sequenzen und Ganzzahlabbildungen | `test/seeded-random.test.js` |
 | Doppelter Code | `npm run audit:duplicates`, `scripts/audit-compare-methods.mjs` | – |
 

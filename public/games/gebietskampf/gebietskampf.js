@@ -13,15 +13,6 @@
     const src = ART[key] ? `/games/gebietskampf/art/${ART[key]}` : null;
     return `<span class="gk-icon" aria-hidden="true"><span class="gk-icon-fallback">${glyph}</span>${src && !failedArt.has(src) ? `<img class="gk-asset" src="${src}" width="64" height="64" alt="" draggable="false">` : ''}</span>`;
   };
-  document.addEventListener('load', (e) => {
-    if (e.target.matches?.('.kg-gebietskampf .gk-asset')) e.target.closest('.gk-icon')?.classList.add('loaded');
-  }, true);
-  document.addEventListener('error', (e) => {
-    if (!e.target.matches?.('.kg-gebietskampf .gk-asset')) return;
-    failedArt.add(e.target.getAttribute('src'));
-    e.target.closest('.gk-icon')?.classList.remove('loaded');
-    e.target.remove();
-  }, true);
   const cardType = (c) => c.t === null ? tx('Joker', 'Wild') : tx(SYMBOL[c.s][1], SYMBOL[c.s][2]);
   const cardIcon = (c) => c.t === null ? artIcon(null, '★') : artIcon(['flag', 'shield', null][c.s], SYMBOL[c.s][0]);
   const NEUTRAL = '#8b8f99';
@@ -238,8 +229,13 @@
       }
     },
   });
+  // Symbole: Bis das Bild geladen ist und nach einem Fehler bleibt das Zeichen stehen
+  kit.imageFallback('.gk-asset', (image) => {
+    failedArt.add(image.getAttribute('src'));
+    image.closest('.gk-icon')?.classList.remove('loaded');
+  }, (image) => image.closest('.gk-icon')?.classList.add('loaded'));
   // Tastatur: Enter und Leertaste auf einem Gebiet wirken wie ein Tippen
-  document.addEventListener('keydown', (e) => {
+  kit.on(document, 'keydown', (e) => {
     const el = e.target?.closest?.('.gk-t');
     if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
   });

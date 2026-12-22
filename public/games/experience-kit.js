@@ -28,7 +28,7 @@ export function createExperience(id, def, host = globalThis) {
   const root = () => host.document.querySelector('#kg');
   const io = () => (typeof socket === 'undefined' ? null : socket);
   const roomCode = () => (typeof session === 'undefined' ? null : session?.code) ?? null;
-  let code = null, motion = null, pending = null, quiet = true, latest = null, bound = false, ticker = null;
+  let code = null, motion = null, pending = null, quiet = true, latest = null, bound = false, ticker = null, picking = null;
   let holdUntil = 0, holdView = null, holdFresh = false;
   let generation = 0, shownKey = null, shown = null, muted = false;
   const timers = new Set();
@@ -160,14 +160,18 @@ export function createExperience(id, def, host = globalThis) {
     // Nach einem Verbindungsabbruch gilt der nächste vollständige Zustand als Ausgangslage: kein Ton, keine Bewegung.
     const lost = () => { quiet = true; settle(); motion?.setMode({ reconnecting: true }); };
     s.on('disconnect', lost); s.on('connect', lost);
-    // Auswahl-Ton für die eigene Bedienung (kein Spielereignis): `select` ist ein CSS-Selektor innerhalb von #kg.
-    if (def.select && def.palette) host.document.addEventListener('pointerdown', (event) => {
+  }
+  // Auswahl-Ton für die eigene Bedienung (kein Spielereignis): `select` ist ein CSS-Selektor innerhalb von #kg.
+  function hearPicks() {
+    if (picking || !def.select || !def.palette) return;
+    picking = new AbortController();
+    host.document.addEventListener('pointerdown', (event) => {
       const r = root();
       if (r?.dataset.xpKit === id && roomCode() === code && r.contains(event.target) && event.target.closest?.(def.select)) host.Sound?.play('select');
-    }, { passive: true });
+    }, { passive: true, signal: picking.signal });
   }
   function enter() {
-    bind();
+    bind(); hearPicks();
     const r = root(); if (r) r.dataset.xpKit = id;
     if (def.palette) host.Sound?.use(def.palette);
     if (def.ambient) host.Sound?.ambient(def.ambient);
@@ -176,6 +180,11 @@ export function createExperience(id, def, host = globalThis) {
       if (!view || roomCode() !== code || !root()?.isConnected || root().closest('[hidden]') || host.document.hidden || view.gamePaused || view.phase !== 'playing') return;
       def.interval.run(view, api(view));
     }, def.interval.ms);
+  }
+  // Ansicht verlassen oder geparkt: kein Takt und kein Zuhörer läuft weiter; enter() beginnt neu
+  function leave() {
+    host.clearInterval?.(ticker); ticker = null;
+    picking?.abort(); picking = null;
   }
 
   return {
@@ -199,7 +208,7 @@ export function createExperience(id, def, host = globalThis) {
       m.update(view, () => { def.still?.(view, api(view)); muted = true; try { def.change?.(view, from, api(view, from)); } finally { muted = false; } }, { spectator: false, paused: !!view.gamePaused });
       return true;
     },
-    enter,
+    enter, leave,
     // Echtzeit-Spiele (realtime-kit): Server-Frames kommen ohne vollen Zustand. Das Paket hört sie und zeichnet im Canvas mit.
     // `frame` liefert true, wenn das Paket die Töne übernimmt.
     paints: def.paints || {},

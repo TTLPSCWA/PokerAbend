@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import {Room} from '../games/staedtehandel/room.js';
 import {RES,SIZES} from '../games/staedtehandel/map.js';
 import {buildingFixture} from './helpers/staedtehandel-art-fixture.js';
-import {backlogKitFor,i18nFor} from './helpers/client-helpers.js';
+import {backlogKitFor,i18nFor,kitStub} from './helpers/client-helpers.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url)),text=p=>read(p).toString('utf8');
 const manifest=JSON.parse(text('public/games/staedtehandel/asset-manifest.json'));
 function renderer(lang='de',decode=true){
@@ -14,7 +14,7 @@ function renderer(lang='de',decode=true){
  class Image{constructor(){images.push(this);}async decode(){if(!decode)throw Error('Invalid image');}}
  vm.runInNewContext(text('public/games/staedtehandel/staedtehandel.js'),{
   I18n,BacklogKit:backlogKitFor({esc,I18n}),Image,window:{innerWidth:1440},esc,
-  document:{addEventListener(){},querySelectorAll:()=>[],querySelector:s=>s==='.st-svg'?{}:null},kitGame:d=>{def=d;return {render(){renders++;}};},
+  document:{addEventListener(){},querySelectorAll:()=>[],querySelector:s=>s==='.st-svg'?{}:null},kitGame:d=>{def=d;return kitStub({render(){renders++;}});},
  });
  return {def,images,get renders(){return renders;},async load(){def.afterRender();await Promise.all(images.map(i=>i.onload()));}};
 }

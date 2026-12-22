@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { GAMES } from '../games/index.js';
-import { backlogKitFor } from './helpers/client-helpers.js';
+import { backlogKitFor, kitStub } from './helpers/client-helpers.js';
 
 const variants = { farbenchaos: ['classic', 'flip', 'no-mercy', 'all-wild'], stapelrennen: ['classic', 'short', 'team'], zehnetappen: ['classic', 'short', 'team'] };
 function renderer(game, language = 'de', prepare) {
@@ -16,7 +16,7 @@ function renderer(game, language = 'de', prepare) {
     kitShedding: (d) => { def = d; }, prefs: {}, usePrefs() {},
   });
   context.window=context;context.BacklogKit=backlogKitFor(context);
-  const capture = () => { context.kitGame = (d) => { def = d; return { render() {}, cards: () => [] }; }; }; capture();
+  const capture = () => { context.kitGame = (d) => { def = d; return kitStub(); }; }; capture();
   vm.runInContext(readFileSync(new URL('../public/games/card-interaction.js',import.meta.url),'utf8'),context);
   prepare?.(context); capture();
   vm.runInContext(readFileSync(new URL(`../public/games/${game}/${game}.js`, import.meta.url), 'utf8'), context);

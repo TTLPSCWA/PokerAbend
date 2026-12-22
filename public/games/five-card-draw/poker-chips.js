@@ -57,7 +57,7 @@ return {chipClass,chipStack,animateChips};
 }};
 // Gemeinsame Tischteile der Pokerspiele mit Spiel-Kit (Five Card Draw und die PokerWorld-Varianten): Chips und Chip-Flüge am eigenen Tisch,
 // Nachkauf zwischen zwei Händen und der eingetippte Betrag. Namen im Markup: data-<short>-pot, #<short>-amount, #<short>-raise.
-window.PokerChips.forKit = ({ id, short, getKit, commands }) => {
+window.PokerChips.forKit = ({ id, short, getKit, commands }) => { // danach einmal listen(kit): Eingaben gelten nur am sichtbaren Tisch
   const active = () => session?.game === id, root = () => document.querySelector('.kg-' + id);
   const chips = PokerChips.create({ getState: () => getKit().S, $: (s) => root()?.querySelector(s === '#pot' ? `[data-${short}-pot]` : s), $$: (s) => [...(root()?.querySelectorAll(s) || [])] });
   const hand = (S) => (S?.g?.street ? { hand: { no: S.g.no, street: S.g.street, done: S.phase === 'over', result: S.g.result } } : {});
@@ -65,14 +65,16 @@ window.PokerChips.forKit = ({ id, short, getKit, commands }) => {
   const turn = (S) => ({ revision: S.g.revision, handKey: S.g.handKey }); // Zugkennung: Der Server lehnt veraltete Aktionen ab
   let amount = '';
   socket.on('disconnect', () => { if (active()) gate.invalidate(); });
-  document.addEventListener('input', (e) => { if (active() && e.target.id === short + '-amount') amount = e.target.value; });
-  document.addEventListener('submit', (e) => {
-    if (!active() || e.target.id !== short + '-raise') return;
-    e.preventDefault();
-    commands.run('action', { ...turn(getKit().S), type: 'raise', amount: Number(amount) });
-  });
+  function listen(kit) {
+    kit.on(document, 'input', (e) => { if (e.target.id === short + '-amount') amount = e.target.value; });
+    kit.on(document, 'submit', (e) => {
+      if (e.target.id !== short + '-raise') return;
+      e.preventDefault();
+      commands.run('action', { ...turn(kit.S), type: 'raise', amount: Number(amount) });
+    });
+  }
   return {
-    chipStack: chips.chipStack, turn,
+    chipStack: chips.chipStack, turn, listen,
     get amount() { return amount; },
     get rebuying() { return gate.busy; },
     // Neuer Stand: Mit jeder Setzrunde beginnt der Betrag beim Mindestwert, die Einsätze fliegen in den Pot

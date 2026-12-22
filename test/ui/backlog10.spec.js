@@ -138,7 +138,7 @@ test('Gummiband-Challenge: keyboard listeners belong to the visible arena', asyn
     const active = new Set();
     const add = document.addEventListener;
     document.addEventListener = function (type, listener, options) {
-      if (['bandKeyDown', 'bandKeyUp'].includes(listener?.name)) {
+      if (type.startsWith('key') && new Error().stack.includes('/games/realtime-kit.js')) {
         const signal = options?.signal;
         const entry = { type, signal };
         active.add(entry);

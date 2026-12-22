@@ -124,7 +124,7 @@ Object.assign(window.EN || {}, { 'Was ist neu?': 'What’s new?', 'Fehler melden
   async function startBugReport() {
     if (!profile.name) { openProfile(true); return; }
     location.hash = '#tickets';
-    for (let i = 0; i < 50 && !ticketCache.data; i++) await new Promise((r) => setTimeout(r, 100));
+    await loadTickets();
     if (ticketCache.data) openTicketEditor(null, { type: 'bug', description: bugDescription() });
   }
 })();

@@ -126,8 +126,7 @@
       </ul>`,
   });
   // Restzeit herunterzählen (nur während einer Werwolf-Partie; sonst keine DOM-Abfrage alle 500 ms)
-  setInterval(() => {
-    if (session?.game !== 'werwolf') return;
+  kit.every(500, () => {
     document.querySelectorAll('[data-dl]').forEach((el) => { const s = Math.max(0, Math.ceil((Number(el.dataset.dl) - gameNow(kit.S)) / 1000)); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; });
-  }, 500);
+  });
 }

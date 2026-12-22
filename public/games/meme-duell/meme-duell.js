@@ -108,8 +108,6 @@
     const show = document.querySelector('[data-meme-preview]');
     if (show) show.innerHTML = preview(editor.template,draft);
   }
-  document.addEventListener('input', onInput);
-  document.addEventListener('change', onInput);
 
   async function exportPng() {
     const svg = document.querySelector('[data-meme-preview] svg');
@@ -326,4 +324,5 @@
       }
     },
   });
+  for (const type of ['input', 'change']) kit.on(document, type, onInput);
 }

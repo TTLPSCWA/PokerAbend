@@ -13,10 +13,11 @@ import { Room } from '../games/monopoly/room.js';
 import { GAMES } from '../games/index.js';
 import { configureBoards, boardStore } from '../games/monopoly/boards.js';
 import { botMove } from '../games/monopoly/bot.js';
+import { ownRoom } from './helpers/rooms.js';
 
 const DIR = 'public/games/theme-worlds/tw-01';
 function table(world = 'TW-01', settings = {}, n = 2) {
-  const r = new Room('TW01', settings, () => {}); r.cardWorld = world;
+  const r = ownRoom(new Room('TW01', settings, () => {})); r.cardWorld = world;
   const ids = Array.from({ length: n }, (_, i) => { const p = r.addPlayer('S' + i, null); r.sit(p.id); return p.id; }); r.start(ids[0]); return { r, ids };
 }
 
@@ -64,21 +65,20 @@ test('TW-01 am Tisch: Brett, Protokoll, Karten und Figurennamen in der Welt; Wir
   assert.equal(r.card.text, 'Ein Telegramm ruft dich zurück zum Hafen: ziehe vor auf Los · Alter Kai und kassiere den Startbonus.');
   assert.equal(r.people[a].position, 0); assert.equal(r.people[a].money, before + 200);
   r.decks.chest = [1, ...r.decks.chest.filter((n) => n !== 1)]; const m = r.people[a].money; r.drawCard(a, 'chest'); assert.equal(r.people[a].money, m + 200);
-  r.dispose();
   // Figurenname beim Wählen
-  const lobby = new Room('TOK', {}, () => {}); lobby.cardWorld = 'TW-01'; const p = lobby.addPlayer('Anna', null); lobby.chooseToken(p.id, 'cat');
-  assert.equal(lobby.acts[p.id].text, 'wählt Schwarze Katze'); lobby.dispose();
+  const lobby = ownRoom(new Room('TOK', {}, () => {})); lobby.cardWorld = 'TW-01'; const p = lobby.addPlayer('Anna', null); lobby.chooseToken(p.id, 'cat');
+  assert.equal(lobby.acts[p.id].text, 'wählt Schwarze Katze');
 });
 
 test('TW-01: Standard („Standard“-Auswahl) stellt alle Standardnamen wieder her; eigene Bretter behalten ihre 28 Namen', () => {
   const { r } = table(); assert.equal(r.fieldName(1), 'Fischergasse');
-  r.cardWorld = null; assert.deepEqual(r.fieldNames(), BOARD.map((f) => f.name)); r.dispose();
+  r.cardWorld = null; assert.deepEqual(r.fieldNames(), BOARD.map((f) => f.name));
   const dir = mkdtempSync(join(tmpdir(), 'tw01-')); configureBoards(dir);
   try {
     const own = boardStore().save({ title: 'Unser Abend', names: PROPERTIES.map((i) => 'Eigen ' + i) });
-    const r2 = new Room('OWN', { board: own.id }, () => {}); r2.cardWorld = 'TW-01'; r2.validateStart();
+    const r2 = ownRoom(new Room('OWN', { board: own.id }, () => {})); r2.cardWorld = 'TW-01'; r2.validateStart();
     for (const f of BOARD) assert.equal(r2.fieldName(f.index), PROPERTIES.includes(f.index) ? 'Eigen ' + f.index : TW01_FIELDS[f.index]);
-    assert.deepEqual(boardStore().get(own.id).names, PROPERTIES.map((i) => 'Eigen ' + i), 'gespeichertes Brett unverändert'); r2.dispose();
+    assert.deepEqual(boardStore().get(own.id).names, PROPERTIES.map((i) => 'Eigen ' + i), 'gespeichertes Brett unverändert');
   } finally { configureBoards(null); }
 });
 
@@ -88,7 +88,7 @@ test('TW-01 ändert keine Regeln: Bot-Partien mit Welt enden regulär, Geld und 
     while (r.phase === 'playing' && steps++ < 40000) botMove(r, r.botDue() || r.currentId);
     assert.equal(r.phase, 'over', `Partie ${k}`);
     assert.equal(r.bank + r.pot + Object.values(r.people).reduce((s, p) => s + p.money, 0), 10000000);
-    assert.ok(Object.values(r.people).every((p) => p.money >= 0)); r.dispose();
+    assert.ok(Object.values(r.people).every((p) => p.money >= 0));
   }
   assert.deepEqual(BOARD.filter((f) => f.price).map((f) => f.price).slice(0, 3), [60, 60, 200]); // Preise unverändert (Stichprobe)
 });

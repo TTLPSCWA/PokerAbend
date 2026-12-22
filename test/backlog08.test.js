@@ -8,12 +8,13 @@ import { STEP_MS } from '../games/realtime-room.js';
 import { LAG_CAP, TAP_RATE } from '../games/arcade-room.js';
 import { arcadeIntent } from '../games/arcade-bot.js';
 import { makeChart, makeItems, makeGrid, blastCells, cellIndex, giftY, GIFT, FREEZE, BOMB, SPAWNS, NOTE_WINDOWS } from '../games/arcade-logic.js';
+import { ownRoom } from './helpers/rooms.js';
 
 const ids = ['geschenkfaenger', 'rhythmus-rausch', 'stillgestanden', 'bomben-duell'];
 
 function setup(game, n = 2, settings = {}, bots = false) {
   n = Math.max(2, n); // Mindestzahl; Tests mit „einer“ Person ignorieren die zweite einfach
-  const r = GAMES[game].create('TEST', { playSecs: 20, rounds: 2, ...settings }, () => {});
+  const r = ownRoom(GAMES[game].create('TEST', { playSecs: 20, rounds: 2, ...settings }, () => {}));
   r.game = game;
   const host = r.addPlayer('Host'); host.connected = true;
   for (let i = 0; i < n; i++) { const p = r.addPlayer('Player ' + i, null, { bot: bots }); p.bot = bots; p.connected = true; r.sit(p.id); }

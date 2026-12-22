@@ -17,3 +17,6 @@ export function backlogKitFor({ esc, commands, I18n = i18nFor(), toast = () => {
   vm.runInNewContext(backlogKitSource, { window, esc, I18n, toast, console });
   return { ...window.BacklogKit, ...(commands ? { commands } : {}) };
 }
+
+/** Rückgabe von kitGame für Tests, die nur die Definition eines Spiels prüfen: zeichnet nichts und nimmt Zuhörer und Takte entgegen. */
+export const kitStub = (extra = {}) => ({ S: null, render() {}, on() {}, every() {}, imageFallback() {}, cards: () => [], ...extra });

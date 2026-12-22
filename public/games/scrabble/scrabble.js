@@ -35,7 +35,7 @@
     },
     onChange(t){if(t.dataset.g==='sc-joker'){joker=t.value;preview=null;}},
   });
-  document.addEventListener('dragstart',e=>{const t=e.target.closest?.('[data-g=sc-tile]');if(t&&session?.game==='scrabble'&&editable(kit.S))e.dataTransfer.setData('text/plain',t.dataset.id);});
-  document.addEventListener('dragover',e=>{if(session?.game==='scrabble'&&e.target.closest?.('[data-g=sc-square]')&&editable(kit.S))e.preventDefault();});
-  document.addEventListener('drop',e=>{const t=e.target.closest?.('[data-g=sc-square]');if(session?.game!=='scrabble'||!t||!editable(kit.S))return;e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(!kit.S.g.rack?.some(x=>x.id===id)||draft.some(x=>x.id===id))return;selected=id;put(Number(t.dataset.pos),kit.S);});
+  kit.on(document,'dragstart',e=>{const t=e.target.closest?.('[data-g=sc-tile]');if(t&&editable(kit.S))e.dataTransfer.setData('text/plain',t.dataset.id);});
+  kit.on(document,'dragover',e=>{if(e.target.closest?.('[data-g=sc-square]')&&editable(kit.S))e.preventDefault();});
+  kit.on(document,'drop',e=>{const t=e.target.closest?.('[data-g=sc-square]');if(!t||!editable(kit.S))return;e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(!kit.S.g.rack?.some(x=>x.id===id)||draft.some(x=>x.id===id))return;selected=id;put(Number(t.dataset.pos),kit.S);});
 }

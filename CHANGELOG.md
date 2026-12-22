@@ -2,6 +2,13 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.37 – 22. Dezember 2026
+
+- Bomben-Duell behält deine Laufrichtung, wenn du beim Laufen eine Bombe legst.
+- Ein Controller löst am geparkten Pokertisch keine Aktion mehr aus.
+- „Fehler melden“ öffnet das Formular auch, wenn die Ticketliste langsam lädt.
+- Verlassene und geparkte Spiele arbeiten nicht mehr im Hintergrund weiter. Der Pokertisch zeichnet nur noch laufend neu, solange eine Uhr läuft.
+
 ## 3.34.36 – 22. Dezember 2026
 
 - Spielhalle und Factory Empire blockieren deine Aktionen nicht mehr, während sie den Stand im Hintergrund nachladen. Ein gerade gedrückter Knopf bleibt dabei stehen. Im Studio war das schon so.

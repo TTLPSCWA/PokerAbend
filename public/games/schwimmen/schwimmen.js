@@ -147,8 +147,8 @@
       </ul>`,
   });
   // „Letzter Durchgang“ zuklappen merkt sich, welcher Durchgang es war
-  document.addEventListener('toggle', (e) => {
+  kit.on(document, 'toggle', (e) => {
     const d = e.target;
     if (d.matches?.('.sw-last') && !d.open) closedDeal = Math.max(closedDeal, Number(d.dataset.deal));
-  }, true);
+  }, { capture: true });
 }

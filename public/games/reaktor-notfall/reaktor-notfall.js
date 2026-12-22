@@ -18,5 +18,5 @@
   reveal(S){const r=S.g.result;if(!r)return '';return `<section class="rn-board ${r.solved?'rn-ok':'rn-bad'}"><h3>${r.solved?tx('Anlage stabilisiert ✓','Plant stabilised ✓'):tx('Die Anlage ist überhitzt ✕','The plant overheated ✕')}</h3><p>${tx('Richtiger Code','Correct code')}: <b class="rn-code">${esc(r.code)}</b></p><h3>${tx('Alle Hinweise','All clues')}</h3><ul class="rn-shared">${r.clues.map(c=>`<li><b>${esc(c.by?pkName(S,c.by):'?')}</b> ${esc(tx(c.text[0],c.text[1]))}</li>`).join('')}</ul></section>`;},
   submit:(_kind,text)=>{const g=kit.S.g;draft=text;return send('propose',{key:g.key,question:g.question,code:text});},
  });
- document.addEventListener('input',e=>{if(session?.game==='reaktor-notfall'&&e.target.id==='pk-in'){e.target.value=e.target.value.replace(/\D/g,'');draft=e.target.value;}});
+ kit.on(document,'input',e=>{if(e.target.id==='pk-in'){e.target.value=e.target.value.replace(/\D/g,'');draft=e.target.value;}});
 }

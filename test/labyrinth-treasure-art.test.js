@@ -4,23 +4,23 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 import {rotate} from '../games/labyrinth-brett/rules.js';
-import {backlogKitFor} from './helpers/client-helpers.js';
+import {backlogKitFor,kitStub} from './helpers/client-helpers.js';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const manifest=JSON.parse(read('public/games/labyrinth-brett/asset-manifest.json'));
 const source=read('public/games/labyrinth-brett/labyrinth-brett.js');
 function renderer(language='de') {
-  let def, errorHandler;
+  let def, images;
   const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
   vm.runInNewContext(source,{
     I18n:{content:(de,en)=>language==='de'?de:en},
     esc,
     GameDesign:{hero:()=>''},
     BacklogKit:backlogKitFor({esc,commands:()=>({blocked:()=>false,notice:()=>''})}),
-    document:{addEventListener:(type,callback,capture)=>{if(type==='error'){assert.equal(capture,true);errorHandler=callback;}else assert.equal(type,'keydown');}},
-    kitGame:d=>{def=d;return {render(){}};},
+    document:{addEventListener:type=>assert.equal(type,'keydown')},
+    kitGame:d=>{def=d;return kitStub({imageFallback:(selector,failed)=>{images={selector,failed};}});},
   });
-  return {def,errorHandler};
+  return {def,images};
 }
 function state(treasure=0, mask=3) {
   return {turnId:'a',you:{id:'a'},players:[{id:'a',name:'Anna'},{id:'b',name:'Ben'}],g:{
@@ -91,8 +91,9 @@ test('Labyrinth art: original DE/EN names label cells and spare, secret future t
 });
 
 test('Labyrinth art: load errors switch only this game’s images to the existing number fallback',()=>{
-  const {errorHandler}=renderer();let removed=false,fallback=false;
-  errorHandler({target:{matches:()=>false}});
-  errorHandler({target:{matches:()=>true,closest:selector=>{assert.equal(selector,'.ml-treasure');return {classList:{add:cls=>{assert.equal(cls,'ml-treasure-fallback');fallback=true;}}};},remove:()=>{removed=true;}}});
-  assert.ok(removed&&fallback);
+  // Zuhörer, Auswahl im eigenen Spiel und das Entfernen des Bildes prüft „Zierbilder“ in client-shared-helpers.test.js am echten Kit
+  const {images}=renderer();let fallback=false;
+  assert.equal(images.selector,'.ml-treasure-icon');
+  images.failed({closest:selector=>{assert.equal(selector,'.ml-treasure');return {classList:{add:cls=>{assert.equal(cls,'ml-treasure-fallback');fallback=true;}}};}});
+  assert.ok(fallback);
 });

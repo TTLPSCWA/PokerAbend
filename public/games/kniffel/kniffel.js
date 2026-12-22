@@ -92,12 +92,6 @@
     if(session?.game==='kniffel'&&!parked)kit.render();
   });
 
-  document.addEventListener('change',event=>{
-    if(!event.target.matches('#kniffel-3d-angles [data-3d-quality]'))return;
-    store.set(graphicsKey,event.target.value);
-    rerenderAt('[data-3d-quality]');
-  });
-
   function rollAction(g, myTurn) {
     if (!myTurn || g.rolls >= 3) return '';
     if (rollPending) return '<button type="button" class="btn kn-roll" data-g="roll" aria-disabled="true">'+tx('Wurf läuft','Rolling')+'</button>';
@@ -260,5 +254,10 @@
         <li>Hausregel <b>Extra-Kniffel-Bonus</b>: Jeder weitere Kniffel bringt 50 Punkte extra, wenn das Kniffel-Feld schon 50 hat.</li>
         <li>Hausregel <b>Joker</b>: Bei einem weiteren Kniffel musst du erst das passende obere Feld nehmen. Ist das belegt, zählt er unten in jedem Feld voll (Full House 25, Straßen 30/40) – sonst oben 0.</li>
       </ul>`,
+  });
+  kit.on(document,'change',event=>{
+    if(!event.target.matches('#kniffel-3d-angles [data-3d-quality]'))return;
+    store.set(graphicsKey,event.target.value);
+    rerenderAt('[data-3d-quality]');
   });
 }

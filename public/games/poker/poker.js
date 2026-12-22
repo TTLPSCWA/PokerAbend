@@ -471,7 +471,7 @@ function render() {
   checkGifts();
   renderGamePause(S);
   syncPoker3D();
-  clockFrame ??= requestAnimationFrame(tick);
+  startClocks();
 }
 
 // Nach dem Showdown: wie die Chancen auf jeder Straße standen (nur gezeigte Hände)
@@ -731,41 +731,36 @@ let clockFrame = null;
 function pokerTableVisible() {
   return !!session && !parked && $('#game-root')?.hidden === false && $('#game')?.hidden === false;
 }
+// Elemente mit laufender Zeit. render() baut sie neu auf, deshalb müssen sie nicht in jedem Bild gesucht werden.
+const clocks = { seat: null, ring: null, blind: null, mine: null, next: null };
+function findClocks() {
+  clocks.seat = $('.seat.turn'); clocks.ring = clocks.seat?.querySelector('.ring-fg');
+  clocks.blind = $('[data-blindclock]'); clocks.mine = $('[data-myclock]'); clocks.next = $('[data-countdown]');
+}
+function startClocks() {
+  findClocks();
+  clockFrame ??= requestAnimationFrame(tick);
+}
+// Restzeit des laufenden Zugs in ms: angehalten steht sie, ohne Zeitlimit gibt es keine
+const turnLeft = () => (S.frozen && S.hand.frozenLeft != null ? S.hand.frozenLeft : S.hand.deadline ? S.hand.deadline - gameNow(S) : null);
 function tick() {
   clockFrame = null;
   if (!S || !pokerTableVisible()) return;
-  const seat = $('.seat.turn');
-  const fg = seat?.querySelector('.ring-fg');
-  if (fg) {
-    const frozenLeft = S?.frozen ? S.hand?.frozenLeft : null;
-    if (S?.hand && !S.hand.done && (S.hand.deadline || frozenLeft != null) && S.hand.turnTime) {
-      const total = Math.max(1, S.hand.turnTime) * 1000;
-      const left = frozenLeft != null ? frozenLeft : S.hand.deadline - gameNow(S);
-      const f = Math.max(0, Math.min(1, left / total));
-      fg.style.strokeDashoffset = String(RING * (1 - f));
+  const { seat, ring, blind, mine, next } = clocks, h = S.hand, left = h && !h.done ? turnLeft() : null, put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  if (ring) {
+    if (left !== null && h.turnTime) {
+      ring.style.strokeDashoffset = String(RING * (1 - Math.max(0, Math.min(1, left / (Math.max(1, h.turnTime) * 1000)))));
       seat.classList.toggle('low', left < 8000);
-    } else fg.style.strokeDashoffset = '0'; // ohne Zeitlimit: voller Ring
+    } else ring.style.strokeDashoffset = '0'; // ohne Zeitlimit: voller Ring
   }
-  const bc = $('[data-blindclock]');
-  const nb = S?.blinds?.next;
-  if (bc && nb?.msLeft != null && S.blinds.running) {
-    const t = mmss(nb.msLeft - (gameNow(S) - S.now));
-    if (bc.textContent !== t) bc.textContent = t;
+  if (blind && S.blinds?.running && S.blinds.next?.msLeft != null) put(blind, mmss(S.blinds.next.msLeft - (gameNow(S) - S.now)));
+  if (mine && S.legal && left !== null) {
+    put(mine.firstChild, String(Math.max(0, Math.ceil(left / 1000))));
+    mine.classList.toggle('low', left < 8000);
   }
-  const mc = $('[data-myclock]');
-  if (mc && S?.hand && S.legal) {
-    const frozenLeft = S.frozen ? S.hand.frozenLeft : null;
-    const left = frozenLeft != null ? frozenLeft : S.hand.deadline ? S.hand.deadline - gameNow(S) : null;
-    if (left !== null) {
-      const secs = String(Math.max(0, Math.ceil(left / 1000)));
-      const b = mc.firstChild;
-      if (b.textContent !== secs) b.textContent = secs;
-      mc.classList.toggle('low', left < 8000);
-    }
-  }
-  const cd = $('[data-countdown]');
-  if (cd && S?.nextAt) cd.textContent = Math.max(0, Math.ceil((S.nextAt - gameNow(S)) / 1000));
-  clockFrame = requestAnimationFrame(tick);
+  if (next && S.nextAt) put(next, String(Math.max(0, Math.ceil((S.nextAt - gameNow(S)) / 1000))));
+  // Nächstes Bild nur, solange eine Uhr läuft. Angehalten oder ohne Zeitlimit reicht das eine Bild nach render().
+  if (left !== null && !S.frozen && (ring || mine) || blind && S.blinds?.running || next && S.nextAt) clockFrame = requestAnimationFrame(tick);
 }
 
 // Töne und Hinweise bei Zustandswechseln
@@ -1507,15 +1502,19 @@ async function askNotify() {
 let padOn = false;
 const padPrev = {};
 window.addEventListener('gamepadconnected', () => {
-  if (!padOn) { padOn = true; requestAnimationFrame(pollPad); toast('Controller erkannt – Hilfe unter „Ich“'); }
+  if (!padOn) { padOn = true; startPad(); toast('Controller erkannt – Hilfe unter „Ich“'); }
   if (panel === 'me') renderPanel(true);
 });
 window.addEventListener('gamepaddisconnected', () => {
   padOn = [...(navigator.getGamepads?.() || [])].some(Boolean);
   if (panel === 'me') renderPanel(true);
 });
+// Nur am sichtbaren Tisch: Sonst würde ein Knopfdruck in der Übersicht oder in einem anderen Spiel hier eine Aktion auslösen.
+let padFrame = null;
+function startPad() { if (padOn) padFrame ??= requestAnimationFrame(pollPad); }
 function pollPad() {
-  if (!padOn) return;
+  padFrame = null;
+  if (!padOn || !pokerTableVisible()) return;
   for (const gp of navigator.getGamepads?.() || []) {
     if (!gp) continue;
     gp.buttons.forEach((b, i) => {
@@ -1524,7 +1523,7 @@ function pollPad() {
       padPrev[k] = b.pressed;
     });
   }
-  requestAnimationFrame(pollPad);
+  startPad();
 }
 // Standard-Belegung: 0 = A, 1 = B, 2 = X, 4 = LB, 5 = RB, 9 = Start
 function padPress(i) {
@@ -1561,7 +1560,7 @@ registerGame('poker', {
     poker3DView?.dispose();
   },
   show() {
-    $('#game').hidden = false; render();
+    $('#game').hidden = false; render(); startPad();
     // Erste Schritte beim ersten Poker-Abend in diesem Browser
     const { code, game } = session;
     clearTimeout(pokerIntroTimer);

@@ -20,7 +20,7 @@ function expeditionGame(def){
   lobby(){return `<section class="ex-lobby" style="--ex-bg:${def.bg};--ex-accent:${def.accent}">${illustration()}<p>${esc(def.tag)}</p><h2>${esc(tx(def.de,def.en))}</h2><p>${esc(tx(...def.brief))}</p><small>${tx('Tastatur und Touch · der Server ist Schiedsrichter','Keyboard and touch · the server is the referee')}</small></section>`;},state,paint,
   body:grid?(ctx,p,i,{person,palette,isMe})=>{ctx.save();ctx.fillStyle=palette[i%palette.length];ctx.strokeStyle=isMe?'#fff':'#142523';ctx.lineWidth=isMe?3:2;ctx.beginPath();ctx.arc(p.x,p.y+8,12,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='18px system-ui';ctx.fillText(person?.avatar||String(i+1),p.x,p.y+8);ctx.restore();}:undefined,
   canInput:(g,S)=>!g.bodies.find(p=>p.id===S.you?.id)?.finished&&g.advanceAt===null,
-  vector:stick.vector,release:stick.reset,
+  vector:stick.vector,release:stick.reset,space:def.kind==='push'?(down)=>{if(down)action('push');}:undefined,
   fit:grid?({wrap,canvas,frame:g})=>{if(!zoom)return false;canvas.style.width=Math.floor(Math.max(wrap.clientWidth*1.6,(g?.cols||11)*44,(g?.rows||7)*66))+'px';}:undefined,
   dock(S,controls){return `<div class="ex-dock${grid?'':' ex-joystick'}">${controls}${grid?'':stick.html()}<div class="ex-extra">${def.kind==='push'?`<button class="btn btn-brass" data-g="ex-push">${tx('Stoß','Push')} / Space</button>`:''}${grid?`<button class="btn" data-g="ex-zoom" aria-pressed="${zoom}">${tx('Zoom','Zoom')} ${zoom?'−':'+'}</button>`:''}${S.g?.flagsEnabled?`<button class="btn" data-g="ex-flag" aria-pressed="${flagMode}">⚑ ${tx('Flaggen','Flags')}</button>`:''}</div></div>`;},
   onClick(el){if(el.dataset.g==='ex-push')action('push');if(el.dataset.g==='ex-zoom'){zoom=!zoom;fit();el.setAttribute('aria-pressed',String(zoom));el.textContent=tx('Zoom','Zoom')+' '+(zoom?'−':'+');}if(el.dataset.g==='ex-flag'){flagMode=!flagMode;el.setAttribute('aria-pressed',String(flagMode));}},
@@ -28,6 +28,5 @@ function expeditionGame(def){
    stick.bind(()=>isActive()&&mine(current())?.alive,()=>api.pump(true));
   }
  });
- document.addEventListener('keydown',e=>{if(def.kind==='push'&&e.code==='Space'&&!e.repeat&&!e.target.closest?.('input,textarea,select,dialog,.panel')&&isActive()){e.preventDefault();action('push');}});
  return kit;
 }

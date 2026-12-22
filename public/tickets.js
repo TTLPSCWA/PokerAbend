@@ -17,9 +17,13 @@ window.addEventListener('discordaccesschange', () => {
     dialog.replaceChildren();
   }
 });
-async function loadTickets(force = false) {
+let ticketLoad = null; // letzte Abfrage: Wer dieselbe Liste noch während des Ladens braucht, wartet auf sie
+function loadTickets(force = false) {
   const key = ticketURL();
-  if (!force && ticketCache.key === key && (ticketCache.loading || ticketCache.data)) return;
+  if (force || ticketCache.key !== key || !(ticketCache.loading || ticketCache.data)) ticketLoad = requestTickets(key);
+  return ticketLoad;
+}
+async function requestTickets(key) {
   const request = ++ticketRequest;
   ticketCache = { key, data: ticketCache.key === key ? ticketCache.data : null, error: '', loading: true };
   try {

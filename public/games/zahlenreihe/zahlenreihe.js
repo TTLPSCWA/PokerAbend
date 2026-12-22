@@ -14,5 +14,5 @@
     onClick(t){if(t.dataset.g==='refresh-state')commands.refresh();},
     reveal(S){const r=S.g.reveal;if(!r)return '';return `<section class="sequence-reveal"><h3>${tx('Lösung','Solution')}: ${r.answer.join(' · ')}</h3><p>${esc(I18n.content(r.explanation,r.explanationEn))}</p><ul class="bg-score-list">${r.guesses.map((g)=>`<li><b>${BacklogKit.name(S,g.id)}</b><span>${g.value.join(' · ')} ${g.correct?'✓':'✗'}</span><span>${g.spectator?tx('zum Spaß','for fun'):`+${g.pts}`}${g.bonus?' ⚡':''}</span></li>`).join('')}</ul>${r.missing.length?`<p>${tx('Ohne Antwort','No answer')}: ${r.missing.map((id)=>BacklogKit.name(S,id)).join(', ')}</p>`:''}</section>`;},
   });
-  document.addEventListener('input',(e)=>{if(session?.game==='zahlenreihe'&&e.target.id==='pk-in')draft=e.target.value;});
+  kit.on(document,'input',(e)=>{if(e.target.id==='pk-in')draft=e.target.value;});
 }

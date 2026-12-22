@@ -9,6 +9,8 @@
 //   onDrop(quelle, ziel, S) → Karte per Ziehen abgelegt (Desktop; Ziele tragen data-drop),
 //   peek: true → bei überlappender Hand (Handy) erst vergrößern, zweites Tippen spielt,
 //   status(S, myTurn) → eigene Statuszeile oben, direction: false → keinen Richtungspfeil zeigen, afterRender(S) → nach dem Zeichnen (z. B. Animationen),
+//   Rückgabe: S, render(), command(…) und für alles, was am Dokument hängt oder tickt: on(ziel, ereignis, fn), every(ms, fn) – läuft nur in der sichtbaren Ansicht;
+//   imageFallback(selektor, fehlt, geladen) für Zierbilder über einem Zeichen,
 //   resultTitle(S) → eigene Überschrift am Rundenende (sonst Text bzw. Sieger), rootAttr → festes Attribut am Spielbereich (z. B. für art.css),
 //   prefs() → eigene Schalter im Reiter „Ich“, standExtra(S) → zusätzlicher Teil im Reiter „Stand“,
 //   intro: [[Überschrift, Text], …] → Erste Schritte beim ersten Spiel (3 Schritte), sounds(S, prev) → eigene Töne (Namen aus SFX),
@@ -231,9 +233,24 @@ function kitGame(def) {
   const optionLines = () => gameOptions().map((o) => `${uiText(o.label)}: <b>${o.type === 'bool' ? (S.settings[o.key] ? I18n.content('an', 'on') : I18n.content('aus', 'off')) : o.type === 'select' ? uiText(String(o.values.find((v) => v.value === S.settings[o.key])?.label ?? S.settings[o.key])) : esc(S.settings[o.key])}</b>`);
   const seatedCount = () => S.players.filter((p) => p.seated).length;
 
+  // Globale Zuhörer und Takte gehören der sichtbaren Ansicht: on() und every() merken sie, show() schaltet sie ein, onHide() gibt sie frei.
+  const resources = [];
+  let view = null;
+  const own = (start) => { resources.push(start); if (view) start(view.signal); };
+  const on = (target, type, fn, options = {}) => own((signal) => target.addEventListener(type, fn, { ...options, signal }));
+  const every = (ms, fn) => own((signal) => { const id = setInterval(fn, ms); signal.addEventListener('abort', () => clearInterval(id)); });
+  // Zierbild, das ein Zeichen überdeckt: Lädt es nicht, verschwindet es und das Zeichen bleibt. load und error steigen nicht auf, daher capture.
+  function imageFallback(selector, failed, loaded) {
+    const forImage = (fn) => (e) => { if (e.target.matches?.('#kg ' + selector)) fn(e.target); };
+    on(document, 'error', forImage((image) => { failed(image); image.remove(); }), { capture: true });
+    if (loaded) on(document, 'load', forImage(loaded), { capture: true });
+  }
+  function openView() { if (!view) { view = new AbortController(); for (const start of resources) start(view.signal); } }
+  function closeView() { view?.abort(); view = null; }
+
   // Große Bildschirme: Gegner sitzen rund um den Tisch. Handy und kleine Fenster: kompakte Leiste oben.
   const WIDE = matchMedia('(min-width: 900px) and (min-height: 620px)');
-  WIDE.addEventListener('change', () => { if (isMine()) render(); });
+  on(WIDE, 'change', () => { if (isMine()) render(); });
   const FINE = matchMedia('(pointer: fine)');
   let dockKeyPrev = null; // Schlüssel der zuletzt gezeichneten Aktionsleiste (dockKey)
   let pickedPrev = new Set(); // CARD-UX-01: zuletzt gezeichnete Auswahl (Kartenschlüssel)
@@ -324,7 +341,7 @@ function kitGame(def) {
     el.classList.toggle('urgent', left <= 10);
     if (def.cardUX) $$('[data-cix-clock]').forEach((clock) => { clock.textContent = `${left} s`; });
   }
-  setInterval(() => { if (isMine()) tickClock(); }, 1000);
+  every(1000, () => { if (isMine()) tickClock(); });
 
   function render() {
     RW = I18n.t(def.roundWord || 'Runde');
@@ -397,6 +414,7 @@ function kitGame(def) {
     resultFresh = false;
     def.afterRender?.(S);
     xp?.afterRender(S);
+    window.programRulesTab?.();
     renderGamePause(S);
     GameDesign.fit($('#kg'));
     GameDesign.watch($('#kg'), () => {
@@ -600,10 +618,11 @@ function kitGame(def) {
           ${p.bot ? '' : I18n.html`<button class="btn btn-sm" data-kit-host="${p.id}" title="Host weitergeben">${ICON.crown}</button>`}
           <button class="btn btn-sm btn-outline-red" data-kit-kick="${p.id}">Entfernen</button></div>`).join('') || I18n.html('<p class="hint" style="margin:0">Noch niemand sonst da.</p>')}</div>`;
     }
+    window.programRulesTab?.(); // Abendprogramm und Zusatzregeln im Reiter „Regeln“ (party-program.js)
   }
 
   // ---------- Eingaben ----------
-  document.addEventListener('click', async (e) => {
+  on(document, 'click', async (e) => {
     if (!isMine()) return;
     const t = e.target.closest('[data-kit], [data-end], [data-kit-panel], [data-kit-kick], [data-kit-host], [data-g]');
     if (!t || t.disabled) return;
@@ -657,7 +676,7 @@ function kitGame(def) {
   });
   // Karte auf ein Ziel ziehen (nur mit Maus): Quelle trägt data-drag, Ziel data-drop
   let dragEl = null;
-  document.addEventListener('dragstart', (e) => {
+  on(document, 'dragstart', (e) => {
     if (!isMine() || !def.onDrop) return;
     dragEl = e.target.closest?.('#kg [data-drag]');
     if (!dragEl) return;
@@ -669,15 +688,15 @@ function kitGame(def) {
     $$('#kg [data-drop]').forEach((z) => {if(!def.canDrop||def.canDrop(dragEl,z,S))z.classList.add('drop-ok');});
   });
   const clearDrag=()=>{dragEl=null;$$('#kg .drop-ok,#kg .drag-over,#kg .cix-dragging').forEach((z)=>z.classList.remove('drop-ok','drag-over','cix-dragging'));};
-  document.addEventListener('dragend',()=>{clearDrag();if(def.cardUX&&isMine()){def.onDragEnd?.();render();}});
-  document.addEventListener('dragover', (e) => {
+  on(document, 'dragend',()=>{clearDrag();if(def.cardUX&&isMine()){def.onDragEnd?.();render();}});
+  on(document, 'dragover', (e) => {
     const z = dragEl && e.target.closest?.('#kg [data-drop]');
     if (!z||def.cardUX&&(!dragEl.isConnected||S.gamePaused||actionGate.busy||!def.canDrop?.(dragEl,z,S)))return;
     e.preventDefault();
     $$('#kg .drag-over').forEach((x) => x !== z && x.classList.remove('drag-over'));
     z.classList.add('drag-over');
   });
-  document.addEventListener('drop', (e) => {
+  on(document, 'drop', (e) => {
     const z = dragEl && e.target.closest?.('#kg [data-drop]');
     if (!z||def.cardUX&&(!dragEl.isConnected||S.gamePaused||actionGate.busy||!def.canDrop?.(dragEl,z,S))){if(def.cardUX)clearDrag();return;}
     e.preventDefault();
@@ -687,7 +706,7 @@ function kitGame(def) {
     def.onDrop(src, z, S);
   });
 
-  document.addEventListener('change', (e) => {
+  on(document, 'change', (e) => {
     if (!isMine()) return;
     const t = e.target;
     if (t.dataset?.pref && t.closest('#kg')) {
@@ -699,7 +718,7 @@ function kitGame(def) {
     if (t.dataset?.kitSet) send('settings', { [t.dataset.kitSet]: t.type === 'checkbox' ? t.checked : t.tagName === 'SELECT' ? t.value : Number(t.value) }).then((r) => r?.ok && toast(I18n.t('Gespeichert – gilt ab der nächsten Runde')));
     else if (t.closest?.('#kg') && t.dataset?.g !== undefined) def.onChange?.(t, S, e);
   });
-  document.addEventListener('keydown', (e) => {
+  on(document, 'keydown', (e) => {
     if(def.cardUX&&isMine()&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)&&e.target.closest('.kg-hand [data-card-key]')){
       const hand=$$('#kg-dock .kg-hand [data-card-key]'),i=hand.indexOf(e.target.closest('[data-card-key]')),next=e.key==='Home'?0:e.key==='End'?hand.length-1:Math.max(0,Math.min(hand.length-1,i+(e.key==='ArrowLeft'?-1:1)));e.preventDefault();hand[next]?.focus({preventScroll:true});hand[next]?.scrollIntoView({block:'nearest',inline:'nearest'});return;
     }
@@ -708,7 +727,7 @@ function kitGame(def) {
     else if(def.cardUX){def.onClear?.();clearDrag();render();}
   });
   if(def.cardUX)socket.on('disconnect',()=>{if(isMine()){reconnecting=true;actionGate.invalidate();def.onClear?.();clearDrag();render();}});
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && isMine()) document.title = 'Spieleabend'; });
+  on(document, 'visibilitychange', () => { if (!document.hidden && isMine()) document.title = 'Spieleabend'; });
 
   // Hand nur im Browser sortieren – gespielt wird über den Kartenwert bzw. die Karten-ID, nicht die Position
   function sortHand(st) {
@@ -719,9 +738,9 @@ function kitGame(def) {
   }
 
   Object.assign(mod, {
-    onHide() { def.onHide?.(); },
+    onHide() { closeView(); xp?.leave?.(); def.onHide?.(); },
     show() {
-      mount(); xp?.enter(); render();
+      openView(); mount(); xp?.enter(); render();
       if (def.intro) setTimeout(() => { if (isMine() && !$('#dlg').open) showIntro(def.id, def.name, def.intro); }, 400);
     },
     onState(st) {
@@ -768,7 +787,7 @@ function kitGame(def) {
     render();
     document.querySelector(selector)?.focus({ preventScroll: true });
   }
-  return { render, renderAndFocus, get S() { return S; }, lookSheet, command, cards, get busy(){return !!actionGate?.busy;} };
+  return { on, every, imageFallback, render, renderAndFocus, get S() { return S; }, lookSheet, command, cards, get busy(){return !!actionGate?.busy;} };
 }
 
 // ---------- Ablegespiele (Mau-Mau, UNO): gleiche Bedienung, andere Karten ----------

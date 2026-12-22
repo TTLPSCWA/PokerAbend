@@ -196,7 +196,7 @@
       stopObserving = viewport = null;
     },
   });
-  document.addEventListener('click', (e) => {
+  kit.on(document, 'click', (e) => {
     if (session?.game !== 'monopoly' || !data) return;
     const t = e.target.closest('[data-mo]'); if (!t || t.disabled) return;
     const action = t.dataset.mo, d = document.querySelector('#mo-dialog');

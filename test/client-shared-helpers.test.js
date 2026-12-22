@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync, readdirSync } from 'node:fs';
 import { i18nContext } from './i18n-harness.js';
-import { backlogKitFor, i18nFor } from './helpers/client-helpers.js';
+import { backlogKitFor, i18nFor, kitStub } from './helpers/client-helpers.js';
 import { copy } from '../public/games/release-rules.js';
 import { curve } from '../public/games/scotland-yard/experience.js';
 import { t as pair, spriteCache } from '../public/games/experience-common.js';
@@ -107,7 +107,7 @@ test('Bildspeicher: jedes Bild wird einmal gemalt, die ständig gebrauchte Kulis
 });
 
 test('Scotland Yard: Figuren fahren auf der gezeichneten Linie jedes Verkehrsmittels', () => {
-  const context = i18nContext({ esc: String, kitGame: () => ({ render() {} }) });
+  const context = i18nContext({ esc: String, kitGame: () => kitStub() });
   context.BacklogKit = backlogKitFor(context);
   vm.runInContext(read('public/games/scotland-yard/scotland-yard.js'), context);
   const { OFFSET, route } = context.ScotlandYardMap;
@@ -121,7 +121,7 @@ test('Scotland Yard: Figuren fahren auf der gezeichneten Linie jedes Verkehrsmit
 
 // Die Vorschau im Browser rechnet dieselbe Wertung wie der Server noch einmal, damit sie ohne Rückfrage reagiert. Beide müssen gleich bleiben.
 function clientFunctions(game, names) {
-  const context = i18nContext({ esc: String, WorldKit: { t: (de) => de }, deckCard: () => '', deckPrefHTML: () => '', deckTranslate: String, kitGame: () => ({ render() {} }) });
+  const context = i18nContext({ esc: String, WorldKit: { t: (de) => de }, deckCard: () => '', deckPrefHTML: () => '', deckTranslate: String, kitGame: () => kitStub() });
   context.BacklogKit = backlogKitFor(context);
   const source = read(`public/games/${game}/${game}.js`), at = source.search(/^ {2}(?:const kit = )?kitGame\(/m);
   assert.ok(at > 0, game);
@@ -249,17 +249,17 @@ test('Poker am Kit-Tisch: Betrag, Nachkauf und Chip-Flüge gelten nur am eigenen
   });
   for (const file of ['card-interaction', 'five-card-draw/poker-chips']) vm.runInContext(read(`public/games/${file}.js`), context);
   const S = (street, minTo, phase = 'playing') => ({ phase, g: { street, no: 3, revision: 7, handKey: 'h', legal: minTo ? { minTo } : null } });
-  const kit = { S: null, render() {} }, commands = { blocked: () => blocked, run: (event, data) => runs.push([event, { ...data }]) };
+  const owned = [], kit = { S: null, render() {}, on: (target, type, fn) => { owned.push(type); on(type, fn); } }, commands = { blocked: () => blocked, run: (event, data) => runs.push([event, { ...data }]) };
   const table = context.PokerChips.forKit({ id: 'five-card-draw', short: 'fcd', getKit: () => kit, commands });
+  table.listen(kit); assert.deepEqual(owned, ['input', 'submit'], 'Eingaben gehören der sichtbaren Ansicht (kit.on)');
   const show = (next) => { const prev = kit.S; kit.S = next; table.update(next, prev); };
   const submit = (id = 'fcd-raise') => { let prevented = false; fire('submit', { target: { id }, preventDefault() { prevented = true; } }); return prevented; };
 
   show(S('preflop', 20)); assert.equal(table.amount, '20');
   fire('input', { target: { id: 'fcd-amount', value: '55' } }); show(S('preflop', 40)); assert.equal(table.amount, '55', 'gleiche Setzrunde: Eingabe bleibt');
   assert.equal(submit(), true); assert.deepEqual(runs.pop(), ['action', { revision: 7, handKey: 'h', type: 'raise', amount: 55 }]);
-  assert.equal(submit('fremd'), false); context.session.game = 'omaha-hi-lo'; assert.equal(submit(), false);
-  fire('input', { target: { id: 'fcd-amount', value: '99' } }); assert.equal(table.amount, '55'); assert.equal(runs.length, 0);
-  context.session.game = 'five-card-draw'; show(S('postdraw', 10)); assert.equal(table.amount, '10', 'neue Setzrunde: Mindestwert');
+  assert.equal(submit('fremd'), false); assert.equal(runs.length, 0);
+  show(S('postdraw', 10)); assert.equal(table.amount, '10', 'neue Setzrunde: Mindestwert');
 
   table.rebuy(kit.S); assert.equal(sent.length, 0, 'während der Hand kein Nachkauf');
   show(S('done', 0, 'over')); blocked = true; table.rebuy(kit.S); assert.equal(sent.length, 0); blocked = false;
@@ -308,4 +308,34 @@ test('Hold’em: Folden trotz möglichem Check fragt nach, mit eigenem Spruch od
     await doAction('fold', state(false)); await doAction('raise', state(false)); assert.equal(asked.length, 4, 'ohne Checkmöglichkeit keine Rückfrage');
     assert.deepEqual(sent.slice(-2), [['action', { type: 'fold', id: 'id' }], ['action', { type: 'raise', id: 'id', amount: 40 }]]);
   }
+});
+
+test('Zierbilder: Lädt ein Bild nicht, verschwindet es und das Zeichen darunter bleibt', () => {
+  const source = read('public/games/kit.js'), from = source.indexOf('  function imageFallback('), to = source.indexOf('  function openView()', from), listeners = [], document = {};
+  assert.ok(from > 0 && to > from);
+  const imageFallback = vm.runInNewContext(`${source.slice(from, to)} imageFallback`, { document, on: (...args) => listeners.push(args) }), seen = [];
+  imageFallback('.bild', (image) => seen.push(['fehlt', image.id]), (image) => seen.push(['geladen', image.id]));
+  assert.deepEqual(listeners.map(([target, type, , options]) => [target === document, type, options.capture]), [[true, 'error', true], [true, 'load', true]], 'load und error steigen nicht auf');
+  const image = (id, own) => ({ id, matches: (selector) => { assert.equal(selector, '#kg .bild'); return own; }, remove: () => seen.push(['entfernt', id]) }), [failed, loaded] = listeners.map((entry) => entry[2]);
+  failed({ target: image('fremd', false) }); failed({ target: {} }); failed({ target: image('a', true) }); loaded({ target: image('b', true) });
+  assert.deepEqual(seen, [['fehlt', 'a'], ['entfernt', 'a'], ['geladen', 'b']]);
+});
+
+test('Zuhörer und Takte eines Kit-Spiels laufen nur in der sichtbaren Ansicht', () => {
+  const source = read('public/games/kit.js'), from = source.indexOf('  const resources = [];'), to = source.indexOf('  // Große Bildschirme: Gegner sitzen rund', from);
+  assert.ok(from > 0 && to > from);
+  const target = new EventTarget(), intervals = new Map(), heard = []; let id = 0;
+  const { on, every, openView, closeView } = vm.runInNewContext(`${source.slice(from, to)} ({ on, every, openView, closeView })`, {
+    document: target, AbortController, setInterval: (fn, ms) => { intervals.set(++id, [fn, ms]); return id; }, clearInterval: (n) => intervals.delete(n),
+  });
+  const press = () => target.dispatchEvent(new Event('taste'));
+  on(target, 'taste', () => heard.push('a')); every(500, () => heard.push('takt'));
+  press(); assert.deepEqual([heard, intervals.size], [[], 0], 'vor dem Öffnen läuft nichts');
+  for (let visit = 0; visit < 10; visit++) {
+    openView(); openView(); press(); assert.equal(intervals.size, 1); assert.equal(heard.length, visit + 1);
+    closeView(); closeView(); press(); assert.equal(intervals.size, 0); assert.equal(heard.length, visit + 1);
+  }
+  openView(); on(target, 'taste', () => heard.push('b')); press();
+  assert.deepEqual(heard.slice(-2), ['a', 'b'], 'später angemeldet, sofort aktiv');
+  closeView(); press(); assert.equal(heard.length, 12);
 });

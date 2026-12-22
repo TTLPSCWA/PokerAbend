@@ -1,8 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {GAMES,PLANNED} from '../games/index.js';import {BOTS} from '../games/bots.js';import {RealtimeRoom} from '../games/realtime-room.js';import {seeded} from '../games/minenlauf/logic.js';
 import {sequence,tower,moving,drop,MAX_LEVELS} from '../games/turmbauer/logic.js';import {COLS,ROWS,START,GOAL,adjacent,route,legalSites} from '../games/fallenbauer/logic.js';import {moveBodies,collect,steal} from '../games/geschenkdiebe/logic.js';
+import { ownRoom } from './helpers/rooms.js';
 const ids=['turmbauer','fallenbauer','geschenkdiebe'];
-const setup=(id,n=2,settings={})=>{const r=GAMES[id].create('TEST',{playSecs:10,buildSecs:5,rounds:2,...settings},()=>{});r.game=id;r.rng=seeded(31);const people=Array.from({length:n},(_,i)=>{const p=r.addPlayer('Player '+i);p.connected=true;r.sit(p.id);return p.id;});const watcher=r.addPlayer('Watcher');watcher.connected=true;r.start(people[0]);return {r,people,watcher:watcher.id};};
+const setup=(id,n=2,settings={})=>{const r=ownRoom(GAMES[id].create('TEST',{playSecs:10,buildSecs:5,rounds:2,...settings},()=>{}));r.game=id;r.rng=seeded(31);const people=Array.from({length:n},(_,i)=>{const p=r.addPlayer('Player '+i);p.connected=true;r.sit(p.id);return p.id;});const watcher=r.addPlayer('Watcher');watcher.connected=true;r.start(people[0]);return {r,people,watcher:watcher.id};};
 const cmd=(r,id,action,extra={})=>r.command(id,{runId:r.runId,round:r.roundNo,course:r.stage,seq:(r.commands.get(id)||0)+1,action,...extra});
 const steer=(r,id,data={})=>r.input(id,{runId:r.runId,round:r.roundNo,seq:(r.inputs.get(id)?.seq||0)+1,x:0,y:0,...data});
 test('BACKLOG-11 scope: only the first three approved games are playable; the later packet BACKLOG-12 owns the remaining three',()=>{for(const id of ids){assert.ok(!PLANNED.some(p=>p.id===id));assert.equal(typeof BOTS[id],'function');const {r}=setup(id);assert.ok(r instanceof RealtimeRoom);assert.equal(r.personalFrames,true);r.dispose();}const {r}=setup('turmbauer',10);assert.equal(r.bodies.length,10);assert.equal(r.opts.maxPlayers,10);r.dispose();});

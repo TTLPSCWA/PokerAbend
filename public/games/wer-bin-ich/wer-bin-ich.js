@@ -197,7 +197,7 @@
   });
 
   // Eingaben (Begriff, Frage, Raten, Tipp)
-  document.addEventListener('submit', async (e) => {
+  kit.on(document, 'submit', async (e) => {
     const f = e.target.closest?.('form[data-wb]');
     if (!f || session?.game !== 'wer-bin-ich') return;
     e.preventDefault();
@@ -210,10 +210,10 @@
     if (r?.ok) { input.value = ''; sfx?.('card'); if (kind === 'guess') guessMode = false; }
   });
   // Notizen merken, Modus und Kategorien im Host-Menü
-  document.addEventListener('input', (e) => {
+  kit.on(document, 'input', (e) => {
     if (e.target.id === 'wb-note' && session?.game === 'wer-bin-ich') { noteDraft = e.target.value; try { localStorage.setItem(noteKey(kit.S), noteDraft); } catch { /* egal */ } }
   });
-  document.addEventListener('change', (e) => {
+  kit.on(document, 'change', (e) => {
     if (session?.game !== 'wer-bin-ich') return;
     const mode = e.target.dataset?.wbMode;
     if (mode) { e.target.blur(); send('settings', { mode }); } // Fokus raus, damit sich das Menü mit den neuen Feldern neu zeichnet

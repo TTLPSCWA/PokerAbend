@@ -7,8 +7,8 @@
  const own=g=>g?.bodies.find(p=>p.id===kit.S?.you?.id);
  const dig=async()=>{const g=current();if(!g||!active()||!kit.S.you?.inRound||g.elapsed<0)return;seq=Math.max(seq,kit.S.g?.commandSeq||0)+1;return send('expeditionAction',{runId:g.runId,round:g.round,course:g.stage,seq,action:'dig'});};
  const art=()=>`<svg class="game-art" viewBox="0 0 240 150" aria-hidden="true"><rect x="4" y="4" width="232" height="142" rx="18" fill="#4a3a2c" stroke="#d9b36b" stroke-width="2"/><path d="M20 112h200" stroke="#c99a58" stroke-width="5"/><g fill="#7c5a3a"><rect x="30" y="100" width="40" height="30"/><rect x="78" y="100" width="40" height="30"/><rect x="126" y="100" width="40" height="30"/></g><rect x="136" y="64" width="62" height="40" rx="6" fill="#d9a441" stroke="#fff0b0" stroke-width="3"/><path d="M136 82h62" stroke="#7a4d1c" stroke-width="4"/><path d="M60 24l24 52m-36-6 24 12" stroke="#d5c6a5" stroke-width="7" stroke-linecap="round"/></svg>`;
- function buttons(g,S){const b=document.querySelector('[data-g=ws-dig]');if(b){const me=own(g);b.disabled=g.elapsed<0||S.gamePaused||!S.you?.inRound||!me||me.digCell>=0||g.elapsed<me.stunUntil;}}
- function state(g,S){buttons(g,S);if(g.elapsed<0)return `${t('Start in','Starting in')} ${Math.ceil(-g.elapsed/1000)}`;if(S.phase!=='playing')return t('Runde beendet','Round finished');const me=own(g);if(!me)return `${t('Schätze noch verborgen','Treasures still hidden')}: ${g.treasuresLeft}`;return `${t('Schätze','Treasures')}: ${me.bag} · ${t('noch verborgen','still hidden')}: ${g.treasuresLeft} · ${me.stunUntil>g.elapsed?t('benommen','stunned'):me.digCell>=0?t('gräbt …','digging …'):t('bereit','ready')}`;}
+ function buttons(g,S,part){const b=part('[data-g=ws-dig]');if(b){const me=own(g);b.disabled=g.elapsed<0||S.gamePaused||!S.you?.inRound||!me||me.digCell>=0||g.elapsed<me.stunUntil;}}
+ function state(g,S){if(g.elapsed<0)return `${t('Start in','Starting in')} ${Math.ceil(-g.elapsed/1000)}`;if(S.phase!=='playing')return t('Runde beendet','Round finished');const me=own(g);if(!me)return `${t('Schätze noch verborgen','Treasures still hidden')}: ${g.treasuresLeft}`;return `${t('Schätze','Treasures')}: ${me.bag} · ${t('noch verborgen','still hidden')}: ${g.treasuresLeft} · ${me.stunUntil>g.elapsed?t('benommen','stunned'):me.digCell>=0?t('gräbt …','digging …'):t('bereit','ready')}`;}
  function paint(ctx,g){
   ctx.fillStyle='#3b2c20';ctx.fillRect(0,0,900,600);ctx.textAlign='center';ctx.textBaseline='middle';
   const found=new Map(g.dug.map(d=>[d.i,d]));
@@ -28,12 +28,10 @@
    if(p.digCell>=0){const done=Math.max(0,Math.min(1,1-(p.digUntil-frame.elapsed)/700));ctx.strokeStyle='#fff4c4';ctx.lineWidth=5;ctx.beginPath();ctx.arc(p.x,p.y,25,-Math.PI/2,-Math.PI/2+done*Math.PI*2);ctx.stroke();}
    if(stunned){ctx.fillStyle='#fff4c4';ctx.font='22px system-ui';ctx.fillText('✶ ✶',p.x,p.y-30);}
    ctx.fillStyle='#fff1d1';ctx.font='20px system-ui';ctx.fillText('◆ '+p.bag,p.x,p.y+(stunned?-52:-34));ctx.restore();},
-  canInput:(g)=>{const me=own(g);return !!me&&me.digCell<0;},vector:stick.vector,release:stick.reset,resultTitle:highestScoreTitle,
+  canInput:(g)=>{const me=own(g);return !!me&&me.digCell<0;},vector:stick.vector,release:stick.reset,space:(down)=>{if(down)dig();},update:buttons,resultTitle:highestScoreTitle,
   dock(S,controls){return `<div class="ws-dock ws-gifts-controls">${controls}${stick.html()}<button type="button" class="btn btn-brass ws-primary" data-g="ws-dig">${t('Graben','Dig')} / Space</button></div>`;},
   onClick(el){if(el.dataset.g==='ws-dig')dig();},
   bind(S,api){current=api.frame;active=api.active;const g=current();if(g?.runId!==run){run=g?.runId;seq=0;stick.reset();}seq=Math.max(seq,S.g?.commandSeq||0);
-   stick.bind(()=>active()&&kit.S.you?.inRound,()=>api.pump(true));
-   if(g)buttons(g,S);}
+   stick.bind(()=>active()&&kit.S.you?.inRound,()=>api.pump(true));}
  });
- document.addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||!active()||e.target.closest?.('input,textarea,select,dialog,.panel'))return;e.preventDefault();dig();});
 }

@@ -14,5 +14,5 @@
     onClick(t){if(t.dataset.g==='refresh-state')commands.refresh();},
     reveal(S){const r=S.g.reveal;if(!r)return '';return `<section class="dg-panel"><h3>${r.winner?`${name(S,r.winner)} · ${r.paid} ${tx('Chips bezahlt','chips paid')}`:r.tied?tx('Gleichstand – kein Verkauf','Tied bid — no sale'):tx('Kein Gebot – kein Verkauf','No bid — no sale')}</h3><div class="dg-dice">${r.dice.map((n)=>dieHTML(n,{cls:'big'})).join('')}</div><p>${tx('Punkte','Points')}: <b>${r.points}</b></p><ul class="bg-score-list">${r.bids.map((b)=>`<li><b>${name(S,b.id)}</b><span>${b.amount} ${tx('Chips geboten','chips bid')}</span></li>`).join('')}</ul></section>`;},
   });
-  document.addEventListener('input',(e)=>{if(session?.game==='wuerfel-auktion'&&e.target.id==='pk-in')draft=e.target.value;});
+  kit.on(document,'input',(e)=>{if(e.target.id==='pk-in')draft=e.target.value;});
 }

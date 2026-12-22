@@ -103,3 +103,29 @@ Version 3.34.36, Ausgangsstand `53ba3f4`. Betroffen sind QC-F-615 bis QC-F-617, 
 - **Unverändert:** Wirtschaft, Spielstandformat, Signatur, Schlüsselring, Kontobindung, Schreibsitzung, Revisionen und der Vertrag für Export und Import. An `server/idle` und `engine.js` wurde nichts geändert.
 - **Zuhörer je geöffnetem Spiel (Wurzel, Fenster, Dokument):** Factory 10, Studio 12, Spielhalle 9, nach dem Schließen jeweils 0, über drei Durchgänge. Je Spiel läuft ein Takt.
 - **Tests:** [`test/idle-client.test.js`](../../test/idle-client.test.js) (16 Prüfungen mit gestellter Uhr) und für jedes Spiel im Browser: Speichern während der Abfrage, gedrückter Knopf, Rückfrage über sechs Minuten, Netzausfall mit gleicher Anfrage, gesperrter Speicher. Nur synthetische Testkonten.
+
+## Lauf 19 – Zuhörer, Takte und Zeichenschleifen (RF-03)
+
+Version 3.34.37, Ausgangsstand `e731454`. Betroffen sind QC-F-027, 129, 251, 254, 255, 257 bis 259, 288, 293, 320, 397, 401, 431, 433, 566, 635, 641, 745, 754, 757, 765, 795, 804, 1030 und 1054. Neu gefunden und behoben sind QC-F-1057 und QC-F-1058.
+
+- **Besitz:** Kit-Spiele melden Zuhörer und Takte über `kit.on()` und `kit.every()` an. Sie laufen nur, solange die Ansicht sichtbar ist, und enden beim Verlassen und Parken. Vorher prüfte jeder einzelne Zuhörer selbst, ob sein Spiel offen ist.
+- **Eine Bühne für Echtzeitspiele:** `arenaStage` in `realtime-kit.js` übernimmt Zeichenschleife, Einpassung, Tastatur, Halte-Knöpfe und Statuszeilen. `arcade-kit.js` und die drei darauf aufbauenden Kits nutzen sie mit.
+- **Pokertisch:** Die Uhrenschleife fordert nur Bilder an, solange eine Uhr läuft.
+- **QC-F-1057:** Bomben-Duell verlor die gehaltene Richtung, sobald man die Leertaste losließ.
+- **QC-F-1058:** Ein Knopf am Controller löste auch am geparkten Pokertisch eine Aktion aus.
+- **Absichtlich unverändert:** Lebenszeichen, Online-Leases, Spieluhren auf dem Server und die Abgabe von Zeitrunden im Solo-Bereich beim Verbergen der Seite.
+
+Gemessen in Chromium in der Übersicht, nach dem Verlassen des Tischs. Gezählt sind Zuhörer an Fenster, Dokument und Medienabfragen, laufende Intervalle und Beobachter.
+
+| Zuletzt offenes Spiel | Zuhörer | Intervalle | Beobachter |
+| --- | --- | --- | --- |
+| Kniffel | 124 → 114 | 3 → 2 | 8 → 7 |
+| Schach | 128 → 117 | 5 → 2 | 8 → 7 |
+| Kronenjagd | 130 → 117 | 3 → 2 | 9 → 8 |
+| Bomben-Duell | 126 → 113 | 3 → 2 | 9 → 8 |
+
+- **Pokertisch ohne laufende Uhr:** rund 54 Bilder je Sekunde → 0.
+- **Zehn Besuche:** In allen fünf Spielen waren die Werte beim zehnten Besuch dieselben wie beim ersten, vorher und nachher. In der Übersicht läuft keine Zeichenschleife, es bleibt kein WebGL-Kontext und höchstens eine Tonausgabe.
+- **Einordnung:** Beim Wechsel zu einem anderen Spiel lädt die Seite neu. Es blieb also immer nur das zuletzt offene Spiel aktiv, nichts sammelte sich an. Die Beschreibung von QC-F-1054 war hier zu weit gefasst.
+- **Tests:** [`test/arena-stage.test.js`](../../test/arena-stage.test.js), [`test/client-shared-helpers.test.js`](../../test/client-shared-helpers.test.js), [`test/ui/view-resources.spec.js`](../../test/ui/view-resources.spec.js). Räume in Tests schließt jetzt [`test/helpers/rooms.js`](../../test/helpers/rooms.js), auch wenn ein Test scheitert.
+- **Zwei Echtzeittests hingen vom Tempo des Rechners ab:** In Geschenkdiebe lief der Dieb beim Ausrichten am Opfer vorbei, weil jeder Schritt über Playwright ging. Der Test steuert diesen Takt jetzt im Browser selbst. In Bröckelboden brach die Startplatte, bevor alle vier Tasten dran waren, und der Test wartete auf Frames einer beendeten Runde. Die Prüfungen selbst sind unverändert.

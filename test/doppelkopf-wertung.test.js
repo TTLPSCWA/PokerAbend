@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import '../games/doppelkopf/index.js';
 import { Room } from '../games/doppelkopf/room.js';
 import { announceOptions, base, dkDeck, scoreDeal } from '../games/doppelkopf/rules.js';
+import { ownRoom } from './helpers/rooms.js';
 
 const team = { re: ['A', 'B'], kontra: ['C', 'D'] };
 const lone = { re: ['A'], kontra: ['B', 'C', 'D'] };
@@ -180,7 +181,7 @@ test('DDV 6.2–6.4: Ansagefristen, Überspringen, Erwiderung und Hochzeitsversc
 
 // ---------- Raumtests ----------
 function makeRoom(hands) {
-  const table = new Room('DK-DDV', { turnTime: 0 }, () => {});
+  const table = ownRoom(new Room('DK-DDV', { turnTime: 0 }, () => {}));
   const ids = Array.from({ length: 4 }, (_, i) => { const p = table.addPlayer('P' + i, null); table.sit(p.id); return p.id; });
   const key = () => ({ key: table.dealKey, revision: table.revision });
   if (hands) {

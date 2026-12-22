@@ -58,13 +58,8 @@ function soloGame(def) {
     }
     raf = requestAnimationFrame(loop);
   }
+  // Bleibt auch bei geparktem Tisch aktiv: Spiele mit Zeitfenster geben den Stand am Ende von selbst ab, sonst zählt die Runde null Punkte.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !raf) raf = requestAnimationFrame(loop); });
-  document.addEventListener('keydown', (e) => {
-    const S = kit?.S;
-    if (!S || S.gamePaused || session?.game !== def.id || !def.onKey || e.target.closest?.('input, textarea, select')) return;
-    const c = ctxOf(S);
-    if (c.round && c.canPlay) def.onKey(e, c);
-  });
 
   const kit = partyGame({
     id: def.id, name: def.name, intro: def.intro, short: def.short, rules: def.rules,
@@ -95,6 +90,12 @@ function soloGame(def) {
     afterRender(S) {
       if (!S.gamePaused && S.g?.stage === 'write' && !raf) raf = requestAnimationFrame(loop);
     },
+  });
+  kit.on(document, 'keydown', (e) => {
+    const S = kit.S;
+    if (!S || S.gamePaused || !def.onKey || e.target.closest?.('input, textarea, select')) return;
+    const c = ctxOf(S);
+    if (c.round && c.canPlay) def.onKey(e, c);
   });
   return Object.assign(kit, { ctx: () => ctxOf(kit.S) });
 }

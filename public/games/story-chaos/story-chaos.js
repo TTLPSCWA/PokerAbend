@@ -16,6 +16,6 @@
     dock(S,mine){return `<div class="kg-acts story-dock">${mine?`<form id="story-form" autocomplete="off"><label for="story-sentence">${tx('Dein nächster Satz','Your next sentence')}</label><textarea id="story-sentence" maxlength="240" rows="3" placeholder="${tx('Und dann …','And then …')}" ${commands.blocked(S)?'disabled':''}>${esc(draft)}</textarea><small>${tx('Höchstens 240 Zeichen. Dein Satz wird erst beim Absenden übernommen.','Up to 240 characters. Your sentence is committed only when submitted.')}</small><button type="submit" class="btn btn-brass" ${commands.blocked(S)?'disabled':''}>${tx('Satz ergänzen','Add sentence')}</button></form>`:`<span>${name(S,S.turnId)} ${tx('schreibt gerade.','is writing.')}</span>`}${commands.notice()}</div>`;},
     onClick(t){if(t.dataset.g==='refresh-state')commands.refresh();},
   });
-  document.addEventListener('input',(e)=>{if(session?.game==='story-chaos'&&e.target.id==='story-sentence')draft=e.target.value;});
-  document.addEventListener('submit',(e)=>{if(session?.game!=='story-chaos'||e.target.id!=='story-form')return;e.preventDefault();const S=kit.S;if(!draft.trim()){toast(tx('Bitte einen Satz schreiben.','Please write a sentence.'),true);return;}commands.run('sentence',{text:draft,step:S.g.step,round:S.roundNo,roundKey:S.g.roundKey});});
+  kit.on(document,'input',(e)=>{if(e.target.id==='story-sentence')draft=e.target.value;});
+  kit.on(document,'submit',(e)=>{if(e.target.id!=='story-form')return;e.preventDefault();const S=kit.S;if(!draft.trim()){toast(tx('Bitte einen Satz schreiben.','Please write a sentence.'),true);return;}commands.run('sentence',{text:draft,step:S.g.step,round:S.roundNo,roundKey:S.g.roundKey});});
 }

@@ -61,7 +61,7 @@
     solution: (sol) => I18n.html`<div class="sm-answer" role="status"><small>Die erste Folge war</small><b class="pf-first">${sol.first.map((a) => ['↑', '↓', '←', '→'][a]).join(' ')}</b></div>`,
   });
   // Knöpfe reagieren sofort beim Drücken (nicht erst beim Loslassen)
-  document.addEventListener('pointerdown', (e) => {
+  kit.on(document, 'pointerdown', (e) => {
     const b = e.target.closest?.('.pf-btn');
     if (!b || session?.game !== 'pfeilfieber') return;
     const c = kit.ctx();

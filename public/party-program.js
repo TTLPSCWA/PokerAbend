@@ -186,8 +186,8 @@ socket.on('state', (S) => {
   if (d?.open && !$('#program-form') && S.partyProgram) d.innerHTML = programStandHTML(S) + I18n.html('<button type="button" class="btn btn-brass" data-program-close>Schließen</button>');
 });
 
-// Supplement the existing Rules tab without replacing any game's rules renderer.
-// This observes only the room root; the marker prevents observer feedback loops.
+// Supplement the existing Rules tab and the result card without replacing any game's renderer.
+// kit.js calls this after drawing the table or the side panel; unchanged content is not written again.
 function programRulesTab() {
   const card = document.querySelector('.kg-over-card');
   if (card && lastState?.partyProgram?.status === 'between' && ['party-brett', 'survival-abend'].includes(lastState.partyProgram.config.mode)) {
@@ -204,5 +204,4 @@ function programRulesTab() {
   if (!section) { section = document.createElement('section'); section.dataset.programRules = ''; body.appendChild(section); }
   if (section._source !== html) { section._source = html; section.innerHTML = html; }
 }
-new MutationObserver(programRulesTab).observe(document.querySelector('#game-root'), { childList: true, subtree: true });
 window.addEventListener('languagechange', programRulesTab);

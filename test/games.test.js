@@ -10,10 +10,11 @@ import { Room as Etappen, validGroup, partition, PHASES, phaseText } from '../ga
 import { Room as Stapel, JOKER } from '../games/stapelrennen/room.js';
 import { TurnRoom } from '../server/turn-room.js';
 import { GAMES } from '../games/index.js';
+import { ownRoom } from './helpers/rooms.js';
 
 // Raum mit Spielern, die alle mitspielen; die Runde läuft
 function setup(Room, names = ['Anna', 'Ben', 'Carla'], settings = {}) {
-  const r = new Room('TESTX', settings, () => {});
+  const r = ownRoom(new Room('TESTX', settings, () => {}));
   const ids = names.map((n) => { const p = r.addPlayer(n, null); r.sit(p.id); return p.id; });
   r.start(ids[0]);
   return { r, ids };

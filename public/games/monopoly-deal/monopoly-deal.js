@@ -89,7 +89,7 @@
     },
     afterRender(S) { if (rules && S.phase === 'playing') pendingDialog(S); else close(); },
   });
-  document.addEventListener('click', (e) => {
+  kit.on(document, 'click', (e) => {
     if (session?.game !== 'monopoly-deal' || !rules) return;
     const t = e.target.closest('[data-md]'); if (!t || t.disabled) return;
     const d = document.querySelector('#md-dialog'), action = t.dataset.md;

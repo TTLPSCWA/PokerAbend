@@ -191,7 +191,7 @@ function partyGame(def) {
   });
 
   // Eingabe absenden (Enter am Computer, „Senden“ am Handy)
-  document.addEventListener('submit', async (e) => {
+  kit.on(document, 'submit', async (e) => {
     const f = e.target.closest?.('form[data-pk]');
     if (!f || !mine(kit.S)) return;
     e.preventDefault();
@@ -201,7 +201,7 @@ function partyGame(def) {
     const r = await def.submit(f.dataset.pk, text, f);
     if (r?.ok) { sfx('chips'); if (f.dataset.pk !== 'keep') input.blur?.(); }
   });
-  document.addEventListener('input', (e) => {
+  kit.on(document, 'input', (e) => {
     if (!mine(kit.S)) return;
     if (e.target.id === 'pk-custom') customDraft = e.target.value;
     else if (e.target.id === 'pk-in') { const n = $('#pk-len'); if (n) n.textContent = [...e.target.value].length; }

@@ -61,7 +61,7 @@
         <li>Hausregel: sichtbarer Countdown statt Zufallszeit.</li>
       </ul>`,
   });
-  document.addEventListener('submit', (e) => {
+  kit.on(document, 'submit', (e) => {
     const f = e.target.closest?.('form[data-tp]');
     if (!f || session?.game !== 'tickendes-paket') return;
     e.preventDefault();
@@ -71,8 +71,7 @@
     send('answer', { text }).then((r) => { if (r?.ok) { input.value = ''; sfx?.('card'); } });
   });
   // Sichtbarer Zünder: Sekunden herunterzählen (nur während einer Partie; sonst keine DOM-Abfrage alle 250 ms)
-  setInterval(() => {
-    if (session?.game !== 'tickendes-paket') return;
+  kit.every(250, () => {
     document.querySelectorAll('[data-fuse]').forEach((el) => { el.textContent = `${Math.max(0, Math.ceil((Number(el.dataset.fuse) - gameNow(kit.S)) / 1000))} s`; });
-  }, 250);
+  });
 }

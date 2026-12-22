@@ -114,5 +114,5 @@
       } else if (el.dataset.g === 'sy-stop') send('syMove', { to: Number(el.dataset.to), ticket, double });
     },
   });
-  document.addEventListener('change', (event) => { if (session?.game === 'scotland-yard' && event.target.matches('[data-sy-role]')) send('syRole', { target: event.target.value || null }); });
+  kit.on(document, 'change', (event) => { if (event.target.matches('[data-sy-role]')) send('syRole', { target: event.target.value || null }); });
 }
