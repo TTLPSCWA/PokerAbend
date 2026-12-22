@@ -1,6 +1,6 @@
 // Spielmodul Texas Hold'em. Die Plattform (server/index.js) kennt nur diese Beschreibung:
 // Name und Felder für die Startseite, wie ein Raum entsteht oder geladen wird, und welche Ereignisse das Spiel versteht.
-import { Room } from './room.js';
+import { Room, CHIP_FIELDS } from './room.js';
 import { cardsChip } from '../art-kit.js';
 
 const str = (v, max = 40) => String(v ?? '').slice(0, max);
@@ -14,11 +14,7 @@ export default {
   art: cardsChip({ kind: 'diamond' }, { kind: 'dot', color: '#1A1A1A' }, '#C99A45'), // Spielbild für die Startseite (siehe games/art-kit.js)
   players: '2–9 Spieler',
   // Felder beim Hosten (alles andere stellt der Host am Tisch ein)
-  createFields: [
-    { key: 'startStack', label: 'Startchips', type: 'number', min: 100, step: 100, value: 10000 },
-    { key: 'smallBlind', label: 'Small Blind', type: 'number', min: 1, value: 50 },
-    { key: 'bigBlind', label: 'Big Blind', type: 'number', min: 2, value: 100 },
-  ],
+  createFields: CHIP_FIELDS,
   createHint: 'Alles andere stellst du am Tisch unter „Host“ ein.',
 
   create: (code, settings, onChange) => new Room(code, settings, onChange),

@@ -10,7 +10,7 @@ export class Room extends PartyRoom {
   startQuestion(){this.hunts=Object.fromEntries(this.order.map((id)=>[id,{dice:[],rolls:0,revision:0,nextAt:0,matched:false,finished:false}]));this.reveal=null;}
   waiting(){return this.order.filter((id)=>!this.hunts[id]?.finished);}
   isReady(id){return !!this.hunts[id]?.finished;}
-  canAnswer(id){return this.phase==='playing'&&this.order.includes(id);}
+  canAnswer(id){return super.canAnswer(id,false);}
   throwDice(id,keep,revision,question,roundKey){
     if(this.gamePaused)throw Error('Das Spiel ist angehalten');if(this.phase!=='playing'||this.stage!=='write')throw Error('Gerade wird nicht gejagt');
     if(!this.order.includes(id))throw Error('Du spielst in dieser Partie nicht mit');const h=this.hunts[id],now=this.clock.now();

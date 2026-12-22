@@ -76,25 +76,32 @@ export class TurnRoom extends BaseRoom {
 
   // ---------- Zug-Timer ----------
   timerActive() { return true; }   // Haken: läuft die Uhr gerade? (z. B. nicht beim Schiffe-Setzen)
+  turnMs() { return (Number(this.settings.turnTime) || 0) * 1000; } // Haken: Frist der laufenden Entscheidung, 0 = ohne Uhr
+  turnKey() { return this.currentId ? `${this.roundNo}:${this.currentId}:${this.moveNo}` : null; } // Haken: Ein neuer Schlüssel startet die Uhr neu
   onTimeout() {}                   // Haken: Zeit abgelaufen – das Spiel entscheidet für den, der dran ist
+  expireTurn() { this.onTimeout(this.currentId); } // Haken: Die Uhr selbst ist abgelaufen (Schach: Bedenkzeit statt Ersatzzug)
   // Nach jedem Ereignis (Plattform ruft afterChange): Uhr starten, neu starten oder stoppen
   afterChange() { if (!this.gamePaused) this.syncTimer(); }
   syncTimer() {
-    const secs = Number(this.settings.turnTime) || 0;
-    const key = this.phase === 'playing' && secs > 0 && this.currentId && this.timerActive() ? `${this.roundNo}:${this.currentId}:${this.moveNo}` : null;
+    const ms = this.phase === 'playing' && this.timerActive() ? this.turnMs() : 0, key = ms > 0 ? this.turnKey() : null;
     if (key === this.timerKey) return;
-    this.clock.clearTimeout(this.turnTimer);
-    this.turnTimer = null; this.deadline = null; this.timerKey = key;
+    this.clearTurnTimer();
     if (!key) return;
-    this.deadline = this.clock.now() + secs * 1000;
+    this.timerKey = key;
+    this.deadline = this.clock.now() + ms;
     this.turnTimer = this.clock.setTimeout(() => {
       this.turnTimer = null;
       if (this.timerKey !== key) return;
-      try { this.onTimeout(this.currentId); } catch { /* nichts zu entscheiden */ }
+      try { this.expireTurn(); } catch { /* nichts zu entscheiden */ }
       this.syncTimer();
       this.onChange('state');
-    }, secs * 1000);
+    }, ms);
     this.turnTimer.unref?.();
+  }
+  // Uhr anhalten und vergessen: am Rundenende und beim Abbruch
+  clearTurnTimer() {
+    this.clock.clearTimeout(this.turnTimer);
+    this.turnTimer = this.deadline = this.timerKey = null;
   }
   // Some stages wait for every participant (passing cards, hiding treasures).
   syncGroupTimer(key) {
@@ -111,8 +118,6 @@ export class TurnRoom extends BaseRoom {
     }, secs * 1000) : null;
     this.turnTimer?.unref?.();
   }
-
-  dispose() { this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; super.dispose(); }
 
   // Phasenspiele bestimmen ihren Schlüssel und die Frist selbst.
   syncStageTimer(key) {
@@ -231,6 +236,7 @@ export class TurnRoom extends BaseRoom {
   // Runde beenden. points: Punkte dieser Runde je Spieler (kommen auf den Abend), winners: Gewinner
   finishRound(winners, text, points = {}) {
     this.phase = 'over';
+    this.clearTurnTimer();
     for (const [id, pts] of Object.entries(points)) this.scores[id] = (this.scores[id] || 0) + pts;
     for (const w of winners) this.wins[w] = (this.wins[w] || 0) + 1;
     const players = (this.roundPlayers || this.order).filter((id) => this.players.has(id));
@@ -245,6 +251,7 @@ export class TurnRoom extends BaseRoom {
     this.requireHost(id);
     if (this.phase !== 'playing') throw new Error('Gerade läuft keine Runde');
     this.onAbort();
+    this.clearTurnTimer();
     this.onChange('roundAbort');
     this.phase = 'lobby';
     this.roundNo = Math.max(0, this.roundNo - 1); // die abgebrochene Runde zählt nicht (auch nicht für den Startspieler)
@@ -313,6 +320,19 @@ export class TurnRoom extends BaseRoom {
   }
   saveExtra() { return null; }
   loadExtra() {}
+  /** Laufende Partie sichern – für Räume, deren ganzer Spielstand in this.s liegt (Städtehandel, Gebietskampf). */
+  saveRound() {
+    if (!this.s || this.phase === 'lobby') return null;
+    const { s, order, turn, phase, roundPlayers, result, moveNo } = this;
+    return { s, order, turn, phase, roundPlayers, result, moveNo };
+  }
+  /** true, wenn eine gesicherte Partie übernommen wurde. */
+  loadRound(x) {
+    if (!x?.s) return false;
+    this.s = x.s; this.order = x.order || []; this.turn = x.turn || 0; this.phase = x.phase === 'over' ? 'over' : 'playing';
+    this.roundPlayers = x.roundPlayers || [...this.order]; this.result = x.result || null; this.moveNo = x.moveNo || 0;
+    return true;
+  }
 
   // QC-08: gemeinsame Wiederherstellung aller rundenbasierten Räume. Vorher stand dieselbe Zeile in 67 Raumklassen;
   // `new this` erzeugt die jeweilige Unterklasse, Zustandsdetails liest restoreInto() bzw. loadExtra() der Unterklasse.

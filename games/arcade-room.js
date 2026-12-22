@@ -2,9 +2,10 @@
 // Der Server ist Schiedsrichter über Treffer, Zeitpunkte und Punkte; Clients senden nur Eingaben und zeigen Frames an.
 // Latenz: Jeder Frame trägt die Serverzeit (elapsed). Taps tragen die vom Client daraus geschätzte Serverzeit;
 // der Server rechnet sie höchstens um die selbst gemessene Verzögerung (LAG_CAP) zurück und nie in die Zukunft.
+import { clamp } from './grid.js';
 import { randomBytes } from 'node:crypto';
 import { PartyArenaRoom } from './party-arena-room.js';
-import { ARENA, STEP_MS, COUNTDOWN_MS, INPUT_TTL } from './realtime-room.js';
+import { ARENA, STEP_MS, COUNTDOWN_MS, arenaBody, arenaStep, liveInput } from './realtime-room.js';
 import { arcadeIntent } from './arcade-bot.js';
 import {
   makeChart, gradeOf, NOTE_WINDOWS, NOTE_POINTS, NOTE_SHOW, STRAY_PENALTY, comboBonus,
@@ -13,7 +14,6 @@ import {
 
 export const LAG_CAP = 200;       // höchstens so viele ms Netzverzögerung werden einem Spieler angerechnet
 export const TAP_RATE = 14;       // Taps pro Sekunde und Spieler
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const SECS = { key: 'playSecs', label: 'Spielzeit in Sekunden', type: 'number' };
 
 export class ArcadeRoom extends PartyArenaRoom {
@@ -49,38 +49,19 @@ export class ArcadeRoom extends PartyArenaRoom {
   setup() {}
 
   // ----- Eingaben -----
-  guard(id, { runId, round, seq } = {}) {
-    if (this.gamePaused) throw Error('Das Spiel ist angehalten');
-    if (this.phase !== 'playing' || runId !== this.runId || round !== this.roundNo) throw Error('Diese Eingabe gehört nicht zur laufenden Runde');
-    const body = this.bodies.find((p) => p.id === id);
-    if (!this.order.includes(id) || !body?.alive) throw Error('Du schaust gerade zu');
-    if (!Number.isSafeInteger(seq) || seq < 1 || seq > 1e9) throw Error('Ungültige Bewegung');
-    return body;
-  }
-  // Richtungseingabe: nur -1/0/1; keine Positionen, Zeiten oder Sprünge vom Client.
-  input(id, data = {}) {
-    this.guard(id, data);
-    const { seq, x, y, ack } = data;
-    if (![-1, 0, 1].includes(x) || ![-1, 0, 1].includes(y) || data.jump) throw Error('Ungültige Bewegung');
-    if (seq <= (this.inputs.get(id)?.seq || 0)) throw Error('Diese Eingabe ist bereits veraltet');
-    this.noteLag(id, ack);
-    this.setInput(id, x, y, seq);
-  }
+  input(id, data = {}) { super.input(id, data); this.noteLag(id, data.ack); }
   // Einmalige Befehle (Tipp, Bombe): eigene Folgenummer, damit Wiederholungen nicht doppelt zählen.
   command(id, data, fn) {
-    const body = this.guard(id, data);
+    const body = arenaBody(this, id, data);
+    if (!Number.isSafeInteger(data.seq) || data.seq < 1 || data.seq > 1e9) throw Error('Ungültige Bewegung');
     if (this.elapsed < 0) throw Error('Die Runde hat noch nicht begonnen');
     if (data.seq <= (this.cmd.get(id) || 0)) throw Error('Diese Eingabe ist bereits veraltet');
     this.cmd.set(id, data.seq); this.noteLag(id, data.ack);
     return fn(body);
   }
   tap(id, data = {}) { if (this.kind !== 'rhythm') throw Error('Das gibt es in diesem Spiel nicht'); return this.command(id, data, () => this.tapNote(id, data)); }
-  act(id, data = {}) { if (this.kind !== 'bomb') throw Error('Das gibt es in diesem Spiel nicht'); return this.command(id, data, (body) => this.placeBomb(body)); }
-  liveInput(p) {
-    const input = this.inputs.get(p.id), person = this.players.get(p.id);
-    if (!p.alive || !input || !person?.connected || person.kicked || (this.tickNo - input.at) * STEP_MS > INPUT_TTL) return null;
-    return input;
-  }
+  dropBomb(id, data = {}) { if (this.kind !== 'bomb') throw Error('Das gibt es in diesem Spiel nicht'); return this.command(id, data, (body) => this.placeBomb(body)); }
+  liveInput(p) { return liveInput(this, p); }
 
   // ----- Schleife -----
   botStep(id) {
@@ -89,12 +70,8 @@ export class ArcadeRoom extends PartyArenaRoom {
   }
   applyIntent(id, v) { this.setInput(id, v.x || 0, v.y || 0); if (v.bomb) this.placeBomb(this.bodies.find((p) => p.id === id)); }
   step() {
-    if (this.phase !== 'playing' || this.gamePaused) return;
-    this.tickNo++; this.elapsed += STEP_MS; this.tickWall = this.clock.now();
-    if (this.elapsed < 0) return;
-    const every = this.kind === 'bomb' ? 3 : 4;
-    if (this.kind !== 'rhythm' && this.tickNo % every === 0 && this.humanOnline()) for (const p of this.bodies) if (p.alive && this.players.get(p.id)?.bot) this.botStep(p.id);
-    this.advance_();
+    if (this.phase === 'playing' && !this.gamePaused) this.tickWall = this.clock.now();
+    if (arenaStep(this, this.kind === 'rhythm' ? Infinity : this.kind === 'bomb' ? 3 : 4)) this.advance_(); // Rhythmus: Bots tippen nach Noten, nicht im Takt
   }
   advance_() {}
   finishArena(reason) {
@@ -360,5 +337,5 @@ export class BombRoom extends ArcadeRoom {
 export const arcadeEvents = {
   steer: (room, p, data) => { room.input(p.id, data); return { frameOnly: true }; },
   arcTap: (room, p, data) => { room.tap(p.id, data); return { frameOnly: true }; },
-  arcAct: (room, p, data) => { room.act(p.id, data); return { frameOnly: true }; },
+  arcAct: (room, p, data) => { room.dropBomb(p.id, data); return { frameOnly: true }; },
 };

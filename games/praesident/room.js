@@ -6,6 +6,7 @@
 // Punkte je Runde: Präsident n−1, dann abwärts bis 0 für das Schlusslicht.
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
+import { cardText } from '../poker/engine/cards.js';
 
 export const ORDER = ['3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A', '2'];
 export const SUITS = ['c', 'd', 'h', 's'];
@@ -44,13 +45,12 @@ export class Room extends TurnRoom {
       const worst = this.hands[pres].shift();                  // schlechteste Karte
       this.hands[pres].push(best); this.hands[scum].push(worst);
       for (const id of [pres, scum]) this.hands[id].sort((a, b) => power(a) - power(b));
-      this.say(`Kartentausch: ${this.name(scum)} gibt ${this.cardText(best)} an ${this.name(pres)} und bekommt ${this.cardText(worst)}`, 'cards');
+      this.say(`Kartentausch: ${this.name(scum)} gibt ${cardText(best)} an ${this.name(pres)} und bekommt ${cardText(worst)}`, 'cards');
       this.exchange = { from: scum, to: pres, gave: best, got: worst };
       this.turn = this.order.indexOf(pres); // der Präsident fängt an
     } else this.exchange = null;
     this.say(`${this.name(this.order[this.turn])} spielt aus`, 'cards');
   }
-  cardText(c) { return `${c[0] === 'T' ? '10' : c[0]}${{ c: '♣', d: '♦', h: '♥', s: '♠' }[c[1]]}`; }
 
   // Wer ohne Karten ist, wird übersprungen
   onTurnStart() {

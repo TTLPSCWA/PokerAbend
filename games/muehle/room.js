@@ -37,7 +37,6 @@ export class Room extends TurnRoom {
     this.board = Array(24).fill(null); this.hand = {}; this.colors = {};
     this.step = 'move'; this.quiet = 0; this.seen = new Map(); this.lastMove = null;
   }
-  validateStart(ids) { if (ids.length !== 2) throw new Error('Mühle spielen genau zwei'); }
   setupRound() {
     this.board = Array(24).fill(null);
     this.hand = Object.fromEntries(this.order.map((id) => [id, 9]));

@@ -10,7 +10,7 @@ export class Room extends ChallengeRoom {
  // when a busy event loop delays one of the inherited 50 ms frame callbacks.
  advance(){if(this.deadline!==null)this.elapsed=Math.max(this.elapsed,this.clock.now()-this.deadline+60000);super.advance();}
  check(p,d){if(d.action!=='word'||typeof d.word!=='string'||d.word.length>32)throw Error('Ungültiges Wort');const word=normalize(d.word.trim());if(word.length<(this.settings.minFour?4:3)||word.length>16||!inDictionary(this.settings.language,word)||!wordPath(this.field.board,this.field.size,word))throw Error('Wort nicht in der Liste oder nicht im Feld');if(this.accepted[p.id].includes(word))throw Error('Dieses Wort hast du schon');if(this.accepted[p.id].length>=128)throw Error('Wortlimit erreicht');}
- act(p,d){this.accepted[p.id].push(normalize(d.word.trim()));}
+ play(p,d){this.accepted[p.id].push(normalize(d.word.trim()));}
  worldView(id){return {size:this.field?.size||4,board:[...(this.field?.board||[])],language:this.settings.language,accepted:[...(this.accepted?.[id]||[])],wordResults:this.phase==='over'?this.wordResults:null};}
  resolve(){this.wordResults=tally(this.accepted,this.settings.duplicates);for(const [id,words]of Object.entries(this.wordResults))this.points[id]=words.reduce((n,w)=>n+w.points,0);super.resolve();}
  botStep(id){const p=this.bodies.find(p=>p.id===id);if(!p||this.elapsed<(p.moveAt||0))return;const word=this.botWords.find(w=>w.length>=(this.settings.minFour?4:3)&&!this.accepted[id].includes(w));if(word){this.accepted[id].push(word);p.moveAt=this.elapsed+1500;}}

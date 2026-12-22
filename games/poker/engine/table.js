@@ -98,13 +98,9 @@ export class Table {
   }
 
   post(seat, amount, kind) {
-    const s = this.seats[seat];
-    const p = this.hand.players[seat];
-    const a = Math.min(amount, s.stack);
-    s.stack -= a; p.bet += a; p.total += a;
-    if (s.stack === 0) p.allIn = true;
-    p.lastAction = kind === 'sb' ? 'Small Blind' : 'Big Blind';
-    this.log({ type: kind, seat, amount: a });
+    const paid = this.put(seat, amount);
+    this.hand.players[seat].lastAction = kind === 'sb' ? 'Small Blind' : 'Big Blind';
+    this.log({ type: kind, seat, amount: paid });
   }
 
   postForcedBets(sb, bb) {
@@ -233,6 +229,7 @@ export class Table {
     const a = Math.min(amount, s.stack);
     s.stack -= a; p.bet += a; p.total += a;
     if (s.stack === 0) p.allIn = true;
+    return a;
   }
 
   // Spieler außerhalb seines Zuges aus der Hand nehmen (Aufstehen, Kick)

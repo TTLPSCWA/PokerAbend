@@ -1,8 +1,8 @@
-import {WorkshopRoom} from '../workshop-room.js';import {COLS,ROWS,TILE,DIG_MS,STUN_MS,tileAt,center,layout,reveal,move,bounce,near} from './logic.js';
+import {WorkshopRoom} from '../workshop-room.js';import {COLS,ROWS,TILE,DIG_MS,STUN_MS,tileAt,center,layout,reveal,move,bounce,near} from './logic.js';import {aroundCenter} from '../grid.js';
 export class Room extends WorkshopRoom {
  static KIND='dig';static OPTIONS=[{key:'playSecs',label:'Spielzeit in Sekunden',type:'number',min:20,max:180}];
  defaultSettings(){return {playSecs:90};}
- setup(){this.field=layout(this.bodies.length,this.rng);this.dug=new Map();this.bodies.forEach((p,i)=>{const a=i/this.bodies.length*Math.PI*2;Object.assign(p,{x:450+Math.cos(a)*300,y:300+Math.sin(a)*190,bag:0,facing:{x:-Math.cos(a),y:-Math.sin(a)},digUntil:0,digCell:-1,stunUntil:0});});}
+ setup(){this.field=layout(this.bodies.length,this.rng);this.dug=new Map();this.bodies.forEach((p,i)=>{const a=i/this.bodies.length*Math.PI*2;Object.assign(p,{...aroundCenter(a,300,190),bag:0,facing:{x:-Math.cos(a),y:-Math.sin(a)},digUntil:0,digCell:-1,stunUntil:0});});}
  get left(){return this.field?[...this.field.treasure].filter(i=>!this.dug.has(i)).length:0;}
  validateCommand(p,d){if(d.action!=='dig')throw Error('Ungültige Aktion');if(this.elapsed<p.stunUntil)throw Error('Du bist noch benommen');if(p.digCell>=0)throw Error('Du gräbst bereits');if(this.dug.has(tileAt(p)))throw Error('Hier wurde schon gegraben');}
  perform(p){p.digCell=tileAt(p);p.digUntil=this.elapsed+DIG_MS;}

@@ -85,22 +85,14 @@ export class Room extends TurnRoom {
     const winners = this.order.filter((id) => this.totals[id] === min);
     this.finishRound(winners, `${winners.map((id) => this.name(id)).join(', ')} gewinnt mit ${min} Hornochsen`, { ...this.totals });
   }
-  syncTimer() {
-    const key = this.phase === 'playing' ? `${this.roundNo}:${this.deal}:${this.trick}:${this.stage}:${this.index}` : null;
-    if (key === this.timerKey) return;
-    this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; this.timerKey = key; this.deadline = null;
-    if (!key) return;
-    const ms = this.stage === 'reveal' ? 650 : this.settings.turnTime * 1000;
-    this.deadline = this.clock.now() + ms;
-    this.turnTimer = this.clock.setTimeout(() => { if (this.timerKey !== key) return; this.onTimeout(); this.syncTimer(); this.onChange('state'); }, ms);
-    this.turnTimer.unref?.();
-  }
+  // Verdeckt gewählt wird gleichzeitig, das Aufdecken läuft von allein weiter
+  turnMs() { return this.stage === 'reveal' ? 650 : super.turnMs(); }
+  turnKey() { return `${this.roundNo}:${this.deal}:${this.trick}:${this.stage}:${this.index}`; }
   onTimeout() {
     if (this.stage === 'pick') for (const id of this.order) { if (this.chosen[id] === undefined) this.choose(id, this.hands[id][randomInt(this.hands[id].length)]); }
     else if (this.stage === 'row') this.takeRow(this.currentId, cheapestRow(this.rows, this.allowed(this.queue[this.index].card)));
     else if (this.stage === 'reveal') this.resolve();
   }
-  onAbort() { this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; this.timerKey = null; this.deadline = null; }
   dropOut(p, message) {
     const i = this.order.indexOf(p.id); if (i < 0) return;
     if (message) this.say(message);

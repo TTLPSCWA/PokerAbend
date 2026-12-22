@@ -8,6 +8,7 @@ import {botLevels} from '../games/bot-levels.js';
 export const AVATARS = ['🦊', '🐻', '🐼', '🐸', '🦉', '🐯', '🐙', '🦄', '🐺', '🐧', '🦁', '🐢'];
 export const MAX_PEOPLE = 30;         // Spieler und Zuschauer pro Raum
 export const HISTORY_ROUNDS = 500;    // so viele Runden bleiben im Verlauf (auch über einen Neustart)
+const NUDGE_GAP = 10000;              // pro Person höchstens einmal so oft anstupsen bzw. angestupst werden (ms)
 const HISTORY_MAX = 40000;            // Notbremse: höchstens so viele Einträge
 // Verlauf-Filter: action (Aktionen), win (Gewinne), cards (Karten), system, react (Reaktionen), hand (Überschrift einer Runde)
 export const LOG_CATS = ['action', 'win', 'cards', 'system', 'react'];
@@ -59,6 +60,8 @@ export class BaseRoom {
   onGamePause() {} // Haken: zusätzliche Spielanzeigen auf die Pause abstimmen
 
   // ---------- Spieler ----------
+  /** Ist ein Mensch am Tisch verbunden? Ohne Publikum ruhen Bots und Stufenwechsel. */
+  humanOnline() { return [...this.players.values()].some((p) => !p.bot && !p.kicked && p.connected); }
   // Name und Emoji-Avatar kommen aus der Lobby
   // bot: Computer-Mitspieler bekommen eine eigene ID mit Präfix „bot_“ und nie eine Konto-ID (V2-01)
   addPlayer(name, avatar, { bot = false } = {}) {
@@ -182,5 +185,24 @@ export class BaseRoom {
   react(id, text) {
     const p = this.players.get(id);
     if (p) this.say(`${p.name}: ${text}`, 'react');
+  }
+
+  // ---------- Anstupsen: Spiele mit der Hausregel „nudge“ prüfen selbst, wer wen anstupsen darf ----------
+  nudgeLines() { return []; } // Haken: Sprüche, einer davon geht mit
+  /** Eine Person anstupsen, höchstens alle zehn Sekunden. false = gerade erst angestupst. */
+  sendNudge(target, fromName) {
+    const now = this.clock.now(), lines = this.nudgeLines();
+    if (now - (target.nudgedAt || 0) < NUDGE_GAP) return false;
+    target.nudgedAt = now;
+    this.onChange('nudge', { to: target.id, from: fromName, text: lines[Math.floor(Math.random() * lines.length)] });
+    return true;
+  }
+  /** Stups von Person zu Person, auch für den Absender höchstens alle zehn Sekunden. Wartet niemand auf das Ziel, passiert still nichts. */
+  passNudge(from, target, awaited = () => true) {
+    if (this.clock.now() - (from.nudgeSentAt || 0) < NUDGE_GAP) throw new Error('Nicht so schnell – höchstens alle 10 Sekunden');
+    if (!awaited()) return;
+    if (!this.sendNudge(target, from.name)) throw new Error(`${target.name} wurde gerade erst angestupst`);
+    from.nudgeSentAt = this.clock.now();
+    this.say(`${from.name} stupst ${target.name} an`, 'react');
   }
 }

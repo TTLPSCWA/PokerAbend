@@ -1185,7 +1185,7 @@ io.on('connection', (socket) => {
 // Weggebliebene Spieler entfernen, verlassene Tische löschen
 setInterval(() => {
   let changed = false;
-  for (const [code, r] of rooms) {
+  for (const r of rooms.values()) {
     if (!r.gamePaused && r.dropAway(AWAY_MIN * 60000, Date.now(), unresolvedSeatAccount)) { r.afterChange(); broadcast(r); changed = true; }
     const anyone = [...r.players.values()].some((p) => p.connected && !p.bot);
     if (!anyone && !hasBlockedSeat(r) && (r.abandoned || Date.now() - r.lastActivity > ROOM_TTL_MIN * 60000)) {

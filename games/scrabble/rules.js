@@ -1,4 +1,4 @@
-import {shuffle} from '../poker/engine/cards.js';
+import {shuffle} from '../../server/random.js';
 
 export const SIZE=15;
 // German 102-tile edition: 100 letter tiles and two zero-value blanks.

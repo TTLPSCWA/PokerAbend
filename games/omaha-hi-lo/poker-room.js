@@ -10,5 +10,5 @@ export class PokerVariantRoom extends ChipRoom {
   resultText(h){return h.result.showdown?'Showdown – Pots und Gewinnhände sind abgerechnet':'Alle anderen haben gefoldet';}
 }
 export const CHIP_OPTIONS=ChipRoom.OPTIONS.filter(o=>['startStack','smallBlind','bigBlind','turnTime'].includes(o.key));
-export const CHIP_FIELDS=[{key:'startStack',label:'Startchips',type:'number',min:100,step:100,value:10000},{key:'smallBlind',label:'Small Blind',type:'number',min:1,value:50},{key:'bigBlind',label:'Big Blind',type:'number',min:2,value:100}];
+export {CHIP_FIELDS} from '../poker/room.js';
 export const POKER_EVENTS={action:(r,p,d)=>r.wager(p.id,d.type,d.amount,d.revision,d.handKey),rebuy:(r,p)=>r.rebuy(p.id)};

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { TrickSeriesRoom } from '../trick-series-room.js';
-import { shuffle } from '../poker/engine/cards.js';
+import { shuffle } from '../../server/random.js';
 import { decide } from './bot.js';
 import {
   dkDeck, handSize, sumPoints, legalCards, trickWinner, normalizeContract, scoreDeal, specialPoints, levelName, announceOptions, isLateReply, base, effSuit, strength, cardName,
@@ -30,7 +30,6 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     });
   }
 
-  validateStart(ids) { if (ids.length !== 4) throw new Error('Doppelkopf braucht genau vier Spieler'); }
   get N() { return handSize(this.settings.nines); }
   get currentId() {
     if (this.phase !== 'playing') return null;

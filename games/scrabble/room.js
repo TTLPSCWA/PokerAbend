@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {TurnRoom} from '../../server/turn-room.js';
-import {shuffle} from '../poker/engine/cards.js';
+import {shuffle} from '../../server/random.js';
 import {newBag,emptyBoard,evaluateMove,endScores,PREMIUMS} from './rules.js';
 import {choosePlacement} from './bot.js';
 

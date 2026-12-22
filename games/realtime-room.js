@@ -1,15 +1,42 @@
 // Bauart C: feste Server-Schritte, kleine öffentliche Frames, ausschließlich Richtungseingaben.
+import { ARENA, aroundCenter, distance, inArena } from './grid.js';
 import { randomBytes } from 'node:crypto';
 import { TurnRoom } from '../server/turn-room.js';
 
-export const ARENA = { width: 900, height: 600, radius: 18, tile: 60, cols: 15, rows: 10 };
+export { ARENA };
 export const STEP_MS = 50;
 export const COUNTDOWN_MS = 3000;
 export const INPUT_TTL = 350;
 const JUMP_MS = 550, JUMP_GAP = 1100;
-const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const directions = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+
+// ---------- Technische Schritte aller Echtzeiträume (auch party-arena-room.js, arcade-room.js und expedition-room.js) ----------
+/** Eingabe zur laufenden Runde? Prüft Pause, Runde und Teilnahme und liefert die Figur. */
+export function arenaBody(room, id, { runId, round } = {}) {
+  room.requireUnpaused();
+  if (room.phase !== 'playing' || runId !== room.runId || round !== room.roundNo) throw new Error('Diese Eingabe gehört nicht zur laufenden Runde');
+  const body = room.bodies.find((p) => p.id === id);
+  if (!room.order.includes(id) || !body?.alive) throw new Error('Du schaust gerade zu');
+  return body;
+}
+/** Richtung vom Client: nur -1, 0 und 1, fortlaufend nummeriert. Positionen und Zeiten bestimmt immer der Server. */
+export function requireDirection(room, id, { seq, x, y }) {
+  if (!Number.isSafeInteger(seq) || seq < 1 || seq > 1e9 || ![-1, 0, 1].includes(x) || ![-1, 0, 1].includes(y)) throw new Error('Ungültige Bewegung');
+  if (seq <= (room.inputs.get(id)?.seq || 0)) throw new Error('Diese Eingabe ist bereits veraltet');
+}
+/** Letzte Richtung einer Figur, solange sie frisch ist und die Person verbunden am Tisch sitzt. */
+export function liveInput(room, body) {
+  const input = room.inputs.get(body.id), person = room.players.get(body.id);
+  return body.alive && input && person?.connected && !person.kicked && (room.tickNo - input.at) * STEP_MS <= INPUT_TTL ? input : null;
+}
+/** Fester Schritt von 50 ms: Takt und Spielzeit zählen, Bots entscheiden lassen. false: Pause, Countdown oder Runde vorbei. */
+export function arenaStep(room, botEvery = 4) {
+  if (room.phase !== 'playing' || room.gamePaused) return false;
+  room.tickNo++; room.elapsed += STEP_MS;
+  if (room.elapsed < 0) return false;
+  if (room.tickNo % botEvery === 0 && room.humanOnline()) for (const p of room.bodies) if (p.alive && !p.finished && room.players.get(p.id)?.bot) room.botStep(p.id);
+  return true;
+}
 
 export function syncArenaLoop(room) {
   if (room.gamePaused) return;
@@ -43,29 +70,26 @@ export class RealtimeRoom extends TurnRoom {
     this.inputs = new Map(); this.roster = [...this.order]; this.points = Object.fromEntries(this.roster.map((id) => [id, 0]));
     this.bodies = this.roster.map((id, i) => {
       const angle = i / this.roster.length * Math.PI * 2;
-      return { id, x: 450 + Math.cos(angle) * 300, y: 300 + Math.sin(angle) * 180, alive: true, lives: this.settings.lives || 1, jumpUntil: -1, jumpReady: 0, immuneUntil: 0, held: 0 };
+      return { id, ...aroundCenter(angle, 300, 180), alive: true, lives: this.settings.lives || 1, jumpUntil: -1, jumpReady: 0, immuneUntil: 0, held: 0 };
     });
     this.tiles = Array(ARENA.cols * ARENA.rows).fill(0);
     if (this.kind === 'floor' && this.settings.holes) {
       this.tiles = this.tiles.map(() => this.rng() < .08 ? -1 : 0);
       for (const p of this.bodies) for (const [dx, dy] of [[0, 0], ...directions]) {
-        const x = Math.floor(p.x / 60) + dx, y = Math.floor(p.y / 60) + dy;
-        if (x >= 0 && x < 15 && y >= 0 && y < 10) this.tiles[y * 15 + x] = 0;
+        const x = Math.floor(p.x / ARENA.tile) + dx, y = Math.floor(p.y / ARENA.tile) + dy;
+        if (x >= 0 && x < ARENA.cols && y >= 0 && y < ARENA.rows) this.tiles[y * ARENA.cols + x] = 0;
       }
     }
-    this.crown = { x: 450, y: 300, holder: null, lockedUntil: 0 };
+    this.crown = { x: ARENA.width / 2, y: ARENA.height / 2, holder: null, lockedUntil: 0 };
     this.wave = 0; this.waveAt = 0; this.hazards = [];
     this.deadline = this.clock.now() + COUNTDOWN_MS + this.settings.playSecs * 1000;
   }
   canJump() { return this.kind === 'laser' || this.kind === 'floor' && this.settings.jump; }
-  input(id, { runId, round, seq, x, y, jump = false } = {}) {
-    this.requireUnpaused();
-    if (this.phase !== 'playing' || runId !== this.runId || round !== this.roundNo) throw new Error('Diese Eingabe gehört nicht zur laufenden Runde');
-    const p = this.bodies.find((p) => p.id === id);
-    if (!this.order.includes(id) || !p?.alive) throw new Error('Du schaust gerade zu');
-    if (!Number.isSafeInteger(seq) || seq < 1 || seq > 1e9 || ![-1, 0, 1].includes(x) || ![-1, 0, 1].includes(y) || typeof jump !== 'boolean') throw new Error('Ungültige Bewegung');
-    if (seq <= (this.inputs.get(id)?.seq || 0)) throw new Error('Diese Eingabe ist bereits veraltet');
-    this.setInput(p, x, y, jump, seq);
+  input(id, data = {}) {
+    const { seq, x, y, jump = false } = data, body = arenaBody(this, id, data);
+    if (typeof jump !== 'boolean') throw new Error('Ungültige Bewegung');
+    requireDirection(this, id, data);
+    this.setInput(body, x, y, jump, seq);
   }
   setInput(p, x, y, jump = false, seq = 0) {
     this.inputs.set(p.id, { x, y, at: this.tickNo, seq });
@@ -76,20 +100,14 @@ export class RealtimeRoom extends TurnRoom {
   jumping(p) { return p.jumpUntil > this.elapsed; }
   // Ein Aufruf entspricht immer genau 50 ms; Zeit und Positionen kommen nie vom Client.
   step() {
-    if (this.phase !== 'playing') return;
-    this.tickNo++; this.elapsed += STEP_MS;
-    if (this.elapsed < 0) return;
-    if (this.tickNo % 4 === 0 && [...this.players.values()].some((p) => !p.bot && p.connected && !p.kicked)) {
-      for (const p of this.bodies) if (p.alive && this.players.get(p.id)?.bot) this.botStep(p.id);
-    }
+    if (!arenaStep(this)) return;
     const before = new Map(this.bodies.map((p) => [p.id, { x: p.x, y: p.y }]));
     for (const p of this.bodies) {
-      const player = this.players.get(p.id), input = this.inputs.get(p.id);
-      if (!p.alive || !player || !player.connected || player.kicked || !input || (this.tickNo - input.at) * STEP_MS > INPUT_TTL) continue;
+      const input = liveInput(this, p);
+      if (!input) continue;
       const norm = Math.hypot(input.x, input.y) || 1;
       const speed = this.kind === 'crown' && this.crown.holder === p.id ? 145 : 190;
-      p.x = clamp(p.x + input.x / norm * speed * STEP_MS / 1000, ARENA.radius, ARENA.width - ARENA.radius);
-      p.y = clamp(p.y + input.y / norm * speed * STEP_MS / 1000, ARENA.radius, ARENA.height - ARENA.radius);
+      Object.assign(p, inArena(p.x + input.x / norm * speed * STEP_MS / 1000, p.y + input.y / norm * speed * STEP_MS / 1000));
     }
     if (this.kind === 'floor') this.stepFloor();
     else if (this.kind === 'crown') this.stepCrown();

@@ -7,7 +7,7 @@ export class Room extends PartyRoom {
  defaultSettings(){return {rounds:4,heatSecs:240,penaltySecs:20,revealSecs:8,spectators:false,target:0};}
  constructor(code,settings,onChange){super(code,settings,onChange,{minPlayers:2,maxPlayers:8});this.rng=()=>randomInt(0x100000000)/0x100000000;this.proposals=new Map();this.solved=false;this.failed=false;this.mistakes=0;this.botSeen=new Map();}
  get unit(){return 'Störfall';}
- canAnswer(id){return this.phase==='playing'&&this.order.includes(id)&&!!this.players.get(id)&&!this.players.get(id).kicked;}
+ canAnswer(id){return super.canAnswer(id,false);}
  catalog(){return [];}
  pickQuestions(n){return Array.from({length:n},(_,i)=>makeTask(i,this.order.length,this.rng));}
  setupRound(){this.runKey=randomUUID();this.failed=false;this.mistakes=0;this.solvedCount=0;this.heatLeft=Number(this.settings.heatSecs)*1000;this.writeStart=this.clock.now();super.setupRound();}
@@ -41,7 +41,7 @@ export class Room extends PartyRoom {
  stageView(id){
   const mine=this.handOf(id).map(c=>text(c)),reveal=this.stage==='reveal';
   const shared=this.order.filter(b=>this.players.get(b)?.bot).flatMap(b=>this.handOf(b).map(c=>({by:b,clue:{...c},text:text(c)})));
-  return {key:this.runKey,question:this.questionKey,len:this.cur.len,mine,shared,proposals:Object.fromEntries([...this.proposals].map(([k,v])=>[k,v])),mistakes:this.mistakes,penaltySecs:Number(this.settings.penaltySecs),heatMs:this.remaining(),heatTotal:Number(this.settings.heatSecs)*1000,tasks:this.total,solvedCount:this.solvedCount||0,
+  return {key:this.runKey,question:this.questionKey,len:this.cur.len,mine,shared,proposals:Object.fromEntries(this.proposals),mistakes:this.mistakes,penaltySecs:Number(this.settings.penaltySecs),heatMs:this.remaining(),heatTotal:Number(this.settings.heatSecs)*1000,tasks:this.total,solvedCount:this.solvedCount||0,
    ...(reveal?{result:{solved:this.solved,code:this.cur.solution,clues:this.cur.hands.flatMap((h,i)=>h.map(k=>({by:this.order[i]??null,text:text(this.cur.clues[k])})))}}:{})};
  }
  finishGame(reason=''){

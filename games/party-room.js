@@ -23,8 +23,7 @@ export const MAX_CUSTOM = 100;      // eigene Fragen des Hosts pro Raum
 export const MAX_CUSTOM_LEN = 200;  // Zeichen pro eigener Frage
 export const NO_ANSWER = '(keine Antwort)';
 // Anstupsen für Trödler: dieselben Sprüche wie beim Poker (ohne die Kartenwitze)
-const NUDGE_LINES = POKER_DEFAULTS.nudgeLines.filter((l) => !/Karten/.test(l));
-const NUDGE_GAP = 10000;          // pro Spieler höchstens einmal so oft anstupsen bzw. angestupst werden
+export const NUDGE_LINES = POKER_DEFAULTS.nudgeLines.filter((l) => !/Karten/.test(l));
 const AUTO_NUDGE_BEFORE = 15000;  // so lange vor Stufenende stupst das Spiel Trödler selbst an
 // Platzhalter-Antworten für Bots und Tests (keine Fantasie nötig, nur etwas Text)
 export const PLACEHOLDERS = ['Kartoffelsalat', 'Onkel Heinz', 'Ein sprechender Toaster', 'Dienstagabend', 'Gummistiefel', 'Zu viele Socken', 'Die rote Tür', 'Kaffee, aber lauwarm', 'Opa Willi', 'Ein Hamster im Anzug',
@@ -140,7 +139,6 @@ export class PartyRoom extends TurnRoom {
 
   // Wer blockiert nicht? Menschen, die offline sind, werden übersprungen (Bots sind immer da)
   active(id) { const p = this.players.get(id); return !!p && !p.kicked && (p.bot || p.connected); }
-  humanOnline() { return [...this.players.values()].some((p) => !p.bot && !p.kicked && p.connected); }
   // Sind alle fertig, geht es sofort weiter (nie während der Auflösung – die läuft über Uhr oder „Weiter“)
   checkDone() {
     for (let n = 0; n < 4 && this.phase === 'playing' && this.stage && this.stage !== 'reveal'; n++) {
@@ -159,7 +157,7 @@ export class PartyRoom extends TurnRoom {
 
   clearQuestionStage() {
     this.stage = null; this.cur = null;
-    this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; this.deadline = null; this.timerKey = null;
+    this.clearTurnTimer();
   }
 
   finishGame(reason = '') {
@@ -218,20 +216,9 @@ export class PartyRoom extends TurnRoom {
     if (!from || !target || fromId === targetId) throw new Error('Das geht nicht');
     if (!this.order.includes(fromId) || !this.order.includes(targetId)) throw new Error('Nur Mitspieler können anstupsen');
     if (!this.isReady(fromId)) throw new Error('Erst selbst fertig werden, dann anstupsen');
-    const now = this.clock.now();
-    if (now - (from.nudgeSentAt || 0) < NUDGE_GAP) throw new Error('Nicht so schnell – höchstens alle 10 Sekunden');
-    if (!this.waiting(this.stage).includes(targetId)) return; // wer nichts mehr zu tun hat (z. B. Autor in der Abstimmung): nichts senden, nichts verraten
-    if (!this.sendNudge(target, from.name)) throw new Error(`${target.name} wurde gerade erst angestupst`);
-    from.nudgeSentAt = now;
-    this.say(`${from.name} stupst ${target.name} an`, 'react');
+    this.passNudge(from, target, () => this.waiting(this.stage).includes(targetId)); // wer nichts mehr zu tun hat (z. B. Autor in der Abstimmung): nichts senden, nichts verraten
   }
-  sendNudge(target, fromName) {
-    const now = this.clock.now();
-    if (now - (target.nudgedAt || 0) < NUDGE_GAP) return false;
-    target.nudgedAt = now;
-    this.onChange('nudge', { to: target.id, from: fromName, text: NUDGE_LINES[Math.floor(Math.random() * NUDGE_LINES.length)] });
-    return true;
-  }
+  nudgeLines() { return NUDGE_LINES; }
   autoNudge() {
     if (this.phase !== 'playing' || !this.stage || this.stage === 'reveal') return;
     for (const id of this.waiting(this.stage)) { const p = this.players.get(id); if (p && !p.bot && p.connected) this.sendNudge(p, null); }

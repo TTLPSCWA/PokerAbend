@@ -1,5 +1,6 @@
 // Städtehandel: Hexbrett "Aurelia" – Geometrie, Rohstoffe und Aufbau des Feldes (eigene Namen, keine Vorlagen-Grafik).
 // Die Topologie (Ecken, Kanten, Felder) hängt nur von der Brettgröße ab; Landschaften und Zahlen kommen aus dem Spielstand.
+import { shuffle as mix } from '../../server/random.js';
 export const RES = ['holz', 'ton', 'wolle', 'korn', 'kupfer'];
 export const RES_NAMES = { holz: 'Holz', ton: 'Ton', wolle: 'Wolle', korn: 'Korn', kupfer: 'Kupfer' };
 export const TERRAIN_NAMES = { holz: 'Wald', ton: 'Tongrube', wolle: 'Weide', korn: 'Acker', kupfer: 'Gebirge', duene: 'Düne' };
@@ -59,11 +60,8 @@ export function topology(size) {
   return (cache[size] = { size, hexes, vs, es, slots, box, S });
 }
 
-export const shuffle = (list, rng = Math.random) => {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-};
+// Gemischte Kopie; rng() liefert hier 0 … 1 wie Math.random
+export const shuffle = (list, rng = Math.random) => mix([...list], (n) => Math.floor(rng() * n));
 const hot = (n) => n === 6 || n === 8;
 
 // Zufälliges Feld: rote Zahlen (6 und 8) grenzen nie aneinander

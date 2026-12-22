@@ -1,5 +1,6 @@
 import { TurnRoom } from '../../server/turn-room.js';
 import { die, shuffle } from '../../server/random.js';
+import { TOKENS } from '../../public/games/monopoly/tokens.js';
 import { JUNIOR_BOARD as BOARD, COLORS } from '../../public/games/monopoly/data.js';
 
 export class JuniorRoom extends TurnRoom {
@@ -7,7 +8,7 @@ export class JuniorRoom extends TurnRoom {
   defaultSettings() { return { turnTime: 45, theme: 'classic' }; }
   constructor(code, settings, onChange) { super(code, settings, onChange, { minPlayers: 2, maxPlayers: 4, scoreLabel: 'Siege', winPoints: 1 }); this.people = {}; this.owned = {}; this.roll = die; this.tokens = {}; this.board = { id: 'junior', title: 'Spieleabend-Junior', names: BOARD.filter((f) => f.price).map((f) => f.name) }; }
   setupRound() {
-    const available = ['hat', 'car', 'dog', 'ship', 'thimble', 'barrow', 'shoe', 'cat'].filter((t) => !this.order.some((id) => this.tokens[id] === t));
+    const available = Object.keys(TOKENS).filter((t) => !this.order.some((id) => this.tokens[id] === t));
     for (const id of this.order) if (!this.tokens[id]) this.tokens[id] = available.shift();
     const money = this.order.length === 4 ? 20 : 31;
     this.people = Object.fromEntries(this.order.map((id) => [id, { money, position: 0, jail: false, free: [], out: false }]));
@@ -75,7 +76,7 @@ export class JuniorRoom extends TurnRoom {
   manage() { throw new Error('Junior hat keine Gebäude oder Hypotheken'); }
   proposeTrade() { throw new Error('Junior hat keinen Handel'); }
   buy() { throw new Error('Junior kauft freie Grundstücke automatisch'); }
-  chooseToken(id, token) { if (!this.players.has(id) || !['hat', 'car', 'dog', 'ship', 'thimble', 'barrow', 'shoe', 'cat'].includes(token)) throw new Error('Unbekannte Figur'); if (Object.entries(this.tokens).some(([p, t]) => p !== id && t === token && this.seats.includes(p))) throw new Error('Diese Figur ist schon gewählt'); this.tokens[id] = token; }
+  chooseToken(id, token) { if (!this.players.has(id) || !Object.hasOwn(TOKENS, token)) throw new Error('Unbekannte Figur'); if (Object.entries(this.tokens).some(([p, t]) => p !== id && t === token && this.seats.includes(p))) throw new Error('Diese Figur ist schon gewählt'); this.tokens[id] = token; }
   onTimeout(id) { if (this.juniorChoice) return this.juniorSelect(id, this.juniorChoice[0]); return this.step === 'roll' ? this.throwDice(id) : this.endTurn(id); }
   onDropOut(p) { this.finishJunior(p.id); }
   publicPlayer(p) { const v = this.people[p.id]; return v ? { ...v, wealth: v.money, properties: this.properties(p.id).length, token: this.tokens[p.id] || null } : {}; }

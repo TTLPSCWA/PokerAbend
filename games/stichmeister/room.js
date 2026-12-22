@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';import {TurnRoom} from '../../server/turn-room.js';import {shuffle} from '../poker/engine/cards.js';import {newDeck,legal,winner,score} from './rules.js';import {decide,fallback} from './bot.js';
+import {randomUUID} from 'node:crypto';import {TurnRoom} from '../../server/turn-room.js';import {shuffle} from '../../server/random.js';import {newDeck,legal,winner,score} from './rules.js';import {decide,fallback} from './bot.js';
 export class Room extends TurnRoom{
  static OPTIONS=[{key:'rounds',label:'Blätter pro Partie',type:'number',min:1,max:20},{key:'maxCards',label:'Maximale Handgröße',type:'number',min:1,max:8},{key:'trumpMode',label:'Trumpfvereinbarung',type:'select',values:[{value:'reveal',label:'Aufgedeckte Karte'},{value:'none',label:'Ohne Trumpf'}]},{key:'turnTime',label:'Zeit pro Entscheidung in Sekunden (0 = ohne)',type:'number',min:0,max:300}];
  defaultSettings(){return {rounds:8,maxCards:8,trumpMode:'reveal',turnTime:45};}
@@ -6,7 +6,7 @@ export class Room extends TurnRoom{
  get currentId(){return this.phase==='playing'&&['bid','play'].includes(this.stage)?this.order[this.turn]:null;}
  setupRound(){this.key=randomUUID();this.dealNo=0;this.totals=Object.fromEntries(this.order.map(id=>[id,0]));this.lastDeal=null;this.beginDeal();}
  beginDeal(){this.dealNo++;this.revision++;this.stage='bid';this.turn=(this.dealNo-1)%this.order.length;this.leader=this.turn;this.bids={};this.taken=Object.fromEntries(this.order.map(id=>[id,0]));this.hands=Object.fromEntries(this.order.map(id=>[id,[]]));this.played=[];this.trick=[];this.lastTrick=null;
-  const max=Math.min(this.settings.maxCards,Math.floor((this.settings.trumpMode==='reveal'?51:52)/this.order.length));this.handSize=1+(this.dealNo-1)%max;const deck=this.deckFactory();if(deck.length!==52||new Set(deck).size!==52||deck.some(c=>!newDeck().includes(c)))throw Error('Ungültiges Blatt');
+  const max=Math.min(this.settings.maxCards,Math.floor((this.settings.trumpMode==='reveal'?51:52)/this.order.length));this.handSize=1+(this.dealNo-1)%max;const deck=this.deckFactory(),valid=new Set(newDeck());if(deck.length!==52||new Set(deck).size!==52||deck.some(c=>!valid.has(c)))throw Error('Ungültiges Blatt');
   for(let i=0;i<this.handSize*this.order.length;i++)this.hands[this.order[i%this.order.length]].push(deck.shift());this.trump=this.settings.trumpMode==='reveal'?deck.shift():null;this.stock=deck;
  }
  guard(id,d,stage){this.requireTurn(id);if(d?.key!==this.key||d.revision!==this.revision)throw Error('Dieser Spielstand ist nicht mehr aktuell');if(this.stage!==stage)throw Error('Diese Aktion gehört nicht zu dieser Phase');}

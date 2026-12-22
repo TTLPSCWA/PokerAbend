@@ -76,52 +76,63 @@ export function createBotRunner({ isCurrent, notify, delay = 800, decisions=crea
   const timers = new Map();
   const running = new Map();
   const failed = new WeakMap();
-  const present = (room) => [...room.players.values()].some((p) => !p.bot && !p.kicked && p.connected);
+  const present = (room) => room.humanOnline();
   const stop = (room) => { clearTimeout(timers.get(room)); timers.delete(room); running.get(room)?.abort();running.delete(room); };
   // Ein fehlgeschlagener Zug sperrt nur genau diesen Spielstand, nicht die ganze Runde
   const stateKey = (room, id) => `${id}:${room.round}:${room.moveNo ?? ''}`;
   function sync(room) {
-    if (!isCurrent(room) || !present(room) || !(nextBot(room) || brokeBot(room))) { stop(room); return; }
-    if (timers.has(room) || running.has(room) || (nextBot(room) && failed.get(room) === stateKey(room, nextBot(room)))) return;
-    const timer = setTimeout(async () => {
-      timers.delete(room);
-      if (!isCurrent(room) || !present(room)) return;
-      const broke = brokeBot(room);
-      if (broke) {
-        try { room.rebuy(broke); } catch (error) { console.error('Bot-Nachkauf:', error.message); }
-        notify(room);
-        return;
-      }
-      const id = nextBot(room);
-      if (!id) return;
-      const controller=new AbortController();running.set(room,controller);
-      try {
-        const level=effectiveBotLevel(room,room.players.get(id));
-        if(level==='medium'&&!WORKER_MEDIUM_GAMES.includes(room.game))BOTS[room.game](room, id, Math.random);
-        else{
-          const observation=botObservation(room,id),fingerprint=JSON.stringify(observation);
-          const action=await decisions.decide(observation,level,{signal:controller.signal});
-          if(running.get(room)!==controller||!isCurrent(room)||!present(room)||room.gamePaused||nextBot(room)!==id||JSON.stringify(botObservation(room,id))!==fingerprint)return;
-          applyBotAction(room,id,action);
-        }
-        room.afterChange();
-      } catch (error) {
-        console.error(`Bot ${room.game}:`, error.message);
-        // Ersatz: derselbe Zug wie bei abgelaufener Zeit
-        try {
-          if (!room.onTimeout) throw error;
-          room.onTimeout(id);
-          room.afterChange();
-        } catch {
-          failed.set(room, stateKey(room, id));
-          room.say('Computerzug fehlgeschlagen. Der Host kann den Bot entfernen.', 'warn');
-        }
-      }finally{if(running.get(room)===controller){running.delete(room);queueMicrotask(()=>sync(room));}}
-      notify(room);
-      sync(room);
-    }, delay);
+    const here = isCurrent(room) && present(room), id = here ? nextBot(room) : null;
+    if (!id && !(here && brokeBot(room))) { stop(room); return; }
+    if (timers.has(room) || running.has(room) || id && failed.get(room) === stateKey(room, id)) return;
+    const timer = setTimeout(() => step(room), delay);
     timers.set(room, timer);
     timer.unref?.();
+  }
+  // Ein Computerzug: nachkaufen, im Raum ziehen oder den Rechenprozess fragen; notify verteilt den neuen Stand
+  async function step(room) {
+    timers.delete(room);
+    if (!isCurrent(room) || !present(room)) return;
+    const broke = brokeBot(room);
+    if (broke) {
+      try { room.rebuy(broke); } catch (error) { console.error('Bot-Nachkauf:', error.message); }
+      notify(room);
+      return;
+    }
+    const id = nextBot(room);
+    if (!id) return;
+    const controller = new AbortController(); running.set(room, controller);
+    try {
+      const level = effectiveBotLevel(room, room.players.get(id));
+      if (level === 'medium' && !WORKER_MEDIUM_GAMES.includes(room.game)) BOTS[room.game](room, id, Math.random);
+      else {
+        const answer = await consult(room, id, level, controller);
+        if (!answer) return;
+        applyBotAction(room, id, answer.action);
+      }
+      room.afterChange();
+    } catch (error) { playInstead(room, id, error); }
+    finally { if (running.get(room) === controller) { running.delete(room); queueMicrotask(() => sync(room)); } }
+    notify(room);
+    sync(room);
+  }
+  // Rechenprozess fragen. null: Der Tisch hat sich inzwischen verändert, die Antwort gilt nicht mehr
+  async function consult(room, id, level, controller) {
+    const observation = botObservation(room, id), fingerprint = JSON.stringify(observation);
+    const action = await decisions.decide(observation, level, { signal: controller.signal });
+    const same = running.get(room) === controller && isCurrent(room) && present(room) && !room.gamePaused && nextBot(room) === id && JSON.stringify(botObservation(room, id)) === fingerprint;
+    return same ? { action } : null;
+  }
+  // Ersatz für einen fehlgeschlagenen Zug: derselbe wie bei abgelaufener Zeit
+  function playInstead(room, id, error) {
+    console.error(`Bot ${room.game}:`, error.message);
+    try {
+      if (!room.onTimeout) throw error;
+      room.onTimeout(id);
+      room.afterChange();
+    } catch {
+      failed.set(room, stateKey(room, id));
+      room.say('Computerzug fehlgeschlagen. Der Host kann den Bot entfernen.', 'warn');
+    }
   }
   return { sync, stop, close(){for(const room of new Set([...timers.keys(),...running.keys()]))stop(room);decisions.close();} };
 }

@@ -1,6 +1,7 @@
 // Gebietskampf: reine Regeln ohne Raum und Netzwerk. Der Zustand ist reines JSON (überlebt einen Neustart),
 // Würfel und Mischen kommen von einer übergebenen Zufallsquelle (serverseitig, in Tests festlegbar).
 import { CONTINENTS, MAPS, mapTerritories, neighbors, continentTerritories } from './map.js';
+import { shuffle as mix } from '../../server/random.js';
 
 export const START_ARMIES = {
   full: { 2: 40, 3: 35, 4: 30, 5: 25, 6: 20 },
@@ -10,11 +11,8 @@ export const SYMBOLS = ['Fahne', 'Schild', 'Fackel'];
 export const HAND_LIMIT = 5; // ab fünf Karten muss getauscht werden
 
 const die = (rng) => 1 + Math.floor(rng() * 6);
-export function shuffle(list, rng) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
+// Gemischte Kopie; rng() liefert hier 0 … 1 wie Math.random
+export const shuffle = (list, rng) => mix([...list], (n) => Math.floor(rng() * n));
 const fail = (message) => { throw new Error(message); };
 
 // ---------- Aufbau ----------

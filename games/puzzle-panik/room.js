@@ -6,7 +6,7 @@ export class Room extends ChallengeRoom {
  defaultSettings(){return {playSecs:90,size:'3'};}
  setup(){this.task=puzzle(Number(this.settings.size),this.rng);for(const p of this.bodies){this.cells.set(p.id,{board:[...this.task.board]});this.points[p.id]=progress(this.task.board)*100;}}
  check(p,d){if(d.action!=='tile'||!Number.isInteger(d.cell)||!neighbours(this.cells.get(p.id).board.indexOf(0),this.task.size).includes(d.cell))throw Error('Wähle ein Teil neben der Lücke');}
- act(p,d){this.shift(p,d.cell);}
+ play(p,d){this.shift(p,d.cell);}
  shift(p,cell){const b=this.cells.get(p.id).board;if(!slide(b,this.task.size,cell))return;p.moves=(p.moves||0)+1;this.points[p.id]=progress(b)*100;if(solved(b)){p.finished=true;p.finishMs=this.elapsed;this.points[p.id]=10000+progress(b)*100;this.resolve();}}
  direction(p,x,y){const b=this.cells.get(p.id).board,gap=b.indexOf(0),cell=gap+x+y*this.task.size;if(neighbours(gap,this.task.size).includes(cell))this.shift(p,cell);}
  update(p){this.trySteer(p);}

@@ -7,4 +7,4 @@ export function minefield(cols=11,rows=7,density=.24,rng=Math.random){
  const mines=Array.from({length:cols*rows},(_,i)=>!safe.has(i)&&rng()<density),numbers=mines.map((m,i)=>m?-1:adjacent(i,cols,rows,true).filter(n=>mines[n]).length);
  return {cols,rows,mines,numbers};
 }
-export function path(start,goal,neighbors){const seen=new Set([start]),queue=[start],prev=new Map();for(let n=0;n<queue.length;n++){const a=queue[n];if(goal(a)){const out=[a];while(prev.has(out[0]))out.unshift(prev.get(out[0]));return out;}for(const b of neighbors(a))if(!seen.has(b)){seen.add(b);prev.set(b,a);queue.push(b);}}return null;}
+export {path} from '../grid.js';

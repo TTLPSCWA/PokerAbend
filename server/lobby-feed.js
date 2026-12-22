@@ -12,7 +12,7 @@ export function createLobbyFeed({ rooms, games, accounts, emit, delayMs = 1000 }
     const out = [];
     for (const r of rooms.values()) {
       if (r.unlisted || r.abandoned) continue;
-      if (![...r.players.values()].some((p) => !p.bot && !p.kicked && p.connected)) continue;
+      if (!r.humanOnline()) continue;
       const info = r.lobbyInfo?.();
       if (!info) continue;
       const game = games[r.game];

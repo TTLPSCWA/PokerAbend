@@ -1,10 +1,11 @@
+import {cellCenter} from '../grid.js';
 import {ExpeditionRoom} from '../expedition-room.js';import {adjacent} from '../minenlauf/logic.js';import {maze,passages,edge,route} from './logic.js';
 export class Room extends ExpeditionRoom {
  static KIND='maze';static OPTIONS=[...ExpeditionRoom.OPTIONS,{key:'rounds',label:'Anzahl Durchgänge',type:'number',min:2,max:5},{key:'wallSecs',label:'Sekunden zwischen Wandwechseln',type:'number',min:2,max:10}];
  defaultSettings(){return {playSecs:60,rounds:3,wallSecs:4};}
  setup(){this.setupStage();}
  setupStage(){this.level=maze(9+this.stage*2,5+this.stage*2,this.rng);this.open=passages(this.level,0);this.wallPhase=0;this.arrivals=[];this.advanceAt=null;this.stageStarted=Math.max(0,this.elapsed);for(const p of this.bodies){p.finished=false;p.cell=0;p.moveAt=this.elapsed;p.finishMs=undefined;this.position(p);}this.deadline=this.clock.now()+Math.max(0,-this.elapsed)+this.settings.playSecs*1000;}
- position(p){p.x=(p.cell%this.level.cols+.5)*900/this.level.cols;p.y=(Math.floor(p.cell/this.level.cols)+.5)*600/this.level.rows;}
+ position(p){Object.assign(p,cellCenter(p.cell,this.level.cols,this.level.rows));}
  validateCommand(p,d){if(d.action!=='cell'||!Number.isSafeInteger(d.cell)||!adjacent(p.cell,this.level.cols,this.level.rows).includes(d.cell))throw Error('Wähle ein benachbartes Feld');}
  perform(p,d){this.move(p,d.cell);}
  move(p,to){if(p.finished||this.advanceAt!==null||this.elapsed<p.moveAt||!this.open.includes(edge(p.cell,to)))return false;p.cell=to;p.moveAt=this.elapsed+160;this.position(p);if(to===this.level.cols*this.level.rows-1){p.finished=true;p.finishMs=this.elapsed-this.stageStarted;this.arrivals.push(p.id);}return true;}

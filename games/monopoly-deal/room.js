@@ -180,15 +180,7 @@ export class Room extends TurnRoom {
     for (const c of discard) { this.removeHand(id, c); this.discard.push(c); }
     this.next();
   }
-  syncTimer() {
-    const secs = this.pending ? this.settings.responseTime : this.settings.turnTime;
-    const key = this.phase === 'playing' && secs > 0 ? `${this.roundNo}:${this.currentId}:${this.moveNo}` : null;
-    if (key === this.timerKey) return;
-    this.clock.clearTimeout(this.turnTimer); this.timerKey = key; this.turnTimer = null; this.deadline = null;
-    if (!key) return;
-    this.deadline = this.clock.now() + secs * 1000;
-    this.turnTimer = this.clock.setTimeout(() => { if (this.timerKey !== key) return; this.onTimeout(this.currentId); this.syncTimer(); this.onChange('state'); }, secs * 1000); this.turnTimer.unref?.();
-  }
+  turnMs() { return (this.pending ? this.settings.responseTime : this.settings.turnTime) * 1000; }
   onTimeout(id) {
     if (this.pending?.stage === 'react') return this.respond(id, false);
     if (this.pending?.stage === 'pay') return this.pay(id, paymentCards(this, id));
@@ -206,12 +198,12 @@ export class Room extends TurnRoom {
     else if (this.pending?.target === p.id) { this.pending.index++; this.nextTarget(); }
     this.moveNo++;
   }
-  onAbort() { this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; this.timerKey = null; this.deadline = null; this.pending = null; }
+  onAbort() { this.pending = null; }
   publicPlayer(p) { return { cards: this.hands[p.id]?.length || 0, money: (this.bank[p.id] || []).reduce((s, c) => s + CARDS[c].value, 0), full: new Set(this.sets[p.id]?.filter(complete).map((g) => g.color)).size }; }
   gameView(id) {
     return { hand: this.hands[id]?.slice() || null, bank: structuredClone(this.bank), sets: structuredClone(this.sets), deck: this.deck.length,
       discard: this.discard.slice(-1), actions: this.actions, actor: this.actor, step: this.step, pending: this.pending ? structuredClone(this.pending) : null,
-      assets: this.assets(id), totals: Object.fromEntries(this.order.map((p) => [p, this.publicPlayer(this.players.get(p))])) };
+      assets: this.assets(id), totals: Object.fromEntries(this.order.map((p) => [p, this.publicPlayer({ id: p })])) };
   }
 }
 

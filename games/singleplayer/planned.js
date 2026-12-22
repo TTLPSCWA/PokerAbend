@@ -1,5 +1,0 @@
-// Part of the existing PLANNED registry, not a second backlog. No engines for these concepts.
-import { SOLO_ENGLISH } from './english.js';
-// Alle neun Solo-Pakete sind umgesetzt (games/singleplayer/collection.js); es bleibt kein geplanter Eintrag.
-const entries=[];
-export const SINGLEPLAYER_PLANNED=entries.map(([id,name,description,mechanics,features,design,effort,dependencies,acceptance],i)=>({id,name,description,type:'game',status:'planned',category:'einzelspieler',minPlayers:1,maxPlayers:1,duration:15,paeckchen:'solo-zukunft',workPackage:`SOLO-${String(i+9).padStart(3,'0')}`,issue:`https://github.com/TTLPSCWA/PokerAbend/issues/${i+10}`,mechanics,features,design,effort,dependencies,acceptance,english:SOLO_ENGLISH[i+5],rules:[mechanics,...features],houseRules:[],art:`<svg class="game-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="4" width="48" height="56" rx="12" fill="#233c35" stroke="#c7ab74"/><text x="32" y="41" text-anchor="middle" font-size="24" fill="#e4d5b3">${i+9}</text></svg>`}));

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLobbyFeed } from '../server/lobby-feed.js';
+import { BaseRoom } from '../server/base-room.js';
 
 const games = { maumau: { name: 'Mau-Mau', category: 'karten' }, kniffel: { name: 'Kniffel', category: 'wuerfel' } };
 const accounts = {
@@ -10,7 +11,7 @@ const accounts = {
   privacyOf: (id) => ({ hidden: id === 'a2' }),
 };
 const room = (code, game, players, extra = {}) => ({
-  code, game, hostId: players[0]?.id, players: new Map(players.map((p) => [p.id, p])), ...extra,
+  code, game, hostId: players[0]?.id, players: new Map(players.map((p) => [p.id, p])), humanOnline: BaseRoom.prototype.humanOnline, ...extra,
   lobbyInfo: () => ({ seats: players.filter((p) => !p.kicked).map((p) => ({ name: p.name, avatar: p.avatar, bot: !!p.bot })), max: 4, watchers: 0, status: 'lobby' }),
 });
 const human = (id, name, accountId, connected = true) => ({ id, name, avatar: '🦉', accountId, connected });
@@ -30,15 +31,16 @@ test('nur öffentliche Tische mit verbundenem Menschen, sortiert, ohne interne D
   assert.ok(!JSON.stringify(list).includes('accountId') && !JSON.stringify(list).includes('"p1"'));
 });
 
-test('Abonnenten erhalten höchstens eine Nachricht je Intervall und nur bei Änderung', async () => {
+test('Abonnenten erhalten höchstens eine Nachricht je Intervall und nur bei Änderung', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const rooms = new Map([['A', room('AAAAA', 'kniffel', [human('p2', 'Ben', null)])]]);
   const sent = [];
   const feed = createLobbyFeed({ rooms, games, accounts, emit: (l) => sent.push(l), delayMs: 5 });
   feed.schedule(); feed.schedule(); feed.schedule();
-  await new Promise((r) => setTimeout(r, 30));
-  assert.equal(sent.length, 1);
-  feed.schedule(); await new Promise((r) => setTimeout(r, 30));
+  t.mock.timers.tick(4); assert.equal(sent.length, 0, 'erst nach dem Intervall');
+  t.mock.timers.tick(1); assert.equal(sent.length, 1);
+  feed.schedule(); t.mock.timers.tick(5);
   assert.equal(sent.length, 1, 'unveränderte Liste wird nicht erneut gesendet');
-  rooms.delete('A'); feed.schedule(); await new Promise((r) => setTimeout(r, 30));
+  rooms.delete('A'); feed.schedule(); t.mock.timers.tick(5);
   assert.equal(sent.length, 2); assert.deepEqual(sent[1], []);
 });

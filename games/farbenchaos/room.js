@@ -27,6 +27,7 @@ export class Room extends MauMau {
   }
   defaultSettings() { return { handSize: 7, stacking: false, sevenZero: false, drawUntil: false, unoCall: false, strictPlus4: false, startAction: false, catchCall: false }; }
   play(id, card, wish, called = false, target = null) {
+    this.requireTurn(id);
     if (this.settings.sevenZero && card[0] === '7' && (!this.order.includes(target) || target === id)) throw new Error('Wähle einen Mitspieler zum Tauschen');
     this.swapTarget = target; return super.play(id, card, wish, called);
   }

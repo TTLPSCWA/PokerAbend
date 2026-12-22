@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';import {TurnRoom} from '../../server/turn-room.js';import {shuffle} from '../poker/engine/cards.js';import {decide,distance,heat,fallback} from './bot.js';
+import {randomUUID} from 'node:crypto';import {TurnRoom} from '../../server/turn-room.js';import {shuffle} from '../../server/random.js';import {decide,distance,heat,fallback} from './bot.js';
 export class Room extends TurnRoom{
  static OPTIONS=[{key:'treasures',label:'Schätze pro Insel',type:'number',min:3,max:5},{key:'hints',label:'Hinweise heiß / warm / kalt',type:'bool'},{key:'turnTime',label:'Zeit pro Entscheidung in Sekunden (0 = ohne)',type:'number',min:0,max:300}];
  defaultSettings(){return {treasures:3,hints:true,turnTime:45};}

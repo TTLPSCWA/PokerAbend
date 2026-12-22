@@ -1,8 +1,8 @@
-import {WorkshopRoom} from '../workshop-room.js';import {moveBodies,collect,steal,distance} from './logic.js';
+import {WorkshopRoom} from '../workshop-room.js';import {moveBodies,collect,steal,distance} from './logic.js';import {aroundCenter} from '../grid.js';
 export class Room extends WorkshopRoom {
  static KIND='gifts';static OPTIONS=[{key:'playSecs',label:'Spielzeit in Sekunden',type:'number',min:10,max:120}];
  defaultSettings(){return {playSecs:60};}
- setup(){this.gifts=[];this.spawned=0;this.spawnAt=2000;this.bodies.forEach((p,i)=>{const angle=i/this.bodies.length*Math.PI*2;Object.assign(p,{x:450+Math.cos(angle)*260,y:300+Math.sin(angle)*180,bag:0,facing:{x:-Math.cos(angle),y:-Math.sin(angle)},stealReady:0,shieldUntil:0});});for(let i=0;i<18;i++)this.spawn();}
+ setup(){this.gifts=[];this.spawned=0;this.spawnAt=2000;this.bodies.forEach((p,i)=>{const angle=i/this.bodies.length*Math.PI*2;Object.assign(p,{...aroundCenter(angle,260,180),bag:0,facing:{x:-Math.cos(angle),y:-Math.sin(angle)},stealReady:0,shieldUntil:0});});for(let i=0;i<18;i++)this.spawn();}
  spawn(){this.gifts.push({id:++this.spawned,x:45+this.rng()*810,y:45+this.rng()*510});}
  validateCommand(_p,d){if(d.action!=='steal')throw Error('Ungültige Aktion');}
  perform(p){steal(this.bodies,p,this.elapsed);this.score();}

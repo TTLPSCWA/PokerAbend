@@ -1,6 +1,6 @@
 import {randomInt,randomUUID} from 'node:crypto';
 import {TurnRoom} from '../../server/turn-room.js';
-import {shuffle} from '../poker/engine/cards.js';
+import {shuffle} from '../../server/random.js';
 import {CARDS,deal} from './cards.js';
 import {decide} from './bot.js';
 
@@ -50,8 +50,9 @@ export class Room extends TurnRoom {
   }
   insertBomb(id,d){this.check(id,d,'insert');if(!this.bomb||this.bomb.owner!==id||!Number.isInteger(d.index)||d.index<0||d.index>this.deck.length)throw Error('Wähle eine gültige geheime Position');this.deck.splice(d.index,0,this.bomb.card);this.bomb=null;this.forecasts={};this.revision++;this.act(id,'legt die entschärfte Kiste verdeckt zurück');this.finishTurn();}
 
-  afterChange(){if(!this.gamePaused)this.syncTimer();}
-  syncTimer(){const key=this.phase==='playing'?`${this.roundNo}:${this.revision}:${this.stage}:${this.pending?.nopeCount||0}`:null;if(key===this.timerKey)return;this.clock.clearTimeout(this.turnTimer);this.turnTimer=null;this.timerKey=key;this.deadline=null;if(!key)return;const ms=this.pending?Math.max(0,this.pending.deadline-this.clock.now()):this.settings.turnTime*1000;if(!this.pending&&!this.settings.turnTime)return;this.deadline=this.clock.now()+ms;this.turnTimer=this.clock.setTimeout(()=>{if(this.timerKey!==key)return;this.onTimeout(this.currentId);this.afterChange();this.onChange('state');},ms);this.turnTimer.unref?.();}
+  // Nach einer Aktion läuft die gemeinsame Einspruchsfrist, sonst die Bedenkzeit; jeder Einspruch startet die Uhr neu.
+  turnMs(){return this.pending?Math.max(1,this.pending.deadline-this.clock.now()):super.turnMs();}
+  turnKey(){return `${this.roundNo}:${this.revision}:${this.stage}:${this.pending?.nopeCount||0}`;}
   onTimeout(id){if(this.pending)return this.resolveAction();const d={key:this.key,revision:this.revision};if(this.stage==='insert')return this.insertBomb(id,{...d,index:this.randomInt(this.deck.length+1)});if(this.stage==='gift')return this.giveCard(id,{...d,card:this.hands[id][0].id});return this.drawCard(id,d);}
   botDue(){if(this.phase!=='playing')return null;if(this.pending)return [...this.alive].find(id=>this.players.get(id)?.bot&&!this.pending.passed.has(id))||null;return this.players.get(this.currentId)?.bot?this.currentId:null;}
   botStep(id,rng=Math.random){const action=decide(this.gameView(id),id,'medium',rng);return this[action.method](id,...action.args);}

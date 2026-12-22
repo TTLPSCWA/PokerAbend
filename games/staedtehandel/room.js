@@ -76,7 +76,7 @@ export class Room extends TurnRoom {
   }
   turnOf(id) {
     const s = this.guard();
-    if (s.cur !== id || !s.players.includes(id) || s.out.includes(id)) throw new Error('Du bist nicht dran');
+    R.needCur(s, id);
     return s;
   }
   awards(list) {
@@ -250,13 +250,9 @@ export class Room extends TurnRoom {
   }
 
   // ---------- Speichern: auch mitten im Spiel ----------
-  saveExtra() {
-    return this.s && this.phase !== 'lobby' ? { s: this.s, order: this.order, turn: this.turn, phase: this.phase, roundPlayers: this.roundPlayers, result: this.result, moveNo: this.moveNo } : null;
-  }
+  saveExtra() { return this.saveRound(); }
   loadExtra(x) {
-    if (!x?.s) return;
-    this.s = x.s; this.order = x.order || []; this.turn = x.turn || 0; this.phase = x.phase === 'over' ? 'over' : 'playing';
-    this.roundPlayers = x.roundPlayers || [...this.order]; this.result = x.result || null; this.moveNo = x.moveNo || 0;
+    if (!this.loadRound(x)) return;
     // Ein Bot-Angebot hat nach dem Neustart keine Uhr mehr: es wird zurückgezogen
     if (this.s.offer && this.players.get(this.s.offer.from)?.bot) this.s.offer = null;
   }

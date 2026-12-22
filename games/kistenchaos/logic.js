@@ -1,4 +1,5 @@
-export const adjacent = (i,w,h)=>[i-w,i+1,i+w,i-1].filter(n=>n>=0&&n<w*h&&Math.abs(n%w-i%w)+Math.abs(Math.floor(n/w)-Math.floor(i/w))===1);
+import {neighbours as adjacent,path} from '../grid.js';
+export {adjacent};
 // Each clear lane has two crates. Solve the farther crate first, then the nearer.
 // Only connecting corridors receive random walls; the certificate is independent
 // of those walls and the mirrored orientation. Other players may interfere later.
@@ -15,7 +16,8 @@ export function move(field,positions,id,to){const from=positions[id];if(!adjacen
  // Players can share cells: prevents permanent body-blocking of corridors.
  positions[id]=to;return true;
 }
-export function walk(field,from,to,blocked=new Set()) {const todo=[from],prev=new Map([[from,null]]);for(let k=0;k<todo.length;k++){const p=todo[k];if(p===to){const out=[];for(let q=p;prev.get(q)!==null;q=prev.get(q))out.unshift(q);return out;}for(const n of adjacent(p,field.cols,field.rows))if(!prev.has(n)&&!field.walls.includes(n)&&!blocked.has(n)){prev.set(n,p);todo.push(n);}}return null;}
+/** Laufweg ohne das Startfeld, null ohne Weg. */
+export function walk(field,from,to,blocked=new Set()){const way=path(from,n=>n===to,n=>adjacent(n,field.cols,field.rows).filter(next=>!field.walls.includes(next)&&!blocked.has(next)));return way&&way.slice(1);}
 export function botTarget(view,id){const from=view.positions[id],crates=view.crates.filter(c=>c.owner===id&&!c.locked),goals=view.goals.filter(g=>g.owner===id&&!view.crates.some(c=>c.cell===g.cell&&c.locked));let best=null;
  for(const crate of crates)for(const to of adjacent(crate.cell,view.cols,view.rows)){const stand=crate.cell-(to-crate.cell);if(!adjacent(crate.cell,view.cols,view.rows).includes(stand)||view.walls.includes(to)||view.crates.some(c=>c.cell===to))continue;const path=walk(view,from,stand,new Set(view.crates.map(c=>c.cell)));if(path===null)continue;const dist=i=>Math.min(...goals.map(g=>Math.abs(i%view.cols-g.cell%view.cols)+Math.abs(Math.floor(i/view.cols)-Math.floor(g.cell/view.cols))));const cost=dist(to)*10+path.length+(dist(to)>=dist(crate.cell)?40:0);if(!best||cost<best.cost)best={cost,cell:path[0]??crate.cell};}return best?.cell;
 }

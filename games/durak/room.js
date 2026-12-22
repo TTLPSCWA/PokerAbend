@@ -8,6 +8,7 @@
 // Ist der Stapel leer, scheidet aus, wer keine Karten mehr hat. Wer als Letzter Karten hat, ist der Durak; alle anderen bekommen einen Punkt.
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
+import { cardText } from '../poker/engine/cards.js';
 
 export const RANKS = ['6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A'];
 export const SUITS = ['c', 'd', 'h', 's'];
@@ -116,8 +117,8 @@ export class Room extends TurnRoom {
     this.hands[id] = hand.filter((c) => c !== card);
     this.board.push({ a: card, d: null, by: id });
     this.passedAtk.clear();
-    this.say(`${this.name(id)} greift mit ${this.cardText(card)} an`, 'info', 'action');
-    this.act(id, `greift an: ${this.cardText(card)}`);
+    this.say(`${this.name(id)} greift mit ${cardText(card)} an`, 'info', 'action');
+    this.act(id, `greift an: ${cardText(card)}`);
     this.settle();
   }
 
@@ -131,8 +132,8 @@ export class Room extends TurnRoom {
     this.hands[id] = this.hands[id].filter((c) => c !== card);
     pair.d = card;
     this.passedAtk.clear();
-    this.say(`${this.name(id)} schlägt ${this.cardText(pair.a)} mit ${this.cardText(card)}`, 'info', 'action');
-    this.act(id, `schlägt: ${this.cardText(card)}`);
+    this.say(`${this.name(id)} schlägt ${cardText(pair.a)} mit ${cardText(card)}`, 'info', 'action');
+    this.act(id, `schlägt: ${cardText(card)}`);
     this.settle();
   }
 
@@ -197,8 +198,6 @@ export class Room extends TurnRoom {
     this.durak = durak;
     this.finishRound(winners, text, points);
   }
-
-  cardText(c) { return `${c[0] === 'T' ? '10' : c[0]}${{ c: '♣', d: '♦', h: '♥', s: '♠' }[c[1]]}`; }
 
   onDropOut(p) {
     this.discard.push(...(this.hands[p.id] || []));

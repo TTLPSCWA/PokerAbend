@@ -85,7 +85,6 @@ export class Room extends TurnRoom {
     super(code, settings, onChange, { minPlayers: 2, maxPlayers: 2, lowWins: false, scoreLabel: 'Siege', winPoints: 1 });
     this.board = startBoard(); this.colors = {}; this.chain = null; this.last = null; this.quiet = 0;
   }
-  validateStart(ids) { if (ids.length !== 2) throw new Error('Dame spielen genau zwei'); }
   foe(id) { return this.order.find((p) => p !== id); }
   color(id) { return this.colors[id] === 0 ? 'w' : 'b'; }
   count(id) { const c = this.color(id); return this.board.filter((p) => p && colorOf(p) === c).length; }

@@ -17,7 +17,7 @@
 | `docs/design/card-interaction-roadmap.json` | CUX: 3 `done`, 10 `planned` | maschinenlesbar |
 | `docs/design/THEME_WORLDS.md`, `THEME_ARCHITECTURE.md` | Themenwelten TW-01…TW-16: teils umgesetzt (ART-W0…W4), Rest Konzept | Text |
 | `games/roadmap.js` | **Live-Datei der öffentlichen Roadmap im Hub**: 45 Etappen (38 erledigt, 1 `jetzt`, 5 `spaeter`, 1 `gross`), 218 Punkte, davon 197 erledigt | Anwendungscode |
-| `games/planned.js` (+ `games/singleplayer/planned.js`) | Backlog der geplanten Spiele: **0 Einträge** (alles gebaut) | Anwendungscode |
+| `games/planned.js` | Backlog der geplanten Spiele: **0 Einträge** (alles gebaut) | Anwendungscode |
 | `CHANGELOG.md` | Versionen bis 3.17.0 | Nachweis |
 | GitHub Actions | Push-Läufe grün (zuletzt #225, `c3d3cd6`); **Nachtläufe #220–#223 (16.–19.11.) alle rot** | Nachweis |
 | Agentenkoordination (`docs/agents/`) | Sitzungsarchive, Sperren | Betrieb, nicht Produktplanung |

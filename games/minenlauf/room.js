@@ -1,10 +1,11 @@
+import {cellCenter} from '../grid.js';
 import {ExpeditionRoom} from '../expedition-room.js';import {adjacent,minefield,path} from './logic.js';
 export class Room extends ExpeditionRoom {
  static KIND='mine';
  static OPTIONS=[...ExpeditionRoom.OPTIONS,{key:'penaltySecs',label:'Strafzeit je Mine in Sekunden',type:'number',min:1,max:10},{key:'moreMines',label:'Mehr Minen',type:'bool'},{key:'flags',label:'Mit Flaggen',type:'bool'}];
  defaultSettings(){return {playSecs:60,penaltySecs:3,moreMines:false,flags:false};}
  setup(){this.field=minefield(11,7,this.settings.moreMines?.42:.24,this.rng);for(const p of this.bodies){p.cell=Math.floor(this.field.rows/2)*this.field.cols;this.cells.set(p.id,{revealed:new Set([p.cell]),flags:new Set()});this.position(p);}}
- position(p){p.x=(p.cell%this.field.cols+.5)*900/this.field.cols;p.y=(Math.floor(p.cell/this.field.cols)+.5)*600/this.field.rows;}
+ position(p){Object.assign(p,cellCenter(p.cell,this.field.cols,this.field.rows));}
  validateCommand(p,d){if(!['cell','flag'].includes(d.action)||!Number.isSafeInteger(d.cell)||d.cell<0||d.cell>=this.field.cols*this.field.rows)throw Error('Ungültiges Feld');if(d.action==='flag'&&!this.settings.flags)throw Error('Flaggen sind ausgeschaltet');if(d.action==='cell'&&!adjacent(p.cell,this.field.cols,this.field.rows).includes(d.cell))throw Error('Wähle ein benachbartes Feld');}
  perform(p,d){if(d.action==='flag'){const s=this.cells.get(p.id);if(!s.revealed.has(d.cell)){if(s.flags.has(d.cell))s.flags.delete(d.cell);else s.flags.add(d.cell);}return;}this.visit(p,d.cell);}
  visit(p,cell){if(p.finished||this.elapsed<p.blockedUntil||this.elapsed<p.moveAt)return false;const s=this.cells.get(p.id);if(s.flags.has(cell)||s.revealed.has(cell)&&this.field.mines[cell])return false;p.moveAt=this.elapsed+180;s.revealed.add(cell);

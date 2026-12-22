@@ -5,28 +5,28 @@
 // Hausregel „nur eigene Fragen“: gespielt wird nur aus der Liste des Hosts (Host-Menü, eine Frage pro Zeile).
 import { readFileSync } from 'node:fs';
 import { bilingual } from '../party-english.js';
-import { PartyRoom, partyOptions, cleanAnswer, NO_ANSWER, PLACEHOLDERS } from '../party-room.js';
+import { partyOptions, cleanAnswer, NO_ANSWER, PLACEHOLDERS } from '../party-room.js';
+import { VotingRoom } from '../voting-room.js';
 import { shuffle } from '../../server/random.js';
 
 const CATALOG = bilingual('werhatdasgesagt', JSON.parse(readFileSync(new URL('./fragen.json', import.meta.url), 'utf8')));
 export const PTS_RIGHT = 100;
 export const PTS_DISGUISE = 50;
 
-export class Room extends PartyRoom {
+export class Room extends VotingRoom {
   static OPTIONS = [...partyOptions(), { key: 'ownOnly', label: 'Nur Fragen aus der eigenen Liste des Hosts', type: 'bool' }];
   defaultSettings() { return { rounds: 5, writeSecs: 60, voteSecs: 30, target: 0, spectators: false, ownOnly: false }; }
 
   constructor(code, settings, onChange) {
     super(code, settings, onChange, { minPlayers: 3, maxPlayers: 10 });
-    this.answers = {}; this.steps = []; this.hasVotes = null; this.results = []; this.gains = {};
+    this.answers = {}; this.resetVoting();
   }
-  get flow() { return this.hasVotes === false ? ['write', 'reveal'] : ['write', 'vote', 'reveal']; }
   catalog() { return CATALOG; }
   customOnly() { return !!this.settings.ownOnly; }
   parseCustom(line, i = 0) { return line.length >= 5 ? { id: `x${i + 1}`, q: line } : null; }
 
-  startQuestion() { this.answers = {}; this.steps = []; this.hasVotes = null; this.results = []; this.gains = {}; }
-  step() { return this.steps[this.sub]; }
+  startQuestion() { this.answers = {}; this.resetVoting(); }
+  wrote(id) { return this.answers[id] !== undefined; }
 
   // ---------- Schreiben ----------
   answer(id, text) {
@@ -41,10 +41,11 @@ export class Room extends PartyRoom {
 
   // ---------- Raten ----------
   // Raten dürfen alle außer dem Autor; Zuschauer nur, wenn der Host es erlaubt (ohne Punkte)
+  votesOf(step) { return step.guesses; }
+  mayVote(id, s) { return this.canGuess(id, s); }
   canGuess(id, s) {
     if (!s || id === s.author) return false;
-    if (this.order.includes(id)) return true;
-    return !!this.settings.spectators && !!this.players.get(id) && !this.players.get(id).kicked;
+    return this.order.includes(id) || this.spectatorVotes(id);
   }
   guess(id, target) {
     if (this.phase !== 'playing' || this.stage !== 'vote') throw new Error('Gerade wird nicht geraten');
@@ -56,26 +57,12 @@ export class Room extends PartyRoom {
     this.checkDone();
   }
 
-  waiting(stage) {
-    if (stage === 'write') return this.order.filter((id) => this.answers[id] === undefined);
-    if (stage === 'vote') { const s = this.step(); return s ? this.order.filter((id) => this.canGuess(id, s) && s.guesses[id] === undefined) : []; }
-    return [];
-  }
-  isReady(id) {
-    if (!this.order.includes(id)) return false;
-    if (this.stage === 'write') return this.answers[id] !== undefined;
-    const s = this.step();
-    return this.stage === 'vote' && !!s && s.guesses[id] !== undefined; // der Autor gilt nicht als „fertig“ – sonst wäre er sofort erkennbar
-  }
-
   closeStage(stage) {
     if (stage !== 'write') return;
     for (const id of this.order) if (this.answers[id] === undefined) this.answers[id] = '';
     // Nur echte Antworten kommen zur Wahl, in zufälliger Reihenfolge
-    this.steps = shuffle(this.order.filter((id) => this.answers[id])).map((author) => ({ author, guesses: {} }));
-    this.hasVotes = this.steps.length > 0;
+    this.openVoting(shuffle(this.order.filter((id) => this.answers[id])).map((author) => ({ author, guesses: {} })));
   }
-  moreSteps(stage) { return stage === 'vote' && this.sub + 1 < this.steps.length; }
   revealTime() { return Math.min(60, 10 + 5 * Math.max(1, this.steps.length)); }
 
   enter(stage) {
@@ -107,7 +94,6 @@ export class Room extends PartyRoom {
       this.guess(id, others[Math.floor(rng() * others.length)]);
     }
   }
-  fallback(id) { this.botStep(id, Math.random); }
 
   stageView(viewerId) {
     if (this.stage === 'write') {

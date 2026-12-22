@@ -55,7 +55,6 @@ export class Room extends TurnRoom {
     super(code, settings, onChange, { minPlayers: 2, maxPlayers: 2, lowWins: false, scoreLabel: 'Siege', winPoints: 1 });
     this.board = Array(SIZE * SIZE).fill(null); this.colors = {}; this.last = null; this.flipped = [];
   }
-  validateStart(ids) { if (ids.length !== 2) throw new Error('Reversi spielen genau zwei'); }
   foe(id) { return this.order.find((p) => p !== id); }
 
   setupRound() {

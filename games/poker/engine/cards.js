@@ -1,22 +1,16 @@
 // Karten, Deck und Handauswertung für Texas Hold'em.
 // Karten sind Strings wie "As" (Pik-Ass), "Td" (Karo-Zehn): Rang + Farbe.
-import { randomInt } from 'node:crypto';
 
+export { shuffle } from '../../../server/random.js';
 export const RANKS = '23456789TJQKA';
 export const SUITS = 'shdc'; // spades, hearts, diamonds, clubs
+const SIGNS = { s: '♠', h: '♥', d: '♦', c: '♣' };
+/** „10♠“ statt „Ts“ für Verlauf und Meldungen. */
+export const cardText = (card) => (card[0] === 'T' ? '10' : card[0]) + SIGNS[card[1]];
 
 export function newDeck() {
   const deck = [];
   for (const r of RANKS) for (const s of SUITS) deck.push(r + s);
-  return deck;
-}
-
-// Fisher-Yates mit kryptografisch sicherem Zufall. rng(n) liefert 0..n-1.
-export function shuffle(deck, rng = randomInt) {
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = rng(i + 1);
-    [deck[i], deck[j]] = [deck[j], deck[i]];
-  }
   return deck;
 }
 

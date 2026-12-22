@@ -53,11 +53,11 @@ export function randomFleet(fleet, touch, rng = Math.random) {
   for (let tries = 0; tries < 500; tries++) {
     const list = [];
     let ok = true;
-    for (const size of fleet) {
+    for (let ship = 0; ship < fleet.length; ship++) {
       let placed = false;
       for (let k = 0; k < 200 && !placed; k++) {
         const cand = { cell: Math.floor(rng() * SIZE * SIZE), horizontal: rng() < 0.5 };
-        try { buildFleet([...list, cand], fleet.slice(0, list.length + 1), touch); list.push(cand); placed = true; } catch { /* nächster Versuch */ }
+        try { buildFleet([...list, cand], fleet.slice(0, ship + 1), touch); list.push(cand); placed = true; } catch { /* nächster Versuch */ }
       }
       if (!placed) { ok = false; break; }
     }
@@ -90,7 +90,6 @@ export class Room extends TurnRoom {
     this.salvos = {}; this.salvoRound = 1; this.lastSalvo = null;
   }
   fleet() { return this.settings.classic ? FLEETS.classic : FLEETS.standard; }
-  validateStart(ids) { if (ids.length !== 2) throw new Error('Schiffe versenken spielen genau zwei'); }
   setupRound() {
     this.reset();
     for (const id of this.order) { this.shots[id] = {}; this.sunk[id] = []; }

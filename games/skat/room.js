@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { TrickSeriesRoom } from '../trick-series-room.js';
-import { shuffle } from '../poker/engine/cards.js';
+import { shuffle } from '../../server/random.js';
 import { decide } from './bot.js';
 import {
   BIDS, skatDeck, sumPoints, legalCards, trickWinner, normalizeGame, evaluateGame, scoreGame, scoreRamsch, triggersBock, cardName,
@@ -29,7 +29,6 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     });
   }
 
-  validateStart(ids) { if (ids.length !== 3) throw new Error('Skat braucht genau drei Spieler'); }
   get currentId() {
     if (this.phase !== 'playing') return null;
     switch (this.stage) {

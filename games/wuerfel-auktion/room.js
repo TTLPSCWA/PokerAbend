@@ -10,7 +10,7 @@ export class Room extends PartyRoom {
   startQuestion(){this.bids={};this.reveal=null;}
   waiting(){return this.order.filter((id)=>this.bids[id]===undefined);}
   isReady(id){return this.bids[id]!==undefined;}
-  canAnswer(id){return this.phase==='playing'&&this.order.includes(id);}
+  canAnswer(id){return super.canAnswer(id,false);}
   bid(id,amount,question,roundKey){
     if(this.gamePaused)throw Error('Das Spiel ist angehalten');if(this.phase!=='playing'||this.stage!=='write')throw Error('Gerade wird nicht geboten');
     if(!this.order.includes(id))throw Error('Du spielst in dieser Partie nicht mit');

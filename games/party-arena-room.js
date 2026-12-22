@@ -1,12 +1,11 @@
 // PartyRoom-based simultaneous arenas. Secret assignments never enter public frames.
+import {aroundCenter,distance,inArena} from './grid.js';
 import {randomBytes} from 'node:crypto';
 import {PartyRoom} from './party-room.js';
 import {shuffle} from '../server/random.js';
-import {ARENA,STEP_MS,COUNTDOWN_MS,INPUT_TTL,syncArenaLoop,stopArenaLoop} from './realtime-room.js';
+import {ARENA,STEP_MS,COUNTDOWN_MS,arenaBody,arenaStep,liveInput,requireDirection,syncArenaLoop,stopArenaLoop} from './realtime-room.js';
 import {arenaIntent} from './party-arena-bot.js';
 export const SHELTERS=Array.from({length:12},(_,i)=>({id:i,x:112.5+(i%4)*225,y:100+Math.floor(i/4)*200,radius:54}));
-const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export class PartyArenaRoom extends PartyRoom {
   static OPTIONS=[{key:'playSecs',label:'Spielzeit in Sekunden',type:'number',min:10,max:180}];
   defaultSettings(){return {playSecs:60,warningSecs:8};}
@@ -18,26 +17,21 @@ export class PartyArenaRoom extends PartyRoom {
     this.stopLoop();this.runId=randomBytes(12).toString('hex');this.stage='arena';this.tickNo=0;this.elapsed=-COUNTDOWN_MS;this.inputs.clear();this.roster=[...this.order];this.points=Object.fromEntries(this.roster.map(id=>[id,0]));this.gamePts=this.points;this.roles=new Map();
     const assigned=shuffle([...this.roster]),hunters=Math.max(1,Math.floor(this.roster.length/3));
     for(const id of this.roster)this.roles.set(id,this.kind==='hunt'?(assigned.indexOf(id)<hunters?'hunter':'shadow'):this.kind==='infection'?(assigned[0]===id?'infected':'survivor'):'runner');
-    this.bodies=this.roster.map((id,i)=>({id,x:450+Math.cos(i/this.roster.length*Math.PI*2)*300,y:300+Math.sin(i/this.roster.length*Math.PI*2)*190,alive:true,caught:false}));
+    this.bodies=this.roster.map((id,i)=>({id,...aroundCenter(i/this.roster.length*Math.PI*2,300,190),alive:true,caught:false}));
     this.shelterDeck=shuffle(SHELTERS.map(s=>({...s})));this.shelterCount=Math.max(1,this.roster.length-1);this.shelterPhase=1;this.dangerAt=this.settings.warningSecs*1000;this.zones=this.kind==='shelter'?this.shelterDeck.slice(0,this.shelterCount).map(s=>({...s})):[];
     this.deadline=this.clock.now()+COUNTDOWN_MS+this.settings.playSecs*1000;
   }
-  input(id,{runId,round,seq,x,y,jump=false}={}){
-    if(this.gamePaused)throw Error('Das Spiel ist angehalten');
-    if(this.phase!=='playing'||runId!==this.runId||round!==this.roundNo)throw Error('Diese Eingabe gehört nicht zur laufenden Runde');
-    const body=this.bodies.find(p=>p.id===id);if(!this.order.includes(id)||!body?.alive)throw Error('Du schaust gerade zu');
-    if(!Number.isSafeInteger(seq)||seq<1||seq>1e9||![-1,0,1].includes(x)||![-1,0,1].includes(y)||jump!==false)throw Error('Ungültige Bewegung');
-    if(seq<=(this.inputs.get(id)?.seq||0))throw Error('Diese Eingabe ist bereits veraltet');
-    this.setInput(id,x,y,seq);
+  // Nur Richtungen: keine Positionen, Zeiten oder Sprünge vom Client
+  input(id,data={}){
+    arenaBody(this,id,data);if(data.jump)throw Error('Ungültige Bewegung');requireDirection(this,id,data);
+    this.setInput(id,data.x,data.y,data.seq);
   }
   setInput(id,x,y,seq=0){this.inputs.set(id,{x,y,seq,at:this.tickNo});}
   botDue(){return null;}
   botStep(id){const v=arenaIntent(this.gameView(id),id);if(v)this.setInput(id,v.x,v.y);}
   step(){
-    if(this.phase!=='playing'||this.gamePaused)return;
-    this.tickNo++;this.elapsed+=STEP_MS;if(this.elapsed<0)return;
-    if(this.tickNo%4===0&&this.humanOnline())for(const p of this.bodies)if(p.alive&&this.players.get(p.id)?.bot)this.botStep(p.id);
-    for(const p of this.bodies){const input=this.inputs.get(p.id),person=this.players.get(p.id);if(!p.alive||!person?.connected||person.kicked||!input||(this.tickNo-input.at)*STEP_MS>INPUT_TTL)continue;const length=Math.hypot(input.x,input.y)||1;p.x=clamp(p.x+input.x/length*190*STEP_MS/1000,ARENA.radius,ARENA.width-ARENA.radius);p.y=clamp(p.y+input.y/length*190*STEP_MS/1000,ARENA.radius,ARENA.height-ARENA.radius);}
+    if(!arenaStep(this))return;
+    for(const p of this.bodies){const input=liveInput(this,p);if(!input)continue;const length=Math.hypot(input.x,input.y)||1;Object.assign(p,inArena(p.x+input.x/length*190*STEP_MS/1000,p.y+input.y/length*190*STEP_MS/1000));}
     if(this.kind==='hunt'){
       const hunters=this.bodies.filter(p=>p.alive&&this.roles.get(p.id)==='hunter');
       for(const p of this.bodies)if(p.alive&&this.roles.get(p.id)==='shadow'&&hunters.some(h=>distance(p,h)<=ARENA.radius*2)){p.caught=true;p.alive=false;this.inputs.delete(p.id);}
@@ -67,7 +61,6 @@ export class PartyArenaRoom extends PartyRoom {
   gameView(id){return {...this.frame(id),inputSeq:this.inputs.get(id)?.seq||0};}
   publicPlayer(p){return {pts:this.phase==='over'?this.points?.[p.id]||0:0,eliminated:this.bodies.find(b=>b.id===p.id)?.alive===false};}
   afterChange() { syncArenaLoop(this); }
-  next(){throw Error('Die Echtzeitrunde endet durch ihre Regeln oder die Uhr');}
   dropOut(){this.stopLoop();this.stage=null;this.roles.clear();this.finishRound([],'Partie wegen Aussteigen abgebrochen – keine Wertung');}
   stopLoop() { stopArenaLoop(this); }
   onAbort(){this.stopLoop();this.inputs.clear();this.roles.clear();this.bodies=[];this.zones=[];this.stage=null;this.deadline=null;this.runId=null;}

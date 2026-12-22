@@ -6,7 +6,8 @@
 // Die Aufgaben liegen in aufgaben.json; der Host kann eigene ergänzen (eine pro Zeile, gelten nur in diesem Raum).
 import { readFileSync } from 'node:fs';
 import { bilingual } from '../party-english.js';
-import { PartyRoom, partyOptions, cleanAnswer, NO_ANSWER, PLACEHOLDERS } from '../party-room.js';
+import { partyOptions, cleanAnswer, NO_ANSWER, PLACEHOLDERS } from '../party-room.js';
+import { VotingRoom } from '../voting-room.js';
 import { shuffle } from '../../server/random.js';
 
 const CATALOG = bilingual('schlagfertig', JSON.parse(readFileSync(new URL('./aufgaben.json', import.meta.url), 'utf8')));
@@ -14,16 +15,15 @@ export const PTS_PER_VOTE = 100;
 export const PTS_FULL_HIT = 200;
 export const FINAL_VOTES = 3;
 
-export class Room extends PartyRoom {
+export class Room extends VotingRoom {
   static OPTIONS = [...partyOptions(), { key: 'nudge', label: 'Anstupsen für Trödler (mit Sprüchen)', type: 'bool' }];
   defaultSettings() { return { rounds: 3, writeSecs: 60, voteSecs: 30, target: 0, spectators: false, nudge: true }; }
 
   constructor(code, settings, onChange) {
     super(code, settings, onChange, { minPlayers: 3, maxPlayers: 8 });
     this.unit = 'Runde';
-    this.tasks = []; this.steps = []; this.hasVotes = null; this.results = []; this.gains = {};
+    this.tasks = []; this.resetVoting();
   }
-  get flow() { return this.hasVotes === false ? ['write', 'reveal'] : ['write', 'vote', 'reveal']; }
   catalog() { return CATALOG; }
   parseCustom(line, i = 0) { return line.length >= 8 ? { id: `x${i + 1}`, q: line } : null; }
 
@@ -47,11 +47,10 @@ export class Room extends PartyRoom {
     const n = this.order.length;
     const final = this.cur.kind === 'final';
     this.tasks = this.cur.tasks.map((t, k) => ({ q: t.q, en: t.en, authors: final ? [...this.order] : [this.order[k % n], this.order[(k + 1) % n]], answers: {} }));
-    this.steps = []; this.hasVotes = null; this.results = []; this.gains = {};
+    this.resetVoting();
   }
   get isFinal() { return this.cur?.kind === 'final'; }
   myTasks(id) { return this.order.includes(id) ? this.tasks.map((t, k) => (t.authors.includes(id) ? k : -1)).filter((k) => k >= 0) : []; }
-  step() { return this.steps[this.sub]; }
 
   // ---------- Schreiben ----------
   answer(id, task, text) {
@@ -64,14 +63,16 @@ export class Room extends PartyRoom {
     if (this.myTasks(id).every((k) => this.tasks[k].answers[id] !== undefined)) this.act(id, '✓ fertig');
     this.checkDone();
   }
-  writeDone(id) { return this.myTasks(id).every((k) => this.tasks[k].answers[id] !== undefined); }
+  wrote(id) { return this.myTasks(id).every((k) => this.tasks[k].answers[id] !== undefined); }
 
   // ---------- Abstimmen ----------
+  votesOf(step) { return step.votes; }
+  mayVote(id, s) { return this.canVote(id, s); }
   canVote(id, s) {
     if (!s) return false;
     const t = this.tasks[s.task];
     if (this.order.includes(id)) return this.isFinal ? s.display.some((a) => a !== id) : !t.authors.includes(id);
-    return !!this.settings.spectators && !!this.players.get(id) && !this.players.get(id).kicked;
+    return this.spectatorVotes(id);
   }
   maxPicks(id, s) { return this.isFinal ? Math.min(FINAL_VOTES, s.display.filter((a) => a !== id).length) : 1; }
   // Duell: choice = 0 oder 1 (links/rechts). Finale: choice = Liste von Positionen (bis zu 3, nicht die eigene)
@@ -92,30 +93,17 @@ export class Room extends PartyRoom {
     this.checkDone();
   }
 
-  waiting(stage) {
-    if (stage === 'write') return this.order.filter((id) => !this.writeDone(id));
-    if (stage === 'vote') { const s = this.step(); return s ? this.order.filter((id) => this.canVote(id, s) && s.votes[id] === undefined) : []; }
-    return [];
-  }
-  isReady(id) {
-    if (!this.order.includes(id)) return false;
-    if (this.stage === 'write') return this.writeDone(id);
-    const s = this.step();
-    return this.stage === 'vote' && !!s && s.votes[id] !== undefined; // Autoren gelten nicht als „fertig“: so verrät die Anzeige nicht, wer geschrieben hat
-  }
-
   closeStage(stage) {
     if (stage !== 'write') return;
     for (const t of this.tasks) for (const id of t.authors) if (t.answers[id] === undefined) t.answers[id] = '';
-    this.steps = [];
+    const steps = [];
     this.tasks.forEach((t, k) => {
       const written = t.authors.filter((id) => t.answers[id]);
       if (!written.length) return; // niemand hat etwas geschrieben: nichts abzustimmen
-      this.steps.push({ task: k, display: shuffle(this.isFinal ? written : [...t.authors]), votes: {} });
+      steps.push({ task: k, display: shuffle(this.isFinal ? written : [...t.authors]), votes: {} });
     });
-    this.hasVotes = this.steps.length > 0;
+    this.openVoting(steps);
   }
-  moreSteps(stage) { return stage === 'vote' && this.sub + 1 < this.steps.length; }
   revealTime() { return Math.min(60, 10 + 6 * Math.max(1, this.steps.length)); }
 
   enter(stage) {
@@ -150,7 +138,6 @@ export class Room extends PartyRoom {
       this.vote(id, shuffle(others, (m) => Math.floor(rng() * m)).slice(0, n));
     }
   }
-  fallback(id) { this.botStep(id, Math.random); }
 
   stageView(viewerId) {
     const base = { final: this.isFinal };

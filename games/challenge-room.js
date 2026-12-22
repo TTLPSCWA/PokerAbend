@@ -3,7 +3,7 @@ import {ExpeditionRoom} from './expedition-room.js';
 export class ChallengeRoom extends ExpeditionRoom {
  bodyView(p){return {...super.bodyView(p),moves:p.moves||0,broken:!!p.broken};}
  validateCommand(p,d){if(this.elapsed>=this.settings.playSecs*1000||this.deadline!==null&&this.clock.now()>=this.deadline)throw Error('Die Zeit ist abgelaufen');if(this.elapsed<(p.moveAt||0))throw Error('Bitte kurz warten');this.check(p,d);}
- perform(p,d){this.act(p,d);p.moveAt=this.elapsed+(this.actionGap||140);}
+ perform(p,d){this.play(p,d);p.moveAt=this.elapsed+(this.actionGap||140);}
  advance(){for(const p of this.bodies){if(this.phase!=='playing')break;if(p.alive&&!p.finished)this.update(p);}if(this.phase==='playing'&&(this.elapsed>=this.settings.playSecs*1000||this.bodies.every(p=>p.finished)))this.resolve();}
  update(){}
  resolve(){ this.finishHighestPoints(); }

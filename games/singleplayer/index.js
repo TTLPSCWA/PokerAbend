@@ -1,6 +1,5 @@
 // Local browser games deliberately have no Room, Socket.IO events or public score adapter.
-import {SOLO_COLLECTION} from './collection.js';
-const art=(body)=>`<svg class="game-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" aria-hidden="true"><rect x="15" y="8" width="210" height="134" rx="18" fill="#18332f" stroke="#b9a579"/>${body}</svg>`;
+import {SOLO_COLLECTION,art} from './collection.js';
 export const SINGLEPLAYER_GAMES=Object.fromEntries([
   {id:'sudoku',name:'Sudoku',description:'Eine ruhige Zahlenpause: eindeutige Rätsel, Notizen und vier Schwierigkeitsstufen.',description_en:'A quiet number break: unique puzzles, notes and four difficulty levels.',duration:20,art:art('<rect x="72" y="25" width="96" height="96" rx="4" fill="#f4edda"/><path d="M104 25v96m32-96v96M72 57h96M72 89h96" stroke="#8e7957" stroke-width="2"/><g fill="#234b43" font-family="sans-serif" font-size="24" text-anchor="middle"><text x="88" y="50">7</text><text x="120" y="82">3</text><text x="152" y="114">9</text></g>')},
   {id:'2048',name:'2048',description:'Schiebe, verbinde und plane voraus. Wie weit kommst du nach 2048?',description_en:'Slide, merge and plan ahead. How far can you go beyond 2048?',duration:10,art:art('<rect x="50" y="25" width="62" height="62" rx="10" fill="#cf8853"/><rect x="125" y="62" width="62" height="62" rx="10" fill="#eac77b"/><g fill="#201d18" font-family="sans-serif" font-weight="bold" font-size="24" text-anchor="middle"><text x="81" y="65">128</text><text x="156" y="101">2048</text></g>')},

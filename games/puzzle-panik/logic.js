@@ -1,5 +1,6 @@
 // Original sliding puzzles: shuffle by legal moves, retain a reverse certificate.
-export const neighbours = (cell, size) => [cell-size,cell+1,cell+size,cell-1].filter(n=>n>=0&&n<size*size&&Math.abs(n%size-cell%size)+Math.abs(Math.floor(n/size)-Math.floor(cell/size))===1);
+import {neighbours as around} from '../grid.js';
+export const neighbours = (cell, size) => around(cell,size,size);
 export const solved = board => board.every((v,i)=>v===(i+1)%board.length);
 export function slide(board,size,cell){const gap=board.indexOf(0);if(!Number.isInteger(cell)||!neighbours(gap,size).includes(cell))return false;[board[gap],board[cell]]=[board[cell],board[gap]];return true;}
 export function puzzle(size=3,rng=Math.random){

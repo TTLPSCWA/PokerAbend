@@ -1,5 +1,5 @@
 import {randomInt} from 'node:crypto';
-import {shuffle} from '../poker/engine/cards.js';
+import {shuffle} from '../../server/random.js';
 export const CARDS={bomb:['Knallkiste','Blast crate'],defuse:['Sicherung','Safety fuse'],attack:['Doppelschicht','Double shift'],skip:['Feierabend','Clock out'],future:['Prüflampe','Inspection lamp'],shuffle:['Werkstatt wirbeln','Workshop whirl'],favor:['Werkzeug leihen','Borrow a tool'],nope:['Einspruch!','Objection!'],cat0:['Schraube','Screw'],cat1:['Zahnrad','Gear'],cat2:['Feder','Spring'],cat3:['Mutter','Nut'],cat4:['Unterlegscheibe','Washer']};
 export const NORMAL_COUNTS={attack:4,skip:4,future:5,shuffle:4,favor:4,nope:5,cat0:4,cat1:4,cat2:4,cat3:4,cat4:4};
 export function deal(players,double=false,rng=randomInt){

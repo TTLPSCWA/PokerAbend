@@ -8,8 +8,10 @@ import { TurnRoom } from '../../server/turn-room.js';
 export const COLS = 7, ROWS = 6;
 const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
 
-// Freie Reihe in einer Spalte (von unten) – oder -1, wenn voll. board[r * COLS + c], Reihe 0 = oben
-export const landing = (board, c) => { for (let r = ROWS - 1; r >= 0; r--) if (board[r * COLS + c] === null) return r; return -1; };
+// Freie Reihe in einer Spalte (von unten) – oder -1, wenn voll. board[r * cols + c], Reihe 0 = oben
+export const landing = (board, c, cols = COLS, rows = ROWS) => { for (let r = rows - 1; r >= 0; r--) if (board[r * cols + c] === null) return r; return -1; };
+// Pop-out: unterster Stein raus, die Spalte rutscht nach
+const popOut = (board, c, cols, rows) => { for (let r = rows - 1; r > 0; r--) board[r * cols + c] = board[(r - 1) * cols + c]; board[c] = null; return board; };
 // Gewinn-Reihe durch das Feld (r, c) für diesen Spieler – oder null
 export function winLine(board, r, c, who, cols = COLS, rows = ROWS, need = 4) {
   for (const [dr, dc] of DIRS) {
@@ -84,7 +86,6 @@ export class Room extends TurnRoom {
     this.win = null; this.last = null; this.colors = {};
     this.cols = this.variant === 'five' ? 9 : COLS; this.rows = ROWS; this.need = this.variant === 'five' ? 5 : 4;
   }
-  validateStart(ids) { if (ids.length !== 2) throw new Error('Vier gewinnt spielen genau zwei'); }
   setupRound() {
     this.board = Array(this.cols * this.rows).fill(null);
     this.win = null; this.last = null;
@@ -113,13 +114,12 @@ export class Room extends TurnRoom {
     if (this.variant !== 'pop-out' && this.board.every((x) => x !== null)) return this.finishRound([], 'Das Feld ist voll – unentschieden');
     this.next(1);
   }
-  landing(col, board = this.board) { for (let r = this.rows - 1; r >= 0; r--) if (board[r * this.cols + col] === null) return r; return -1; }
+  landing(col, board = this.board) { return landing(board, col, this.cols, this.rows); }
   lineFor(id, board = this.board) { for (let i = 0; i < board.length; i++) if (board[i] === id) { const line = winLine(board, Math.floor(i / this.cols), i % this.cols, id, this.cols, this.rows, this.need); if (line) return line; } return null; }
   pop(id, col) {
     this.requireTurn(id); col = Number(col);
     if (this.variant !== 'pop-out' || !Number.isInteger(col) || col < 0 || col >= this.cols || this.board[(this.rows - 1) * this.cols + col] !== id) throw new Error('Nur den eigenen untersten Stein herausziehen');
-    for (let r = this.rows - 1; r > 0; r--) this.board[r * this.cols + col] = this.board[(r - 1) * this.cols + col];
-    this.board[col] = null; this.last = null; this.act(id, `zieht unten aus Spalte ${col + 1}`);
+    popOut(this.board, col, this.cols, this.rows); this.last = null; this.act(id, `zieht unten aus Spalte ${col + 1}`);
     // Der eigene Zug hat Vorrang, falls beide Farben gleichzeitig eine Reihe bekommen.
     for (const who of [id, ...this.order.filter((p) => p !== id)]) { const line = this.lineFor(who); if (line) { this.win = line; return this.finishRound([who], `${this.name(who)} gewinnt nach dem Herausziehen`, { [who]: 1 }); } }
     this.next();
@@ -129,7 +129,7 @@ export class Room extends TurnRoom {
     for (let c = 0; c < this.cols; c++) {
       const r = this.landing(c);
       if (r >= 0) actions.push({ c, pop: false, board: this.board.map((v, i) => i === r * this.cols + c ? id : v) });
-      if (this.variant === 'pop-out' && this.board[(this.rows - 1) * this.cols + c] === id) { const board = [...this.board]; for (let r = this.rows - 1; r > 0; r--) board[r * this.cols + c] = board[(r - 1) * this.cols + c]; board[c] = null; actions.push({ c, pop: true, board }); }
+      if (this.variant === 'pop-out' && this.board[(this.rows - 1) * this.cols + c] === id) actions.push({ c, pop: true, board: popOut([...this.board], c, this.cols, this.rows) });
     }
     const rank = (a) => {
       if (this.lineFor(id, a.board)) return 100000;

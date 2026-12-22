@@ -3,7 +3,7 @@
 // denselben Zustand ergibt, dass die richtige (Varianten-)Klasse entsteht und dass keine Raumklasse wieder eine eigene Kopie anlegt.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { GAMES } from '../games/index.js';
 import { TurnRoom } from '../server/turn-room.js';
@@ -38,7 +38,7 @@ test('Spielstände ohne optionale Felder (älteres Format) lassen sich weiter la
 });
 
 test('keine Raumklasse legt wieder eine eigene Kopie der Standard-Wiederherstellung an', () => {
-  const files = execFileSync('git', ['ls-files', 'games'], { encoding: 'utf8' }).split('\n').filter((f) => f.endsWith('.js') && !/\.(test|spec)\.js$|fixtures/.test(f));
+  const files = execFileSync('git', ['ls-files', 'games'], { encoding: 'utf8' }).split('\n').filter((f) => f.endsWith('.js') && !/\.(test|spec)\.js$|fixtures/.test(f) && existsSync(f));
   const copy = /static restore\(data, ?onChange\) ?\{\s*return \w+\.restoreInto\(new this\(data\.code, ?data\.settings, ?onChange\), ?data\);?\s*\}/;
   // Seit QC-09 belegen Nachweise archivierte Stände (test/evidence-sources.js); es gibt keine Ausnahme mehr für nachweisgebundene Dateien.
   const offenders = files.filter((f) => copy.test(readFileSync(f, 'utf8')));

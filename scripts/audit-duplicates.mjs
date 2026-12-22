@@ -4,7 +4,7 @@
 // Aufruf: node scripts/audit-duplicates.mjs [--json] [--min=6] [--top=40]
 // Die Ausgabe ist ein Befund, kein Urteil: gleicher Text kann bewusst getrennt bleiben (Spielregeln, Lebenszyklen, Sicherheit).
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const arg = (name, fallback) => { const hit = process.argv.find((a) => a.startsWith(`--${name}=`)); return hit ? Number(hit.split('=')[1]) : fallback; };
@@ -14,7 +14,7 @@ const SKIP = /^(test|artifacts|reports|docs|node_modules|design)\/|\/fixtures\/|
 
 export function sourceFiles() {
   return execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n')
-    .filter((f) => /\.(m?js|cjs|css)$/.test(f) && /^(server|games|public|scripts)\//.test(f) && !SKIP.test(f));
+    .filter((f) => /\.(m?js|cjs|css)$/.test(f) && /^(server|games|public|scripts)\//.test(f) && !SKIP.test(f) && existsSync(f)); // gelöschte Dateien nennt git bis zum Vormerken weiter
 }
 const meaningful = (line) => {
   const t = line.trim();

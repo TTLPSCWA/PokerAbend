@@ -154,7 +154,7 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
     // Zweites Gerät: alles, was dem alten Konto gehörte, gehört danach dem Ziel
     merge(from, to, toName = '') {
       if (!ACCOUNT_ID.test(from) || !ACCOUNT_ID.test(to) || from === to) return false;
-      for (const [key, p] of Object.entries(data.players)) if (p.claimedBy === from) p.claimedBy = to;
+      for (const p of Object.values(data.players)) if (p.claimedBy === from) p.claimedBy = to;
       const own = data.players[from];
       if (own) { own.claimedBy = to; own.claimKind = 'merge'; own.claimedAt = now().getTime(); }
       data.players[to] ||= { name: String(toName || own?.name || '').trim(), games: {}, accountId: to };

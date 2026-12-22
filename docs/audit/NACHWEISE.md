@@ -129,3 +129,35 @@ Gemessen in Chromium in der Übersicht, nach dem Verlassen des Tischs. Gezählt 
 - **Einordnung:** Beim Wechsel zu einem anderen Spiel lädt die Seite neu. Es blieb also immer nur das zuletzt offene Spiel aktiv, nichts sammelte sich an. Die Beschreibung von QC-F-1054 war hier zu weit gefasst.
 - **Tests:** [`test/arena-stage.test.js`](../../test/arena-stage.test.js), [`test/client-shared-helpers.test.js`](../../test/client-shared-helpers.test.js), [`test/ui/view-resources.spec.js`](../../test/ui/view-resources.spec.js). Räume in Tests schließt jetzt [`test/helpers/rooms.js`](../../test/helpers/rooms.js), auch wenn ein Test scheitert.
 - **Zwei Echtzeittests hingen vom Tempo des Rechners ab:** In Geschenkdiebe lief der Dieb beim Ausrichten am Opfer vorbei, weil jeder Schritt über Playwright ging. Der Test steuert diesen Takt jetzt im Browser selbst. In Bröckelboden brach die Startplatte, bevor alle vier Tasten dran waren, und der Test wartete auf Frames einer beendeten Runde. Die Prüfungen selbst sind unverändert.
+
+## Korrektur 3.34.38 – Rückkehr an den Tisch (QC-F-1060)
+
+RF-03 gibt beim Parken eines Tischs dessen Zuhörer frei, `show()` meldet sie wieder an. Der Vorwärts-Knopf des Browsers rief `show()` nicht auf. In 3.34.37 reagierte der Tisch deshalb nach „Zurück“ und „Vorwärts“ auf keinen Klick mehr. Die lokale Prüfung kannte nur den Weg über „Zurück an den Tisch“, gefunden hat den Fehler die CI (`responsive.spec.js`).
+
+- **Korrektur:** `showRoom()` in `public/core.js` zeigt den Tisch beim ersten Öffnen und bei jeder Rückkehr.
+- **Tests:** [`test/ui/view-resources.spec.js`](../../test/ui/view-resources.spec.js) geht in fünf Tischarten zweimal zurück und vorwärts und bedient danach Klick, Tastatur und Controller. Ohne die Korrektur scheitern die Prüfungen.
+
+## Lauf 20 – Spiellogik und Räume (RF-04)
+
+Version 3.34.39, Ausgangsstand `faef64d`. Bewertet wurden 74 vorhandene Befunde: 57 behoben, 1 teilweise, 16 nach Prüfung begründet belassen. Die Zuordnung steht je Befund im [Register](qc-coverage.json). Neu gefunden und behoben ist QC-F-1059.
+
+- **Zuguhr:** Monopoly, Monopoly Deal, Sechs nimmt, Schach und Knallkiste nutzen jetzt die Uhr der Raumklasse. Eigene Fristen, etwa für Versteigerung, Antwort oder Einspruch, geben sie über `turnMs()` und `turnKey()` an.
+- **Echtzeitspiele:** Eingabeprüfung und Zeitschritt stehen einmal in `realtime-room.js`, Arenamaße, Nachbarfelder und Wegsuche in `games/grid.js`.
+- **Partyspiele:** Schlagfertig und Wer hat das gesagt? teilen sich den Ablauf „erst schreiben, dann abstimmen“ (`VotingRoom`).
+- **Weitere Doppelungen:** Mischen, Kartentext, Anstupsen, gesicherte Partien, Startchips und das Bild der Einzelspieler.
+- **QC-F-1059:** Verließ in Monopoly Deal jemand nach dem Rundenende den Tisch, brach die Ansicht für alle anderen ab. Der Tisch blieb stehen, bis eine neue Runde begann.
+- **UNO mit „7 tauscht Hände“:** Wer nicht dran war, wurde nach einem Tauschpartner gefragt, statt die richtige Meldung zu bekommen.
+
+**Vergleich alt und neu:** Alle Spiele und Varianten liefen mit denselben Zufallszahlen, derselben gestellten Uhr und denselben Bots, je drei Startwerte. Verglichen wurden die Ansichten aller Personen und Zuschauer, der Speicherstand und die Zahl der Meldungen.
+
+| Ergebnis | Läufe |
+| --- | --- |
+| Gesamt (217.648 Schritte) | 345 |
+| Gleich, Fristen ausgenommen | 339 |
+| Verschieden, nur Monopoly Deal (alter Stand bricht mit QC-F-1059 ab) | 6 |
+
+Mit Fristen unterscheiden sich zusätzlich einzelne Läufe. Dort zeigte der alte Stand nach dem Ende oder Abbruch einer Runde noch die abgelaufene Frist, der neue keine.
+
+- **Nicht nachvollziehbar:** QC-F-231. In 400 zufälligen Schlussrunden von Zehntausend mit Ausstiegen hatte jede Person genau einen Zug.
+- **Absichtlich nicht angefasst:** die Uhr von Doppelagent, deren Frist zum Spielstand gehört, und eine ungenutzte Variable in der Anmeldung.
+- **Tests:** [`test/room-steps.test.js`](../../test/room-steps.test.js) und [`test/shared-rules.test.js`](../../test/shared-rules.test.js). Gegen den alten Stand scheitern 9 von 15 und 6 von 16, die übrigen halten den unveränderten Vertrag fest.

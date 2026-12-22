@@ -23,16 +23,17 @@ function settings(input = {}, base = DEFAULTS) {
   }
   return Object.fromEntries(RULE_OPTIONS.map((o) => [o.key, out[o.key]]));
 }
+const RANDOM_RULES = ['double', 'reverse', 'pressure'];
 const enabled = (s) => s.chaosMode || s.modifierRule !== 'off';
 function choose(s, previous) {
   if (s.chaosMode) return drawChaos(previous);
   if (s.modifierRule === 'random') {
-    const choices = ['double', 'reverse', 'pressure'].filter((r) => r !== previous);
+    const choices = RANDOM_RULES.filter((r) => r !== previous);
     return choices[randomInt(choices.length)];
   }
   return s.modifierRule;
 }
-const validPreview = (s, rule) => s.chaosMode ? CHAOS_RULES.includes(rule) : s.modifierRule === 'random' ? ['double', 'reverse', 'pressure'].includes(rule) : rule === s.modifierRule;
+const validPreview = (s, rule) => s.chaosMode ? CHAOS_RULES.includes(rule) : s.modifierRule === 'random' ? RANDOM_RULES.includes(rule) : rule === s.modifierRule;
 
 function attach(room, input, saved) {
   Object.assign(room.settings, settings(input));

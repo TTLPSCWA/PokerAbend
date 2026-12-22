@@ -2,7 +2,7 @@
 // Die Regeln selbst stecken in engine/table.js – hier geht es um Menschen und Zeit.
 import { randomBytes } from 'node:crypto';
 import { Table, SEATS } from './engine/table.js';
-import { bestHand, omahaBest, compareScores, outlook, equity } from './engine/cards.js';
+import { compareScores, outlook, equity, cardText as fmtCard } from './engine/cards.js';
 import { BLIND_MODES, BLIND_PRESETS, blindLevels, levelIndex, untilNext, parseBlindList } from './blinds.js';
 import { cleanText } from '../../server/security.js';
 import { BaseRoom, AVATARS, HISTORY_ROUNDS } from '../../server/base-room.js';
@@ -42,13 +42,10 @@ export const DEFAULT_SETTINGS = {
 export const MAX_LINES = 30;      // Sprüche pro Liste
 export const MAX_LINE_LEN = 80;   // Zeichen pro Spruch
 const NUDGE_AFTER = 10000;        // so lange darf man trödeln, bevor automatisch angestupst wird
-const NUDGE_GAP = 10000;          // pro Spieler höchstens einmal so oft anstupsen bzw. angestupst werden
 export const PRE_ACTIONS = ['checkfold', 'check', 'callany', 'fold'];
 const GIFT_TTL = 60000;           // so lange gilt ein Geschenk-Angebot
 export const HISTORY_HANDS = HISTORY_ROUNDS; // eine Runde ist beim Poker eine Hand
 const OFFLINE_TURN = 20; // Sekunden für Spieler ohne Verbindung
-const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' };
-const fmtCard = (c) => (c[0] === 'T' ? '10' : c[0]) + SUIT[c[1]];
 export const fmt = (n) => n.toLocaleString('de-DE');
 
 export function clampSettings(input, base = DEFAULT_SETTINGS) {
@@ -85,6 +82,13 @@ export function cleanLines(input, fallback) {
   const lines = raw.slice(0, 200).map((l) => cleanText(l, MAX_LINE_LEN)).filter(Boolean).slice(0, MAX_LINES);
   return lines.length ? lines : [...fallback];
 }
+
+// Felder beim Hosten aller Poker-Tische mit Blinds
+export const CHIP_FIELDS = [
+  { key: 'startStack', label: 'Startchips', type: 'number', min: 100, step: 100, value: 10000 },
+  { key: 'smallBlind', label: 'Small Blind', type: 'number', min: 1, value: 50 },
+  { key: 'bigBlind', label: 'Big Blind', type: 'number', min: 2, value: 100 },
+];
 
 export class Room extends BaseRoom {
   constructor(code, settings, onChange) {
@@ -349,8 +353,8 @@ export class Room extends BaseRoom {
     if (!p) throw new Error('Spieler nicht gefunden');
     const n = Math.max(0, Math.floor(Number(amount)));
     if (!Number.isFinite(n)) throw new Error('Ungültiger Betrag');
-    const old = p.seat !== null ? this.table.seats[p.seat].stack : p.bank;
-    if (p.seat !== null) this.table.seats[p.seat].stack = n; else p.bank = n;
+    const old = this.chipsOf(p);
+    this.setChips(p, n);
     this.say(`Host-Korrektur: ${p.name} ${fmt(old)} → ${fmt(n)}`, 'warn');
   }
 
@@ -515,21 +519,9 @@ export class Room extends BaseRoom {
     if (from.seat === null) throw new Error('Nur wer am Tisch sitzt, kann anstupsen');
     if (!target || target.id === from.id) throw new Error('Das geht nicht');
     if (!this.handRunning || this.frozen || this.table.hand.toAct !== target.seat) throw new Error(`${target.name} ist gerade nicht dran`);
-    const now = this.clock.now();
-    if (now - (from.nudgeSentAt || 0) < NUDGE_GAP) throw new Error('Nicht so schnell – höchstens alle 10 Sekunden');
-    if (!this.sendNudge(target, from.name)) throw new Error(`${target.name} wurde gerade erst angestupst`);
-    from.nudgeSentAt = now;
-    this.say(`${from.name} stupst ${target.name} an`, 'react');
+    this.passNudge(from, target);
   }
-
-  sendNudge(target, fromName) {
-    const now = this.clock.now();
-    if (now - (target.nudgedAt || 0) < NUDGE_GAP) return false;
-    target.nudgedAt = now;
-    const lines = this.settings.nudgeLines;
-    this.onChange('nudge', { to: target.id, from: fromName, text: lines[Math.floor(Math.random() * lines.length)] });
-    return true;
-  }
+  nudgeLines() { return this.settings.nudgeLines; }
 
   // Einmal pro Zug: wer nach 10 Sekunden noch nichts gemacht hat, wird automatisch angestupst
   scheduleNudge() {

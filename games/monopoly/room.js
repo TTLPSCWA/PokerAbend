@@ -280,9 +280,10 @@ export class Room extends TurnRoom {
   endTurn(id) { this.requireActor(id); if (this.step !== 'end') throw new Error('Erst würfeln und das Feld abschließen'); this.next(); }
   finishWealth() { const max = Math.max(...this.order.map((id) => this.wealth(id))), winners = this.order.filter((id) => this.wealth(id) === max); this.finish(winners, `Zeitlimit: ${winners.map((id) => this.name(id)).join(', ')} gewinnt mit ${max} Vermögen`); }
   checkEnd() { if (this.phase === 'playing' && this.order.length <= 1 && !this.debt && !this.auction) this.finish([...this.order], this.order.length ? `${this.name(this.order[0])} bleibt als Letzter übrig` : 'Alle sind ausgeschieden'); }
-  finish(winners, text) { this.dispose(); this.trade = null; this.auction = null; this.debt = null; this.finishRound(winners, text, Object.fromEntries(winners.map((id) => [id, 1]))); }
-  dispose() { super.dispose(); this.clock.clearTimeout(this.endTimer); this.endTimer = null; }
-  onAbort() { this.dispose(); this.trade = null; this.auction = null; this.debt = null; }
+  finish(winners, text) { this.closeDecisions(); this.finishRound(winners, text, Object.fromEntries(winners.map((id) => [id, 1]))); }
+  // Partie vorbei: Zeitlimit und offene Entscheidungen fallen weg. Der Raum bleibt bestehen, dispose() gilt erst beim Schließen.
+  closeDecisions() { this.clock.clearTimeout(this.endTimer); this.endTimer = null; this.trade = null; this.auction = null; this.debt = null; }
+  onAbort() { this.closeDecisions(); }
   dropOut(p, message) {
     if (!this.order.includes(p.id)) return;
     if (message) this.say(message);
@@ -295,15 +296,7 @@ export class Room extends TurnRoom {
     if (this.auction) return this.auction.participants.find((id) => bot(id) && !this.auction.passed.includes(id) && this.auction.leader !== id) || null;
     return bot(this.currentId) ? this.currentId : null;
   }
-  syncTimer() {
-    const seconds = this.auction ? this.settings.auctionTime : this.settings.turnTime;
-    const key = this.phase === 'playing' ? `${this.roundNo}:${this.currentId}:${this.moveNo}` : null;
-    if (key === this.timerKey) return;
-    this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; this.timerKey = key; this.deadline = null;
-    if (!key) return;
-    this.deadline = this.clock.now() + seconds * 1000;
-    this.turnTimer = this.clock.setTimeout(() => { if (this.timerKey !== key) return; this.onTimeout(this.currentId); this.syncTimer(); this.onChange('state'); }, seconds * 1000); this.turnTimer.unref?.();
-  }
+  turnMs() { return (this.auction ? this.settings.auctionTime : this.settings.turnTime) * 1000; }
   onTimeout(id) {
     if (this.debt) {
       for (let guard = 0; this.debt && guard < 80; guard++) {

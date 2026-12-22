@@ -13,7 +13,7 @@ export default turnGame(MemeDuelRoom, {
   players: '3–12 Spieler',
   duration: 12,
   art: glyph('pen'),
-  createFields: [{...MemeDuelRoom.OPTIONS[1], value:3}],
+  createFields: [{...MemeDuelRoom.OPTIONS.find((option) => option.key === 'rounds'), value:3}],
   events: {
     next: partyEvents.next,
     'meme-image-begin': (room, player, data) => room.beginImage(player.id, data.title),

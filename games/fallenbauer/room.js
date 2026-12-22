@@ -1,3 +1,4 @@
+import {cellCenter} from '../grid.js';
 import {randomBytes} from 'node:crypto';import {WorkshopRoom} from '../workshop-room.js';import {COLS,ROWS,START,GOAL,adjacent,route,legalSites} from './logic.js';
 export class Room extends WorkshopRoom {
  static KIND='traps';static OPTIONS=[{key:'rounds',label:'Anzahl Durchgänge',type:'number',min:1,max:5},{key:'buildSecs',label:'Bauzeit je Person in Sekunden',type:'number',min:5,max:30},{key:'playSecs',label:'Laufzeit je Durchgang in Sekunden',type:'number',min:10,max:90}];
@@ -6,7 +7,7 @@ export class Room extends WorkshopRoom {
  get phaseEnd(){return this.mode==='build'?this.turnEnds:this.mode==='run'?this.runUntil:this.advanceAt;}
  setup(){this.beginCourse();}
  beginCourse(){this.mode='build';this.traps=[];this.sites=legalSites(this.traps);this.buildIndex=0;const offset=(this.stage-1)%this.roster.length;this.buildOrder=[...this.roster.slice(offset),...this.roster.slice(0,offset)];this.turnEnds=Math.max(0,this.elapsed)+this.settings.buildSecs*1000;this.advanceAt=null;this.inputs.clear();for(const p of this.bodies){p.alive=true;p.finished=false;p.cell=START;p.moveAt=0;this.position(p);}if(this.stage>1){this.runId=randomBytes(12).toString('hex');this.commands.clear();this.updateDeadline();this.onChange('course');}}
- position(p){p.x=(p.cell%COLS+.5)*900/COLS;p.y=(Math.floor(p.cell/COLS)+.5)*600/ROWS;}
+ position(p){Object.assign(p,cellCenter(p.cell,COLS,ROWS));}
  canSteer(){return this.mode==='run';}
  validateCommand(p,d){if(d.course!==this.stage)throw Error('Diese Aktion gehört zu einem anderen Durchgang');if(this.mode==='build'){if(p.id!==this.currentId)throw Error('Du bist nicht dran');if(d.action!=='place'||!Number.isInteger(d.cell)||!legalSites(this.traps).includes(d.cell))throw Error('Dieser Bauplatz ist nicht erlaubt');}else if(this.mode==='run'){if(d.action!=='cell'||!Number.isInteger(d.cell)||!adjacent(p.cell).includes(d.cell))throw Error('Wähle ein benachbartes Feld');if(this.elapsed<p.moveAt)throw Error('Bitte kurz warten');}else throw Error('In dieser Phase ist keine Aktion möglich');}
  perform(p,d){if(this.mode==='build')this.place(d.cell);else this.visit(p,d.cell);}

@@ -134,7 +134,7 @@ function startTurn(s, id) {
   s.offer = null; s.offers = 0; s.discard = {}; s.victims = []; s.roadsLeft = 0; s.turnNo++;
 }
 export { startTurn };
-const needCur = (s, id) => { if (s.cur !== id || !own(s, id)) fail('Du bist nicht dran'); };
+export const needCur = (s, id) => { if (s.cur !== id || !own(s, id)) fail('Du bist nicht dran'); };
 const needStage = (s, ...stages) => { if (!stages.includes(s.stage)) fail('Das geht jetzt nicht'); };
 
 export function roll(s, id, rng = Math.random, forced = null) {

@@ -13,6 +13,13 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Spielpause: was erlaubt ist | `server/pause-policy.js`, aufgeschobene Abgänge in `BaseRoom` | `test/pause-policy.test.js`, `test/pause-server.test.js` |
 | Timer, die die Pause beachten | `this.clock` (`server/room-clock.js`), nie direkt `setTimeout` im Raum | `test/game-pause.test.js` |
 | Stichspiel-Serien | `games/trick-series-room.js` | `test/trick-series-room.test.js` |
+| Uhr für Züge und Entscheidungen | `TurnRoom.syncTimer` mit den Haken `turnMs()` (Frist), `turnKey()` (wann die Uhr neu anläuft), `expireTurn()` und `clearTurnTimer()` | `test/room-steps.test.js` verbietet Kopien |
+| Laufende Partie sichern | `TurnRoom.saveRound` / `loadRound` für Räume, deren ganzer Stand in `this.s` liegt | `test/shared-rules.test.js` |
+| Schritt und Eingabe der Echtzeitspiele | `arenaStep`, `arenaBody`, `requireDirection`, `liveInput` (`games/realtime-room.js`) | `test/room-steps.test.js` verbietet Kopien |
+| Rechnen auf Arena und Raster | `games/grid.js`: Grenzen, Abstand, Startkreis, Feldmitte, Nachbarn, kürzester Weg | `test/shared-rules.test.js` |
+| Erst schreiben, dann abstimmen | `VotingRoom` (`games/voting-room.js`) | `test/shared-rules.test.js` |
+| Anstupsen, Menschen am Tisch | `passNudge`, `sendNudge`, `humanOnline` in `BaseRoom` | `test/shared-rules.test.js`, `test/room-steps.test.js` |
+| Mischen und Würfeln auf dem Server | `server/random.js`; Tests geben ihren Zufall als Parameter mit | `test/shared-rules.test.js` |
 | JSON-Schreibschutz | `rejectUnsafeWrite` | `test/write-guard.test.js` |
 | Spielerlisten sortieren | `games/game-sort.js` | – |
 | Nachweise mit Quell-Prüfsummen | `test/evidence-sources.js`, `scripts/archive-evidence-sources.mjs` ([Verfahren](../audit/NACHWEISE.md)) | `test/evidence-source-policy.test.js` |

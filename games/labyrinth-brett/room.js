@@ -1,4 +1,4 @@
-import {randomUUID,randomInt} from 'node:crypto';import {TurnRoom} from '../../server/turn-room.js';import {shuffle} from '../poker/engine/cards.js';import {rotate,reachable,shifted} from './rules.js';import {decide,fallback} from './bot.js';
+import {randomUUID,randomInt} from 'node:crypto';import {TurnRoom} from '../../server/turn-room.js';import {shuffle} from '../../server/random.js';import {rotate,reachable,shifted} from './rules.js';import {decide,fallback} from './bot.js';
 export class Room extends TurnRoom{
  static OPTIONS=[{key:'tasks',label:'Schätze pro Person',type:'number',min:1,max:6},{key:'turnTime',label:'Zeit pro Entscheidung in Sekunden (0 = ohne)',type:'number',min:0,max:300}];
  defaultSettings(){return {tasks:3,turnTime:45};}

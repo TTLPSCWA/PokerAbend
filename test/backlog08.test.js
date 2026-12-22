@@ -24,7 +24,7 @@ function setup(game, n = 2, settings = {}, bots = false) {
 const nextSeq = (r, id, key = 'cmd') => (key === 'cmd' ? r.cmd.get(id) || 0 : r.inputs.get(id)?.seq || 0) + 1;
 const steer = (r, id, extra = {}) => r.input(id, { runId: r.runId, round: r.roundNo, seq: nextSeq(r, id, 'in'), x: 0, y: 0, ...extra });
 const tapOf = (r, id, extra = {}) => r.tap(id, { runId: r.runId, round: r.roundNo, seq: nextSeq(r, id), lane: 0, at: r.serverNow(), ack: r.tickNo, ...extra });
-const actOf = (r, id, extra = {}) => r.act(id, { runId: r.runId, round: r.roundNo, seq: nextSeq(r, id), ack: r.tickNo, ...extra });
+const actOf = (r, id, extra = {}) => r.dropBomb(id, { runId: r.runId, round: r.roundNo, seq: nextSeq(r, id), ack: r.tickNo, ...extra });
 const live = (r) => { r.elapsed = 0; r.tickWall = r.clock.now(); };
 const run = (r, ticks, hold = {}) => { for (let i = 0; i < ticks && r.phase === 'playing'; i++) { for (const [id, v] of Object.entries(hold)) r.setInput(id, v.x || 0, v.y || 0); r.step(); } };
 const free = (game, fn, ...args) => () => { const o = setup(game, ...args); try { return fn(o); } finally { o.r.dispose(); } };
@@ -273,7 +273,7 @@ test('Bomben-Duell: Eingaben geprüft – nur Lebende, Folgenummer, Runde; Zusch
   live(r);
   assert.throws(() => actOf(r, host), /zu/);
   assert.throws(() => actOf(r, a, { runId: 'alt' }), /Runde/);
-  actOf(r, a); assert.throws(() => r.act(a, { runId: r.runId, round: r.roundNo, seq: 1, ack: 0 }), /veraltet/);
+  actOf(r, a); assert.throws(() => r.dropBomb(a, { runId: r.runId, round: r.roundNo, seq: 1, ack: 0 }), /veraltet/);
   r.bodies[0].alive = false; assert.throws(() => actOf(r, a), /zu/);
 }, 2));
 

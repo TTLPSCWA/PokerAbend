@@ -12,7 +12,7 @@ import { TurnRoom } from '../../server/turn-room.js';
 import { cleanText } from '../../server/security.js';
 import { randomInt } from 'node:crypto';
 import { shuffle } from '../../server/random.js';
-import { DEFAULT_SETTINGS as POKER_DEFAULTS } from '../poker/room.js';
+import { NUDGE_LINES } from '../party-room.js';
 
 export const CATALOG = JSON.parse(readFileSync(new URL('./begriffe.json', import.meta.url), 'utf8'));
 export const MODES = ['mutual', 'category', 'custom'];
@@ -22,8 +22,6 @@ export const MAX_NOTE = 80;
 export const HINT_AFTER = 15;       // so viele eigene Fragen, dann darf man um einen Tipp bitten
 export const BONUS_UNDER = 20;      // je Frage unter 20 gibt es 10 Punkte
 const WORD_SECS = 90, VOTE_SECS = 20, GUESS_SECS = 25;
-const NUDGE_LINES = POKER_DEFAULTS.nudgeLines.filter((l) => !/Karten/.test(l));
-const NUDGE_GAP = 10000;
 const ANSWERS = ['ja', 'nein', 'weiss'];
 
 // ---------- Begriffe vergleichen ----------
@@ -84,7 +82,7 @@ export class Room extends TurnRoom {
     this.words = {}; this.targetOf = {}; this.drafts = {};
     this.solved = []; this.qs = {}; this.gaveUp = new Set(); this.skipNext = new Set();
     this.turnQ = 0; this.q = null; this.gv = null; this.hist = []; this.hints = []; this.hintReq = null; this.hintUsed = new Set();
-    this.revealed = false; this.nudgeAt = {}; this.lastQ = null;
+    this.revealed = false; this.lastQ = null;
   }
 
   // ---------- Start ----------
@@ -307,14 +305,9 @@ export class Room extends TurnRoom {
       : this.sub === 'ask' ? this.currentId === targetId
         : this.sub === 'vote' ? targetId !== this.q.by && !this.q.answers[targetId]
           : this.sub === 'gvote' ? targetId !== this.gv.by && !(targetId in this.gv.votes) : false;
-    if (!waiting) return;
-    const now = this.clock.now();
-    if (now - (this.nudgeAt[fromId] || 0) < NUDGE_GAP) throw new Error('Nicht so schnell – höchstens alle 10 Sekunden');
-    if (now - (target.nudgedAt || 0) < NUDGE_GAP) throw new Error(`${target.name} wurde gerade erst angestupst`);
-    this.nudgeAt[fromId] = now; target.nudgedAt = now;
-    this.onChange('nudge', { to: targetId, from: from.name, text: NUDGE_LINES[randomInt(NUDGE_LINES.length)] });
-    this.say(`${from.name} stupst ${target.name} an`, 'react');
+    if (waiting) this.passNudge(from, target);
   }
+  nudgeLines() { return NUDGE_LINES; }
 
   // ---------- Eigene Liste des Hosts ----------
   setCustom(id, text) {

@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.39 – 22. Dezember 2026
+
+- Monopoly Deal: Verlässt jemand nach dem Ende einer Runde den Tisch, sehen die anderen den Tisch weiter.
+- UNO mit „7 tauscht Hände“: Wer nicht dran ist, bekommt jetzt genau diese Meldung.
+- Nach dem Ende oder Abbruch einer Runde bleibt keine alte Zeitangabe stehen.
+
 ## 3.34.38 – 22. Dezember 2026
 
 - Nach „Zurück“ und „Vorwärts“ im Browser lässt sich der Tisch wieder bedienen. Mit 3.34.37 reagierte er danach auf keinen Klick mehr.
