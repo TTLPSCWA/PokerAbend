@@ -8,9 +8,8 @@ import {
 } from './rules.js';
 import { botObservation, applyBotAction } from '../../server/bot-observation.js';
 import { chooseBotAction, seededRandom } from '../bot-strategies/index.js';
-import { stepBot } from '../../server/bot-play.js';
-import { addBot, nextBot } from '../../server/bots.js';
 import { shuffle } from '../poker/engine/cards.js';
+import { botSeries } from '../../test/helpers/bot-series.js';
 
 const normal = { kind: 'normal' };
 const play = (...pairs) => pairs.map(([id, card]) => ({ id, card }));
@@ -204,13 +203,14 @@ test('Doppelkopf: Raum – Hochzeit findet den Partner im ersten fremden Stich',
   assert.equal(r.contract.kind, 'hochzeit'); assert.equal(r.hochzeit, ids[0]);
   assert.equal(r.partyMap[ids[0]], 're'); assert.equal(r.partyMap[ids[1]], undefined);
   assert.equal(r.gameView(ids[1]).myParty, null);
-  // Hochzeiter spielt Dame aus; jemand anderes sticht mit Dulle
-  r.play(ids[0], { ...d(r), card: 'Qs0' });
-  let guard = 0;
-  while (r.trick.length && guard++ < 5) { const id = r.currentId; const card = r.allowed(id)[0]; r.play(id, { ...d(r), card }); }
-  const winner = r.lastTrick.winner;
-  if (winner !== ids[0]) { assert.equal(r.partner, winner); assert.equal(r.partyMap[winner], 're'); assert.ok(ids.every((id) => r.partyMap[id])); }
-  else assert.equal(r.partner, null);
+  const trick = (card) => { r.play(ids[0], { ...d(r), card }); while (r.trick.length) r.play(r.currentId, { ...d(r), card: r.allowed(r.currentId)[0] }); return r.lastTrick.winner; };
+  // Der Hochzeiter gewinnt den ersten Stich selbst: noch kein Partner
+  assert.equal(trick('Qs0'), ids[0]);
+  assert.equal(r.partner, null); assert.deepEqual(ids.map((id) => r.partyMap[id]), ['re', undefined, undefined, undefined]);
+  // Den zweiten Stich macht jemand anderes: Er wird Re, die übrigen sind Kontra
+  const partner = trick('9c0');
+  assert.notEqual(partner, ids[0]); assert.equal(r.partner, partner);
+  assert.deepEqual(ids.map((id) => r.partyMap[id]), ids.map((id) => (id === ids[0] || id === partner ? 're' : 'kontra')));
 });
 
 test('Doppelkopf: Raum – Hochzeit ohne Partner nach drei Stichen wird zum Solo', (t) => {
@@ -258,7 +258,8 @@ test('Doppelkopf: Raum – Ansagen auch außerhalb des eigenen Zugs, nur für di
 
 test('Doppelkopf: Raum – ganzes Spiel mit Sonderpunkten und Abrechnung, Summe der Punkte ist null', (t) => {
   const { r, ids } = room(t, { deals: 4 });
-  r.deckFactory = () => shuffle(dkDeck(true), (n) => Math.floor(seededRandom(77)() * n));
+  const rng = seededRandom(77);
+  r.deckFactory = () => shuffle(dkDeck(true), (n) => Math.floor(rng() * n));
   r.start(ids[0]);
   for (const id of r.pos) r.reserve(id, { ...d(r), choice: 'healthy' });
   let n = 0;
@@ -272,7 +273,7 @@ test('Doppelkopf: Raum – ganzes Spiel mit Sonderpunkten und Abrechnung, Summe 
 
 test('Doppelkopf: Raum – Variante ohne Neunen gibt zehn Karten, Schweinchen wird erkannt', (t) => {
   const { r, ids } = room(t, { nines: false, schweine: true });
-  r.deckFactory = (nines) => deckWith(['Ad0', 'Ad1', 'Qc0', 'Th0', 'Tc0', 'Kc0', 'Ks0', 'Tc1', 'Kc1', 'As0']).filter((c) => !nines === false || c[0] !== '9');
+  r.deckFactory = (nines) => deckWith(['Ad0', 'Ad1', 'Qc0', 'Th0', 'Tc0', 'Kc0', 'Ks0', 'Tc1', 'Kc1', 'As0']).filter((c) => nines || c[0] !== '9');
   r.start(ids[0]);
   assert.equal(r.hands[ids[0]].length, 10); assert.equal(r.N, 10);
   assert.ok(r.pos.every((id) => r.hands[id].every((c) => c[0] !== '9')));
@@ -306,27 +307,11 @@ test('Doppelkopf: Bot-Beobachtung leakt keine fremden Karten', (t) => {
   applyBotAction(r, ids[0], chooseBotAction(botObservation(r, ids[0]), 'hard', { budgetMs: 0 }).action);
 });
 
-function botSeries(t, levels, seed, settings = {}) {
-  const rng = seededRandom(seed), integer = (n) => Math.floor(rng() * n);
-  const r = new Room('BOTS', { turnTime: 0, ...settings }, () => {});
-  t.after(() => r.dispose());
-  r.game = 'doppelkopf';
-  const host = r.addPlayer('Host', null); host.connected = true;
-  const bots = levels.map((l) => addBot(r, host.id, l));
-  r.deckFactory = (nines) => shuffle(dkDeck(nines), integer);
-  r.start(host.id);
-  let n = 0;
-  while (r.phase === 'playing' && n++ < 30000) {
-    if (r.stage === 'deal-over') { r.nextDeal(host.id); continue; }
-    const id = nextBot(r); assert.ok(id, 'ein Bot muss dran sein');
-    stepBot(r, id, { rng });
-  }
-  return { r, bots };
-}
+const series = (levels, seed, settings) => botSeries({ Room, game: 'doppelkopf', deck: dkDeck, levels, seed, settings });
 
 test('Doppelkopf: kompletter Bot-Durchlauf mit allen Stufen, Neunen und Schweinchen', (t) => {
   for (const settings of [{ deals: 8 }, { deals: 8, nines: false, schweine: true }]) {
-    const { r, bots } = botSeries(t, ['easy', 'medium', 'hard', 'hard'], 5, settings);
+    const { r, bots } = series(['easy', 'medium', 'hard', 'hard'], 5, settings);
     assert.equal(r.phase, 'over'); assert.equal(r.stage, 'match-over'); assert.equal(r.dealNo, 8);
     assert.equal(Object.values(r.totals).reduce((a, b) => a + b, 0), 0);
     for (const b of bots) assert.equal(r.scores[b.id], r.totals[b.id]);
@@ -337,7 +322,7 @@ test('Doppelkopf: schwere Bots schlagen leichte Bots über viele Serien', (t) =>
   let hard = 0, easy = 0;
   for (let i = 0; i < 20; i++) {
     const levels = i % 2 ? ['easy', 'hard', 'easy', 'hard'] : ['hard', 'easy', 'hard', 'easy'];
-    const { r, bots } = botSeries(t, levels, 900 + i, { deals: 12 });
+    const { r, bots } = series(levels, 900 + i, { deals: 12 });
     for (const b of bots) if (b.botDifficulty === 'hard') hard += r.scores[b.id]; else easy += r.scores[b.id];
   }
   assert.ok(hard > easy, `${hard} vs ${easy}`);

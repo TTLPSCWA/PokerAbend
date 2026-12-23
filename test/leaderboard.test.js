@@ -2,15 +2,15 @@ import { buildGameScoreInfo, variantName } from '../games/variants.js';
 // C4 Bestenliste: pro Name (Groß/Klein egal) und Spiel, gesamt und je Monat, übersteht einen Neustart.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createLeaderboard } from '../server/leaderboard.js';
 import { Room as MauMau } from '../games/maumau/room.js';
 import { Room as Poker } from '../games/poker/room.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 test('Varianten haben eigene Bestenlistenzeilen, Erfolge aggregieren unter dem Hauptspiel', () => {
-  const lb = createLeaderboard(mkdtempSync(join(tmpdir(), 'lb-variants-')));
+  const lb = createLeaderboard(tempDir('lb-variants-'));
   lb.record('farbenchaos', [{ name: 'Anna', win: true, points: 30 }]);
   lb.record('farbenchaos', [{ name: 'Anna', win: true, points: 80 }], 'flip');
   lb.record('farbenchaos', [{ name: 'Anna', win: false, points: 0 }], 'no-mercy');
@@ -19,7 +19,7 @@ test('Varianten haben eigene Bestenlistenzeilen, Erfolge aggregieren unter dem H
 });
 
 test('Bestenliste: zählt Partien, Siege, Punkte – Name ohne Groß/Klein, je Monat', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'lb-'));
+  const dir = tempDir('lb-');
   let date = new Date(2026, 9, 25); // Oktober
   const lb = createLeaderboard(dir, { now: () => date });
   lb.record('maumau', [{ name: 'Anna', win: true, points: 0 }, { name: 'Ben', win: false, points: 17 }]);

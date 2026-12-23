@@ -2,30 +2,13 @@
 // Prüft ohne Logikänderung: gemeinsame Tokens, kein Überlaufen, Kontrast nach WCAG AA, reduzierte Bewegung, beide Tischthemen.
 // Screenshots: V206_CAPTURE=before|after → docs/design/screenshots/v2-06/<label>/ (JPEG, desktop + mobil).
 import { test, expect, login } from './helpers.js';
-import { mkdirSync } from 'node:fs';
 import { settled } from './exp-helpers.js';
+import { takeShot, fitsWidth } from './screens.js';
+import { profileFiles } from './accounts-fixture.js';
 
-const A = 'a'.repeat(32), B = 'b'.repeat(32), D = 'd'.repeat(32);
-const NOW = Date.now(), month = new Date(NOW).toISOString().slice(0, 7);
-const stat = (played, wins) => ({ played, wins, points: 0, months: { [month]: { played, wins, points: 0 } } });
-const pl = (a, n, win, pts, place) => ({ a, n, bot: false, win, pts, place });
-const account = (id, gameId, name, extra = {}) => ({ id, gameId, createdAt: NOW, lastSeen: NOW, name, avatar: '🦊', mergedInto: null, discord: null, ...extra });
-const files = {
-  'secret.key': 'ui-test-secret-profile',
-  'accounts.json': { schemaVersion: 1, accounts: { [A]: account(A, '#AAAA', 'Anna', { discord: { name: 'AnnaDiscord' }, privacy: { showDiscord: true } }), [B]: account(B, '#BBBB', 'Ben'), [D]: account(D, '#DDDD', 'Dora', { discord: { name: 'DoraDiscord' } }) }, externals: { 'discord:1': A, 'discord:4': D }, audit: [] },
-  'leaderboard.json': {
-    schemaVersion: 3,
-    players: { [A]: { name: 'Anna', accountId: A, games: { maumau: stat(6, 4), hearts: stat(2, 1) } }, [D]: { name: 'Dora', accountId: D, games: { maumau: stat(3, 1) } } },
-    rounds: {
-      '1000000000000001': { id: '1000000000000001', game: 'maumau', variant: 'classic', at: NOW - 3000, ranked: true, reason: '', players: [pl(A, 'Anna', true, 0, 1), pl(D, 'Dora', false, 5, 2)] },
-      '1000000000000002': { id: '1000000000000002', game: 'maumau', variant: 'classic', at: NOW - 2000, ranked: true, reason: '', players: [pl(D, 'Dora', true, 0, 1), pl(A, 'Anna', false, 7, 2)] },
-    },
-  },
-};
-test.use({ seedFiles: files, createLimit: '100', adminPassword: 'Admin-UI-Test' });
+test.use({ seedFiles: profileFiles(), createLimit: '100', adminPassword: 'Admin-UI-Test' });
 
 const label = process.env.V206_CAPTURE;
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 
 // Kontrast: Vordergrund gegen den tatsächlich dahinterliegenden Hintergrund (halbtransparente Flächen werden übereinandergelegt)
 const contrastReport = (page, scopeSelector) => page.evaluate((scope) => {
@@ -56,11 +39,7 @@ const motionReport = (page, scope) => page.evaluate((s) => [...(document.querySe
   return secs(cs.animationDuration) > 0.011 && cs.animationName !== 'none' || secs(cs.transitionDuration) > 0.011;
 }).map((el) => el.className?.toString().slice(0, 40) || el.tagName).slice(0, 12), scope);
 
-async function shot(page, info, name) {
-  if (!label) return;
-  const dir = `docs/design/screenshots/v2-06/${label}`; mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: `${dir}/${info.project.name}-${name}.jpg`, fullPage: true, type: 'jpeg', quality: 72 });
-}
+const shot = (page, info, name) => takeShot(page, info, name, { keep: 'V206_CAPTURE', dir: `docs/design/screenshots/v2-06/${label}`, jpeg: 72, onlyKept: true });
 async function openPage(page, hash, ready) {
   await page.evaluate((h) => { location.hash = h; }, hash);
   await expect(page.locator(ready).first()).toBeVisible();
@@ -82,7 +61,7 @@ for (const theme of ['classic', 'night']) {
     const report = {};
     for (const [name, hash, ready, scope] of VIEWS) {
       await openPage(page, hash, ready);
-      expect(await overflow(page), `${name}: kein seitliches Überlaufen`).toBe(true);
+      expect(await fitsWidth(page), `${name}: kein seitliches Überlaufen`).toBe(true);
       if (theme === 'classic') await shot(page, info, name);
       report[name] = await contrastReport(page, scope);
     }
@@ -123,7 +102,7 @@ test('Admin-Seite: gleiche Farben, Abstände und Schrift wie der Hub, Kontrast u
     await page.getByRole('button', { name: 'Anmelden' }).click();
     await expect(page.locator('#app')).toBeVisible();
     await settled(page);
-    expect(await overflow(page)).toBe(true);
+    expect(await fitsWidth(page)).toBe(true);
     await shot(page, info, 'admin');
     const report = await contrastReport(page, 'body');
     expect(report.bad, 'Kontrast unter WCAG AA (Admin)').toEqual([]);

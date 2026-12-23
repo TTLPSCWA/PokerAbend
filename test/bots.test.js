@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { setTimeout as wait } from 'node:timers/promises';
+import { fakeClock, settle } from './helpers/clock.js';
 import { GAMES } from '../games/index.js';
 import { BOTS, pokerDecision } from '../games/bots.js';
 import { addBot, removeBot, nextBot, createBotRunner } from '../server/bots.js';
+import { seedAll, seeded } from './helpers/seeded-random.js';
+import { NEEDS_HUMANS } from './helpers/games.js';
 
 function setup(t, game, settings = {}) {
   const room = GAMES[game].create('BOTSX', settings, () => {});
@@ -14,9 +16,9 @@ function setup(t, game, settings = {}) {
   return { room, host };
 }
 
-// Spiele ohne Computer-Mitspieler: Wer bin ich? (Bots könnten die Fragen nicht sinnvoll beantworten)
-const NO_BOTS = ['wer-bin-ich', 'kritzelpost', 'bildunterschrift', 'malen-raten', 'meme-duell'];
+const NO_BOTS = Object.keys(NEEDS_HUMANS);
 test('Spiele ohne Bots lehnen „Bot hinzufügen“ ab', (t) => {
+  assert.deepEqual(Object.keys(GAMES).filter((game) => !BOTS[game]).sort(), [...NO_BOTS].sort());
   for (const game of NO_BOTS) {
     const { room, host } = setup(t, game);
     assert.equal(BOTS[game], undefined);
@@ -68,13 +70,14 @@ test('Bots erledigen gleichzeitiges Setzen und Platzieren auch vor einem Mensche
     room.start(host.id);
     assert.equal(room.currentId, host.id);
     assert.equal(nextBot(room), b.id);
-    BOTS[game](room, b.id, Math.random);
+    BOTS[game](room, b.id, seeded(1208));
     assert.equal(nextBot(room), null);
     assert.ok(game === 'schiffe' ? room.ready.has(b.id) : room.decided.has(b.id));
   }
 });
 
 test('Bot-Timer spielt eine Runde, pausiert ohne Menschen und stoppt bei Raumwechsel', async (t) => {
+  const advance = fakeClock(t);
   const { room, host } = setup(t, 'viergewinnt', { turnTime: 0 });
   addBot(room, host.id); addBot(room, host.id);
   room.start(host.id);
@@ -83,24 +86,24 @@ test('Bot-Timer spielt eine Runde, pausiert ohne Menschen und stoppt bei Raumwec
   try {
     host.connected = false;
     runner.sync(room);
-    await wait(15);
+    advance(1000); await settle();
     assert.equal(updates, 0);
     host.connected = true;
     runner.sync(room); runner.sync(room);
-    const deadline = Date.now() + 4000;
-    while (room.busy && Date.now() < deadline) await wait(10);
+    for (let i = 0; i < 60 && room.busy; i++) { advance(5); await settle(); }
     assert.equal(room.busy, false);
     assert.ok(updates > 0 && updates <= 42);
     room.start(host.id);
     runner.sync(room);
     current = false;
     const before = updates;
-    await wait(15);
+    advance(1000); await settle();
     assert.equal(updates, before);
   } finally { runner.stop(room); }
 });
 
 test('Poker-Bots beenden Hände regelkonform und erhalten alle Chips', (t) => {
+  const rng = seedAll(t, 1209);
   for (let n = 0; n < 40; n++) {
     const { room, host } = setup(t, 'poker', { autoNext: false, turnTime: 0, handStrength: false, oddsMode: 'off' });
     const count = 2 + n % 7;
@@ -111,7 +114,7 @@ test('Poker-Bots beenden Hände regelkonform und erhalten alle Chips', (t) => {
     while (!room.table.hand.done && actions++ < 300) {
       const id = nextBot(room);
       assert.ok(id);
-      BOTS.poker(room, id, Math.random);
+      BOTS.poker(room, id, rng);
       assert.equal(room.table.totalChips(), chips);
     }
     assert.ok(room.table.hand.done);

@@ -1,42 +1,14 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, login, test } from './helpers.js';
+import { expect, login, test, linkDevice } from './helpers.js';
 import { playStudio } from '../studio-playthrough.js';
+import { button, expectHidden, expectWritable, leaseKey, openIdleGame } from './idle-play.js';
 
 const base = '/api/idle/studio';
-const key = 'poker:studio:lease';
 const evidence = fileURLToPath(new URL('../../docs/studio/', import.meta.url));
-const button = (page, label) => page.getByRole('button', { name: label, exact: true });
+const openStudio = (page) => openIdleGame(page, 'studio', 'Studio starten'), ready = (page, token) => expectWritable(page, 'studio', token);
 
-async function ready(page, token) {
-  await expect(button(page, 'Speichern')).toBeEnabled();
-  const owner = await page.evaluate(({ key, token }) => sessionStorage.getItem(key) === token &&
-    sessionStorage.getItem(key + ':tab') === window.name, { key, token });
-  expect(owner).toBe(true);
-}
-
-async function openStudio(page) {
-  await page.evaluate(() => { location.hash = '#spiele/idle'; });
-  await page.locator('li[data-id="studio"] a[href="#idle/studio"]').click();
-  const session = page.waitForResponse((response) => new URL(response.url()).pathname === base + '/session' &&
-    response.request().method() === 'POST');
-  await button(page, 'Studio starten').click();
-  const response = await session;
-  expect(response.ok()).toBe(true);
-  const { token, readOnly } = await response.json();
-  expect(typeof token).toBe('string');
-  expect(readOnly).toBe(false);
-  await ready(page, token);
-  return token;
-}
-
-test('Studio bleibt ohne eigenen Schalter verborgen', async ({ page, app }) => {
-  await login(page, app);
-  expect((await (await page.request.get(app.url + '/me')).json()).idleGames).toEqual([]);
-  expect((await page.request.get(app.url + base)).status()).toBe(404);
-  await page.evaluate(() => { location.hash = '#idle/studio'; });
-  await expect(page.getByText('Dieses Spiel ist hier nicht freigegeben.')).toBeVisible();
-});
+test('Studio bleibt ohne eigenen Schalter verborgen', async ({ page, app }) => { await login(page, app); await expectHidden(page, app, 'studio'); });
 
 test.describe('Game Studio Tycoon auf isoliertem Testserver', () => {
   test.use({ idleStudio: true });
@@ -144,7 +116,7 @@ test.describe('Game Studio Tycoon auf isoliertem Testserver', () => {
       await expect(second.getByText('Schreibsitzung übernommen.')).toBeVisible();
       expect((await page.request.get(app.url + base, { headers: { 'x-idle-token': token } })).status()).toBe(409);
     } finally { await second.close(); }
-    await page.evaluate((storage) => { sessionStorage.removeItem(storage); I18n.select('en'); }, key);
+    await page.evaluate((storage) => { sessionStorage.removeItem(storage); I18n.select('en'); }, leaseKey('studio'));
     await page.goto(app.url + '/#idle/studio');
     await button(page, 'Open confirmed save').click();
     await expect(page.getByRole('heading', { name: 'Game Studio Tycoon' })).toBeVisible();
@@ -158,17 +130,12 @@ test.describe('Game Studio Tycoon auf isoliertem Testserver', () => {
     await expect(page.getByText('Ungespeicherte Aktionen', { exact: true })).toBeVisible();
     await button(page, 'Speichern').click();
     await expect(page.getByText('Gespeichert · Rev. 1', { exact: true })).toBeVisible();
-    const headers = { 'x-requested-with': 'spieleabend' };
-    const link = await page.request.post(app.url + '/api/identity/link/create', { headers, data: {} });
-    expect(link.ok()).toBe(true);
-    const { code } = await link.json();
     const other = await browser.newContext({ viewport: page.viewportSize() });
     try {
       const device = await other.newPage();
       await login(device, app, 'Ben');
       expect((await (await device.request.get(app.url + base)).json()).revision).toBe(0);
-      const result = await device.request.post(app.url + '/api/identity/link/redeem', { headers, data: { code } });
-      expect(result.ok(), await result.text()).toBe(true);
+      await linkDevice(app, page, device);
       expect((await (await device.request.get(app.url + base)).json()).revision).toBe(1);
     } finally { await other.close(); }
   });

@@ -36,7 +36,7 @@ DE/EN wird für neue Spielansichten und Roadmap-Metadaten unterstützt. Gemeinsa
 - Bestehende Hub-/Sprach-/Raumregressionen werden zusätzlich geprüft; endgültige Ergebnisse und Commitbezug stehen im [Abnahmeprotokoll](ACCEPTANCE.md).
 - Dauerhafte Desktop-/Mobile-Aufnahmen: [screenshots](screenshots/). Startansichten, laufende Spiele, Siege, Niederlagen und beide Wellenwacht-Karten sind enthalten; Hashmanifest: [screenshots.json](screenshots.json).
 
-Gewöhnliche UI-Testläufe schreiben Bilder nach `artifacts/solo-screenshots` und verändern die dauerhaften Nachweise nicht. Nur ein bewusster Aufnahmelauf mit `SOLO_CAPTURE_EVIDENCE=1` aktualisiert `docs/solo-games/screenshots`; anschließend muss das Hashmanifest erneut erstellt und geprüft werden. Die Node-Designprüfung prüft auch die gespeicherten Solo-Bildhashes.
+Gewöhnliche UI-Testläufe legen Bilder nur im Ausgabeordner des Tests ab (`test-results/`) und verändern die dauerhaften Nachweise nicht. Nur ein bewusster Aufnahmelauf mit `SOLO_CAPTURE_EVIDENCE=1` aktualisiert `docs/solo-games/screenshots`; anschließend muss das Hashmanifest erneut erstellt und geprüft werden. Die Node-Designprüfung prüft auch die gespeicherten Solo-Bildhashes.
 
 Die Sudoku-Tests prüfen 96 Seeds über alle vier Stufen auf genau eine Lösung. Die TD-Prüfungen decken Wegänderungen, vollständige Blockierung, Gegnerreservierungen, Kosten, Treffer, Upgrades, Verkauf, Wellen, Sieg/Niederlage, Pause, 2×-Tempo, unterschiedliche Frameintervalle und Saves ab. Browsertests prüfen reale Passwortanmeldung, lokale Fortsetzung, Sprachwechsel, Touch-/Tastatureingaben und Seitenwechsel.
 

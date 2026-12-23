@@ -1,4 +1,17 @@
-﻿import {test,expect,login,selectGame} from './helpers.js';import {mkdirSync} from 'node:fs';
-for(const game of ['labyrinth-brett','schatzinsel'])test(`BACKLOG-06 ${game}: two hard worker bots complete a normal game and show the winner`,async({page,app},info)=>{
- test.setTimeout(300000);await login(page,app);await selectGame(page,game);await page.locator('#host-form button[type=submit]').click();for(let i=0;i<2;i++)expect((await page.evaluate(()=>send('addBot',{difficulty:'hard'}))).ok).toBe(true);expect((await page.evaluate(game=>send('settings',{turnTime:0,...(game==='labyrinth-brett'?{tasks:1}:{treasures:3})}),game)).ok).toBe(true);expect((await page.evaluate(()=>send('start'))).ok).toBe(true);let samples=0;await expect.poll(async()=>{const state=await page.evaluate(()=>({phase:lastState.phase,revision:lastState.g.revision,stage:lastState.g.stage,moves:lastState.moves?.slice(-3),positions:lastState.g.positions}));if(++samples%20===0)console.log(game,JSON.stringify(state));return state.phase;},{timeout:280000,intervals:[1000]}).toBe('over');await expect(page.locator('.kg-over')).toBeVisible();expect(await page.evaluate(()=>lastState.result.winners.length)).toBeGreaterThan(0);let path=info.outputPath(game+'-result.png');if(process.env.BACKLOG06_CAPTURE==='1'){const dir='docs/backlog/screenshots/backlog06/'+game;mkdirSync(dir,{recursive:true});path=`${dir}/${info.project.name}-result.png`;}await page.screenshot({path,fullPage:true});
+import { test, expect } from './helpers.js';
+import { expectRoomAction as ok } from './room-action.js';
+import { takeShot } from './screens.js';
+import { hostRoom } from './table.js';
+
+test.use({ botDelay: 60 }); // nur das Ende zählt, nicht das Tempo
+for (const [game, settings] of [['labyrinth-brett', { tasks: 1 }], ['schatzinsel', { treasures: 3 }]]) test(`BACKLOG-06 ${game}: two hard worker bots complete a normal game and show the winner`, async ({ page, app }, info) => {
+  test.setTimeout(120000);
+  await hostRoom(page, app, game, { sit: false });
+  for (let i = 0; i < 2; i++) await ok(page, 'addBot', { difficulty: 'hard' });
+  await ok(page, 'settings', { turnTime: 0, ...settings });
+  await ok(page, 'start');
+  await expect.poll(() => page.evaluate(() => lastState.phase), { timeout: 90000, intervals: [250], message: 'die Partie endet nicht' }).toBe('over');
+  await expect(page.locator('.kg-over')).toBeVisible();
+  expect(await page.evaluate(() => lastState.result.winners.length)).toBeGreaterThan(0);
+  await takeShot(page, info, 'result', { keep: 'BACKLOG06_CAPTURE', dir: `docs/backlog/screenshots/backlog06/${game}` });
 });

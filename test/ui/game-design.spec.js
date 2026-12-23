@@ -1,16 +1,16 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, login } from './helpers.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
 async function create(page, app, id) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await login(page, app);
-  await selectGame(page, id);
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, id, { sit: false });
   await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene', id);
 }
 async function start(page) {
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
-  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
-  expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+  await emit(page, 'addBot');
+  await emit(page, 'start');
   await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
 }
 const width = (page, selector) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().width);
@@ -22,7 +22,7 @@ const fits = (page, selector) => page.locator(selector).evaluate((el) => {
 test('Omaha: gemeinsame Kartengröße bleibt mit vier Handkarten und Nachttisch nutzbar', async ({ page, app }, info) => {
   await create(page, app, 'omaha');
   await page.locator('[data-sit]').first().click();
-  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
+  await emit(page, 'addBot');
   await page.getByRole('button', { name: /Spiel starten/ }).first().click();
   const cards = '#dock .mine .cards .card';
   await expect(page.locator(cards)).toHaveCount(4);

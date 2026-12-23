@@ -1,11 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { ACHIEVEMENTS, achievementCatalog, achievementProgress, createAchievements } from '../server/achievements.js';
 import { createLeaderboard } from '../server/leaderboard.js';
 import { GAMES } from '../games/index.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 const games = Object.values(GAMES), progress = (rows) => achievementProgress({ name: 'Anna', games: rows }, games);
 const row = (id, played = 1, wins = 0, months = ['2026-10']) => ({ id, played, wins, months });
@@ -55,7 +53,7 @@ test('Statistik bleibt unverändert; ungültige oder ungespielte Werte vergeben 
 });
 
 test('Bestandsdaten, Neustart und Namenszuordnung vergeben dieselben Abzeichen ohne zweite Datenquelle', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'achievements-')), lb = createLeaderboard(dir);
+  const dir = tempDir('achievements-'), lb = createLeaderboard(dir);
   lb.record('maumau', [{ name: 'Anna', win: true, points: 0 }]); lb.save();
   const service = createAchievements({ leaderboard: lb, games });
   const first = service.detail('ANNA '); assert.equal(first.name, 'Anna'); assert.equal(first.unlocked, 3);
@@ -67,7 +65,7 @@ test('Bestandsdaten, Neustart und Namenszuordnung vergeben dieselben Abzeichen o
 });
 
 test('Namensvorschläge sind begrenzt, ohne Token oder interne Kennungen; Sondernamen sind sicher', () => {
-  const lb = createLeaderboard(mkdtempSync(join(tmpdir(), 'achievement-names-')));
+  const lb = createLeaderboard(tempDir('achievement-names-'));
   lb.record('poker', ['__proto__', 'constructor', ...Array.from({ length: 30 }, (_, i) => 'Gast ' + i)].map((name) => ({ name, win: true, points: 10 })));
   const service = createAchievements({ leaderboard: lb, games });
   assert.equal(service.players().length, 20); assert.deepEqual(service.players('constructor'), ['constructor']);

@@ -1,9 +1,8 @@
-import { test, expect, login, selectGame, expectRoomAction } from './helpers.js';
+import { test, expect, expectRoomAction } from './helpers.js';
+import { hostRoom } from './table.js';
 
 test('room actions distinguish success from a real game-rule rejection', async ({ page, app }) => {
-  await login(page, app);
-  await selectGame(page, 'schatzinsel');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'schatzinsel', { sit: false });
   await expect(page.locator('#kg')).toBeVisible();
   expect(await expectRoomAction(page, 'sit')).toMatchObject({ ok: true });
   const denied = await expectRoomAction(page, 'start', {}, { ok: false });

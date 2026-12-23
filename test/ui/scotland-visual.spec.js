@@ -1,35 +1,28 @@
 import { expectRoomAction as emit } from './room-action.js';
-import { test, expect, login, selectGame } from './helpers.js';
-import { mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { test, expect, openRoomPeer } from './helpers.js';
+import { SCREENS, fitsWidth, takeShot } from './screens.js';
+import { hostRoom } from './table.js';
 
-const dimensions = [[1920, 1080], [1440, 900], [768, 1024], [390, 844], [360, 800], [900, 450]];
-for (const [width, height] of dimensions) test(`Scotland Yard visual states ${width}x${height}`, async ({ page, browser, app }, info) => {
+for (const [width, height] of SCREENS) test(`Scotland Yard visual states ${width}x${height}`, async ({ page, browser, app }, info) => {
   test.setTimeout(120000);
   const viewport = { width, height }, contexts = [], errors = [];
   const detailed = width === 1440 || width === 390;
-  const output = resolve('artifacts/scotland-redesign', process.env.SCOTLAND_CAPTURE || 'after', info.project.name);
-  mkdirSync(output, { recursive: true });
+  const kept = { keep: 'SCOTLAND_CAPTURE', dir: `artifacts/scotland-redesign/${process.env.SCOTLAND_CAPTURE}` };
   const shot = async (target, state) => {
-    expect(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), state).toBe(true);
-    await target.screenshot({ path: resolve(output, `${width}x${height}-${state}.png`), fullPage: true });
+    expect(await fitsWidth(target), state).toBe(true);
+    await takeShot(target, info, `${width}x${height}-${state}`, kept);
   };
   try {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await login(page, app, 'Morgan'); await selectGame(page, 'scotland-yard');
-    await page.locator('#host-form button[type=submit]').click();
-    await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('scotland-yard');
-    await emit(page, 'sit'); await emit(page, 'settings', { turnTime: 0, rounds: 12 });
+    await hostRoom(page, app, 'scotland-yard', { name: 'Morgan' }); await emit(page, 'settings', { turnTime: 0, rounds: 12 });
     await shot(page, 'lobby-waiting');
     const code = await page.evaluate(() => lastState.code);
     const guests = [];
     for (const [name, mode] of [['Ada', 'sit'], ['Noah', 'sit'], ['Robin', 'watch']]) {
-      const context = await browser.newContext({ viewport, reducedMotion: 'reduce', ...(info.project.use.isMobile ? { isMobile: true, hasTouch: true } : {}) });
-      contexts.push(context); const guest = await context.newPage();
-      guest.on('pageerror', (e) => errors.push(e.message));
-      await login(guest, app, name);
-      await guest.evaluate(({ code, mode }) => joinAndEnter(code, mode), { code, mode });
+      const { page: guest, context } = await openRoomPeer(browser, app, { code, name, mode, onPageError: (e) => errors.push(e.message),
+        contextOptions: { viewport, reducedMotion: 'reduce', ...(info.project.use.isMobile ? { isMobile: true, hasTouch: true } : {}) } });
+      contexts.push(context);
       await expect.poll(() => guest.evaluate(() => lastState?.code)).toBe(code); guests.push(guest);
     }
     const [detective, second, watcher] = guests;
@@ -73,7 +66,7 @@ for (const [width, height] of dimensions) test(`Scotland Yard visual states ${wi
       }
       await expect.poll(() => detective.evaluate(() => lastState.g.lastSeen?.move)).toBe(3);
       await shot(detective, 'public-sighting-and-log');
-      if (await detective.locator('.sy-log').count()) await detective.locator('.sy-log').screenshot({ path: resolve(output, `${width}x${height}-journal-detail.png`) });
+      if (await detective.locator('.sy-log').count()) await takeShot(detective.locator('.sy-log'), info, `${width}x${height}-journal-detail`, { ...kept, fullPage: false });
       await emit(page, 'gamePause', { paused: true });
       await shot(page, 'paused');
       await page.locator('[data-kit-panel="me"]').click();

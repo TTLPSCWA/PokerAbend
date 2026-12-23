@@ -53,7 +53,9 @@ async function nodeTests() {
   const coverageDir = join(reports, 'coverage');
   const glob = env.TEST_ALL_NODE_GLOB || 'test/*.test.js';
   // Der Node-Testläufer versteht Muster auch unter Windows; die Dateien werden hier selbst aufgelistet, damit c8 und --test-shard gleich arbeiten
-  const files = readdirSync(join(root, 'test')).filter((f) => f.endsWith('.test.js')).sort().map((f) => `test/${f}`);
+  const wanted = new RegExp(`^${glob.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')}$`);
+  const files = readdirSync(join(root, 'test')).map((f) => `test/${f}`).filter((f) => f.endsWith('.test.js') && wanted.test(f)).sort();
+  if (!files.length) throw new Error(`Keine Testdatei passt zu TEST_ALL_NODE_GLOB=${glob}`);
   const testArgs = ['--test', '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=junit', `--test-reporter-destination=${xml}`, ...(shard ? [`--test-shard=${shard}`] : []), ...files];
   console.log(`\n=== Node-Tests${withCoverage ? ' mit Coverage' : ''}${shard ? ` (Teil ${shard})` : ''}: ${files.length} Dateien (${glob}) ===\n`);
   let result;

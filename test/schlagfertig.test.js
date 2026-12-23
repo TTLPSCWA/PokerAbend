@@ -3,7 +3,7 @@ import { legacySeeded } from './helpers/seeded-random.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setTimeout as wait } from 'node:timers/promises';
+import { fakeClock } from './helpers/clock.js';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
 import { NO_ANSWER } from '../games/party-room.js';
@@ -63,9 +63,10 @@ test('Schreibphase: jeder sieht nur die eigenen Aufgaben und Antworten, nichts v
     if (id !== b) assert.ok(!json.includes('Streng geheim B0'), 'Antwort von Ben sichtbar');
   }
   // Aufgaben, die man nicht hat, stehen nicht im Zustand
-  const taskOf = (k) => r.tasks[k].q;
-  assert.ok(!JSON.stringify(v(a).g).includes(taskOf(1)) || r.tasks[1].authors.includes(a));
-  assert.ok(!JSON.stringify(v(z)).includes(taskOf(0)), 'Zuschauer sieht keine Aufgaben');
+  for (const task of r.tasks) {
+    for (const id of [a, b, c]) assert.equal(JSON.stringify(v(id).g).includes(task.q), task.authors.includes(id), `${r.name(id)}: ${task.q}`);
+    assert.ok(!JSON.stringify(v(z)).includes(task.q), 'Zuschauer sieht keine Aufgaben');
+  }
   assert.throws(() => r.answer(c, 0, 'nicht meine'), /gehört dir nicht/);
   assert.throws(() => r.answer(a, 0, '  \u0000 '), /schreib etwas/);
   r.dispose();
@@ -240,21 +241,23 @@ test('Eigene Aufgaben: kommen zuerst dran, nur für diesen Raum, Format frei', (
   r.dispose();
 });
 
-test('Zeit pro Stufe: Schreiben und Abstimmen laufen über die Uhr weiter', async () => {
-  const { r, ids: [a, b, c] } = room(3, { rounds: 1 });
-  r.settings.writeSecs = 0.15; r.settings.voteSecs = 0.15; r.revealTime = () => 0.15;
+test('Zeit pro Stufe: Schreiben und Abstimmen laufen über die Uhr weiter', (t) => {
+  const advance = fakeClock(t, { step: 100 }), { r, ids: [a, b, c] } = room(3, { rounds: 1 });
   r.start(a);
   r.afterChange();
   for (const id of [a, b, c]) r.answer(id, 0, 'Antwort ' + r.name(id)); // Finale: eine Aufgabe, alle fertig → Abstimmen
   assert.equal(r.stage, 'vote');
-  const deadline = Date.now() + 3000;
   r.afterChange();
-  while (r.phase === 'playing' && Date.now() < deadline) await wait(20);
+  advance(r.settings.voteSecs * 1000 - 500);
+  assert.equal(r.stage, 'vote', 'kurz vor Schluss wird noch abgestimmt');
+  advance(1500);
+  assert.equal(r.stage, 'reveal', 'ohne Stimmen schaltet die Uhr weiter');
+  for (let i = 0; i < 20 && r.phase === 'playing'; i++) advance(60_000);
   assert.equal(r.phase, 'over', 'ohne Stimmen läuft die Partie über die Uhr zu Ende');
   r.dispose();
 });
 
-test('Massentest Schlagfertig: 300 zufällige Partien mit 3–8 Spielern, Lücken, Zuschauern und Bots', () => {
+test('Massentest Schlagfertig: 300 zufällige Partien mit 3–8 Spielern, Lücken, Zuschauern und Bots', (t) => {
   const rng = legacySeeded(777);
   let games = 0, steps = 0;
   for (let n = 0; n < 300; n++) {
@@ -289,7 +292,7 @@ test('Massentest Schlagfertig: 300 zufällige Partien mit 3–8 Spielern, Lücke
     steps += k; games++;
     r.dispose();
   }
-  console.log(`  Schlagfertig: ${games} Partien, Ø ${Math.round(steps / games)} Schritte`);
+  t.diagnostic(`${games} Partien, Ø ${Math.round(steps / games)} Schritte`);
 });
 
 test('Ansicht: Rundennummer und Rundenzahl bleiben in jeder Stufe erhalten (kein Feld überschreibt sie)', () => {

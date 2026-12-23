@@ -113,24 +113,23 @@ test('Ertrag: Siedlung 1, Stadt 2, Räuber blockiert, Düne bringt nichts, ander
     return { s, h, res: s.terrain[h] };
   };
   const { s, res } = setupAt();
-  const r = R.roll(s, 'a', Math.random, [4, 4]);
+  const r = R.roll(s, 'a', seeded(1), [4, 4]);
   assert.equal(r.sum, 8); assert.equal(s.stage, 'main');
   assert.equal(s.res.a[res], 1, 'Siedlung bringt 1');
   assert.equal(s.res.b[res], 3, 'Stadt 2 plus Siedlung 1');
   assert.deepEqual(r.gains.b, { [res]: 3 });
   for (const k of RES) assert.equal(total(s, k), 19);
   // andere Zahl: nichts
-  const o = setupAt(); R.roll(o.s, 'a', Math.random, [3, 3]);
+  const o = setupAt(); R.roll(o.s, 'a', seeded(1), [3, 3]);
   assert.ok(o.s.players.every((p) => RES.every((k) => o.s.res[p][k] === 0)));
   // Räuber auf dem Feld
-  const rb = setupAt(); rb.s.robber = rb.h; R.roll(rb.s, 'a', Math.random, [4, 4]);
+  const rb = setupAt(); rb.s.robber = rb.h; R.roll(rb.s, 'a', seeded(1), [4, 4]);
   assert.ok(rb.s.players.every((p) => RES.every((k) => rb.s.res[p][k] === 0)));
   // Düne trägt keinen Ertrag, selbst mit einer Zahl
   const s3 = play(); const d = s3.terrain.indexOf('duene'); s3.nums[d] = 6; s3.robber = (d + 1) % 19; house(s3, t0.hexes[d].vs[0], 'a');
-  const only = t0.vs[t0.hexes[d].vs[0]].hexes.every((x) => x === d);
-  R.roll(s3, 'a', Math.random, [3, 3]);
-  assert.ok(only || RES.every((k) => s3.res.a[k] <= 1));
-  assert.equal(RES.reduce((n, k) => n + s3.res.a[k], 0) <= 2, true);
+  const paying = t0.vs[t0.hexes[d].vs[0]].hexes.filter((x) => x !== d && x !== s3.robber && s3.nums[x] === 6).length;
+  R.roll(s3, 'a', seeded(1), [3, 3]);
+  assert.equal(RES.reduce((n, k) => n + s3.res.a[k], 0), paying, 'nur die übrigen Felder mit der Sechs zahlen');
 });
 test('Ertrag: reicht die Bank nicht, bekommt ein einziger Empfänger den Rest, mehrere gehen leer aus', () => {
   const s = play();
@@ -189,10 +188,10 @@ test('Bauen: eine fremde Siedlung unterbricht den Anschluss einer Straße', () =
 test('Zugrechte: nur wer dran ist baut, würfelt und beendet; vor dem Würfeln wird nicht gebaut', () => {
   const s = play(); give(s, 'a', { holz: 5, ton: 5, wolle: 5, korn: 5, kupfer: 5 });
   assert.throws(() => R.build(s, 'a', 'road', 0), /nicht jetzt|geht jetzt nicht/);
-  assert.throws(() => R.roll(s, 'b', Math.random, [1, 2]), /nicht dran/);
+  assert.throws(() => R.roll(s, 'b', seeded(1), [1, 2]), /nicht dran/);
   assert.throws(() => R.endTurn(s, 'a'), /geht jetzt nicht/);
-  R.roll(s, 'a', Math.random, [1, 2]);
-  assert.throws(() => R.roll(s, 'a', Math.random, [1, 2]), /geht jetzt nicht/);
+  R.roll(s, 'a', seeded(1), [1, 2]);
+  assert.throws(() => R.roll(s, 'a', seeded(1), [1, 2]), /geht jetzt nicht/);
   assert.throws(() => R.build(s, 'b', 'road', 0), /nicht dran/);
 });
 
@@ -261,7 +260,7 @@ test('Größte Rittermacht: ab drei gespielten Rittern, nur strikt mehr übernim
 // ---------- Räuber ----------
 test('Sieben: wer mehr als 7 Karten hat, wirft genau die Hälfte ab; danach zieht der Räuber und stiehlt', () => {
   const s = play(); give(s, 'b', { holz: 5, ton: 4 }); give(s, 'c', { korn: 7 }); give(s, 'a', { wolle: 3 });
-  const r = R.roll(s, 'a', Math.random, [3, 4]);
+  const r = R.roll(s, 'a', seeded(1), [3, 4]);
   assert.deepEqual(r.discard, { b: 4 }); assert.equal(s.stage, 'discard');
   assert.throws(() => R.discard(s, 'c', { korn: 1 }), /nichts abwerfen/);
   assert.throws(() => R.discard(s, 'b', { holz: 3 }), /genau 4/);
@@ -285,13 +284,13 @@ test('Sieben: wer mehr als 7 Karten hat, wirft genau die Hälfte ab; danach zieh
 });
 test('Sieben ohne Abwurf und ohne Opfer: der Zug geht ohne Umweg weiter; bei genau einem Opfer wird automatisch gestohlen', () => {
   const s = play();
-  R.roll(s, 'a', Math.random, [6, 1]); assert.equal(s.stage, 'robber');
+  R.roll(s, 'a', seeded(1), [6, 1]); assert.equal(s.stage, 'robber');
   R.moveRobber(s, 'a', 3); assert.equal(s.stage, 'main');
-  const s2 = play(); give(s2, 'b', { holz: 2 }); R.roll(s2, 'a', Math.random, [2, 5]);
+  const s2 = play(); give(s2, 'b', { holz: 2 }); R.roll(s2, 'a', seeded(1), [2, 5]);
   house(s2, t0.hexes[4].vs[1], 'b'); house(s2, t0.hexes[4].vs[3], 'b');
   const r = R.moveRobber(s2, 'a', 4, seeded(3));
   assert.equal(r.stolen.victim, 'b'); assert.equal(s2.res.a.holz, 1); assert.equal(s2.stage, 'main');
-  const s3 = play(); R.roll(s3, 'a', Math.random, [2, 5]); house(s3, t0.hexes[4].vs[1], 'b'); // b hat keine Karten
+  const s3 = play(); R.roll(s3, 'a', seeded(1), [2, 5]); house(s3, t0.hexes[4].vs[1], 'b'); // b hat keine Karten
   assert.equal(R.moveRobber(s3, 'a', 4).stolen, null); assert.equal(s3.stage, 'main');
 });
 
@@ -426,7 +425,6 @@ test('Geheimhaltung: Ansicht und Bot-Beobachtung zeigen nie fremde Rohstoffe, Ka
   r.start(host.id);
   // Aufbau fertig spielen, dann ein paar Würfe
   for (let i = 0; i < 400 && (r.s.stage === 'setup' || r.s.turnNo < 6); i++) { stepBot(r, r.botDue(), { rng: seeded(i) }); if (r.phase !== 'playing') break; }
-  for (let i = 0; i < 0; i++) { const id = r.botDue() || (r.currentId === host.id ? host.id : null); if (id === host.id) { r.apply(host.id, strategy({ game: 'staedtehandel', id: host.id, g: r.gameView(host.id) }, 'medium', { rng: seeded(i) })); } else stepBot(r, id, { rng: seeded(i) }); if (r.phase !== 'playing') break; }
   const other = ids[1];
   r.s.dev[other] = ['ritter', 'siegpunkt']; r.s.res[other].kupfer = 5;
   const v = r.gameView(host.id);
@@ -456,7 +454,6 @@ test('Server-Prüfung: Fehlbedienung und fremde Eingriffe sind wirkungslos', (ct
   assert.throws(() => r.ssEnd(host.id), /geht jetzt nicht/);
   assert.throws(() => r.ssDiscard(host.id, { cards: { holz: 1 } }), /geht jetzt nicht/);
   assert.throws(() => r.ssConfirm(host.id, { offerId: 1, with: ids[1] }), /nicht mehr|geht jetzt/);
-  r.gamePaused;
   r.clock.setPaused(true); assert.throws(() => r.ssBuild(host.id, { kind: 'settlement', at: 1 }), /angehalten/); r.clock.setPaused(false);
 });
 test('Bots: vollständige Partien bis zum Sieg in allen Stufen, 3 bis 6 Spieler, Ressourcen bleiben erhalten', (ctx) => {
@@ -590,7 +587,6 @@ test('Bot-Plattform: Aktionen laufen nur über die erlaubten Methoden, die Strat
     assert.ok(a.action.method.startsWith('ss'), level);
     assert.ok(strategy({ game: 'staedtehandel', id: host.id, g }, level, { rng: seeded(1) }));
   }
-  void ids;
 });
 test('Sieg zu Beginn des eigenen Zuges: Punkte, die im fremden Zug entstanden sind, werden beim Zugwechsel gewertet', (ctx) => {
   const { r, host, ids } = room(ctx, 3);

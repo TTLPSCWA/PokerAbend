@@ -1,16 +1,16 @@
 // V2-05/V2-15: gemeinsame Einstellungsseite – Anzeige, Bedienung, Hub-Filter, Ton, Datenschutz, Export/Löschen, Synchronisierung.
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, login, pageApi, linkDevice } from './helpers.js';
+import { fitsWidth } from './screens.js';
+import { hostRoom } from './table.js';
 
 test.use({ createLimit: '100' });
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 const open = async (page, app, sub = '') => { await login(page, app); await page.evaluate((s) => { location.hash = '#einstellungen' + (s ? '/' + s : ''); }, sub); await expect(page.locator('.set-page')).toBeVisible(); };
-const api = (page, method, path, body) => page.evaluate(async ([method, path, body]) => { const r = await fetch(path, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, json: await r.json().catch(() => null) }; }, [method, path, body]);
 
 test('Einstellungsseite: erreichbar, alle Bereiche da, mobil ohne seitliches Überlaufen', async ({ page, app }, info) => {
   await open(page, app);
   for (const id of ['anzeige', 'bedienung', 'hub', 'ton', 'datenschutz', 'daten']) await expect(page.locator('#set-' + id)).toBeVisible();
   await expect(page.locator('#set-status')).toContainText('Spieler-ID');
-  expect(await overflow(page)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   await page.locator('#set-datenschutz').scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('einstellungen.png'), fullPage: true });
   // Sprung direkt zum Datenschutz-Abschnitt
@@ -36,7 +36,7 @@ test('Anzeige und Bedienung: wirken sofort und bleiben nach dem Neuladen, Sprach
   await page.locator('[data-set="controls.confirmations"]').uncheck();
   await page.locator('[data-set="sound.enabled"]').uncheck();
   expect(await page.evaluate(() => [prefs.cardSize, prefs.calm, prefs.doubleTap, prefs.confirmations, prefs.sound])).toEqual(['xl', true, false, false, false]);
-  await expect.poll(async () => (await api(page, 'GET', '/api/me/settings')).json.settings.display.cardSize).toBe('xl');   // am Konto gespeichert
+  await expect.poll(async () => (await pageApi(page, 'GET', '/api/me/settings')).json.settings.display.cardSize).toBe('xl');   // am Konto gespeichert
   await page.reload();
   await expect(page.locator('[data-set="display.theme"]')).toHaveValue('night');
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('night');
@@ -45,7 +45,7 @@ test('Anzeige und Bedienung: wirken sofort und bleiben nach dem Neuladen, Sprach
   await expect(page.locator('.set-head h2').first()).toHaveText('Display');
   await page.reload();
   await expect(page.locator('.set-head h2').first()).toHaveText('Display');
-  expect((await api(page, 'GET', '/api/me/settings')).json.settings.display.language).toBe('en');
+  expect((await pageApi(page, 'GET', '/api/me/settings')).json.settings.display.language).toBe('en');
   // Zurücksetzen lässt die Sprache stehen
   await page.locator('[data-set-reset-all]').click();
   await page.locator('#dlg-ok').click();
@@ -69,9 +69,7 @@ test('Kategorien: Brettspiele ausblenden und wieder einblenden; Einladungslink u
   // Ein Tisch eines ausgeblendeten Spiels lässt sich per Einladungslink betreten
   const other = await browser.newContext(), host = await other.newPage();
   try {
-    await login(host, app, 'Gastgeber');
-    await selectGame(host, 'viergewinnt');
-    await host.locator('#host-form button[type=submit]').click();
+    await hostRoom(host, app, 'viergewinnt', { name: 'Gastgeber', sit: false });
     await expect.poll(() => host.evaluate(() => (typeof lastState !== 'undefined' && lastState?.code) || null)).toBeTruthy();
     const code = await host.evaluate(() => lastState.code);
     await page.evaluate((c) => joinAndEnter(c, 'watch'), code);
@@ -108,11 +106,11 @@ test('Bereiche: einzeln ausblenden, die Einstellungen bleiben immer erreichbar, 
 test('Datenschutz getrennt vom Ausblenden: Erfolge im Hub verbergen ändert die öffentliche Freigabe nicht', async ({ page, app }) => {
   await open(page, app, 'datenschutz');
   await page.locator('[data-set-privacy="showStats"]').uncheck();
-  await expect.poll(async () => (await api(page, 'GET', '/api/profile/me')).json.privacy.showStats).toBe(false);
+  await expect.poll(async () => (await pageApi(page, 'GET', '/api/profile/me')).json.privacy.showStats).toBe(false);
   await page.evaluate(() => { location.hash = '#einstellungen/hub'; });
   await page.locator('[data-set-list="hub.hiddenBlocks"][data-value="achievements"]').uncheck();
-  await expect.poll(async () => (await api(page, 'GET', '/api/me/settings')).json.settings.hub.hiddenBlocks).toContain('achievements');
-  const me = (await api(page, 'GET', '/api/profile/me')).json;
+  await expect.poll(async () => (await pageApi(page, 'GET', '/api/me/settings')).json.settings.hub.hiddenBlocks).toContain('achievements');
+  const me = (await pageApi(page, 'GET', '/api/profile/me')).json;
   expect(me.privacy.showAchievements).toBe(true);          // öffentlich weiterhin freigegeben
   await page.reload();
   await page.evaluate(() => { location.hash = '#einstellungen/datenschutz'; });
@@ -120,7 +118,7 @@ test('Datenschutz getrennt vom Ausblenden: Erfolge im Hub verbergen ändert die 
   await expect(page.locator('[data-set-privacy="showAchievements"]')).toBeChecked();
   await page.locator('[data-set-privacy="showOnline"]').uncheck();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('poker:presenceHidden')))).toBe(true);
-  await expect.poll(async () => (await api(page, 'GET', '/api/profile/me')).json.privacy.showOnline).toBe(false);
+  await expect.poll(async () => (await pageApi(page, 'GET', '/api/profile/me')).json.privacy.showOnline).toBe(false);
   // Das eigene Profil verweist auf die Einstellungen
   await page.locator('.set-page [data-profile="me"]').click();
   await expect(page.locator('#player-profile-dlg a[href="#einstellungen/datenschutz"]')).toBeVisible();
@@ -130,16 +128,15 @@ test('Datenschutz getrennt vom Ausblenden: Erfolge im Hub verbergen ändert die 
 test('Geräte: Einstellungen folgen der Spieler-ID auf ein per Code verbundenes zweites Gerät', async ({ page, app, browser }) => {
   await open(page, app);
   await page.locator('[data-set="display.theme"]').selectOption('night');
-  await page.locator('[data-set-list="hub.hiddenBlocks"][data-value="tickets"]').uncheck().catch(() => {});
-  await expect.poll(async () => (await api(page, 'GET', '/api/me/settings')).json.settings.display.theme).toBe('night');
-  const code = (await api(page, 'POST', '/api/identity/link/create')).json.code;
+  await page.locator('[data-set-list="hub.hiddenBlocks"][data-value="tickets"]').uncheck();
+  await expect.poll(async () => (await pageApi(page, 'GET', '/api/me/settings')).json.settings.display.theme).toBe('night');
   const context = await browser.newContext(), second = await context.newPage();
   try {
     await login(second, app, 'Zweitgerät');
-    expect((await api(second, 'POST', '/api/identity/link/redeem', { code })).status).toBe(200);
+    await linkDevice(app, page, second);
     await second.reload();
     await expect.poll(() => second.evaluate(() => document.documentElement.dataset.theme)).toBe('night');
-    expect((await api(second, 'GET', '/api/me/settings')).json.settings.display.theme).toBe('night');
+    expect((await pageApi(second, 'GET', '/api/me/settings')).json.settings.display.theme).toBe('night');
   } finally { await context.close(); }
 });
 

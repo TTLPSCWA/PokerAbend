@@ -4,11 +4,12 @@ import { sendRoomAction as emit } from './room-action.js';
 // B24_AUDIT=1. Ergebnis: artifacts/b24/<lauf>/audit.json plus Screenshots.
 // Die schnelle, dauerhaft laufende Regression steht in responsive.spec.js.
 import { test, expect, login, selectGame } from './release-helpers.js';
-import { test as idleTest } from './helpers.js';
+import { test as idleTest, openRoomPeer } from './helpers.js';
 import { GAMES, SINGLEPLAYER_GAMES } from '../../games/index.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { VIEWPORTS, measureLayout, resize } from './responsive-measure.js';
 import { settled } from './exp-helpers.js';
+import { hostRoom } from './table.js';
 
 test.skip(process.env.B24_AUDIT !== '1', 'Langer Responsive-Audit; mit B24_AUDIT=1 aktivieren.');
 idleTest.skip(process.env.B24_AUDIT !== '1', 'Langer Responsive-Audit; mit B24_AUDIT=1 aktivieren.');
@@ -69,13 +70,10 @@ for (const id of Object.keys(GAMES).filter(only)) {
     test.setTimeout(240000);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    const entry = { id, errors };
+    const entry = { id, errors }, contexts = [];
     try {
       await page.setViewportSize({ width: 1280, height: 720 });
-      await login(page, app);
-      await selectGame(page, id);
-      await page.locator('#host-form button[type=submit]').click();
-      await expect.poll(() => page.evaluate(() => lastState?.game)).toBe(id);
+      await hostRoom(page, app, id, { sit: false });
       const game = GAMES[id];
       await emit(page, 'sit', ['poker', 'omaha'].includes(id) ? { seat: 0 } : {});
       entry.lobby = await sweep(page, id + '-lobby', { shots: false });
@@ -84,11 +82,7 @@ for (const id of Object.keys(GAMES).filter(only)) {
       const code = await page.evaluate(() => lastState.code);
       for (let i = 0; i < bots; i++) {
         if (!humanOnly.has(id)) { await emit(page, 'addBot'); continue; }
-        const context = await browser.newContext({ ...info.project.use });
-        const other = await context.newPage();
-        await login(other, app, 'Mitspieler ' + (i + 1));
-        await other.evaluate((c) => joinAndEnter(c, 'sit'), code);
-        await expect.poll(() => other.evaluate(() => lastState?.code)).toBe(code);
+        contexts.push((await openRoomPeer(browser, app, { code, name: 'Mitspieler ' + (i + 1), contextOptions: { ...info.project.use } })).context);
       }
       const started = await emit(page, 'start');
       entry.started = !!started?.ok;
@@ -98,7 +92,7 @@ for (const id of Object.keys(GAMES).filter(only)) {
       const before = await mark(page);
       entry.playing = await sweep(page, id);
       entry.stateKept = await kept(page, before);
-    } catch (e) { entry.failure = e.message; }
+    } catch (e) { entry.failure = e.message; } finally { for (const context of contexts) await context.close(); }
     record('game-' + id, entry);
     expect(entry.failure, `${id}: audit reached the game`).toBeUndefined();
     expect(entry.started, entry.startError || `${id}: actually started`).toBe(true);
@@ -161,10 +155,7 @@ for (const [id, flag, start] of [['spielhalle', 'idleHall', 'Spiel starten'], ['
 test('Performance: Größenwechsel am Pokertisch', async ({ page, app }) => {
   test.setTimeout(120000);
   await page.setViewportSize({ width: 1280, height: 720 });
-  await login(page, app);
-  await selectGame(page, 'poker');
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('poker');
+  await hostRoom(page, app, 'poker', { sit: false });
   await emit(page, 'sit', { seat: 0 });
   for (let i = 0; i < 3; i++) await emit(page, 'addBot');
   await emit(page, 'start');

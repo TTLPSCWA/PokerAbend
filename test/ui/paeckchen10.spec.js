@@ -1,4 +1,7 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, openRoomPeer } from './helpers.js';
+import { tick } from './room-state.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 const cases = [
   ['monopoly', 'classic', '.mo-field', 40], ['monopoly', 'speed', '.mo-field', 40], ['monopoly', 'junior', '.mo-field', 24],
   ['farbenchaos', 'classic', '.kg-hand .kc'], ['farbenchaos', 'flip', '.kg-hand .kc'], ['farbenchaos', 'no-mercy', '.kg-hand .kc'], ['farbenchaos', 'all-wild', '.kg-hand .kc'],
@@ -12,20 +15,9 @@ const cases = [
   ['spiel-des-lebens', 'classic', '.life-map'], ['spiel-des-lebens', 'short', '.life-map'],
 ];
 
-// Takt der Warteschleife: nächster Serverzustand (Bot, Timer) oder spätestens nach `ms` erneut prüfen.
-const nextTick = async (page, ms) => {
-  await page.evaluate(() => { window.__tickSeen = lastState; window.__tickAt = performance.now(); });
-  await page.waitForFunction((ms) => lastState !== window.__tickSeen || performance.now() - window.__tickAt > ms, ms);
-};
 async function host(page, app, game, variant) {
-  await page.emulateMedia({ reducedMotion: 'reduce' }); await login(page, app); await selectGame(page, game);
-  await page.locator('#host-variant').selectOption(variant); await page.locator('#host-form button[type=submit]').click();
-  await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
-  const count = variant === 'team' ? 4 : variant === 'six' ? 6 : 2;
-  for (let i = 1; i < count; i++) expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
-  if (game === 'monopoly' && variant !== 'junior') expect((await page.evaluate(() => send('settings', { theme: 'classic' }))).ok).toBe(true);
-  expect((await page.evaluate(() => send('start'))).ok).toBe(true);
-  await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await hostRoom(page, app, game, { variant, bots: { team: 3, six: 5 }[variant] || 1, settings: game === 'monopoly' && variant !== 'junior' ? { theme: 'classic' } : undefined, start: true });
 }
 async function action(page, game) {
   const click = async (selector) => {
@@ -58,7 +50,7 @@ for (const [game, variant, selector, count] of cases) test(`P10 ${game}/${varian
   }
   if (game === 'spiel-des-lebens') {
     for (let k = 0; k < 20 && !(await page.evaluate(() => lastState.g.spin)); k++) {
-      if (await page.evaluate(() => lastState.turnId === lastState.you.id)) await action(page, game); else await nextTick(page, 150);
+      if (await page.evaluate(() => lastState.turnId === lastState.you.id)) await action(page, game); else await tick(page, 150);
     }
     await expect.poll(() => page.evaluate(() => lastState.g.spin?.value || 0)).toBeGreaterThan(0);
     await expect(page.locator('.life-car.own')).toBeVisible();
@@ -67,7 +59,7 @@ for (const [game, variant, selector, count] of cases) test(`P10 ${game}/${varian
     const played = await page.evaluate(() => lastState.moves.some((m) => /^Bot /.test(m.n)));
     if (played) break;
     const mine = await page.evaluate(() => lastState.turnId === lastState.you.id || lastState.g?.step === 'place');
-    if (mine) await action(page, game); else await nextTick(page, 200);
+    if (mine) await action(page, game); else await tick(page, 200);
   }
   await expect.poll(() => page.evaluate(() => lastState.moves.some((m) => /^Bot /.test(m.n))), { timeout: 10000 }).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -77,19 +69,17 @@ for (const [game, variant, selector, count] of cases) test(`P10 ${game}/${varian
 });
 
 test('P10 Variantenwechsel ist Host-Sache, bleibt nach Reload und hat eigene Bestenliste', async ({ page, app, browser }) => {
-  await login(page, app); await selectGame(page, 'viergewinnt'); await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'viergewinnt', { sit: false });
   await page.locator('[data-kit-panel=host]').first().click(); await page.locator('[data-variant]').selectOption('five');
   await expect.poll(() => page.evaluate(() => lastState?.variant)).toBe('five'); await page.reload();
   await expect.poll(() => page.evaluate(() => lastState?.variant)).toBe('five');
-  expect((await page.evaluate(() => send('setVariant', { variant: 'falsch' }))).ok).toBe(false);
+  await emit(page, 'setVariant', { variant: 'falsch' }, { ok: false });
   const board = await page.evaluate(async () => (await fetch('/api/leaderboard?game=viergewinnt~five')).json());
   expect(board.game).toBe('viergewinnt~five'); expect(board.games.find((g) => g.id === board.game).name).toContain('Fünf in einer Reihe');
-  const context = await browser.newContext();
+  const code = await page.evaluate(() => lastState.code), { page: guest, context } = await openRoomPeer(browser, app, { code, name: 'Ben', mode: 'watch' });
   try {
-    const guest = await context.newPage(); await login(guest, app, 'Ben'); const code = await page.evaluate(() => lastState.code);
-    await guest.evaluate((code) => joinAndEnter(code), code);
-    expect((await guest.evaluate(() => send('setVariant', { variant: 'classic' }))).ok).toBe(false);
+    await emit(guest, 'setVariant', { variant: 'classic' }, { ok: false });
   } finally { await context.close(); }
-  await page.getByRole('button', { name: 'Mitspielen', exact: true }).click(); expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
-  expect((await page.evaluate(() => send('start'))).ok).toBe(true); expect((await page.evaluate(() => send('setVariant', { variant: 'classic' }))).ok).toBe(false);
+  await page.getByRole('button', { name: 'Mitspielen', exact: true }).click(); await emit(page, 'addBot');
+  await emit(page, 'start'); await emit(page, 'setVariant', { variant: 'classic' }, { ok: false });
 });

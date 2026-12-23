@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Room, fieldValue, totals, FIELDS, UPPER } from '../games/kniffel/room.js';
+import { rolls } from './helpers/rooms.js';
 
-const seq = (...v) => () => { assert.ok(v.length, 'Würfel aufgebraucht'); return v.shift(); };
 function setup(n = 2, settings = {}) {
   const r = new Room('KN', settings, () => {});
   const ids = ['Anna', 'Ben', 'Cem'].slice(0, n).map((x) => { const p = r.addPlayer(x, null); r.sit(p.id); return p.id; });
@@ -11,7 +11,7 @@ function setup(n = 2, settings = {}) {
   return { r, ids };
 }
 // Ein Zug: würfeln (feste Augen) und eintragen
-const turn = (r, id, dice, field) => { r.roll = seq(...dice); r.throwDice(id); r.score(id, field); };
+const turn = (r, id, dice, field) => { r.roll = rolls(...dice); r.throwDice(id); r.score(id, field); };
 
 test('Felder: oben Summe der Augen, Pasch, Full House, Straßen, Kniffel, Chance', () => {
   const d = [3, 3, 3, 5, 5];
@@ -43,14 +43,14 @@ test('Bonus 35 ab 63 Punkten oben', () => {
 test('Zug: bis zu 3 Würfe, liegen gelassene Würfel bleiben, eintragen beendet den Zug, Streichen geht', () => {
   const { r, ids: [a, b] } = setup(2);
   assert.throws(() => r.score(a, 'chance'), /Erst würfeln/);
-  r.roll = seq(1, 2, 3, 4, 5);
+  r.roll = rolls(1, 2, 3, 4, 5);
   r.throwDice(a);
   assert.deepEqual(r.dice, [1, 2, 3, 4, 5]);
-  r.roll = seq(6, 6);
+  r.roll = rolls(6, 6);
   r.throwDice(a, [0, 1, 2]);               // 1, 2, 3 liegen lassen
   assert.deepEqual(r.dice, [1, 2, 3, 6, 6]);
   assert.deepEqual(r.held, [true, true, true, false, false]);
-  r.roll = seq(4, 5);
+  r.roll = rolls(4, 5);
   r.throwDice(a, [0, 1, 2]);
   assert.throws(() => r.throwDice(a), /Drei Würfe/);
   assert.deepEqual(r.view(a).g.options.largeStraight, 40);
@@ -108,12 +108,12 @@ test('Hausregel Joker: erst das passende obere Feld, sonst unten mit voller Punk
   const { r, ids: [a] } = setup(1, { joker: true });
   turn(r, a, [4, 4, 4, 4, 4], 'kniffel');
   // Zweiter Kniffel aus Vieren: nur „Vierer“ erlaubt
-  r.roll = seq(4, 4, 4, 4, 4); r.throwDice(a);
+  r.roll = rolls(4, 4, 4, 4, 4); r.throwDice(a);
   assert.deepEqual(r.options(a), { fours: 20 });
   assert.throws(() => r.score(a, 'fullHouse'), /Joker-Regel/);
   r.score(a, 'fours');
   // Dritter Kniffel aus Vieren: Vierer belegt → untere Felder mit voller Punktzahl
-  r.roll = seq(4, 4, 4, 4, 4); r.throwDice(a);
+  r.roll = rolls(4, 4, 4, 4, 4); r.throwDice(a);
   const o = r.options(a);
   assert.equal(o.fullHouse, 25); assert.equal(o.smallStraight, 30); assert.equal(o.largeStraight, 40); assert.equal(o.chance, 20);
   assert.ok(!('ones' in o), 'oben nur, wenn unten nichts frei ist');
@@ -122,7 +122,7 @@ test('Hausregel Joker: erst das passende obere Feld, sonst unten mit voller Punk
   // Ohne Joker: Kniffel aus Vieren ist keine Große Straße
   const n = setup(1);
   turn(n.r, n.ids[0], [4, 4, 4, 4, 4], 'kniffel');
-  n.r.roll = seq(4, 4, 4, 4, 4); n.r.throwDice(n.ids[0]);
+  n.r.roll = rolls(4, 4, 4, 4, 4); n.r.throwDice(n.ids[0]);
   assert.equal(n.r.options(n.ids[0]).largeStraight, 0);
 });
 

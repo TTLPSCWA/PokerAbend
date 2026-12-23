@@ -3,6 +3,7 @@
 import { test, expect, login } from './helpers.js';
 import { loadPublicRoadmap, publicRoadmap } from '../../games/public-roadmap.js';
 import { buildProofFor, production, productionProof } from '../fixtures/roadmap-build-proof.js';
+import { fitsWidth } from './screens.js';
 
 test.use({ createLimit: '100' });
 const data = loadPublicRoadmap();
@@ -11,7 +12,6 @@ const go = (page, h) => page.evaluate((x) => { location.hash = x; }, h);
 const withApproval = (page, body = payload) => page.route('**/api/roadmap', (route) => route.fulfill({ json: body }));
 const SECTION_DE = ['Neu veröffentlicht', 'In Entwicklung', 'Als Nächstes', 'Geplant', 'Ideen', 'Pausiert'];
 const SECTION_EN = ['Newly released', 'In development', 'Up next', 'Planned', 'Ideas', 'Paused'];
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 
 test('ohne Freigabe bleibt die bisherige Roadmap die Ansicht, die API liefert keine Einträge', async ({ page, app }) => {
   await login(page, app);
@@ -48,7 +48,7 @@ test('freigegeben: sechs Abschnitte mit Karten, Leerzuständen und ohne interne 
   // keine Paketnummern, Pfade, Hashes oder Agenten
   const text = await page.locator('.hub-main, main, #hub').first().innerText();
   for (const re of [/\b(V2|VIS|EXP|ART|CUX|AUTH|NAV|ROADMAP|QA)-[0-9A-Za-z]+/, /\b(docs|server|scripts)\//, /\b[0-9a-f]{7,40}\b/, /Codex|Claude|AGENTS|Vault/]) expect(text).not.toMatch(re);
-  expect(await overflow(page)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('roadmap-de.png'), fullPage: true });
 });
 
@@ -137,7 +137,7 @@ test('Handyansicht: eine Spalte, kein seitliches Überlaufen, Karten lesbar', as
   await login(page, app);
   await go(page, '#roadmap');
   await expect(page.locator('.pubroad-section')).toHaveCount(6);
-  expect(await overflow(page)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   const columns = await page.locator('#pubroad-body').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
   if (info.project.name === 'mobil') expect(columns).toBe(1); else expect(columns).toBe(2);
   const small = await page.locator('.pubroad-card').first().boundingBox();

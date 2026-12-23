@@ -1,5 +1,6 @@
 import{test,expect,login}from'./helpers.js';
 import{cardFixture}from'../helpers/gebietskampf-art-fixture.js';
+import { swipe } from './arena-input.js';
 const fixtures=[2,3,4,5,6].flatMap(n=>['small','full'].map(map=>cardFixture(n,map)));
 test.use({seedFiles:{'rooms.json':fixtures.map(f=>f.snapshot)}});
 for(const{metadata:m}of fixtures)test(`Gebietskampf art: ${m.count} players ${m.map}, trade, keyboard/touch, map, attack and reconnect`,async({page,app},info)=>{
@@ -12,7 +13,7 @@ for(const{metadata:m}of fixtures)test(`Gebietskampf art: ${m.count} players ${m.
  if(info.project.name==='mobil')await trade.tap();else{await trade.focus();await page.keyboard.press('Enter');}
  await expect(page.locator('.gk-hand .gk-card')).toHaveCount(2);expect(await page.evaluate(()=>lastState.g.reserve)).toBe(before.reserve+before.bonus);expect(await page.evaluate(()=>lastState.g.hand)).toEqual(before.hand.filter((_,i)=>!set.includes(i)));
  const vb=await page.locator('.gk-svg').getAttribute('viewBox');await page.locator('[data-g=gk-zoom][data-z="+"]').click();expect(await page.locator('.gk-svg').getAttribute('viewBox')).toBe(vb);const region=page.locator('.gk-viewport');await region.evaluate(e=>e.scrollLeft=0);
- if(info.project.name==='mobil'){const b=await region.boundingBox(),cdp=await page.context().newCDPSession(page),x=Math.min(b.x+b.width-25,350),y=b.y+45;await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-i*15,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}else{await region.focus();await page.keyboard.press('ArrowRight');}
+ if(info.project.name==='mobil'){const b=await region.boundingBox();await swipe(page,{x:Math.min(b.x+b.width-25,350),y:b.y+45},{dx:-120});}else{await region.focus();await page.keyboard.press('ArrowRight');}
  await expect.poll(()=>region.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);await page.locator('[data-g=gk-zoom][data-z=fit]').click();
  await page.locator('[data-g=gk-amt][data-a=all]').click();const own=page.locator('.gk-t.pick').first();await own.focus();await page.keyboard.press('Enter');await expect.poll(()=>page.evaluate(()=>lastState.g.reserve)).toBe(0);await page.locator('[data-g=gk-next]').click();await page.locator('.gk-t.pick').first().focus();await page.keyboard.press('Space');await page.locator('.gk-t.hit').first().focus();await page.keyboard.press('Enter');await expect(page.locator('.gk-t.from,.gk-t.to')).toHaveCount(2);await page.locator('[data-g=gk-attack]:not([data-blitz])').click();await expect(page.locator('.gk-battle')).toBeVisible();
  const state=await page.evaluate(()=>({hand:lastState.g.hand,mission:lastState.g.mission,armies:lastState.g.armies,owners:lastState.g.owners,last:lastState.g.last}));expect(await page.locator('.gk-die.att').allTextContents()).toEqual(state.last.att.map(String));expect(await page.locator('.gk-die.def').allTextContents()).toEqual(state.last.def.map(String));

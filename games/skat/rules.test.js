@@ -8,9 +8,7 @@ import {
 } from './rules.js';
 import { botObservation, applyBotAction } from '../../server/bot-observation.js';
 import { chooseBotAction, seededRandom } from '../bot-strategies/index.js';
-import { stepBot } from '../../server/bot-play.js';
-import { addBot, nextBot } from '../../server/bots.js';
-import { shuffle } from '../poker/engine/cards.js';
+import { botSeries } from '../../test/helpers/bot-series.js';
 
 const club = { type: 'suit', suit: 'c', hand: false, ouvert: false, schneider: false, schwarz: false };
 
@@ -204,7 +202,7 @@ test('Skat: Raum – Reizen reihum, Alleinspieler nimmt Skat, drückt, sagt an u
   const augen = dealt.augen;
   assert.equal(augen, sumPoints(r.taken[ids[2]]) + sumPoints(['8h', '7h']));
   assert.equal(r.totals[ids[2]], dealt.points[ids[2]]);
-  assert.equal(Object.values(dealt.points).reduce((a, b) => a + b, 0) === dealt.points[ids[2]] + (dealt.eval.won ? 0 : 60), true);
+  assert.equal(Object.values(dealt.points).reduce((a, b) => a + b, 0), dealt.points[ids[2]] + (dealt.eval.won ? 0 : 60));
 });
 
 test('Skat: Raum – alle passen: Einwerfen ohne Ramsch, Ramsch mit Ramsch', (t) => {
@@ -296,7 +294,7 @@ test('Skat: Zuschauer und Gegner sehen weder fremde Hände noch den Skat', (t) =
   const spectator = r.addPlayer('Zuschauer', null);
   const mine = JSON.stringify(r.view(ids[0])), other = JSON.stringify(r.view(ids[1])), watch = JSON.stringify(r.view(spectator.id));
   for (const card of M) assert.ok(!mine.includes(`"${card}"`) && !watch.includes(`"${card}"`));
-  for (const card of [...V, ...SKAT]) assert.ok(!other.includes(`"${card}"`) || M.includes(card));
+  for (const card of [...V, ...SKAT]) assert.ok(!other.includes(`"${card}"`), card);
   for (const card of SKAT) assert.ok(!mine.includes(`"${card}"`) && !other.includes(`"${card}"`) && !watch.includes(`"${card}"`));
   assert.equal(r.view(spectator.id).g.hand, null);
 });
@@ -317,36 +315,21 @@ test('Skat: Bot-Beobachtung enthält keine fremden Karten, Entscheidung bleibt b
   assert.ok(r.revision > o.g.revision);
 });
 
-function botSeries(t, levels, seed, settings = {}) {
-  const rng = seededRandom(seed), integer = (n) => Math.floor(rng() * n);
-  const r = new Room('BOTS', { turnTime: 0, ...settings }, () => {});
-  t.after(() => r.dispose());
-  r.game = 'skat';
-  const host = r.addPlayer('Host', null); host.connected = true;
-  const bots = levels.map((l) => addBot(r, host.id, l));
-  r.deckFactory = () => shuffle(skatDeck(), integer);
-  r.start(host.id);
-  let n = 0;
-  while (r.phase === 'playing' && n++ < 20000) {
-    if (r.stage === 'deal-over') { r.nextDeal(host.id); continue; }
-    const id = nextBot(r); assert.ok(id, 'ein Bot muss dran sein');
-    stepBot(r, id, { rng });
-  }
-  return { r, bots };
-}
+const series = (levels, seed, settings) => botSeries({ Room, game: 'skat', deck: skatDeck, levels, seed, settings });
 
 test('Skat: kompletter Bot-Durchlauf einer Serie mit Ramsch und Bock für leicht, mittel und schwer', (t) => {
-  const { r, bots } = botSeries(t, ['easy', 'medium', 'hard'], 21, { deals: 12, ramsch: true, bock: true });
+  const { r, bots } = series(['easy', 'medium', 'hard'], 21, { deals: 12, ramsch: true, bock: true });
   assert.equal(r.phase, 'over'); assert.equal(r.stage, 'match-over'); assert.equal(r.dealNo, 12);
   for (const b of bots) assert.equal(r.scores[b.id], r.totals[b.id]);
-  assert.ok(r.result.winners.length >= 1);
+  const best = Math.max(...Object.values(r.totals));
+  assert.deepEqual([...r.result.winners].sort(), Object.keys(r.totals).filter((id) => r.totals[id] === best).sort());
 });
 
 test('Skat: schwere Bots schlagen leichte Bots über viele Serien', (t) => {
   let hard = 0, easy = 0;
   for (let i = 0; i < 24; i++) {
     const levels = i % 2 ? ['easy', 'hard', 'easy'] : ['hard', 'easy', 'hard'];
-    const { r, bots } = botSeries(t, levels, 700 + i, { deals: 12 });
+    const { r, bots } = series(levels, 700 + i, { deals: 12 });
     const h = bots.filter((b) => b.botDifficulty === 'hard'), e = bots.filter((b) => b.botDifficulty === 'easy');
     hard += h.reduce((n, b) => n + r.scores[b.id], 0) / h.length; easy += e.reduce((n, b) => n + r.scores[b.id], 0) / e.length;
   }

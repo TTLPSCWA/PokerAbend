@@ -9,7 +9,7 @@ import { startServer, savedRooms } from './helpers/server.js';
 import { socketClients, wait, until } from './helpers/socket.js';
 import { GAMES, gameList } from '../games/index.js';
 import { VARIANTS } from '../games/variants.js';
-import { Room, SalvoRoom, randomFleet } from '../games/schiffe/room.js';
+import { Room, SalvoRoom } from '../games/schiffe/room.js';
 import { SKINS, DEFAULT_SKIN, skinIds, safeSkin } from '../games/schiffe/skins.js';
 
 const game = GAMES.schiffe;

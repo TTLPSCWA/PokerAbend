@@ -3,6 +3,7 @@
 // (andere Art, fehlende Datei). Keine neue Welt wird ausgeliefert.
 import { test, expect, openTable, emit } from './card-ux-helpers.js';
 import { worldsFor } from '../../public/games/card-worlds/worlds.js';
+import { fitsWidth } from './screens.js';
 
 const winter = worldsFor('farbenchaos').filter((w) => w.game === 'all').map((w) => w.id);
 const own = worldsFor('farbenchaos').filter((w) => w.game !== 'all').map((w) => w.id);
@@ -158,6 +159,6 @@ test('ART-W0: reduzierte Bewegung, Bedienbarkeit und Mobilansicht', async ({ pag
     const card = page.locator('#kg-dock .card, #kg-dock [data-card], .hand .card').first();
     if (await card.count()) { const b = await card.boundingBox(); const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('#cw-snow') === null, { x: b.x + b.width / 2, y: b.y + b.height / 2 }); expect(hit).toBe(true); }
     for (const id of ['#cw-snow-toggle', '#cw-music-toggle']) { const b = await page.locator(id).boundingBox(); expect(b.width).toBeGreaterThanOrEqual(34); expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize().width + 1); }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await fitsWidth(page)).toBe(true);
   } finally { await room.close(); }
 });

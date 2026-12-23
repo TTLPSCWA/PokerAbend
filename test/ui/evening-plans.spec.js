@@ -1,4 +1,5 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, login } from './helpers.js';
+import { hostRoom } from './table.js';
 
 async function createPlan(page, { title = 'Freitag <b>zusammen</b>', privatePlan = false, slots = 2 } = {}) {
   await page.getByRole('link', { name: 'Nächsten Abend planen', exact: true }).click();
@@ -53,7 +54,7 @@ test('Planung: zwei Browser stimmen ab, schlagen Spiele vor und bereiten das gew
 });
 
 test('Private Planung: Liste und Anmeldung, Direktlink, vorhandener Tisch, Wiederöffnen und Absagen', async ({ page, app, browser }) => {
-  test.setTimeout(60000); await login(page, app); await selectGame(page, 'poker'); await page.locator('#host-form button[type=submit]').click();
+  test.setTimeout(60000); await hostRoom(page, app, 'poker', { sit: false });
   await expect.poll(() => page.evaluate(() => lastState?.code)).toMatch(/^[A-Z2-9]{5}$/);
   const code = await page.evaluate(() => lastState.code); await page.evaluate(() => parkRoom());
   const link = await createPlan(page, { title: 'Privater Abend', privatePlan: true, slots: 1 });

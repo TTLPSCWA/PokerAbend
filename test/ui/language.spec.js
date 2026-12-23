@@ -1,8 +1,11 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, login, openRoomPeer } from './helpers.js';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { GAMES } from '../../games/index.js';
 import {independentPlayer} from './independent-player.js';
+import { fitsWidth } from './screens.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
 test('Englische Anmeldung: Sprachwahl vor dem Login und übersetzter Passwortfehler', async ({ browser, app }, info) => {
   // A wrong password deliberately produces HTTP 401. Verify that response explicitly;
@@ -57,18 +60,12 @@ test('Sprache: umschalten, englisch suchen, Namen erhalten und Auswahl nach Neul
 });
 
 test('Zwei Sprachen an einem Tisch: gemeinsame Frage, Pause, Entwurf und englische Zahleneingabe', async ({ page, app, browser }, info) => {
-  await login(page, app, 'Spiele');
-  await selectGame(page, 'schaetzmeister');
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('schaetzmeister');
-  expect((await page.evaluate(() => send('sit'))).ok).toBe(true);
+  await hostRoom(page, app, 'schaetzmeister', { name: 'Spiele' });
   const code = await page.evaluate(() => lastState.code);
-  const context = await browser.newContext({ viewport: page.viewportSize() });
+  const { page: guest, context } = await openRoomPeer(browser, app, { code, name: 'Regeln', contextOptions: { viewport: page.viewportSize() } });
   try {
-    const guest = await context.newPage(); await login(guest, app, 'Regeln');
-    await guest.evaluate((code) => joinAndEnter(code, 'sit'), code);
-    expect((await page.evaluate(() => send('start'))).ok).toBe(true);
-    expect((await page.evaluate(() => send('gamePause', { paused: true }))).ok).toBe(true);
+    await emit(page, 'start');
+    await emit(page, 'gamePause', { paused: true });
     await expect(page.locator('#game-pause-banner')).toBeVisible();
     const initial = await page.evaluate(() => ({ question: lastState.g.question, en: lastState.g.questionEn, round: lastState.roundNo, now: lastState.now }));
     await page.locator('[data-kit-panel="me"]').click();
@@ -80,7 +77,7 @@ test('Zwei Sprachen an einem Tisch: gemeinsame Frage, Pause, Entwurf und englisc
     expect(await page.evaluate(() => lastState.now)).toBe(initial.now);
     await expect(page.locator('#kg-players')).toContainText('Regeln');
     await page.locator('.panel-head [data-kit="close"]').click();
-    expect((await page.evaluate(() => send('gamePause', { paused: false }))).ok).toBe(true);
+    await emit(page, 'gamePause', { paused: false });
     await page.locator('#pk-in').fill('1,234.5');
     await page.locator('[data-kit-panel="me"]').click();
     await page.locator('#kg-panel [data-language]').selectOption('de');
@@ -101,13 +98,9 @@ test('Zwei Sprachen an einem Tisch: gemeinsame Frage, Pause, Entwurf und englisc
 });
 
 test('Live-Sprachwechsel erhält den lokalen Rezeptfortschritt eines Solo-Spiels', async ({ page, app }) => {
-  await login(page, app);
-  await selectGame(page, 'gedaechtnis-kueche');
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('gedaechtnis-kueche');
-  expect((await page.evaluate(() => send('sit'))).ok).toBe(true);
-  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
-  expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+  await hostRoom(page, app, 'gedaechtnis-kueche');
+  await emit(page, 'addBot');
+  await emit(page, 'start');
   await expect(page.locator('.gk-recall')).toBeVisible();
   const snapshot = await page.evaluate(async () => {
     const logic = await import('/games/gedaechtnis-kueche/logic.js');
@@ -117,7 +110,7 @@ test('Live-Sprachwechsel erhält den lokalen Rezeptfortschritt eines Solo-Spiels
   });
   await page.locator(`[data-g="gk-tap"][data-i="${snapshot.first}"]`).click();
   await expect(page.locator('.gk-taps .on')).toHaveCount(1);
-  expect((await page.evaluate(() => send('gamePause', { paused: true }))).ok).toBe(true);
+  await emit(page, 'gamePause', { paused: true });
   await page.locator('[data-kit-panel="me"]').click();
   await page.locator('#kg-panel [data-language]').selectOption('en');
   await expect(page.locator('.gk-taps .on')).toHaveCount(1);
@@ -151,7 +144,7 @@ for (let offset = 0; offset < Object.keys(GAMES).length; offset += 5) test(`Engl
     await expect(page.locator(poker ? '#dock' : '#kg-dock')).toBeVisible();
     await page.locator(poker ? '[data-panel="me"]' : '[data-kit-panel="me"]').click();
     await expect(page.locator(poker ? '#panel [data-language]' : '#kg-panel [data-language]')).toHaveValue('en');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), id).toBe(true);
+    expect(await fitsWidth(page), id).toBe(true);
     const closed = await page.evaluate(() => send('closeTable'));
     expect(closed.ok, id).toBe(true);
     await expect(page.locator('#hub')).toBeVisible();

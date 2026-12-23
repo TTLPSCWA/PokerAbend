@@ -2,22 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Room } from '../games/poker/room.js';
+import { pokerRoom, foldOut } from './helpers/poker.js';
 
-// Tisch ohne Zug-Timer und ohne automatische nächste Hand – die Tests steuern alles selbst
-function room(t, names = ['Anna', 'Ben', 'Carla']) {
-  const r = new Room('TESTX', { autoNext: false, turnTime: 0 }, () => {});
-  t.after(() => r.dispose());
-  const ids = names.map((n, i) => { const p = r.addPlayer(n, null); r.sit(p.id, i); return p.id; });
-  return { r, ids };
-}
-const toAct = (r) => r.playerAt(r.table.hand.toAct).id;
-// Alle anderen folden, bis die Hand vorbei ist
-function finishHand(r) {
-  while (r.handRunning) { r.act(toAct(r), { type: 'fold' }); r.afterChange(); }
-}
-
-test('Aufstehen mitten in der Hand: spielt zu Ende, steht erst danach auf', (t) => {
-  const { r, ids } = room(t);
+test('Aufstehen mitten in der Hand: spielt zu Ende, steht erst danach auf', () => {
+  const { r, ids } = pokerRoom();
   r.start(ids[0]);
   const ben = r.players.get(ids[1]);
   r.stand(ben.id);
@@ -29,16 +17,16 @@ test('Aufstehen mitten in der Hand: spielt zu Ende, steht erst danach auf', (t) 
   r.stand(ben.id);
   assert.equal(ben.leaveAfterHand, false);
   r.stand(ben.id);
-  finishHand(r);
+  foldOut(r);
   r.nextHand(ids[0]);
   assert.equal(ben.seat, null, 'nach der Hand aufgestanden');
   assert.ok(!r.table.hand.players[1], 'bekommt in der nächsten Hand keine Karten');
 });
 
-test('Wiedereinstieg zu früh abgelehnt, nach einer ausgesetzten Hand erlaubt', (t) => {
-  const { r, ids } = room(t);
+test('Wiedereinstieg zu früh abgelehnt, nach einer ausgesetzten Hand erlaubt', () => {
+  const { r, ids } = pokerRoom();
   r.start(ids[0]);
-  finishHand(r); // Hand 1 vorbei
+  foldOut(r); // Hand 1 vorbei
   const ben = r.players.get(ids[1]);
   r.stand(ben.id); // zwischen den Händen: sofort
   assert.equal(ben.seat, null);
@@ -52,17 +40,17 @@ test('Wiedereinstieg zu früh abgelehnt, nach einer ausgesetzten Hand erlaubt', 
   assert.equal(r.view(ben.id).you.sitLocked, false);
   r.sit(ben.id, 1);
   assert.ok(!r.table.hand.players[1], 'mitten in Hand 2 keine Karten');
-  finishHand(r);
+  foldOut(r);
   r.nextHand(ids[0]);
   assert.ok(r.table.hand.players[1], 'ab Hand 3 wieder dabei');
 });
 
-test('Aufstehen während der Hand → genau die nächste Hand aussetzen', (t) => {
-  const { r, ids } = room(t);
+test('Aufstehen während der Hand → genau die nächste Hand aussetzen', () => {
+  const { r, ids } = pokerRoom();
   r.start(ids[0]);
   const ben = r.players.get(ids[1]);
   r.stand(ben.id);
-  finishHand(r);
+  foldOut(r);
   r.nextHand(ids[0]); // Hand 2 beginnt, Ben steht dabei auf
   assert.equal(ben.seat, null);
   assert.equal(r.view(ben.id).you.sitLocked, false, 'Hand 2 läuft bereits ohne ihn');
@@ -70,13 +58,13 @@ test('Aufstehen während der Hand → genau die nächste Hand aussetzen', (t) =>
   assert.ok(!r.table.hand.players[1]);
 });
 
-test('Pause und Verbindungsabbruch lösen keine Sperre aus', (t) => {
-  const { r, ids } = room(t);
+test('Pause und Verbindungsabbruch lösen keine Sperre aus', () => {
+  const { r, ids } = pokerRoom();
   r.start(ids[0]);
   const ben = r.players.get(ids[1]);
   r.setSittingOut(ben.id, true);
   ben.connected = false; ben.offlineSince = Date.now();
-  finishHand(r);
+  foldOut(r);
   r.setSittingOut(ben.id, false);
   r.nextHand(ids[0]);
   assert.equal(ben.seat, 1);
@@ -84,22 +72,21 @@ test('Pause und Verbindungsabbruch lösen keine Sperre aus', (t) => {
   assert.ok(!ben.sitLock);
 });
 
-test('Zu zweit gibt es keine Hand ohne ihn – dann gilt keine Sperre', (t) => {
-  const { r, ids } = room(t, ['Anna', 'Ben']);
+test('Zu zweit gibt es keine Hand ohne ihn – dann gilt keine Sperre', () => {
+  const { r, ids } = pokerRoom(['Anna', 'Ben']);
   r.start(ids[0]);
-  finishHand(r);
+  foldOut(r);
   r.stand(ids[1]);
   assert.equal(r.view(ids[1]).you.sitLocked, false);
   r.sit(ids[1], 1);
 });
 
-test('Sperre übersteht das Speichern und Laden', (t) => {
-  const { r, ids } = room(t);
+test('Sperre übersteht das Speichern und Laden', () => {
+  const { r, ids } = pokerRoom();
   r.start(ids[0]);
-  finishHand(r);
+  foldOut(r);
   r.stand(ids[1]);
   const copy = Room.restore(JSON.parse(JSON.stringify(r.snapshot())), () => {});
-  t.after(() => copy.dispose());
   assert.throws(() => copy.sit(ids[1], 1), /setzt noch eine Hand aus/);
   assert.equal(copy.view(ids[1]).you.lastSeat, 1);
 });
@@ -114,7 +101,6 @@ test('Alte Spielstände mit Feldern früherer Versionen laden weiter', (t) => {
     ],
   };
   const r = Room.restore(old, () => {});
-  t.after(() => r.dispose());
   const ben = r.players.get('b2');
   assert.equal(r.code, 'ALTE1');
   assert.equal(r.table.seats[1].stack, 11000);

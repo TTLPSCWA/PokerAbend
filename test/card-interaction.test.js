@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
 import {GAMES} from '../games/index.js';
 import {evidenceSource} from './evidence-sources.js';
 import {i18nFor} from './helpers/client-helpers.js';

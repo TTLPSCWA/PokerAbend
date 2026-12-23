@@ -56,7 +56,7 @@ for (const variant of ['classic', 'short']) test(`Spiel des Lebens ${variant}: 2
     const { r } = setup(variant, 2 + n % 5); r.spinValue = () => 1 + Math.floor(rng() * 10); let steps = 0;
     while (r.phase === 'playing' && steps++ < 1500) {
       BOTS['spiel-des-lebens'](r, r.currentId, rng);
-      for (const p of Object.values(r.people)) { assert.ok(Number.isSafeInteger(p.money) && p.money >= 0 || r.phase === 'over'); assert.ok(Number.isSafeInteger(p.loans) && p.loans >= 0); }
+      for (const p of Object.values(r.people)) { assert.ok(Number.isSafeInteger(p.money) && p.money >= 0, `${r.phase}: ${p.money}`); assert.ok(Number.isSafeInteger(p.loans) && p.loans >= 0); }
       if (r.phase === 'playing') for (const p of Object.values(r.gameView(null).people)) assert.equal(p.life, undefined);
     }
     assert.equal(r.phase, 'over', `Partie ${n} hängt nach ${steps}`); assert.ok(r.result.winners.length); r.dispose();

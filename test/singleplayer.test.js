@@ -7,13 +7,15 @@ import * as saves from '../public/singleplayer/storage.js';
 import {GAMES,PLAYABLE_GAMES,singleplayerGameList,gameEvents,PLANNED} from '../games/index.js';
 import {resolvedRoadmap} from '../games/roadmap.js';
 
+// Spielt eine Partie zu Ende und scheitert mit einer Meldung, statt bei einem Fehler endlos zu laufen
+function playOut(state,step,limit=2000){for(let i=0;state.status==='playing';i++){assert.ok(i<limit,`nach ${limit} Schritten noch nicht zu Ende`);step();}}
+
 test('single player is a separate catalog; only registered multiplayer games provide room events and programs',()=>{
   assert.ok(Object.keys(GAMES).length>=58);assert.equal(Object.keys(PLAYABLE_GAMES).length,Object.keys(GAMES).length+singleplayerGameList().length);
   assert.deepEqual(singleplayerGameList().map((g)=>g.id).sort(),['2048','block-puzzle','mahjong-solitaire','match-3','memory','minesweeper','nonogramm','slot-arcade','snake','sokoban','solitaire','sudoku','wellenwacht']);
   for(const g of singleplayerGameList()){assert.equal(g.local,true);assert.equal(g.minPlayers,1);assert.equal(g.maxPlayers,1);assert.equal(GAMES[g.id],undefined);assert.equal(g.create,undefined);assert.ok(g.art.includes('<svg'));}
   assert.ok(!gameEvents().some((e)=>e.startsWith('singleplayer')));
   const planned=PLANNED.filter((p)=>p.paeckchen==='solo-zukunft');assert.equal(planned.length,0,'alle neun Solo-Pakete sind umgesetzt');
-  for(const p of planned){assert.equal(p.status,'planned');assert.ok(!PLAYABLE_GAMES[p.id]);for(const k of ['features','dependencies','acceptance'])assert.ok(p[k].length);}
   for(const id of ['puzzle-panik','wortjagd']){assert.equal(typeof GAMES[id].create,'function');assert.ok(!PLANNED.some(p=>p.id===id));assert.ok(!singleplayerGameList().some(g=>g.id===id));}
   assert.equal(typeof GAMES.minenlauf.create,'function');assert.equal(GAMES.minenlauf.bauart,'B');
   assert.ok(!singleplayerGameList().some(g=>g.id==='minenlauf'));assert.equal(GAMES.minesweeper,undefined);
@@ -30,7 +32,7 @@ test('Sudoku candidates, fixed clues, notes, undo/redo, hint, pause and completi
   s.pencil=false;sdk.input(s,v);assert.equal(s.notes[i],0);sdk.undo(s);assert.equal(s.values[i],0);sdk.undo(s,true);assert.equal(s.values[i],v);
   s.paused=true;assert.equal(sdk.hint(s),false);assert.equal(sdk.input(s,1),false);assert.equal(sdk.undo(s),false);s.paused=false;
   sdk.fillNotes(s);s.values.forEach((v,i)=>{if(!v)assert.equal(s.notes[i],sdk.candidates(s.values,i));});
-  while(s.status==='playing')sdk.hint(s);assert.equal(s.status,'won');assert.deepEqual(s.values,s.solution);assert.equal(sdk.solve(Array(81).fill(0)).count,2);
+  playOut(s,()=>sdk.hint(s));assert.equal(s.status,'won');assert.deepEqual(s.values,s.solution);assert.equal(sdk.solve(Array(81).fill(0)).count,2);
 });
 test('Sudoku restores safely, forces pause, rejects impossible/ambiguous puzzles and forged history',()=>{
   const s=sdk.create();sdk.hint(s);assert.equal(sdk.restore(s).paused,true);assert.deepEqual(sdk.restore(s).values,s.values);
@@ -79,13 +81,13 @@ test('Wellenwacht fixed steps are frame-rate independent, pause freezes, 2x doub
   for(let i=0;i<100;i++)td.advance(a,.1);for(let i=0;i<600;i++)td.advance(b,1/60);assert.deepEqual(a,b);
   fast.speed=2;for(let i=0;i<50;i++)td.advance(fast,.1);const comparison={...a,speed:2};assert.deepEqual(fast,comparison);
   a.paused=true;const before=structuredClone(a);td.advance(a,2);assert.deepEqual(a,before);
-  const loss=td.create({difficulty:'hard'});while(loss.status==='playing'){if(!loss.active)td.startWave(loss);td.advance(loss,30);}assert.equal(loss.status,'lost');assert.equal(loss.lives,0);
+  const loss=td.create({difficulty:'hard'});playOut(loss,()=>{if(!loss.active)td.startWave(loss);td.advance(loss,30);});assert.equal(loss.status,'lost');assert.equal(loss.lives,0);
 });
 test('Wellenwacht full twelve-wave victory, save mid-wave, resume, restart and corrupt data',()=>{
   const s=td.create({difficulty:'easy'});s.coins=100000;
   for(let x=1;x<13;x++)for(const y of [3,5]){const at=x+y*14;if(td.buy(s,at,'arc').ok){td.upgrade(s,at);td.upgrade(s,at);}}
   td.startWave(s);td.advance(s,2);const restored=td.restore(s);assert.ok(restored);assert.equal(restored.paused,true);assert.deepEqual(restored.enemies,s.enemies);restored.paused=false;
-  while(restored.status==='playing'){if(!restored.active)td.startWave(restored);td.advance(restored,30);}assert.equal(restored.status,'won');assert.equal(restored.wave,12);assert.ok(restored.lives>0);
+  playOut(restored,()=>{if(!restored.active)td.startWave(restored);td.advance(restored,30);});assert.equal(restored.status,'won');assert.equal(restored.wave,12);assert.ok(restored.lives>0);
   assert.equal(td.restore(restored).status,'won');assert.equal(td.create().wave,0);assert.equal(td.create().towers.length,0);
   for(const bad of [{...s,map:'bad'},{...s,coins:-1},{...s,towers:[...s.towers,s.towers[0]]},{...s,queue:['bad']},{...s,enemies:[{...s.enemies[0],next:125}]}])assert.equal(td.restore(bad),null);
 });
@@ -93,11 +95,11 @@ test('Wellenwacht full twelve-wave victory, save mid-wave, resume, restart and c
 test('Wellenwacht can be won on both maps and all three difficulties using only normal starting money and rewards',()=>{
   for(const map of Object.keys(td.MAPS))for(const difficulty of Object.keys(td.DIFFICULTIES)){
     const s=td.create({map,difficulty}),cells=[44,47,64,67,72,75,92,39,20,23,26,102,105,108,81,11,109];
-    while(s.status==='playing'){
+    playOut(s,()=>{
       for(const at of cells)if(s.towers.length<10)td.buy(s,at,'bolt');
       for(let level=1;level<3;level++)for(const tower of s.towers)if(tower.level===level)td.upgrade(s,tower.cell);
-      assert.ok(td.startWave(s));while(s.active)td.advance(s,30);
-    }
+      assert.ok(td.startWave(s));for(let i=0;s.active;i++){assert.ok(i<200,'die Welle endet nicht');td.advance(s,30);}
+    });
     assert.equal(s.status,'won',`${map}/${difficulty}`);assert.equal(s.wave,12);assert.ok(s.coins>=0);
   }
 });

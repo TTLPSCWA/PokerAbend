@@ -8,6 +8,7 @@ import { Room as Schocken } from '../games/schocken/room.js';
 import { Room as Maedn } from '../games/huetchen/room.js';
 import { Room as Phase10 } from '../games/zehnetappen/room.js';
 import { GAMES } from '../games/index.js';
+import { rolls } from './helpers/rooms.js';
 
 function setup(Room, names = ['Anna', 'Ben', 'Carla'], settings = {}) {
   const r = new Room('TESTX', settings, () => {});
@@ -15,7 +16,6 @@ function setup(Room, names = ['Anna', 'Ben', 'Carla'], settings = {}) {
   r.start(ids[0]);
   return { r, ids };
 }
-const seq = (...vals) => () => { if (!vals.length) throw new Error('Würfel aufgebraucht'); return vals.shift(); };
 
 test('Optionen: jedes Spiel beschreibt sie, Host ändert sie nur zwischen den Runden, Unsinn wird ignoriert', () => {
   for (const g of Object.values(GAMES)) {
@@ -147,27 +147,27 @@ test('UNO: Startkarte wirkt', () => {
 // ---------- Mäxchen ----------
 test('Mäxchen: Mäxchen nur 1 Leben, ungesehen weitergeben', () => {
   const { r, ids: [a, b, c] } = setup(Maexchen, ['Anna', 'Ben', 'Carla'], { maexchenDouble: false, blindPass: true });
-  r.roll = seq(4, 1);
+  r.roll = rolls(4, 1);
   r.throwDice(a); r.announce(a, 41);
   r.passBlind(b, 42);
   assert.equal(r.currentId, c);
   assert.equal(r.last.actual, 41, 'derselbe Wurf');
   r.doubt(c);
   assert.equal(r.lives[b], 2, 'Ben hat höher angesagt als der Wurf');
-  r.roll = seq(1, 2);
+  r.roll = rolls(1, 2);
   r.throwDice(b); r.announce(b, MAEXCHEN);
   assert.throws(() => r.passBlind(c, 21), /nicht überbieten/);
   r.doubt(c);
   assert.equal(r.lives[c], 2, 'ohne Option kostet Mäxchen nur 1');
   const off = setup(Maexchen, ['Anna', 'Ben']);
-  off.r.roll = seq(4, 1); off.r.throwDice(off.ids[0]); off.r.announce(off.ids[0], 41);
+  off.r.roll = rolls(4, 1); off.r.throwDice(off.ids[0]); off.r.announce(off.ids[0], 41);
   assert.throws(() => off.r.passBlind(off.ids[1], 42), /aus/);
 });
 
 // ---------- Schocken ----------
 test('Schocken: zwei Sechsen zu einer Eins', () => {
   const { r, ids: [a] } = setup(Schocken, ['Anna', 'Ben'], { sixToOne: true });
-  r.roll = seq(6, 6, 3, 1, 1);
+  r.roll = rolls(6, 6, 3, 1, 1);
   r.throwDice(a);
   r.turnSixes(a);
   assert.deepEqual(r.dice[a], [1, 6, 3]);
@@ -198,17 +198,17 @@ test('Mensch ärgere Dich nicht: Schlagzwang, keine 6-Pflicht, ohne Nochmal, ohn
   const { r, ids: [a, b] } = setup(Maedn, ['Anna', 'Ben'], { forceCapture: true });
   // Anna: Figur auf 5 (schlägt mit 3 Ben auf Feld 8), Figur auf 20 (freier Zug)
   r.pieces[a] = [5, 20, -1, -1]; r.pieces[b] = [38, -1, -1, -1]; // Ben 38 → Feld (10+38)%40 = 8
-  r.roll = seq(3);
+  r.roll = rolls(3);
   r.throwDice(a);
   assert.deepEqual(r.options, [0], 'nur der schlagende Zug');
   const free = setup(Maedn, ['Anna', 'Ben'], { mustExit: false, sixAgain: false, threeTries: false });
   free.r.pieces[free.ids[0]] = [10, -1, -1, -1];
-  free.r.roll = seq(6);
+  free.r.roll = rolls(6);
   free.r.throwDice(free.ids[0]);
   assert.deepEqual(free.r.options.sort(), [0, 1], 'raus oder weiterziehen – freie Wahl');
   free.r.move(free.ids[0], 0);
   assert.equal(free.r.currentId, free.ids[1], 'ohne Nochmal nach der 6');
-  free.r.roll = seq(2);
+  free.r.roll = rolls(2);
   free.r.throwDice(free.ids[1]);
   assert.equal(free.r.currentId, free.ids[0], 'nur ein Versuch');
 });

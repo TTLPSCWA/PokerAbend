@@ -2,35 +2,24 @@
 // Alles läuft auf isolierten Testdaten (eigener Datenordner), nie auf echten Konten.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { socketClients, connected } from './helpers/socket.js';
+import { socketClients, connected, until } from './helpers/socket.js';
+import { inProcessServer } from './helpers/in-process-server.js';
+import { cookieBrowser } from './helpers/http.js';
 import { createLeaderboard } from '../server/leaderboard.js';
 import { createDataBackup } from '../server/backup.js';
+import { tempDir } from './helpers/temp-dir.js';
 
-const DATA = mkdtempSync(join(tmpdir(), 'poker-admin-players-'));
-Object.assign(process.env, { POKER_NO_DOTENV: '1', PORT: '0', DATA_DIR: DATA, SITE_PASSWORD: 'Play2026', ADMIN_PASSWORD: 'Admin-Play-2026', TRUST_PROXY: '1', CREATE_LIMIT: '500', API_LIMIT: '100000' });
-let http, BASE;
-before(async () => {
-  ({ http } = await import('../server/index.js'));
-  if (!http.listening) await new Promise((r) => http.once('listening', r));
-  BASE = `http://localhost:${http.address().port}`;
-});
-after(() => { http.closeAllConnections?.(); http.close(); setTimeout(() => process.exit(0), 50).unref(); });
+const DATA = tempDir('poker-admin-players-');
+let BASE;
+before(async () => { BASE = await inProcessServer({ DATA_DIR: DATA, SITE_PASSWORD: 'Play2026', ADMIN_PASSWORD: 'Admin-Play-2026', TRUST_PROXY: '1', API_LIMIT: '100000' }); });
 
 let n = 1;
+// Angemeldeter Besuch mit eigener Absenderadresse (die Limits der Tests zählen dann nicht gemeinsam)
 async function visitor(admin = false) {
-  const jar = {}, ip = `10.9.${Math.floor(n / 250)}.${n++ % 250}`;
-  const take = (res) => { for (const c of res.headers.getSetCookie?.() || []) { const [kv] = c.split(';'); const i = kv.indexOf('='); const v = decodeURIComponent(kv.slice(i + 1)); if (v) jar[kv.slice(0, i)] = v; } };
-  const cookie = () => Object.entries(jar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ');
-  take(await fetch(BASE + '/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': ip }, body: new URLSearchParams({ password: 'Play2026' }) }));
-  take(await fetch(BASE + '/', { headers: { cookie: cookie(), 'x-forwarded-for': ip, accept: 'text/html' } }));
-  const call = async (method, path, body, headers = {}) => {
-    const res = await fetch(BASE + path, { method, redirect: 'manual', headers: { cookie: cookie(), 'x-forwarded-for': ip, origin: BASE, 'x-requested-with': 'spieleabend', ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
-    take(res); return res;
-  };
-  const v = { jar, cookie, ip, get: (p, h) => call('GET', p, undefined, h), post: (p, b = {}, h) => call('POST', p, b, h) };
+  const ip = `10.9.${Math.floor(n / 250)}.${n++ % 250}`, v = Object.assign(cookieBrowser(BASE, { headers: { 'x-forwarded-for': ip, origin: BASE } }), { ip });
+  await v.login('Play2026'); await v.get('/', { accept: 'text/html' });
   if (admin) assert.equal((await v.post('/admin/api/login', { password: 'Admin-Play-2026' })).status, 200);
   return v;
 }
@@ -38,7 +27,7 @@ const gameIdOf = async (v) => (await (await v.get('/api/identity')).json()).game
 // Gemeinsame Socket-Helfer: fehlende Antwort ist ein Fehler (früher als { ok: false } gewertet und damit wie eine Ablehnung)
 const sockets = socketClients(() => BASE);
 after(() => sockets.closeAll());
-const socketOf = (v) => connected(sockets({ headers: { cookie: v.cookie(), 'x-forwarded-for': v.ip }, track: [] }));
+const socketOf = (v) => connected(sockets({ headers: { cookie: v.header(), 'x-forwarded-for': v.ip }, track: [] }));
 const ask = (s, event, data) => s.ask(event, data, { timeout: 3000 });
 
 test('Spieler-API: nur mit Admin-Anmeldung und Herkunftsschutz', async () => {
@@ -134,8 +123,8 @@ test('Alle Spieler löschen: Passwort, Bestätigungstext, frische Voranzeige und
     assert.equal(refuse.status, 409);
     assert.ok((await (await admin.get('/admin/api/players/list')).json()).all >= 100, 'bei Ablehnung bleibt alles erhalten');
   } finally { await ask(s, 'closeTable', {}); s.close(); }
-  await new Promise((r) => setTimeout(r, 200));
-  const ready = await (await admin.get('/admin/api/players/delete-all-preview')).json();
+  let ready; // erst wenn der Server den Abschied der letzten Spielerin verarbeitet hat, ist niemand mehr am Tisch
+  await until(async () => { ready = await (await admin.get('/admin/api/players/delete-all-preview')).json(); return ready.active === 0; }, { interval: 50, message: 'es sitzt noch jemand am Tisch' });
   const ok = await send({ confirm: ready.phrase, token: ready.token, password: 'Admin-Play-2026' });
   const body = await ok.json();
   assert.equal(ok.status, 200, body.error); assert.ok(body.deleted > 100); assert.match(body.backup, /^backups\/alle-spieler-loeschen-/);
@@ -145,7 +134,7 @@ test('Alle Spieler löschen: Passwort, Bestätigungstext, frische Voranzeige und
 });
 
 test('Bestenlisten-Bereinigung: nur Statistik, Konten bleiben, überlebt Neustart; Teilmengen lassen andere unberührt', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'poker-lb-'));
+  const dir = tempDir('poker-lb-');
   const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32);
   const lb = createLeaderboard(dir, { now: () => new Date('2026-11-15T12:00:00Z') });
   const round = (id, game, players) => lb.recordRound({ id, game, ranked: true, players });
@@ -175,9 +164,9 @@ test('Bestenlisten-Bereinigung: nur Statistik, Konten bleiben, überlebt Neustar
 });
 
 test('Datensicherung: prüft jede Datei und lässt nie einen halben Ordner zurück', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'poker-bk-'));
+  const dir = tempDir('poker-bk-');
   assert.equal(createDataBackup(dir).empty, undefined);
   assert.throws(() => createDataBackup(dir, 'Ungültig Name'), (e) => e.status === 400);
-  const copy = createDataBackup(mkdtempSync(join(tmpdir(), 'poker-bk-empty-')), 'test');
+  const copy = createDataBackup(tempDir('poker-bk-empty-'), 'test');
   assert.equal(copy.files, 0);
 });

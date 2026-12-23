@@ -1,13 +1,13 @@
 // QC-07: Datei-Persistenz der Tische (server/room-store.js) – atomar, unlesbare Dateien werden gesichert, Verwaiste aufgeräumt.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRoomStore } from '../server/room-store.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 const quiet = () => { const errors = []; return { errors, log: { error: (...a) => errors.push(a.join(' ')) } }; };
-const dir = () => mkdtempSync(join(tmpdir(), 'poker-roomstore-'));
+const dir = () => tempDir('poker-roomstore-');
 
 test('Tischstände: fehlende Datei ist kein Fehler; Schreiben und Lesen sind verlustfrei und atomar', () => {
   const d = dir(), store = createRoomStore(join(d, 'neu'), quiet());

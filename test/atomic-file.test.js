@@ -1,16 +1,16 @@
 // Gemeinsames atomares Schreiben (server/atomic-file.js): ganze Dateien, Rechte, Wiederholung bei kurz gesperrtem Ziel.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { writeFileAtomic } from '../server/atomic-file.js';
+import { testDirectory } from './helpers/temp-dir.js';
 
 const fs = createRequire(import.meta.url)('node:fs');
 
 test('schreibt den Inhalt vollständig, ohne .tmp-Rest, und setzt die Rechte', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'atomic-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const dir = testDirectory(t, 'atomic-');
   const file = join(dir, 'state.json');
   writeFileAtomic(file, '{"a":1}', { mode: 0o600 });
   // Rechte gelten für die jeweils geschriebene Datei (Aufrufer mit vertraulichen Daten geben mode bei jedem Schreiben mit)
@@ -22,7 +22,7 @@ test('schreibt den Inhalt vollständig, ohne .tmp-Rest, und setzt die Rechte', (
 });
 
 test('kurz gesperrtes Ziel (EPERM wie unter Windows): erneuter Versuch statt verlorener Speicherung; andere Fehler sofort', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'atomic-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const dir = testDirectory(t, 'atomic-');
   const file = join(dir, 'state.json');
   const original = fs.renameSync;
   let fails = 2;

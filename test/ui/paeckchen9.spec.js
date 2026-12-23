@@ -1,13 +1,11 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect } from './helpers.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
+import { holdStates } from './room-state.js';
 
-async function host(page, app, id, bots = 1, settings = {}) {
+async function host(page, app, id, bots = 1, settings) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await login(page, app); await selectGame(page, id);
-  await page.locator('#host-form button[type=submit]').click();
-  await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
-  for (let i = 0; i < bots; i++) expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
-  if (Object.keys(settings).length) expect((await page.evaluate((settings) => send('settings', settings), settings)).ok).toBe(true);
-  expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+  await hostRoom(page, app, id, { bots, settings, start: true });
 }
 
 test('6 nimmt!: verdeckt wählen, Bot, Aufdecken, Reihenwahl, Reconnect und Querformat', async ({ page, app }, info) => {
@@ -60,6 +58,7 @@ test('Monopoly: mit Bot spielen, realer Handel, Würfeln, eigenes Eigentum und B
 test('Monopoly: Versteigerungs- und Zahlungsdialog mit Gebotsgrenzen und Liquidation', async ({ page, app }, info) => {
   await host(page, app, 'monopoly', 1, { quick: true });
   // Öffentliche Entscheidungsszenarien gezielt rendern; echte Transaktionen sind gegen Room getestet.
+  await holdStates(page);
   await page.evaluate(() => {
     window.realMonopolyState = structuredClone(lastState);
     const S = structuredClone(lastState), me = S.you.id;
@@ -83,8 +82,7 @@ test('Monopoly: Versteigerungs- und Zahlungsdialog mit Gebotsgrenzen und Liquida
 });
 
 test('Monopoly: eigenes Brett sicher speichern, auswählen, starten und nach Neuladen behalten', async ({ page, app }) => {
-  await login(page, app); await selectGame(page, 'monopoly');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'monopoly', { sit: false });
   await page.locator('[data-kit-panel=host]').click();
   await page.getByRole('button', { name: 'Eigenes Brett anlegen', exact: true }).click();
   await page.getByLabel('Brettname', { exact: true }).fill('Unsere Teststadt');
@@ -93,7 +91,7 @@ test('Monopoly: eigenes Brett sicher speichern, auswählen, starten und nach Neu
   await expect.poll(() => page.evaluate(() => lastState.settings.board)).not.toBe('default');
   await page.locator('#kg-panel .icon-btn[data-kit=close]').click();
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
-  await page.evaluate(() => send('addBot')); await page.evaluate(() => send('start'));
+  await emit(page, 'addBot'); await emit(page, 'start');
   await expect(page.locator('.mo-center h2')).toHaveText('Unsere Teststadt');
   await expect(page.locator('[data-field="1"].mo-field')).toContainText('Eulen & Freunde');
   await page.reload(); await expect(page.locator('.mo-center h2')).toHaveText('Unsere Teststadt');
@@ -120,6 +118,7 @@ test('Monopoly Deal: mit Bot anspielen, Zielauswahl, Bank/Auslage und Reconnect'
 test('Monopoly Deal: Zahlungsdialog zeigt Summe, verhindert zu wenig und bleibt am Handy bedienbar', async ({ page, app }, info) => {
   await host(page, app, 'monopoly-deal');
   // Eine öffentliche Forderungsansicht gezielt anzeigen; Zahlungsregeln laufen zusätzlich gegen den echten Raum in node:test.
+  await holdStates(page);
   await page.evaluate(async () => {
     const { CARDS } = await import('/games/monopoly-deal/cards.js');
     const S = structuredClone(lastState), me = S.you.id, actor = S.players.find((p) => p.id !== me).id;

@@ -1,10 +1,13 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, openRoomPeer } from './helpers.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
+import { holdDirection } from './arena-input.js';
+
+test.describe.configure({ timeout: 60_000 });
 
 async function create(page, app, game, settings = {}) {
-  test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await login(page, app); await selectGame(page, game);
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, game, { sit: false });
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
   const reply = await page.evaluate((settings) => send('settings', { playSecs: 10, ...settings }), settings);
   expect(reply.ok).toBe(true);
@@ -21,35 +24,20 @@ async function create(page, app, game, settings = {}) {
 }
 const elapsed = (page) => page.evaluate(() => window.testFrame?.elapsed ?? -3000);
 const own = (page) => page.evaluate(() => window.testFrame?.bodies.find((p) => p.id === lastState.you.id));
+/** Ein Sprung dauert gut eine halbe Sekunde. Geprüft wird deshalb der Frame, der ihn gezeigt hat, nicht der gerade letzte. */
+const expectJump = (page) => expect.poll(() => page.evaluate(() => window.testJumpFrame?.until - window.testJumpFrame?.elapsed),
+  { message: 'Mindestens ein Server-Frame muss einen aktiven Sprung bestätigen' }).toBeGreaterThan(0);
 async function start(page) {
   await page.getByRole('button', { name: 'Runde starten', exact: true }).click();
   await expect(page.locator('#rt-canvas')).toBeVisible();
   // Arena-Frames werden alle zwei 50-ms-Server-Ticks ausgeliefert.
   await expect.poll(() => elapsed(page), { timeout: 6000, intervals: [100] }).toBeGreaterThanOrEqual(0);
 }
-async function holdDirection(page, direction, touch) {
-  if (!touch) { await page.keyboard.down(direction === 'left' ? 'ArrowLeft' : 'ArrowUp'); return () => page.keyboard.up(direction === 'left' ? 'ArrowLeft' : 'ArrowUp'); }
-  const button = page.locator(`[data-rt-dir="${direction}"]`);
-  await button.scrollIntoViewIfNeeded();
-  await expect(button).toBeInViewport({ ratio: 0.5 });
-  const box = await button.boundingBox();
-  expect(box, 'Richtungstaste braucht eine berührbare Fläche').not.toBeNull();
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
-  return async () => {
-    try { await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
-    finally { await cdp.detach(); }
-  };
-}
-
 test('Kronenjagd: zwei Browser, Tastatur/Touch, kompakte Frames, Stoppen und Wiederverbinden', async ({ page, app, browser }, info) => {
   await create(page, app, 'kronenjagd', { playSecs: 20 });
   const code = await page.evaluate(() => lastState.code);
-  const context = await browser.newContext({ viewport: page.viewportSize() });
-  const errors = [];
+  const errors = [], { page: guest, context } = await openRoomPeer(browser, app, { code, name: 'Ben', onPageError: (e) => errors.push(e.message), contextOptions: { viewport: page.viewportSize() } });
   try {
-    const guest = await context.newPage(); guest.on('pageerror', (e) => errors.push(e.message));
-    await login(guest, app, 'Ben'); await guest.evaluate((code) => joinAndEnter(code, 'sit'), code);
     await expect.poll(() => page.evaluate(() => lastState.players.filter((p) => p.seated).length)).toBe(2);
     await guest.evaluate(() => socket.on('arena', (frame) => window.testFrame = frame));
     await start(page);
@@ -97,7 +85,7 @@ test('Kronenjagd: zwei Browser, Tastatur/Touch, kompakte Frames, Stoppen und Wie
 
 test('Bröckelboden: Bots, Sprungknopf, stabile Touch-Steuerung und Rundenende', async ({ page, app }, info) => {
   await create(page, app, 'broeckelboden', { jump: true });
-  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
+  await emit(page, 'addBot');
   await start(page);
   const mobile = info.project.name === 'mobil';
   const initialX = (await own(page)).x;
@@ -108,8 +96,7 @@ test('Bröckelboden: Bots, Sprungknopf, stabile Touch-Steuerung und Rundenende',
   const jump = page.getByRole('button', { name: 'Springen', exact: true });
   if (mobile) await jump.tap();
   else await jump.click();
-  await expect.poll(() => page.evaluate(() => window.testJumpFrame?.until - window.testJumpFrame?.elapsed),
-    { message: 'Mindestens ein Server-Frame muss einen aktiven Sprung bestätigen' }).toBeGreaterThan(0);
+  await expectJump(page);
   await page.screenshot({ path: info.outputPath('broeckelboden.png'), fullPage: true });
   await expect(page.locator('.kg-over')).toBeVisible({ timeout: 18000 });
   await expect(page.locator('.kg-over')).toContainText('Bot 1');
@@ -117,10 +104,10 @@ test('Bröckelboden: Bots, Sprungknopf, stabile Touch-Steuerung und Rundenende',
 
 test('Laser-Hüpfer: Hausregeln, Sprung, Vorwarnung und gemeinsame Wertung', async ({ page, app }, info) => {
   await create(page, app, 'laser-huepfer', { lives: 2, doubleLaser: true });
-  await page.evaluate(() => send('addBot')); await start(page);
+  await emit(page, 'addBot'); await start(page);
   await expect.poll(() => page.evaluate(() => window.testFrame.hazards.length)).toBe(2);
   await page.keyboard.press('Space');
-  await expect.poll(async () => { const p = await own(page); return p?.jumpUntil - await elapsed(page); }).toBeGreaterThan(0);
+  await expectJump(page);
   await page.screenshot({ path: info.outputPath('laser-huepfer.png'), fullPage: true });
   await expect(page.locator('.kg-over')).toBeVisible({ timeout: 18000 });
   expect(await page.evaluate(() => Object.values(lastState.result.points).every((n) => Number.isFinite(n)))).toBe(true);
@@ -128,8 +115,8 @@ test('Laser-Hüpfer: Hausregeln, Sprung, Vorwarnung und gemeinsame Wertung', asy
 
 test('Abendprogramm: alle drei Echtzeitspiele, gleicher Raum, Übergänge und Siegerehrung', async ({ page, app }) => {
   test.setTimeout(75000);
-  await create(page, app, 'kronenjagd'); test.setTimeout(75000);
-  await page.evaluate(() => send('addBot'));
+  await create(page, app, 'kronenjagd');
+  await emit(page, 'addBot');
   const code = await page.evaluate(() => lastState.code);
   const reply = await page.evaluate(async () => {
     const config = { name: 'Arena-Abend', mode: 'playlist', entries: ['kronenjagd', 'broeckelboden', 'laser-huepfer'].map((game) => ({ game, settings: { playSecs: 10 } })) };

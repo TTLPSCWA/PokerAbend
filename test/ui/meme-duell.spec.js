@@ -1,46 +1,37 @@
-import { test, expect, login, selectGame } from './release-helpers.js';
+import { test, expect } from './release-helpers.js';
+import { openRoomPeer } from './helpers.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
 async function state(page, stage) {
   await expect.poll(() => page.evaluate(() => lastState?.g?.stage)).toBe(stage);
 }
 
 async function hostTable(page, browser, app, info, mode) {
-  await login(page, app, 'Anna');
-  await selectGame(page, 'meme-duell');
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('meme-duell');
+  await hostRoom(page, app, 'meme-duell', { sit: false });
   await page.locator('#kg-nav-host').click();
   await page.locator('#kg-panel select[data-kit-set=mode]').selectOption(mode);
   await expect.poll(() => page.evaluate(() => lastState?.settings?.mode)).toBe(mode);
   await page.locator('#kg-panel .icon-btn[data-kit=close]').click();
-  await page.evaluate(() => send('sit'));
+  await emit(page, 'sit');
   const code = await page.evaluate(() => lastState.code);
   const contexts = [];
   for (const name of ['Bo','Cleo']) {
-    const context = await browser.newContext({...info.project.use});
+    const { page: guest, context } = await openRoomPeer(browser, app, { code, name, contextOptions: { ...info.project.use } });
     contexts.push(context);
-    const guest = await context.newPage();
-    await login(guest, app, name);
-    await guest.evaluate(room => joinAndEnter(room,'sit'), code);
     await expect.poll(() => guest.evaluate(() => lastState?.code)).toBe(code);
     await expect.poll(() => guest.evaluate(() => !!lastState?.you?.playing)).toBe(true);
   }
-  await page.evaluate(() => send('start'));
+  await emit(page, 'start');
   await state(page,'write');
   return {code, contexts, players:[page,...contexts.map(ctx=>ctx.pages()[0])]};
 }
 
 test('only the host can upload and remove a private room image', async ({page,browser,app},info) => {
-  await login(page,app,'Anna');
-  await selectGame(page,'meme-duell');
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('meme-duell');
+  await hostRoom(page, app, 'meme-duell', { sit: false });
   const room=await page.evaluate(()=>lastState.code);
-  const context=await browser.newContext({...info.project.use});
+  const { page: guest, context } = await openRoomPeer(browser, app, { code: room, name: 'Bo', contextOptions: {...info.project.use} });
   try {
-    const guest=await context.newPage();
-    await login(guest,app,'Bo');
-    await guest.evaluate(code=>joinAndEnter(code,'sit'),room);
     await expect.poll(()=>guest.evaluate(()=>lastState?.code)).toBe(room);
     await expect(guest.locator('.meme-upload')).toHaveCount(0);
     await page.locator('.meme-upload summary').click();

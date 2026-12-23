@@ -7,6 +7,7 @@ import { GAMES, gameEvents } from '../games/index.js';
 import { startServer } from './helpers/server.js';
 import { socketClients } from './helpers/socket.js';
 import { cookieBrowser, handshake } from './helpers/http.js';
+import { cpuTime } from './helpers/clock.js';
 
 let server, BASE, siteCookie = '';
 
@@ -142,10 +143,11 @@ test('Raum-Ereignisse aller Spiele: Müll-Eingaben werfen nur Fehler (keine Endl
     const p = r.addPlayer('Anna', null); r.hostId = p.id;
     try { r.table ? r.sit(p.id, 0) : r.sit(p.id); } catch { /* manche Tische brauchen mehr */ }
     for (const [name, handler] of Object.entries(game.events || {})) for (const junk of JUNK) {
-      const t0 = performance.now();
-      try { handler(r, p, junk && typeof junk === 'object' && !Array.isArray(junk) ? junk : {}); }
-      catch (error) { assert.ok(error instanceof Error, `${game.id}.${name}: wirft ${typeof error}`); }
-      assert.ok(performance.now() - t0 < 500, `${game.id}.${name}: dauert zu lange (${Math.round(performance.now() - t0)} ms)`);
+      const ms = cpuTime(() => {
+        try { handler(r, p, junk && typeof junk === 'object' && !Array.isArray(junk) ? junk : {}); }
+        catch (error) { assert.ok(error instanceof Error, `${game.id}.${name}: wirft ${typeof error}`); }
+      });
+      assert.ok(ms < 500, `${game.id}.${name}: rechnet zu lange (${Math.round(ms)} ms)`);
     }
     assert.equal({}.polluted, undefined, `${game.id}: Prototyp verschmutzt`);
     r.dispose?.();

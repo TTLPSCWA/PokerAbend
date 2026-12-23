@@ -3,6 +3,8 @@
 // Kehrt das alte Fenster zurück und sendet noch eine Aktion aus seinem alten Stand, lehnt der Server sie ab,
 // statt eine andere Karte zu spielen. Das abgelöste Fenster erzeugt dabei keine JavaScript-Fehler mehr.
 import { test, expect, openTable, configure } from './card-ux-helpers.js';
+import { expectRoomAction } from './room-action.js';
+import { hostRoom } from './table.js';
 
 const hand = (p) => p.evaluate(() => JSON.stringify([lastState.g.hand, lastState.g.handIds]));
 const ready = (p) => expect.poll(() => p.evaluate(() => lastState?.phase === 'playing' && Array.isArray(lastState?.g?.hand))).toBe(true);
@@ -53,16 +55,11 @@ test('CARD-ACTION-01 Skip-Bo: zweites Fenster desselben Kontos – alte Aktion s
 // der Server lehnt eine Aktion mit veralteter Kartenzahl ab).
 test('CARD-ACTION-02 Blackjack: Doppelklick auf „Karte“ zieht genau eine Karte', async ({ page, app }) => {
   test.setTimeout(60000);
-  const { login, selectGame } = await import('./helpers.js');
-  await login(page, app, 'Anna');
-  await selectGame(page, 'blackjack');
-  await page.locator('#host-form button[type=submit]').click();
-  await expect(page.locator('#kg')).toBeVisible();
-  const emit = async (event, data = {}) => { const r = await page.evaluate(({ event, data }) => send(event, data), { event, data }); expect(r.ok, `${event}: ${r.error}`).toBe(true); };
-  await emit('sit'); await emit('settings', { turnTime: 0 }); await emit('start');
+  await hostRoom(page, app, 'blackjack', { settings: { turnTime: 0 } });
+  await expectRoomAction(page, 'start');
   let cards = 0;
   for (let round = 0; round < 6 && !cards; round++) {
-    if (round) { await emit('start'); }
+    if (round) await expectRoomAction(page, 'start');
     await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
     await page.locator('[data-g=bet]').click();
     await expect.poll(() => page.evaluate(() => lastState.g.step)).not.toBe('bet');

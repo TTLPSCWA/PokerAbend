@@ -3,6 +3,8 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { GAMES } from '../../games/index.js';
 import {independentPlayer} from './independent-player.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { fitsWidth, SCREENS } from './screens.js';
 
 test.use({ createLimit: '100' });
 
@@ -61,8 +63,7 @@ test('Alle Hub-Bereiche passen in sechs Bildschirmgrößen; weitere mobile Navig
   await login(page, app);
   const output = resolve('artifacts/ui-redesign/responsive');
   mkdirSync(output, { recursive: true });
-  const sizes = [[1440, 900], [1920, 1080], [768, 1024], [390, 844], [360, 800], [900, 450]];
-  for (const [width, height] of sizes) {
+  for (const [width, height] of SCREENS) {
     await page.setViewportSize({ width, height });
     for (const route of ['start', 'spiele', 'favoriten', 'tische', 'bestenliste', 'roadmap', 'tickets', 'rueckblick', 'planung', 'erfolge']) {
       await page.evaluate((route) => { location.hash = '#' + route; }, route);
@@ -70,7 +71,7 @@ test('Alle Hub-Bereiche passen in sechs Bildschirmgrößen; weitere mobile Navig
       await expect(page.locator('#hub-main h1').first()).toBeVisible();
       // Die Route muss gerendert sein, bevor die Abmessungen gemessen werden.
       await expect.poll(() => page.evaluate(() => renderedPage)).toBe(route);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${route}: ${width}×${height}`).toBe(true);
+      expect(await fitsWidth(page), `${route}: ${width}×${height}`).toBe(true);
       if (['start', 'spiele', 'tickets'].includes(route)) await page.screenshot({ path: resolve(output, `${route}-${width}x${height}.png`) });
     }
     if (width < 641) {
@@ -83,8 +84,8 @@ test('Alle Hub-Bereiche passen in sechs Bildschirmgrößen; weitere mobile Navig
       await page.getByRole('button', { name: 'Seitenleiste ausklappen', exact: true }).click();
       await expect(page.locator('#side-toggle')).toHaveAttribute('aria-expanded', 'true');
       await page.locator('#side-nav a[href="#spiele"]').click();
-      // Navigation klappt die Leiste wieder ein.
       await expect(page).toHaveTitle('Spiele – Spieleabend');
+      await expect(page.locator('#side-toggle'), 'die Leiste bleibt nach der Navigation so, wie sie gewählt wurde').toHaveAttribute('aria-expanded', 'true');
     }
   }
   // Ohne Filterunterstützung greift die deckende Basisfarbe, ohne auf ein Bild angewiesen zu sein.
@@ -121,12 +122,12 @@ for (let offset = 0; offset < Object.keys(GAMES).length; offset += 5) test(`Alle
     await expect.poll(() => page.evaluate(() => lastState.phase === 'playing' || !!lastState.hand)).toBe(true);
     await expect(page.locator(poker ? '#dock' : '#kg-dock')).toBeVisible();
     await expect(page.locator(poker ? '#table' : '#kg-main')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), id).toBe(true);
+    expect(await fitsWidth(page), id).toBe(true);
     await page.screenshot({ path: resolve(output, `${id}.png`) });
     if (info.project.name === 'desktop' && ['poker', 'omaha', 'kniffel', 'huetchen', 'schiffe', 'reversi', 'dame', 'muehle', 'viergewinnt', 'zehnetappen', 'monopoly', 'monopoly-deal', 'spiel-des-lebens', 'malen-raten', 'broeckelboden'].includes(id)) {
       for (const [width, height] of [[1920, 1080], [768, 1024], [360, 800], [900, 450]]) {
         await page.setViewportSize({ width, height });
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${id}: ${width}×${height}`).toBe(true);
+        await expect.poll(() => fitsWidth(page), `${id}: ${width}×${height}`).toBe(true);
         const dock = await page.locator(poker ? '#dock' : '#kg-dock').boundingBox();
         expect(dock.y, `${id}: Dock oben`).toBeGreaterThanOrEqual(0);
         expect(dock.y + dock.height, `${id}: Dock unten`).toBeLessThanOrEqual(height + 1);
@@ -134,11 +135,16 @@ for (let offset = 0; offset < Object.keys(GAMES).length; offset += 5) test(`Alle
       }
       await page.setViewportSize({ width: 1440, height: 900 });
     }
+    // Wer hier stehen bleibt, bricht ein oder wird getroffen: Die Runde endet nach wenigen Sekunden von selbst. Solange die Panels dran sind, ist sie angehalten.
+    const hold = async (paused) => { if (['broeckelboden', 'laser-huepfer'].includes(id)) await emit(page, 'gamePause', { paused }); };
+    const nav = (panel) => page.locator(poker ? `[data-panel="${panel}"]` : `.nav-btn[data-kit-panel="${panel}"]`);
+    await hold(true);
     for (const panel of ['log', 'stand', 'me', 'host']) {
-      await page.locator(poker ? `[data-panel="${panel}"]` : `[data-kit-panel="${panel}"]`).click();
+      await nav(panel).click();
       await expect(page.locator(poker ? '#panel' : '#kg-panel')).toBeVisible();
       await page.locator(poker ? '#panel-close' : '.panel-head [data-kit="close"]').click();
     }
+    await hold(false);
     await page.getByRole('button', { name: 'Kurzregeln und Hausregeln', exact: true }).click();
     if (!poker) {
       await page.getByRole('button', { name: 'Alle Regeln', exact: true }).click();
@@ -151,7 +157,8 @@ for (let offset = 0; offset < Object.keys(GAMES).length; offset += 5) test(`Alle
       await expect(page.locator('#panel-title')).toHaveText('Pokerhände');
       await page.locator('#panel-close').click();
     }
-    await page.locator(poker ? '[data-panel="host"]' : '[data-kit-panel="host"]').click();
+    await hold(true);
+    await nav('host').click();
     await page.locator('[data-end="abort"]').click();
     await page.locator('#dlg-ok').click();
     await expect.poll(() => page.evaluate(() => lastState.phase !== 'playing' && !lastState.hand)).toBe(true);

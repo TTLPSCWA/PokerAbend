@@ -1,35 +1,13 @@
 // Verlauf (history): Raum = /?t=CODE, Startseite = /#seite. „Zurück“ aus dem Raum führt zur Startseite (Platz bleibt), „Vor“ wieder an den Tisch;
 // Links treten direkt bei; Neuladen bleibt am Tisch; Spielwechsel und bfcache hinterlassen keinen schwarzen Bildschirm.
 // Läuft mit: npx playwright test test/ui/history.spec.js --project=mobil   (390 × 844, Touch)
-import { test, expect } from './helpers.js';
+import { test, expect, login } from './helpers.js';
 
 const room = (page) => new URL(page.url()).searchParams.get('t');
 const isRoomUrl = (page) => { const u = new URL(page.url()); return u.pathname === '/' && /^[A-Z2-9]{5}$/.test(u.searchParams.get('t') || '') && u.hash === ''; };
 
-// Profil liegt schon im Browser (wie nach dem ersten Besuch); danach Passwort-Login
-async function start(page, app, name = 'Anna', withProfile = true) {
-  if (withProfile) {
-    await page.addInitScript((n) => {
-      try { // auf about:blank gibt es keinen Speicher
-        if (!localStorage.getItem('poker:name')) {
-          localStorage.setItem('poker:name', JSON.stringify(n));
-          localStorage.setItem('poker:avatar', JSON.stringify('🦉'));
-          localStorage.setItem('poker:prefs', JSON.stringify({ intros: false }));
-          localStorage.setItem('poker:favs', JSON.stringify(['maumau'])); // die Startseite zeigt nur die ersten sechs Spiele
-        }
-      } catch { /* egal */ }
-    }, name);
-  } else {
-    await page.addInitScript(() => { try { localStorage.setItem('poker:prefs', JSON.stringify({ intros: false })); localStorage.setItem('poker:favs', JSON.stringify(['maumau'])); } catch { /* egal */ } });
-  }
-  await page.goto(app.url);
-  await page.getByLabel('Passwort').fill(app.password);
-  await page.getByRole('button', { name: 'Reinkommen' }).click();
-  await expect(page.locator('#hub')).toBeVisible();
-  // Wie ein Nutzer mit bestehender Sitzung: vor der Startseite liegt kein Login-Eintrag im Verlauf, „Zurück“ verlässt sonst die Seite
-  await page.goto('about:blank');
-  await page.goto(app.url);
-}
+// Bestehende Sitzung und Mau-Mau als Favorit: Die Startseite zeigt nur die ersten sechs Spiele.
+const start = (page, app, name = 'Anna') => login(page, app, name, { returning: true, stored: { favs: ['maumau'] } });
 // nav: false = die Kachel auf der Startseite nehmen (kein Wechsel der Hub-Seite, der Verlauf bleibt unberührt)
 async function hostGame(page, id, { nav = true } = {}) {
   await expect(page.locator('#hub')).toBeVisible();
@@ -81,7 +59,7 @@ test('Zurück und Vor: derselbe Raum, Zustand und Platz bleiben', async ({ page,
 });
 
 test('Link ?t=CODE ohne Token, mit Profil: direkt am Tisch (ohne Zwischenstopp im Hub)', async ({ page, app, browser }) => {
-  await start(page, app, 'Anna');
+  await start(page, app);
   const code = await hostGame(page, 'maumau', { nav: false });
   const ctx = await guestContext(browser);
   const guest = await ctx.newPage();
@@ -100,11 +78,11 @@ test('Link ?t=CODE ohne Token, mit Profil: direkt am Tisch (ohne Zwischenstopp i
 });
 
 test('Link ?t=CODE ohne Token und ohne Profil: erst Profil-Dialog, dann beitreten', async ({ page, app, browser }) => {
-  await start(page, app, 'Anna');
+  await start(page, app);
   const code = await hostGame(page, 'maumau', { nav: false });
   const ctx = await guestContext(browser);
   const guest = await ctx.newPage();
-  await start(guest, app, 'x', false);
+  await start(guest, app, null);
   await guest.goto(`${app.url}/?t=${code}`);
   await expect(guest.locator('#profile-dlg')).toBeVisible();
   await expect(guest.locator('#kg')).toBeHidden();

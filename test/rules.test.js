@@ -3,16 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Room } from '../games/poker/room.js';
 import { blindLevels, levelIndex, untilNext, parseBlindList, nice, BLIND_PRESETS } from '../games/poker/blinds.js';
+import { pokerRoom, atTurn, foldOut } from './helpers/poker.js';
+import { fakeClock } from './helpers/clock.js';
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-function room(names = ['Anna', 'Ben', 'Carla'], settings = {}) {
-  const r = new Room('TESTX', { autoNext: false, turnTime: 0, ...settings }, () => {});
-  const ids = names.map((n, i) => { const p = r.addPlayer(n, null); p.connected = true; r.sit(p.id, i); return p.id; });
-  return { r, ids, host: ids[0] };
-}
-const turn = (r) => r.playerAt(r.table.hand.toAct);
-function finishHand(r) { while (r.handRunning) r.act(turn(r).id, { type: 'fold' }); }
-const stop = (r) => { r.clock.clearTimeout(r.turnTimer); r.clock.clearTimeout(r.nextTimer); r.clock.clearTimeout(r.nudgeTimer); for (const g of r.gifts.values()) r.clock.clearTimeout(g.timer); };
 const total = (r) => [...r.players.values()].reduce((a, p) => a + r.chipsOf(p), 0);
 
 // ---------- Steigende Blinds: Rechnung ----------
@@ -53,12 +46,12 @@ test('Blind-Level: welches Level gilt und wie lange noch', () => {
 
 // ---------- Steigende Blinds am Tisch ----------
 test('Blinds alle 2 Hände: Erhöhung greift erst mit der nächsten Hand, Eintrag im Verlauf', () => {
-  const { r, host } = room();
+  const { r, host } = pokerRoom();
   r.updateSettings(host, { blindMode: 'hands', blindEvery: 2, blindPreset: 'normal' });
   r.start(host);
   assert.equal(r.table.hand.players[r.table.hand.bb].bet, 100);
-  finishHand(r); r.nextHand(host);
-  finishHand(r);
+  foldOut(r); r.nextHand(host);
+  foldOut(r);
   // Zwei Hände gespielt: Level 2 ist fällig, die laufende Ansicht zeigt es als „nächste Hand“
   assert.deepEqual(r.view(host).blinds.pending, { sb: 75, bb: 150 });
   assert.equal(r.view(host).blinds.bb, 100, 'noch die alten Blinds');
@@ -69,59 +62,54 @@ test('Blinds alle 2 Hände: Erhöhung greift erst mit der nächsten Hand, Eintra
   const v = r.view(host).blinds;
   assert.equal(v.level, 2);
   assert.deepEqual([v.next.bb, v.next.handsLeft], [200, 2]);
-  stop(r);
 });
 
-test('Blinds nach Minuten: Uhr läuft nur im Spiel, nicht bei „Sofort anhalten“', async () => {
-  const { r, host } = room();
+test('Blinds nach Minuten: Uhr läuft nur im Spiel, nicht bei „Sofort anhalten“', (t) => {
+  const advance = fakeClock(t), { r, host } = pokerRoom();
   r.updateSettings(host, { blindMode: 'minutes', blindEvery: 1 });
-  await wait(30);
+  advance(5000);
   assert.equal(r.blindInfo().args.elapsedMs, 0, 'vor dem Start steht die Uhr');
   r.start(host);
-  await wait(60);
-  const a = r.blindInfo().args.elapsedMs;
-  assert.ok(a >= 50, 'läuft: ' + a);
+  advance(12_000);
+  assert.equal(r.blindInfo().args.elapsedMs, 12_000, 'läuft');
   r.toggleFreeze(host);
-  const frozenAt = r.blindInfo().args.elapsedMs;
-  await wait(60);
-  assert.ok(r.blindInfo().args.elapsedMs - frozenAt < 5, 'angehalten');
+  advance(30_000);
+  assert.equal(r.blindInfo().args.elapsedMs, 12_000, 'angehalten');
   assert.equal(r.view(host).blinds.running, false);
   r.toggleFreeze(host);
   // Eine Minute „vorspulen“: fällig zur nächsten Hand, nicht sofort
-  r.blind.elapsed += 60000;
+  advance(60_000);
   assert.equal(r.table.bigBlind, 100);
-  finishHand(r); r.nextHand(host);
+  foldOut(r); r.nextHand(host);
   assert.equal(r.table.bigBlind, 150);
-  stop(r);
 });
 
 test('Blind-Modus ändern setzt die Uhr zurück, Stand übersteht Speichern', () => {
-  const { r, host } = room();
+  const { r, host } = pokerRoom();
   r.updateSettings(host, { blindMode: 'hands', blindEvery: 1 });
-  r.start(host); finishHand(r); r.nextHand(host); finishHand(r); r.nextHand(host);
+  r.start(host); foldOut(r); r.nextHand(host); foldOut(r); r.nextHand(host);
   assert.equal(r.blind.level, 2);
   const copy = Room.restore(JSON.parse(JSON.stringify(r.snapshot())), () => {});
   assert.equal(copy.blind.level, 2);
   assert.equal(copy.table.bigBlind, r.table.bigBlind);
-  finishHand(r);
+  foldOut(r);
   r.updateSettings(host, { blindMode: 'minutes' });
   assert.equal(r.blind.level, 0);
   assert.equal(r.table.bigBlind, 100);
-  stop(r);
 });
 
 // ---------- Neues Spiel ----------
 test('Neues Spiel: Startchips, Level 1, Nachkäufe 0, Plätze bleiben, Abendstand im Verlauf', () => {
-  const { r, ids, host } = room(['Anna', 'Ben', 'Carla'], { startStack: 1000 });
+  const { r, ids, host } = pokerRoom(['Anna', 'Ben', 'Carla'], { startStack: 1000 });
   r.updateSettings(host, { blindMode: 'hands', blindEvery: 1 });
   r.start(host);
-  finishHand(r);
+  foldOut(r);
   const ben = r.players.get(ids[1]);
   r.adjustStack(host, ben.id, 0);
   r.rebuy(ben.id);
   r.nextHand(host);
   assert.throws(() => r.newGame(host), /zwischen zwei Händen/);
-  finishHand(r);
+  foldOut(r);
   assert.throws(() => r.newGame(ids[1]), /Nur der Host/);
   r.newGame(host);
   for (const p of r.players.values()) {
@@ -138,12 +126,11 @@ test('Neues Spiel: Startchips, Level 1, Nachkäufe 0, Plätze bleiben, Abendstan
   const summary = r.log.find((l) => l.kind === 'summary');
   assert.match(summary.text, /^Abendstand vor dem neuen Spiel nach 2 Händen: /);
   assert.match(summary.text, /Ben .*1× nachgekauft/);
-  stop(r);
 });
 
 // ---------- Chancen-Modus ----------
 test('Chancen: aus / nur eigene / nach der Hand – nie fremde Karten', () => {
-  const { r, ids, host } = room(['Anna', 'Ben']);
+  const { r, ids, host } = pokerRoom(['Anna', 'Ben']);
   r.start(host);
   const me = ids[1];
   const mine = r.table.hand.players[r.players.get(me).seat].cards;
@@ -154,7 +141,7 @@ test('Chancen: aus / nur eigene / nach der Hand – nie fremde Karten', () => {
   assert.equal(r.view(me).odds, null, 'während der Hand nichts');
   assert.equal(r.view(me).hand.afterOdds, null);
   // Bis zum Showdown durchchecken
-  while (r.handRunning) { const L = r.table.legal(r.table.hand.toAct); r.act(turn(r).id, { type: L.canCheck ? 'check' : 'call' }); }
+  while (r.handRunning) { const L = r.table.legal(r.table.hand.toAct); r.act(atTurn(r).id, { type: L.canCheck ? 'check' : 'call' }); }
   const h = r.table.hand;
   assert.equal(h.result.showdown, true);
   const rows = r.view(me).hand.afterOdds;
@@ -163,25 +150,23 @@ test('Chancen: aus / nur eigene / nach der Hand – nie fremde Karten', () => {
   for (const row of rows) assert.ok(Math.abs(Object.values(row.odds).reduce((a, b) => a + b, 0) - 100) < 0.5);
   assert.ok(r.log.some((l) => l.text.startsWith('Chancen – Pre-Flop: ')));
   assert.ok(mine.length === 2);
-  stop(r);
 });
 
 test('Chancen nach der Hand: wer gefoldet hat, taucht nicht auf', () => {
-  const { r, host } = room();
+  const { r, host } = pokerRoom();
   r.updateSettings(host, { oddsMode: 'after' });
   r.start(host);
-  const folder = turn(r);
+  const folder = atTurn(r);
   r.act(folder.id, { type: 'fold' });
-  while (r.handRunning) { const L = r.table.legal(r.table.hand.toAct); r.act(turn(r).id, { type: L.canCheck ? 'check' : 'call' }); }
+  while (r.handRunning) { const L = r.table.legal(r.table.hand.toAct); r.act(atTurn(r).id, { type: L.canCheck ? 'check' : 'call' }); }
   const rows = r.view(host).hand.afterOdds;
   assert.ok(!(folder.seat in rows[0].odds));
   assert.equal(Object.keys(rows[0].odds).length, 2);
-  stop(r);
 });
 
 // ---------- Chips verschenken ----------
 test('Geschenk annehmen: Chips wandern, Summe bleibt, Abendstand ändert sich nicht', () => {
-  const { r, ids } = room();
+  const { r, ids } = pokerRoom();
   const [a, b] = ids.map((id) => r.players.get(id));
   const before = total(r);
   const netBefore = r.standingsList().map((p) => [p.name, p.net]);
@@ -197,11 +182,10 @@ test('Geschenk annehmen: Chips wandern, Summe bleibt, Abendstand ändert sich ni
   assert.deepEqual(r.standingsList().map((p) => [p.name, p.net]).sort(), netBefore.sort());
   assert.ok(r.log.some((l) => l.text === 'Anna schenkt Ben 1.500 Chips: „Für die nächste Runde 🍀“'));
   assert.throws(() => r.answerGift(b.id, g.id, true), /gibt es nicht/, 'nur einmal');
-  stop(r);
 });
 
-test('Geschenk ablehnen, ablaufen lassen, zu wenig Chips, während der Hand, abgeschaltet', async () => {
-  const { r, ids, host } = room();
+test('Geschenk ablehnen, ablaufen lassen, zu wenig Chips, während der Hand, abgeschaltet', (t) => {
+  const advance = fakeClock(t), { r, ids, host } = pokerRoom();
   const [a, b, c] = ids.map((id) => r.players.get(id));
   const before = total(r);
   // Ablehnen
@@ -210,12 +194,12 @@ test('Geschenk ablehnen, ablaufen lassen, zu wenig Chips, während der Hand, abg
   r.answerGift(b.id, g1.id, false);
   assert.ok(r.log.some((l) => l.text === 'Ben lehnt das Geschenk von Anna ab'));
   // Ablaufen
-  r.giftTtl = 30;
   const g2 = r.offerGift(a.id, b.id, 100);
-  await wait(60);
+  advance(r.giftTtl - 100);
+  assert.equal(r.gifts.size, 1, 'kurz vor Ablauf steht das Angebot noch');
+  advance(100);
   assert.throws(() => r.answerGift(b.id, g2.id, true), /gibt es nicht mehr/);
   assert.ok(r.log.some((l) => l.text === 'Das Geschenk von Anna an Ben ist abgelaufen'));
-  r.giftTtl = 60000;
   // Zu wenig Chips – beim Angebot und wenn sie in der Zwischenzeit weg sind
   assert.throws(() => r.offerGift(a.id, b.id, 10001), /So viele Chips/);
   assert.throws(() => r.offerGift(a.id, b.id, 0), /über 0/);
@@ -227,15 +211,14 @@ test('Geschenk ablehnen, ablaufen lassen, zu wenig Chips, während der Hand, abg
   // Während der Hand
   r.start(host);
   assert.throws(() => r.offerGift(a.id, b.id, 100), /zwischen zwei Händen/);
-  finishHand(r);
+  foldOut(r);
   const g4 = r.offerGift(b.id, c.id, 100);
   r.nextHand(host);
   assert.throws(() => r.answerGift(c.id, g4.id, true), /wenn die Hand vorbei ist/);
-  finishHand(r);
+  foldOut(r);
   r.answerGift(c.id, g4.id, true);
   // Host schaltet ab
   r.updateSettings(host, { gifts: false });
   assert.throws(() => r.offerGift(a.id, b.id, 100), /aus/);
   assert.equal(total(r), before, 'Chipsumme bleibt gleich');
-  stop(r);
 });

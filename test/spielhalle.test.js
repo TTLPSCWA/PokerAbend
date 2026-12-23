@@ -6,38 +6,25 @@ import { locationRates, rate, UNIT } from '../server/idle/spielhalle-rates.js';
 import { createIdleFileStore, createIdleSaveService } from '../server/idle/savepoints.js';
 import { createIdleExportCodec } from '../server/idle/exports.js';
 import { day, hour, minute, playHall } from './spielhalle-playthrough.js';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { testDirectory } from './helpers/temp-dir.js';
+import { EPOCH, idleGame } from './helpers/idle-game.js';
 
-const start = 1_790_000_000_000;
+
+
+const game = (base) => idleGame(engine, base);
 const coins = (view) => BigInt(view.data.coins);
-
-function game(initial = engine.create(start)) {
-  let state = initial;
-  return {
-    get state() { return state; },
-    get view() { return engine.view(state); },
-    command(action) { state = engine.command(state, state.at, action); },
-    wait(time) {
-      const result = engine.advance(state, state.at + time);
-      state = result.snapshot;
-      return result.segments;
-    },
-  };
-}
 
 function openGameHall() {
   const player = game();
   player.command({ type: 'manual' });
   player.command({ type: 'auto' });
   player.wait(hour);
-  assert.equal(player.state.phase, 'SH-P2');
+  assert.equal(player.snapshot.phase, 'SH-P2');
   return player;
 }
 
 function atSite(player, site = 'altstadt') {
-  return player.view.data.locations.find((location) => location.profile === site);
+  return player.view().data.locations.find((location) => location.profile === site);
 }
 
 function station(location, id) {
@@ -54,12 +41,12 @@ function withRegularDemand(value, run) {
 }
 
 test('SH-005: Ein einzelner Kartentisch bedient bei beiden Preisen dieselbe Standortnachfrage', () => {
-  const base = openGameHall().state;
+  const base = openGameHall().snapshot;
   const outlets = [1, 5].map((level) => {
     const player = game(base);
     player.command({ type: 'price', station: 'cards', level });
-    assert.equal(player.state.at, base.at);
-    assert.deepEqual(player.state.data.research, base.data.research);
+    assert.equal(player.snapshot.at, base.at);
+    assert.deepEqual(player.snapshot.data.research, base.data.research);
     const location = atSite(player);
     assert.deepEqual(location.stations.filter(({ owned }) => owned).map(({ id }) => id), ['cards']);
     assert.deepEqual(location.staff.map(({ count }) => count), [0]);
@@ -82,7 +69,7 @@ test('SH-005: Schach und Karten teilen dieselbe Nachfrage nach den relativen Pre
   const base = openGameHall();
   base.command({ type: 'buy', station: 'chess' });
   const compare = (level) => {
-    const player = game(base.state);
+    const player = game(base.snapshot);
     player.command({ type: 'price', station: 'cards', level });
     const location = atSite(player);
     const cards = station(location, 'cards'), chess = station(location, 'chess');
@@ -109,7 +96,7 @@ test('SH-001: Nullnachfrage erzeugt offline keine Gäste, aber laufende Betriebs
   const player = openGameHall();
   player.command({ type: 'buy', station: 'dice' });
   player.command({ type: 'hire', role: 'service' });
-  const original = player.state;
+  const original = player.snapshot;
   withRegularDemand('0', () => {
     assert.deepEqual(atSite(player).segments, [{ id: 'regular', demand: '0', wanted: '0', served: '0', refused: '0' }]);
     assert.deepEqual(atSite(player).rates, { gross: '0', costs: '50000000', net: '-50000000', served: '0' });
@@ -156,15 +143,15 @@ test('SH-002: Platz und Service begrenzen die Bedienung, Restnachfrage wird einm
 test('SH-006: Zeit ohne Betrieb ersetzt keinen Meilenstein, S2 und S3 greifen an der Faktengrenze', () => {
   const inactive = game();
   inactive.wait(3650 * day);
-  assert.equal(inactive.state.phase, 'SH-P1');
-  assert.equal(inactive.state.data.guests, '0');
+  assert.equal(inactive.snapshot.phase, 'SH-P1');
+  assert.equal(inactive.snapshot.data.guests, '0');
   assert.equal(atSite(inactive).reputation, '0');
 
   const player = game();
   player.command({ type: 'manual' });
   player.command({ type: 'auto' });
-  const justBeforeS2 = engine.advance(player.state, start + 1_979_999).snapshot;
-  const s2 = engine.advance(player.state, start + 1_980_000).snapshot;
+  const justBeforeS2 = engine.advance(player.snapshot, EPOCH + 1_979_999).snapshot;
+  const s2 = engine.advance(player.snapshot, EPOCH + 1_980_000).snapshot;
   assert.equal(justBeforeS2.phase, 'SH-P1');
   assert.equal(BigInt(justBeforeS2.data.guests), 100n * UNIT - rate('0.05'));
   assert.equal(s2.phase, 'SH-P2');
@@ -172,8 +159,8 @@ test('SH-006: Zeit ohne Betrieb ersetzt keinen Meilenstein, S2 und S3 greifen an
   assert.deepEqual(engine.advance(justBeforeS2, s2.at).snapshot, s2);
 
   const buyDice = { type: 'buy', station: 'dice' };
-  assert.throws(() => engine.command(player.state, s2.at - 1, buyDice), { code: 'locked' });
-  const bought = engine.command(player.state, s2.at, buyDice);
+  assert.throws(() => engine.command(player.snapshot, s2.at - 1, buyDice), { code: 'locked' });
+  const bought = engine.command(player.snapshot, s2.at, buyDice);
   assert.equal(bought.data.locations[0].stations.dice.owned, 1);
   assert.equal(bought.data.guests, s2.data.guests);
   assert.equal(BigInt(s2.data.coins) - BigInt(bought.data.coins), 170n * UNIT);
@@ -183,11 +170,11 @@ test('SH-006: Zeit ohne Betrieb ersetzt keinen Meilenstein, S2 und S3 greifen an
   hall.command({ type: 'buy', station: 'dice' });
   hall.command({ type: 'buy', station: 'chess' });
   hall.command({ type: 'diagnose', station: 'dice' });
-  const unstaffed = engine.advance(hall.state, hall.state.at + 7 * day).snapshot;
+  const unstaffed = engine.advance(hall.snapshot, hall.snapshot.at + 7 * day).snapshot;
   assert.ok(BigInt(unstaffed.data.revenue) >= 25_000n * UNIT);
   assert.equal(unstaffed.phase, 'SH-P2');
   hall.command({ type: 'hire', role: 'service' });
-  const before = hall.state;
+  const before = hall.snapshot;
   let low = before.at, high = before.at + day;
   assert.equal(engine.advance(before, high).snapshot.phase, 'SH-P3');
   while (high - low > 1) {
@@ -206,16 +193,16 @@ test('SH-006: Zeit ohne Betrieb ersetzt keinen Meilenstein, S2 und S3 greifen an
 
 test('Spielhalle: manueller Start bedient einen Gast und kann den Autogeber kaufen. Ein wartender Gast zahlt einmal', () => {
   const player = game();
-  assert.equal(coins(player.view), 25n * UNIT);
+  assert.equal(coins(player.view()), 25n * UNIT);
   assert.equal(player.wait(minute), 1);
-  assert.equal(coins(player.view), 25n * UNIT);
+  assert.equal(coins(player.view()), 25n * UNIT);
   assert.throws(() => player.command({ type: 'auto' }), { code: 'not-enough-coins' });
   player.command({ type: 'manual' });
-  assert.equal(coins(player.view), 30n * UNIT);
+  assert.equal(coins(player.view()), 30n * UNIT);
   assert.throws(() => player.command({ type: 'manual' }), { code: 'guest-wait' });
   player.wait(20_000);
   player.command({ type: 'manual' });
-  assert.equal(coins(player.view), 35n * UNIT);
+  assert.equal(coins(player.view()), 35n * UNIT);
   player.command({ type: 'auto' });
   assert.throws(() => player.command({ type: 'manual' }), { code: 'locked' });
   assert.throws(() => player.command({ type: 'buy', station: 'poker' }), { code: 'locked' });
@@ -227,17 +214,17 @@ test('Spielhalle: frühe Automation und alle sechs Offline-Horizonte sind exakt 
   player.command({ type: 'manual' });
   player.command({ type: 'auto' });
   for (const [elapsed, segments] of [[minute, 1], [hour, 2], [day, 4], [30 * day, 6], [365 * day, 7], [3650 * day, 7]]) {
-    const direct = engine.advance(player.state, start + elapsed);
-    const first = engine.advance(player.state, start + 17);
-    const repeat = engine.advance(first.snapshot, start + elapsed);
+    const direct = engine.advance(player.snapshot, EPOCH + elapsed);
+    const first = engine.advance(player.snapshot, EPOCH + 17);
+    const repeat = engine.advance(first.snapshot, EPOCH + elapsed);
     assert.deepEqual(repeat.snapshot, direct.snapshot);
     assert.equal(direct.segments, segments);
     assert.ok(coins(engine.view(direct.snapshot)) >= 0n);
   }
-  const next = engine.advance(player.state, start + 1_980_000);
+  const next = engine.advance(player.snapshot, EPOCH + 1_980_000);
   assert.equal(next.snapshot.phase, 'SH-P2');
-  assert.equal(engine.advance(player.state, start + 1_979_999).snapshot.phase, 'SH-P1');
-  assert.throws(() => engine.advance(player.state, start - 1), { code: 'clock-regressed' });
+  assert.equal(engine.advance(player.snapshot, EPOCH + 1_979_999).snapshot.phase, 'SH-P1');
+  assert.throws(() => engine.advance(player.snapshot, EPOCH - 1), { code: 'clock-regressed' });
 });
 
 test('Spielhalle: nachgewiesener Personalengpass, belegte Auflösung und kein negativer Kassenstand', () => {
@@ -246,28 +233,28 @@ test('Spielhalle: nachgewiesener Personalengpass, belegte Auflösung und kein ne
   player.command({ type: 'auto' });
   player.wait(hour);
   player.command({ type: 'buy', station: 'dice' });
-  const dice = () => player.view.data.locations[0].stations.find((row) => row.id === 'dice');
+  const dice = () => player.view().data.locations[0].stations.find((row) => row.id === 'dice');
   assert.equal(dice().limit, 'service');
   assert.equal(dice().served, '0');
   player.command({ type: 'diagnose', station: 'dice' });
-  assert.equal(player.view.data.diagnosis.limit, 'service');
+  assert.equal(player.view().data.diagnosis.limit, 'service');
   const costWithoutStaff = BigInt(dice().costs);
   player.command({ type: 'hire', role: 'service' });
   assert.equal(dice().limit, 'demand');
   assert.ok(BigInt(dice().costs) > costWithoutStaff);
-  assert.equal(player.view.progress.find((item) => item.key === 'firstBottleneckResolved').met, true);
+  assert.equal(player.view().progress.find((item) => item.key === 'firstBottleneckResolved').met, true);
   player.command({ type: 'release-staff', role: 'service' });
-  const empty = player.view.data.locations[0].staff.find((row) => row.role === 'service');
+  const empty = player.view().data.locations[0].staff.find((row) => row.role === 'service');
   assert.equal(empty.count, 0);
   assert.throws(() => player.command({ type: 'release-staff', role: 'service' }), { code: 'locked' });
   player.wait(3 * hour);
   for (let count = 0; count < 8; count++) player.command({ type: 'buy', station: 'dice' });
   assert.throws(() => player.command({ type: 'buy', station: 'dice' }), { code: 'no-space' });
-  assert.ok(coins(player.view) >= 0n);
+  assert.ok(coins(player.view()) >= 0n);
   player.wait(30 * day);
-  assert.ok(coins(player.view) >= 0n);
+  assert.ok(coins(player.view()) >= 0n);
   assert.ok(dice().paused > 0);
-  assert.ok(player.view.data.locations[0].stations.find((row) => row.id === 'cards').paused === 0);
+  assert.ok(player.view().data.locations[0].stations.find((row) => row.id === 'cards').paused === 0);
 });
 
 test('Spielhalle: normaler Verlauf erfüllt alle neun Stationstypen, fünf Standorte und alle Endgame-Ziele', async () => {
@@ -276,26 +263,26 @@ test('Spielhalle: normaler Verlauf erfüllt alle neun Stationstypen, fünf Stand
   await playHall({
     command(action) {
       player.command(action);
-      if (action.type === 'hire' && action.role === 'croupier') p3Writers = player.state;
-      if (action.type === 'location' && action.profile === 'hafen') newBranch = player.state;
+      if (action.type === 'hire' && action.role === 'croupier') p3Writers = player.snapshot;
+      if (action.type === 'location' && action.profile === 'hafen') newBranch = player.snapshot;
     },
     wait: player.wait.bind(player),
     milestone(phase, complete = false) {
-      const view = player.view;
+      const view = player.view();
       assert.equal(view.phase.id, 'SH-P' + phase);
       assert.equal(view.data.complete, complete);
       assert.ok(coins(view) >= 0n);
       visited.push(phase);
-      if (phase === 4) p4 = player.state;
-      if (phase === 5 && !complete) p5 = player.state;
+      if (phase === 4) p4 = player.snapshot;
+      if (phase === 5 && !complete) p5 = player.snapshot;
     },
   });
   assert.deepEqual(visited, [1, 2, 3, 4, 5, 5]);
-  assert.ok(player.view.progress.every((item) => item.met));
-  assert.equal(player.view.data.locations.length, 5);
-  assert.equal(player.view.data.locations[0].stations.filter((row) => row.owned).length, 9);
-  assert.ok(player.view.data.locations.every((location) => location.tier === 5));
-  assert.ok(player.view.data.prestige.length > 0);
+  assert.ok(player.view().progress.every((item) => item.met));
+  assert.equal(player.view().data.locations.length, 5);
+  assert.equal(player.view().data.locations[0].stations.filter((row) => row.owned).length, 9);
+  assert.ok(player.view().data.locations.every((location) => location.tier === 5));
+  assert.ok(player.view().data.prestige.length > 0);
   let left = p3Writers.at + 1, right = p4.at;
   while (left < right) {
     const middle = Math.floor((left + right) / 2);
@@ -323,10 +310,10 @@ test('Spielhalle: normaler Verlauf erfüllt alle neun Stationstypen, fünf Stand
   assert.equal(firstGuest.phase, 'SH-P5');
   assert.equal(BigInt(firstGuest.data.locations[1].guests), UNIT);
   assert.deepEqual(engine.advance(beforeFirstGuest, firstGuest.at).snapshot, firstGuest);
-  const eligible = player.view.data.prestige;
-  assert.throws(() => engine.reset(player.state, [...eligible, 'guests-50']), { code: 'prestige-conflict' });
+  const eligible = player.view().data.prestige;
+  assert.throws(() => engine.reset(player.snapshot, [...eligible, 'guests-50']), { code: 'prestige-conflict' });
   assert.throws(() => engine.reset(p5, []), { code: 'prestige-conflict' });
-  const reset = engine.reset(player.state, eligible);
+  const reset = engine.reset(player.snapshot, eligible);
   assert.equal(reset.phase, 'SH-P1');
   assert.equal(reset.data.stars, eligible.length);
   assert.equal(new Set(reset.data.claims).size, reset.data.stars);
@@ -336,13 +323,13 @@ test('Spielhalle: normaler Verlauf erfüllt alle neun Stationstypen, fünf Stand
 test('SH-008: VIP und reguläre Gäste teilen den vorhandenen Service, Croupiers und Sicherheit', async () => {
   const player = game();
   await playHall({ command: player.command.bind(player), wait: player.wait.bind(player), milestone() {} });
-  const rates = () => locationRates(player.state.data, player.state.data.locations[0], player.view.data.phase, player.state.at);
+  const rates = () => locationRates(player.snapshot.data, player.snapshot.data.locations[0], player.view().data.phase, player.snapshot.at);
   const row = (location, id) => location.rows.find((entry) => entry.id === id);
   const used = (location, role) => location.rows.reduce((sum, entry) => sum + (entry.hands[role] ?? 0n), 0n);
 
   const staffed = rates();
-  assert.deepEqual(player.state.data.locations[0].staff, { service: 1, croupier: 1, security: 2 });
-  assert.equal(player.state.data.research.personnel, 4);
+  assert.deepEqual(player.snapshot.data.locations[0].staff, { service: 1, croupier: 1, security: 2 });
+  assert.equal(player.snapshot.data.research.personnel, 4);
   assert.equal(used(staffed, 'service'), rate('0.096'));
   assert.equal(used(staffed, 'croupier'), rate('0.456'));
   assert.equal(row(staffed, 'vipLounge').hands.service, rate('0.096'));
@@ -389,24 +376,24 @@ test('SH-012: gleich ausgestattete Filialen rechnen ihre eigenen Gästeprofile u
   assert.ok(BigInt(hafen.rates.served) > BigInt(kurort.rates.served));
   assert.ok(BigInt(hafen.rates.gross) > BigInt(kurort.rates.gross));
 
-  const before = player.state;
-  const priorLocations = player.view.data.locations;
+  const before = player.snapshot;
+  const priorLocations = player.view().data.locations;
   const elapsed = 1000n;
   player.wait(Number(elapsed));
   let guestDelta = 0n, grossDelta = 0n;
   for (const [index, location] of priorLocations.entries()) {
-    const produced = BigInt(player.state.data.locations[index].guests) - BigInt(before.data.locations[index].guests);
+    const produced = BigInt(player.snapshot.data.locations[index].guests) - BigInt(before.data.locations[index].guests);
     assert.equal(produced, BigInt(location.rates.served) * elapsed, location.profile);
     guestDelta += produced;
     grossDelta += BigInt(location.rates.gross) * elapsed;
   }
-  assert.equal(BigInt(player.state.data.guests) - BigInt(before.data.guests), guestDelta);
-  assert.equal(BigInt(player.state.data.revenue) - BigInt(before.data.revenue), grossDelta);
+  assert.equal(BigInt(player.snapshot.data.guests) - BigInt(before.data.guests), guestDelta);
+  assert.equal(BigInt(player.snapshot.data.revenue) - BigInt(before.data.revenue), grossDelta);
   const other = atSite(player, 'kurort');
   player.command({ type: 'price', site: 'hafen', station: 'cards', level: 5 });
   assert.equal(station(atSite(player, 'hafen'), 'cards').price, 5);
   assert.deepEqual(atSite(player, 'kurort'), other);
-  assert.equal(player.state.data.locations.length, before.data.locations.length);
+  assert.equal(player.snapshot.data.locations.length, before.data.locations.length);
 });
 
 test('Spielhalle: Ereignis endet offline, Kosten und variable Raten liefern gesplittet dasselbe Ergebnis', async () => {
@@ -414,18 +401,18 @@ test('Spielhalle: Ereignis endet offline, Kosten und variable Raten liefern gesp
   await playHall({ command: player.command.bind(player), wait: player.wait.bind(player), milestone() {} });
   player.command({ type: 'event', event: 'theme' });
   assert.throws(() => player.command({ type: 'event', event: 'tournament' }), { code: 'event-active' });
-  const saved = player.state;
+  const saved = player.snapshot;
   const direct = engine.advance(saved, saved.at + hour);
   assert.equal(direct.segments, 2);
   assert.equal(direct.snapshot.data.locations[0].event, null);
   assert.throws(() => engine.command(direct.snapshot, saved.at + hour, { type: 'event', event: 'theme' }), { code: 'cooldown' });
   const split = engine.advance(saved, saved.at + minute).snapshot;
   assert.deepEqual(engine.advance(split, saved.at + hour).snapshot, direct.snapshot);
-  const net0 = BigInt(player.view.data.rates.net);
+  const net0 = BigInt(player.view().data.rates.net);
   // 450 coins at 0.25 coins/s expire with the 1,800-second theme event.
   player.command({ type: 'marketing', budget: '450' });
-  assert.notEqual(BigInt(player.view.data.rates.net), net0);
-  const simultaneous = player.state;
+  assert.notEqual(BigInt(player.view().data.rates.net), net0);
+  const simultaneous = player.snapshot;
   const boundary = simultaneous.at + 1_800_000;
   const immediatelyBefore = engine.advance(simultaneous, boundary - 1).snapshot;
   const exactlyAt = engine.advance(simultaneous, boundary).snapshot;
@@ -441,7 +428,7 @@ test('Spielhalle: Ereignis endet offline, Kosten und variable Raten liefern gesp
 test('Spielhalle: Filialstrategien, Baulistenbudget und sicherer Wiederanlauf ändern nur ausgewählte Standorte', async () => {
   const player = game();
   await playHall({ command: player.command.bind(player), wait: player.wait.bind(player), milestone() {} });
-  const atSite = (site, station) => player.view.data.locations.find((loc) => loc.profile === site).stations.find((row) => row.id === station);
+  const atSite = (site, station) => player.view().data.locations.find((loc) => loc.profile === site).stations.find((row) => row.id === station);
   player.command({ type: 'manager', site: 'hafen', strategy: 'margin', budget: '0' });
   assert.equal(atSite('hafen', 'cards').price, 4);
   assert.equal(atSite('altstadt', 'cards').price, 3);
@@ -451,16 +438,16 @@ test('Spielhalle: Filialstrategien, Baulistenbudget und sicherer Wiederanlauf ä
   assert.equal(atSite('altstadt', 'dice').paused, 0);
   assert.equal(atSite('altstadt', 'chess').owned, 2);
   assert.equal(atSite('altstadt', 'poker').owned, 1);
-  assert.deepEqual(player.view.data.locations[0].controller.queue, ['poker']);
-  assert.equal(player.view.data.locations[0].controller.budget, '0');
+  assert.deepEqual(player.view().data.locations[0].controller.queue, ['poker']);
+  assert.equal(player.view().data.locations[0].controller.budget, '0');
 });
 
 test('SH-007 / CORE-016: Renommee übernimmt nur neue Ansprüche, setzt den Run zurück und speichert atomar', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'spielhalle-save-'));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = testDirectory(t, 'spielhalle-save-');
+
   const store = createIdleFileStore(directory);
   const codec = createIdleExportCodec({ keys: { test: Buffer.alloc(32, 13) }, current: 'test' });
-  let now = start, seq = 0;
+  let now = EPOCH, seq = 0;
   const service = createIdleSaveService({ engines: [engine], store, codec, now: () => now });
   const account = 'a'.repeat(32), id = 'spielhalle';
   const session = service.open(account, id);
@@ -529,11 +516,11 @@ test('SH-007 / CORE-016: Renommee übernimmt nur neue Ansprüche, setzt den Run 
 });
 
 test('SAVE-012: Münzen und Endgame-Umsätze der Spielhalle bleiben beim signierten Datei-Rundlauf exakt', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'spielhalle-precision-'));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = testDirectory(t, 'spielhalle-precision-');
+
   const codec = createIdleExportCodec({ keys: { test: Buffer.alloc(32, 13) }, current: 'test' });
   const account = 'a'.repeat(32), id = 'spielhalle';
-  let now = start, seq = 0;
+  let now = EPOCH, seq = 0;
   const createService = () => createIdleSaveService({
     engines: [engine], store: createIdleFileStore(directory), codec, now: () => now,
   });

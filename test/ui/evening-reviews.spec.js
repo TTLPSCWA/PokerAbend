@@ -1,21 +1,19 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, login, openRoomPeer } from './helpers.js';
+import { winFourInARow, hostRoom } from './table.js';
+import { expectRoomAction as emit } from './room-action.js';
 
 test('Abend-Rückblick: echte Partie, Gesamtwertung, Verlauf, Export, Direktlink und Hub-Suche', async ({ page, app, browser }, info) => {
   test.setTimeout(60000); await page.emulateMedia({ reducedMotion: 'reduce' });
-  await login(page, app); await selectGame(page, 'viergewinnt'); await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'viergewinnt', { sit: false });
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
-  const code = await page.evaluate(() => lastState.code), context = await browser.newContext({ viewport: page.viewportSize() });
+  const code = await page.evaluate(() => lastState.code), { page: guest, context } = await openRoomPeer(browser, app, { code, name: 'Ben', contextOptions: { viewport: page.viewportSize() } });
   try {
-    const guest = await context.newPage(); await login(guest, app, 'Ben'); await guest.evaluate((code) => joinAndEnter(code, 'sit'), code);
     await expect.poll(() => page.evaluate(() => lastState.players.filter((p) => p.seated).length)).toBe(2);
     await page.locator('[data-kit-panel=host]').click(); await page.getByRole('button', { name: 'Abendprogramm planen', exact: true }).click();
     await page.getByLabel('Programmname', { exact: true }).fill('Freitagsrunde <b>');
     await page.getByRole('button', { name: 'Programm übernehmen', exact: true }).click(); await page.locator('.program-controls [data-program=start]').click();
     await page.locator('#kg-panel .icon-btn[data-kit=close]').click();
-    for (let i = 0; i < 7; i++) {
-      const own = await page.evaluate(() => lastState.turnId === lastState.you.id);
-      expect((await (own ? page : guest).evaluate((col) => send('drop', { col }), own ? 0 : 1)).ok).toBe(true);
-    }
+    await winFourInARow([page, guest]);
     await expect(page.locator('.kg-over')).toContainText('Siegerehrung');
     const id = await page.evaluate(() => lastState.partyProgram.id);
     await page.locator('.kg-over [data-review-open]').click();
@@ -41,11 +39,11 @@ test('Abend-Rückblick: echte Partie, Gesamtwertung, Verlauf, Export, Direktlink
 });
 
 test('Privater Rückblick: allgemeine Liste verborgen, bekannter Link erreichbar und nach Tischende erhalten', async ({ page, app, browser }) => {
-  test.setTimeout(60000); await login(page, app); await selectGame(page, 'zahlenzoo'); await page.locator('#host-form button[type=submit]').click();
-  await page.getByRole('button', { name: 'Mitspielen', exact: true }).click(); await page.evaluate(() => send('addBot'));
-  await page.evaluate(() => send('unlisted', { value: true }));
+  test.setTimeout(60000); await hostRoom(page, app, 'zahlenzoo', { sit: false });
+  await page.getByRole('button', { name: 'Mitspielen', exact: true }).click(); await emit(page, 'addBot');
+  await emit(page, 'unlisted', { value: true });
   expect((await page.evaluate(() => send('programSave', { name: 'Privater Abend', mode: 'abend', entries: [{ game: 'zahlenzoo', settings: { rounds: 1 } }] }))).ok).toBe(true);
-  await page.evaluate(() => send('programStart'));
+  await emit(page, 'programStart');
   await page.getByRole('button', { name: 'Alle fertig – weiter', exact: true }).click(); await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   await expect(page.locator('.kg-over')).toContainText('Siegerehrung'); const { id, code } = await page.evaluate(() => ({ id: lastState.partyProgram.id, code: lastState.code }));
   await page.locator('.kg-over [data-review-open]').click(); await expect(page.locator('#review-body')).toContainText('Privater Rückblick');

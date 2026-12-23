@@ -1,8 +1,7 @@
 // Regressionstests der Code-Review vom 01.11.2026 (docs/code-review-2026-11-01.md).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startServer } from './helpers/server.js';
 import { socketClients } from './helpers/socket.js';
@@ -10,9 +9,10 @@ import { createLeaderboard } from '../server/leaderboard.js';
 import { createPresence } from '../server/presence.js';
 import { GAMES } from '../games/index.js';
 import { BaseRoom } from '../server/base-room.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 test('Bestenliste: eine unlesbare Datei wird gesichert, bevor die nächste Speicherung sie ersetzt', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'lb-corrupt-'));
+  const dir = tempDir('lb-corrupt-');
   const broken = '{"players":{"anna":{"name":"Anna","games":{"maumau":{"played":7';
   writeFileSync(join(dir, 'leaderboard.json'), broken);
   const originalError = console.error; console.error = () => {};
@@ -28,13 +28,13 @@ test('Bestenliste: eine unlesbare Datei wird gesichert, bevor die nächste Speic
 });
 
 test('Bestenliste: gültiges JSON mit falscher Struktur wird ebenfalls gesichert; intakte und fehlende Dateien nicht', () => {
-  const wrong = mkdtempSync(join(tmpdir(), 'lb-wrong-'));
+  const wrong = tempDir('lb-wrong-');
   writeFileSync(join(wrong, 'leaderboard.json'), '["kein","Objekt"]');
   createLeaderboard(wrong);
   assert.equal(readdirSync(wrong).filter((f) => f.includes('unlesbar')).length, 1);
-  const ok = mkdtempSync(join(tmpdir(), 'lb-ok-'));
+  const ok = tempDir('lb-ok-');
   const lb = createLeaderboard(ok); lb.record('maumau', [{ name: 'Anna', win: true, points: 1 }]); lb.save();
-  createLeaderboard(ok); createLeaderboard(mkdtempSync(join(tmpdir(), 'lb-none-')));
+  createLeaderboard(ok); createLeaderboard(tempDir('lb-none-'));
   assert.deepEqual(readdirSync(ok), ['leaderboard.json']);
 });
 

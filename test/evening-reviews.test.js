@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createReviewStore, reviewFromRoom, summarizeReview, reviewMarkdown, MAX_REVIEWS } from '../server/evening-reviews.js';
 import { GAMES } from '../games/index.js';
 import { configureProgram, beginProgram, recordProgramResult, restoreProgram } from '../server/party-program.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 const fixture = (scores = [[2, 1]], options = {}) => ({ unlisted: false, partyProgram: {
   id: randomUUID(), config: { name: 'Freitag', mode: 'abend' }, status: 'done', startedAt: 1000, endedAt: 9000,
@@ -15,7 +15,7 @@ const fixture = (scores = [[2, 1]], options = {}) => ({ unlisted: false, partyPr
   results: scores.map(([a, b], index) => ({ index, game: 'viergewinnt', points: { 'secret-player-a': a, 'secret-player-b': b }, raw: { 'secret-player-a': 50, 'secret-player-b': 10 }, winners: ['secret-player-a'], at: 2000 + index, scoreLabel: 'Punkte', lowWins: false })),
   ...options,
 } });
-function store() { const dir = mkdtempSync(join(tmpdir(), 'evening-reviews-')); return { dir, archive: createReviewStore({ dir, games: GAMES, now: () => 10000 }) }; }
+function store() { const dir = tempDir('evening-reviews-'); return { dir, archive: createReviewStore({ dir, games: GAMES, now: () => 10000 }) }; }
 
 test('Rückblick: echte Spielwertung, stabile Programm-ID und neuer Abend mit eigener ID', () => {
   const room = GAMES.maumau.create('SECRET', {}, () => {}); room.game = 'maumau';

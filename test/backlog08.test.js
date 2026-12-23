@@ -7,8 +7,9 @@ import { PartyRoom } from '../games/party-room.js';
 import { STEP_MS } from '../games/realtime-room.js';
 import { LAG_CAP, TAP_RATE } from '../games/arcade-room.js';
 import { arcadeIntent } from '../games/arcade-bot.js';
-import { makeChart, makeItems, makeGrid, blastCells, cellIndex, giftY, GIFT, FREEZE, BOMB, SPAWNS, NOTE_WINDOWS } from '../games/arcade-logic.js';
+import { makeChart, makeItems, makeGrid, blastCells, cellIndex, GIFT, FREEZE, BOMB, SPAWNS, NOTE_WINDOWS } from '../games/arcade-logic.js';
 import { ownRoom } from './helpers/rooms.js';
+import { cpuTime } from './helpers/clock.js';
 
 const ids = ['geschenkfaenger', 'rhythmus-rausch', 'stillgestanden', 'bomben-duell'];
 
@@ -329,7 +330,8 @@ test('Arcade: Frames sind klein und enthalten keine Rolle, keine Raum-Interna un
       live(r); r.step(); const text = JSON.stringify(r.frame(a));
       assert.ok(text.length < (game === 'bomben-duell' ? 6000 : 4000), `${game} Frame ${text.length} Byte`);
       for (const secret of ['seed', 'rng', 'roles', 'inputs']) assert.equal(text.includes(`"${secret}"`), false, `${game} ${secret}`);
-      assert.equal(JSON.stringify(r.gameView(a)).includes(String(r.seed)) && r.seed > 999999, false);
+      assert.ok(Number.isInteger(r.seed)); r.seed = 987654321; // unverwechselbar, damit eine zufällig gleiche Zahl nicht stört
+      assert.equal(JSON.stringify([r.frame(a), r.gameView(a)]).includes('987654321'), false, `${game}: Startwert`);
     } finally { r.dispose(); }
   }
 });
@@ -338,9 +340,8 @@ test('Arcade: acht Bots – ein Server-Schritt bleibt weit unter dem 50-ms-Takt,
   for (const game of ids) {
     const { r, players: [a] } = setup(game, 8, { playSecs: 60, rounds: 1 }, true);
     try {
-      r.elapsed = 0; r.tickWall = r.clock.now(); const steps = 400, t0 = process.hrtime.bigint();
-      for (let i = 0; i < steps && r.phase === 'playing'; i++) { r.step(); if (i % 2 === 0) JSON.stringify(r.frame(a)); }
-      const ms = Number(process.hrtime.bigint() - t0) / 1e6 / steps;
+      r.elapsed = 0; r.tickWall = r.clock.now(); const steps = 400;
+      const ms = cpuTime(() => { for (let i = 0; i < steps && r.phase === 'playing'; i++) { r.step(); if (i % 2 === 0) JSON.stringify(r.frame(a)); } }) / steps;
       assert.ok(ms < 5, `${game}: ${ms.toFixed(3)} ms pro Schritt`);
     } finally { r.dispose(); }
   }

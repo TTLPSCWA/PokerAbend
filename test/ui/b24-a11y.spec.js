@@ -1,7 +1,7 @@
 // B24/B07: Barrierefreiheit der Responsive-Schicht – Tastaturfokus, Touchziele, Safe Areas,
 // Bildschirmtastatur/dynamische Höhe und vergrößerte Standardschrift. Gemessen, nicht behauptet:
 // Safe Areas über die CDP-Emulation von Chrome, Schriftgröße über eine echte Firefox-Einstellung
-// (Projekt „firefox-grossschrift“ in b24-browsers.config.js). Echte Geräte ersetzt das nicht.
+// (Projekt „firefox-grossschrift“ in playwright.crossbrowser.config.js). Echte Geräte ersetzt das nicht.
 import { test, expect, login } from './helpers.js';
 import { VIEWPORTS, measureLayout, resize } from './responsive-measure.js';
 import { emit } from './card-ux-helpers.js';

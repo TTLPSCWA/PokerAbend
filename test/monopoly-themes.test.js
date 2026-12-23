@@ -3,7 +3,6 @@ import { testDirectory } from './helpers/temp-dir.js';
 // von `modern`/`classic`, Feldnamen und Kartentexte in Brett, Protokoll und Karten, eigene Bretter, Junior, Wiederherstellung und Reconnect.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
 import { GAMES } from '../games/index.js';
 import { Room, BOARD, PROPERTIES, EVENTS, CHEST } from '../games/monopoly/room.js';
 import { SpeedRoom } from '../games/monopoly/speed.js';
@@ -11,6 +10,7 @@ import { createBoardStore, configureBoards, boardStore } from '../games/monopoly
 import { botMove } from '../games/monopoly/bot.js';
 import { validateTheme, createThemeRegistry, useThemeRegistry, themeRegistry, fieldNames, cardText, DEFAULT_THEME, MANIFEST_PATH } from '../public/games/monopoly/themes.js';
 import { normalizeProgram } from '../server/party-program.js';
+import { seedAll } from './helpers/seeded-random.js';
 
 // Ein Test-Theme für alle 40 Felder und beide Kartenstapel, so wie ein späteres Fantasy-Design aussehen könnte
 const everyField = Object.fromEntries(BOARD.map((f) => [f.index, `Ort ${f.index}`]));
@@ -182,16 +182,20 @@ test('Reconnect: derselbe Spielzustand und dieselben Namen für alle, auch nach 
 });
 
 test('Regeln bleiben unberührt: Partie mit Theme-Namen verläuft wie die Standardpartie, Geld und Gebäude bleiben erhalten', (ctx) => {
-  const play = (theme, seedRolls) => {
-    const { r } = table(ctx, { theme, quick: true }, Room, 4); let i = 0; r.roll = () => seedRolls[i++ % seedRolls.length]; let steps = 0;
-    while (r.phase === 'playing' && steps++ < 20000) botMove(r, r.botDue() || r.currentId);
-    const out = { phase: r.phase, steps, money: r.order.map((id) => r.people[id].money), owned: JSON.stringify(r.owned), rounds: r.turnNo }; return out;
+  // Beide Partien laufen mit demselben Startwert: gleiche Würfel, gleich gemischte Kartenstapel, gleiche Entscheidungen.
+  const play = (theme) => {
+    seedAll(ctx, 1210);
+    const { r } = table(ctx, { theme, quick: true }, Room, 4), seat = (id) => r.order.indexOf(id), course = []; let steps = 0;
+    while (r.phase === 'playing' && steps++ < 20000) {
+      botMove(r, r.botDue() || r.currentId);
+      course.push([r.turnNo, seat(r.currentId), ...r.order.map((id) => `${r.people[id].money}@${r.people[id].position}`)].join(' '));
+    }
+    const owned = Object.fromEntries(Object.entries(r.owned).map(([field, own]) => [field, JSON.stringify(own).replaceAll(/"([^"]+)"/g, (all, id) => (seat(id) < 0 ? all : `Sitz ${seat(id)}`))]));
+    return { phase: r.phase, steps, owned, course };
   };
-  const rolls = Array.from({ length: 97 }, (_, k) => 1 + ((k * 7 + 3) % 6));
-  const plain = play('modern', rolls), themed = withRegistry(registry(FANTASY), () => play('fantasy', rolls));
-  assert.equal(plain.phase, 'over');
-  // gleiche Würfel, gleiche Entscheidungen, gleiche Stapelreihenfolge nicht garantiert (Mischen ist zufällig): daher nur Invarianten
-  assert.equal(themed.phase, 'over'); assert.ok(themed.money.every((m) => Number.isSafeInteger(m) && m >= 0));
+  const plain = play('modern'), themed = withRegistry(registry(FANTASY), () => play('fantasy'));
+  assert.equal(plain.phase, 'over'); assert.ok(plain.steps > 50, `nur ${plain.steps} Schritte verglichen`);
+  assert.deepEqual(themed, plain);
 });
 
 test('keine Preise, Mieten oder Regelwerte im Theme: data.js bleibt die einzige Quelle', () => {

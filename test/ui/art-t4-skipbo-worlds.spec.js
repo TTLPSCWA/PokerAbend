@@ -3,9 +3,9 @@
 // ART_CAPTURE=1 legt Bildschirmfotos unter test-results/art-t4/ ab (Übersichten: docs/design/art/ART-T4/).
 import { test, expect, openTable, emit, configure, drawn } from './card-ux-helpers.js';
 import { mkdirSync } from 'node:fs';
+import { luminance } from '../helpers/contrast.js';
 
 const SHOTS = 'test-results/art-t4', WORLDS = ['SB-02', 'SB-03', 'SB-05', 'SB-06', 'SB-07', 'SB-08', 'SB-10'];
-const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
 
 test('ART-T4 Skip-Bo: sieben Welten mit Bauplätzen und Joker', async ({ page, browser, app }, info) => {
   test.setTimeout(240000);
@@ -29,7 +29,7 @@ test('ART-T4 Skip-Bo: sieben Welten mit Bauplätzen und Joker', async ({ page, b
         if (sl.empty) expect(sl.empty, `${id} leerer Platz zeigt das Weltbild`).toContain(`/card-worlds/art/${id}/0.svg`);
       }
       // Beschriftung hell auf dunklem Platz oder dunkel auf hellem Platz (jeweils nicht mittelgrau)
-      const light = ['SB-03', 'SB-07'].includes(id), tl = lum(slots[0].text);
+      const light = ['SB-03', 'SB-07'].includes(id), tl = luminance(slots[0].text);
       expect(light ? tl : 1 - tl, `${id} Beschriftung Kontrast`).toBeLessThan(light ? 0.12 : 0.3);
       const joker = page.locator('.kg-hand .kc-st.joker').first();
       await expect(joker).toBeVisible();

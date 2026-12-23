@@ -10,6 +10,7 @@ import { rng } from '../public/games/solo/rng.js';
 import { CATEGORIES, norm } from '../games/tickendes-paket/room.js';
 import { wolfCount } from '../games/werwolf/room.js';
 import { BOTS } from '../games/bots.js';
+import { fakeClock } from './helpers/clock.js';
 
 function room(id, n, settings = {}, bots = false) {
   const r = GAMES[id].create('P6', settings, () => {});
@@ -209,15 +210,18 @@ test('Tickendes Paket: Platzen gibt dem Halter einen Minuspunkt, der fängt neu 
   r.dispose();
 });
 
-test('Tickendes Paket: Zünder tickt wirklich (Zeitgeber), Aufgeben behält das Paket, sichtbarer Countdown optional', async () => {
+test('Tickendes Paket: Zünder tickt wirklich (Zeitgeber), Aufgeben behält das Paket, sichtbarer Countdown optional', (t) => {
+  const advance = fakeClock(t, { step: 50 });
   const { r, ids } = room('tickendes-paket', 3, { rounds: 1, turnTime: 0, visibleFuse: true });
   r.start(ids[0]);
   assert.ok(r.view(ids[0]).g.fuseLeft > 20000, 'sichtbarer Countdown');
   const holder = r.currentId;
   r.onTimeout(holder);
   assert.equal(r.currentId, holder, 'zu langsam: behält das Paket');
-  r.startFuse(30);
-  await new Promise((res) => setTimeout(res, 80));
+  const left = r.view(ids[0]).g.fuseLeft;
+  advance(left - 100);
+  assert.equal(r.phase, 'playing', 'kurz vor Schluss tickt es noch');
+  advance(200);
   assert.equal(r.phase, 'over', 'nach der Zeit ist es geplatzt');
   assert.equal(r.minus[holder], 1);
   r.dispose();

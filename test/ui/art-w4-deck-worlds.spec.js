@@ -2,13 +2,15 @@
 // Referenzen: Poker (eigener Tisch) und Skat (Spiel-Kit) mit Host/Gast, später Zuschauerin, Neuladen, mehrfachem Wechsel, Standard,
 // zwei Räumen, fehlender Datei, Geheimhaltung verdeckter Karten und TW-09 Würfel → Brett → Karten. Danach alle übrigen 14 Spiele.
 // ART_W4_CAPTURE=1 legt die Vergleichsbilder unter docs/design/art/ART-W4/ ab.
-import { test, expect, login, selectGame, expectNoLeak } from './helpers.js';
-import { mkdirSync } from 'node:fs';
+import { test, expect, login, selectGame, expectNoLeak, openRoomPeer } from './helpers.js';
 import { POKER_GAMES, CLASSIC_GAMES, DECK_WORLD_IDS } from '../../public/games/theme-worlds/deck-worlds.js';
 import { settled } from './exp-helpers.js';
+import { takeShot, fitsWidth } from './screens.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
 const DIR = 'docs/design/art/ART-W4';
-const shot = async (p, name, info) => { if (process.env.ART_W4_CAPTURE !== '1') return; mkdirSync(DIR, { recursive: true }); await p.screenshot({ path: `${DIR}/${name}-${info.project.name}.jpg`, type: 'jpeg', quality: 66 }); };
+const shot = (page, name, info) => takeShot(page, info, name, { keep: 'ART_W4_CAPTURE', dir: DIR, jpeg: 66, projectLast: true, fullPage: false, onlyKept: true });
 const worldsOf = (game) => (POKER_GAMES.includes(game) ? DECK_WORLD_IDS.poker : DECK_WORLD_IDS.classic);
 const MIN = { skat: 3, doppelkopf: 4, hearts: 3, stichmeister: 3, praesident: 3, mogeln: 3 };
 
@@ -58,22 +60,13 @@ async function expectStandard(p, standard) {
 }
 
 // ---------- Hilfen ----------
-async function kitHost(page, app, game, { bots = 0, name = 'Anna' } = {}) {
-  await login(page, app, name); await selectGame(page, game);
-  await page.locator('#host-form button[type=submit]').click(); await expect(page.locator('#kg')).toBeVisible();
-  await page.evaluate(() => send('sit'));
-  for (let i = 0; i < bots; i++) await page.evaluate(() => send('addBot'));
-  return page.evaluate(() => lastState.code);
-}
 async function pokerHost(page, app, game = 'poker', name = 'Anna') {
   await login(page, app, name); await selectGame(page, game);
   await page.locator('#host-form button[type=submit]').click(); await page.locator('[data-sit]').first().click();
   return page.evaluate(() => lastState.code);
 }
 async function guest(browser, info, app, code, name, { mode = 'watch', sit = true } = {}) {
-  const ctx = await browser.newContext({ ...info.project.use });
-  const p = await ctx.newPage(); await login(p, app, name); await p.evaluate(([c, m]) => joinAndEnter(c, m), [code, mode]);
-  await expect.poll(() => p.evaluate(() => lastState?.code)).toBe(code);
+  const { page: p, context: ctx } = await openRoomPeer(browser, app, { code, name, mode, contextOptions: { ...info.project.use } });
   if (sit) await p.locator('[data-sit]').first().click();
   return { ctx, p };
 }
@@ -95,8 +88,8 @@ test('ART-W4 Poker: Auswahl, Gast, Geheimhaltung, späte Zuschauerin, Neuladen, 
   const ben = await guest(browser, info, app, code, 'Ben'), others = [ben.ctx];
   try {
     await expect.poll(() => page.evaluate(() => lastState.seats.filter(Boolean).length)).toBe(2);
-    expect((await page.evaluate(() => send('settings', { autoNext: false }))).ok).toBe(true);
-    expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+    await emit(page, 'settings', { autoNext: false, turnTime: 0 });
+    await emit(page, 'start');
     await expect.poll(() => page.evaluate(() => !!lastState.hand && !lastState.hand.done)).toBe(true);
     await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
     await expect.poll(() => page.locator('#game .card.back').count()).toBeGreaterThan(0); // Karten des Gegners verdeckt (mobil im Platz ausgeblendet)
@@ -130,8 +123,8 @@ test('ART-W4 Poker: Auswahl, Gast, Geheimhaltung, späte Zuschauerin, Neuladen, 
 
 test('ART-W4 Skat: Auswahl, Bots, Geheimhaltung, Tastatur, Wechsel, Standard; TW-09 Würfel → Brett → Karten ohne Vermischung', async ({ page, app }, info) => {
   test.setTimeout(300000);
-  await kitHost(page, app, 'skat', { bots: 2 });
-  await page.evaluate(() => send('start')); await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
+  await hostRoom(page, app, 'skat', { bots: 2 });
+  await emit(page, 'start'); await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
   await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
   await expect(page.locator('#kg .kc:not(.kc-back)').first()).toBeVisible();
   const standard = await probe(page);
@@ -160,15 +153,15 @@ test('ART-W4 Skat: Auswahl, Bots, Geheimhaltung, Tastatur, Wechsel, Standard; TW
 test('ART-W4: fehlende Welt-Datei → Standard; reduzierte Bewegung; Mobil ohne Überlauf; Auswahl per Tippen bleibt', async ({ page, app, browser, browserName }, info) => {
   test.setTimeout(150000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const code = await kitHost(page, app, 'mogeln', { bots: 2 });
+  const code = await hostRoom(page, app, 'mogeln', { bots: 2 });
   const cleo = await guest(browser, info, app, code, 'Cleo', { sit: false });
   try {
-  await page.evaluate(() => send('start')); await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
+  await emit(page, 'start'); await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
   await page.evaluate(() => ThemeWorlds.ready);
   await pickKit(page, 'TW-10'); await expectWorld(page, 'TW-10');
   const anim = await page.evaluate(() => [...document.querySelectorAll('#kg .kc, #kg .kg-main, #kg .fan i')].filter((e) => getComputedStyle(e).animationName !== 'none').length);
   expect(anim).toBe(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   // Auswahl einer Karte (Tippen/Klicken) funktioniert unter der Welt wie vorher, die Markierung bleibt sichtbar
   if (await page.evaluate(() => lastState.turnId === lastState.you.id)) {
     const c = page.locator('#kg .kg-hand .kc:not(:disabled)').last(); // überlappende Hand: die oberste Karte ist ganz frei
@@ -193,11 +186,11 @@ for (const game of [...POKER_GAMES, ...CLASSIC_GAMES].filter((g) => !['poker', '
       if (game === 'omaha') {
         const code = await pokerHost(page, app, 'omaha'); const ben = await guest(browser, info, app, code, 'Ben'); others.push(ben.ctx);
         await expect.poll(() => page.evaluate(() => lastState.seats.filter(Boolean).length)).toBe(2);
-        await page.evaluate(() => send('settings', { autoNext: false })); expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+        await emit(page, 'settings', { autoNext: false, turnTime: 0 }); await emit(page, 'start');
         await expect.poll(() => page.evaluate(() => !!lastState.hand)).toBe(true);
       } else {
-        await kitHost(page, app, game, { bots: Math.max(1, (MIN[game] || 2) - 1) });
-        expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+        await hostRoom(page, app, game, { bots: Math.max(1, (MIN[game] || 2) - 1) });
+        await emit(page, 'start');
         await expect.poll(() => page.evaluate(() => lastState.phase), { timeout: 15000 }).toBe('playing');
       }
       await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
@@ -208,8 +201,8 @@ for (const game of [...POKER_GAMES, ...CLASSIC_GAMES].filter((g) => !['poker', '
         await expectWorld(page, id, standard);
         await shot(page, `${game}-${id.toLowerCase()}`, info);
       }
-      expect((await page.evaluate(() => send('setCardWorld', { world: 'TW-08' }))).ok).toBe(false); // Brettwelt gibt es hier nicht
-      expect((await page.evaluate(() => send('setCardWorld', { world: '' }))).ok).toBe(true);
+      await emit(page, 'setCardWorld', { world: 'TW-08' }, { ok: false }); // Brettwelt gibt es hier nicht
+      await emit(page, 'setCardWorld', { world: '' });
       await expectStandard(page, standard);
     } finally { for (const c of others) await c.close(); }
   });

@@ -1,13 +1,14 @@
 import { expectRoomAction as emit } from './room-action.js';
-import {test,expect,login,selectGame} from './helpers.js';
+import { test, expect, openRoomPeer } from './helpers.js';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import { hostRoom } from './table.js';
 
 const before=process.env.CARD_UX_STAGE==='before';
 async function table(page,browser,app,info,game,variant='classic'){
-  await login(page,app,'Anna');await selectGame(page,game);await page.locator('#host-variant').selectOption(variant);await page.locator('#host-form button[type=submit]').click();await expect(page.locator('#kg')).toBeVisible();await emit(page,'sit');await emit(page,'settings',{turnTime:0,startAction:false});
-  const code=await page.evaluate(()=>lastState.code),context=await browser.newContext({...info.project.use,viewport:page.viewportSize(),reducedMotion:'reduce'}),guest=await context.newPage();
-  await login(guest,app,'Sebastian');await guest.evaluate((code)=>joinAndEnter(code,'sit'),code);await expect.poll(()=>guest.evaluate(()=>lastState?.you?.inRound||lastState?.you?.playing)).toBe(true);await emit(page,'start');await expect.poll(()=>page.evaluate(()=>lastState.phase)).toBe('playing');await expect.poll(()=>guest.evaluate(()=>lastState.phase)).toBe('playing');return {guest,context};
+  const code=await hostRoom(page,app,game,{variant,settings:{turnTime:0,startAction:false}});
+  const { page: guest, context } = await openRoomPeer(browser, app, { code, name: 'Sebastian', contextOptions: {...info.project.use,viewport:page.viewportSize(),reducedMotion:'reduce'} });
+  await expect.poll(()=>guest.evaluate(()=>lastState?.you?.inRound||lastState?.you?.playing)).toBe(true);await emit(page,'start');await expect.poll(()=>page.evaluate(()=>lastState.phase)).toBe('playing');await expect.poll(()=>guest.evaluate(()=>lastState.phase)).toBe('playing');return {guest,context};
 }
 for(const game of ['farbenchaos','stapelrennen','zehnetappen'])test(`Before card interaction audit ${game}`,async({page,browser,app},info)=>{
   test.skip(!before,'Explicit before-capture run only.');test.setTimeout(60000);

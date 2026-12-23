@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Room, CARDS, COLORS, DECK, complete, rent, botMove } from '../games/monopoly-deal/room.js';
+import { seedAll } from './helpers/seeded-random.js';
 function table(n = 2) {
   const r = new Room('DEAL', {}, () => {});
   const ids = Array.from({ length: n }, (_, i) => { const p = r.addPlayer('S' + i, null); r.sit(p.id); return p.id; });
@@ -78,7 +79,8 @@ test('Monopoly Deal: Mietverdopplungen zählen mit, Haus/Hotel und Deal Breaker 
   r.play(b, action('breaker'), { target: a, group: group.id }); r.respond(a, false);
   assert.ok(r.sets[b].includes(group)); assert.equal(r.sets[a].length, 0); assert.ok(group.house && group.hotel); r.dispose();
 });
-test('Monopoly Deal: 120 Bot-Partien enden ohne verlorene Karten oder ungültige Sätze', () => {
+test('Monopoly Deal: 120 Bot-Partien enden ohne verlorene Karten oder ungültige Sätze', (t) => {
+  seedAll(t, 1201);
   for (let i = 0; i < 120; i++) {
     const { r } = table(2 + i % 4); let steps = 0;
     while (r.phase === 'playing' && steps++ < 20000) { botMove(r, r.currentId); if (steps % 20 === 0) invariant(r); }

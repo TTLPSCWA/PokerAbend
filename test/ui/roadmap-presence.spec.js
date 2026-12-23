@@ -1,8 +1,8 @@
-import { test, expect } from './helpers.js';
-import { readFileSync } from 'node:fs';
+import { test, expect, login } from './helpers.js';
+import { resolvedRoadmap } from '../../games/roadmap.js';
 
 test('Konsolidierte V2-Roadmap: Besucher sehen neue Planungen, geplante Spiele bleiben nicht startbar', async ({ page, app }, info) => {
-  await start(page, app, 'Anna');
+  await start(page, app);
   await page.evaluate(() => { location.hash = '#roadmap'; });
   await expect(page.locator('.roadmap-card.current')).toContainText('Benachrichtigungen');
   await page.locator('[data-roadmap-stage="spaeter"] > summary').click();
@@ -18,7 +18,9 @@ test('Konsolidierte V2-Roadmap: Besucher sehen neue Planungen, geplante Spiele b
   await expect(page.locator('#host-dlg')).toContainText('Bereits spielbar');
   await page.locator('#host-dlg .host-close').click();
   // Noch nicht gebaute Spiele aus der Roadmap selbst (Stand heute: keins mehr – dann entfällt die Schleife) dürfen nicht startbar sein
-  const open = (await (await page.request.get(app.url + '/roadmap')).json()).flatMap((s) => s.punkte).filter((p) => p.art === 'spiel' && !p.erledigt).map((p) => p.id);
+  const sections = await (await page.request.get(app.url + '/roadmap')).json();
+  expect(sections, 'die Seite zeigt den Stand, den test/v2-roadmap.test.js gegen die Planung prüft').toEqual(JSON.parse(JSON.stringify(resolvedRoadmap())));
+  const open = sections.flatMap((s) => s.punkte).filter((p) => p.art === 'spiel' && !p.erledigt).map((p) => p.id);
   for (const id of open) {
     if (!(await page.locator(`[data-plan="${id}"]`).count())) continue;
     await page.locator(`[data-plan="${id}"]`).click();
@@ -26,37 +28,15 @@ test('Konsolidierte V2-Roadmap: Besucher sehen neue Planungen, geplante Spiele b
     await expect(page.locator('#host-form')).toHaveCount(0);
     await page.locator('#host-dlg .host-close').click();
   }
-  const response = await page.request.get(app.url + '/roadmap');
-  const sections = await response.json();
-  const plan = JSON.parse(readFileSync(new URL('../../docs/roadmap/plan.json', import.meta.url), 'utf8'));
-  const points = sections.flatMap(s => s.punkte);
-  for (const task of plan.tasks) for (const id of task.public_roadmap_ids) {
-    const matches = points.filter(p => p.id === id);
-    expect(matches, `${task.id}: ${id}`).toHaveLength(1);
-    // Only explicitly authorized, implemented packages may complete public points.
-    expect(!!matches[0].erledigt, id).toBe(['v2-erfolge-ausbauen', 'v2-online-verbessern', 'v2-bot-schwierigkeit', 'v2-audit', 'v2-backup-migration', 'v2-account-identity', 'v2-platform-integration', 'v2-admin-rueckblicke', 'v2-admin-bestenlisten', 'v2-admin-sicherheit', 'gebietskampf', 'staedtehandel', 'discord-1', 'discord-3', 'discord-4', 'v2-session-security', 'v2-liquid-glass', 'v2-security-tests', 'discord-5', 'v2-historical-rankings', 'v2-player-profiles', 'v2-account-achievements', 'v2-profile-preferences', 'v2-privacy', 'v2-einstellungen', 'v2-release-migration'].includes(id));
-  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('v2-roadmap.png'), fullPage: true });
 });
 
-async function start(page, app, name) {
-  await page.addInitScript((name) => {
-    localStorage.setItem('poker:showplanned', 'true'); // Altbestand muss beim Start verschwinden.
-    if (!localStorage.getItem('poker:name')) {
-      localStorage.setItem('poker:name', JSON.stringify(name));
-      localStorage.setItem('poker:avatar', JSON.stringify('🦉'));
-      localStorage.setItem('poker:prefs', JSON.stringify({ intros: false }));
-    }
-  }, name);
-  await page.goto(app.url);
-  await page.getByLabel('Passwort').fill(app.password);
-  await page.getByRole('button', { name: 'Reinkommen' }).click();
-  await expect(page.locator('#hub')).toBeVisible();
-}
+// showplanned: Altbestand früherer Versionen, muss beim Start verschwinden.
+const start = (page, app) => login(page, app, 'Anna', { stored: { showplanned: true } });
 
 test('Roadmap: Navigation, Filter, Spielregeln und gemerkte abgeschlossene Etappen', async ({ page, app }, info) => {
-  await start(page, app, 'Anna');
+  await start(page, app);
   expect(await page.evaluate(() => localStorage.getItem('poker:showplanned'))).toBeNull();
   const response = await page.request.get(app.url + '/roadmap');
   expect(response.ok()).toBe(true);
@@ -93,11 +73,11 @@ test('Roadmap: Navigation, Filter, Spielregeln und gemerkte abgeschlossene Etapp
 });
 
 test('Presence: zweiter Browser, Unsichtbarkeit, Tisch zuschauen und Trennen', async ({ page, app, browser }, info) => {
-  await start(page, app, 'Anna');
+  await start(page, app);
   const otherContext = await browser.newContext({ viewport: page.viewportSize() });
   try {
     const other = await otherContext.newPage();
-    await start(other, app, 'Ben');
+    await login(other, app, 'Ben');
     if (page.viewportSize().width < 641) await page.locator('.presence-mobile > summary').click();
     const list = page.locator(page.viewportSize().width < 641 ? '.presence-mobile .presence-list' : '.presence-desktop .presence-list');
     await expect(list).toContainText('Ben', { timeout: 7000 });

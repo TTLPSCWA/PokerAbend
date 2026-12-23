@@ -6,17 +6,13 @@ import { GAMES } from '../games/index.js';
 import { Room as ClassicRoom } from '../games/farbenchaos/room.js';
 import { BOTS } from '../games/bots.js';
 import { scoreKey, variantName } from '../games/variants.js';
-import { seeded } from './sim-helpers.js';
 import { i18nContext } from './i18n-harness.js';
 import { backlogKitFor } from './helpers/client-helpers.js';
+import { seedAll } from './helpers/seeded-random.js';
+import { unoTable } from './helpers/uno.js';
 
 const ghost = 'halloween-ghosthunt', modes = ['classic','flip','no-mercy','all-wild',ghost];
-function table(t, settings = {}, variant = ghost) {
-  const r = GAMES.farbenchaos.create('SPOOK', { variant, turnTime: 0, ...settings }, () => {});
-  t.after(() => r.dispose());
-  const ids = ['Anna','Ben','Cem'].map((name) => { const p = r.addPlayer(name, null); r.sit(p.id); return p.id; });
-  r.start(ids[0]); return { r, ids };
-}
+const table = (settings = {}, variant = ghost) => unoTable({ variant, settings: { turnTime: 0, ...settings } });
 function renderer({ reduced = true, calm = false, language = 'de' } = {}) {
   let def; const animations = [], dataset = {}, prefs = { calm };
   const area = { animate(frames, options) { const a = { frames, options, finished: Promise.resolve(), cancel() {} }; animations.push(a); return a; } };
@@ -37,7 +33,7 @@ function renderer({ reduced = true, calm = false, language = 'de' } = {}) {
 test('Spuknacht is a fifth selectable variant using the exact Classic engine, all options and a separate score key', (t) => {
   assert.deepEqual(GAMES.farbenchaos.variants.map((v) => v.id), modes);
   const settings = { handSize: 9, stacking: true, sevenZero: true, drawUntil: true, unoCall: true, strictPlus4: true, startAction: true, catchCall: true };
-  const { r } = table(t, settings), { r: classic } = table(t, settings, 'classic');
+  const { r } = table(settings), { r: classic } = table(settings, 'classic');
   assert.equal(r.constructor, ClassicRoom); assert.deepEqual(r.settings, classic.settings);
   assert.deepEqual(r.buildDeck(), classic.buildDeck()); assert.equal(r.buildDeck().length, 108);
   assert.equal(GAMES.farbenchaos.variants.at(-1).options, ClassicRoom.OPTIONS);
@@ -47,7 +43,7 @@ test('Spuknacht is a fifth selectable variant using the exact Classic engine, al
 });
 
 test('Spuknacht preserves Classic stacking, skip and reverse effects', (t) => {
-  const { r, ids: [a,b,c] } = table(t, { stacking: true });
+  const { r, ids: [a,b,c] } = table({ stacking: true });
   r.discard = ['3r']; r.hands[a] = ['Dr','4g']; r.hands[b] = ['Dy','4b'];
   r.play(a, 'Dr', null, true); r.play(b, 'Dy', null, true);
   assert.equal(r.pending, 4); const before = r.hands[c].length;
@@ -58,7 +54,7 @@ test('Spuknacht preserves Classic stacking, skip and reverse effects', (t) => {
 });
 
 test('Spuknacht preserves strict +4, seven-zero hand exchange and catchable UNO calls', (t) => {
-  const { r, ids: [a,b] } = table(t, { strictPlus4: true, sevenZero: true, unoCall: true, catchCall: true });
+  const { r, ids: [a,b] } = table({ strictPlus4: true, sevenZero: true, unoCall: true, catchCall: true });
   r.discard = ['3r']; r.hands[a] = ['Fw','5r','7r'];
   assert.throws(() => r.play(a, 'Fw', 'b', true));
   const other = [...r.hands[b]]; r.play(a, '7r', null, true, b); assert.deepEqual(r.hands[a], other);
@@ -68,7 +64,7 @@ test('Spuknacht preserves strict +4, seven-zero hand exchange and catchable UNO 
 });
 
 test('Spuknacht draw-until and final scoring use Classic rules and restore the chosen variant', (t) => {
-  const { r, ids: [a,b,c] } = table(t, { drawUntil: true });
+  const { r, ids: [a,b,c] } = table({ drawUntil: true });
   r.discard = ['5r']; r.hands[a] = ['9g','7y']; r.deck = ['2r','3b','4b'];
   r.draw(a); assert.equal(r.drawn, '2r'); assert.equal(r.hands[a].length, 5);
   r.turn = 0; r.drawn = null; r.discard = ['3r']; r.hands[a] = ['1r']; r.hands[b] = ['Dr','7g','Ww']; r.hands[c] = ['3b'];
@@ -79,8 +75,8 @@ test('Spuknacht draw-until and final scoring use Classic rules and restore the c
   assert.equal(restored.phase, 'lobby'); assert.deepEqual(restored.scores, r.scores); assert.deepEqual(restored.wins, r.wins);
 });
 
-test('Spuknacht completes 60 bot rounds without losing any of the 108 cards', () => {
-  const rng = seeded(311026);
+test('Spuknacht completes 60 bot rounds without losing any of the 108 cards', (t) => {
+  const rng = seedAll(t, 311026);
   for (let n = 0; n < 60; n++) {
     const r = GAMES.farbenchaos.create('BOT', { variant: ghost, turnTime: 0, stacking: n % 2 === 0, sevenZero: n % 3 === 0, catchCall: true, unoCall: true }, () => {});
     try {
@@ -96,7 +92,7 @@ test('Spuknacht completes 60 bot rounds without losing any of the 108 cards', ()
 });
 
 for (const variant of modes) test(`UNO material ${variant}: all actual card values have themed faces, readable symbols and a safe back`, (t) => {
-  const { r, ids: [a] } = table(t, {}, variant), { def } = renderer();
+  const { r, ids: [a] } = table({}, variant), { def } = renderer();
   const state = r.view(a), deck = r.buildDeck();
   const faces = [...new Set(deck.flatMap((c) => typeof c === 'string' ? [c] : c.faces))];
   for (const code of faces) {

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test, expect, login } from './helpers.js';
+import { test, expect, login, holdRoute } from './helpers.js';
 
 test.use({ ticketAdminPassword: 'Nur-fuer-Ticket-UI-Tests' });
 async function board(page, app, name = 'Anna') {
@@ -104,18 +104,16 @@ test('Board: Filter, Suche, Sortierung, gefilterter Markdown-Export und mobile N
 
 test('Langsames Laden des Ticket-Moduls: Anmeldung wartet auf die gemeinsamen Hub-Skripte', async ({ page, app }) => {
   await board(page, app);
-  let release;
-  await page.route('**/tickets.js', async (route) => { await new Promise((resolve) => { release = resolve; }); await route.continue(); });
+  const script = await holdRoute(page, '**/tickets.js');
   try {
     await page.reload({ waitUntil: 'commit' });
-    await expect.poll(() => typeof release).toBe('function');
+    await script.reached();
     await expect.poll(() => page.evaluate(() => typeof account === 'undefined' ? 0 : account.games.length)).toBeGreaterThan(0);
     expect(await page.evaluate(() => document.readyState)).toBe('loading');
     await expect(page.locator('#hub')).not.toBeVisible();
-  } finally { release?.(); }
+  } finally { await script.release(); }
   await expect(page.getByRole('heading', { name: 'Ticket-Board', exact: true })).toBeVisible();
   await expect(page.locator('.ticket-count')).toBeVisible();
-  await page.unroute('**/tickets.js');
 });
 
 test.describe('Ohne konfigurierte Verwaltung', () => {

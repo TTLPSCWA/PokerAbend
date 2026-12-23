@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Room, horns, rowPoints, deck, botMove } from '../games/sechs-nimmt/room.js';
+import { seedAll } from './helpers/seeded-random.js';
 
 function table(n = 3, settings = {}) {
   const room = new Room('SIX', settings, () => {});
@@ -57,7 +58,8 @@ test('6 nimmt!: Timer wählt fehlende Karten, Reconnect und Snapshot haben keine
   assert.equal(restored.phase, 'lobby'); assert.equal(restored.seats.length, 2); assert.deepEqual(restored.scores, r.scores);
   r.dispose(); restored.dispose();
 });
-test('6 nimmt!: 180 Bot-Partien mit allen Spielerzahlen enden, Karten und Hornochsen bleiben konsistent', () => {
+test('6 nimmt!: 180 Bot-Partien mit allen Spielerzahlen enden, Karten und Hornochsen bleiben konsistent', (t) => {
+  seedAll(t, 1203);
   for (let k = 0; k < 180; k++) {
     const { room: r } = table(2 + k % 9, { pro: k % 2 === 0 });
     let steps = 0;

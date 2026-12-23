@@ -1,47 +1,19 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, login, test } from './helpers.js';
+import { expect, login, test, linkDevice } from './helpers.js';
 import { playHall } from '../spielhalle-playthrough.js';
+import { button, expectHidden, expectWritable, leaseKey, openIdleGame } from './idle-play.js';
 
 const game = '/api/idle/spielhalle';
 const initialTime = 1_790_000_000_000;
 const evidence = fileURLToPath(new URL('../../docs/spielhalle/', import.meta.url));
-const leaseKey = 'poker:spielhalle:lease';
-const button = (page, label) => page.getByRole('button', { name: label, exact: true });
-const expectWritable = async (page, token) => {
-  await expect(button(page, 'Speichern')).toBeEnabled();
-  const ownsLease = await page.evaluate(
-    ({ key, token }) => sessionStorage.getItem(key) === token && sessionStorage.getItem(key + ':tab') === window.name,
-    { key: leaseKey, token },
-  );
-  expect(ownsLease, 'The writable board must belong to the confirmed browser session').toBe(true);
-};
 const openFromHub = async (page) => {
-  await page.evaluate(() => { location.hash = '#spiele/idle'; });
-  await expect(page.getByRole('heading', { name: 'Idle', exact: true })).toBeVisible();
-  await page.locator('li[data-id="spielhalle"] a[href="#idle/spielhalle"]').click();
-  // The preview already shows SH-P1 while the session request is in flight.
-  const opening = page.waitForResponse((response) => new URL(response.url()).pathname === game + '/session' &&
-    response.request().method() === 'POST');
-  await button(page, 'Spiel starten').click();
-  const response = await opening;
-  expect(response.ok()).toBe(true);
-  const { readOnly, token } = await response.json();
-  expect(readOnly).toBe(false);
-  expect(typeof token).toBe('string');
-  await expectWritable(page, token);
+  const token = await openIdleGame(page, 'spielhalle', 'Spiel starten');
   await expect(page.locator('.hall-shell')).toHaveAttribute('data-phase', 'SH-P1');
   return token;
 };
 
-test('ohne Freigabeschalter fehlt die Spielhalle im Katalog und in der öffentlichen API', async ({ page, app }) => {
-  await login(page, app);
-  const me = await (await page.request.get(app.url + '/me')).json();
-  expect(me.idleGames).toEqual([]);
-  expect((await page.request.get(app.url + game)).status()).toBe(404);
-  await page.evaluate(() => { location.hash = '#idle/spielhalle'; });
-  await expect(page.getByText('Dieses Spiel ist hier nicht freigegeben.')).toBeVisible();
-});
+test('ohne Freigabeschalter fehlt die Spielhalle im Katalog und in der öffentlichen API', async ({ page, app }) => { await login(page, app); await expectHidden(page, app, 'spielhalle'); });
 
 test.describe('Spielhalle auf ausdrücklich aktiviertem Testserver', () => {
   test.use({ idleHall: true });
@@ -90,7 +62,7 @@ test.describe('Spielhalle auf ausdrücklich aktiviertem Testserver', () => {
         if (phase > 1) {
           Object.assign(session, await api('/save', fields()));
           await page.reload();
-          await expectWritable(page, token);
+          await expectWritable(page, 'spielhalle', token);
         }
         await expect(page.locator('.hall-shell')).toHaveAttribute('data-phase', 'SH-P' + phase);
         if (complete) await expect(page.getByRole('heading', { name: 'Alle Abschlussziele erreicht' })).toBeVisible();
@@ -181,13 +153,13 @@ test.describe('Spielhalle auf ausdrücklich aktiviertem Testserver', () => {
       await next.locator('dialog[open]').getByRole('button', { name: 'Bestätigen' }).click();
       await expect(next.getByText('Schreibsitzung übernommen.')).toBeVisible();
       // Check the fencing over HTTP without generating an expected network error in the UI.
-      const oldLease = await page.evaluate((key) => sessionStorage.getItem(key), leaseKey);
+      const oldLease = await page.evaluate((key) => sessionStorage.getItem(key), leaseKey('spielhalle'));
       expect((await page.request.get(app.url + game, { headers: { 'x-idle-token': oldLease } })).status()).toBe(409);
     } finally { await next.close(); }
     await page.evaluate((key) => {
       sessionStorage.removeItem(key);
       I18n.select('en');
-    }, leaseKey);
+    }, leaseKey('spielhalle'));
     await page.goto(app.url + '/#spiele/idle');
     await expect(page.getByText('The Game Hall', { exact: true })).toBeVisible();
     await page.locator('li[data-id="spielhalle"] a').click();
@@ -202,12 +174,6 @@ test.describe('Spielhalle auf ausdrücklich aktiviertem Testserver', () => {
     await expect(page.getByText('Ungespeicherte Aktionen', { exact: true })).toBeVisible();
     await button(page, 'Speichern').click();
     await expect(page.getByText('Gespeichert · Rev. 1')).toBeVisible();
-    const post = async (device, path, data = {}) => device.request.post(app.url + path, {
-      data, headers: { 'x-requested-with': 'spieleabend' },
-    });
-    const link = await post(page, '/api/identity/link/create');
-    expect(link.ok()).toBe(true);
-    const { code } = await link.json();
     const originalDevice = page.context();
     const viewport = page.viewportSize();
     // Linking deliberately fences the first writer. Check its old lease via
@@ -218,8 +184,7 @@ test.describe('Spielhalle auf ausdrücklich aktiviertem Testserver', () => {
       const device = await other.newPage();
       await login(device, app, 'Ben');
       expect((await (await device.request.get(app.url + game)).json()).revision).toBe(0);
-      const redeem = await post(device, '/api/identity/link/redeem', { code });
-      expect(redeem.ok(), await redeem.text()).toBe(true);
+      await linkDevice(app, originalDevice, device);
       const oldView = await originalDevice.request.get(app.url + game, { headers: { 'x-idle-token': oldLease } });
       expect(oldView.status()).toBe(409);
       expect((await (await device.request.get(app.url + game)).json()).revision).toBe(1);

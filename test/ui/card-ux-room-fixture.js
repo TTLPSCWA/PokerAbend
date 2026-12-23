@@ -35,5 +35,5 @@ function configure(code,data){
   }else throw Error('Unsupported fixture');
   r.afterChange();r.onChange('state');return {game:r.game,turn:r.currentId,g:r.view(me).g};
 }
-process.on('message',(m)=>{if(m?.type!=='card-fixture')return;try{process.send({request:m.request,result:configure(m.code,m.data||{})});}catch(error){process.send({request:m.request,error:error.message});}});
-const ready=()=>console.log('TEST_READY:'+http.address().port);if(http.listening)ready();else http.once('listening',ready);
+process.on('message',(m)=>{try{process.send({request:m.request,result:configure(m.code,m.data||{})});}catch(error){process.send({request:m.request,error:error.message});}});
+const ready=()=>console.log('TEST_SERVER_READY:'+http.address().port);if(http.listening)ready();else http.once('listening',ready);

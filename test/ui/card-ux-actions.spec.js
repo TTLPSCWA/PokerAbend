@@ -1,7 +1,7 @@
 import {test,expect,emit,openTable,configure} from './card-ux-helpers.js';
-import {mkdirSync} from 'node:fs';
-import {resolve} from 'node:path';
-const shot=async(page,info,name)=>{const dir=resolve('artifacts/card-ux/after',info.project.name);mkdirSync(dir,{recursive:true});await page.screenshot({path:resolve(dir,name+'.png'),fullPage:true});};
+import { eachScreen, expectDockInView, takeShot } from './screens.js';
+import { swipe } from './arena-input.js';
+const shot = (page, info, name) => takeShot(page, info, name, { keep: 'CARD_UX_CAPTURE', dir: 'artifacts/card-ux/after' });
 const hand=async(page)=>page.evaluate(()=>JSON.stringify(lastState.g.hand));
 async function watchEmits(page){await page.evaluate(()=>{window.cixEmits=[];const original=socket.emit;socket.emit=function(event,data,...rest){if(['play','draw','discard','lay','hit','chooseColor','challenge'].includes(event))window.cixEmits.push({event,data:structuredClone(data)});return original.call(this,event,data,...rest);};});}
 
@@ -188,7 +188,7 @@ test('long hands stay fully reachable; scrolling and keyboard navigation never p
     const cards=Array.from({length:24},(_,i)=>`${i%9+1}${'ryg'[Math.floor(i/9)]}`);await configure(page,app,room.code,{hand:cards});await watchEmits(page);const original=await hand(page),list=page.locator('.kg-hand .kc');await expect(list).toHaveCount(24);expect(await list.last().evaluate((n)=>n.getBoundingClientRect().width)).toBeGreaterThanOrEqual(44);
     await list.first().focus();await list.first().press('End');await expect(list.last()).toBeFocused();await expect(list.last()).toBeInViewport();expect(await page.evaluate(()=>window.cixEmits.length)).toBe(0);
     if(info.project.name==='mobil'){
-      const session=await page.context().newCDPSession(page),box=await page.locator('.kg-hand').boundingBox(),y=Math.min(page.viewportSize().height-40,box.y+box.height/2);await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:270,y}]});await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:130,y}]});await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await session.detach();
+      const box=await page.locator('.kg-hand').boundingBox();await swipe(page,{x:270,y:Math.min(page.viewportSize().height-40,box.y+box.height/2)},{dx:-140,steps:1});
     }
     expect(await hand(page)).toBe(original);expect(await page.evaluate(()=>window.cixEmits.length)).toBe(0);await list.last().scrollIntoViewIfNeeded();if(info.project.use.hasTouch){const box=await list.last().boundingBox();await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);}else await list.last().click();await expect(list.last()).toHaveAttribute('aria-pressed','true');expect(await hand(page)).toBe(original);await shot(page,info,'uno-long-hand');
   }finally{await room.close();}
@@ -199,8 +199,7 @@ for(const game of ['farbenchaos','stapelrennen','zehnetappen'])test(`Card UX six
   try{
     await configure(page,app,room.code,{});
     if(game==='farbenchaos')await page.locator('.kg-hand [data-card="7r"]').first().click();else if(game==='stapelrennen')await page.locator('.kg-hand [data-i="2"]').click();else{for(const c of ['r','g','b']){const id=await page.evaluate((c)=>lastState.g.hand.find((x)=>x.c===c&&x.n===7).id,c);await page.locator(`.kg-hand [data-id="${id}"]`).click();}}
-    for(const [width,height] of [[1920,1080],[1440,900],[768,1024],[390,844],[360,800],[900,450]]){
-      await page.setViewportSize({width,height});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await expect(page.locator('.cix-turn strong')).toBeInViewport();const dock=await page.locator('#kg-dock').boundingBox();expect(dock.y).toBeGreaterThanOrEqual(0);expect(dock.y+dock.height).toBeLessThanOrEqual(height+1);await shot(page,info,`${game}-${width}x${height}`);
-    }
+    await eachScreen(page, async (size) => {await expect(page.locator('.cix-turn strong')).toBeInViewport();await expectDockInView(page);await shot(page,info,`${game}-${size}`);
+    });
   }finally{await room.close();}
 });

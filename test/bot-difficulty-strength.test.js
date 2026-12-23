@@ -1,7 +1,8 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {mkdirSync,writeFileSync} from 'node:fs';
+import test from 'node:test';import assert from 'node:assert/strict';import {writeFileSync} from 'node:fs';
 import {botFixture} from './bot-difficulty-harness.js';
 const results=[];
-function record(t,result){results.push(result);mkdirSync('artifacts',{recursive:true});writeFileSync('artifacts/v2-16-strength.json',JSON.stringify(results,null,2)+'\n');t.diagnostic(JSON.stringify(result));}
+// Die Zahlen stehen in der Testausgabe; eine Datei entsteht nur mit STRENGTH_REPORT=<pfad>.
+function record(t,result){results.push(result);if(process.env.STRENGTH_REPORT)writeFileSync(process.env.STRENGTH_REPORT,JSON.stringify(results,null,2)+'\n');t.diagnostic(JSON.stringify(result));}
 for(const game of ['viergewinnt','reversi','backgammon'])test(`V2-16 ${game}: 200 seeded Hard/Easy games, alternating seats; Backgammon uses legal home-board races`,t=>{
   let hard=0,easy=0,draw=0;for(let n=0;n<200;n++){
     const f=botFixture(game,n%2?['easy','hard']:['hard','easy'],20000+n,{doubling:false,turnTime:0});const {r,bots,rng}=f;

@@ -1,16 +1,12 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, openRoomPeer } from './helpers.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
-async function create(page, app, game, settings = {}) {
-  await login(page, app);
-  await selectGame(page, game);
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe(game);
-  if (Object.keys(settings).length) expect((await page.evaluate((settings) => send('settings', settings), settings)).ok).toBe(true);
-}
+const create = (page, app, game, settings) => hostRoom(page, app, game, { settings, sit: false });
 async function startWithBot(page) {
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
-  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
-  expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+  await emit(page, 'addBot');
+  await emit(page, 'start');
 }
 async function pause(page) {
   await page.getByRole('button', { name: 'Spiel für alle pausieren', exact: true }).click();
@@ -32,15 +28,13 @@ test('Gemeinsame Pause: sichtbar für Mitspieler, Host-Rechte und Reconnect', as
   await create(page, app, 'maumau');
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
   const code = await page.evaluate(() => lastState.code);
-  const context = await browser.newContext({ viewport: page.viewportSize(), isMobile: info.project.name === 'mobil', hasTouch: info.project.name === 'mobil' });
+  const { page: guest, context } = await openRoomPeer(browser, app, { code, name: 'Ben', contextOptions: { viewport: page.viewportSize(), isMobile: info.project.name === 'mobil', hasTouch: info.project.name === 'mobil' } });
   try {
-    const guest = await context.newPage(); await login(guest, app, 'Ben');
-    await guest.evaluate((code) => joinAndEnter(code, 'sit'), code);
-    expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+    await emit(page, 'start');
     await pause(page);
     await expect(guest.locator('#game-pause-banner')).toBeVisible();
     await expect(guest.locator('[data-game-pause]')).toHaveCount(0);
-    expect((await guest.evaluate(() => send('gamePause', { paused: false }))).ok).toBe(false);
+    await emit(guest, 'gamePause', { paused: false }, { ok: false });
     expect(await page.locator('#kg-main').evaluate((el) => el.inert)).toBe(true);
     expect(await guest.locator('#kg-dock').evaluate((el) => el.inert)).toBe(true);
     await page.reload();
@@ -56,8 +50,8 @@ test('Gemeinsame Pause: sichtbar für Mitspieler, Host-Rechte und Reconnect', as
 test('Poker: vorhandenes Anhalten nutzt dieselbe gemeinsame Pause', async ({ page, app }) => {
   await create(page, app, 'poker');
   await page.locator('[data-sit]').first().click();
-  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
-  expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+  await emit(page, 'addBot');
+  await emit(page, 'start');
   await page.locator('#freeze-btn').click();
   await expect(page.locator('#game-pause-banner')).toBeVisible();
   expect(await page.evaluate(() => lastState.gamePaused && lastState.frozen)).toBe(true);

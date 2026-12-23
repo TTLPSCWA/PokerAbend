@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
+import { existsSync, writeFileSync, readFileSync, readdirSync, statSync, utimesSync } from 'node:fs';
 import { createConnection } from 'node:net';
-import { networkInterfaces, tmpdir } from 'node:os';
+import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -19,6 +19,7 @@ import { openIdleStorage } from '../server/idle/storage.js';
 import { spielhalleEngine } from '../server/idle/spielhalle.js';
 import { studioEngine } from '../server/idle/studio.js';
 import { factoryEngine } from '../server/idle/factory.js';
+import { testDirectory } from './helpers/temp-dir.js';
 
 const gitBash = join(process.env.ProgramFiles || 'C:/Program Files', 'Git', 'bin', 'bash.exe');
 const shell = process.platform === 'win32' && existsSync(gitBash) ? gitBash : 'bash';
@@ -27,8 +28,8 @@ const repo = fileURLToPath(new URL('..', import.meta.url));
 const slash = (p) => p.replace(/\\/g, '/');
 const bash = (args, options = {}) => spawnSync(shell, args, { encoding: 'utf8', cwd: repo, timeout: 45_000, ...options });
 function scratch(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'restore-fixture-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const dir = testDirectory(t, 'restore-fixture-');
+
   return dir;
 }
 

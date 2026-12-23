@@ -1,4 +1,4 @@
-import { legacySeeded } from './helpers/seeded-random.js';
+import { legacySeeded, seedAll } from './helpers/seeded-random.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bestHand, compareScores, newDeck, shuffle, category, outlook } from '../games/poker/engine/cards.js';
@@ -150,7 +150,8 @@ test('Pre-flop zählt der Big Blind als Bet: 3 Raises, dann Schluss', () => {
   assert.equal(t.legal(t.hand.toAct).canRaise, false);
 });
 
-test('Schnelle Kategorie stimmt mit der vollen Auswertung überein', () => {
+test('Schnelle Kategorie stimmt mit der vollen Auswertung überein', (t) => {
+  seedAll(t, 1205);
   for (let i = 0; i < 20000; i++) {
     const cards = shuffle(newDeck()).slice(0, 5 + (i % 3));
     assert.equal(category(cards), bestHand(cards).category, cards.join(' '));

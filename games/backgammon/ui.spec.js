@@ -1,19 +1,15 @@
-import { test, expect, login,openRoomPeer, selectGame } from '../../test/ui/helpers.js';
-import { mkdirSync } from 'node:fs';
+import { test, expect, openRoomPeer } from '../../test/ui/helpers.js';
 import { applyMove, positionValue } from './rules.js';
+import { eachScreen, expectDockInView, takeShot } from '../../test/ui/screens.js';
+import { pace } from '../../test/ui/room-state.js';
+import { expectRoomAction as emit } from '../../test/ui/room-action.js';
+import { hostRoom } from '../../test/ui/table.js';
 
-const CAPTURE = process.env.CLASSIC_CAPTURE_EVIDENCE === '1' ? 'public/games/backgammon/evidence' : 'games/backgammon/_artifacts/screenshots';
+const EVIDENCE = { keep: 'CLASSIC_CAPTURE_EVIDENCE', dir: 'public/games/backgammon/evidence' };
 test.use({ createLimit: '100' });
 
 const state = (page) => page.evaluate(() => lastState);
 const firstMove = (page) => page.locator('[data-g=bgm-move]').first();
-
-async function emit(page, event, data = {}) {
-  const reply = await page.evaluate(({ event, data }) => new Promise((resolve, reject) => {
-    socket.timeout(10_000).emit(event, data, (error, result) => error ? reject(error) : resolve(result));
-  }), { event, data });
-  expect(reply.ok, reply.error).toBe(true);
-}
 
 async function waitForRevision(page, previous, revision, action) {
   const { code, g: { roundKey } } = previous;
@@ -38,10 +34,7 @@ async function clickAndAdvance(page, button, before, action) {
 
 test('Backgammon: two real players, legal preview, undo, pause, reconnect, spectator and six viewports', async ({ page, browser, app }, info) => {
   test.setTimeout(240_000);
-  await login(page, app);
-  await selectGame(page, 'backgammon');
-  await page.locator('#host-form button[type=submit]').click();
-  await emit(page, 'sit');
+  await hostRoom(page, app, 'backgammon');
   const code = (await state(page)).code;
   const contexts = [];
   async function add(name, sit = true) {
@@ -100,19 +93,13 @@ test('Backgammon: two real players, legal preview, undo, pause, reconnect, spect
     await emit(page, 'gamePause', { paused: false });
     await expect.poll(async () => (await state(actor))?.gamePaused).toBe(false);
     await expect(firstMove(actor)).toBeEnabled();
-
-    mkdirSync(CAPTURE, { recursive: true });
-    await actor.screenshot({ path: `${CAPTURE}/playing-${info.project.name}.png`, fullPage: true });
+    await takeShot(actor,info,'playing',{...EVIDENCE,projectLast:true});
     if (info.project.name === 'desktop') {
-      for (const [width, height] of [[1920, 1080], [1440, 900], [768, 1024], [390, 844], [360, 800], [900, 450]]) {
-        await actor.setViewportSize({ width, height });
-        expect(await actor.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+      await eachScreen(actor, async (size, { width, height }) => {
         await expect(actor.locator('.bgm-heading')).toBeVisible({ visible: height > 550 }); // im niedrigen Querformat macht die Überschrift Platz für das Brett
-        const dock = await actor.locator('#kg-dock').boundingBox();
-        expect(dock.y).toBeGreaterThanOrEqual(0);
-        expect(dock.y + dock.height).toBeLessThanOrEqual(height + 1);
-        await actor.screenshot({ path: `${CAPTURE}/${width}x${height}.png`, fullPage: true });
-      }
+        await expectDockInView(actor);
+        await takeShot(actor,info,size,{...EVIDENCE,project:false});
+      });
     }
 
     current = await waitForRevision(actor, current, current.g.revision, 'Fortsetzen der Eröffnung');
@@ -140,7 +127,7 @@ test('Backgammon: two real players, legal preview, undo, pause, reconnect, spect
         event = 'cubeAnswer';
         data.accept = true;
         if (!cubeShot) {
-          await turnPage.screenshot({ path: `${CAPTURE}/double-${info.project.name}.png`, fullPage: true });
+          await takeShot(turnPage,info,'double',{...EVIDENCE,projectLast:true});
           cubeShot = true;
         }
       } else if (g.stage === 'roll') {
@@ -154,8 +141,7 @@ test('Backgammon: two real players, legal preview, undo, pause, reconnect, spect
           positionValue(applyMove(g.board, color, a), color))[0];
         Object.assign(data, best);
       }
-      // Maintain the existing pacing for the production socket bucket (8 events/second).
-      await turnPage.waitForTimeout(140);
+      await pace(turnPage);
       await emit(turnPage, event, data);
       current = await waitForRevision(turnPage, current, g.revision + 1, event);
     }
@@ -163,7 +149,7 @@ test('Backgammon: two real players, legal preview, undo, pause, reconnect, spect
     const finalView = await waitForRevision(spectator, current, current.g.revision, 'Matchende beim Zuschauer');
     expect(finalView.phase).toBe('over');
     await expect(spectator.locator('.kg-over')).toBeVisible();
-    await page.screenshot({ path: `${CAPTURE}/match-end-${info.project.name}.png`, fullPage: true });
+    await takeShot(page,info,'match-end',{...EVIDENCE,projectLast:true});
   } finally {
     for (const context of contexts) await context.close();
   }

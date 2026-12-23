@@ -3,10 +3,11 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync, readdirSync, readFileSync, statSync, utimesSync } from 'node:fs';
+import { existsSync, writeFileSync, readdirSync, readFileSync, statSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tempDir } from './helpers/temp-dir.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url)).replace(/[\\/]$/, '');
 const SCRIPT = join(root, 'scripts', 'release-check.sh').split('\\').join('/');
@@ -44,7 +45,7 @@ const posix = (p) => p.split('\\').join('/');
 
 // Der Healthcheck-Server läuft als eigener Prozess: spawnSync blockiert sonst die Ereignisschleife dieses Prozesses, und der Server könnte nicht antworten.
 // Antwort und Statuscode liest er bei jeder Anfrage aus einer Datei, die die Tests umschreiben.
-const stateDir = mkdtempSync(join(tmpdir(), 'rc-health-'));
+const stateDir = tempDir('rc-health-');
 const stateFile = join(stateDir, 'state.json');
 const setHealth = (body, status = 200) => writeFileSync(stateFile, JSON.stringify({ body, status }));
 let health, healthUrl;
@@ -63,7 +64,7 @@ const GOOD_ENV = ['DOMAIN=spiele.example.org', 'IMAGE=ghcr.io/example/pokerabend
   'FEATURE_RANKED=on', 'FEATURE_CAMERA=off', 'DISABLED_GAMES=blackjack,sudoku', 'MAX_ROOMS=60'].join('\n') + '\n';
 
 function backupDir({ ageHours = 1, corrupt = false, files = ['leaderboard.json', 'rooms.json', 'accounts.json', 'secret.key'] } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'rc-backup-')), data = mkdtempSync(join(tmpdir(), 'rc-data-'));
+  const dir = tempDir('rc-backup-'), data = tempDir('rc-data-');
   for (const f of files) writeFileSync(join(data, f), f === 'secret.key' ? 'x'.repeat(64) : '{"schemaVersion":1,"padding":"' + 'x'.repeat(200) + '"}');
   const name = 'spieleabend-2026-11-08_0430.tar.gz', archive = posix(join(dir, name));
   if (corrupt) writeFileSync(archive, 'das ist kein tar-archiv '.repeat(20));
@@ -72,7 +73,7 @@ function backupDir({ ageHours = 1, corrupt = false, files = ['leaderboard.json',
   utimesSync(archive, when, when);
   return dir;
 }
-function envFile(text = GOOD_ENV) { const dir = mkdtempSync(join(tmpdir(), 'rc-env-')); const file = join(dir, '.env'); writeFileSync(file, text, { mode: 0o600 }); return file; }
+function envFile(text = GOOD_ENV) { const dir = tempDir('rc-env-'); const file = join(dir, '.env'); writeFileSync(file, text, { mode: 0o600 }); return file; }
 function run(mode, env = {}) {
   const r = spawnSync(shell, [SCRIPT, mode], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: process.env.HOME || '', SYSTEMROOT: process.env.SYSTEMROOT || '', RELEASE_CHECK_SKIP_DOCKER: '1', HEALTH_WAIT_S: '3', ...env }, timeout: 60000 });
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
@@ -113,7 +114,7 @@ test('.env: keine Datei → Fehler; Discord nur ganz oder gar nicht; PUBLIC_URL 
 test('Sicherung: fehlender Ordner, keine Archive, zu alt, beschädigt → Fehler; frisch und lesbar → OK', { skip }, () => {
   const common = { ENV_FILE: posix(envFile()), HEALTH_URL: healthUrl };
   assert.match(run('vorher', { ...common, BACKUP_DIR: posix(join(tmpdir(), 'rc-gibt-es-nicht')) }).out, /Sicherungsordner .* gibt es nicht/);
-  assert.match(run('vorher', { ...common, BACKUP_DIR: posix(mkdtempSync(join(tmpdir(), 'rc-leer-'))) }).out, /Keine Sicherung/);
+  assert.match(run('vorher', { ...common, BACKUP_DIR: posix(tempDir('rc-leer-')) }).out, /Keine Sicherung/);
   const old = run('vorher', { ...common, BACKUP_DIR: posix(backupDir({ ageHours: 80 })) });
   assert.equal(old.code, 1); assert.match(old.out, /Sicherung ist 80 Stunden alt/);
   assert.equal(run('vorher', { ...common, BACKUP_DIR: posix(backupDir({ ageHours: 80 })), MAX_BACKUP_AGE_H: '100' }).code, 0, 'Grenze einstellbar');

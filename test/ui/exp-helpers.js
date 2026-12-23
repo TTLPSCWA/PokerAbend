@@ -1,59 +1,17 @@
 import { expectRoomAction as ok, sendRoomAction as send } from './room-action.js';
 // Gemeinsame Bausteine für die EXP-Spielpaket-Specs (Klang, Bewegung, Highlight je Spiel).
-import { expect, login, selectGame } from './helpers.js';
+import { expect } from './helpers.js';
 import { mkdirSync } from 'node:fs';
+import { takeShot } from './screens.js';
 
 export { send };
 export const state = (page) => page.evaluate(() => lastState);
 export { ok };
+export { calm, openTable, watch } from './table.js';
 export const soundLog = (page) => page.evaluate(() => { window.__soundLog = []; });
 export const sounds = (page) => page.evaluate(() => (window.__soundLog || []).map((entry) => entry.event));
-/** „Animationen reduzieren“ über den echten Schalter in den Einstellungen setzen (vor dem Öffnen eines Tisches). */
-export async function calm(page) {
-  await page.evaluate(() => { location.hash = '#einstellungen/anzeige'; });
-  await page.locator('[data-set="display.calm"]').check();
-}
-
-/** Host eröffnet den Tisch und setzt sich; weitere Menschen kommen in eigenen Browser-Kontexten dazu. */
-export async function openTable(page, app, browser, game, { guests = [], settings, sit = {}, reduced = false } = {}) {
-  await login(page, app); if (reduced) await calm(page); await selectGame(page, game);
-  await page.locator('#host-form button[type=submit]').click();
-  await expect(page.locator(`[data-scene="${game}"]`)).toBeVisible();
-  await ok(page, 'sit', sit);
-  if (settings) await ok(page, 'settings', settings);
-  const code = await page.evaluate(() => lastState.code), contexts = [], others = [];
-  for (const name of guests) {
-    const context = await browser.newContext({ viewport: page.viewportSize() || undefined }); contexts.push(context);
-    const other = await context.newPage();
-    await login(other, app, name);
-    await other.evaluate((code) => joinAndEnter(code, 'sit'), code);
-    others.push(other);
-  }
-  if (guests.length) await expect.poll(() => page.evaluate(() => lastState.players.filter((p) => p.seated).length)).toBe(1 + guests.length);
-  return { code, others, close: async () => { for (const context of contexts) await context.close(); } };
-}
-
-/** Zuschauer in eigenem Kontext; liefert die Seite und eine Aufräumfunktion. */
-export async function watch(page, app, browser, name = 'Zuschauer') {
-  const code = await page.evaluate(() => lastState.code), context = await browser.newContext({ viewport: page.viewportSize() || undefined });
-  try {
-    const watcher = await context.newPage();
-    await login(watcher, app, name);
-    await watcher.evaluate((code) => joinAndEnter(code, 'watch'), code);
-    return { watcher, close: () => context.close() };
-  } catch (error) {
-    await context.close();
-    throw error;
-  }
-}
-
 /** Dauerhafter Nachweis nur mit EXP_CAPTURE=1, sonst im Testausgabe-Ordner. */
-export async function evidence(page, info, id, name) {
-  let path = info.outputPath(`${name}.png`);
-  if (process.env.EXP_CAPTURE === '1') { const dir = `docs/design/experience/${id}`; mkdirSync(dir, { recursive: true }); path = `${dir}/${name}-${info.project.name}.png`; }
-  await page.screenshot({ path });
-  return path;
-}
+export const evidence = (page, info, id, name) => takeShot(page, info, name, { keep: 'EXP_CAPTURE', dir: `docs/design/experience/${id}`, projectLast: true, fullPage: false });
 
 /** Zeichnet neue Web-Animationen auf: Dauer und animierte Eigenschaften (nur transform/opacity sind erlaubt). */
 export async function recordAnimations(page) {

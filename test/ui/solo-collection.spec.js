@@ -1,18 +1,19 @@
 import {test,expect,login} from './helpers.js';
-import {mkdirSync} from 'node:fs';
 import * as snake from '../../public/singleplayer/snake-logic.js';
 import * as memory from '../../public/singleplayer/memory-logic.js';
 import * as mines from '../../public/singleplayer/minesweeper-logic.js';
 import * as nonogram from '../../public/singleplayer/nonogramm-logic.js';
 import * as soko from '../../public/singleplayer/sokoban-logic.js';
+import { SCREENS, takeShot, fitsWidth } from './screens.js';
+import { swipe } from './arena-input.js';
 const engines={snake,memory,minesweeper:mines,nonogramm:nonogram,sokoban:soko},ids=Object.keys(engines);
 const key=id=>'poker:singleplayer:'+id;
 async function saved(page,id){return page.evaluate(key=>JSON.parse(localStorage.getItem(key))?.state,key(id));}
-async function shot(page,info,name){const dir=process.env.SOLO_FIVE_CAPTURE==='1'?'docs/solo-games/collection-screenshots':'artifacts/solo-five-screenshots';mkdirSync(dir,{recursive:true});await page.screenshot({path:`${dir}/${name}-${info.project.name}.png`,fullPage:true});}
+const shot = (page, info, name) => takeShot(page, info, name, { keep: 'SOLO_FIVE_CAPTURE', dir: 'docs/solo-games/collection-screenshots', projectLast: true });
 async function route(page,id){await page.evaluate(id=>{location.hash='#solo/'+id;},id);await expect(page.locator(`[data-solo="${id}"]`)).toBeVisible();}
 async function start(page,difficulty='easy',level){await page.locator('[name=difficulty]').selectOption(difficulty);if(level)await page.locator('[name=level]').selectOption(level);await page.locator('[data-setup] button[type=submit]').click();}
 async function pauseReload(page,id,info){await page.locator('.sp-common [data-action=pause]').click();const before=await saved(page,id);await page.waitForTimeout(220);/* bewusst: Negativnachweis – in der Pause ändert sich der Spielstand nicht */expect(await saved(page,id)).toEqual(before);await shot(page,info,id+'-paused');await page.reload();await expect(page.locator('.sp-paused')).toBeVisible();const after=await saved(page,id);expect(after).toEqual(before);await page.locator('.sp-paused [data-action=pause]').click();return before;}
-async function english(page,id,info,text){await page.evaluate(()=>I18n.select('en'));await page.locator('.sp-details').first().locator('summary').click();await expect(page.locator('.sp-details').first()).toContainText(text);await shot(page,info,id+'-english');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);}
+async function english(page,id,info,text){await page.evaluate(()=>I18n.select('en'));await page.locator('.sp-details').first().locator('summary').click();await expect(page.locator('.sp-details').first()).toContainText(text);await shot(page,info,id+'-english');expect(await fitsWidth(page)).toBe(true);}
 
 test('Solo Snake: real fixed ticks, food, highscore, persistent keyboard focus, pause/reload and game over',async({page,app},info)=>{
  await login(page,app);let seed=1;while(snake.create({difficulty:'easy',seed}).food!==136)seed++;const initial=snake.create({difficulty:'easy',seed});
@@ -53,15 +54,15 @@ test('Solo five: damaged and unknown saves survive mount, language, leave and re
 test('Solo five: all boards at six viewport sizes, three difficulties, local-only catalog and no horizontal page overflow',async({page,app},info)=>{
  test.setTimeout(180000);test.skip(info.project.name!=='desktop','The same matrix includes explicit phone and landscape sizes.');await login(page,app);
  const catalog=await page.request.get(app.url+'/me').then(r=>r.json());for(const id of ids){expect(catalog.singleplayerGames.some(g=>g.id===id)).toBe(true);expect(catalog.games.some(g=>g.id===id)).toBe(false);}
- for(const [width,height]of [[1920,1080],[1440,900],[768,1024],[390,844],[360,800],[900,450]]){await page.setViewportSize({width,height});for(const id of ids){await route(page,id);if(await page.locator('[data-setup]').isVisible()){await expect(page.locator('[name=difficulty] option')).toHaveCount(3);await start(page,'hard');}if(await page.locator('.sp-paused').count())await page.locator('.sp-paused [data-action=pause]').click();if(['minesweeper','nonogramm','sokoban'].includes(id))await page.locator('[data-action=zoom]').click();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id+' '+width).toBe(true);await shot(page,info,`${id}-${width}x${height}`);}}
+ for(const [width,height]of SCREENS){await page.setViewportSize({width,height});for(const id of ids){await route(page,id);if(await page.locator('[data-setup]').isVisible()){await expect(page.locator('[name=difficulty] option')).toHaveCount(3);await start(page,'hard');}if(await page.locator('.sp-paused').count())await page.locator('.sp-paused [data-action=pause]').click();if(['minesweeper','nonogramm','sokoban'].includes(id))await page.locator('[data-action=zoom]').click();expect(await fitsWidth(page),id+' '+width).toBe(true);await shot(page,info,`${id}-${width}x${height}`);}}
 });
 
 test('Solo five touch: actual touch swipes and taps drive the snake, crates, pairs, flags and pixel marks',async({page,app},info)=>{
  test.skip(info.project.name!=='mobil','Actual touch emulation belongs to the phone project.');await login(page,app);
  const cdp=await page.context().newCDPSession(page);
- async function swipe(selector,dx,dy){const b=await page.locator(selector).boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx,y:y+dy}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
- await route(page,'snake');await start(page);await swipe('.snake-field',0,-50);await expect.poll(async()=>{const s=await saved(page,'snake');return s.direction==='up'||s.queue.includes('up');}).toBe(true);await page.locator('.sp-common [data-action=pause]').tap();expect((await saved(page,'snake')).paused).toBe(true);
- await route(page,'sokoban');await start(page,'easy','first');await swipe('.warehouse-field',45,0);expect((await saved(page,'sokoban')).moves).toBe(1);await page.evaluate(()=>{window.touchAudit=[];for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>window.touchAudit.push({type,dir:e.target.closest('[data-dir]')?.dataset.dir,cell:e.target.closest('[data-cell]')?.dataset.cell}),true);});await page.locator('[data-dir=up]').tap();await expect(page.locator('.sp-result')).toBeVisible();
+ const swipeOn=async(selector,dx,dy)=>{const b=await page.locator(selector).boundingBox();await swipe(page,{x:b.x+b.width/2,y:b.y+b.height/2},{dx,dy,steps:1});};
+ await route(page,'snake');await start(page);await swipeOn('.snake-field',0,-50);await expect.poll(async()=>{const s=await saved(page,'snake');return s.direction==='up'||s.queue.includes('up');}).toBe(true);await page.locator('.sp-common [data-action=pause]').tap();expect((await saved(page,'snake')).paused).toBe(true);
+ await route(page,'sokoban');await start(page,'easy','first');await swipeOn('.warehouse-field',45,0);expect((await saved(page,'sokoban')).moves).toBe(1);await page.evaluate(()=>{window.touchAudit=[];for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>window.touchAudit.push({type,dir:e.target.closest('[data-dir]')?.dataset.dir,cell:e.target.closest('[data-cell]')?.dataset.cell}),true);});await page.locator('[data-dir=up]').tap();await expect(page.locator('.sp-result')).toBeVisible();
  await route(page,'memory');await start(page);const m=await saved(page,'memory'),pair=m.cards.findIndex((v,i)=>i>0&&v===m.cards[0]);await page.locator('[data-cell="0"]').tap();await page.locator(`[data-cell="${pair}"]`).tap();await expect(page.locator('.matched')).toHaveCount(2);
  await route(page,'minesweeper');await start(page);await page.locator('[data-action=mark]').tap();await page.locator('[data-cell="0"]').tap();expect((await saved(page,'minesweeper')).flags[0]).toBe(true);await page.locator('[data-cell="0"]').tap();await page.locator('[data-action=paint]').tap();await page.locator('[data-cell="0"]').tap();expect((await saved(page,'minesweeper')).opened[0]).toBe(true);
  await route(page,'nonogramm');await start(page,'easy','gem');await page.locator('[data-cell="2"]').tap();expect((await saved(page,'nonogramm')).cells[2]).toBe(1);await page.locator('[data-action=mark]').tap();await page.locator('[data-cell="0"]').tap();expect((await saved(page,'nonogramm')).cells[0]).toBe(-1);

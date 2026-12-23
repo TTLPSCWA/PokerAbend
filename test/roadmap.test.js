@@ -48,7 +48,7 @@ test('Öffentliche Roadmap enthält die geplanten V2-Wünsche ohne Doppelungen o
     assert.equal(matches.length, 1, id + ' steht genau einmal im Backlog');
     assert.match(byId.get(id).titel, title);
     assert.equal(byId.get(id).art, 'spiel');
-    assert.equal(!!byId.get(id).erledigt, ['gebietskampf', 'staedtehandel'].includes(id), id); // nur die freigegebenen V2-11 und V2-12 sind umgesetzt
+    assert.equal(byId.get(id).erledigt, true, id + ' ist umgesetzt (V2-11, V2-12)');
   }
   const features = [
     'discord-1', 'discord-3', 'discord-4', 'discord-5', 'discord-6',

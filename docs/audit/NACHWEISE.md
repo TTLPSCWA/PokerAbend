@@ -239,3 +239,45 @@ Version 3.34.41, Ausgangsstand `76c9bba`. Die Zuordnung steht je Befund im [Regi
 - **Nicht vereinheitlicht:** die Grenzen für Bildschirmbreiten. Jede gehört zu einem gemessenen Layout.
 - **Größe:** 817.721 → 809.819 Zeichen, obwohl sieben Dateien lesbar umbrochen sind.
 - **Tests:** [`test/css-architecture.test.js`](../../test/css-architecture.test.js) verbietet unlesbare Medienabfragen, Kopien von „Bewegung aus“, tote Selektoren und mehr als sechs gleiche Regeln in zwei Spielen. Gegen den alten Stand scheitern alle vier.
+
+## Lauf 23 – Tests (RF-07)
+
+Ausgangsstand `fca73b4` (3.34.41). Geändert sind Tests, Skripte und Doku, deshalb bleibt die Version. Die Zuordnung steht je Befund im [Register](qc-coverage.json). Neu gefunden und behoben sind QC-F-1063 bis QC-F-1068, alle in Tests.
+
+- **Zufall:** Die Räume mischen und würfeln über `crypto.randomInt`. Tests mit festem Startwert hatten nur `Math.random` festgelegt, das Mischen blieb zufällig. `seedAll` legt beide Quellen fest. Für Browser-Tests bekommt der Testserver mit `seed` einen Startwert.
+- **Zeit:** `fakeClock` stellt die Uhr. Tests prüfen damit die echten Fristen des Produkts statt verkürzter. Rechenzeit misst `cpuTime` am eigenen Prozess. Die Grenzen sind gleich geblieben. Ein Test, der alle 96 Spiele nacheinander öffnet, kam an sein Zeitlimit und läuft jetzt in drei Teilen.
+- **Warten:** Browser-Tests warten auf den nächsten Stand, auf die Antwort des Servers oder auf den Zug auf jeder Seite. Feste Pausen gibt es noch 48, jede mit Begründung: Sie zeigen, dass nichts passiert, oder halten eine Frist des Servers ein.
+- **Prüfungen, die nie liefen:** der Partner bei einer Hochzeit und die Erwiderung auf Kontra (Doppelkopf), der Kontrast im Fallenbauer und vier Spiele im Leck-Test. Alle laufen jetzt und bestehen.
+- **Helfer:** `test/helpers/` und `test/ui/` tragen Räume, Tische, Anmeldung, Konten, Bildschirmgrößen, Aufnahmen und Arena-Eingaben. Die Übersicht steht in [GEMEINSAME-KOMPONENTEN.md](../agents/GEMEINSAME-KOMPONENTEN.md).
+- **Aufräumen:** Ein Node-Lauf ließ rund 160 Testordner liegen, jeder Browser-Test einen. Auf diesem Rechner waren es 1.207 Ordner mit 10 GB. Jetzt bleibt keiner, auch nicht nach einem Abbruch.
+- **Wächter:** [`test/test-architecture.test.js`](../../test/test-architecture.test.js) verbietet echten Zufall, lose Ausgaben, eigene Testordner, Server und Größenlisten, ungeprüfte Aktionen, unbegründete Pausen und vergessenes `only` oder `skip`. Zwölf absichtlich eingebaute Verstöße werden alle gemeldet.
+
+**Laufzeit:** Tests, die nur das Ende einer Partie unter Bots brauchen, geben den Bots 60 statt 800 ms Bedenkzeit. Regeln, Stufenuhren und Prüfungen sind gleich. Die alten Zeiten stammen aus der CI, die neuen von diesem Rechner. Die alten Fassungen brauchen hier ähnlich lang, Zehntausend zum Beispiel 2,1 Minuten.
+
+| Partie bis zum Ende | Vorher | Nachher |
+| --- | --- | --- |
+| Zehntausend | 126 s | 17,8 s |
+| Schwimmen | 57 s | 6,6 s |
+| Wer hat das gesagt | 36,1 s | 29,2 s |
+| Schlagfertig | 24,9 s | 20,4 s |
+| Schatzinsel | 23,8 s | 7,5 s |
+| Shut the Box | 19,9 s | 4,7 s |
+| Würfelduell | 15,7 s | 4,7 s |
+| Mäxchen | 14,7 s | 4,1 s |
+| Labyrinth | 14,7 s | 7,5 s |
+
+Der längste Node-Test spielt drei Runden Städtehandel und startet den Server neu. Er wartete zweimal 25 Sekunden, bis das Handelsangebot eines Bots verfiel. Jetzt lehnt der Mensch es ab: 69 → 4 Sekunden (QC-F-1068).
+
+**Wacklige Tests in den acht vollen CI-Läufen dieses Auftrags.** Alle bestanden beim zweiten Versuch:
+
+| Test | Ursache | Stand |
+| --- | --- | --- |
+| Schiffe versenken, Zerstörungsbild | zufällige Flotte | behoben, QC-F-1064 |
+| Mau-Mau-Animation (zweimal) und Kartenflug | ein verspäteter Stand ersetzte das Testbild | behoben, QC-F-1065 |
+| UNO Ultimate in WebKit | abgebrochene eigene Anfrage zählte als Fehler | behoben, QC-F-1066 |
+| Zeichenleistung zweier Themenwelten | Messrauschen bei fünf Paaren | behoben, QC-F-007 |
+| Kniffel-Block | einmal 90 statt 9 Sekunden, Protokoll ohne Hinweis | Ursache nicht gefunden |
+
+- **Nicht zusammengelegt:** zwei Durchläufe aller Spiele mit verschiedenen Prüfungen, Massentests mit vielen Partien und vollständige Partien bis zum Ergebnis. Die 91 Massentests brauchen in der CI zusammen gut sechs Minuten auf vier Rechnern, der längste 39 Sekunden.
+- **Lokal geprüft:** 2.616 schnelle und 160 lange Node-Tests, dazu alle 918 Browser-Tests auf dem Desktop. Der erste Durchlauf fand zehn Tests, die der Umbau selbst beschädigt hatte, und sieben, die auf einem langsamen Rechner scheitern (QC-F-1067). Alle sind vor der Veröffentlichung behoben.
+- **Aufnahme-Skripte:** Alle drei liefen einmal durch, in einer Kopie des Projekts. Sie hinterlassen keine Ordner mehr.

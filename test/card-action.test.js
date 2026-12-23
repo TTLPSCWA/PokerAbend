@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { assertRejectedUnchanged, stackShoe } from './helpers/card-room-fixtures.js';
 import { GAMES } from '../games/index.js';
 import { JOKER } from '../games/stapelrennen/room.js';
+import { seedAll } from './helpers/seeded-random.js';
 
 const ev = GAMES.stapelrennen.events;
 function table(t, players = 2) {
@@ -128,9 +129,9 @@ test('CARD-ACTION-01: veraltete Aktion nach Rundenwechsel und nach Wiederverbind
 
 test('CARD-ACTION-01: Bots und interne Aufrufe spielen weiter ohne Browserangaben, Kennungen bleiben konsistent', async (t) => {
   const { r } = table(t, 3);
-  const { BOTS } = await import('../games/bots.js');
+  const { BOTS } = await import('../games/bots.js'), rng = seedAll(t, 1207);
   for (let step = 0; step < 400 && r.phase === 'playing'; step++) {
-    BOTS.stapelrennen(r, r.currentId, Math.random);
+    BOTS.stapelrennen(r, r.currentId, rng);
     for (const id of r.order) assert.equal(r.cardIds(id).length, r.hand[id].length);
   }
   for (const id of r.order) assert.equal(new Set(r.cardIds(id)).size, r.hand[id].length);

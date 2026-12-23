@@ -1,17 +1,19 @@
 // EXP-002 Texas Hold'em: Chips, Check, Fold, All-in, Karten vom Dealer-Button, gestaffeltes Board, All-in-Showdown.
-import { test, expect, login, selectGame, expectSound, expectNoLeak } from './helpers.js';
+import { test, expect, login, selectGame, expectSound, expectNoLeak, openRoomPeer } from './helpers.js';
 import { soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, calm, settled } from './exp-helpers.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
 // Zwei Menschen am Tisch (Heads-up); liefert beide Seiten.
 async function table(page, app, browser, info, { reduced = false, game = 'poker' } = {}) {
   await login(page, app); if (reduced) await calm(page); await selectGame(page, game);
   await page.locator('#host-form button[type=submit]').click(); await page.locator('[data-sit]').first().click();
-  const code = await page.evaluate(() => lastState.code), context = await browser.newContext({ ...info.project.use, viewport: page.viewportSize() }), other = await context.newPage();
-  await login(other, app, 'Ben'); await other.evaluate((code) => joinAndEnter(code, 'watch'), code); await other.locator('[data-sit]').first().click();
+  const code = await page.evaluate(() => lastState.code), { page: other, context } = await openRoomPeer(browser, app, { code, name: 'Ben', mode: 'watch', contextOptions: { ...info.project.use, viewport: page.viewportSize() } });
+   await other.locator('[data-sit]').first().click();
   await expect.poll(() => page.evaluate(() => lastState.seats.filter(Boolean).length)).toBe(2);
   return { other, pages: [page, other], close: () => context.close() };
 }
-const begin = async (page) => { expect((await page.evaluate(() => send('settings', { autoNext: false }))).ok).toBe(true); expect((await page.evaluate(() => send('start'))).ok).toBe(true); await expect.poll(() => page.evaluate(() => !!lastState.hand && !lastState.hand.done)).toBe(true); };
+const begin = async (page) => { await emit(page, 'settings', { autoNext: false, turnTime: 0 }); await emit(page, 'start'); await expect.poll(() => page.evaluate(() => !!lastState.hand && !lastState.hand.done)).toBe(true); };
 // Wer am Zug ist, handelt. `pick(legal)` liefert die Aktion.
 async function act(pages, pick) {
   let p = null; await expect.poll(async () => { for (const c of pages) if (await c.evaluate(() => !!lastState.legal && lastState.hand?.toAct === lastState.you.seat)) p = c; return !!p; }).toBe(true);
@@ -20,7 +22,6 @@ async function act(pages, pick) {
   expect(reply.ok, JSON.stringify(reply)).toBe(true);
   return p;
 }
-const passive = (L) => ({ type: L.canCheck ? 'check' : 'call' });
 
 test('EXP-002: Mischen und Austeilen vom Dealer-Button, Chips, Check, All-in-Showdown mit Messing-Leuchten, Bewegungsbudget', async ({ page, app, browser }, info) => {
   test.setTimeout(120000);
@@ -87,7 +88,7 @@ test('EXP-002: „Animationen reduzieren“, Fold, Neuladen ohne Rückstau; ande
   // Omaha nutzt dieselbe Oberfläche, bekommt aber kein Hold'em-Erlebnis.
   const omaha = await browser.newContext({ ...info.project.use, viewport: page.viewportSize() }), tab = await omaha.newPage();
   try {
-    await login(tab, app, 'Dora'); await selectGame(tab, 'omaha'); await tab.locator('#host-form button[type=submit]').click();
+    await hostRoom(tab, app, 'omaha', { name: 'Dora', sit: false });
     await expect(tab.locator('[data-sit]').first()).toBeVisible();
     await expect(tab.locator('#game')).not.toHaveAttribute('data-xp-poker', '');
   } finally { await omaha.close(); }

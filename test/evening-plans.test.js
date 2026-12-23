@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { GAMES } from '../games/index.js';
 import { createPlanStore } from '../server/evening-plans.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 const a = { id: 'a'.repeat(32), name: 'Anna', avatar: '🦉' }, b = { id: 'b'.repeat(32), name: 'Ben', avatar: '🐻' };
 const time = Date.UTC(2026, 9, 30, 12), games = Object.values(GAMES);
 const payload = () => ({ title: 'Unser Spieleabend', description: 'Am Wochenende spielen wir zusammen.', slots: [time + 86400000, time + 2 * 86400000], games: ['maumau', 'poker'] });
-function setup(extra = {}) { const dir = mkdtempSync(join(tmpdir(), 'evening-plans-')); return { dir, store: createPlanStore({ dir, games, now: () => time, ...extra }) }; }
+function setup(extra = {}) { const dir = tempDir('evening-plans-'); return { dir, store: createPlanStore({ dir, games, now: () => time, ...extra }) }; }
 const status = (n) => (e) => e.status === n;
 const ballot = (p, answers, selected = ['maumau'], revision = 0) => ({ answers: Object.fromEntries(Object.entries(answers).map(([i, answer]) => [p.slots[i].id, answer])), games: selected, voteRevision: revision });
 

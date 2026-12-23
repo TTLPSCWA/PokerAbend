@@ -1,4 +1,5 @@
 import { test, expect, login } from './helpers.js';
+import { fitsWidth } from './screens.js';
 async function open(page,app){await login(page,app);await page.goto(app.url+'/material/test-material.html');await expect(page.locator('#status')).toHaveText('71 eigene SVGs geladen');}
 
 test('EXP-F3 material overview: every vector renders and screenshots fit desktop/mobile',async({page,app},info)=>{
@@ -6,7 +7,7 @@ test('EXP-F3 material overview: every vector renders and screenshots fit desktop
   await expect(page.locator('[data-material-id]')).toHaveCount(71);await expect(page.locator('.material-svg')).toHaveCount(71);
   const vectors=await page.locator('.material-svg').evaluateAll(nodes=>nodes.map(node=>({id:node.dataset.material,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height,box:{width:node.getBBox().width,height:node.getBBox().height},title:node.querySelector('title')?.textContent})));
   for(const svg of vectors){expect(svg.width,svg.id).toBeGreaterThan(20);expect(svg.height,svg.id).toBeGreaterThan(20);expect(svg.box.width,svg.id).toBeGreaterThan(0);expect(svg.box.height,svg.id).toBeGreaterThan(0);expect(svg.title).toBeTruthy();}
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   await page.screenshot({path:info.outputPath('material-overview.png'),fullPage:true});
 });
 test('EXP-F3 CSS palette recolors inline SVGs; chip edge marks survive monochrome',async({page,app},info)=>{

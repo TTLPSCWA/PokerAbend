@@ -1,12 +1,12 @@
 // Raumcodes: zentral vergeben, nie doppelt – auch nicht zwischen verschiedenen Spielarten und nach einem Neustart.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createCodes, CODE_CHARS, CODE_LENGTH } from '../server/codes.js';
 import { startServer } from './helpers/server.js';
 import { socketClients } from './helpers/socket.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 test('Codes haben das richtige Format und sind eindeutig', () => {
   const codes = createCodes();
@@ -55,7 +55,7 @@ const saved = (code, name) => ({
 });
 
 before(async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'poker-codes-'));
+  const dataDir = tempDir('poker-codes-');
   // Kaputte Datei mit doppeltem Code: der zweite Tisch darf den ersten nicht überschreiben
   writeFileSync(join(dataDir, 'rooms.json'), JSON.stringify([saved('KLMNP', 'Erste'), saved('KLMNP', 'Zweite'), saved('QRSTU', 'Dritte')]));
   server = await startServer({ dataDir });

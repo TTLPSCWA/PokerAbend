@@ -2,12 +2,14 @@
 // mehrfacher Wechsel, Rückkehr zu „Standard“ ohne Rückstände, Asset-Fehler, Junior ohne Welt, Mobil und reduzierte Bewegung.
 // ART_W1_CAPTURE=1 legt die dauerhaften Vergleichsbilder unter docs/design/art/ART-W1/ ab.
 import { test, expect, openTable, emit } from './card-ux-helpers.js';
-import { mkdirSync } from 'node:fs';
 import { BOARD } from '../../public/games/monopoly/data.js';
 import { TW01_FIELDS } from '../../public/games/theme-worlds/tw-01.js';
+import { takeShot, fitsWidth } from './screens.js';
+import { contrast } from '../helpers/contrast.js';
+import { expectRoomAction } from './room-action.js';
 
 const DIR = 'docs/design/art/ART-W1';
-const shot = async (p, name, info) => { if (process.env.ART_W1_CAPTURE !== '1') return; mkdirSync(DIR, { recursive: true }); await p.screenshot({ path: `${DIR}/${name}-${info.project.name}.jpg`, type: 'jpeg', quality: 80 }); };
+const shot = (page, name, info) => takeShot(page, info, name, { keep: 'ART_W1_CAPTURE', dir: DIR, jpeg: 80, projectLast: true, fullPage: false, onlyKept: true });
 const fieldTexts = (p) => p.evaluate(() => [...document.querySelectorAll('.mo-field')].sort((a, b) => a.dataset.field - b.dataset.field).map((f) => f.querySelector('b').textContent.trim()));
 const look = (p) => p.evaluate(() => {
   const css = (q) => { const e = document.querySelector(q); return e ? getComputedStyle(e) : null; };
@@ -16,8 +18,6 @@ const look = (p) => p.evaluate(() => {
     tokenAfter: tok ? getComputedStyle(tok, '::after').backgroundImage : null, links: [...document.querySelectorAll('link[href*="theme-worlds"]')].length,
     attrs: Object.keys(document.body.dataset).filter((k) => /^theme/.test(k)) };
 });
-const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 const rgbList = (s) => [...s.matchAll(/rgba?\((\d+), (\d+), (\d+)/g)].map((m) => [+m[1], +m[2], +m[3]]);
 async function pickWorld(page, id) {
   await page.locator('#kg-nav-host').click();
@@ -31,10 +31,10 @@ async function playTurns(pages, n) {
     for (const p of pages) {
       const st = await p.evaluate(() => ({ me: lastState.you?.id, actor: lastState.g?.actor, step: lastState.g?.step, debt: !!lastState.g?.debt, auction: !!lastState.g?.auction }));
       if (st.me !== st.actor || st.debt || st.auction) continue;
-      if (st.step === 'roll' || st.step === 'jail') await p.evaluate(() => send('roll'));
+      if (st.step === 'roll' || st.step === 'jail') await expectRoomAction(p, 'roll');
       const s2 = await p.evaluate(() => lastState.g.step);
-      if (s2 === 'buy') await p.evaluate(() => send('buy', { yes: true }));
-      if (await p.evaluate(() => lastState.g.step === 'end')) await p.evaluate(() => send('endTurn'));
+      if (s2 === 'buy') await expectRoomAction(p, 'buy', { yes: true });
+      if (await p.evaluate(() => lastState.g.step === 'end')) await expectRoomAction(p, 'endTurn');
     }
   }
 }
@@ -113,7 +113,7 @@ test('ART-W1: fehlende Welt-Datei → Standardoptik, Spiel bleibt bedienbar; Jun
     await expect.poll(() => page.evaluate(() => lastState.variant), { timeout: 15000 }).toBe('junior');
     await page.waitForFunction(() => typeof ThemeWorlds !== 'undefined' && document.querySelector('#kg'));
     await page.evaluate(() => ThemeWorlds.ready);
-    expect((await page.evaluate(() => send('setCardWorld', { world: 'TW-01' }))).ok).toBe(true); // Spiel-Ebene erlaubt, Darstellung gilt nicht für Junior
+    await expectRoomAction(page, 'setCardWorld', { world: 'TW-01' }); // Spiel-Ebene erlaubt, Darstellung gilt nicht für Junior
     await page.waitForTimeout(400); // bewusst: Negativnachweis – die Darstellung greift nicht
     await expect(page.locator('body')).not.toHaveAttribute('data-theme-world', /./);
     await page.locator('#kg-nav-host').click();
@@ -131,7 +131,7 @@ test('ART-W1: Mobilansicht, reduzierte Bewegung und Bedienung bleiben in TW-01 e
     await expect(page.locator('link[href*="tw-01.css"]')).toHaveCount(1);
     await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector('.mo-center'), '::after').animationName)).toBe('none');
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('.mo-center'), '::before').animationName)).toBe('none');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await fitsWidth(page)).toBe(true);
     // Ein Feld lässt sich weiterhin öffnen (Besitzkarte), Text bleibt lesbar
     await page.locator('.mo-field[data-field="1"]').click();
     await expect(page.locator('#mo-dialog')).toBeVisible();

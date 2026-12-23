@@ -3,11 +3,11 @@
 // ART_CAPTURE=1 legt Bildschirmfotos unter test-results/art-t4/ ab (Übersichten: docs/design/art/ART-T4/).
 import { test, expect, openTable, emit, configure, drawn } from './card-ux-helpers.js';
 import { mkdirSync } from 'node:fs';
+import { luminance } from '../helpers/contrast.js';
 
 const SHOTS = 'test-results/art-t4', WORLDS = ['P-01', 'P-02', 'P-04', 'P-05', 'P-07', 'P-08', 'P-09'];
 const HAND = ['r7', 'g7', 'b7', 'r3', 'g4', 'b5', 'y6', 'j0', 'r8', 'b12', 's0'];
 const LIGHT = ['P-07', 'P-09'];
-const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
 
 test('ART-T4 Phase 10: sieben Welten mit Reise, Joker und Rückseite', async ({ page, browser, app }, info) => {
   test.setTimeout(240000);
@@ -28,7 +28,7 @@ test('ART-T4 Phase 10: sieben Welten mit Reise, Joker und Rückseite', async ({ 
       expect(new Set([trip.done, trip.now, trip.todo]).size, `${id} Stationen unterscheidbar`).toBe(3);
       const txt = await page.locator('.ze-phase').evaluate((el) => ({ fg: getComputedStyle(el.querySelector('b')).color, bg: getComputedStyle(el).backgroundImage }));
       expect(txt.bg, `${id} Panel mit Weltgrund`).not.toMatch(/^radial-gradient\(70% 60% at 50% 0%, rgba\(255, 255, 255, 0.12\)/);
-      const fgL = lum(txt.fg);
+      const fgL = luminance(txt.fg);
       expect(LIGHT.includes(id) ? fgL : 1 - fgL, `${id} Phasentext Kontrast`).toBeLessThan(LIGHT.includes(id) ? 0.1 : 0.2);
       for (const [cls, slash] of [['.ze-j', false], ['.ze-s', true]]) {
         const c = page.locator(`.kg-hand .kc-ze${cls}`).first();

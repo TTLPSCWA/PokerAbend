@@ -1,4 +1,6 @@
 import { test, expect, login, selectGame } from './helpers.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
 test('Beschädigte lokale Einstellungen blockieren weder Start noch Bibliothek oder Tisch', async ({ page, app }) => {
   await page.addInitScript(() => {
@@ -33,13 +35,9 @@ test('Beschädigte lokale Einstellungen blockieren weder Start noch Bibliothek o
 });
 
 test('Sprachwechsel erhält den Wert eines deutschen Zahlenentwurfs bis zur Abgabe', async ({ page, app }) => {
-  await login(page, app);
-  await selectGame(page, 'schaetzmeister');
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('schaetzmeister');
-  expect((await page.evaluate(() => send('sit'))).ok).toBe(true);
-  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
-  expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+  await hostRoom(page, app, 'schaetzmeister');
+  await emit(page, 'addBot');
+  await emit(page, 'start');
   await page.locator('#pk-in').fill('1.234');
   await page.locator('[data-kit-panel="me"]').click();
   await page.locator('#kg-panel [data-language]').selectOption('en');

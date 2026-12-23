@@ -57,6 +57,7 @@ test('ART-T6: Musik-Schalter in Winterwelten, Standard aus, spielt und bleibt ge
     await expect.poll(() => page.evaluate(() => { const a = CardWorlds.audio(); return !!a && !a.paused && a.currentTime > 0; }), { timeout: 15000 }).toBe(true);
     const au = await page.evaluate(() => { const a = CardWorlds.audio(); return { vol: a.volume, src: a.src, loop: a.loop }; });
     expect(au.vol).toBeLessThanOrEqual(0.4);
+    expect(au.loop, 'nach einem Stück folgt das nächste').toBe(false);
     expect(au.src).toMatch(/\/games\/card-worlds\/music\/[a-z-]+\.mp3$/);
     // Weltwechsel zwischen Winterwelten und Statusmeldungen starten das Stück nicht neu und schalten nichts aus
     await emit(page, 'setCardWorld', { world: winter[1].id });
@@ -103,6 +104,5 @@ test('ART-T6: Musik-Schalter in Winterwelten, Standard aus, spielt und bleibt ge
     await expect(room.guests[0].locator('#cw-snow')).toHaveCount(1);
     await room.guests[0].evaluate(() => leaveTable());
     await expect(room.guests[0].locator('#cw-snow, #cw-snow-toggle, #cw-music-toggle')).toHaveCount(0);
-    await page.evaluate(() => { try { localStorage.removeItem('cwMusic'); } catch {} });
   } finally { page.off('request', onRequest); await room.close(); }
 });

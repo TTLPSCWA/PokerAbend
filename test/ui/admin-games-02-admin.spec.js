@@ -1,10 +1,11 @@
 // ADMIN-GAMES-02: echte Browserprüfung der Adminseite (Desktop und Handy): Spieleverwaltung, Endpunktkatalog, Spielerverwaltung.
 import { test, expect, login, openAdmin } from './helpers.js';
+import { fitsWidth } from './screens.js';
 
 test.describe('Adminseite (ADMIN-GAMES-02)', () => {
   test.use({ adminPassword: 'Admin-Test-0202' });
 
-  const noOverflow = (admin) => admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+  const noOverflow = (admin) => fitsWidth(admin);
 
   test('Spiele nach Kategorie, alle drei Idle-Games, Kategorie ausblenden wirkt in der Bibliothek', async ({ page, app }, info) => {
     await login(page, app);
@@ -32,7 +33,7 @@ test.describe('Adminseite (ADMIN-GAMES-02)', () => {
       const me = await (await page.request.get(app.url + '/me')).json();
       expect(me.games.some((g) => g.category === 'wuerfel')).toBe(false);
       expect(await noOverflow(admin), 'kein seitliches Überlaufen').toBe(true);
-      await admin.screenshot({ path: `test-results/admin-games-${info.project.name}.png` });
+      await admin.screenshot({ path: info.outputPath('admin-games.png') });
       expect(errors).toEqual([]);
     } finally { await admin.close(); }
   });
@@ -72,9 +73,7 @@ test.describe('Adminseite (ADMIN-GAMES-02)', () => {
 
   test('Spielerverwaltung: zusammenführen mit Vergleich, Mehrfachlöschung mit Voranzeige – auf isolierten Testkonten', async ({ page, app, browser }, info) => {
     for (let i = 0; i < 4; i++) { // vier weitere Gast-Konten
-      const ctx = await browser.newContext(); const pg = await ctx.newPage();
-      await pg.goto(app.url + '/login'); await pg.getByLabel('Passwort').fill(app.password); await pg.getByRole('button', { name: 'Reinkommen' }).click();
-      await pg.waitForLoadState('networkidle'); await ctx.close();
+      const context = await browser.newContext(); await login(await context.newPage(), app); await context.close();
     }
     const { admin, errors } = await openAdmin(page.context(), app);
     try {
@@ -107,7 +106,7 @@ test.describe('Adminseite (ADMIN-GAMES-02)', () => {
       await expect(admin.locator('#msg')).toContainText('2 Spieler gelöscht');
       await expect.poll(total).toBe(before - 3);
       for (const id of gone) await expect(section.locator('#players', { hasText: id })).toHaveCount(0);
-      expect(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+      expect(await fitsWidth(admin)).toBe(true);
       expect(errors).toEqual([]);
     } finally { await admin.close(); }
   });
@@ -139,7 +138,7 @@ test.describe('Adminseite (ADMIN-GAMES-02)', () => {
       await expect(admin.locator('#danger-error')).toContainText('Passwort');
       await admin.locator('#danger-cancel').click();
       expect(await noOverflow(admin), 'kein seitliches Überlaufen').toBe(true);
-      await admin.screenshot({ path: `test-results/admin-players-${info.project.name}.png` });
+      await admin.screenshot({ path: info.outputPath('admin-players.png') });
       expect(errors).toEqual([]);
     } finally { await admin.close(); }
   });

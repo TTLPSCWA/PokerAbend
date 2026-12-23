@@ -2,10 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { freePort } from './free-port.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 async function startAndStop(dataDir) {
   const port = await freePort();
@@ -23,7 +23,7 @@ async function startAndStop(dataDir) {
 }
 
 test('rooms.json: eine unlesbare Datei wird gesichert, die Verlaufsdateien bleiben liegen', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'rooms-bad-'));
+  const dir = tempDir('rooms-bad-');
   const broken = '[{"game":"maumau","code":"ABCD","players":[';
   writeFileSync(join(dir, 'rooms.json'), broken);
   writeFileSync(join(dir, 'history-ABCD.json'), '[]');
@@ -36,7 +36,7 @@ test('rooms.json: eine unlesbare Datei wird gesichert, die Verlaufsdateien bleib
 });
 
 test('Verlaufsdateien ohne Raum werden beim Start entfernt, intakte rooms.json nicht gesichert', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'rooms-ok-'));
+  const dir = tempDir('rooms-ok-');
   writeFileSync(join(dir, 'rooms.json'), '[]');
   writeFileSync(join(dir, 'history-WXYZ.json'), '[]');
   writeFileSync(join(dir, 'history-WXYZ.json.tmp'), '[');

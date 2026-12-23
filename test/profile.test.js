@@ -1,8 +1,7 @@
 // V2-04: Spielerprofile, Freigaben und Erfolge-Grundgerüst – Konto-Daten, Profilansicht, Schnittstelle, Datenschutz.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createAccountStore, PRIVACY_DEFAULTS } from '../server/account-store.js';
 import { createLeaderboard } from '../server/leaderboard.js';
@@ -13,9 +12,10 @@ import { createIdentity } from '../server/identity.js';
 import { startServer } from './helpers/server.js';
 import { socketClients, until } from './helpers/socket.js';
 import { cookieBrowser } from './helpers/http.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32), D = 'd'.repeat(32);
-const tmp = (p = 'profile-') => mkdtempSync(join(tmpdir(), p));
+const tmp = (p = 'profile-') => tempDir(p);
 const NOW = Date.now(), DAY = 24 * 3600 * 1000;
 const player = (a, n, win, pts, place) => ({ a, n, bot: false, win, pts, place });
 const round = (id, game, at, ranked, players, reason = '') => ({ id, game, variant: 'classic', at, ranked, reason, players });

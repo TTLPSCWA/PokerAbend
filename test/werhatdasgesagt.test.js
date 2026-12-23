@@ -187,7 +187,7 @@ test('Rundenzahl und Punkte-Ziel: Partie endet nach den Fragen oder bei Zielpunk
   r.dispose();
 });
 
-test('Massentest Wer hat das gesagt?: 300 zufällige Partien mit 3–10 Spielern, Lücken, Zuschauern und Bots', () => {
+test('Massentest Wer hat das gesagt?: 300 zufällige Partien mit 3–10 Spielern, Lücken, Zuschauern und Bots', (t) => {
   const rng = legacySeeded(31337);
   let games = 0, steps = 0;
   for (let n = 0; n < 300; n++) {
@@ -218,7 +218,7 @@ test('Massentest Wer hat das gesagt?: 300 zufällige Partien mit 3–10 Spielern
     steps += k; games++;
     r.dispose();
   }
-  console.log(`  Wer hat das gesagt?: ${games} Partien, Ø ${Math.round(steps / games)} Schritte`);
+  t.diagnostic(`${games} Partien, Ø ${Math.round(steps / games)} Schritte`);
 });
 
 test('Ansicht: Rundennummer und Rundenzahl bleiben in jeder Stufe erhalten (kein Feld überschreibt sie)', () => {

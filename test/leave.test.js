@@ -1,10 +1,9 @@
 // Raum verlassen: „Platz behalten“ (park) und „Tisch verlassen“ (leave) – mit und ohne laufende Runde, letzter Spieler schließt den Raum.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
 
 import { startServer } from './helpers/server.js';
-import { socketClients, wait, until } from './helpers/socket.js';
+import { socketClients, until } from './helpers/socket.js';
 
 let server, URL;
 before(async () => { server = await startServer({ prefix: 'poker-leave-' }); URL = server.url; });

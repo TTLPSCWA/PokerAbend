@@ -1,8 +1,7 @@
-import { test, expect, login, selectGame } from './helpers.js';
-const api = (page, method, path, body) => page.evaluate(async ({method,path,body}) => {
-  const res=await fetch(path,{method,credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'spieleabend'},body:body?JSON.stringify(body):undefined});
-  return {status:res.status,json:await res.json()};
-},{method,path,body});
+import { test, expect, login, pageApi, linkDevice } from './helpers.js';
+import { fitsWidth } from './screens.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 async function openSound(page,app){await login(page,app);await page.evaluate(()=>location.hash='#einstellungen/ton');await expect(page.locator('#set-ton')).toBeVisible();await expect(page.locator('#set-status')).toContainText('Spieler-ID');}
 async function level(page,key,value){await page.locator(`[data-sound-level="${key}"]`).fill(String(value));}
 
@@ -24,35 +23,34 @@ test('EXP-F1 mixer: levels, per-game mute, reset and player-ID device sync',asyn
     await level(page,key,key==='master'?40:65);
   }
 
-  await expect.poll(async()=> (await api(page,'GET','/api/me/settings')).json.settings.sound).toEqual(expected);
+  await expect.poll(async()=> (await pageApi(page,'GET','/api/me/settings')).json.settings.sound).toEqual(expected);
   await page.reload();await expect(page.locator('[data-sound-level="master"]')).toHaveValue('40');
   await page.locator('[data-sound-game]').selectOption('maumau');await expect(page.locator('[data-sound-mute]')).toBeChecked();
   await page.locator('[data-sound-game]').selectOption('schach');await expect(page.locator('[data-sound-mute]')).not.toBeChecked();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   await page.locator('#set-ton').screenshot({path:info.outputPath('sound-mixer.png')});
-  const code=(await api(page,'POST','/api/identity/link/create')).json.code;
   const context=await browser.newContext({...info.project.use,viewport:page.viewportSize()}),second=await context.newPage();
   try{
-    await login(second,app,'Zweitgerät');expect((await api(second,'POST','/api/identity/link/redeem',{code})).status).toBe(200);
+    await login(second,app,'Zweitgerät');await linkDevice(app,page,second);
     await second.reload();await second.evaluate(()=>location.hash='#einstellungen/ton');
     await expect(second.locator('[data-sound-level="master"]')).toHaveValue('40');
-    expect((await api(second,'GET','/api/me/settings')).json.settings.sound).toEqual(expected);
+    expect((await pageApi(second,'GET','/api/me/settings')).json.settings.sound).toEqual(expected);
     await second.locator('[data-set-reset="sound"]').click();
-    await expect.poll(async()=> (await api(second,'GET','/api/me/settings')).json.settings.sound.atmosphere).toBe(0);
+    await expect.poll(async()=> (await pageApi(second,'GET','/api/me/settings')).json.settings.sound.atmosphere).toBe(0);
     await expect(second.locator('[data-sound-level="master"]')).toHaveValue('100');
-    expect((await api(second,'GET','/api/me/settings')).json.settings.sound.mutedGames).toEqual([]);
+    expect((await pageApi(second,'GET','/api/me/settings')).json.settings.sound.mutedGames).toEqual([]);
   }finally{await context.close();}
 });
 
 test('EXP-F1 logging: palette loading, muted channels and a real Mau-Mau turn',async({page,app,browser},info)=>{
   await page.addInitScript(()=>window.__soundLog=[]);
-  await login(page,app);await selectGame(page,'maumau');await page.locator('#host-form button[type=submit]').click();
-  await expect(page.locator('#kg')).toBeVisible();await page.evaluate(()=>send('sit'));
+  await hostRoom(page, app, 'maumau', { sit: false });
+  await expect(page.locator('#kg')).toBeVisible();await emit(page, 'sit');
   const code=await page.evaluate(()=>lastState.code),context=await browser.newContext({...info.project.use,viewport:page.viewportSize()}),other=await context.newPage();
   try{
     await other.addInitScript(()=>window.__soundLog=[]);await login(other,app,'Ben');await other.evaluate(code=>joinAndEnter(code,'sit'),code);
     await expect.poll(()=>page.evaluate(()=>lastState.players.filter(p=>p.seated).length)).toBe(2);
-    expect((await page.evaluate(()=>send('start'))).ok).toBe(true);
+    await emit(page, 'start');
     await expect.poll(()=>page.evaluate(()=>lastState.phase)).toBe('playing');await expect.poll(()=>other.evaluate(()=>lastState.phase)).toBe('playing');
     const actor=await page.evaluate(()=>lastState.turnId===lastState.you.id)?page:other;
     await actor.evaluate(async()=>{await Sound.use('standard');window.__soundLog=[];});

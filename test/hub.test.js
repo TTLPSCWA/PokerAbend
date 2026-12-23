@@ -94,7 +94,7 @@ test('Live-Aktualisierung höchstens einmal pro Sekunde, auch bei vielen Änderu
   const hosts = [];
   for (let i = 0; i < 6; i++) { const h = client(); await h.ask('create', { game: 'kniffel', name: 'Host' + i }); hosts.push(h); }
   await until(() => sub.lobbyCount >= 1, 3000);
-  await wait(1300);
+  await wait(1300); // bewusst feste Zeit (Negativnachweis): über den Sekundentakt hinaus kommt nichts mehr nach
   assert.ok(sub.lobbyCount <= 2, `${sub.lobbyCount} Meldungen für 6 neue Tische (gedrosselt)`);
   assert.ok(sub.lobby.filter((t) => t.gameName === 'Kniffel').length >= 6);
   sub.lobby = null;

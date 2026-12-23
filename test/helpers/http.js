@@ -13,8 +13,9 @@ function headersOf(...sources) {
   return out;
 }
 
-// urlOf: Basis-URL oder Funktion, die sie liefert (z. B. nach Server-Neustart); cookies: Anfangsinhalt des Topfs (wird kopiert)
-export function cookieBrowser(urlOf, { cookies = {} } = {}) {
+// urlOf: Basis-URL oder Funktion, die sie liefert (z. B. nach Server-Neustart); cookies: Anfangsinhalt des Topfs (wird kopiert);
+// headers: Kopfzeilen für jede Anfrage, z. B. eine eigene Absenderadresse (x-forwarded-for), damit Limits nicht gemeinsam zählen
+export function cookieBrowser(urlOf, { cookies = {}, headers: always = {} } = {}) {
   const jar = { ...cookies };
   const base = () => (typeof urlOf === 'function' ? urlOf() : urlOf);
   const header = () => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
@@ -29,7 +30,7 @@ export function cookieBrowser(urlOf, { cookies = {} } = {}) {
     jar, header,
     // Roher Abruf mit Cookies; init wie bei fetch, init.headers als einfaches Objekt
     async fetch(path, { headers, ...init } = {}) {
-      const res = await fetch(/^https?:/.test(path) ? path : base() + path, { redirect: 'manual', ...init, headers: headersOf(header() ? { cookie: header() } : {}, headers) });
+      const res = await fetch(/^https?:/.test(path) ? path : base() + path, { redirect: 'manual', ...init, headers: headersOf(header() ? { cookie: header() } : {}, always, headers) });
       take(res);
       return res;
     },
@@ -41,6 +42,8 @@ export function cookieBrowser(urlOf, { cookies = {} } = {}) {
     }),
     post: (path, body, headers) => b.send('POST', path, body, headers),
     put: (path, body, headers) => b.send('PUT', path, body, headers),
+    patch: (path, body, headers) => b.send('PATCH', path, body, headers),
+    del: (path, headers) => b.fetch(path, { method: 'DELETE', headers: { 'x-requested-with': 'spieleabend', ...headers } }),
     // GET und gleich als JSON lesen
     json: async (path, headers) => (await b.get(path, headers)).json(),
     // Gruppenpasswort-Anmeldung über das Formular; liefert die Antwort (Erfolg: 303)

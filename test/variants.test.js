@@ -5,6 +5,7 @@ import { BOTS } from '../games/bots.js';
 import { seeded } from './sim-helpers.js';
 import { CARDS, DECK } from '../games/monopoly-deal/room.js';
 import { ownRoom } from './helpers/rooms.js';
+import { seedAll } from './helpers/seeded-random.js';
 
 function setup(game, variant, count = 2, settings = {}) {
   const r = ownRoom(GAMES[game].create('VAR', { variant, turnTime: 0, ...settings }, () => {}));
@@ -78,7 +79,8 @@ test('Monopoly Deal kurz gewinnt mit genau zwei vollständigen Farben', () => {
   assert.equal(r.checkWin(a), true); assert.deepEqual(r.result.winners, [a]);
 });
 
-test('Phase-10-Teams: 24 komplette Spiele mit gemeinsamem Fortschritt bis Phase zehn', () => {
+test('Phase-10-Teams: 24 komplette Spiele mit gemeinsamem Fortschritt bis Phase zehn', (t) => {
+  seedAll(t, 1204);
   for (let k = 0; k < 24; k++) {
     const { r, ids } = setup('zehnetappen', 'team', 4), rng = seeded(k + 282); let rounds = 0;
     while (!r.gameOver && rounds++ < 500) {
@@ -99,8 +101,8 @@ test('Phase-10-Bot nimmt keine scheinbar passende Ablage für einen bereits fest
 });
 
 for (const [game, variant, count, limit] of [['viergewinnt', 'five', 2, 100], ['viergewinnt', 'pop-out', 2, 2000], ['schiffe', 'salvo', 2, 250], ['kniffel', 'triple', 2, 650], ['huetchen', 'six', 6, 20000], ['huetchen', 'team', 4, 15000], ['stapelrennen', 'short', 3, 3000], ['stapelrennen', 'team', 4, 7000]]) {
-  test(`Varianten-Bots ${game}/${variant}: 12 vollständige Partien`, () => {
-    const rng = seeded(812);
+  test(`Varianten-Bots ${game}/${variant}: 12 vollständige Partien`, (t) => {
+    const rng = seedAll(t, 812);
     for (let k = 0; k < 12; k++) {
       const { r } = setup(game, variant, count); if (r.roll) r.roll = () => 1 + Math.floor(rng() * 6);
       let steps = 0; while (r.phase === 'playing' && steps++ < limit) BOTS[game](r, r.currentId, rng);

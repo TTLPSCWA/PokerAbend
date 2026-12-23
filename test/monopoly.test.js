@@ -3,10 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Room, BOARD, PROPERTIES, EVENTS, CHEST, group } from '../games/monopoly/room.js';
+import { Room, BOARD, PROPERTIES, EVENTS, CHEST } from '../games/monopoly/room.js';
 import { createBoardStore } from '../games/monopoly/boards.js';
 import { botMove } from '../games/monopoly/bot.js';
-const seq = (...values) => () => { assert.ok(values.length, 'Wurf vorhanden'); return values.shift(); };
+import { seedAll } from './helpers/seeded-random.js';
+import { rolls } from './helpers/rooms.js';
 function table(n = 2, settings = {}) {
   const r = new Room('CITY', settings, () => {});
   const ids = Array.from({ length: n }, (_, i) => { const p = r.addPlayer('S' + i, null); r.sit(p.id); return p.id; }); r.start(ids[0]); return { r, ids };
@@ -58,13 +59,13 @@ test('Monopoly: Hypothekenzinsen werden ohne Gleitkomma-Aufschlag für alle 28 G
 });
 test('Monopoly: drei Pasche, Gefängnis bezahlen/Freikarte/Pasch/dritter Versuch', () => {
   const { r, ids: [a] } = table(2, { noAuction: true });
-  r.roll = seq(1, 1, 2, 2, 3, 3); r.decks.chest = [3, ...r.decks.chest.filter((i) => i !== 3)];
+  r.roll = rolls(1, 1, 2, 2, 3, 3); r.decks.chest = [3, ...r.decks.chest.filter((i) => i !== 3)];
   r.throwDice(a); if (r.step === 'buy') r.buy(a, true); r.throwDice(a); if (r.step === 'buy') r.buy(a, true); r.throwDice(a);
   assert.equal(r.people[a].jail, true); assert.equal(r.people[a].position, 10);
   r.step = 'jail'; r.leaveJail(a, 'pay'); assert.equal(r.step, 'roll'); assert.equal(r.people[a].jail, false);
   r.jail(a); r.step = 'jail'; r.people[a].free = [{ deck: 'event', index: 7 }]; r.decks.event = r.decks.event.filter((i) => i !== 7); r.leaveJail(a, 'card'); assert.equal(r.people[a].free.length, 0);
-  r.jail(a); r.step = 'jail'; r.roll = seq(2, 2); r.throwDice(a); assert.equal(r.people[a].position, 14); assert.equal(r.again, false);
-  r.jail(a); r.step = 'jail'; r.people[a].tries = 2; const before = r.people[a].money; r.roll = seq(1, 2); r.throwDice(a); assert.equal(r.people[a].money, before - 50); assert.equal(r.people[a].position, 13); r.dispose();
+  r.jail(a); r.step = 'jail'; r.roll = rolls(2, 2); r.throwDice(a); assert.equal(r.people[a].position, 14); assert.equal(r.again, false);
+  r.jail(a); r.step = 'jail'; r.people[a].tries = 2; const before = r.people[a].money; r.roll = rolls(1, 2); r.throwDice(a); assert.equal(r.people[a].money, before - 50); assert.equal(r.people[a].position, 13); r.dispose();
 });
 test('Monopoly: Versteigerung ab 1, alle dürfen bieten, kein Gebot über Bargeld', () => {
   const { r, ids: [a, b] } = table(); r.people[a].position = 1; r.step = 'buy'; r.buy(a, false);
@@ -121,7 +122,8 @@ test('Monopoly: 20 eigene Bretter, bereinigte Namen, atomare Datei und Neustart'
   for (let i = 1; i < 20; i++) s.save({ title: 'Brett ' + i, names }); assert.throws(() => s.save({ title: 'Mehr', names }), /20/);
   assert.equal(JSON.parse(readFileSync(join(dir, 'monopoly-boards.json'), 'utf8')).boards.length, 20);
 });
-test('Monopoly: 100 Bot-Partien enden, Geld und Gebäude bleiben erhalten und nie negativ', () => {
+test('Monopoly: 100 Bot-Partien enden, Geld und Gebäude bleiben erhalten und nie negativ', (t) => {
+  seedAll(t, 1202);
   for (let k = 0; k < 100; k++) {
     const { r } = table(2 + k % 7, { quick: k % 2 === 0 }); let steps = 0;
     while (r.phase === 'playing' && steps++ < 40000) {

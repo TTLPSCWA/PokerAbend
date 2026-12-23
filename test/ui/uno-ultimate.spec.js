@@ -1,12 +1,11 @@
 import { expectRoomAction as emit } from './room-action.js';
-import { test, expect, login, selectGame } from './helpers.js';
-import { mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { test, expect, login, selectGame, openRoomPeer } from './helpers.js';
 import { Room } from '../../games/farbenchaos/room.js';
 import { flipDeck, mercyDeck, allWildDeck } from '../../games/farbenchaos/variants.js';
+import { SCREENS, fitsWidth, takeShot } from './screens.js';
+import { holdStates } from './room-state.js';
 
 const modes = ['classic','flip','no-mercy','all-wild','halloween-ghosthunt'];
-const sizes = [[1920,1080],[1440,900],[768,1024],[390,844],[360,800],[900,450]];
 const material = (variant, side = 0) => {
   const deck = variant === 'flip' ? flipDeck().map((c) => c.faces[side]) : variant === 'no-mercy' ? mercyDeck().map((c) => c.faces[0]) : variant === 'all-wild' ? allWildDeck().map((c) => c.faces[0]) : Room.prototype.buildDeck();
   return [...new Set(deck)].filter((c, i, all) => all.findIndex((x) => x[0] === c[0]) === i || ['7b','7g','7y'].includes(c));
@@ -14,11 +13,11 @@ const material = (variant, side = 0) => {
 
 for (const variant of modes) test(`UNO Ultimate ${variant}: real room, material, six sizes, privacy, controls and reconnect`, async ({ page, browser, app }, info) => {
   test.setTimeout(180000);
-  const output = resolve('artifacts/uno-ultimate', info.project.name, variant); mkdirSync(output, { recursive: true });
   const contexts = [], errors = [];
   const shot = async (target, state) => {
-    expect(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-    const v = target.viewportSize(); await target.screenshot({ path: resolve(output, `${v.width}x${v.height}-${state}.png`) });
+    expect(await fitsWidth(target)).toBe(true);
+    const { width, height } = target.viewportSize();
+    await takeShot(target, info, `${width}x${height}-${state}`, { keep: 'UNO_CAPTURE', dir: `artifacts/uno-ultimate/${variant}`, fullPage: false });
   };
   try {
     await page.emulateMedia({ reducedMotion: 'reduce' }); await login(page, app, 'Anna');
@@ -39,9 +38,9 @@ for (const variant of modes) test(`UNO Ultimate ${variant}: real room, material,
     await shot(page, 'lobby-waiting');
     const code = await page.evaluate(() => lastState.code), guests = [];
     for (const [name, mode] of [['Ben','sit'],['Robin','watch']]) {
-      const context = await browser.newContext({ viewport: page.viewportSize(), reducedMotion: 'reduce', ...(info.project.use.isMobile ? { isMobile: true, hasTouch: true } : {}) });
-      contexts.push(context); const guest = await context.newPage(); guest.on('pageerror', (e) => errors.push(e.message));
-      await login(guest, app, name); await guest.evaluate(({ code, mode }) => joinAndEnter(code, mode), { code, mode });
+      const { page: guest, context } = await openRoomPeer(browser, app, { code, name, mode, onPageError: (e) => errors.push(e.message),
+        contextOptions: { viewport: page.viewportSize(), reducedMotion: 'reduce', ...(info.project.use.isMobile ? { isMobile: true, hasTouch: true } : {}) } });
+      contexts.push(context);
       await expect.poll(() => guest.evaluate(() => lastState?.code)).toBe(code); guests.push(guest);
     }
     const [guest, watcher] = guests;
@@ -52,7 +51,7 @@ for (const variant of modes) test(`UNO Ultimate ${variant}: real room, material,
     const theme = variant === 'halloween-ghosthunt' ? 'ghosthunt' : variant;
     await expect(page.locator('.kg-hand .kc').first()).toHaveAttribute('data-uno-theme', theme);
     await expect(page.locator('[data-uno-back]')).toHaveAttribute('data-uno-back', theme);
-    const viewports = info.project.name === 'desktop' ? sizes : [[390,844],[360,800],[900,450]];
+    const viewports = info.project.name === 'desktop' ? SCREENS : [[390,844],[360,800],[900,450]];
     for (const [width,height] of viewports) {
       for (const target of [page,...guests]) await target.setViewportSize({ width,height });
       await shot(page, 'table'); await shot(guest, 'waiting'); await shot(watcher, 'spectator');
@@ -91,6 +90,7 @@ for (const variant of modes) test(`UNO Ultimate ${variant}: real room, material,
     await page.reload(); await expect.poll(() => page.evaluate(() => lastState?.phase === 'playing' && !!current?.onState)).toBe(true);
     for (const target of [page,...guests]) await target.setViewportSize(info.project.name === 'desktop' ? { width:1440,height:900 } : { width:390,height:844 });
     if (variant === 'no-mercy') {
+      await holdStates(page);
       await page.evaluate(() => {
         const S = structuredClone(lastState), opponent = S.players.find((p) => p.inRound && p.id !== S.you.id);
         S.players.push({...opponent,id:'material-cem',name:'Cem',eliminated:false,cards:7});
@@ -103,6 +103,7 @@ for (const variant of modes) test(`UNO Ultimate ${variant}: real room, material,
       await page.reload(); await expect.poll(() => page.evaluate(() => lastState?.phase === 'playing' && !!current?.onState)).toBe(true);
     }
     if (variant === 'flip') {
+      await holdStates(page);
       const flip = () => page.evaluate(() => {
         const initial = structuredClone(lastState); initial.g.side = 0; initial.g.top = '7r'; initial.g.drawBack = '7p'; initial.g.hand = ['7r','Ww'];
         const next = structuredClone(initial); next.g.side = 1; next.g.top = '7p'; next.g.drawBack = '7r'; next.g.hand = ['7p','Ww'];

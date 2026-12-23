@@ -1,48 +1,20 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, login, test } from './helpers.js';
+import { expect, login, test, linkDevice } from './helpers.js';
 import { playFactory } from '../factory-playthrough.js';
+import { button, expectHidden, expectWritable, leaseKey, openIdleGame } from './idle-play.js';
 
 const base = '/api/idle/factory';
-const key = 'poker:factory:lease';
 const evidence = fileURLToPath(new URL('../../docs/factory/', import.meta.url));
-const button = (page, label) => page.getByRole('button', { name: label, exact: true });
+const start = (page) => openIdleGame(page, 'factory', 'Fabrik starten'), writable = (page, token) => expectWritable(page, 'factory', token);
 
-async function writable(page, token) {
-  await expect(button(page, 'Speichern')).toBeEnabled();
-  const owner = await page.evaluate(({ key, token }) => sessionStorage.getItem(key) === token &&
-    sessionStorage.getItem(key + ':tab') === window.name, { key, token });
-  expect(owner).toBe(true);
-}
-
-async function start(page) {
-  await page.evaluate(() => { location.hash = '#spiele/idle'; });
-  await page.locator('li[data-id="factory"] a[href="#idle/factory"]').click();
-  const session = page.waitForResponse((response) => new URL(response.url()).pathname === base + '/session' &&
-    response.request().method() === 'POST');
-  await button(page, 'Fabrik starten').click();
-  const response = await session;
-  expect(response.ok()).toBe(true);
-  const { token, readOnly } = await response.json();
-  expect(typeof token).toBe('string');
-  expect(readOnly).toBe(false);
-  await writable(page, token);
-  return token;
-}
-
-test('Factory bleibt ohne eigenen Schalter verborgen', async ({ page, app }) => {
-  await login(page, app);
-  expect((await (await page.request.get(app.url + '/me')).json()).idleGames).toEqual([]);
-  expect((await page.request.get(app.url + base)).status()).toBe(404);
-  await page.evaluate(() => { location.hash = '#idle/factory'; });
-  await expect(page.getByText('Dieses Spiel ist hier nicht freigegeben.')).toBeVisible();
-});
+test('Factory bleibt ohne eigenen Schalter verborgen', async ({ page, app }) => { await login(page, app); await expectHidden(page, app, 'factory'); });
 
 test.describe('Factory Empire auf isoliertem Testserver', () => {
   test.use({ idleFactory: true });
 
   test('regulärer Spielweg über HTTP, fünf Phasen und Desktop-Endgame', async ({ page, app }, info) => {
-    test.setTimeout(180_000); // Endgame uses the public API and honours its real rate limits.
+    test.setTimeout(180_000); // Das Endspiel braucht rund 100 Schreibzugriffe, erlaubt sind 90 je Minute (server/idle/api.js): Es wartet genau ein echtes Zeitfenster ab.
     await login(page, app);
     const catalog = (await (await page.request.get(app.url + '/me')).json()).idleGames;
     expect(catalog.map(({ id }) => id)).toEqual(['factory']);
@@ -161,7 +133,7 @@ test.describe('Factory Empire auf isoliertem Testserver', () => {
       await expect(other.getByText('Schreibsitzung übernommen.')).toBeVisible();
       expect((await page.request.get(app.url + base, { headers: { 'x-idle-token': token } })).status()).toBe(409);
     } finally { await other.close(); }
-    await page.evaluate((storage) => { sessionStorage.removeItem(storage); I18n.select('en'); }, key);
+    await page.evaluate((storage) => { sessionStorage.removeItem(storage); I18n.select('en'); }, leaseKey('factory'));
     await page.goto(app.url + '/#idle/factory');
     await button(page, 'Open confirmed save').click();
     await expect(page.getByRole('heading', { name: 'Factory Empire' })).toBeVisible();
@@ -173,16 +145,12 @@ test.describe('Factory Empire auf isoliertem Testserver', () => {
     await start(page);
     await button(page, 'Speichern').click();
     await expect(page.getByText('Gespeichert · Rev. 1', { exact: true })).toBeVisible();
-    const headers = { 'x-requested-with': 'spieleabend' };
-    const link = await page.request.post(app.url + '/api/identity/link/create', { headers, data: {} });
-    expect(link.ok()).toBe(true);
-    const { code } = await link.json();
     const device = await browser.newContext();
     try {
       const second = await device.newPage();
       await login(second, app, 'Ben');
       expect((await (await second.request.get(app.url + base)).json()).revision).toBe(0);
-      expect((await second.request.post(app.url + '/api/identity/link/redeem', { headers, data: { code } })).ok()).toBe(true);
+      await linkDevice(app, page, second);
       expect((await (await second.request.get(app.url + base)).json()).revision).toBe(1);
     } finally { await device.close(); }
   });

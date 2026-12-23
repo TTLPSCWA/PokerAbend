@@ -1,37 +1,11 @@
 // V2-04: Spielerprofile im Browser – aus Bestenliste, Gerade online und Offenen Tischen; Freigaben; leere und nicht öffentliche Profile.
-import { test, expect, login, selectGame } from './helpers.js';
-import { createIdentity } from '../../server/identity.js';
+import { test, expect, login } from './helpers.js';
+import { A, actAs, profileFiles } from './accounts-fixture.js';
+import { fitsWidth } from './screens.js';
+import { hostRoom } from './table.js';
 
-const A = 'a'.repeat(32), B = 'b'.repeat(32), D = 'd'.repeat(32);
-const NOW = Date.now(), month = new Date(NOW).toISOString().slice(0, 7);
-const stat = (played, wins) => ({ played, wins, points: 0, months: { [month]: { played, wins, points: 0 } } });
-const pl = (a, n, win, pts, place) => ({ a, n, bot: false, win, pts, place });
-const account = (id, gameId, name, extra = {}) => ({ id, gameId, createdAt: NOW, lastSeen: NOW, name, avatar: '🦊', mergedInto: null, discord: null, ...extra });
-// Das Gast-Cookie wird mit demselben Schlüssel signiert wie auf dem Server; „secret.key“ steht JSON-codiert (mit Anführungszeichen) in der Datei.
-const SECRET = '"ui-test-secret-profile"';
-const files = {
-  'secret.key': 'ui-test-secret-profile',
-  'accounts.json': {
-    schemaVersion: 1,
-    accounts: {
-      [A]: account(A, '#AAAA', 'Anna', { discord: { name: 'AnnaDiscord' }, privacy: { showDiscord: true } }),
-      [B]: account(B, '#BBBB', 'Ben'),
-      [D]: account(D, '#DDDD', 'Dora', { discord: { name: 'DoraDiscord' }, privacy: { showStats: false, showFavorites: false, showRecent: false, showAchievements: false } }),
-    },
-    externals: { 'discord:1': A, 'discord:4': D }, audit: [],
-  },
-  'leaderboard.json': {
-    schemaVersion: 3,
-    players: { [A]: { name: 'Anna', accountId: A, games: { maumau: stat(6, 4), hearts: stat(2, 1) } }, [D]: { name: 'Dora', accountId: D, games: { maumau: stat(3, 1) } } },
-    rounds: {
-      '1000000000000001': { id: '1000000000000001', game: 'maumau', variant: 'classic', at: NOW - 3000, ranked: true, reason: '', players: [pl(A, 'Anna', true, 0, 1), pl(D, 'Dora', false, 5, 2)] },
-      '1000000000000002': { id: '1000000000000002', game: 'maumau', variant: 'classic', at: NOW - 2000, ranked: true, reason: '', players: [pl(D, 'Dora', true, 0, 1), pl(A, 'Anna', false, 7, 2)] },
-    },
-  },
-};
-test.use({ seedFiles: files, createLimit: '100' });
+test.use({ seedFiles: profileFiles({ privacy: { showStats: false, showFavorites: false, showRecent: false, showAchievements: false } }), createLimit: '100' });
 
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 const dialogFits = (page) => page.locator('#player-profile-dlg').evaluate((el) => { const b = el.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 1 && b.top >= 0 && b.bottom <= innerHeight + 1; });
 
 async function board(page, app) {
@@ -55,7 +29,7 @@ test('Bestenliste: Name öffnet das Profil mit echten Zahlen, Favoriten, letzten
   await expect(dlg.locator('[data-profile-recent] li')).toHaveCount(2);
   await expect(dlg.locator('[data-profile-badges] li').first()).toBeVisible();
   await expect(dlg.locator('[data-profile-privacy]')).toHaveCount(0);      // fremde Sicht: keine Schalter
-  expect(await dialogFits(page)).toBe(true); expect(await overflow(page)).toBe(true);
+  expect(await dialogFits(page)).toBe(true); expect(await fitsWidth(page)).toBe(true);
   await page.screenshot({ path: info.outputPath('profil-fremd.png'), fullPage: true });
   await dlg.locator('[data-profile-close]').click();
   await expect(dlg).toBeHidden();
@@ -97,15 +71,11 @@ test('Eigenes Profil: Gast sieht alles, Freigaben liegen in den Einstellungen un
   await expect(page.locator('#player-profile-dlg')).toContainText('Who sees what?');
 });
 test('Gerade online und Offene Tische: Personen mit Game-ID öffnen ihr Profil', async ({ page, app, browser }, info) => {
-  const identity = createIdentity({ secret: SECRET });
   const context = await browser.newContext({ viewport: { width: 1000, height: 800 } });
-  await context.addCookies([{ name: 'pa_guest', value: encodeURIComponent(identity.issue(A)), url: app.url }]);
+  await actAs(context, app, A);
   const anna = await context.newPage();
   try {
-    await login(anna, app, 'Anna');
-    await selectGame(anna, 'viergewinnt');
-    await anna.locator('#host-form button[type=submit]').click();
-    expect((await anna.evaluate(() => send('sit'))).ok).toBe(true);
+    await hostRoom(anna, app, 'viergewinnt');
     await login(page, app, 'Viewer');
     if (info.project.name === 'mobil') await page.locator('#presence-slot .presence-mobile summary').click();
     const online = page.locator('#presence-slot [data-profile="#AAAA"]:visible').first();
@@ -117,7 +87,7 @@ test('Gerade online und Offene Tische: Personen mit Game-ID öffnen ihr Profil',
     await expect(page.locator('.tc-seat [data-profile="#AAAA"]').first()).toBeVisible({ timeout: 15000 });
     await page.locator('.tc-seat [data-profile="#AAAA"]').first().click();
     await expect(page.locator('#player-profile-dlg [data-profile-id]')).toHaveText('#AAAA');
-    expect(await overflow(page)).toBe(true);
+    expect(await fitsWidth(page)).toBe(true);
   } finally { await context.close(); }
 });
 

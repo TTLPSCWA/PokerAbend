@@ -339,3 +339,34 @@ test('Zuhörer und Takte eines Kit-Spiels laufen nur in der sichtbaren Ansicht',
   assert.deepEqual(heard.slice(-2), ['a', 'b'], 'später angemeldet, sofort aktiv');
   closeView(); press(); assert.equal(heard.length, 12);
 });
+
+test('Pokerchips: Stapel nach Werten; der Einsatz fliegt in den Pot, bei ruhiger Anzeige nicht', () => {
+  const flights = [], node = () => ({ style: {}, classList: { add() {}, remove() {} }, remove() {}, getBoundingClientRect: () => ({ left: 10, top: 20, width: 30, height: 10 }) });
+  const pot = node(), bet = { ...node(), cloneNode: node };
+  const context = i18nContext({ window: {}, prefs: { calm: false }, matchMedia: () => ({ matches: false }), requestAnimationFrame: (run) => run(), setTimeout() {} });
+  context.document = { body: { appendChild: (element) => flights.push(element) } };
+  vm.runInContext(read('public/games/five-card-draw/poker-chips.js'), context);
+  const chips = context.window.PokerChips.create({ getState: () => ({ settings: { bigBlind: 10 } }), $: () => pot, $$: () => [bet] });
+  assert.equal(chips.chipClass(50), 'c3'); assert.equal(chips.chipStack(50).match(/class="chip/g).length, 2);
+  const street = () => chips.animateChips({ hand: { no: 1, street: 'preflop' } }, { hand: { no: 1, street: 'draw', done: false } });
+  street(); assert.equal(flights.length, 1); assert.match(flights[0].style.transform, /translate/);
+  context.prefs.calm = true; street();
+  context.prefs.calm = false; context.matchMedia = () => ({ matches: true }); street();
+  assert.equal(flights.length, 1);
+  assert.doesNotMatch(read('public/games/five-card-draw/poker-chips.css'), /\.board \{/);
+  assert.doesNotMatch(read('public/games/poker/poker.js'), /function chipStack\(/);
+});
+
+test('Bedienleiste: Der erste Stand nach einer Wiederverbindung gibt sie frei, weitere Stände zeichnen nicht neu', () => {
+  const handlers = {}, socket = { connected: true, on: (event, run) => { (handlers[event] ||= []).push(run); } }, fire = (event, value) => { for (const run of handlers[event]) run(value); };
+  const S = { phase: 'playing', game: 'five-card-draw', gamePaused: false }; let renders = 0;
+  const kit = { S, render: () => { renders++; } };
+  const context = i18nContext({ window: {}, socket, session: { game: S.game }, send: async () => ({ ok: true }), esc: String, setTimeout, clearTimeout });
+  vm.runInContext(read('public/games/card-interaction.js'), context); context.CardInteraction = context.window.CardInteraction;
+  vm.runInContext(read('public/games/backlog-kit.js'), context);
+  const commands = context.window.BacklogKit.commands(S.game, () => kit);
+  socket.connected = false; fire('disconnect'); assert.equal(commands.blocked(S), true);
+  const before = renders;
+  socket.connected = true; fire('state', S); assert.equal(commands.blocked(S), false); assert.equal(renders, before + 1);
+  fire('state', S); assert.equal(renders, before + 1);
+});

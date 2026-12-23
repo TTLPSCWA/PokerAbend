@@ -1,32 +1,29 @@
 // ART-002 Texas Hold'em: Tisch mit Holzkante, Filz und Licht, scharfe SVG-Chips mit echter Stapelhöhe.
 // Gilt nur für Hold'em (#game[data-art-poker]); Omaha nutzt dieselben Dateien und bleibt unverändert.
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, openRoomPeer } from './helpers.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { settled } from './exp-helpers.js';
+import { takeShot } from './screens.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
 const DIR = 'docs/design/art/ART-002';
-const capture = async (page, info, name) => {
-  let path = info.outputPath(`${name}.png`);
-  if (process.env.ART_CAPTURE === '1') { mkdirSync(DIR, { recursive: true }); path = `${DIR}/${name}-${info.project.name}.png`; }
-  await page.screenshot({ path });
-};
+const capture = (page, info, name) => takeShot(page, info, name, { keep: 'ART_CAPTURE', dir: DIR, projectLast: true, fullPage: false });
 
 // Drei Menschen am Tisch, damit Einsätze, Pot und Stapel gleichzeitig zu sehen sind.
 async function table(page, app, browser, info, game = 'poker') {
-  await login(page, app); await selectGame(page, game);
-  await page.locator('#host-form button[type=submit]').click(); await page.locator('[data-sit]').first().click();
+  await hostRoom(page, app, game, { sit: false }); await page.locator('[data-sit]').first().click();
   const code = await page.evaluate(() => lastState.code), contexts = [], pages = [page];
   for (const name of ['Ben', 'Cleo']) {
-    const context = await browser.newContext({ ...info.project.use, viewport: page.viewportSize() }); contexts.push(context);
-    const other = await context.newPage(); await login(other, app, name);
-    await other.evaluate((code) => joinAndEnter(code, 'watch'), code); await other.locator('[data-sit]').first().click(); pages.push(other);
+    const { page: other, context } = await openRoomPeer(browser, app, { code, name, mode: 'watch', contextOptions: { ...info.project.use, viewport: page.viewportSize() } }); contexts.push(context);
+    await other.locator('[data-sit]').first().click(); pages.push(other);
   }
   await expect.poll(() => page.evaluate(() => lastState.seats.filter(Boolean).length)).toBe(3);
   return { pages, close: async () => { for (const c of contexts) await c.close(); } };
 }
 const begin = async (page) => {
-  expect((await page.evaluate(() => send('settings', { autoNext: false }))).ok).toBe(true);
-  expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+  await emit(page, 'settings', { autoNext: false, turnTime: 0 });
+  await emit(page, 'start');
   await expect.poll(() => page.evaluate(() => !!lastState.hand && !lastState.hand.done)).toBe(true);
 };
 async function act(pages, pick) {

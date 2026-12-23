@@ -5,27 +5,11 @@ import { studioEngine as studio } from '../server/idle/studio.js';
 import { factoryEngine as factory } from '../server/idle/factory.js';
 import { playHall } from './spielhalle-playthrough.js';
 import { playFactory } from './factory-playthrough.js';
+import { EPOCH, second, minute, hour, day, idleGame as game } from './helpers/idle-game.js';
 
-const epoch = 1_790_000_000_000;
-const second = 1000, minute = 60 * second, hour = 60 * minute, day = 24 * hour;
 const cell = (type, x, y, rotation = 0, settings = {}) => ({ type, x, y, rotation, ...settings });
 
-function game(engine, start = engine.create(epoch)) {
-  let snapshot = start;
-  return {
-    get snapshot() { return snapshot; },
-    seconds: () => (snapshot.at - epoch) / second,
-    view: () => engine.view(snapshot),
-    command(action) { snapshot = engine.command(snapshot, snapshot.at, action); },
-    wait(ms) {
-      const result = engine.advance(snapshot, snapshot.at + ms);
-      snapshot = result.snapshot;
-      return result.segments;
-    },
-    fork: () => game(engine, snapshot),
-  };
-}
-
+const seconds = (g) => (g.snapshot.at - EPOCH) / second;
 function change(g, type, fields = {}) {
   g.command({ type, ...fields });
 }
@@ -217,11 +201,11 @@ test('QA Studio: eigener G1-G3-Weg und unterschiedlich skalierte G3-Projekte', (
   finish(g, 'Zweites Debüt', { genre: 'adventure', topic: 'fantasy' });
   g.wait(4 * hour);
   assert.equal(g.view().phase.id, 'GS-P2');
-  const results = { hoursToG2: g.seconds() / 3600 };
+  const results = { hoursToG2: seconds(g) / 3600 };
   finish(g, 'Qualitätsnachweis', { depth: 'thorough', genre: 'adventure', topic: 'pirates' });
   change(g, 'research', { id: 'marketing1' });
   assert.equal(g.view().phase.id, 'GS-P3');
-  results.hoursToG3 = g.seconds() / 3600;
+  results.hoursToG3 = seconds(g) / 3600;
   for (const role of ['qa', 'code', 'research', 'marketing', 'art', 'code']) change(g, 'hire', { role, team: 1 });
   for (const [genre, topic] of [['building', 'pirates'], ['action', 'space'], ['sport', 'cooking']]) {
     finish(g, 'Eigenfinanziert ' + genre, { size: 'small', genre, topic });
@@ -247,7 +231,7 @@ test('QA Studio: eigener G1-G3-Weg und unterschiedlich skalierte G3-Projekte', (
   finish(later, 'Variierter Großtitel', { size: 'large', genre: 'adventure', topic: 'pirates' });
   later.wait(10 * day);
   assert.equal(later.view().phase.id, 'GS-P4');
-  results.daysToG4 = later.seconds() / 86_400;
+  results.daysToG4 = seconds(later) / 86_400;
   for (const [id, points] of [['editor', 2], ['engine1', 20], ['engine2', 30], ['engine3', 45]]) {
     while (later.view().data.researchPoints < points) {
       change(later, 'lab', { team: 1 });
@@ -260,7 +244,7 @@ test('QA Studio: eigener G1-G3-Weg und unterschiedlich skalierte G3-Projekte', (
   change(later, 'hire', { role: 'qa', team: 2 });
   finish(later, 'Kleiner Titel vom zweiten Standort', { team: 2, size: 'small', genre: 'action', topic: 'space' });
   assert.equal(later.view().phase.id, 'GS-P5');
-  results.daysToG5 = later.seconds() / 86_400;
+  results.daysToG5 = seconds(later) / 86_400;
   change(later, 'studio');
   change(later, 'studio');
   for (const id of later.view().data.licensees) change(later, 'license', { id });
@@ -317,7 +301,7 @@ test('QA Factory: manueller Start, Fehlkauf, Engpass und Lagergrenze mit zwei La
   assert.ok(segments < 50);
   assert.equal(factory.view(stopped).data.record.ironIngotsDeliveredByBelt, '0');
   assert.equal(factory.view(stopped).data.buildings.find(({ type }) => type === 'warehouse').inventory, '100000');
-  t.diagnostic(JSON.stringify({ handSeconds: hand.seconds(), directProductionSeconds: 10, wrongDrillAfterOneDay: 0,
+  t.diagnostic(JSON.stringify({ handSeconds: seconds(hand), directProductionSeconds: 10, wrongDrillAfterOneDay: 0,
     storedFromBoundOre: 100, beltRate: 5, offeredRate: 10, tenYearSegments: segments }));
 });
 

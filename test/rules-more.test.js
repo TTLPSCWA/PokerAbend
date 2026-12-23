@@ -6,6 +6,7 @@ import { Room as UNO } from '../games/farbenchaos/room.js';
 import { Room as Maexchen } from '../games/maexchen/room.js';
 import { Room as Schocken } from '../games/schocken/room.js';
 import { Room as Phase10 } from '../games/zehnetappen/room.js';
+import { rolls } from './helpers/rooms.js';
 
 const setup = (Room, n, settings = {}) => {
   const r = new Room('T', settings, () => {});
@@ -13,10 +14,9 @@ const setup = (Room, n, settings = {}) => {
   r.start(ids[0]);
   return { r, ids };
 };
-const seq = (...v) => () => { assert.ok(v.length, 'Würfel aufgebraucht'); return v.shift(); };
 
 test('UNO zu viert: Richtungswechsel dreht die Reihenfolge, Aussetzen wirkt gegen die Richtung', () => {
-  const { r, ids: [a, b, c, d] } = setup(UNO, 4);
+  const { r, ids: [a, b, , d] } = setup(UNO, 4);
   r.discard = ['5r'];
   r.hands[a] = ['Rr', '1g', '2g']; r.hands[d] = ['Sr', '3g', '4g']; r.hands[b] = ['6r', '7g', '8g'];
   r.play(a, 'Rr');
@@ -27,23 +27,22 @@ test('UNO zu viert: Richtungswechsel dreht die Reihenfolge, Aussetzen wirkt gege
 });
 
 test('Mäxchen: wer ein Leben verliert, fängt die nächste Runde an', () => {
-  const { r, ids: [a, b, c] } = setup(Maexchen, 3);
-  r.roll = seq(3, 1);
+  const { r, ids: [a, b] } = setup(Maexchen, 3);
+  r.roll = rolls(3, 1);
   r.throwDice(a); r.announce(a, 54); // geblufft (31)
   r.doubt(b);
   assert.equal(r.lives[a], 2);
   assert.equal(r.currentId, a, 'der Verlierer würfelt als Nächster');
-  r.roll = seq(6, 5);
+  r.roll = rolls(6, 5);
   r.throwDice(a); r.announce(a, 65); // ehrlich
   r.doubt(b);
   assert.equal(r.lives[b], 2);
   assert.equal(r.currentId, b);
-  assert.ok(c);
 });
 
 test('Schocken: Übersicht bester zuerst, Deckel erst aus der Mitte, dann vom Besten', () => {
   const { r, ids: [a, b] } = setup(Schocken, 2);
-  r.roll = seq(1, 1, 4, 6, 5, 3);
+  r.roll = rolls(1, 1, 4, 6, 5, 3);
   r.throwDice(a); r.stop(a);             // Schock 4
   r.throwDice(b);                        // 6-5-3 (Wurfzahl vom Ersten: 1)
   const lp = r.view(a).g.lastPass;
@@ -54,7 +53,7 @@ test('Schocken: Übersicht bester zuerst, Deckel erst aus der Mitte, dann vom Be
   // Mitte leer: jetzt gibt der Beste ab
   r.stack = 0; r.held[a] = 5;
   const first = r.currentId, second = first === a ? b : a;
-  r.roll = seq(1, 1, 2, 6, 6, 5);
+  r.roll = rolls(1, 1, 2, 6, 6, 5);
   r.throwDice(first); r.stop(first);
   r.throwDice(second);
   const lp2 = r.view(a).g.lastPass;

@@ -1,7 +1,8 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, login } from './helpers.js';
 import { mkdirSync } from 'node:fs';
 import { newArcade } from '../../public/singleplayer/slots-session.js';
 import { serialize } from '../../public/singleplayer/slots-logic.js';
+import { hostRoom } from './table.js';
 
 const slotKey = 'poker:singleplayer:slot-arcade';
 const cabinet = '[data-machine]';
@@ -91,9 +92,7 @@ test('slots respect the central mixer, hidden tab and navigation without replayi
     window.setTimeout = (fn, delay, ...args) => set(fn,
       window.holdSlotFinish && delay === 480 && new Error().stack?.includes('/singleplayer/slots-runtime.js') ? 30000 : delay, ...args);
   });
-  await login(page, app);
-  await selectGame(page, 'poker');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'poker', { sit: false });
   await page.locator('[data-home="open"]').click();
   await page.locator('[data-home-do="park"]').click();
   await expect(page.locator('#hub')).toBeVisible();

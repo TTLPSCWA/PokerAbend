@@ -7,6 +7,7 @@ import { createSocketAccess, ACCESS_EXPIRED } from '../server/socket-access.js';
 import { startServer, savedRooms } from './helpers/server.js';
 import { socketClients, wait, until as untilState } from './helpers/socket.js';
 import { cookieBrowser, handshake } from './helpers/http.js';
+import { settle } from './helpers/clock.js';
 
 const PASSWORD = 'Socket2026';
 const SECRET = 'socket-access-test-secret';
@@ -56,7 +57,7 @@ test('Modul: Sweep, gezielter Widerruf, Fehler in der Prüfung sperren, sweepSoo
   assert.equal(a.disconnected, true); assert.equal(c.disconnected, false);
   throwing = true;
   access.sweepSoon(); access.sweepSoon();
-  await wait(20);
+  await settle();
   assert.equal(c.disconnected, true, 'eine fehlerhafte Prüfung sperrt statt durchzulassen');
   assert.equal(c.emitted.length, 1, 'nur einmal gemeldet');
 });

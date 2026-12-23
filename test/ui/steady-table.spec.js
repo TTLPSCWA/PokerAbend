@@ -1,15 +1,12 @@
-import { expectRoomAction as send } from './room-action.js';
 // RF-05 (steadyMain in public/games/kit.js): Bleibt auf dem großen Brett alles gleich, bleibt es stehen – mit Fokus und ohne
 // neuen Aufbau. Ändert sich etwas, steht es sofort da.
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect } from './helpers.js';
+import { hostRoom } from './table.js';
 
 const again = (page) => page.evaluate(() => { current.onState(structuredClone(lastState)); });
 const kept = (handle) => handle.evaluate((el) => el.isConnected);
 async function table(page, app, id, settings) {
-  await login(page, app); await selectGame(page, id); await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe(id);
-  await send(page, 'sit'); for (let i = 0; i < 2; i++) await send(page, 'addBot', { difficulty: 'easy' });
-  await send(page, 'settings', { turnTime: 0, ...settings }); await send(page, 'start');
+  await hostRoom(page, app, id, { bots: ['easy', 'easy'], settings: { turnTime: 0, ...settings }, start: true });
   await expect.poll(() => page.evaluate(() => lastState.phase === 'playing' && lastState.turnId === lastState.you.id), { timeout: 60000 }).toBe(true);
 }
 

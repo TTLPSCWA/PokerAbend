@@ -65,10 +65,11 @@ test('Anstupsen kommt nur beim Angestupsten an', async () => {
   assert.deepEqual(others.map((s) => s.nudges.length), [0, 0], 'die anderen bekommen nichts');
   // Nach der Hand steht die Spielart im Spielstand
   await target.ask('action', { type: 'fold', id: 'f1' });
+  let folds = 1;
   await until(async () => {
     if (target.state.hand.done) return true;
     const s = [a, b, c].find((x) => x.state.legal);
-    if (s) await s.ask('action', { type: 'fold', id: 'f' + Math.random() });
+    if (s) await s.ask('action', { type: 'fold', id: 'f' + ++folds });
     return false;
   }, { timeout: 8000, message: 'Hand endet nicht' });
   const saved = await savedRooms(dataDir, (rooms) => rooms.some((x) => x.code === r.code), { message: 'Raum wird nicht gespeichert' });

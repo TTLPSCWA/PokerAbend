@@ -1,25 +1,8 @@
 // Päckchen 6 im Browser: Zahlenzoo, Gedächtnisküche, Pfeilfieber, Sortierstation, Tickendes Paket und Werwolf hosten, Bots dazu, starten, kurz spielen – keine Skriptfehler, Screenshots.
 // Läuft mit: npx playwright test test/ui/paeckchen6.spec.js   (desktop 1440 × 900 und mobil 390 × 844)
-import { test, expect } from './helpers.js';
+import { test, expect, login } from './helpers.js';
 import { settled } from './exp-helpers.js';
 
-async function start(page, app, name = 'Anna') {
-  await page.addInitScript((n) => {
-    try {
-      if (!localStorage.getItem('poker:name')) {
-        localStorage.setItem('poker:name', JSON.stringify(n));
-        localStorage.setItem('poker:avatar', JSON.stringify('🦉'));
-        localStorage.setItem('poker:prefs', JSON.stringify({ intros: false }));
-      }
-    } catch { /* egal */ }
-  }, name);
-  await page.goto(app.url);
-  await page.getByLabel('Passwort').fill(app.password);
-  await page.getByRole('button', { name: 'Reinkommen' }).click();
-  await expect(page.locator('#hub')).toBeVisible();
-  await page.goto('about:blank');
-  await page.goto(app.url);
-}
 async function host(page, id) {
   await expect(page.locator('#hub')).toBeVisible();
   await page.evaluate(() => { location.hash = '#spiele'; });
@@ -39,7 +22,7 @@ for (const [id, players, act] of SPIELE) {
   test(`${id}: hosten, Bots, starten, kurz spielen`, async ({ page, app }, testInfo) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await start(page, app);
+    await login(page, app);
     await host(page, id);
     await expect(page.locator('#kg')).toBeVisible();
     await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();

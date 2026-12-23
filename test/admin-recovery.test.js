@@ -49,8 +49,10 @@ test('Veraltete Voranzeige und fremde Auswahl werden abgelehnt; gleichzeitige Ei
   assert.throws(() => w.tools.players.remove([a], 'falsch'), (e) => e.status === 409);
   assert.equal(w.accounts.all().length, 4);
   // Wiedereintritt während eines Eingriffs (zweite Admin-Aktion im selben Moment) wird abgewiesen
-  const tools2 = createAdminTools({ leaderboard: w.leaderboard, accounts: w.accounts, erase: () => { assert.throws(() => tools2.players.remove([b], 'x'), (e) => e.status === 409 && /läuft schon/.test(e.message)); }, backup: () => ({ verified: true, dir: 'b' }), activeAccounts: () => new Set(), changed: () => {} });
+  let nested = 0;
+  const tools2 = createAdminTools({ leaderboard: w.leaderboard, accounts: w.accounts, erase: () => { nested++; assert.throws(() => tools2.players.remove([b], 'x'), (e) => e.status === 409 && /läuft schon/.test(e.message)); }, backup: () => ({ verified: true, dir: 'b' }), activeAccounts: () => new Set(), changed: () => {} });
   tools2.players.remove([a], tools2.players.deletePreview([a]).token);
+  assert.equal(nested, 1, 'der Wiedereintritt wurde wirklich versucht');
   // Aktive Sitzung blockiert vollständig, ohne Teilausführung
   w.setOnline(new Set([w.people.ben.id]));
   const both = w.tools.players.deletePreview([a, b]);
@@ -112,7 +114,8 @@ test('Sicherung: Manifest mit SHA-256, vorhandene Sicherungen werden nie übersc
   assert.deepEqual(verifyBackup(a.path).sort(), ['accounts.json', 'idle/save.enc']);
   const ext = createDataBackup(data, 'extern', { now: fixed, root: elsewhere });
   assert.ok(ext.path.startsWith(elsewhere) && !ext.path.startsWith(data), 'Sicherung außerhalb des Datenvolumes');
-  assert.ok(!readdirSync(data).includes('backups') || !readdirSync(join(data, 'backups')).some((n) => n.startsWith('extern')));
+  assert.ok(ext.path.includes('extern'), ext.path);
+  assert.deepEqual(readdirSync(data, { recursive: true }).filter((name) => name.includes('extern')), [], 'im Datenordner bleibt nichts davon zurück');
   assert.throws(() => createDataBackup(data, 'x', { root: 'relativ/pfad' }), (e) => /absolut/.test(e.message));
 });
 

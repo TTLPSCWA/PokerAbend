@@ -1,10 +1,14 @@
 // ART-013 Schiffe versenken: ein Spiel, wählbare Designs (Skins). Geprüft wird im laufenden Spiel: Design aus den Raumeinstellungen,
 // echte Schiffsbilder auf den richtigen Zellen, Zielmeer ohne verdeckte Schiffe, Zuschauer, Wiederverbinden, Größen und Nachbarspiele.
 // Mit ART_CAPTURE=1 entstehen die Nachweisbilder unter docs/design/art/ART-013/.
-import { test, expect, login, selectGame, expectNoLeak } from './helpers.js';
+import { test, expect, login, selectGame, expectNoLeak, openRoomPeer } from './helpers.js';
 import { independentPlayer } from './independent-player.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { SKINS } from '../../games/schiffe/skins.js';
+import { takeShot } from './screens.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
+import { paintCost, expectAffordable } from './paint-cost.js';
 
 const DIR = 'docs/design/art/ART-013';
 const SKIN_IDS = SKINS.map((s) => s.id);
@@ -14,11 +18,7 @@ const SIZES = [5, 4, 3, 3, 2];
 // Alle Zellen eines Schiffs von Ben und ihre Koordinate wie im Spielprotokoll (Spalte A–J, Zeile 1–10; Zelle 85 = „F9“)
 const shipCells = (i) => Array.from({ length: SIZES[i] }, (_, k) => FLEET_B[i].cell + k);
 const coord = (cell) => String.fromCharCode(65 + (cell % 10)) + (Math.floor(cell / 10) + 1);
-const capture = async (page, info, name) => {
-  let path = info.outputPath(`${name}.png`);
-  if (process.env.ART_CAPTURE === '1') { mkdirSync(DIR, { recursive: true }); path = `${DIR}/${name}-${info.project.name}.png`; }
-  await page.screenshot({ path });
-};
+const capture = (page, info, name) => takeShot(page, info, name, { keep: 'ART_CAPTURE', dir: DIR, projectLast: true, fullPage: false });
 
 // Raum über die Oberfläche erstellen: Design (falls wählbar) und Variante wie ein Host.
 async function host(page, app, { skin, variant = 'classic', reduced = true } = {}) {
@@ -34,19 +34,20 @@ async function host(page, app, { skin, variant = 'classic', reduced = true } = {
 }
 // Gegner mit fester Aufstellung; Anna setzt zufällig über die Oberfläche
 async function startGame(page, app, code, { bens = FLEET_B } = {}) {
-  const ben = await independentPlayer(app, code, 'Ben');
-  expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+  const ben = { ...await independentPlayer(app, code, 'Ben'), cells: [...BEN_CELLS] };
+  await emit(page, 'start');
   await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
   expect((await ben.ask('place', { ships: bens })).ok).toBe(true);
   return ben;
 }
-// Anna schießt, danach schießt Ben (stiller Testspieler) auf ein festes Feld – so ist Anna wieder dran
-const BEN_CELLS = [0, 1, 2, 3, 4, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+// Anna schießt, danach schießt Ben (stiller Testspieler) auf ein festes Feld – so ist Anna wieder dran. Annas Schiffe liegen zufällig:
+// Ben schießt im Schachbrettmuster, zwei Treffer liegen nie nebeneinander und versenken deshalb nichts.
+const BEN_CELLS = [0, 2, 4, 6, 8, 11, 13, 15, 17, 19];
 async function annaShoots(page, ben, cell) {
   await expect.poll(() => page.evaluate(() => lastState.turnId === lastState.you.id), { timeout: 15000 }).toBe(true);
   expect((await page.evaluate((c) => send('shoot', { cell: c }), cell)).ok).toBe(true);
   await expect.poll(() => page.evaluate(() => lastState.phase === 'playing' && lastState.turnId !== lastState.you.id), { timeout: 15000 }).toBe(true);
-  expect((await ben.ask('shoot', { cell: BEN_CELLS.shift() })).ok).toBe(true);
+  expect((await ben.ask('shoot', { cell: ben.cells.shift() })).ok).toBe(true);
 }
 const placeOwn = async (page) => { await page.locator('[data-g=random]').click(); await page.locator('[data-g=ready]').click(); await expect.poll(() => page.evaluate(() => lastState.g.step)).toBe('shoot'); };
 
@@ -171,33 +172,22 @@ test('ART-013: Sinkbewegung läuft nur ohne reduzierte Bewegung und genau einmal
 });
 
 // Kosten der Optik (Abnahme der Grafik-Roadmap): Bildrate bei 4× gedrosselter CPU im Gefecht mit und ohne Skin-Optik (Attribut data-sv-skin
-// entfernt = Stile des Designs greifen nicht), Mindestverhältnis 0,9. Mit ART_CAPTURE=1 steht das beste Ergebnis in docs/design/art/ART-013/fps-<skin>-<projekt>.json.
+// entfernt = Stile des Designs greifen nicht), Mindestverhältnis 0,9. Mit ART_CAPTURE=1 steht das Ergebnis in docs/design/art/ART-013/fps-<skin>-<projekt>.json.
 for (const skin of SKIN_IDS) test(`ART-013 ${skin}: Bildrate mit der Optik mindestens 90 % der Bildrate ohne (4× gedrosselte CPU)`, async ({ page, app }, info) => {
   test.setTimeout(120000);
   const code = await host(page, app, { skin, reduced: false });
   const ben = await startGame(page, app, code);
-  const session = await page.context().newCDPSession(page);
   try {
     await placeOwn(page);
     const ships = page.locator('.sv-sea.small .sv-vessel img');
     await expect(ships).toHaveCount(5);
     await ships.evaluateAll((images) => Promise.all(images.map((image) => image.decode())));
-    await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    const fps = (on) => page.evaluate((on) => new Promise((resolve) => {
-      const el = document.getElementById('kg'); if (on) el.dataset.svSkin = on; else delete el.dataset.svSkin;
-      const t = []; const tick = (x) => { t.push(x); if (x - t[0] < 1500) requestAnimationFrame(tick); else resolve((t.length - 1) * 1000 / (t.at(-1) - t[0])); };
-      requestAnimationFrame(tick);
-    }), on);
-    let best = null;
-    for (let k = 0; k < 4; k++) {
-      const without = await fps(''), withArt = await fps(skin);
-      const r = { skin, project: info.project.name, fps: Math.round(withArt * 100) / 100, baselineFps: Math.round(without * 100) / 100, ratio: Math.round(withArt / without * 1000) / 1000, cpuThrottle: 4, minRatio: 0.9 };
-      if (!best || r.ratio > best.ratio) best = r;
-    }
-    if (process.env.ART_CAPTURE === '1') { mkdirSync(DIR, { recursive: true }); writeFileSync(`${DIR}/fps-${skin}-${info.project.name}.json`, JSON.stringify(best, null, 2) + String.fromCharCode(10)); }
-    console.log(`FPS ${skin} (${info.project.name}): ${best.fps} mit, ${best.baselineFps} ohne, Verhältnis ${best.ratio}`);
-    expect(best.ratio, JSON.stringify(best)).toBeGreaterThanOrEqual(0.9);
-  } finally { await session.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {}); await session.detach().catch(() => {}); await ben.close(); }
+    // Nur die Bildrate ist zugesagt; bewegt wird hier nichts.
+    const cost = await paintCost(page, { limits: { fpsRatio: 0.9 }, show: (on) => { const kit = document.getElementById('kg'); kit.dataset.skin ||= kit.dataset.svSkin; if (on) kit.dataset.svSkin = kit.dataset.skin; else delete kit.dataset.svSkin; } });
+    if (process.env.ART_CAPTURE === '1') { mkdirSync(DIR, { recursive: true }); writeFileSync(`${DIR}/fps-${skin}-${info.project.name}.json`, JSON.stringify(cost, null, 2) + '\n'); }
+    await info.attach('bildrate', { body: JSON.stringify(cost), contentType: 'application/json' });
+    expectAffordable(cost);
+  } finally { await ben.close(); }
 });
 
 test('ART-013: Zuschauer sehen dasselbe Design und versenkte Schiffe, aber keine verdeckten', async ({ page, app, browser }, info) => {
@@ -205,11 +195,9 @@ test('ART-013: Zuschauer sehen dasselbe Design und versenkte Schiffe, aber keine
   const skin = SKIN_IDS.at(-1);
   const code = await host(page, app, { skin });
   const ben = await startGame(page, app, code);
-  const context = await browser.newContext({ ...info.project.use, viewport: page.viewportSize() });
+  await placeOwn(page);
+  const { page: watcher, context } = await openRoomPeer(browser, app, { code, name: 'Zoe', mode: 'watch', contextOptions: { ...info.project.use, viewport: page.viewportSize() } });
   try {
-    await placeOwn(page);
-    const watcher = await context.newPage(); await login(watcher, app, 'Zoe');
-    await watcher.evaluate((c) => joinAndEnter(c, 'watch'), code);
     await expect.poll(() => watcher.evaluate(() => lastState?.settings?.skin)).toBe(skin);
     await expect(watcher.locator('#kg')).toHaveAttribute('data-sv-skin', skin);
     await expect(watcher.locator('.sv-board')).toHaveCount(2);
@@ -274,8 +262,7 @@ for (const [w, h] of [[1920, 1080], [1440, 900], [390, 844], [360, 800]]) {
 }
 
 test('ART-013: das Design gilt nur in Schiffe versenken – Nachbarspiele bleiben unverändert', async ({ page, app }) => {
-  await login(page, app); await selectGame(page, 'viergewinnt');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'viergewinnt', { sit: false });
   await expect(page.locator('#kg')).toBeVisible();
   await expect(page.locator('#kg')).not.toHaveAttribute('data-sv-skin', /.*/);
   await expect(page.locator('.sv-vessel, .sv-board')).toHaveCount(0);

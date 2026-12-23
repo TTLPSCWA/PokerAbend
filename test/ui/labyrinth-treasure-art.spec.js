@@ -1,16 +1,16 @@
-import {test,expect,login,selectGame} from './helpers.js';
+import {test,expect} from './helpers.js';
 import {readFileSync} from 'node:fs';
+import { fitsWidth, SCREENS } from './screens.js';
+import { hostRoom } from './table.js';
+import { holdStates } from './room-state.js';
 const treasures=JSON.parse(readFileSync(new URL('../../public/games/labyrinth-brett/asset-manifest.json',import.meta.url))).treasures;
 async function start(page,app){
-  await login(page,app);await selectGame(page,'labyrinth-brett');
-  await page.locator('#host-form button[type=submit]').click();
-  for(const [event,data] of [['sit',{}],['settings',{turnTime:0,tasks:2}],['addBot',{difficulty:'easy'}],['start',{}]]){
-    const ack=await page.evaluate(([event,data])=>send(event,data),[event,data]);expect(ack.ok,ack.error).toBe(true);
-  }
+  await hostRoom(page,app,'labyrinth-brett',{settings:{turnTime:0,tasks:2},bots:['easy'],start:true});
   await expect(page.locator('.ml-cell')).toHaveCount(49);
 }
 // Presentation-only fixture. Server gameplay remains covered by the existing BACKLOG-06 tests.
 async function present(page,rotation=0){
+  await holdStates(page);
   await page.evaluate(rotation=>{
     const s=structuredClone(lastState);s.turnId=s.you.id;s.g.stage='move';s.g.hasTask=true;s.g.task=23;s.g.legal=Array.from({length:49},(_,i)=>i);
     s.g.board=s.g.board.map((t,i)=>({...t,mask:((3<<rotation)|(3>>(4-rotation)))&15,treasure:i<23?i:null}));
@@ -31,9 +31,9 @@ test('labyrinth-brett art: every ID, rotations, four pawns, five sizes, zoom, la
     await expect(page.locator('.ml-spare img')).toHaveAttribute('src','/games/labyrinth-brett/art/sailboat.svg');
     expect(await page.locator('.ml-treasure-icon').evaluateAll(a=>a.every(i=>i.complete&&i.naturalWidth>0))).toBe(true);
   }
-  for(const [width,height] of [[1920,1080],[1440,900],[768,1024],[390,844],[360,800]]){
+  for(const [width,height] of SCREENS.filter(([,height])=>height>450)){
     await page.setViewportSize({width,height});
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    expect(await fitsWidth(page)).toBe(true);
     if(width>=768){
       const bottom=await page.locator('[data-cell="48"]').evaluate(e=>e.getBoundingClientRect().bottom);
       const dockTop=await page.locator('#kg-dock').evaluate(e=>e.getBoundingClientRect().top);

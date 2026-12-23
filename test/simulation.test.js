@@ -5,12 +5,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
-import { seeded, INVARIANTS, PLAN, SCALE } from './sim-helpers.js';
+import { INVARIANTS, PLAN, SCALE } from './sim-helpers.js';
+import { seedAll } from './helpers/seeded-random.js';
 
 for (const [id, plan] of Object.entries(PLAN)) {
   const games = plan.games * SCALE;
-  test(`Massentest ${GAMES[id].name}: ${games} zufällige Partien`, () => {
-    const rng = seeded(1234 + id.length);
+  test(`Massentest ${GAMES[id].name}: ${games} zufällige Partien`, (t) => {
+    const rng = seedAll(t, 1234 + id.length); // auch das Mischen, damit sich ein Fehler wiederholen lässt
     let steps = 0, rounds = 0, longest = 0;
     for (let n = 0; n < games; n++) {
       const [lo, hi] = plan.players;
@@ -52,6 +53,6 @@ for (const [id, plan] of Object.entries(PLAN)) {
       }
       room.dispose();
     }
-    console.log(`  ${GAMES[id].name}: ${rounds} Runden, Ø ${Math.round(steps / rounds)} Züge, längste ${longest}`);
+    t.diagnostic(`${GAMES[id].name}: ${rounds} Runden, Ø ${Math.round(steps / rounds)} Züge, längste ${longest}`);
   });
 }

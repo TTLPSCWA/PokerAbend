@@ -21,7 +21,7 @@ test('lucky sevens pays on the middle line only; two cherries from the left pay'
 });
 
 test('neon nights: wild substitutes, scatter breaks a line, scatter count by reel',()=>{
-  const m='neon-nights',f=(sym)=>[sym,sym,sym];
+  const m='neon-nights';
   const col=(mid)=>['jack',mid,'queen'];
   let r=win(m,[col('robot'),col('wild'),col('robot'),col('vinyl'),col('ace')]);
   const line1=r.wins.find((w)=>w.line===0);assert.equal(line1.count,3);assert.equal(line1.mult,8);
@@ -29,7 +29,6 @@ test('neon nights: wild substitutes, scatter breaks a line, scatter count by ree
   assert.equal(r.wins.find((w)=>w.line===0),undefined);assert.equal(r.scatters,1);
   r=win(m,[col('scatter'),['scatter','scatter','jack'],col('scatter'),col('ace'),col('king')]);
   assert.equal(r.scatters,3,'several scatters on one reel count once');
-  assert.equal(f('a').length,3);
 });
 
 test('dragons fortune counts ways with wilds on inner reels',()=>{

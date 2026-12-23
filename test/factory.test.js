@@ -1,7 +1,4 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import test from 'node:test';
 import { createIdleExportCodec } from '../server/idle/exports.js';
 import { createIdleFileStore, createIdleSaveService } from '../server/idle/savepoints.js';
@@ -9,19 +6,11 @@ import { factoryEngine as engine } from '../server/idle/factory.js';
 import { spread } from '../server/idle/factory-flow.js';
 import { powerGrid } from '../server/idle/factory-graph.js';
 import { playFactory } from './factory-playthrough.js';
+import { testDirectory } from './helpers/temp-dir.js';
+import { EPOCH, day, idleGame } from './helpers/idle-game.js';
 
-const start = 1790000000000;
-const day = 86400000;
+const game = (base) => idleGame(engine, base);
 const tile = (type, x, y, rotation = 0, extra = {}) => ({ type, x, y, rotation, ...extra });
-function game(base = engine.create(start)) {
-  let snapshot = base;
-  return {
-    get snapshot() { return snapshot; },
-    command(action) { snapshot = engine.command(snapshot, snapshot.at, action); },
-    view: () => engine.view(snapshot),
-    wait(ms) { const result = engine.advance(snapshot, snapshot.at + ms); snapshot = result.snapshot; return result; },
-  };
-}
 const layout = (g, build, scope = 'free') => g.command({ type: 'layout', region: 1, scope, build });
 
 test('Factory: manuelles Erz, physischer Anschluss, falsche Ausrichtung und endlicher Abbau', () => {
@@ -38,10 +27,10 @@ test('Factory: manuelles Erz, physischer Anschluss, falsche Ausrichtung und endl
   assert.equal(g.view().data.record.ironOreSold, '10');
   g.command({ type: 'rotate', id: 5 });
   g.command({ type: 'rotate', id: 5 });
-  const after = g.wait(9_000);
-  assert.equal(after.snapshot.phase, 'FE-P2');
+  g.wait(9_000);
+  assert.equal(g.snapshot.phase, 'FE-P2');
   assert.equal(g.view().data.record.ironOreSold, '100');
-  const done = engine.advance(g.snapshot, start + 3650 * day);
+  const done = engine.advance(g.snapshot, EPOCH + 3650 * day);
   assert.equal(done.snapshot.data.amounts['field:startA:free'], undefined);
   assert.equal(done.snapshot.data.amounts['field:startA:line'], '200000');
   assert.equal(done.snapshot.data.amounts['field:startA:pilot'], '280000');
@@ -122,7 +111,7 @@ test('Factory: First Fit versorgt vollständige Verbraucher und wendet Kritisch-
 });
 
 test('Factory: Noterz wird nur bei echter Blockade und bis zum Neustart gefördert', () => {
-  const initial = engine.create(start);
+  const initial = engine.create(EPOCH);
   // An isolated exhausted economy, never used to satisfy any phase goal.
   const blocked = { ...initial, data: { ...initial.data, amounts: { 'cash:free': '26000' } } };
   const g = game(blocked);
@@ -137,11 +126,11 @@ test('Factory: Noterz wird nur bei echter Blockade und bis zum Neustart geförde
 });
 
 test('Factory: Spielweg, geschützte Pflichtmengen, Lieferzeit, Endgame, Export und atomarer Prestige-Reset', async (t) => {
-  const folder = mkdtempSync(join(tmpdir(), 'factory-ledger-'));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const folder = testDirectory(t, 'factory-ledger-');
+
   const disk = createIdleFileStore(folder);
   const codec = createIdleExportCodec({ keys: { test: Buffer.alloc(32, 19) }, current: 'test' });
-  let now = start, seq = 0;
+  let now = EPOCH, seq = 0;
   const boot = () => createIdleSaveService({ engines: [engine], store: disk, codec, now: () => now });
   const id = 'factory', user = 'a'.repeat(32);
   let service = boot(), session = service.open(user, id);

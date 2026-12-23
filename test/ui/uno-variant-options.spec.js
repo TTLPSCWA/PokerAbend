@@ -1,5 +1,5 @@
 import { test, expect, openTable, configure, emit } from './card-ux-helpers.js';
-import { login, selectGame } from './helpers.js';
+import { login, selectGame, openRoomPeer } from './helpers.js';
 
 test('UNO creation and Host agree on which variants accept Classic house rules', async ({ page, app, browser }, info) => {
   test.setTimeout(60000);
@@ -20,12 +20,8 @@ test('UNO creation and Host agree on which variants accept Classic house rules',
   await page.locator('#host-form button[type=submit]').click();
   await emit(page, 'sit');
 
-  const peerContext = await browser.newContext({ ...info.project.use });
+  const code = await page.evaluate(() => lastState.code), { page: peer, context: peerContext } = await openRoomPeer(browser, app, { code, name: 'Ben', contextOptions: { ...info.project.use } });
   try {
-    const peer = await peerContext.newPage();
-    await login(peer, app, 'Ben');
-    const code = await page.evaluate(() => lastState.code);
-    await peer.evaluate(id => joinAndEnter(id, 'sit'), code);
     await expect.poll(() => peer.evaluate(() => lastState?.code)).toBe(code);
 
     await page.locator('#kg-nav-host').click();

@@ -1,16 +1,18 @@
 // V2-10 Feature-Flags: Reihenfolge (Admin > .env > Standard), sichere Standardwerte, Speichern, Spiele ein/aus – als Baustein und über den echten Server.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { socketClients, connected } from './helpers/socket.js';
 import { createFeatures, parseSwitch, parseGameList, FLAGS, FLAG_NAMES } from '../server/features.js';
 import { createRanked, rankedReason } from '../server/ranked.js';
+import { tempDir } from './helpers/temp-dir.js';
+import { inProcessServer } from './helpers/in-process-server.js';
+import { cookieBrowser } from './helpers/http.js';
 
 const known = ['poker', 'blackjack', 'sudoku', 'maumau'];
 const quiet = () => { const warnings = []; return { warnings, warn: (t) => warnings.push(t) }; };
-const dir = () => mkdtempSync(join(tmpdir(), 'poker-features-'));
+const dir = () => tempDir('poker-features-');
 
 test('Schalter-Werte: on/off/true/false/1/0/ja/nein; alles andere ist „unbekannt“', () => {
   for (const yes of ['on', 'ON', 'true', '1', ' yes ', 'ja', 'an']) assert.equal(parseSwitch(yes), true, yes);
@@ -105,33 +107,26 @@ test('Ranked aus: neue Runden zählen mit Grund „aus“, an: wie bisher', () =
 });
 
 // ---------- über den echten Server (im selben Prozess) ----------
-const DATA = mkdtempSync(join(tmpdir(), 'poker-features-srv-'));
-Object.assign(process.env, {
-  POKER_NO_DOTENV: '1', PORT: '0', DATA_DIR: DATA, SITE_PASSWORD: 'Feat2026', ADMIN_PASSWORD: 'Admin-Feat-2026', TRUST_PROXY: '1', CREATE_LIMIT: '500', API_LIMIT: '100000',
-  FEATURE_RANKED: 'off', DISABLED_GAMES: 'blackjack,sudoku',
-});
-let http, BASE;
+const DATA = tempDir('poker-features-srv-');
+let BASE;
 before(async () => {
-  ({ http } = await import('../server/index.js'));
-  if (!http.listening) await new Promise((r) => http.once('listening', r));
-  BASE = `http://localhost:${http.address().port}`;
+  BASE = await inProcessServer({
+    DATA_DIR: DATA, SITE_PASSWORD: 'Feat2026', ADMIN_PASSWORD: 'Admin-Feat-2026', TRUST_PROXY: '1', API_LIMIT: '100000',
+    FEATURE_RANKED: 'off', DISABLED_GAMES: 'blackjack,sudoku',
+  });
 });
-after(() => { http.closeAllConnections?.(); http.close(); setTimeout(() => process.exit(0), 50).unref(); });
 
 let n = 1;
+// Angemeldeter Besuch mit eigener Absenderadresse (die Limits der Tests zählen dann nicht gemeinsam)
 async function visitor() {
-  const jar = {}, ip = `10.7.0.${n++}`;
-  const take = (res) => { for (const c of res.headers.getSetCookie?.() || []) { const [kv] = c.split(';'); const i = kv.indexOf('='); const v = decodeURIComponent(kv.slice(i + 1)); if (v) jar[kv.slice(0, i)] = v; else delete jar[kv.slice(0, i)]; } };
-  const cookie = () => Object.entries(jar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ');
-  take(await fetch(BASE + '/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': ip }, body: new URLSearchParams({ password: 'Feat2026', next: '/' }) }));
-  await (await fetch(BASE + '/', { headers: { cookie: cookie(), 'x-forwarded-for': ip, accept: 'text/html' } })).text();
-  const call = async (method, path, body, headers = {}) => { const res = await fetch(BASE + path, { method, redirect: 'manual', headers: { cookie: cookie(), 'x-forwarded-for': ip, origin: BASE, 'x-requested-with': 'spieleabend', ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) }); take(res); return res; };
-  return { jar, cookie, ip, get: (p, h) => call('GET', p, undefined, h), post: (p, b = {}, h) => call('POST', p, b, h) };
+  const ip = `10.7.0.${n++}`, v = Object.assign(cookieBrowser(BASE, { headers: { 'x-forwarded-for': ip, origin: BASE } }), { ip });
+  await v.login('Feat2026', { next: '/' }); await v.get('/', { accept: 'text/html' });
+  return v;
 }
 // Gemeinsame Socket-Helfer: fehlende Antwort ist ein Fehler (früher als { ok: false } gewertet und damit wie eine Ablehnung)
 const sockets = socketClients(() => BASE);
 after(() => sockets.closeAll());
-const socketOf = (v) => connected(sockets({ headers: { cookie: v.cookie(), 'x-forwarded-for': v.ip }, track: [] }));
+const socketOf = (v) => connected(sockets({ headers: { cookie: v.header(), 'x-forwarded-for': v.ip }, track: [] }));
 const ask = (s, event, data) => s.ask(event, data, { timeout: 3000 });
 
 test('Server: /me blendet abgeschaltete Spiele aus und meldet die Schalter; Tische dafür lassen sich nicht anlegen', async () => {

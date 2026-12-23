@@ -1,45 +1,34 @@
 // HTTP-Schnittstellen im selben Prozess: Der Server wird hier importiert (nicht als Kindprozess gestartet), damit die Abdeckungsmessung
 // seinen Code wirklich sieht – unter Windows liefern beendete Kindprozesse keine Messdaten. Geprüft werden Einstellungen, Profil, Identität,
 // Abendplanung, Tickets und Admin: gültige Wege, ungültige Eingaben, falsche Herkunft, fehlende Anmeldung, Limits. Ohne echte Secrets.
-import { test, before, after } from 'node:test';
+import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { tempDir } from './helpers/temp-dir.js';
+import { inProcessServer } from './helpers/in-process-server.js';
+import { cookieBrowser } from './helpers/http.js';
 
-const DATA = mkdtempSync(join(tmpdir(), 'poker-inproc-'));
-Object.assign(process.env, {
-  POKER_NO_DOTENV: '1', PORT: '0', DATA_DIR: DATA, SITE_PASSWORD: 'InProc2026', ADMIN_PASSWORD: 'Admin-InProc-2026', TICKET_ADMIN_PASSWORD: 'Ticket-InProc-2026',
-  TRUST_PROXY: '1', CREATE_LIMIT: '500', API_LIMIT: '100000', NEW_ACCOUNT_LIMIT: '1000',
-});
-let http, BASE;
-
+const DATA = tempDir('poker-inproc-');
+let BASE;
 before(async () => {
-  ({ http } = await import('../server/index.js'));
-  if (!http.listening) await new Promise((r) => http.once('listening', r));
-  BASE = `http://localhost:${http.address().port}`;
+  BASE = await inProcessServer({
+    DATA_DIR: DATA, SITE_PASSWORD: 'InProc2026', ADMIN_PASSWORD: 'Admin-InProc-2026', TICKET_ADMIN_PASSWORD: 'Ticket-InProc-2026',
+    TRUST_PROXY: '1', API_LIMIT: '100000', NEW_ACCOUNT_LIMIT: '1000',
+  });
 });
-after(() => { http.closeAllConnections?.(); http.close(); setTimeout(() => process.exit(0), 50).unref(); });
 
 let ipCounter = 1;
 // Kleiner „Browser“ mit eigenem Cookie-Speicher und eigener Absenderadresse (X-Forwarded-For, damit Limits nicht gemeinsam zählen)
 function browser() {
-  const jar = {}, ip = `10.1.${Math.floor(ipCounter / 250)}.${ipCounter++ % 250 + 1}`;
-  const take = (res) => { for (const c of res.headers.getSetCookie?.() || []) { const [kv] = c.split(';'); const i = kv.indexOf('='); const value = decodeURIComponent(kv.slice(i + 1)); if (value) jar[kv.slice(0, i)] = value; else delete jar[kv.slice(0, i)]; } };
-  const cookie = () => Object.entries(jar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ');
-  const call = async (method, path, body, headers = {}) => {
-    const res = await fetch(BASE + path, { method, redirect: 'manual', headers: { cookie: cookie(), 'x-forwarded-for': ip, origin: BASE, 'x-requested-with': 'spieleabend', ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...headers }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
-    take(res);
-    return res;
-  };
-  return { jar, ip, call, get: (p, h) => call('GET', p, undefined, h), post: (p, b = {}, h) => call('POST', p, b, h), put: (p, b = {}, h) => call('PUT', p, b, h), patch: (p, b = {}, h) => call('PATCH', p, b, h), del: (p, h) => call('DELETE', p, undefined, h) };
+  const ip = `10.1.${Math.floor(ipCounter / 250)}.${ipCounter++ % 250 + 1}`;
+  return Object.assign(cookieBrowser(BASE, { headers: { 'x-forwarded-for': ip, origin: BASE } }), { ip });
 }
 const json = async (res) => { const text = await res.text(); try { return JSON.parse(text); } catch { return { raw: text }; } };
 // Mit Seitenpasswort angemeldeter Browser (Gast-Konto entsteht beim ersten Seitenaufruf)
 async function visitor() {
   const b = browser();
-  const login = await fetch(BASE + '/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': b.ip }, body: new URLSearchParams({ password: 'InProc2026', next: '/' }) });
-  for (const c of login.headers.getSetCookie()) { const [kv] = c.split(';'); const i = kv.indexOf('='); b.jar[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); }
+  await b.login('InProc2026', { next: '/' });
   const page = await b.get('/', { accept: 'text/html' });
   assert.equal(page.status, 200);
   await page.text();
@@ -57,7 +46,7 @@ test('Einstellungen: lesen, ändern, ungültig, fremde Herkunft, Zurücksetzen, 
   for (const bad of [{}, { display: { theme: 'pink' } }, { unbekannt: { a: 1 } }, [1], 'text']) assert.equal((await b.put('/api/me/settings', bad)).status, 400, JSON.stringify(bad));
   assert.equal((await b.put('/api/me/settings', { sound: { enabled: false } }, { 'x-requested-with': '' })).status, 403);
   assert.equal((await b.put('/api/me/settings', { sound: { enabled: false } }, { origin: 'https://fremd.example' })).status, 403);
-  assert.equal((await b.call('PUT', '/api/me/settings', 'kein json', { 'content-type': 'text/plain' })).status, 415);
+  assert.equal((await b.put('/api/me/settings', 'kein json', { 'content-type': 'text/plain' })).status, 415);
   assert.equal((await b.post('/api/me/settings/reset')).status, 200);
   const exported = await json(await b.get('/api/me/export'));
   assert.equal(exported.schemaVersion, 1);
@@ -68,7 +57,7 @@ test('Einstellungen: lesen, ändern, ungültig, fremde Herkunft, Zurücksetzen, 
   const ok = await b.post('/api/me/delete', { confirm: exported.account.gameId });
   noServerError(ok, 'Konto löschen');
   assert.ok(ok.status === 200, `Löschen: ${ok.status}`);
-  const nobody = await fetch(BASE + '/api/me/settings', { headers: { 'x-forwarded-for': '10.250.0.1', cookie: `pa_auth=${encodeURIComponent(b.jar.pa_auth || '')}` } });
+  const nobody = await fetch(BASE + '/api/me/settings', { headers: { 'x-forwarded-for': '10.250.0.1', cookie: `pa_auth=${b.jar.pa_auth || ''}` } });
   assert.ok([409, 302, 401].includes(nobody.status), 'ohne Gast-Cookie keine Einstellungen');
 });
 
@@ -115,9 +104,9 @@ test('Abendplanung: anlegen, abstimmen, Spiele vorschlagen, ändern, löschen �
   const attempts = [{ title: 'Spieleabend', date: when, startsAt: when, name: 'Anna', avatar: '🦉', slots: [when], games: ['poker'], options: [when] }, { title: 'Zweiter', startsAt: when }];
   let id = null;
   for (const body of attempts) { const r = await a.post('/api/plans', body); noServerError(r, 'Planung anlegen'); const j = await json(r); id = id || j.plan?.id || j.id; }
-  for (const bad of ['[1]', 'kein json', '{"title":5}', JSON.stringify({ title: 'x'.repeat(500) })]) noServerError(await a.call('POST', '/api/plans', bad), 'Fehleingabe');
+  for (const bad of ['[1]', 'kein json', '{"title":5}', JSON.stringify({ title: 'x'.repeat(500) })]) noServerError(await a.post('/api/plans', bad), 'Fehleingabe');
   assert.equal((await a.post('/api/plans', {}, { origin: 'https://fremd.example' })).status, 403);
-  assert.equal((await a.call('POST', '/api/plans', '{}', { 'content-type': 'text/plain' })).status, 415);
+  assert.equal((await a.post('/api/plans', '{}', { 'content-type': 'text/plain' })).status, 415);
   assert.equal((await a.get('/api/plans/nicht-vorhanden')).status, 404);
   if (id) {
     noServerError(await other.put(`/api/plans/${id}/vote`, { slot: 0, vote: 'yes', choice: 'yes', votes: {} }), 'Abstimmen');
@@ -137,7 +126,7 @@ test('Tickets: Ideen anlegen, abstimmen, kommentieren, Export; Verwaltung nur mi
   noServerError(created, 'Ticket anlegen');
   const j = await json(created);
   const id = j.ticket?.id || j.id;
-  for (const bad of ['[1]', 'kein json', '{"title":""}', JSON.stringify({ type: 'zauberei', title: 'x' })]) noServerError(await a.call('POST', '/api/tickets', bad), 'Fehleingabe');
+  for (const bad of ['[1]', 'kein json', '{"title":""}', JSON.stringify({ type: 'zauberei', title: 'x' })]) noServerError(await a.post('/api/tickets', bad), 'Fehleingabe');
   assert.equal((await a.post('/api/tickets', {}, { origin: 'https://fremd.example' })).status, 403);
   assert.equal((await a.get('/api/tickets')).status, 200);
   noServerError(await a.get('/api/tickets/export.md'), 'Export');
@@ -178,7 +167,7 @@ test('Admin: Anmeldung, Status, Werkzeuge (Rückblicke, Bestenliste, Runden, Spi
     ['POST', '/admin/api/rounds/abc/hide', { hidden: true }], ['POST', '/admin/api/rounds/abc/hide', { hidden: 'ja' }],
     ['POST', '/admin/api/reviews/00000000-0000-0000-0000-000000000000/hide', { hidden: true }], ['POST', '/admin/api/reviews/x/hide', {}],
     ['POST', '/admin/api/rooms/ABCDE/close', {}], ['POST', '/admin/api/announce', { text: 'x'.repeat(5000) }], ['POST', '/admin/api/update', { minutes: -3 }],
-  ]) { const r = await b.call(method, path, body); noServerError(r, `${method} ${path}`); await r.text(); }
+  ]) { const r = await (method === 'GET' ? b.get(path) : b.send(method, path, body)); noServerError(r, `${method} ${path}`); await r.text(); }
   assert.equal((await b.post('/admin/api/players/merge', {}, { 'x-requested-with': '' })).status, 403);
   const out = await b.post('/admin/api/logout');
   assert.equal(out.status, 200);
@@ -215,7 +204,7 @@ test('Sicherheit der Antworten: keine Technikangaben, 404 für Unbekanntes, kapu
   const b = await visitor();
   const missing = await b.get('/gibt-es-nicht.php');
   assert.ok([404, 302].includes(missing.status));
-  const bad = await b.call('PUT', '/api/me/settings', '{"display":', { 'content-type': 'application/json' });
+  const bad = await b.put('/api/me/settings', '{"display":', { 'content-type': 'application/json' });
   assert.equal(bad.status, 400);
   const body = await bad.text();
   assert.ok(!/at .*\.js:\d+/.test(body) && !/node_modules/.test(body), 'kein Stacktrace');

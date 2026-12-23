@@ -1,6 +1,7 @@
 // NAV-01: einheitliche Sichtbarkeit von Kategorien und Bereichen in Seitenleiste, Mobil-Tabs, Menü, Bibliothek und Startseite.
 // Ausblenden betrifft nur die Anzeige: direkte Adressen bleiben nutzbar, Einstellungen bleiben am Konto erhalten.
 import { test, expect, login } from './helpers.js';
+import { fitsWidth } from './screens.js';
 
 test.use({ createLimit: '100' });
 const CATEGORIES = ['karten', 'wuerfel', 'brett', 'party', 'einzelspieler'];
@@ -168,13 +169,14 @@ test('N04: Einstellungen bleiben nach dem Neuladen und in einer zweiten Browseri
   for (const nav of NAVS) { const h = await hrefs(page, nav); expect(h).not.toContain('#tische'); expect(h).not.toContain('#favoriten'); expect(h).not.toContain('#spiele/party'); expect(h).toContain('#spiele/brett'); }
   // zweite Browserinstanz mit demselben Konto (Cookies übernommen, lokaler Speicher leer)
   const ctx = await browser.newContext({ storageState: await page.context().storageState() });
-  const other = await ctx.newPage();
-  await other.addInitScript(() => { try { localStorage.removeItem('poker:settings'); } catch { /* leer */ } });
-  await other.goto(app.url);
-  await expect(other.locator('#hub')).toBeVisible();
-  await expect.poll(async () => hrefs(other, '#side-nav').then((h) => h.includes('#tische'))).toBe(false);
-  expect(await hrefs(other, '#side-nav')).not.toContain('#spiele/party');
-  await ctx.close();
+  try {
+    const other = await ctx.newPage();
+    await other.addInitScript(() => { try { localStorage.removeItem('poker:settings'); } catch { /* leer */ } });
+    await other.goto(app.url);
+    await expect(other.locator('#hub')).toBeVisible();
+    await expect.poll(async () => hrefs(other, '#side-nav').then((h) => h.includes('#tische'))).toBe(false);
+    expect(await hrefs(other, '#side-nav')).not.toContain('#spiele/party');
+  } finally { await ctx.close(); }
   // Zurücksetzen des Bereichs stellt alles wieder her
   await settings(page);
   await page.locator('[data-set-reset="hub"]').click();
@@ -195,12 +197,12 @@ test('N06: Schalter sind per Tastatur bedienbar, Fokus bleibt auf dem Schalter, 
   await expect(sw).toBeChecked();
   for (const id of ['tables', 'favorites']) await toggle(page, 'hub.hiddenBlocks', id).uncheck();
   await toggle(page, 'hub.hiddenBlocks', 'leaderboard').uncheck();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   await page.locator('#set-hub').scrollIntoViewIfNeeded();
   // Englisch: neue Schalter sind übersetzt
   await page.locator('[data-set="display.language"]').selectOption('en');
   await expect(page.locator('#set-hub')).toContainText('Open tables');
-  await expect(page.locator('#set-hub')).toContainText('Open tables');
+  await expect(page.locator('#set-hub')).toContainText('Leaderboard');
   await expect(page.locator('#set-hub')).toContainText('Favourites');
 });
 
@@ -278,7 +280,7 @@ test('N01: alle Kategorien ausgeblendet – keine leeren Blöcke, verständliche
   await go(page, '#start');
   await expect(page.locator('.featured-games')).toBeVisible();
   await expect(page.locator('.home-categories a')).toHaveCount(1);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   // Englisch
   await settings(page);
   await page.locator('[data-set="display.language"]').selectOption('en');

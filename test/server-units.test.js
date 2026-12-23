@@ -2,17 +2,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSystemSampler, dataFiles, versionInfo } from '../server/ops.js';
 import { createAdminTools } from '../server/admin-tools.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 test('Betriebswerte: Systemwerte plausibel, Datendateien nach Größe, Verläufe zusammengefasst, Schlüsseldatei ohne Inhalt', () => {
   const stats = createSystemSampler().stats();
   assert.equal(stats.node, process.version);
   assert.ok(stats.uptimeSec >= 0 && stats.cpuPercent >= 0 && stats.memory.rss > 0);
-  const dir = mkdtempSync(join(tmpdir(), 'poker-ops-'));
+  const dir = tempDir('poker-ops-');
   writeFileSync(join(dir, 'a.json'), 'x'.repeat(50)); writeFileSync(join(dir, 'b.json'), 'x'.repeat(500)); writeFileSync(join(dir, 'c.tmp'), 'ignoriert');
   writeFileSync(join(dir, 'history-AB12.json'), 'x'.repeat(30)); writeFileSync(join(dir, 'history-CD34.json'), 'x'.repeat(30));
   mkdirSync(join(dir, 'unterordner'));
@@ -81,7 +81,7 @@ test('Admin-Werkzeuge: Spieler zusammenführen – gültige Game-IDs, nicht dies
 });
 
 test('.env einlesen: Kommentare, export, Anführungszeichen; bereits gesetzte Variablen gewinnen; POKER_NO_DOTENV schaltet ab', () => {
-  const root = mkdtempSync(join(tmpdir(), 'poker-env-'));
+  const root = tempDir('poker-env-');
   mkdirSync(join(root, 'server'));
   copyFileSync(new URL('../server/env.js', import.meta.url), join(root, 'server', 'env.js'));
   writeFileSync(join(root, '.env'), ['# Kommentar', '', 'A_PLAIN=eins', 'export B_EXPORT = zwei', 'C_QUOTED="drei vier"', "D_SINGLE='fünf'", 'E_COMMENT=sechs # Hinweis', 'F_EXISTS=aus-der-datei', 'kaputt ohne gleich', '1BAD=x'].join('\n'));

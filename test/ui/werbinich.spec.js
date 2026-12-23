@@ -3,23 +3,11 @@
 // Läuft mit: npx playwright test test/ui/werbinich.spec.js   (desktop 1440 × 900 und mobil 390 × 844)
 import { test, expect } from './helpers.js';
 import { settled } from './exp-helpers.js';
+import { hostRoom } from './table.js';
+import { holdStates } from './room-state.js';
 
 async function start(page, app) {
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem('poker:name', JSON.stringify('Anna'));
-      localStorage.setItem('poker:avatar', JSON.stringify('🦉'));
-      localStorage.setItem('poker:prefs', JSON.stringify({ intros: false }));
-    } catch { /* egal */ }
-  });
-  await page.goto(app.url);
-  await page.getByLabel('Passwort').fill(app.password);
-  await page.getByRole('button', { name: 'Reinkommen' }).click();
-  await expect(page.locator('#hub')).toBeVisible();
-  await page.evaluate(() => { location.hash = '#spiele'; });
-  await page.locator('[data-host="wer-bin-ich"]').first().click();
-  await page.locator('#host-form button[type=submit]').click();
-  await expect(page.locator('#kg')).toBeVisible();
+  await hostRoom(page, app, 'wer-bin-ich', { sit: false });
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Zuschauen', exact: true })).toBeVisible();
 }
@@ -28,6 +16,7 @@ const WORDS = ['Elefant', 'Schwarzwälder Kirschtorte', 'Käpt\'n Blaubär', 'Pi
 
 // Gebauter Zustand mit 10 Spielern; ich bin Spieler 0
 async function fake(page, patch) {
+  await holdStates(page);
   await page.evaluate(({ words, patch }) => {
     const patchFn = new Function('S', 'ids', 'words', patch);
     const S = JSON.parse(JSON.stringify(lastState));

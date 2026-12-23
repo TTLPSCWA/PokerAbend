@@ -1,9 +1,13 @@
-import {test,expect,login,selectGame} from './helpers.js';
-import {mkdirSync} from 'node:fs';
-async function capture(page,info,name){let path=info.outputPath(name+'.png');if(process.env.BOT_LEVEL_CAPTURE==='1'){const dir='docs/roadmap/screenshots/v2-16';mkdirSync(dir,{recursive:true});path=`${dir}/${info.project.name}-${name}.png`;}const controls=page.getByRole('region',{name:'Computer-Mitspieler'});await controls.scrollIntoViewIfNeeded();await controls.screenshot({path});}
+import {test,expect,login} from './helpers.js';
+import { takeShot } from './screens.js';
+import { hostRoom } from './table.js';
+async function capture(page, info, name) {
+  const controls = page.getByRole('region', { name: 'Computer-Mitspieler' }); await controls.scrollIntoViewIfNeeded();
+  await takeShot(controls, info, name, { keep: 'BOT_LEVEL_CAPTURE', dir: 'docs/roadmap/screenshots/v2-16', fullPage: false });
+}
 
 test('V2-16: Host-Stufen, Reconnect, Rundensperre und ehrlicher Ein-Stufen-Hinweis',async({page,app,browser},info)=>{
-  await login(page,app);await selectGame(page,'viergewinnt');await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'viergewinnt', { sit: false });
   const menu=page.locator('[data-kit-panel="host"]').first();await menu.click();
   const controls=page.getByRole('region',{name:'Computer-Mitspieler'});
   await controls.locator('[data-add-bot-level]').selectOption('hard');await controls.locator('[data-add-bot]').click();
@@ -31,7 +35,7 @@ test('V2-16: Host-Stufen, Reconnect, Rundensperre und ehrlicher Ein-Stufen-Hinwe
 });
 
 test('V2-16: Nicht unterstützte Spiele bieten ausdrücklich nur Mittel an',async({page,app},info)=>{
-  await login(page,app);await selectGame(page,'schocken');await page.locator('#host-form button[type=submit]').click();await page.locator('[data-kit-panel="host"]').first().click();
+  await hostRoom(page, app, 'schocken', { sit: false });await page.locator('[data-kit-panel="host"]').first().click();
   const controls=page.getByRole('region',{name:'Computer-Mitspieler'});await expect(controls.locator('[data-bot-single]')).toHaveText('Nur eine Stufe verfügbar');
   await expect(controls.locator('[data-add-bot-level]')).toBeDisabled();await expect(controls.locator('[data-add-bot-level] option')).toHaveCount(1);
   const denied=await page.evaluate(()=>new Promise(resolve=>socket.emit('addBot',{difficulty:'hard'},resolve)));expect(denied.ok).toBe(false);expect(denied.error).toContain('Nur eine Stufe');

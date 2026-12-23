@@ -1,6 +1,8 @@
 // Tastatursteuerung über alle Echtzeit-/Arcade-Spiele: Start über den echten Knopf (Fokus wie beim Spielen),
 // dann Pfeiltasten und Leertaste. Erwartet: Eingaben gehen an den Server, die Seite scrollt nicht mit.
 import { test, expect, login, selectGame } from './helpers.js';
+import { expectRoomAction } from './room-action.js';
+import { hostRoom } from './table.js';
 
 const KEYBOARD_GAMES = ['bomben-duell', 'broeckelboden', 'geschenkdiebe', 'geschenkfaenger', 'gummiband-challenge', 'kistenchaos',
   'kronenjagd', 'labyrinth-chaos', 'laser-huepfer', 'minenlauf', 'puzzle-panik', 'rhythmus-rausch', 'schatzgraeber',
@@ -13,9 +15,9 @@ for (const id of KEYBOARD_GAMES) {
     test.skip(info.project.name !== 'desktop', 'Tastatur nur am PC');
     test.setTimeout(90000);
     await page.setViewportSize({ width: 1280, height: 720 });
-    await login(page, app); await selectGame(page, id); await page.locator('#host-form button[type=submit]').click();
+    await hostRoom(page, app, id, { sit: false });
     await expect.poll(() => page.evaluate(() => typeof lastState !== 'undefined' && !!lastState?.code)).toBe(true);
-    expect((await page.evaluate(() => send('sit'))).ok).toBe(true); expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
+    await expectRoomAction(page, 'sit'); await expectRoomAction(page, 'addBot');
     await page.evaluate(() => {
       window.__emits = []; const emit = socket.emit.bind(socket); socket.emit = (...a) => { window.__emits.push(a[0]); return emit(...a); };
       // Serverzeit der Runde aus den Arena-Frames: negativ während des Countdowns, ab 0 nimmt der Server Eingaben an.
@@ -81,9 +83,9 @@ for (const id of ['kronenjagd', 'bomben-duell']) {
   test(`Tastatur ${id}: Strg+D, Strg+W, Cmd+S und Alt+Pfeil gehören dem Browser`, async ({ page, app }, info) => {
     test.skip(info.project.name !== 'desktop', 'Tastatur nur am PC');
     test.setTimeout(90000);
-    await login(page, app); await selectGame(page, id); await page.locator('#host-form button[type=submit]').click();
+    await hostRoom(page, app, id, { sit: false });
     await expect.poll(() => page.evaluate(() => typeof lastState !== 'undefined' && !!lastState?.code)).toBe(true);
-    expect((await page.evaluate(() => send('sit'))).ok).toBe(true); expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
+    await expectRoomAction(page, 'sit'); await expectRoomAction(page, 'addBot');
     await page.evaluate(() => { window.__arenaFrame = null; socket.on('arena', (frame) => { window.__arenaFrame = frame; }); });
     await page.getByRole('button', { name: 'Runde starten', exact: true }).first().click();
     await expect.poll(() => page.evaluate(() => window.__arenaFrame?.elapsed ?? null), { timeout: 15000 }).toBeGreaterThanOrEqual(0);

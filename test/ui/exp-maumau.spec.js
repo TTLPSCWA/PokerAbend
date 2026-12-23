@@ -1,6 +1,7 @@
 // EXP-003 Mau-Mau: Kartenschnippen, 7er-Kette zählt hoch, die 8 lässt einschlafen, Löffel klirrt bei „Mau“, Highlight „Mau-Mau!“.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
 import { openTable, watch, ok, send, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
+import { forEveryone } from './room-state.js';
 
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'maumau', { guests: ['Ben', 'Cleo'], ...options });
@@ -8,14 +9,14 @@ const start = async (page, app, browser, options = {}) => {
   await ok(page, 'start'); await expect(page.locator('.kg-piles')).toBeVisible();
   return { ...table, pages: [page, ...table.others] };
 };
-// Wer am Zug ist, legt die erste spielbare Karte oder zieht. Liefert Seite und Art des Zugs.
+// Wer am Zug ist, legt die erste spielbare Karte oder zieht. Liefert Seite und Art des Zugs. Danach steht der Tisch auf allen Seiten still.
 async function turn(pages) {
   let p = null, over = false; await expect.poll(async () => { over = await pages[0].evaluate(() => lastState.phase !== 'playing'); for (const c of pages) if (await c.evaluate(() => lastState.phase === 'playing' && lastState.turnId === lastState.you.id)) p = c; return over || !!p; }).toBe(true);
   if (over) return { p: null, kind: 'over' };
   const g = await p.evaluate(() => lastState.g);
-  if (g.playable.length && !g.pending) { const card = g.playable[0]; const r = await send(p, 'play', { card, wish: card[0] === 'J' ? 'h' : null, call: g.hand.length === 2, target: null, seq: g.seq }); if (r.ok) return { p, kind: 'play' }; }
-  if (g.drawn) { await send(p, 'pass'); return { p, kind: 'pass' }; }
-  const r = await send(p, 'draw'); return { p, kind: r.ok ? 'draw' : 'none' };
+  if (g.playable.length && !g.pending) { const card = g.playable[0]; const r = await forEveryone(pages, () => send(p, 'play', { card, wish: card[0] === 'J' ? 'h' : null, call: g.hand.length === 2, target: null, seq: g.seq })); if (r.ok) return { p, kind: 'play' }; }
+  if (g.drawn) { await forEveryone(pages, () => send(p, 'pass')); return { p, kind: 'pass' }; }
+  const r = await forEveryone(pages, () => send(p, 'draw')); return { p, kind: r.ok ? 'draw' : 'none' };
 }
 // Darstellung auf dem bestätigten Tisch: eine erfundene, öffentliche Änderung zeigen (nur Anzeige).
 const scene = (page, kind) => page.evaluate((kind) => {

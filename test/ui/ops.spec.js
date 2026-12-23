@@ -1,6 +1,6 @@
 // Betrieb im Browser: Version, „Was ist neu“, Update-Banner, Neustart-Hinweis, Fehler melden, Admin-Seite.
 import { readFileSync } from 'node:fs';
-import { test, expect, login } from './helpers.js';
+import { test, expect, login, openAdminLogin, enterAdminPassword } from './helpers.js';
 
 const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 
@@ -101,17 +101,10 @@ test.describe('Admin-Seite', () => {
     const code = new URL(page.url()).searchParams.get('t');
 
     const context = await browser.newContext({ viewport: { width: 1200, height: 900 } });
-    const admin = await context.newPage();
-    await admin.goto(app.url + '/login');
-    await admin.getByLabel('Passwort').fill(app.password);
-    await admin.getByRole('button', { name: 'Reinkommen' }).click();
-    await admin.goto(app.url + '/admin');
-    await expect(admin.locator('#login')).toBeVisible();
-    await admin.locator('#pw').fill('falsch');
-    await admin.getByRole('button', { name: 'Anmelden' }).click();
+    const admin = await openAdminLogin(context, app);
+    await enterAdminPassword(admin, 'falsch');
     await expect(admin.locator('#login-error')).toContainText('stimmt nicht');
-    await admin.locator('#pw').fill('Admin-UI-Test');
-    await admin.getByRole('button', { name: 'Anmelden' }).click();
+    await enterAdminPassword(admin, app.adminPassword);
     await expect(admin.locator('#app')).toBeVisible();
     await expect(admin.locator('#version')).toContainText(VERSION);
     await expect(admin.locator('#rooms')).toContainText(code);

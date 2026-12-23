@@ -1,8 +1,11 @@
 import { expectRoomAction as emit } from './room-action.js';
-import { test, expect, login, selectGame } from './release-helpers.js';
+import { test, expect } from './release-helpers.js';
 import { GAMES } from '../../games/index.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { rules as correctedRules } from '../../public/games/release-rules.js';
+import { tick } from './room-state.js';
+import { openRoomPeer } from './helpers.js';
+import { hostRoom } from './table.js';
 test.describe.configure({mode:'parallel'});
 test.skip(process.env.RELEASE_AUDIT !== '1','Long full-round release audit; enable explicitly with RELEASE_AUDIT=1.');
 const selected = process.env.RELEASE_GAMES?.split(',');
@@ -10,7 +13,6 @@ const ids = Object.keys(GAMES).filter((id) => !selected || selected.includes(id)
 const humanOnly = new Set(['wer-bin-ich','kritzelpost','bildunterschrift','malen-raten']);
 const state = (p) => p.evaluate(() => lastState);
 // Takt der Fahr-Schleifen: nächster Zustand (Bot, Timer, eigene Aktion) oder spätestens nach `ms` erneut prüfen.
-const nextTick = async (p, ms) => { await p.evaluate(() => { window.__relSeen = lastState; window.__relAt = performance.now(); }); await p.waitForFunction((ms) => lastState !== window.__relSeen || performance.now() - window.__relAt > ms, ms); };
 const finished = (s) => s.hand ? s.hand.done : s.phase === 'over' || (['hearts','skat','doppelkopf'].includes(s.game) && s.g?.stage === 'deal-over') || (s.game === 'backgammon' && s.g?.stage === 'between');
 async function humanRound(id, peers) {
   const host=peers[0];
@@ -39,7 +41,7 @@ async function humanRound(id, peers) {
         }else if(g.stage==='write'&&g.canWrite&&!g.ready&&id!=='malen-raten')await emit(p,'answer',{key:g.key,text:'A release test picture'});
       }
     }
-    await nextTick(host, 100);
+    await tick(host, 100);
   }
   throw Error('Multi-context round did not finish');
 }
@@ -66,19 +68,17 @@ for (const id of ids) test(`Release ${id}: legal full round, rules, English, tar
   const dir=`artifacts/release-2026-11-08/${info.project.name}/${id}`;mkdirSync(dir,{recursive:true});
   page.on('pageerror',e=>report.errors.push(e.message));page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());});
   try {
-    await login(page,app);await selectGame(page,id);await page.locator('#host-form button[type=submit]').click();
-    await expect.poll(()=>page.evaluate(()=>lastState?.game)).toBe(id);
+    await hostRoom(page, app, id, { sit: false });
     const game=GAMES[id],code=(await state(page)).code,settings=fastSettings(game);
     await emit(page,'settings',settings);report.settings=(await state(page)).settings;
     await emit(page,'sit',['poker','omaha'].includes(game.id)?{seat:0}:{});
     for(let i=1;i<Math.max(game.minPlayers,2);i++){
       if(humanOnly.has(id)){
-        const context=await browser.newContext({...info.project.use});contexts.push(context);const other=await context.newPage();
-        other.on('pageerror',e=>report.errors.push(e.message));await login(other,app,'Player '+i);await other.evaluate(code=>joinAndEnter(code,'sit'),code);peers.push(other);
+        const {page:other,context}=await openRoomPeer(browser,app,{code,name:'Player '+i,contextOptions:{...info.project.use},onPageError:e=>report.errors.push(e.message)});contexts.push(context);peers.push(other);
       } else await emit(page,'addBot');
     }
     await emit(page,'start');report.checks.started=true;
-    const initial=await state(page);report.samples.push({stage:'playing',...await measure(page)});
+    report.samples.push({stage:'playing',...await measure(page)});
     await emit(page,'gamePause',{paused:true});
     const paused=await state(page);await page.waitForTimeout(250);/* bewusst: Negativnachweis – in der Pause ändert sich nichts */const after=await state(page);
     report.checks.pause=after.gamePaused===true&&after.roundNo===paused.roundNo&&after.turnId===paused.turnId;
@@ -121,7 +121,7 @@ for (const id of ids) test(`Release ${id}: legal full round, rules, English, tar
       const s=await state(page),drive=await app.control(code);
       if(drive.report?.errors.length)throw Error('Automation action: '+JSON.stringify(drive.report.errors));
       if(finished(s)){report.checks.ended=true;report.result=s.result||s.hand?.result;break;}
-      await nextTick(page, 250);
+      await tick(page, 250);
     }
     await app.control(code,false);
     report.driver=(await app.control(code)).report;

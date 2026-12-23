@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+export { contrast, hex } from './contrast.js';
 
 export function checkArtwork(dir, files, maxFileBytes = Infinity) {
   let total = 0;
@@ -17,9 +18,6 @@ export function checkArtwork(dir, files, maxFileBytes = Infinity) {
   return total;
 }
 
-export const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-export const contrast = (a, b) => { const [x, y] = [lum(hex(a)), lum(hex(b))].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
 export function colors(value) {
   const values = value?.match(/#[0-9a-f]{6}\b/gi);

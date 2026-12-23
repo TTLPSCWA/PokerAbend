@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { createIdleEngine, produceBatches, quantity, transact } from '../public/idle/engine.js';
 import { phasesFor } from '../public/idle/progression.js';
 import { createIdleExportCodec } from '../server/idle/exports.js';
 import { createIdleFileStore, createIdleSaveService } from '../server/idle/savepoints.js';
+import { testDirectory } from './helpers/temp-dir.js';
 
 const account = 'a'.repeat(32), other = 'b'.repeat(32), game = 'spielhalle';
 const base = 1_790_000_000_000;
@@ -28,8 +28,8 @@ function engine(id, stateVersion = 1, wallet = 'coins') {
 }
 
 function tempStore(t) {
-  const directory = mkdtempSync(join(tmpdir(), 'pokerabend-idle-'));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = testDirectory(t, 'pokerabend-idle-');
+
   return { directory, store: createIdleFileStore(directory) };
 }
 

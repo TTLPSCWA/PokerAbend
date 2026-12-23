@@ -1,8 +1,7 @@
 // Betrieb & Wartung: Update-Ankündigung, sauberes Beenden, Admin-Seite, Browser-Fehler, Version.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startServer } from './helpers/server.js';
 import { socketClients, wait, until } from './helpers/socket.js';
@@ -11,6 +10,7 @@ import { versionInfo, cleanClientError, createClientErrors, createAdminLog } fro
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version; // gebauter Stand, nicht fest eingetragen
 import { whatsNew, resolvedRoadmap } from '../games/roadmap.js';
 import { GAMES } from '../games/index.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 // ---------- Bausteine ohne Server ----------
 test('Update-Ankündigung: prüft Minuten, zählt herunter und sperrt neue Runden bis zur Rücknahme', () => {
@@ -80,14 +80,14 @@ test('Browser-Fehler: Text gekürzt, URL-Parameter und Namen entfernt, gleiche M
 });
 
 test('Admin-Protokoll: speichert, begrenzt und lässt defekte Dateien unangetastet', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'admin-log-'));
+  const dir = tempDir('admin-log-');
   const log = createAdminLog(dir);
   log.add('Update angekündigt', 'in 5 Minuten');
   assert.equal(JSON.parse(readFileSync(join(dir, 'admin-log.json'), 'utf8'))[0].action, 'Update angekündigt');
   assert.equal(createAdminLog(dir).recent()[0].detail, 'in 5 Minuten');
   for (let i = 0; i < 600; i++) log.add('Aktion', String(i));
   assert.equal(JSON.parse(readFileSync(join(dir, 'admin-log.json'), 'utf8')).length, 500);
-  const broken = mkdtempSync(join(tmpdir(), 'admin-log-'));
+  const broken = tempDir('admin-log-');
   const file = join(broken, 'admin-log.json');
   writeFileSync(file, '{kaputt');
   const damaged = createAdminLog(broken);

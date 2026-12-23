@@ -1,13 +1,11 @@
-import { test, expect, login, selectGame } from './helpers.js';
-import { mkdirSync } from 'node:fs';
+import { test, expect, openRoomPeer } from './helpers.js';
 import { expectRoomAction as command } from './room-action.js';
+import { SCREENS, takeShot } from './screens.js';
+import { hostRoom } from './table.js';
 
 async function create(page, app) {
-  await login(page, app); await page.emulateMedia({ reducedMotion: 'reduce' });
-  await selectGame(page, 'schaetzmeister');
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('schaetzmeister');
-  await command(page, 'sit');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await hostRoom(page, app, 'schaetzmeister');
 }
 async function plan(page, mode) {
   await page.locator('[data-kit-panel="host"]').first().click();
@@ -16,7 +14,7 @@ async function plan(page, mode) {
   await expect(page.locator(mode === 'party-brett' ? '.pb-brief' : '#program-dlg .sv-world')).toBeVisible();
 }
 async function fit(page) { expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); }
-async function shot(page, info, name) { await fit(page); const dir = `artifacts/party-features-ui/${info.project.name}`; mkdirSync(dir, { recursive: true }); await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true }); }
+async function shot(page, info, name) { await fit(page); await takeShot(page, info, name, { keep: 'PARTY_CAPTURE', dir: 'artifacts/party-features-ui' }); }
 async function closePanel(page) { if (await page.locator('#kg-panel').isVisible()) await page.locator('#kg-panel .icon-btn[data-kit="close"]').click(); }
 async function closeResult(page) { if (await page.locator('.kg-over [data-kit="closeResult"]').isVisible()) await page.locator('.kg-over [data-kit="closeResult"]').click(); }
 
@@ -24,11 +22,8 @@ test('Party Board: real minigame, own item controls, guest permissions, reconnec
   test.setTimeout(90000); // Two contexts and nine full-page screenshots at six sizes.
   await create(page, app);
   const code = await page.evaluate(() => lastState.code);
-  const guestContext = await browser.newContext(info.project.use);
-  const guest = await guestContext.newPage();
+  const { page: guest, context: guestContext } = await openRoomPeer(browser, app, { code, name: 'Ben', contextOptions: info.project.use });
   try {
-    await login(guest, app, 'Ben');
-    await guest.evaluate((code) => joinAndEnter(code, 'sit'), code);
     await expect.poll(() => guest.evaluate(() => typeof lastState === 'undefined' ? null : lastState?.code)).toBe(code);
     await plan(page, 'party-brett');
     await page.locator('#program-board-rounds').fill('2');
@@ -57,7 +52,7 @@ test('Party Board: real minigame, own item controls, guest permissions, reconnec
     await page.locator('.program-banner [data-program="stand"]').click();
     await expect(page.locator('#program-dlg .pb-grid')).toBeVisible();
     await shot(page, info, 'board-reconnect');
-    for (const [width, height] of [[1920,1080],[1440,900],[768,1024],[390,844],[360,800],[900,450]]) {
+    for (const [width, height] of SCREENS) {
       await page.setViewportSize({ width, height }); await shot(page, info, `board-layout-${width}x${height}`);
     }
     await page.evaluate(() => I18n.select('en'));
@@ -94,7 +89,7 @@ test('Survival Evening: bot round, life accounting, reconnect and visible rules 
   await closeResult(page);
   await page.locator('.program-banner [data-program="stand"]').click();
   await expect(page.locator('#program-dlg .sv-lights')).toBeVisible();
-  for (const [width, height] of [[1920,1080],[1440,900],[768,1024],[390,844],[360,800],[900,450]]) {
+  for (const [width, height] of SCREENS) {
     await page.setViewportSize({ width, height }); await shot(page, info, `survival-layout-${width}x${height}`);
   }
   await page.locator('[data-program-close]').click(); await page.evaluate(() => I18n.select('en'));

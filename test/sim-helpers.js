@@ -6,7 +6,7 @@ import { SHOE_SIZE } from '../games/blackjack/room.js';
 import { FIELDS, totals } from '../games/kniffel/room.js';
 import { botColumn } from '../games/viergewinnt/room.js';
 
-// Fester Zufall für die Züge (Würfel ebenfalls) – Mischen bleibt echter Zufall
+// Fester Zufall für die Züge. Soll auch das Mischen wiederholbar sein, nutzt der Test seedAll aus helpers/seeded-random.js.
 export { legacySeeded as seeded } from './helpers/seeded-random.js';
 const sum = (lists) => lists.reduce((a, l) => a + l.length, 0);
 

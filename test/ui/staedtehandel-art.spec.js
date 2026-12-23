@@ -1,5 +1,7 @@
 import {test,expect,login} from './helpers.js';
 import {buildingFixture} from '../helpers/staedtehandel-art-fixture.js';
+import { fitsWidth } from './screens.js';
+import { swipe } from './arena-input.js';
 const fixtures=[3,4,5,6].map(n=>buildingFixture(n));
 test.use({seedFiles:{'rooms.json':fixtures.map(f=>f.snapshot)}});
 for(const {metadata:m}of fixtures)test(`Städtehandel Kenney: ${m.count} players, real saved game, owner glyphs, build, pan and reconnect`,async({page,app},info)=>{
@@ -17,8 +19,7 @@ for(const {metadata:m}of fixtures)test(`Städtehandel Kenney: ${m.count} players
  await page.locator('[data-g=st-zoom][data-z="+"]').click();expect(await page.locator('.st-svg').getAttribute('viewBox')).toBe(box);
  const region=page.locator('.st-viewport');await region.evaluate(e=>e.scrollLeft=0);
  if(info.project.name==='mobil'){
-  const b=await region.boundingBox(),cdp=await page.context().newCDPSession(page),x=Math.min(b.x+b.width-25,350),y=b.y+45;
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-i*15,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
+  const b=await region.boundingBox();await swipe(page,{x:Math.min(b.x+b.width-25,350),y:b.y+45},{dx:-120});
  }else{await region.focus();await page.keyboard.press('ArrowRight');}
  await expect.poll(()=>region.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);
  await page.locator('[data-g=st-zoom][data-z=fit]').click();await page.locator('[data-g=st-tool][data-tool=city]').click();await expect(page.locator('.st-spot.city')).toHaveCount(1);await expect(page.locator('.st-buildlist [data-kind=city]')).toHaveCount(1);
@@ -27,7 +28,7 @@ for(const {metadata:m}of fixtures)test(`Städtehandel Kenney: ${m.count} players
  expect(await page.locator('.st-spot.city').evaluate(e=>{const r=e.querySelector('.ring').getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit?.closest('.st-spot')===e;})).toBe(true);
  if(info.project.name==='mobil')await page.locator('.st-buildlist [data-kind=city]').tap();else{await page.locator('.st-spot.city').focus();await page.keyboard.press('Enter');}
  await expect(page.locator('.st-bld.city')).toHaveCount(m.count+1);const buildings=await page.evaluate(()=>lastState.g.buildings);await page.reload();await expect(page.locator('.st-bld.art-ready')).toHaveCount(m.count*2);expect(await page.evaluate(()=>lastState.g.buildings)).toEqual(buildings);
- await page.evaluate(()=>I18n.select('en'));await expect(page.locator('.st-side')).toContainText('Costs');await expect(page.getByRole('link',{name:'Artwork credits'})).toHaveAttribute('href','/games/staedtehandel/credits.html');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.evaluate(()=>I18n.select('en'));await expect(page.locator('.st-side')).toContainText('Costs');await expect(page.getByRole('link',{name:'Artwork credits'})).toHaveAttribute('href','/games/staedtehandel/credits.html');expect(await fitsWidth(page)).toBe(true);
 });
 
 test('Städtehandel Kenney: HTTP failure, corrupt image and partial loading retain real SVG fallback',async({browser,app},info)=>{

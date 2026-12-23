@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { createTicketStore } from '../server/tickets.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 const a = { id: 'a'.repeat(32), name: 'Anna', avatar: '🦉' }, b = { id: 'b'.repeat(32), name: 'Ben', avatar: '🐻' };
 const admin = { ...b, admin: true };
 const payload = { title: 'Eine gute neue Idee', description: 'Hier steht eine ausführliche Beschreibung.\nMit einer zweiten Zeile.', type: 'idea', game: '' };
-function setup(extra = {}) { const dir = mkdtempSync(join(tmpdir(), 'ticket-store-')); let time = 1793271600000; return { dir, store: createTicketStore({ dir, games: ['poker'], now: () => time++, ...extra }) }; }
+function setup(extra = {}) { const dir = tempDir('ticket-store-'); let time = 1793271600000; return { dir, store: createTicketStore({ dir, games: ['poker'], now: () => time++, ...extra }) }; }
 
 test('Tickets: validierte Texte, feste IDs und neue Tickets haben immer Status Neu', () => {
   const { store } = setup();

@@ -8,7 +8,9 @@ import { startServer, savedRooms } from './helpers/server.js';
 import { socketClients, until as untilState } from './helpers/socket.js';
 
 let server, dataDir;
-before(async () => { server = await startServer({ prefix: 'staedtehandel-' }); dataDir = server.dataDir; });
+// Drei Runden lang ziehen die Bots: Mit 60 statt 800 ms Bedenkzeit dauert das Sekunden statt einer Minute.
+const SERVER = { prefix: 'staedtehandel-', botDelay: 60 };
+before(async () => { server = await startServer(SERVER); dataDir = server.dataDir; });
 // Nach dem Neustart gehört das Datenverzeichnis nicht mehr dem neuen Serverobjekt: ausdrücklich löschen
 after(() => server.stop({ keepData: false }));
 const client = socketClients(() => server.url);
@@ -16,8 +18,15 @@ after(() => client.closeAll());
 const until = (fn, ms = 8000) => untilState(fn, ms); // bisherige Standardfrist dieser Datei beibehalten
 // Nur lesen, wenn der Server beendet ist (sonst savedRooms verwenden, siehe helpers/server.js)
 const saved = (code) => { try { return JSON.parse(readFileSync(join(dataDir, 'rooms.json'), 'utf8')).find((r) => r.code === code); } catch { return null; } };
-async function discardIfRequired(c) {
-  const g = c.state?.g, id = c.state?.you.id;
+/** Worauf Bots beim Menschen warten: eine Antwort auf ihr Handelsangebot (sonst 25 Sekunden lang) und die Karten, die er nach einer Sieben abgibt. */
+async function answerBots(c) {
+  const g = c.state?.g, id = c.state?.you.id, offer = g?.offer;
+  if (offer && offer.from !== id && offer.res[id] === null) {
+    const reply = await c.ask('ssRespond', { offerId: offer.id, accept: false });
+    assert.equal(reply.ok, true, reply.error);
+    await until(() => c.state.g.offer?.id !== offer.id || c.state.g.offer.res[id] !== null);
+    return;
+  }
   let n = g?.discard?.[id] || 0;
   if (!n) return;
   const cards = {};
@@ -58,14 +67,12 @@ test('Städtehandel: Spielstand mitten im Spiel überlebt einen Serverneustart, 
   await until(() => a.state.g.stage !== 'setup', 40000);
   // Ein paar eigene Züge: Würfeln und beenden, bis genug passiert ist
   for (let turn = 0; turn < 3; turn++) {
-    // A bot's seven can require the human to discard before that bot can end
-    // its turn. Waiting only for our own turn would deadlock the test.
-    await until(async () => { await discardIfRequired(a); return a.state.turnId === a.state.you.id; }, 40000);
+    await until(async () => { await answerBots(a); return a.state.turnId === a.state.you.id; }, 40000);
     if (a.state.g.stage === 'roll') assert.equal((await a.ask('ssRoll')).ok, true);
     await until(() => a.state.turnId !== a.state.you.id || ['main', 'robber', 'discard', 'steal'].includes(a.state.g.stage), 15000);
     for (let i = 0; i < 6 && a.state.turnId === a.state.you.id; i++) {
       const g = a.state.g, prev = a.state;
-      if (g.stage === 'discard' && g.discard[a.state.you.id]) await discardIfRequired(a);
+      if (g.stage === 'discard' && g.discard[a.state.you.id]) await answerBots(a);
       else if (g.stage === 'robber') await a.ask('ssRobber', { hex: g.legal.robber[0] });
       else if (g.stage === 'steal') await a.ask('ssSteal', { victim: g.legal.victims[0] });
       else if (g.stage === 'main') { assert.equal((await a.ask('ssEnd')).ok, true); break; }
@@ -108,7 +115,7 @@ test('Städtehandel: Spielstand mitten im Spiel überlebt einen Serverneustart, 
   assert.ok(Object.keys(g.buildings).length >= 6);
   // Es geht weiter: entweder ist ein Bot dran und zieht, oder der Mensch kann würfeln/beenden
   const turnBefore = g.turnNo;
-  await until(async () => { await discardIfRequired(again); return again.state.g.turnNo > turnBefore || again.state.turnId === again.state.you.id; }, 40000);
+  await until(async () => { await answerBots(again); return again.state.g.turnNo > turnBefore || again.state.turnId === again.state.you.id; }, 40000);
   if (again.state.turnId === again.state.you.id && again.state.g.stage === 'roll') assert.equal((await again.ask('ssRoll')).ok, true);
   // Fremde Eingriffe bleiben nach dem Neustart wirkungslos
   const intruder = client();

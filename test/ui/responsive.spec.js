@@ -5,6 +5,7 @@ import { sendRoomAction as emit } from './room-action.js';
 // Spiele steht in b24-responsive-audit.spec.js (B24_AUDIT=1).
 import { test, expect, login, openRoomPeer, selectGame } from './helpers.js';
 import { VIEWPORTS, measureLayout, resize } from './responsive-measure.js';
+import { hostRoom } from './table.js';
 
 const problems = (m) => ({ overflow: m.overflow, clipped: m.clipped, covered: m.covered, unreachable: m.unreachable, empty: m.empty });
 const clean = { overflow: false, clipped: [], covered: [], unreachable: [], empty: [] };
@@ -20,7 +21,7 @@ async function sweep(page, label, check) {
 }
 
 // Die Viewport-Matrix setzt ihre Größen selbst: im Standardlauf einmal (Projekt „desktop“), mit
-// b24-browsers.config.js zusätzlich in Firefox und WebKit. Touch prüft der Mobil- bzw. Touch-Lauf.
+// playwright.crossbrowser.config.js zusätzlich in Firefox und WebKit. Touch prüft der Mobil- bzw. Touch-Lauf.
 const desktopOnly = (info) => test.skip(info.project.name === 'mobil' || !!info.project.use.hasTouch, 'Viewports werden explizit gesetzt; einmal je Browser reicht.');
 const touch = (info) => !!info.project.use.hasTouch;
 
@@ -106,10 +107,7 @@ for (const pilot of PILOTS) {
     desktopOnly(info);
     test.setTimeout(120000);
     await page.setViewportSize({ width: 1280, height: 720 });
-    await login(page, app);
-    await selectGame(page, pilot.id);
-    await page.locator('#host-form button[type=submit]').click();
-    await expect.poll(() => page.evaluate(() => lastState?.game)).toBe(pilot.id);
+    await hostRoom(page, app, pilot.id, { sit: false });
     await emit(page, 'sit', pilot.id === 'poker' ? { seat: 0 } : {});
     for (let i = 1; i < pilot.players; i++) expect((await emit(page, 'addBot'))?.ok).toBe(true);
     expect((await emit(page, 'start'))?.ok).toBe(true);
@@ -133,10 +131,7 @@ for (const pilot of PILOTS) {
 
 test('B24 Poker: aktiver Zughinweis lässt Bedienelemente in schmalen Viewports frei', async ({ page, app, browser }, info) => {
   desktopOnly(info);
-  await login(page, app);
-  await selectGame(page, 'poker');
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('poker');
+  await hostRoom(page, app, 'poker', { sit: false });
   expect((await emit(page, 'sit', { seat: 0 })).ok).toBe(true);
   const code = await page.evaluate(() => lastState.code);
   const peer = await openRoomPeer(browser, app, { code, name: 'Charlie' });
@@ -151,8 +146,11 @@ test('B24 Poker: aktiver Zughinweis lässt Bedienelemente in schmalen Viewports 
     const viewport = { width: 640, height: 360 };
     await resize(target, viewport);
     expect((await emit(sender, 'nudge', { id: targetId })).ok).toBe(true);
+    // Der Hinweis verschwindet nach 3,5 Sekunden von selbst. Für die Messungen steht er still, zum Schluss läuft seine Zeit wieder.
+    const hold = () => target.evaluate(() => clearTimeout(nudgeTimer));
     const notice = target.locator('#nudge');
     await expect(notice).toBeVisible();
+    await hold();
     await expect(notice.locator('b')).toHaveText('Du bist dran');
 
     const activeOverlap = () => target.evaluate(() => {
@@ -179,18 +177,21 @@ test('B24 Poker: aktiver Zughinweis lässt Bedienelemente in schmalen Viewports 
 
     // Die vorhandenen Socket.IO-Empfänger verwenden, um die Textlänge und eine
     // Wiederholung gezielt zu prüfen. Der Server drosselt echte Hinweise.
-    await target.evaluate(() => {
+    const again = () => target.evaluate(() => {
       I18n.select('en');
       for (const receive of socket.listeners('nudge')) {
         receive({ from: 'Charlie', text: 'It is your turn. The other players are waiting for your next action.' });
       }
     });
+    await again();
+    await hold();
     await expect(notice).toHaveCount(1);
     await expect(notice.locator('b')).toHaveText(/other players are waiting/);
     await resize(target, { width: 390, height: 844 });
     await check('390×844, langer englischer Hinweis');
     await resize(target, { width: 960, height: 540 });
     await check('960×540 nach Größenwechsel');
+    await again();
     await expect(notice).toBeHidden();
   } finally { await peer.context.close(); }
 });
@@ -285,11 +286,7 @@ for (const [id, flag, start, shell] of [['studio', 'idleStudio', 'Studio starten
 
 test('B24 Tastatur und Touch: Aktionsleiste ist in kleinen Viewports erreichbar und bedienbar', async ({ page, app }, info) => {
   test.setTimeout(90000);
-  await login(page, app);
-  await selectGame(page, 'viergewinnt');
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('viergewinnt');
-  await emit(page, 'sit');
+  await hostRoom(page, app, 'viergewinnt');
   await emit(page, 'addBot');
   await emit(page, 'start');
   await expect.poll(() => page.evaluate(() => lastState?.phase)).toBe('playing');
@@ -331,9 +328,7 @@ for (const [game, viewport, map, sizeProperty] of [
         instances: instances.size,
       });
     }, viewport);
-    await login(page, app);
-    await selectGame(page, game);
-    await page.locator('#host-form button[type=submit]').click();
+    await hostRoom(page, app, game, { sit: false });
     for (const event of ['sit', 'addBot', 'start']) expect((await emit(page, event)).ok, event).toBe(true);
     const board = page.locator(map);
     await expect(board).toBeVisible();

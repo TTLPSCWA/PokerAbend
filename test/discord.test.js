@@ -2,15 +2,16 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { freePort } from './free-port.js';
 import { discordConfig } from '../server/auth-discord.js';
 import { fakeDiscord, GUILD, CLIENT, SECRET } from './discord-fake.js';
 import { startServer } from './helpers/server.js';
 import { socketClients, until as untilState, wait } from './helpers/socket.js';
-import { cookieBrowser, handshake, savedJson } from './helpers/http.js';
+import { discordBrowser } from './helpers/discord-browser.js';
+import { handshake, savedJson } from './helpers/http.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 const PASSWORD = 'gruppe-passwort';
 
@@ -21,21 +22,7 @@ async function startApp(extra = {}, dataDir) {
   const server = await startServer({ dataDir, prefix: 'discord-app-', env: { PORT: String(port), SITE_PASSWORD: PASSWORD, ADMIN_PASSWORD: 'adminpw', SESSION_SECRET: 'test-session-secret', PUBLIC_URL: url, ...extra } });
   return { url: server.url, dataDir: server.dataDir, log: server.output, stop: server.stop };
 }
-function browser(app) {
-  const b = cookieBrowser(app.url);
-  Object.assign(b, {
-    async password() { assert.equal((await b.login(PASSWORD)).status, 303); await b.get('/'); return b; },
-    inside: async () => (await b.get('/')).status === 200,
-    // Kompletter Discord-Weg: Start → bei Discord bestätigen → Rücksprung; liefert die letzte Antwort
-    async discord(fake, { user, path = '/auth/discord/login?next=%2Fspiel', approve = true } = {}) {
-      const start = await b.get(path);
-      assert.equal(start.status, 303, 'Weiterleitung zu Discord');
-      const back = fake.authorize(start.headers.get('location'), { user, approve });
-      return b.get(back.pathname + back.search + (back.hash || ''));
-    },
-  });
-  return b;
-}
+const browser = (app) => discordBrowser(app.url, PASSWORD);
 const identityOf = async (b) => (await b.get('/api/identity')).json();
 // Zustandswarten mit den bisherigen Fristen (Standard 6 s, Takt 100 ms – schont die Rate-Limits)
 const until = (fn, ms = 6000) => untilState(fn, { timeout: ms, interval: 100 });
@@ -50,7 +37,7 @@ before(async () => {
   fake = await fakeDiscord();
   fake.user('100000000000000001', 'Mitglied Eins'); fake.user('100000000000000002', 'Mitglied Zwei'); fake.user('100000000000000003', 'Fremder'); fake.user('100000000000000004', 'Nummer Vier');
   fake.members.add('100000000000000001'); fake.members.add('100000000000000002'); fake.members.add('100000000000000004');
-  const dir = mkdtempSync(join(tmpdir(), 'discord-data-'));
+  const dir = tempDir('discord-data-');
   writeFileSync(join(dir, 'leaderboard.json'), JSON.stringify({ players: { oma: { name: 'Oma', games: { maumau: { played: 6, wins: 5, points: 0, months: {} } } } } }));
   app = await startApp({ DISCORD_CLIENT_ID: CLIENT, DISCORD_CLIENT_SECRET: SECRET, DISCORD_GUILD_ID: GUILD, DISCORD_API_BASE: fake.base + '/api', DISCORD_AUTHORIZE_URL: fake.base + '/oauth2/authorize', DISCORD_RECHECK_MIN: '0.02', DISCORD_RATE_MAX: '1000' }, dir);
 });

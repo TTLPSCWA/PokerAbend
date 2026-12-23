@@ -1,7 +1,6 @@
 // IDLE-FREEZE-01: Zugumlauf (rulesVersion 2), offene Testkennungen und Worst-Case-Rechenbudget.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { phasesFor } from '../public/idle/progression.js';
@@ -14,20 +13,11 @@ import { studioEngine as studio } from '../server/idle/studio.js';
 import { operations, playFactory } from './factory-playthrough.js';
 import { playHall } from './spielhalle-playthrough.js';
 import { playStudio } from './studio-playthrough.js';
+import { testDirectory } from './helpers/temp-dir.js';
+import { EPOCH, second, minute, hour, day, idleGame as game } from './helpers/idle-game.js';
 
-const epoch = 1_790_000_000_000;
-const second = 1000, minute = 60 * second, hour = 60 * minute, day = 24 * hour;
 const cell = (type, x, y, rotation = 0, extra = {}) => ({ type, x, y, rotation, ...extra });
 
-function game(engine, start = engine.create(epoch)) {
-  let snapshot = start;
-  return {
-    get snapshot() { return snapshot; },
-    view: () => engine.view(snapshot),
-    command(action) { snapshot = engine.command(snapshot, snapshot.at, action); },
-    wait(ms) { const result = engine.advance(snapshot, snapshot.at + ms); snapshot = result.snapshot; return result.segments; },
-  };
-}
 const at = (engine, base, offset) => engine.advance(base, base.at + offset).snapshot;
 function splitEqual(engine, base, offsets) {
   let state = base;
@@ -218,8 +208,8 @@ test('IDLE-FREEZE-01 Zug: konkurrierende Strecken teilen den offenen Auftrag, vo
 
 test('IDLE-FREEZE-01 Zug: Speichern während der Fahrt, Serverneustart und Offline-Fortschritt', async (t) => {
   const base = await beforeF403();
-  const folder = mkdtempSync(join(tmpdir(), 'idle-freeze-'));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const folder = testDirectory(t, 'idle-freeze-');
+
   const disk = createIdleFileStore(folder);
   const user = 'b'.repeat(32), id = 'factory';
   const running = at(factory, base, 300 * second);
@@ -251,8 +241,8 @@ test('IDLE-FREEZE-01: ältere Factory-Stände (Regelversion 1) werden kontrollie
   old.stateVersion = 1; old.rulesVersion = 1;
   delete old.data.tracks[0].skipped;
   assert.throws(() => factory.validate(old), { code: 'unsupported-version' });
-  const folder = mkdtempSync(join(tmpdir(), 'idle-freeze-v1-'));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const folder = testDirectory(t, 'idle-freeze-v1-');
+
   const disk = createIdleFileStore(folder), user = 'c'.repeat(32);
   disk.compareAndSet(user, 'factory', 0, { format: 1, revision: 1, runId: '00000000-0000-4000-8000-000000000002', snapshot: old,
     operation: { id: 'legacy', digest: '1'.repeat(64) } });
@@ -489,7 +479,7 @@ test('CORE-015: Altfelder neben aktuellen Feldern und fremde Versionen werden ab
   const aliases = { spielhalle: [['credits', 'coins'], ['servedGuests', 'guests']], studio: [['coins', 'budget'], ['cash', 'budget']],
     factory: [['credits', 'amounts'], ['coins', 'amounts']] };
   for (const engine of [hall, studio, factory]) {
-    const current = engine.create(epoch);
+    const current = engine.create(EPOCH);
     for (const [alias, field] of aliases[engine.gameId]) {
       const both = structuredClone(current);
       both.data[alias] = structuredClone(both.data[field]);

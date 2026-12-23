@@ -1,5 +1,5 @@
-import { test, expect, login } from './helpers.js';
-import { writeFileSync } from 'node:fs';
+import { test, expect, login, expectSmoothMotion } from './helpers.js';
+import { fitsWidth } from './screens.js';
 async function open(page, app) {
   await login(page, app);
   await page.goto(app.url + '/motion/test-motion.html');
@@ -33,7 +33,7 @@ test('EXP-F2: all nine primitives reach their endpoints and only animate transfo
   expect(results.records.length).toBeGreaterThanOrEqual(13);
   for (const { frames } of results.records) for (const frame of frames) for (const key of Object.keys(frame)) expect(['transform','opacity','offset']).toContain(key);
   expect(results.animations).toBe(0); expect(results.queue).toBe(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   await page.locator('#table').screenshot({ path: info.outputPath('motion-endpoints.png') });
 });
 
@@ -149,21 +149,7 @@ test('EXP-F2: finishing, detached elements, disposal and missing WAAPI leave com
 
 test('EXP-F2: rAF frame rate during motion meets the mobile/desktop budget',async({page,app},info)=>{
   await open(page,app);
-  const session=await page.context().newCDPSession(page),desktop=info.project.name==='desktop';
-  if(desktop)await session.send('Emulation.setCPUThrottlingRate',{rate:4});
-  try{
-    const sample=await page.evaluate(async()=>{
-      const frames=[];let live=true;
-      const frame=t=>{frames.push(t);if(live)requestAnimationFrame(frame);};
-      await new Promise(resolve=>requestAnimationFrame(resolve));requestAnimationFrame(frame);
-      const pending=motionDemo.run('walk',{duration:1600});const animated=document.getAnimations().length;
-      await pending;live=false;
-      return {frames:frames.length,fps:(frames.length-1)*1000/(frames.at(-1)-frames[0]),animated};
-    });
-    expect(sample.animated).toBeGreaterThan(0);expect(sample.frames).toBeGreaterThan(50);
-    expect(sample.fps,JSON.stringify(sample)).toBeGreaterThanOrEqual(desktop?45:55);
-    const report={...sample,cpuThrottle:desktop?4:1,project:info.project.name};
-    writeFileSync(info.outputPath('motion-fps.json'),JSON.stringify(report,null,2)+'\n');
-    await info.attach('motion-fps',{body:JSON.stringify(report),contentType:'application/json'});
-  }finally{if(desktop)await session.send('Emulation.setCPUThrottlingRate',{rate:1});await session.detach();}
+  const sample=await expectSmoothMotion(page,()=>page.evaluate(()=>motionDemo.run('walk',{duration:1600})),{minFps:info.project.name==='desktop'?45:55});
+  expect(sample.animations).toBeGreaterThan(0);expect(sample.frames).toBeGreaterThan(50);
+  await info.attach('motion-fps',{body:JSON.stringify({...sample,project:info.project.name}),contentType:'application/json'});
 });

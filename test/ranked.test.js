@@ -1,8 +1,7 @@
 // V2-03: Ranked-Ergebnisse und historische Bestenlisten – Wertung, Bot-/Gast-Ausschluss, Idempotenz, Migration, Server-Schnittstelle.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createLeaderboard } from '../server/leaderboard.js';
 import { createAccountStore } from '../server/account-store.js';
@@ -12,10 +11,11 @@ import { BOTS } from '../games/bots.js';
 import { seeded } from './sim-helpers.js';
 import { startServer } from './helpers/server.js';
 import { socketClients, until } from './helpers/socket.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32);
 const ID1 = '0123456789abcdef', ID2 = 'fedcba9876543210', ID3 = '1111111111111111';
-const tmp = (p = 'ranked-') => mkdtempSync(join(tmpdir(), p));
+const tmp = (p = 'ranked-') => tempDir(p);
 const reg = new Set([A, B, C]);
 const env = { authorized: (p) => reg.has(p.accountId), resolve: (id) => id };
 const human = (accountId) => ({ bot: false, accountId });
@@ -165,7 +165,7 @@ function wired(gameId, { accountsOf, active = accountsOf, bots = 0, humans = 2 }
     sessionOf: (player) => sessions.get(player.accountId),
     sessionValid: (ref, id) => !!ref && sessions.get(id) === ref && accounts.isRegistered(id),
   });
-  const room = GAMES[gameId].create('RNK' + Math.floor(Math.random() * 900 + 100), {}, (kind, data) => {
+  const room = GAMES[gameId].create('RNKD', {}, (kind, data) => {
     if (kind === 'roundStart') ranked.freeze(room, data.ids);
     if (kind === 'roundAbort') ranked.abort(room);
     if (kind === 'result') { room.resultSeen = (room.resultSeen || 0) + 1; ranked.record(room, data); }

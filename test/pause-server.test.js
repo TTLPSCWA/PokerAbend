@@ -1,6 +1,5 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
 
 import { startServer } from './helpers/server.js';
 import { socketClients, wait, until } from './helpers/socket.js';
@@ -30,7 +29,7 @@ for (const game of ['maumau', 'schaetzmeister', 'pfeilfieber', 'kronenjagd']) {
         const result = await a.ask(event, { game: 'kniffel' });
         assert.equal(result.ok, false, event); assert.match(result.error, /angehalten/, event);
       }
-      await wait(250);
+      await wait(250); // Negativnachweis: Spieltakt und Stufenuhr dürfen in dieser Zeit nicht weiterlaufen
       b.disconnect(); b.connect();
       assert.ok((await b.ask('join', { code: created.code, token: joined.token })).ok);
       await until(() => b.state?.gamePaused && a.state.players.find((p) => p.name === 'Ben')?.connected);

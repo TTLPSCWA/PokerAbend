@@ -1,10 +1,12 @@
 import { expectRoomAction as emit } from '../../test/ui/room-action.js';
 
-import { test, expect, login, selectGame, waitForPeerServerView, waitForServerView } from '../../test/ui/helpers.js';
+import { test, expect, login, waitForPeerServerView, waitForServerView } from '../../test/ui/helpers.js';
 import { samePokerSituation, samePokerViewer } from '../../test/ui/server-view-audit.js';
 import { independentPlayer } from '../../test/ui/independent-player.js';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { takeShot } from '../../test/ui/screens.js';
+import { hostRoom } from '../../test/ui/table.js';
 
 const BASELINE = '5667b850e76cc8ccc1f064f0b21650d463beb592';
 // Exact Git baseline snapshots also work in shallow CI checkouts.
@@ -39,16 +41,7 @@ function handSnapshot(view) {
 }
 
 
-async function screenshot(page, info, game, phase) {
-  const name = game + '-chips-' + phase + '-' + info.project.name + '.png';
-  let path = info.outputPath(name);
-  if (process.env.CLASSIC_CAPTURE_EVIDENCE === '1') {
-    const dir = 'public/games/five-card-draw/evidence';
-    mkdirSync(dir, { recursive: true });
-    path = dir + '/' + name;
-  }
-  await page.screenshot({ path, fullPage: true });
-}
+const screenshot = (page, info, game, phase) => takeShot(page, info, `${game}-chips-${phase}`, { keep: 'CLASSIC_CAPTURE_EVIDENCE', dir: 'public/games/five-card-draw/evidence', projectLast: true });
 
 for (const game of ['poker', 'omaha']) {
   test('Poker shared chip regression: ' + game + ', same real hand before/after and motion preferences', async ({ page, browser, app }, info) => {
@@ -60,9 +53,7 @@ for (const game of ['poker', 'omaha']) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/games/poker/poker.js', route => route.fulfill({ contentType: 'text/javascript', body: baselineSource('js') }));
     await page.route(css, legacyCss);
-    await login(page, app);
-    await selectGame(page, game);
-    await page.locator('#host-form button[type=submit]').click();
+    await hostRoom(page, app, game, { sit: false });
     await emit(page, 'sit', { seat: 0 });
     await emit(page, 'settings', { turnTime: 0, autoNext: false });
     const code = (await waitForServerView(page, view => view.game === game)).code;
@@ -193,9 +184,7 @@ for (const game of ['poker', 'omaha']) {
 
 
 test('Poker shared chip regression: abort reuses a hand number without reusing the hand identity', async ({ page, app }) => {
-  await login(page, app);
-  await selectGame(page, 'poker');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'poker', { sit: false });
   await emit(page, 'sit', { seat: 0 });
   await emit(page, 'settings', { turnTime: 0, autoNext: false });
   const room = await waitForServerView(page, view => view.game === 'poker');
@@ -229,9 +218,7 @@ test('Poker clock frames stop while parked and restart for the same hand', async
     };
     window.pokerClockFrames = () => clockFrames;
   });
-  await login(page, app);
-  await selectGame(page, 'poker');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'poker', { sit: false });
   await emit(page, 'sit', { seat: 0 });
   await emit(page, 'settings', { turnTime: 45, autoNext: false });
   const { code } = await waitForServerView(page, view => view.game === 'poker');

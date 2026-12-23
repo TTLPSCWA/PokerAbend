@@ -1,18 +1,11 @@
 import { expectRoomAction as emit } from './room-action.js';
 import {test as base,expect,login,openRoomPeer,selectGame} from './helpers.js';
-import {spawn} from 'node:child_process';
-import {mkdtempSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
-import {fileURLToPath} from 'node:url';
-const root=fileURLToPath(new URL('../../',import.meta.url));
+import {startServer} from '../helpers/server.js';
+const password='Card-UX-Testpasswort';
+// app.fixture(code, data) stellt eine seltene Kartensituation im echten Raum her (nur im Testserver, card-ux-room-fixture.js)
 export const test=base.extend({app:async({},use)=>{
-  const child=spawn(process.execPath,['test/ui/card-ux-room-fixture.js'],{cwd:root,env:{...process.env,POKER_NO_DOTENV:'1',PORT:'0',DATA_DIR:mkdtempSync(join(tmpdir(),'card-ux-')),SITE_PASSWORD:'Card-UX-Testpasswort',CREATE_LIMIT:'100'},stdio:['ignore','pipe','pipe','ipc']});
-  let output='',serial=0;const pending=new Map();child.stderr.on('data',(x)=>{output+=x;});child.on('message',(m)=>{const p=pending.get(m.request);if(!p)return;pending.delete(m.request);clearTimeout(p.timer);m.error?p.reject(Error(m.error)):p.resolve(m.result);});
-  try{
-    const url=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error(output)),15000);child.once('error',(e)=>{clearTimeout(timer);reject(e);});child.stdout.on('data',(x)=>{output+=x;const m=output.match(/TEST_READY:(\d+)/);if(m){clearTimeout(timer);resolve('http://localhost:'+m[1]);}});});
-    await use({url,password:'Card-UX-Testpasswort',fixture:(code,data)=>new Promise((resolve,reject)=>{const request=++serial,timer=setTimeout(()=>{pending.delete(request);reject(Error('Fixture timeout'));},10000);pending.set(request,{resolve,reject,timer});child.send({type:'card-fixture',request,code,data});})});
-  }finally{for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('Test ended'));}if(child.exitCode===null){const ended=new Promise((resolve)=>child.once('exit',resolve));child.kill();await ended;}}
+  const server=await startServer({entry:['test/ui/card-ux-room-fixture.js'],ipc:true,prefix:'card-ux-',timeoutMs:45_000,env:{SITE_PASSWORD:password,CREATE_LIMIT:'100'}});
+  try{await use({url:server.url,password,fixture:async(code,data)=>(await server.ask({code,data})).result});}finally{await server.stop();}
 }});
 export {expect};
 export { emit };

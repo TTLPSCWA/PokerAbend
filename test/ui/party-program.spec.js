@@ -1,15 +1,14 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, holdRoute, expectRoomAction } from './helpers.js';
+import { hostRoom } from './table.js';
 
 async function start(page, app) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await login(page, app);
-  await selectGame(page, 'schaetzmeister');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'schaetzmeister', { sit: false });
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
   await page.locator('[data-kit-panel="host"]').first().click();
   await page.getByRole('button', { name: 'Bot hinzufügen', exact: true }).click();
   await expect(page.locator('.bot-controls')).toContainText('Bot 1');
-  await page.evaluate(() => new Promise((resolve) => socket.emit('custom', { text: 'Wie viele Testpunkte? | 10 | Punkte' }, resolve)));
+  await expectRoomAction(page, 'custom', { text: 'Wie viele Testpunkte? | 10 | Punkte' });
   await page.getByRole('button', { name: 'Abendprogramm planen', exact: true }).click();
   await expect(page.locator('#program-dlg')).toBeVisible();
 }
@@ -51,14 +50,10 @@ test('Playlist: Vorlagen, Regeln, Wechsel im selben Raum, Reconnect, Gesamtwertu
   expect(page.url()).toBe(url);
   // Gemeinsamen Baustein anhalten: Auch bei schneller Anmeldung darf das Spiel
   // erst laden, wenn die gemeinsamen Skripte fertig sind.
-  let releaseKit;
-  await page.route('**/games/solo/solo-kit.js', async (route) => {
-    await new Promise((resolve) => { releaseKit = resolve; });
-    await route.continue();
-  });
+  const kit = await holdRoute(page, '**/games/solo/solo-kit.js');
   try {
     await page.reload({ waitUntil: 'commit' });
-    await expect.poll(() => typeof releaseKit).toBe('function');
+    await kit.reached();
     await expect.poll(() => page.evaluate(() => typeof account === 'undefined' ? 0 : account.games.length)).toBeGreaterThan(0);
     // Auch eine vorzeitig eintreffende Wiederanmeldung muss sicher warten;
     // der normale Seitenstart wartet inzwischen selbst auf die Hub-Skripte.
@@ -66,9 +61,8 @@ test('Playlist: Vorlagen, Regeln, Wechsel im selben Raum, Reconnect, Gesamtwertu
     await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('zahlenzoo');
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
     expect(await page.evaluate(() => Object.hasOwn(gameLoads, 'zahlenzoo'))).toBe(false);
-  } finally { releaseKit?.(); }
+  } finally { await kit.release(); }
   await expect(page.locator('.program-banner')).toContainText('Spiel 2 von 2');
-  await page.unroute('**/games/solo/solo-kit.js');
   await page.getByRole('button', { name: 'Alle fertig – weiter', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Weiter', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Weiter', exact: true }).click();

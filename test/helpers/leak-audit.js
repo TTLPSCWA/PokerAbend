@@ -1,4 +1,6 @@
+import { BOTS } from '../../games/bots.js';
 import { seeded } from './seeded-random.js';
+import { ownRoom } from './rooms.js';
 // Gemeinsame Bausteine der Leck-Prüfung (test/view-leaks.test.js, test/all-games.test.js): seeded Zufall, Raum-Aufbau mit Bots,
 // Differenz-Audit der Ansichten und die dokumentierten Ausnahmen. Siehe Kommentar in view-leaks.test.js zum Verfahren.
 // Pfad → Blattwert (nur Text; Zahlen und Wahrheitswerte sind zu mehrdeutig)
@@ -10,13 +12,13 @@ export function leaves(value, path = '', out = new Map()) {
   return out;
 }
 export function setup(game, extra = {}) {
-  const r = game.create('LEAK1', { turnTime: 0, ...extra }, () => {});
+  const r = ownRoom(game.create('LEAK1', { turnTime: 0, ...extra }, () => {}));
   r.game = game.id;
   const ids = [];
   const want = Math.max(game.minPlayers || 2, 2);
   for (let i = 0; i < want; i++) {
     const p = r.addPlayer(`Spieler${i + 1}`, null);
-    p.bot = true; p.connected = true; // damit die Bots den Zug übernehmen können
+    p.bot = Boolean(BOTS[game.id]); p.connected = true; // damit die Bots den Zug übernehmen können; Zeichenspiele starten nur mit Menschen
     if (i === 0) r.hostId = p.id;
     if (r.table) r.sit(p.id, i); else r.sit(p.id);
     ids.push(p.id);
@@ -26,7 +28,7 @@ export function setup(game, extra = {}) {
 }
 // Findet Lecks in der Ansicht `viewer` von Daten, die nur `owner` sehen darf
 export function audit(label, r, owner, other, spectator, names) {
-  const pick = (id) => { const v = r.view(id); if (!v) return null; const { you, now, deadline, log, logSeq, moves, acts, ...rest } = v; return rest; }; // Kopfdaten je Betrachter (you, Uhr, Verlauf) sind keine Spielgeheimnisse
+  const HEAD = ['you', 'now', 'deadline', 'log', 'logSeq', 'moves', 'acts'], pick = (id) => { const v = r.view(id); return v && Object.fromEntries(Object.entries(v).filter(([key]) => !HEAD.includes(key))); }; // Kopfdaten je Betrachter (you, Uhr, Verlauf) sind keine Spielgeheimnisse
   const vo = pick(owner), vq = pick(other), vz = pick(spectator);
   if (!vo || !vq) return [];
   const lo = leaves(vo), lq = leaves(vq), lz = leaves(vz);
@@ -46,6 +48,7 @@ export const PUBLIC_PATHS = {
   'wer-bin-ich': ['.g.words.'],       // Stirn-Zettel: alle außer dem Besitzer sehen den Begriff (auch Zuschauer); die Gegenregel prüft test/all-games.test.js
   zehnetappen: ['.g.phaseText', '.g.myGroups['],  // Phasenziele sind öffentlich; Gruppentyp-Bezeichner (set/run) sind Vokabular
   schlagfertig: ['.tasks['],           // dieselbe (öffentliche) Aufgabe wurde zwei Spielern zugeteilt
+  'meme-duell': ['.g.hand['],          // jede Hand wird einzeln aus demselben Katalog gemischt: derselbe Spruch in zwei Händen ist regelkonform
   'story-chaos': ['.previous.text', '.own['], // der nächste Schreiber sieht laut Regel den letzten Satz; der Autor kennt ihn als eigenen
   werwolf: ['.g.roles.', ' bei .g.role,', '.g.seen['],  // Tote dürfen alle Rollen sehen; Lebende getrennt in „werwolf-Rollen“ unten geprüft
   'monopoly-deal': ['.assets['],        // Kategorie-Bezeichner („property“), keine Kartenidentität

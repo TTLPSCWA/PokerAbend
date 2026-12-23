@@ -1,6 +1,7 @@
 // V2-10 im Browser: /admin → „Funktionen & Spiele“. Spiel ausschalten → verschwindet in der Spielebibliothek und lässt sich nicht hosten,
 // Zurücksetzen/Einschalten bringt es zurück; Funktionsschalter mit Bestätigung; kein seitliches Überlaufen auf dem Handy.
 import { test, expect, login, openAdmin } from './helpers.js';
+import { fitsWidth } from './screens.js';
 
 test.describe('Funktionen & Spiele (Admin)', () => {
   test.use({ adminPassword: 'Admin-Flags-Test' });
@@ -26,7 +27,7 @@ test.describe('Funktionen & Spiele (Admin)', () => {
       const row = (name) => section.locator('#feature-flags tr', { hasText: name });
       await expect(row('Kamera')).toContainText('aus'); // sicherer Standard
       await expect(row('Ranked-Wertung')).toContainText('an');
-      expect(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Admin ohne seitliches Überlaufen').toBe(true);
+      expect(await fitsWidth(admin), 'Admin ohne seitliches Überlaufen').toBe(true);
 
       // Spiel ausschalten (ohne Rückfrage, nichts geht verloren)
       await section.locator('#feature-filter').fill('blackjack');
@@ -66,7 +67,7 @@ test.describe('Funktionen & Spiele (Admin)', () => {
       await expect(row('Ranked-Wertung').locator('td').nth(1)).toHaveText('aus');
       await row('Ranked-Wertung').locator('button[data-value="reset"]').click();
       await expect(row('Ranked-Wertung').locator('td').nth(1)).toHaveText('an');
-      expect(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'nach dem Umlegen ohne seitliches Überlaufen').toBe(true);
+      expect(await fitsWidth(admin), 'nach dem Umlegen ohne seitliches Überlaufen').toBe(true);
       await admin.screenshot({ path: info.outputPath('admin-funktionen.png'), fullPage: true });
       expect(errors).toEqual([]);
     } finally { await context.close(); }

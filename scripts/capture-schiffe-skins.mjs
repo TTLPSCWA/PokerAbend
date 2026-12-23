@@ -6,12 +6,10 @@
 //   node scripts/capture-schiffe-skins.mjs                 alle Designs
 //   node scripts/capture-schiffe-skins.mjs naval           nur dieses Design
 //   Optionen: --previews-only  --docs-only
-import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { chromium } from '@playwright/test';
 import { SKINS } from '../games/schiffe/skins.js';
+import { capture } from './capture-page.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -21,27 +19,10 @@ const wantPreviews = !args.includes('--docs-only'), wantDocs = !args.includes('-
 const docsDir = join(root, 'docs', 'design', 'art', 'ART-013'), artDir = join(root, 'public', 'games', 'schiffe', 'art');
 mkdirSync(docsDir, { recursive: true });
 
-const dataDir = mkdtempSync(join(tmpdir(), 'schiffe-capture-'));
-const server = spawn(process.execPath, ['--input-type=module', '-e', `
-  const { http } = await import('./server/index.js');
-  const ready = () => console.log('TEST_READY:' + http.address().port);
-  if (http.listening) ready(); else http.once('listening', ready);`], { cwd: root, env: { ...process.env, PORT: '0', DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: 'capture-pw', CREATE_LIMIT: '200' }, stdio: ['ignore', 'pipe', 'pipe'] });
-let out = '';
-server.stderr.on('data', (d) => { out += d; });
-const url = await new Promise((res, rej) => {
-  const timer = setTimeout(() => rej(new Error('Server startet nicht: ' + out)), 45000);
-  server.stdout.on('data', (d) => { out += d; const m = out.match(/TEST_READY:(\d+)/); if (m) { clearTimeout(timer); res('http://localhost:' + m[1]); } });
-});
-const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
-
 // Eine Partie bis zu einem zeigbaren Stand spielen. Gibt die Seite zurück.
-async function play({ skin, variant, width, height, shots, dpr = 2 }) {
+async function play(open, { skin, variant, width, height, shots, dpr = 2 }) {
   const mobile = width < 600;
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' });
-  await ctx.addInitScript(() => { localStorage.setItem('poker:name', JSON.stringify('Anna')); localStorage.setItem('poker:avatar', JSON.stringify('🦉')); localStorage.setItem('poker:prefs', JSON.stringify({ intros: false })); });
-  const p = await ctx.newPage();
-  await p.goto(url); await p.getByLabel('Passwort').fill('capture-pw'); await p.getByRole('button', { name: 'Reinkommen' }).click();
-  await p.waitForSelector('#hub');
+  const { page: p, context: ctx } = await open({ viewport: { width, height }, deviceScaleFactor: dpr, isMobile: mobile, hasTouch: mobile });
   await p.evaluate(() => { location.hash = '#spiele'; }); await p.locator('[data-host="schiffe"]').first().click();
   await p.waitForSelector('#host-form');
   if (await p.locator(`[data-choice-value="${skin}"]`).count()) await p.locator(`[data-choice-value="${skin}"]`).click();
@@ -78,12 +59,9 @@ async function toWebp(page, buffer, w, h, q = 0.82, keep = false) {
 }
 
 // Designauswahl beim Erstellen (Vorschaukarten), Desktop und Handy
-async function chooser(width, height, name) {
+async function chooser(open, width, height, name) {
   const mobile = width < 600, dpr = mobile ? 2 : 1;
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' });
-  await ctx.addInitScript(() => { localStorage.setItem('poker:name', JSON.stringify('Anna')); localStorage.setItem('poker:avatar', JSON.stringify('🦉')); localStorage.setItem('poker:prefs', JSON.stringify({ intros: false })); });
-  const p = await ctx.newPage();
-  await p.goto(url); await p.getByLabel('Passwort').fill('capture-pw'); await p.getByRole('button', { name: 'Reinkommen' }).click();
+  const { page: p, context: ctx } = await open({ viewport: { width, height }, deviceScaleFactor: dpr, isMobile: mobile, hasTouch: mobile });
   await p.waitForSelector('#hub'); await p.evaluate(() => { location.hash = '#spiele'; }); await p.locator('[data-host="schiffe"]').first().click();
   await p.waitForSelector('#host-form .create-choice-pick');
   await p.waitForFunction(() => [...document.querySelectorAll('.create-choice-art img')].every((i) => i.complete && i.naturalWidth > 0));
@@ -93,12 +71,12 @@ async function chooser(width, height, name) {
   console.log('Nachweis', name);
 }
 
-try {
-  if (wantDocs && skins.length > 1) { await chooser(1440, 900, 'designauswahl-desktop'); await chooser(390, 844, 'designauswahl-mobil'); }
+await capture(async ({ open }) => {
+  if (wantDocs && skins.length > 1) { await chooser(open, 1440, 900, 'designauswahl-desktop'); await chooser(open, 390, 844, 'designauswahl-mobil'); }
   for (const skin of skins) {
     if (wantPreviews) {
       // Vorschau: beide Meere mit Schiffen, Treffern und Wasser, Desktop, Klassische Regeln
-      const { p, ctx } = await play({ skin, variant: 'classic', width: 1440, height: 900, shots: 22 });
+      const { p, ctx } = await play(open, { skin, variant: 'classic', width: 1440, height: 900, shots: 22 });
       const shot = await p.locator('.sv-two').first().screenshot();
       writeFileSync(join(artDir, `preview-${skin}.webp`), await toWebp(p, shot, 288, 180));
       await ctx.close();
@@ -107,11 +85,11 @@ try {
     if (wantDocs) {
       for (const [variant, shots, size, name] of [['classic', 26, [1440, 900], 'desktop-classic'], ['salvo', 20, [1440, 900], 'desktop-salvo'], ['classic', 26, [390, 844], 'mobil-classic'], ['salvo', 20, [390, 844], 'mobil-salvo']]) {
         const dpr = size[0] < 600 ? 2 : 1;
-        const { p, ctx } = await play({ skin, variant, width: size[0], height: size[1], shots, dpr });
+        const { p, ctx } = await play(open, { skin, variant, width: size[0], height: size[1], shots, dpr });
         writeFileSync(join(docsDir, `${skin}-${name}.webp`), await toWebp(p, await p.screenshot(), size[0] * dpr, size[1] * dpr, 0.8));
         await ctx.close();
         console.log('Nachweis', skin, name);
       }
     }
   }
-} finally { await browser.close(); server.kill(); }
+});

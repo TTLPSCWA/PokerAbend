@@ -1,16 +1,15 @@
 // Solo-Paket B im Browser: Block-Puzzle, Solitär, Mahjong-Solitär, Match-3 – Spielen, Speichern, Pause, Neuladen, Touch/Tastatur, Englisch, Ränder.
 import {test,expect,login} from './helpers.js';
-import {mkdirSync} from 'node:fs';
-import * as bp from '../../public/singleplayer/blockpuzzle-logic.js';
 import * as sol from '../../public/singleplayer/solitaire-logic.js';
 import * as mj from '../../public/singleplayer/mahjong-logic.js';
 import * as m3 from '../../public/singleplayer/match3-logic.js';
+import { eachScreen, takeShot, fitsWidth } from './screens.js';
 
 const key=id=>'poker:singleplayer:'+id;
 const saved=(page,id)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k))?.state,key(id));
 const stats=(page,id)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k+':stats')||'{}'),key(id));
-async function shot(page,info,name){const dir=process.env.SOLO_PUZZLE_CAPTURE==='1'?'docs/solo-games/puzzle-screenshots':'artifacts/solo-puzzle-screenshots';mkdirSync(dir,{recursive:true});await page.screenshot({path:`${dir}/${name}-${info.project.name}.png`,fullPage:true});}
-const overflow=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
+const shot = (page, info, name) => takeShot(page, info, name, { keep: 'SOLO_PUZZLE_CAPTURE', dir: 'docs/solo-games/puzzle-screenshots', projectLast: true });
+const overflow=page=>fitsWidth(page);
 async function route(page,id){await page.evaluate(id=>{location.hash='#solo/'+id;},id);await expect(page.locator(`[data-solo="${id}"]`)).toBeVisible();}
 async function start(page,difficulty='easy',level){await page.locator('[name=difficulty]').selectOption(difficulty);if(level)await page.locator('[name=level]').selectOption(level);await page.locator('[data-setup] button[type=submit]').click();}
 // Einen Spielstand ablegen, wie ihn das Spiel selbst speichern würde (wird pausiert fortgesetzt)
@@ -28,15 +27,14 @@ async function pauseReload(page,id,info){
 }
 async function sizes(page,info,id,selector){
   if(info.project.name!=='desktop')return;
-  for(const [width,height] of [[1920,1080],[1440,900],[768,1024],[390,844],[360,800],[900,450]]){
-    await page.setViewportSize({width,height});expect(await overflow(page)).toBe(true);
+  await eachScreen(page, async (size, { width, height }) => {
     // On phones the release layout enlarges boards to 44 px targets inside a horizontal scroller
     // (see release-regressions.spec.js). Then the scroller has to fit, not the wider board inside it.
     const board=page.locator(selector).first(),scroller=board.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," solo-scroll ") or contains(concat(" ",normalize-space(@class)," ")," sp-board-wrap ")][1]');
     const scrolls=await scroller.count()&&await scroller.evaluate(el=>el.scrollWidth>el.clientWidth+1);
-    const box=await (scrolls?scroller:board).boundingBox();expect(box.x).toBeGreaterThanOrEqual(-1);expect(box.x+box.width,`${id} ${width}x${height}`).toBeLessThanOrEqual(width+1);
-    await shot(page,info,`${id}-${width}x${height}`);
-  }
+    const box=await (scrolls?scroller:board).boundingBox();expect(box.x).toBeGreaterThanOrEqual(-1);expect(box.x+box.width,`${id} ${size}`).toBeLessThanOrEqual(width+1);
+    await shot(page,info,`${id}-${size}`);
+  });
 }
 test.use({createLimit:'100'});
 

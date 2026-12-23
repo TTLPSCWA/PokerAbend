@@ -1,26 +1,10 @@
 // Home-Knopf (Platz behalten / Tisch verlassen) und Host-Menü „Spiel beenden“.
 // Läuft mit: npx playwright test test/ui/leave.spec.js --project=mobil   (390 × 844, Touch)
-import { test, expect } from './helpers.js';
+import { test, expect, login } from './helpers.js';
 import { settled } from './exp-helpers.js';
 
-async function start(page, app, name = 'Anna') {
-  await page.addInitScript((n) => {
-    try {
-      if (!localStorage.getItem('poker:name')) {
-        localStorage.setItem('poker:name', JSON.stringify(n));
-        localStorage.setItem('poker:avatar', JSON.stringify('🦉'));
-        localStorage.setItem('poker:prefs', JSON.stringify({ intros: false }));
-        localStorage.setItem('poker:favs', JSON.stringify(['maumau'])); // die Startseite zeigt nur die ersten sechs Spiele
-      }
-    } catch { /* egal */ }
-  }, name);
-  await page.goto(app.url);
-  await page.getByLabel('Passwort').fill(app.password);
-  await page.getByRole('button', { name: 'Reinkommen' }).click();
-  await expect(page.locator('#hub')).toBeVisible();
-  await page.goto('about:blank');
-  await page.goto(app.url);
-}
+// Bestehende Sitzung und Mau-Mau als Favorit: Die Startseite zeigt nur die ersten sechs Spiele.
+const start = (page, app) => login(page, app, 'Anna', { returning: true, stored: { favs: ['maumau'] } });
 async function host(page, id) {
   await expect(page.locator('#hub')).toBeVisible();
   await page.locator(`[data-host="${id}"]`).first().click();

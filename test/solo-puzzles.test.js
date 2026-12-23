@@ -118,11 +118,11 @@ test('Solitär: ganze Folgen werden bewegt, die neue oberste Karte wird aufgedec
   const s=bare({tableau:[[{c:'9d',up:false},up('8s'),up('7h')],[up('9c')],[],[],[],[],[]]});
   const before=clone(s);
   assert.equal(sol.move(s,{k:'tab',col:0,index:1},{k:'tab',col:1}),false,'Acht schwarz auf Neun schwarz');
+  assert.deepEqual(s,before,'ein abgelehnter Zug ändert nichts');
   s.tableau[1]=[up('9d')];
   assert.equal(sol.move(s,{k:'tab',col:0,index:1},{k:'tab',col:1}),true);
   assert.deepEqual(s.tableau[1].map(e=>e.c),['9d','8s','7h']);assert.equal(s.tableau[0][0].up,true,'Aufdecken');assert.equal(s.moves,1);
   assert.ok(sol.undo(s));assert.deepEqual(s.tableau.map(p=>p.map(e=>e.c)),[['9d','8s','7h'],['9d'],[],[],[],[],[]]);assert.equal(s.tableau[0][0].up,false);assert.equal(s.moves,0);
-  void before;
 });
 test('Solitär: Zug 1 und Zug 3, Durchgänge begrenzt in der schweren Stufe, Vorrat dreht die Ablage um',()=>{
   const e=sol.create({difficulty:'easy',seed:2}),n=sol.create({difficulty:'normal',seed:2}),h=sol.create({difficulty:'hard',seed:2});
@@ -200,7 +200,7 @@ test('Mahjong: blockierte oder ungleiche Steine entfernen nichts; Rückgängig u
   const s=mj.create({difficulty:'easy',seed:4}),blocked=s.tiles.findIndex((_,i)=>!mj.free(s,i));assert.ok(blocked>=0);
   assert.equal(mj.select(s,blocked),false);assert.equal(s.selected,null);
   const [a,b]=mj.pairs(s)[0];assert.ok(mj.select(s,a));assert.ok(mj.select(s,a),'zweites Tippen hebt die Wahl auf');assert.equal(s.selected,null);
-  const other=mj.freeTiles(s).find(i=>s.tiles[i]!==s.tiles[a]);if(other!==undefined){mj.select(s,a);mj.select(s,other);assert.equal(s.selected,other,'ungleiches Paar: neue Wahl statt Entfernen');assert.equal(s.removed,0);}
+  const other=mj.freeTiles(s).find(i=>s.tiles[i]!==s.tiles[a]);assert.notEqual(other,undefined);mj.select(s,a);mj.select(s,other);assert.equal(s.selected,other,'ungleiches Paar: neue Wahl statt Entfernen');assert.equal(s.removed,0);
   const h=mj.hint(s);assert.ok(h&&s.tiles[h[0]]===s.tiles[h[1]]&&mj.free(s,h[0])&&mj.free(s,h[1]));assert.equal(s.hints,1);
   mj.select(s,h[0]);mj.select(s,h[1]);assert.equal(s.removed,1);const kinds=[s.tiles[h[0]],s.tiles[h[1]]];assert.deepEqual(kinds,[null,null]);
   assert.ok(mj.undo(s));assert.equal(s.removed,0);assert.notEqual(s.tiles[h[0]],null);assert.equal(mj.undo(s),false);

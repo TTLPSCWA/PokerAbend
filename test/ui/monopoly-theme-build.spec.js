@@ -2,19 +2,19 @@
 // Wiederverwendung darf nichts neu kodieren, schlechte Kodierungen und unbrauchbare Quellen brechen den Build ab. Die Dateiprüfungen ohne Browser
 // stehen in test/monopoly-theme-assets.test.js. Läuft einmal (Desktop-Projekt); es wird kein Server gebraucht.
 import { test, expect } from '@playwright/test';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { renderTestArt } from '../../scripts/monopoly-test-art.mjs';
 import { buildTheme } from '../../scripts/build-monopoly-theme.mjs';
 import { verifyBundle } from '../../scripts/lib/monopoly-theme-verify.mjs';
+import { tempDir } from '../helpers/temp-dir.js';
 
 test.describe.configure({ mode: 'serial' });
 const hash = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
 const dirHashes = (d) => Object.fromEntries(readdirSync(d).sort().map((f) => [f, hash(join(d, f))]));
 const dirs = [];
-const tmp = (p) => { const d = mkdtempSync(join(tmpdir(), p)); dirs.push(d); return d; };
+const tmp = (p) => { const d = tempDir(p); dirs.push(d); return d; };
 test.afterAll(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop', 'Build-Prüfung läuft einmal'));
 

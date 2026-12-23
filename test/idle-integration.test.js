@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fakeDiscord, CLIENT, SECRET } from './discord-fake.js';
 import { freePort } from './free-port.js';
 import { cookieBrowser } from './helpers/http.js';
+import { testDirectory } from './helpers/temp-dir.js';
 
 const game = '/api/idle/fixture-idle';
 const epoch = 1_790_000_000_000;
@@ -40,8 +40,8 @@ const fixtureRuntime = [
 ].join('\n');
 
 function temp(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'poker-idle-integration-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const dir = testDirectory(t, 'poker-idle-integration-');
+
   return dir;
 }
 

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { testDirectory } from './helpers/temp-dir.js';
 
 const gitBash = join(process.env.ProgramFiles || 'C:/Program Files', 'Git', 'bin', 'bash.exe');
 const shell = process.platform === 'win32' && existsSync(gitBash) ? gitBash : 'bash';
@@ -15,8 +15,8 @@ const old = 'spieleabend-2020-01-01_0000.tar.gz';
 const only = { skip: !hasBash && 'bash mit tar nicht verfügbar' };
 
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), 'backup-fixture-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = testDirectory(t, 'backup-fixture-');
+
   const bin = join(root, 'bin');
   const source = join(root, 'source');
   const target = join(root, 'archives');

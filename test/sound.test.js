@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { createSoundEngine, loadPalette, PALETTES, REQUIRED_EVENTS, MIXER_DEFAULTS } from '../public/sound/engine.js';
 import { SETTINGS_DEFAULTS, patchProblem, sanitizeSettings, mergeSettings } from '../server/settings.js';
 import { createAccountStore } from '../server/account-store.js';
-import { mkdtempSync } from 'node:fs';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { tempDir } from './helpers/temp-dir.js';
+
+
+
 
 for (const id of PALETTES) test(`Sound: ${id} has all required and game events within the duration budget`, async () => {
   const p = await loadPalette(id); assert.equal(p.id, id);
@@ -84,7 +85,7 @@ test('Sound: mixer validates numbers/game IDs and persists per player across res
   for(const value of [-1,2,NaN,Infinity,'0.5',null])assert.notEqual(patchProblem({sound:{master:value}}),'');
   for(const value of [['../x'],['<script>'],Array(201).fill('maumau'),'maumau'])assert.notEqual(patchProblem({sound:{mutedGames:value}}),'');
   assert.equal(sanitizeSettings({sound:{enabled:false}}).sound.atmosphere,0);
-  const dir=mkdtempSync(join(tmpdir(),'sound-settings-')), a='a'.repeat(32),b='b'.repeat(32);
+  const dir=tempDir('sound-settings-'), a='a'.repeat(32),b='b'.repeat(32);
   let store=createAccountStore(dir);store.ensure(a);store.ensure(b);store.setSettings(a,patch);store.save();
   store=createAccountStore(dir);assert.equal(store.settingsOf(a).settings.sound.master,.4);assert.equal(store.settingsOf(b).settings.sound.master,1);
   store.merge(b,a);assert.equal(store.settingsOf(b).settings.sound.master,.4);store.resetSettings(a);assert.deepEqual(store.settingsOf(a).settings.sound,MIXER_DEFAULTS);

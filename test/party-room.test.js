@@ -3,7 +3,7 @@ import { legacySeeded } from './helpers/seeded-random.js';
 // Stufen mit Uhr, Geheimhaltung vor der Auflösung, Texteingabe, eigene Fragen, Zuschauer, Offline-Spieler, Bots.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { setTimeout as wait } from 'node:timers/promises';
+import { fakeClock, settle } from './helpers/clock.js';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
 import { cleanAnswer, MAX_ANSWER } from '../games/party-room.js';
@@ -57,24 +57,24 @@ test('Vor der Auflösung sieht niemand fremde Schätzungen oder die richtige Ant
   r.dispose();
 });
 
-test('Stufen: alle fertig → sofort weiter; Zeit um → „keine Antwort“; Auflösung geht von selbst weiter; Ende nach den Runden', async () => {
-  const { r, ids: [a, b] } = room(['Anna', 'Ben']);
-  r.settings.writeSecs = 0.2; r.revealSecs = 0.2; // sehr kurz für den Test
+test('Stufen: alle fertig → sofort weiter; Zeit um → „keine Antwort“; Auflösung geht von selbst weiter; Ende nach den Runden', (t) => {
+  const advance = fakeClock(t, { step: 100 }), { r, ids: [a, b] } = room(['Anna', 'Ben']);
   r.start(a);
   r.afterChange();
   assert.ok(r.deadline, 'Uhr läuft');
   r.guess(a, '10');
   assert.equal(r.stage, 'write', 'Ben fehlt noch');
-  await wait(300);
+  advance(r.settings.writeSecs * 1000 - 500);
+  assert.equal(r.stage, 'write', 'kurz vor Schluss läuft die Zeit noch');
+  advance(1500);
   assert.equal(r.stage, 'reveal', 'Zeit abgelaufen');
   assert.deepEqual(r.reveal.missing, [b]);
   assert.equal(r.view(a).g.reveal.guesses.length, 1);
-  await wait(200);
+  advance(r.revealSecs * 1000);
   assert.equal(r.q, 1, 'nächste Frage');
   assert.equal(r.stage, 'write');
   assert.equal(r.view(a).g.mine, null, 'neue Frage, alte Schätzung weg');
-  const deadline = Date.now() + 4000;
-  while (r.phase === 'playing' && Date.now() < deadline) await wait(20);
+  for (let i = 0; i < 20 && r.phase === 'playing'; i++) advance(60_000);
   assert.equal(r.phase, 'over');
   assert.equal(r.stage, null);
   assert.ok(r.result.text);
@@ -193,7 +193,8 @@ test('Ungültige Eingaben werden abgelehnt', () => {
   r.dispose();
 });
 
-test('Bots geben ihre Antwort ab (auch vor dem Menschen), halten die Runde nicht auf', async () => {
+test('Bots geben ihre Antwort ab (auch vor dem Menschen), halten die Runde nicht auf', async (t) => {
+  const advance = fakeClock(t);
   const { r, ids: [a] } = room(['Anna']);
   r.opts.minPlayers = 2;
   addBot(r, a); addBot(r, a);
@@ -205,8 +206,7 @@ test('Bots geben ihre Antwort ab (auch vor dem Menschen), halten die Runde nicht
   const runner = createBotRunner({ isCurrent: () => true, notify: () => {}, delay: 1 });
   try {
     runner.sync(r);
-    const t = Date.now() + 2000;
-    while (nextBot(r) && Date.now() < t) { await wait(5); runner.sync(r); }
+    for (let i = 0; i < 20 && nextBot(r); i++) { advance(5); await settle(); runner.sync(r); }
     assert.equal(nextBot(r), null);
     assert.ok(bots.every((id) => r.isReady(id)));
     assert.equal(r.stage, 'write', 'der Mensch fehlt noch');
@@ -215,7 +215,7 @@ test('Bots geben ihre Antwort ab (auch vor dem Menschen), halten die Runde nicht
   } finally { runner.stop(r); r.dispose(); }
 });
 
-test('Massentest Schätzmeister: 300 zufällige Partien mit 2–12 Spielern, Bots und Lücken', () => {
+test('Massentest Schätzmeister: 300 zufällige Partien mit 2–12 Spielern, Bots und Lücken', (t) => {
   const rng = legacySeeded(4242);
   let games = 0, steps = 0;
   for (let n = 0; n < 300; n++) {
@@ -249,5 +249,5 @@ test('Massentest Schätzmeister: 300 zufällige Partien mit 2–12 Spielern, Bot
     steps += k; games++;
     r.dispose();
   }
-  console.log(`  Schätzmeister: ${games} Partien, Ø ${Math.round(steps / games)} Schritte`);
+  t.diagnostic(`${games} Partien, Ø ${Math.round(steps / games)} Schritte`);
 });

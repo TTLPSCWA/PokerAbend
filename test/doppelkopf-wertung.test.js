@@ -222,11 +222,12 @@ test('DDV 4.4.4/6.4.2: angemeldete Hochzeit – Erstansage erst nach dem Klärun
     // Nach der nächsten eigenen Karte ist die Erstansage zu spät.
     const leader = playOne(table, key);
     assert.deepEqual(table.announceLevels(leader), [], `Spieler nach seiner Karte, Klärungsstich ${at}`);
-    // Erwiderung: Re sagt an, der Gegner darf noch mit einer Karte weniger „Kontra“ sagen.
-    const reId = ids.find((id) => table.partyMap[id] === 're' && id !== leader) || ids[0];
-    if (table.announceLevels(reId).includes(1)) table.announce(reId, { ...key(), level: 1 });
-    const kontraLeader = table.partyMap[leader] === 'kontra' ? leader : null;
-    if (kontraLeader) assert.deepEqual(table.announceLevels(kontraLeader), [1]);
+    // Erwiderung: Auch für den Gegner ist es nach seiner Karte zu spät. Sagt Re dann noch an, darf er mit „Kontra“ antworten.
+    const opponent = playOne(table, key);
+    assert.equal(table.partyMap[leader], 're'); assert.equal(table.partyMap[opponent], 'kontra');
+    assert.deepEqual(table.announceLevels(opponent), [], `Gegner nach seiner Karte, Klärungsstich ${at}`);
+    table.announce(ids[0], { ...key(), level: 1 });
+    assert.deepEqual(table.announceLevels(opponent), [1], `Erwiderung nach Klärungsstich ${at}`);
   }
 });
 

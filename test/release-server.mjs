@@ -68,5 +68,5 @@ process.on('message', ({ request, code, drive }) => {
   const r = rooms.get(code);
   process.send?.({ request, report: reports.get(code), phase: r?.phase, done: r && done(r) });
 });
-const ready = () => process.send?.({ ready: true, port: http.address().port });
+const ready = () => console.log('TEST_SERVER_READY:' + http.address().port);
 if (http.listening) ready(); else http.once('listening', ready);

@@ -6,23 +6,20 @@ import '../../games/backgammon/ui.spec.js';
 import '../../games/hearts/ui.spec.js';
 import '../../games/five-card-draw/ui.spec.js';
 import '../../games/five-card-draw/poker-regression.spec.js';
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, openRoomPeer } from './helpers.js';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fitsWidth } from './screens.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
-async function create(page, app, game, settings = {}) {
-  await login(page, app); await selectGame(page, game);
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe(game);
-  expect((await page.evaluate(() => send('sit'))).ok).toBe(true);
-  if (Object.keys(settings).length) expect((await page.evaluate((s) => send('settings', s), settings)).ok).toBe(true);
-}
+const create = (page, app, game, settings) => hostRoom(page, app, game, { settings });
 async function sizes(page, info, name) {
   const output = resolve('artifacts/new-games'); mkdirSync(output, { recursive: true });
   const dimensions = info.project.name === 'desktop' ? [[1440, 900], [768, 1024], [360, 800], [900, 450]] : [[390, 844]];
   for (const [width, height] of dimensions) {
     await page.setViewportSize({ width, height });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name}: ${width}`).toBe(true);
+    expect(await fitsWidth(page), `${name}: ${width}`).toBe(true);
     for (const selector of ['.hx-viewport', '.hx-key', '.sy-viewport']) if (await page.locator(selector).count()) {
       const box = await page.locator(selector).boundingBox(); expect(box.x, selector).toBeGreaterThanOrEqual(0); expect(box.x + box.width, selector).toBeLessThanOrEqual(width + 1);
     }
@@ -39,12 +36,10 @@ test('Scotland Yard: persönliche Ansichten, echte Fahrt, Host-Rollenwahl, Pause
   await page.locator('[data-sy-role]').selectOption(host);
   await expect.poll(() => page.evaluate(() => lastState.xChoice)).toBe(host);
   await page.locator('.panel-head [data-kit=close]').click();
-  const context = await browser.newContext({ viewport: page.viewportSize() }), guestErrors = [];
+  const guestErrors = [], { page: guest, context } = await openRoomPeer(browser, app, { code, name: 'Ben', onPageError: (e) => guestErrors.push(e.message), contextOptions: { viewport: page.viewportSize() } });
   try {
-    const guest = await context.newPage(); guest.on('pageerror', (e) => guestErrors.push(e.message));
-    await login(guest, app, 'Ben'); await guest.evaluate((code) => joinAndEnter(code, 'sit'), code);
-    expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
-    expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+    await emit(page, 'addBot');
+    await emit(page, 'start');
     await expect(page.locator('.sy-map')).toBeVisible();
     await expect.poll(() => guest.evaluate(() => lastState?.phase)).toBe('playing');
     expect(await guest.evaluate(() => lastState.g.xPosition)).toBeNull();
@@ -78,7 +73,7 @@ test('Scotland Yard: persönliche Ansichten, echte Fahrt, Host-Rollenwahl, Pause
 });
 test('Hex: echten Stein setzen, Bot nutzt Tauschregel, Sprache und Pause erhalten das Brett', async ({ page, app }, info) => {
   await create(page, app, 'hex', { size: '9', swap: true });
-  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true); expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+  await emit(page, 'addBot'); await emit(page, 'start');
   await page.locator('[data-g=hx-cell][data-cell="40"]').click();
   await expect.poll(() => page.evaluate(() => lastState.g.colors[lastState.you.id])).toBe(1);
   await page.getByRole('button', { name: 'Spiel für alle pausieren', exact: true }).click();
@@ -88,7 +83,7 @@ test('Hex: echten Stein setzen, Bot nutzt Tauschregel, Sprache und Pause erhalte
   await expect(page.locator('.hx-key')).toContainText('Blue: top');
   expect(await page.evaluate(() => lastState.g.board)).toEqual(board);
   await page.locator('#kg-pause-control [data-game-pause=false]').click();
-  expect((await page.evaluate(() => send('hexPlace', { cell: 40 }))).ok).toBe(false);
+  await emit(page, 'hexPlace', { cell: 40 }, { ok: false });
   await page.locator('[data-g=hx-cell][data-cell="0"]').focus(); await page.locator('[data-g=hx-cell][data-cell="0"]').press('Enter');
   await expect.poll(() => page.evaluate(() => lastState.g.board[0])).toBe(1);
   await expect(page.locator('#toast')).not.toHaveClass(/show/);
@@ -96,7 +91,7 @@ test('Hex: echten Stein setzen, Bot nutzt Tauschregel, Sprache und Pause erhalte
 });
 test('Würfelduell: echter Angriff, öffentliche Würfe und Lebenspunkte, Pause und englische Oberfläche', async ({ page, app }, info) => {
   await create(page, app, 'wuerfelduell');
-  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true); expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+  await emit(page, 'addBot'); await emit(page, 'start');
   await page.locator('[data-g=wd-attack]').click();
   await expect.poll(() => page.evaluate(() => lastState.g.attacks)).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Spiel für alle pausieren', exact: true }).click();

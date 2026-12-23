@@ -5,8 +5,8 @@ import { GAMES } from '../games/index.js';
 import { evaluate, compare, CATEGORIES } from '../games/wuerfelpoker/room.js';
 import { flips, legalMoves } from '../games/reversi/room.js';
 import { legal as dameLegal, jumps } from '../games/dame/room.js';
+import { rolls } from './helpers/rooms.js';
 
-const seq = (...v) => () => { if (!v.length) throw new Error('Würfel aufgebraucht'); return v.shift(); };
 function table(id, n, settings = {}) {
   const room = GAMES[id].create('P5', settings, () => {});
   const ids = Array.from({ length: n }, (_, k) => { const p = room.addPlayer('S' + k, null); room.sit(p.id); return p.id; });
@@ -35,7 +35,7 @@ test('Würfelpoker: Rangfolge der Hände und Tie-Breaker', () => {
 test('Würfelpoker: der Erste legt die Zahl der Würfe fest, der Schlechteste bekommt einen Strich, Ausscheiden bei der Strichzahl', () => {
   const { room, ids } = table('wuerfelpoker', 3, { strikes: 1 });
   const [a, b, c] = ids;
-  room.roll = seq(1, 2, 4, 5, 6, /* a: hohe Karte, Stopp nach 1 Wurf */ 3, 3, 3, 1, 2, /* b: Drilling */ 6, 6, 5, 5, 4 /* c: zwei Paare */);
+  room.roll = rolls(1, 2, 4, 5, 6, /* a: hohe Karte, Stopp nach 1 Wurf */ 3, 3, 3, 1, 2, /* b: Drilling */ 6, 6, 5, 5, 4 /* c: zwei Paare */);
   room.throwDice(a);
   room.stop(a);
   assert.equal(room.limit, 1, 'der Erste hat nach einem Wurf aufgehört');
@@ -51,7 +51,7 @@ test('Würfelpoker: der Erste legt die Zahl der Würfe fest, der Schlechteste be
 test('Würfelpoker: Gleichstand aller = kein Strich; Würfel beiseitelegen bleibt liegen', () => {
   const { room, ids } = table('wuerfelpoker', 2);
   const [a, b] = ids;
-  room.roll = seq(6, 6, 2, 3, 4, /* neu würfeln 3 */ 6, 1, 1, /* b */ 6, 6, 6, 1, 1);
+  room.roll = rolls(6, 6, 2, 3, 4, /* neu würfeln 3 */ 6, 1, 1, /* b */ 6, 6, 6, 1, 1);
   room.throwDice(a);
   assert.throws(() => room.throwDice(a, [0, 1, 2, 3, 4]), /mindestens einen/);
   room.throwDice(a, [0, 1]);
@@ -124,24 +124,24 @@ test('Chicago: Zielzahl pro Runde, Treffer geben die Zielzahl, elf Runden, Stech
   const { room, ids } = table('chicago', 2);
   const [a, b] = ids;
   assert.equal(room.target, 2);
-  room.roll = seq(1, 1, 3, 4); // a trifft die 2, b nicht
+  room.roll = rolls(1, 1, 3, 4); // a trifft die 2, b nicht
   room.throwDice(a); room.throwDice(b);
   assert.equal(room.points[a], 2);
   assert.equal(room.points[b], 0);
   assert.equal(room.target, 3);
   // Rest: a trifft nie, b trifft die 12 in der letzten Runde (hat dann 12 vs. 2)
-  for (let r = 2; r <= 11; r++) { room.roll = seq(r === 11 ? 5 : 1, 1, r === 11 ? 6 : 1, r === 11 ? 6 : 1); room.throwDice(a); room.throwDice(b); }
+  for (let r = 2; r <= 11; r++) { room.roll = rolls(r === 11 ? 5 : 1, 1, r === 11 ? 6 : 1, r === 11 ? 6 : 1); room.throwDice(a); room.throwDice(b); }
   assert.equal(room.phase, 'over');
   assert.deepEqual(room.result.winners, [b]);
   // Gleichstand → Stechen
   const t = table('chicago', 2);
   const [x, y] = t.ids;
-  for (let r = 1; r <= 11; r++) { t.room.roll = seq(1, 2 + 0, 1, 2); t.room.throwDice(x); t.room.throwDice(y); }
+  for (let r = 1; r <= 11; r++) { t.room.roll = rolls(1, 2 + 0, 1, 2); t.room.throwDice(x); t.room.throwDice(y); }
   assert.equal(t.room.stage, 'tie');
-  t.room.roll = seq(3, 3, 3, 3); // gleich → nochmal
+  t.room.roll = rolls(3, 3, 3, 3); // gleich → nochmal
   t.room.throwDice(x); t.room.throwDice(y);
   assert.equal(t.room.phase, 'playing');
-  t.room.roll = seq(1, 1, 6, 6);
+  t.room.roll = rolls(1, 1, 6, 6);
   t.room.throwDice(x); t.room.throwDice(y);
   assert.equal(t.room.phase, 'over');
   assert.deepEqual(t.room.result.winners, [y]);

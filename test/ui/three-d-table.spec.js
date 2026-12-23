@@ -1,14 +1,10 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import { test, expect, login, selectGame } from './release-helpers.js';
 import { expectRoomAction as accepted } from './room-action.js';
+import { openRoomPeer } from './helpers.js';
+import { hostRoom } from './table.js';
 
-async function openRoom(page, app, id, variant) {
-  await login(page,app);
-  await selectGame(page,id);
-  if (variant) await page.locator('#host-variant').selectOption(variant);
-  await page.locator('#host-form button[type=submit]').click();
-  await expect.poll(()=>page.evaluate(()=>lastState?.game)).toBe(id);
-}
+const openRoom = (page, app, id, variant) => hostRoom(page, app, id, { variant, sit: false });
 async function stageReady(stage) {
   await expect.poll(() => stage.evaluate(el => el.dataset.sceneFailure || el.dataset.sceneState),
     {timeout:15000,message:'3D startup state or diagnostic reason'}).toBe('ready');
@@ -82,11 +78,8 @@ test('3D Holdem uses the real server room, accessible controls and a reversible 
   await openRoom(page,app,'poker');
   await page.locator('[data-sit]').first().click();
   const code=await page.evaluate(()=>lastState.code);
-  const visitor=await browser.newContext();
+  const { page: guest, context: visitor } = await openRoomPeer(browser, app, { code, name: 'Ben', mode: 'watch' });
   try {
-    const guest=await visitor.newPage();
-    await login(guest,app,'Ben');
-    await guest.evaluate(code=>joinAndEnter(code,'watch'),code);
     await guest.locator('[data-sit]').first().click();
     await expect.poll(()=>page.evaluate(()=>lastState.seats.filter(Boolean).length)).toBe(2);
     await accepted(page,'settings',{autoNext:false});
@@ -184,11 +177,8 @@ test('3D Holdem shows a real side pot to a spectator and resumes the same hand',
   const code=await page.evaluate(()=>lastState.code);
   const contexts=[];
   async function peer(name, sit) {
-    const context=await browser.newContext();
+    const {page:client,context}=await openRoomPeer(browser,app,{code,name,mode:'watch'});
     contexts.push(context);
-    const client=await context.newPage();
-    await login(client,app,name);
-    await client.evaluate(code=>joinAndEnter(code,'watch'),code);
     await expect.poll(()=>client.evaluate(()=>lastState?.code)).toBe(code);
     if(sit) await client.locator('[data-sit]').first().click();
     return client;
@@ -345,17 +335,20 @@ test('3D Kniffel holds server dice, preserves the sheet on reconnect and complet
   await expect(stage).toHaveAttribute('data-scene-state','ready');
   const firstValue=await page.evaluate(()=>lastState.g.dice[0]);
   const firstDie=page.locator('[data-g=keep][data-i="0"]');
+  // Abgelegt liegt der Würfel in einer Reihe mit seinem Nachbarn, gehalten davor (Höhe und Tiefe).
+  const offRow=()=>page.evaluate(async ()=>{
+    const {Engine}=await import('/assets/3d/generated/engine.mjs');
+    const [die,next]=[1,2].map(pick=>Engine.LastCreatedScene.meshes.find(mesh=>mesh.metadata?.pick===pick).getAbsolutePosition());
+    return Number(Math.hypot(die.y-next.y,die.z-next.z).toFixed(2));
+  });
   await firstDie.press('Space');
   await expect(firstDie).toHaveAttribute('aria-pressed','true');
+  await expect.poll(offRow).toBeGreaterThan(1);
   await firstDie.press('Space');
   await expect(firstDie).toHaveAttribute('aria-pressed','false');
-  await expect.poll(()=>page.evaluate(async ()=>{
-    const {Engine}=await import('/assets/3d/generated/engine.mjs');
-    const die=Engine.LastCreatedScene.meshes.find(mesh=>mesh.metadata?.pick===1);
-    return die.getAbsolutePosition().asArray().map(value=>Number(value.toFixed(2)));
-  })).toEqual([3.02,.41,.72]);
+  await expect.poll(offRow).toBe(0);
   const hit = await stage.evaluate(async stage=>{
-    const {Engine,Matrix,Vector3}=await import('/assets/3d/generated/engine.mjs');
+    const {Engine,Vector3}=await import('/assets/3d/generated/engine.mjs');
     const scene=Engine.LastCreatedScene;
     const die=scene.meshes.find(mesh=>mesh.metadata?.pick===1);
     const canvas=stage.querySelector('canvas');
@@ -486,26 +479,29 @@ test('a lost 3D context releases the canvas and leaves the active Kniffel turn p
   await expect.poll(()=>page.evaluate(()=>lastState.g.rolls)).toBe(1);
 });
 
-test('missing Havok WASM falls back after the confirmed Kniffel roll', async ({page,app}) => {
-  // Replace the resource name at the worker boundary so this also exercises WebKit's own worker network stack.
-  await page.route('**/assets/3d/generated/physics-worker.js',async route=>{
-    const response=await route.fetch();
-    const source=await response.text();
-    expect(source).toContain('HavokPhysics.wasm');
-    await route.fulfill({response,body:source.replaceAll('HavokPhysics.wasm','UnavailablePhysics.wasm')});
+test.describe('Physik fehlt', () => {
+  test.use({ expectedErrors: /wasm|ArrayBuffer instantiation|status of 404/i });
+  test('missing Havok WASM falls back after the confirmed Kniffel roll', async ({page,app}) => {
+    // Replace the resource name at the worker boundary so this also exercises WebKit's own worker network stack.
+    await page.route('**/assets/3d/generated/physics-worker.js',async route=>{
+      const response=await route.fetch();
+      const source=await response.text();
+      expect(source).toContain('HavokPhysics.wasm');
+      await route.fulfill({response,body:source.replaceAll('HavokPhysics.wasm','UnavailablePhysics.wasm')});
+    });
+    await openRoom(page,app,'kniffel');
+    await startKniffel(page);
+    await page.locator('#kniffel-view3d').click();
+    const stage=page.locator('#kniffel-3d-stage');
+    await stageReady(stage);
+    await page.locator('.kn-roll').click();
+    await expect.poll(()=>page.evaluate(()=>lastState.g.rolls)).toBe(1);
+    await expect(stage).toHaveAttribute('data-scene-failure','physics-wasm');
+    await expect(stage.locator('canvas')).toHaveCount(0);
+    await expect(page.locator('#kniffel-3d-status')).toContainText('2D');
+    await page.locator('.kn-roll').click();
+    await expect.poll(()=>page.evaluate(()=>lastState.g.rolls)).toBe(2);
   });
-  await openRoom(page,app,'kniffel');
-  await startKniffel(page);
-  await page.locator('#kniffel-view3d').click();
-  const stage=page.locator('#kniffel-3d-stage');
-  await stageReady(stage);
-  await page.locator('.kn-roll').click();
-  await expect.poll(()=>page.evaluate(()=>lastState.g.rolls)).toBe(1);
-  await expect(stage).toHaveAttribute('data-scene-failure','physics-wasm');
-  await expect(stage.locator('canvas')).toHaveCount(0);
-  await expect(page.locator('#kniffel-3d-status')).toContainText('2D');
-  await page.locator('.kn-roll').click();
-  await expect.poll(()=>page.evaluate(()=>lastState.g.rolls)).toBe(2);
 });
 
 for (const game of ['poker', 'kniffel']) {
@@ -628,11 +624,8 @@ async function startLifecycleGame(page, app, browser, game) {
   await accepted(page, 'settings', {autoNext:false, turnTime:0});
   await page.locator('[data-sit]').first().click();
   const code = await page.evaluate(() => lastState.code);
-  const peer = await browser.newContext();
+  const { page: guest, context: peer } = await openRoomPeer(browser, app, { code, name: 'Ben', mode: 'watch' });
   try {
-    const guest = await peer.newPage();
-    await login(guest, app, 'Ben');
-    await guest.evaluate(code => joinAndEnter(code, 'watch'), code);
     await guest.locator('[data-sit]').first().click();
     await expect.poll(() => page.evaluate(() => lastState.seats.filter(Boolean).length)).toBe(2);
     await page.locator('#felt-msg [data-do=start]').click();

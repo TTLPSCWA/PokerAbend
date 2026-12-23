@@ -2,23 +2,11 @@
 // Der Zustand wird nach dem Start eines echten Spiels mit gebauten Karten überschrieben (nur Anzeige; der Server entscheidet).
 // Läuft mit: npx playwright test test/ui/phase10.spec.js   (desktop 1440 × 900 und mobil 390 × 844)
 import { test, expect } from './helpers.js';
+import { hostRoom } from './table.js';
+import { holdStates } from './room-state.js';
 
 async function start(page, app) {
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem('poker:name', JSON.stringify('Anna'));
-      localStorage.setItem('poker:avatar', JSON.stringify('🦉'));
-      localStorage.setItem('poker:prefs', JSON.stringify({ intros: false }));
-    } catch { /* egal */ }
-  });
-  await page.goto(app.url);
-  await page.getByLabel('Passwort').fill(app.password);
-  await page.getByRole('button', { name: 'Reinkommen' }).click();
-  await expect(page.locator('#hub')).toBeVisible();
-  await page.evaluate(() => { location.hash = '#spiele'; });
-  await page.locator('[data-host="zehnetappen"]').first().click();
-  await page.locator('#host-form button[type=submit]').click();
-  await expect(page.locator('#kg')).toBeVisible();
+  await hostRoom(page, app, 'zehnetappen', { sit: false });
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Zuschauen', exact: true })).toBeVisible();
   await page.locator('[data-kit-panel="host"]').first().click();
@@ -31,6 +19,7 @@ async function start(page, app) {
 
 // Gebauter Zustand: ich bin dran und habe gezogen
 async function fake(page, { phase, hand, laid = {}, laidDone = false }) {
+  await holdStates(page);
   await page.evaluate(({ phase, hand, laid, laidDone }) => {
     const S = JSON.parse(JSON.stringify(lastState));
     const me = S.you.id;

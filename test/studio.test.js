@@ -1,30 +1,18 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import test from 'node:test';
 import { createIdleExportCodec } from '../server/idle/exports.js';
 import { createIdleFileStore, createIdleSaveService } from '../server/idle/savepoints.js';
 import { studioEngine as engine } from '../server/idle/studio.js';
 import { cumulative } from '../server/idle/studio-economy.js';
 import { day, playStudio } from './studio-playthrough.js';
+import { testDirectory } from './helpers/temp-dir.js';
+import { EPOCH, idleGame } from './helpers/idle-game.js';
 
-const epoch = 1790000000000;
+const game = (start) => idleGame(engine, start);
 const blueprint = (name, input = {}) => ({
   type: 'start', name, genre: 'adventure', topic: 'fantasy', audience: 'casual',
   size: 'mini', platform: 'pc', team: 1, depth: 'normal', ...input,
 });
-
-function game(initial = engine.create(epoch)) {
-  let snapshot = initial;
-  return {
-    get snapshot() { return snapshot; },
-    get at() { return snapshot.at; },
-    view: () => engine.view(snapshot),
-    command(action) { snapshot = engine.command(snapshot, snapshot.at, action); },
-    wait(ms) { snapshot = engine.advance(snapshot, snapshot.at + ms).snapshot; },
-  };
-}
 
 function publish(g, plan) {
   g.command(plan); g.wait(day);
@@ -46,7 +34,7 @@ test('Studio: genehmigtes Konzept, QA-Gate und begrenzter D04.1-Absatz nach sech
   assert.throws(() => g.command(blueprint('Locked', { genre: 'strategy' })), { code: 'locked' });
   assert.throws(() => g.command(blueprint('No team', { team: 2 })), { code: 'studio-team' });
   g.command(blueprint('First demo'));
-  const long = engine.advance(g.snapshot, epoch + 3650 * day);
+  const long = engine.advance(g.snapshot, EPOCH + 3650 * day);
   assert.equal(long.snapshot.data.projects[0].stage, 'gate');
   assert.equal(long.snapshot.data.numReleases, 0);
   assert.equal(long.segments, 4);
@@ -54,17 +42,17 @@ test('Studio: genehmigtes Konzept, QA-Gate und begrenzter D04.1-Absatz nach sech
   g.command({ type: 'release', id: 1 });
   assert.throws(() => g.command({ type: 'release', id: 1 }), { code: 'studio-stage' });
   const horizons = [60_000, 3_600_000, day, 30 * day, 365 * day, 3650 * day];
-  const market = { at: epoch, cap: 200, half: 1_800_000, sold: 0 };
-  assert.deepEqual(horizons.map((ms) => cumulative(market, epoch + ms)), [4, 150, 200, 200, 200, 200]);
+  const market = { at: EPOCH, cap: 200, half: 1_800_000, sold: 0 };
+  assert.deepEqual(horizons.map((ms) => cumulative(market, EPOCH + ms)), [4, 150, 200, 200, 200, 200]);
   for (const ms of horizons) {
-    const half = g.at + Math.floor(ms / 2);
-    const whole = engine.advance(g.snapshot, g.at + ms);
-    const split = engine.advance(engine.advance(g.snapshot, half).snapshot, g.at + ms);
+    const half = g.snapshot.at + Math.floor(ms / 2);
+    const whole = engine.advance(g.snapshot, g.snapshot.at + ms);
+    const split = engine.advance(engine.advance(g.snapshot, half).snapshot, g.snapshot.at + ms);
     assert.deepEqual(whole.snapshot, split.snapshot);
     assert.ok(whole.snapshot.data.releases[0].markets[0].sold <= whole.snapshot.data.releases[0].markets[0].cap);
     assert.ok(whole.segments <= 2);
   }
-  assert.equal(engine.advance(g.snapshot, g.at + 3650 * day).snapshot.data.releases[0].markets[0].sold,
+  assert.equal(engine.advance(g.snapshot, g.snapshot.at + 3650 * day).snapshot.data.releases[0].markets[0].sold,
     g.snapshot.data.releases[0].markets[0].cap);
 });
 
@@ -190,7 +178,7 @@ test('CORE-011 Studio: fällige Forschung, Auto-Release und zwei gleichzeitig au
   for (const stage of ['concept', 'development']) {
     const [project] = lab.snapshot.data.projects;
     assert.equal(project.stage, stage);
-    lab.wait(project.slot.end - lab.at);
+    lab.wait(project.slot.end - lab.snapshot.at);
   }
   const fixture = structuredClone(lab.snapshot);
   const project = fixture.data.projects[0];
@@ -211,8 +199,8 @@ test('CORE-011 Studio: fällige Forschung, Auto-Release und zwei gleichzeitig au
 
   const titles = game(setup.snapshot);
   const earlierMarkets = titles.snapshot.data.releases.flatMap(({ markets }) => markets);
-  const earlierEnd = Math.max(titles.at, ...earlierMarkets.map(({ at, half }) => at + 24 * half));
-  titles.wait(earlierEnd - titles.at);
+  const earlierEnd = Math.max(titles.snapshot.at, ...earlierMarkets.map(({ at, half }) => at + 24 * half));
+  titles.wait(earlierEnd - titles.snapshot.at);
   assert.ok(titles.snapshot.data.releases.every(({ markets }) => markets.every(({ sold, cap }) => sold === cap)));
   titles.command(blueprint('Erster paralleler Titel'));
   titles.command(blueprint('Zweiter paralleler Titel', { team: 2 }));
@@ -224,8 +212,8 @@ test('CORE-011 Studio: fällige Forschung, Auto-Release und zwei gleichzeitig au
   const released = titles.snapshot.data.releases.filter(({ id }) => ready.some((p) => p.id === id));
   const markets = released.map(({ markets: [market] }) => market);
   assert.equal(markets.length, 2);
-  assert.ok(markets.every((market) => market.at === titles.at && market.half === markets[0].half && market.cap < 2 ** 23));
-  const marketEnd = titles.at + 24 * markets[0].half;
+  assert.ok(markets.every((market) => market.at === titles.snapshot.at && market.half === markets[0].half && market.cap < 2 ** 23));
+  const marketEnd = titles.snapshot.at + 24 * markets[0].half;
   const beforeEnd = engine.advance(titles.snapshot, marketEnd - 1).snapshot;
   const atEnd = engine.advance(titles.snapshot, marketEnd).snapshot;
   for (const { id, markets: [{ cap }] } of released) {
@@ -240,11 +228,11 @@ test('CORE-011 Studio: fällige Forschung, Auto-Release und zwei gleichzeitig au
 });
 
 test('Studio: vollständiger regulärer Spielweg mit Savepoints, Prozesswechsel, Importgrenze und Prestige', async (t) => {
-  const directory = mkdtempSync(join(tmpdir(), 'studio-saves-'));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const directory = testDirectory(t, 'studio-saves-');
+
   const store = createIdleFileStore(directory);
   const codec = createIdleExportCodec({ keys: { studioTest: Buffer.alloc(32, 19) }, current: 'studioTest' });
-  let at = epoch, seq = 0;
+  let at = EPOCH, seq = 0;
   const create = () => createIdleSaveService({ engines: [engine], store, codec, now: () => at });
   let service = create();
   const account = 'a'.repeat(32), id = 'studio';

@@ -1,10 +1,10 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, openRoomPeer } from './helpers.js';
+import { hostRoom } from './table.js';
 
 async function group(page, app, browser, info, game) {
   test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await login(page, app); await selectGame(page, game === 'malen-raten' ? 'schaetzmeister' : game);
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, game === 'malen-raten' ? 'schaetzmeister' : game, { sit: false });
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
   if (game === 'malen-raten') {
     await page.evaluate(async () => { await send('addBot'); await send('switchGame', { game: 'malen-raten' }); });
@@ -15,13 +15,9 @@ async function group(page, app, browser, info, game) {
   const contexts = [], pages = [page], errors = [];
   try {
     for (const name of ['Ben', 'Clara']) {
-      const context = await browser.newContext({ viewport: page.viewportSize(), isMobile: info.project.name === 'mobil', hasTouch: info.project.name === 'mobil' });
+      const { page: guest, context } = await openRoomPeer(browser, app, { code, name, onPageError: (e) => errors.push(e.message),
+        contextOptions: { viewport: page.viewportSize(), isMobile: info.project.name === 'mobil', hasTouch: info.project.name === 'mobil', reducedMotion: 'reduce' } });
       contexts.push(context);
-      const guest = await context.newPage();
-      guest.on('pageerror', (e) => errors.push(e.message));
-      await guest.emulateMedia({ reducedMotion: 'reduce' });
-      await login(guest, app, name);
-      await guest.evaluate((code) => joinAndEnter(code, 'sit'), code);
       await expect(guest.locator('#kg')).toBeVisible(); pages.push(guest);
     }
     await expect.poll(() => page.evaluate(() => lastState.players.filter((p) => p.seated).length)).toBe(3);

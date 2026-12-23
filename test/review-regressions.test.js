@@ -1,9 +1,7 @@
 // Regressionen aus der Codeprüfung: Kartenvorrat, Namen, Pflichtwürfe und Poker-Wertung.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { i18nContext } from './i18n-harness.js';
 import { backlogKitFor, kitStub } from './helpers/client-helpers.js';
@@ -13,13 +11,14 @@ import { Room as Schocken } from '../games/schocken/room.js';
 import { Room as Poker } from '../games/poker/room.js';
 import { createLeaderboard } from '../server/leaderboard.js';
 import { GAMES } from '../games/index.js';
+import { tempDir } from './helpers/temp-dir.js';
+import { rolls } from './helpers/rooms.js';
 
 const seat = (r, count) => Array.from({ length: count }, (_, i) => {
   const p = r.addPlayer('Spieler' + i, null);
   r.sit(p.id, i);
   return p.id;
 });
-const seq = (...rolls) => () => { assert.ok(rolls.length, 'unerwarteter weiterer Würfelwurf'); return rolls.shift(); };
 
 for (const [label, Room, key, maxPlayers, min, max, capacity, reserved] of [
   ['Mau-Mau', MauMau, 'handSize', 8, 3, 10, (n) => n > 5 ? 64 : 32, () => 1],
@@ -109,7 +108,7 @@ test('Skip-Bo: wenn niemand mehr ziehen oder legen kann, endet die Runde ohne Si
 });
 
 test('Bestenliste: constructor und __proto__ funktionieren beim Rundenende und nach dem Laden', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'lb-regression-'));
+  const dir = tempDir('lb-regression-');
   const lb = createLeaderboard(dir, { now: () => new Date(2026, 9, 25) });
   const beforeName = Object.getOwnPropertyDescriptor(Object.prototype, 'name');
   const r = new MauMau('NAMES', {}, (kind, data) => { if (kind === 'result') lb.record('maumau', data.entries); });
@@ -139,7 +138,7 @@ test('Schocken: nach Sechsen-Drehen muss die zweite Sechs neu geworfen werden, a
   const r = new Schocken('SIX', { sixToOne: true }, () => {});
   const [a, b] = seat(r, 2);
   r.start(a);
-  r.roll = seq(6, 6, 1, 4, 3);
+  r.roll = rolls(6, 6, 1, 4, 3);
   r.throwDice(a);
   r.turnSixes(a);
   assert.throws(() => r.stop(a), /erneut würfeln/);
@@ -161,7 +160,7 @@ test('Schocken: nach dem Pflichtwurf darf man vor dem dritten Wurf aufhören', (
   const r = new Schocken('STOP', { sixToOne: true }, () => {});
   const [a, b] = seat(r, 2);
   r.start(a);
-  r.roll = seq(6, 6, 3, 2);
+  r.roll = rolls(6, 6, 3, 2);
   r.throwDice(a); r.turnSixes(a); r.throwDice(a, [2]); r.stop(a);
   assert.equal(r.currentId, b);
   assert.equal(r.maxThrows, 2);
@@ -177,7 +176,7 @@ test('Schocken-Oberfläche: Fertig erst nach dem Pflichtwurf, feste Würfel sind
   const r = new Schocken('UI', { sixToOne: true }, () => {});
   const [a] = seat(r, 2);
   r.start(a);
-  r.roll = seq(6, 6, 1, 4, 2);
+  r.roll = rolls(6, 6, 1, 4, 2);
   r.throwDice(a); r.turnSixes(a);
   let state = r.view(a);
   def.onState(state);

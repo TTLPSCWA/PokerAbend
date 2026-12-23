@@ -7,20 +7,15 @@ import assert from 'node:assert/strict';
 import { GAMES } from '../games/index.js';
 import { nextBot } from '../server/bots.js';
 import { stepBot } from '../server/bot-play.js';
-
-import { seeded, leaves, setup, audit, PUBLIC_PATHS, MUST_HAVE_SECRETS, secretsSeen } from './helpers/leak-audit.js';
-
+import { seeded, setup, audit, PUBLIC_PATHS, MUST_HAVE_SECRETS, secretsSeen } from './helpers/leak-audit.js';
+import { seedAll } from './helpers/seeded-random.js';
 
 for (const game of Object.values(GAMES)) {
   test(`Kein Leck privater Daten in den Ansichten: ${game.name}`, (t) => {
-    const realRandom = Math.random; Math.random = seeded(1234 + game.id.length * 7); // reproduzierbar: Mischen und Würfeln der Räume nutzen Math.random
-    t.after(() => { Math.random = realRandom; });
-    const settings = game.id === 'werwolf' ? {} : {};
-    let env;
-    try { env = setup(game, settings); } catch (error) { t.skip(`nicht ohne besonderen Aufbau startbar: ${error.message}`); return; }
-    const { r, ids, spectator } = env;
+    seedAll(t, 1234 + game.id.length * 7);
+    const { r, ids, spectator } = setup(game);
     const names = [...r.players.values()].map((p) => p.name).concat([...r.players.keys()]);
-    try { r.start(r.hostId); } catch (error) { t.skip(`Start nicht möglich: ${error.message}`); return; }
+    r.start(r.hostId);
     const problems = [];
     secretsSeen.current = 0;
     const rng = seeded(7);
@@ -31,10 +26,9 @@ for (const game of Object.values(GAMES)) {
     };
     check('Start');
     for (let step = 0; step < 60; step++) {
-      let id = null;
-      try { id = nextBot(r); } catch { /* Spiel ohne Bot-Zug */ }
+      const id = nextBot(r);
       if (!id) break;
-      try { stepBot(r, id, { rng }); } catch { break; }
+      stepBot(r, id, { rng });
       if (step % 4 === 3) check(`Schritt ${step + 1}`);
     }
     check('Ende der Prüfung');
@@ -56,26 +50,33 @@ test('Gegenprobe: ein eingebautes Leck (fremde Hand in der Ansicht) wird erkannt
 });
 
 // ---- Werwolf und Exploding-Deck: gezielte Prüfung der oben ausgenommenen Pfade ----
-test('Werwolf: Lebende sehen nur die eigene Rolle, nie die Rollenliste oder das Nachtprotokoll; Zuschauer sehen weder noch', () => {
-  const { r, spectator } = setup(GAMES.werwolf);
+test('Werwolf: Lebende sehen nur die eigene Rolle, nie die Rollenliste oder das Nachtprotokoll; Zuschauer sehen weder noch', (t) => {
+  const rng = seedAll(t, 3), { r, spectator } = setup(GAMES.werwolf);
   r.start(r.hostId);
-  const rng = seeded(3);
-  for (let step = 0; step < 40; step++) { const id = nextBot(r); if (!id) break; try { stepBot(r, id, { rng }); } catch { break; } }
-  for (const id of r.order) {
-    const g = r.view(id).g;
-    const alive = g.alive?.includes(id);
-    if (alive && r.phase === 'playing') { assert.ok(g.roles == null, 'Lebende sehen keine Rollenliste'); assert.ok(g.nightLog == null, 'Lebende sehen kein Nachtprotokoll'); }
-    assert.ok(g.role === undefined || g.role === r.roles?.[id] || typeof g.role === 'string');
+  let living = 0, dead = 0;
+  for (let step = 0; r.phase === 'playing'; step++) {
+    assert.ok(step < 200, 'die Partie endet nicht');
+    for (const id of r.order) {
+      const g = r.view(id).g;
+      assert.equal(g.role, r.roles[id], 'die eigene Rolle');
+      if (!r.alive.has(id)) { dead++; continue; } // Tote sehen alle Rollen: Regel, kein Leck
+      assert.equal(g.roles ?? null, null, 'Lebende sehen keine Rollenliste'); assert.equal(g.nightLog ?? null, null, 'Lebende sehen kein Nachtprotokoll');
+      living++;
+    }
+    const watch = r.view(spectator).g;
+    for (const key of ['role', 'roles', 'nightLog']) assert.equal(watch[key] ?? null, null, `Zuschauer: ${key}`);
+    const id = nextBot(r);
+    if (id) stepBot(r, id, { rng }); else r.next(r.hostId); // am Tag beendet der Host die Diskussion
   }
-  const z = JSON.stringify(r.view(spectator).g);
-  if (r.phase === 'playing') assert.ok(!z.includes('"roles":{') && !z.includes('"nightLog":['), 'Zuschauer sehen während des Spiels keine Rollen');
-  // Rollenliste für Tote ist Absicht (Regel): bei Lebenden und Zuschauern war sie in keinem Schritt vorhanden
+  assert.ok(living > 20 && dead > 0, `zu wenig geprüft: ${living} lebende, ${dead} tote Ansichten`);
 });
 test('Exploding-Deck: die Ansicht enthält nur die eigene Hand, bei anderen nur Anzahlen', () => {
-  const { r, ids } = setup(GAMES['exploding-deck']);
+  const { r, ids: [me, other], spectator } = setup(GAMES['exploding-deck']);
   r.start(r.hostId);
-  const g = r.view(ids[0]).g, other = ids[1];
-  assert.ok(Array.isArray(g.hand));
-  const entry = JSON.stringify(g.people?.[other] ?? g.people?.find?.((p) => p.id === other) ?? {});
-  assert.ok(!/"hand"|"kind"/.test(entry), 'bei Mitspielern stehen keine Karten');
+  assert.deepEqual(r.view(me).g.hand, r.hands[me]); assert.equal(r.view(spectator).g.hand ?? null, null);
+  for (const viewer of [me, spectator]) {
+    const { hand: _own, ...open } = r.view(viewer).g, entry = JSON.stringify(open.people?.[other] ?? open.people?.find?.((p) => p.id === other) ?? {});
+    assert.ok(!/"hand"|"kind"/.test(entry), 'bei Mitspielern stehen keine Karten');
+    for (const card of r.hands[other]) assert.ok(!JSON.stringify(open).includes(JSON.stringify(card)), 'fremde Karte in der Ansicht');
+  }
 });

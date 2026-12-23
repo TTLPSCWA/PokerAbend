@@ -1,5 +1,8 @@
 // V2-03: Bestenliste im Hub – gewertet (Ranked) und unbestätigte Statistik getrennt, Zeiträume, leere Zustände, mobil lesbar.
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, login } from './helpers.js';
+import { fitsWidth } from './screens.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32);
 const now = Date.now(), DAY = 24 * 3600 * 1000;
@@ -29,7 +32,6 @@ const open = async (page, app) => {
   await page.evaluate(() => { location.hash = '#bestenliste'; });
   await expect(page.locator('#board-body')).toBeVisible();
 };
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 
 test('Bestenliste: gewertete Ansicht mit Zeiträumen, Zusammenfassung der nicht gewerteten Partien', async ({ page, app }, info) => {
   await open(page, app);
@@ -54,7 +56,7 @@ test('Bestenliste: gewertete Ansicht mit Zeiträumen, Zusammenfassung der nicht 
   // Gesamt über alle Spiele: keine Punktespalte
   await page.locator('#lbp-game').selectOption('all');
   await expect(page.locator('.lb-table thead')).not.toContainText('Punkte');
-  expect(await overflow(page)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   await page.screenshot({ path: info.outputPath('bestenliste-gewertet.png') });
 });
 
@@ -72,7 +74,7 @@ test('Bestenliste: alte Namensstatistik ist deutlich als unbestätigt gekennzeic
   await page.locator('#lbp-game').selectOption('maumau');
   await expect(page.locator('.lb-table tbody tr', { hasText: 'Alterspieler' })).toBeVisible();
   await expect(page.locator('#lbp-view')).toHaveValue('stats');
-  expect(await overflow(page)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
   await page.screenshot({ path: info.outputPath('bestenliste-statistik.png') });
   // Zurück zur gewerteten Ansicht
   await page.locator('#lbp-view').selectOption('ranked');
@@ -90,28 +92,24 @@ test('Bestenliste: Tabelle ist auch im Dialog am Tisch erreichbar', async ({ pag
 });
 
 test('Tisch: Kennzeichnung gewertet / nicht gewertet im Spiel', async ({ page, app }) => {
-  await login(page, app);
-  await selectGame(page, 'maumau');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'maumau', { sit: false });
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
   const chip = page.locator('[data-ranked]');
   await expect(chip).toBeVisible();
   await expect(chip).toHaveAttribute('data-ranked', 'off');
   await expect(chip).toContainText('Nicht gewertet');
   await expect(chip).toContainText('zählt nur für die Statistik');
-  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
+  await emit(page, 'addBot');
   await expect(chip).toContainText('Computer-Mitspieler dabei');
-  expect(await overflow(page)).toBe(true);
+  expect(await fitsWidth(page)).toBe(true);
 });
 
 test('Pokertisch: Die Kennzeichnung folgt den Mitspielern und der Sprache', async ({ page, app }) => {
-  await login(page, app);
-  await selectGame(page, 'poker');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'poker', { sit: false });
   const chip = page.locator('[data-ranked]');
   await expect(chip).toHaveCount(1);
   await expect(chip).toContainText('zu wenige registrierte Menschen');
-  expect((await page.evaluate(() => send('addBot'))).ok).toBe(true);
+  await emit(page, 'addBot');
   await expect(chip).toContainText('Computer-Mitspieler dabei');
   await expect(chip).toHaveCount(1);
   await page.evaluate(() => I18n.select('en'));

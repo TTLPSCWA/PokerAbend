@@ -11,6 +11,7 @@ import { DICE_GAMES } from '../public/games/theme-worlds/dice-worlds.js';
 import { BOARD_GAMES } from '../public/games/theme-worlds/board-worlds.js';
 import { CARD_WORLD_GAMES } from '../public/games/card-worlds/worlds.js';
 import { themeRegistry, validateWorld } from '../public/games/theme-worlds/registry.js';
+import { cardMarkup } from './helpers/client-helpers.js';
 
 const DIR = 'public/games/theme-worlds/deck';
 const SLUGS = ['tw-14', 'tw-03', 'tw-13', 'tw-01', 'tw-02', 'tw-09', 'tw-10'];
@@ -74,11 +75,15 @@ test('ART-W4: Kontraste – Werte und Farben auf jeder Kartenfront lesbar, Rot k
 });
 
 test('ART-W4: Geheimhaltung – Rückseiten tragen keine Kartendaten; Bildkarten-Kennung nur auf offenen Karten', () => {
-  const kit = readFileSync('public/games/kit.js', 'utf8'), poker = readFileSync('public/games/poker/poker.js', 'utf8');
-  assert.match(kit, /const backCard = \(label = ''\) => `<div class="kc kc-back" aria-hidden="true">\$\{label\}<\/div>`;/);
-  assert.match(poker, /if \(!c \|\| c === '\?\?'\) return I18n\.html`<div class="card back \$\{extra\}" aria-label="verdeckte Karte"><\/div>`;/);
-  assert.equal((kit.match(/faceAttr\(c\)/g) || []).length, 2, 'nur französische und deutsche offene Karte');
-  const rx = /^const faceAttr = \(c\) => \('JQK'\.includes\(c\[0\]\) \? ' data-face' : ''\);$/m; assert.match(kit, rx);
+  const prefs = { deck: 'fr' }, { frenchCard, DECK, backCard, cardHTML } = cardMarkup(prefs);
+  const face = (html) => / data-face[ >]/.test(html);
+  for (const suit of 'cshd') for (const rank of '23456789TJQKA') {
+    const card = rank + suit, picture = 'JQK'.includes(rank);
+    assert.equal(face(frenchCard(card)), picture, card); assert.equal(face(cardHTML(card)), picture, `Poker ${card}`);
+    if ('789TJQKA'.includes(rank)) { prefs.deck = 'de'; assert.equal(face(DECK.card(card)), picture, `deutsch ${card}`); prefs.deck = 'fr'; }
+  }
+  for (const hidden of [backCard(), backCard(12), cardHTML(null), cardHTML('??'), cardHTML('??', 'small')]) assert.ok(/\bback\b|kc-back/.test(hidden) && !face(hidden), hidden);
+  assert.equal(cardHTML('??'), cardHTML(null), 'jede verdeckte Karte sieht gleich aus');
   // Welten enthalten keine Spielmechanik und keine Kartendaten
   for (const w of [TW02, TW03, ...Object.values(DECK_FACETS)]) assert.doesNotMatch(JSON.stringify(w), /"(deck|cards|rules?|seed|random|score)"\s*:/);
 });

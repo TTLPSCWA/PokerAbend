@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
 import { seeded, PLAN } from './sim-helpers.js';
+import { ownRoom } from './helpers/rooms.js';
 
 function table(id, count, rng, settings = {}) {
-  const room = GAMES[id].create('LOOK', settings, () => {});
+  const room = ownRoom(GAMES[id].create('LOOK', settings, () => {}));
   if ('roll' in room) room.roll = () => Math.floor(rng() * 6) + 1;
   const ids = Array.from({ length: count }, (_, k) => { const p = room.addPlayer('S' + k, null); room.sit(p.id); return p.id; });
   const z = room.addPlayer('Zuschauer', null).id;
@@ -18,8 +19,8 @@ for (const [id, plan] of Object.entries(PLAN)) {
   test(`Zugliste ${GAMES[id].name}: für alle Mitspieler und Zuschauer gleich (nichts Privates), höchstens 40 Einträge`, () => {
     const rng = seeded(99 + id.length);
     for (let n = 0; n < 12; n++) {
-      const count = Math.max(plan.players[0], 2 > plan.players[1] ? 1 : 2);
-      const { room, ids, z } = table(id, Math.min(count + (n % 2), plan.players[1]), rng, plan.settings);
+      const [least, most] = plan.players;
+      const { room, ids, z } = table(id, Math.min(most, Math.max(least, 2) + (n % 2)), rng, plan.settings);
       room.start(ids[0]);
       let k = 0;
       while (room.phase === 'playing' && k++ < 200) {
@@ -28,7 +29,6 @@ for (const [id, plan] of Object.entries(PLAN)) {
         assert.ok(seen.every((x) => x === seen[0]), `${id}: Zugliste hängt vom Betrachter ab`);
         assert.ok(room.view(z).moves.length <= 40);
       }
-      room.dispose();
     }
   });
 }
@@ -44,7 +44,6 @@ test('Mäxchen: Zugliste enthält nur Ansagen, nie den echten Wurf unter dem Bec
       for (const m of room.view(z).moves) { assert.ok(OK.test(m.t), `unerwarteter Eintrag: ${m.t}`); assert.equal(m.d, undefined, 'keine Einzelheiten'); }
       assert.equal(room.view(z).g?.cup ?? null, null, 'Zuschauer sieht den Becher nicht');
     }
-    room.dispose();
   }
 });
 
@@ -67,15 +66,17 @@ test('Skip-Bo: fremde Ansicht enthält Ablagen, Baureihen und Joker, aber keine 
       }
       // Zuschauer: gar keine Handkarten
       assert.equal(room.view(z).g.hand, null);
-      // fremde Handkarten stehen nirgends im Text der Ansicht des Mitspielers (Anzahl ja, Inhalt nein)
+      // Die eigene Hand vollständig, fremde Handkarten nirgends: ihre Kennungen fehlen im ganzen Text der Ansicht
       assert.deepEqual(g.hand, room.hand[ids[1]], 'nur die eigene Hand');
+      const text = JSON.stringify(v);
+      for (const other of [ids[0], ids[2]]) for (const card of room.cardIds(other)) assert.ok(!text.includes(JSON.stringify(card)), 'Kennung einer fremden Handkarte');
     }
-    room.dispose();
   }
 });
 
 test('Schwimmen: Tauschverlauf zeigt nur Karten, die in der Mitte lagen oder dorthin gelegt wurden', () => {
   const rng = seeded(21);
+  let trades = 0;
   for (let n = 0; n < 40; n++) {
     const { room, ids, z } = table('schwimmen', 3, rng);
     room.start(ids[0]);
@@ -86,12 +87,13 @@ test('Schwimmen: Tauschverlauf zeigt nur Karten, die in der Mitte lagen oder dor
       BOTS.schwimmen(room, cur, rng);
       const last = room.view(z).moves.at(-1);
       if (last?.d) {
+        trades++;
         assert.ok(last.d.took.every((c) => before.includes(c)), 'genommene Karten lagen offen in der Mitte');
         assert.ok(last.d.gave.every((c) => hands[cur].includes(c)), 'abgegebene Karten kamen vom Spieler');
       }
     }
-    room.dispose();
   }
+  assert.ok(trades > 40, `nur ${trades} Tauschvorgänge geprüft`);
 });
 
 test('Partyspiele: frühere Runden sind nur schon aufgelöste Fragen', () => {
@@ -101,13 +103,12 @@ test('Partyspiele: frühere Runden sind nur schon aufgelöste Fragen', () => {
       const { room, ids, z } = table(id, 4, rng);
       room.start(ids[0]);
       for (let k = 0; k < 400 && room.phase === 'playing'; k++) {
-        for (const pid of ids) { try { BOTS[id](room, pid, rng); } catch { /* schon vorbei */ } }
-        try { room.next(ids[0]); } catch { /* keine Stufe */ }
+        for (const pid of ids) if (room.phase === 'playing' && room.stage !== 'reveal' && !room.isReady(pid)) BOTS[id](room, pid, rng);
+        if (room.phase === 'playing') room.next(ids[0]);
         const g = room.view(z).g;
         if (!g) continue;
         assert.ok((g.past || []).every((p) => p.q < g.q || g.stage === null), `${id}: unaufgelöste Frage in der Vergangenheit`);
       }
-      room.dispose();
     }
   }
 });

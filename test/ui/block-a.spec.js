@@ -1,5 +1,6 @@
 import { test, expect, login, selectGame } from './helpers.js';
 import { gameList } from '../../games/index.js';
+import { hostRoom } from './table.js';
 
 test('Spielkatalog zeigt alle gebauten Spiele mit unveränderten IDs', async ({ page, app }) => {
   await login(page, app);
@@ -10,8 +11,7 @@ test('Spielkatalog zeigt alle gebauten Spiele mit unveränderten IDs', async ({ 
 
 for (const [id, name] of [['farbenchaos', 'UNO'], ['huetchen', 'Mensch ärgere Dich nicht'], ['zehnetappen', 'Phase 10'], ['stapelrennen', 'Skip-Bo']]) {
   test(name + ': Regeln und Sitzung nach Neuladen', async ({ page, app }) => {
-    await login(page, app); await selectGame(page, id);
-    await page.locator('#host-form button[type=submit]').click();
+    await hostRoom(page, app, id, { sit: false });
     await expect(page.locator('#kg-meta .blinds')).toHaveText(name);
     await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
     await page.getByRole('button', { name: 'Kurzregeln und Hausregeln', exact: true }).click();
@@ -39,14 +39,20 @@ test('Spieleabend in Login, Manifest und Sitzung; technische Schlüssel bleiben'
   expect((await context.cookies()).some((c) => c.name === 'pa_auth' && c.httpOnly)).toBe(true);
 });
 
-test('Hosten-Panel zeigt nur die Felder des gewählten Spiels und übernimmt die Werte', async ({ page, app }) => {
-  test.setTimeout(90000); // The catalog now contains 65 games, each opened and verified.
+// In Teilen, damit das Zeitlimit auch bei einem wachsenden Katalog reicht (derzeit 96 Spiele)
+const CATALOG = gameList(), PART = 32;
+for (let from = 0; from < CATALOG.length; from += PART) test(`Hosten-Panel zeigt nur die Felder des gewählten Spiels, Teil ${from / PART + 1}`, async ({ page, app }) => {
+  test.setTimeout(60000);
   await login(page, app);
-  for (const game of gameList()) {
+  for (const game of CATALOG.slice(from, from + PART)) {
     await selectGame(page, game.id);
     expect(await page.locator('#host-form [data-cf]').evaluateAll((fields) => fields.map((f) => f.dataset.cf))).toEqual((game.createFields || []).map((f) => f.key));
     await page.locator('#host-dlg .host-close').click();
   }
+});
+
+test('Hosten-Panel übernimmt die Werte', async ({ page, app }) => {
+  await login(page, app);
   await selectGame(page, 'farbenchaos');
   await page.getByLabel('Karten pro Spieler').fill('9');
   await page.locator('#host-form button[type=submit]').click();

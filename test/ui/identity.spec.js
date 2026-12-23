@@ -1,12 +1,7 @@
 // V2-01: Game-ID unter „Ich“, zweites Gerät verbinden, alte Statistik übernehmen.
 import { io } from 'socket.io-client';
-import { test, expect, login } from './helpers.js';
+import { test, expect, login, openIdentity } from './helpers.js';
 
-async function openIdentity(page) {
-  await page.locator('#profile-avatar:visible, #profile-chip:visible').first().click();
-  await page.locator('#p-identity > summary').click();
-  await expect(page.locator('#p-game-id')).toHaveText(/^#[A-HJKMNP-Z2-9]{4,6}$/);
-}
 const closeProfile = (page) => page.locator('#p-cancel').click();
 
 test('Ich: die Game-ID ist sichtbar und bleibt nach dem Neuladen und einer Namensänderung gleich', async ({ page, app }) => {
@@ -45,7 +40,7 @@ test('Gerät verbinden: Code am ersten Gerät erzeugen, am zweiten eingeben – 
   } finally { await context.close(); }
 });
 
-test('Alte Statistiken übernehmen: der erste Klick gewinnt, der Name erscheint als übernommen', async ({ page, app }) => {
+test('Alte Statistiken übernehmen: der erste Klick gewinnt, der Name erscheint als übernommen', async ({ page, app, browser }) => {
   // Alter Bestand: zwei Clients ohne Konto-Cookie spielen eine Partie und werden unter ihrem Namen gewertet
   const login1 = await fetch(app.url + '/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ password: app.password }) });
   const auth = login1.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
@@ -55,7 +50,7 @@ test('Alte Statistiken übernehmen: der erste Klick gewinnt, der Name erscheint 
     const made = await a.ask('create', { game: 'viergewinnt', name: 'Altmeier' });
     expect(made.ok).toBe(true);
     expect((await b.ask('join', { code: made.code, name: 'Gegner' })).ok).toBe(true);
-    await a.ask('sit'); await b.ask('sit'); await a.ask('start');
+    for (const [client, event] of [[a, 'sit'], [b, 'sit'], [a, 'start']]) expect((await client.ask(event)).ok).toBe(true);
     const players = [a, b]; let first = 0;
     if (!(await a.ask('drop', { col: 0 })).ok) { first = 1; await b.ask('drop', { col: 0 }); }
     for (let i = 1; i < 7; i++) expect((await players[(first + i) % 2].ask('drop', { col: i % 2 === 1 ? 1 : 0 })).ok).toBe(true);
@@ -70,5 +65,11 @@ test('Alte Statistiken übernehmen: der erste Klick gewinnt, der Name erscheint 
   await expect(page.locator('#p-identity-body')).toContainText('Schon übernommen');
   await page.locator('#p-legacy-load').click();
   await expect(page.locator('#p-legacy-list li')).toHaveCount(1);
+  // Ein anderes Konto kommt zu spät: Der Name bleibt beim ersten Klick.
+  const context = await browser.newContext(); await login(await context.newPage(), app, 'Zweiter');
+  const left = await page.locator('#p-legacy-list [data-legacy-claim]').getAttribute('data-legacy-claim'), taken = left === 'Gegner' ? 'Altmeier' : 'Gegner';
+  const late = await context.request.post(app.url + '/api/identity/claim', { headers: { 'x-requested-with': 'spieleabend' }, data: { name: taken } });
+  expect(late.status()).toBe(409); expect((await late.json()).error).toContain('schon übernommen');
+  await context.close();
   await closeProfile(page);
 });

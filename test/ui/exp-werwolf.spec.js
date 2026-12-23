@@ -1,6 +1,7 @@
 // EXP-036 Werwolf: Nacht- und Morgenklang, Dämmerung, Holztafeln, umdrehende Tafel beim Ausscheiden, Vollmond oder Sonne am Ende.
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
 import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
+import { holdStates, releaseStates } from './room-state.js';
 
 const start = async (page, app, browser, options = {}) => {
   // The audio and presentation cases need a real first dawn. Optional roles can
@@ -21,6 +22,11 @@ async function untilDay(page) {
     else if (todo?.type === 'seer') await ok(page, 'seer', { target: todo.targets[0] });
     return g.stage;
   }, { timeout: 30000, intervals: [300], message: 'Der Tisch muss den ersten Tag erreichen' }).toBe('day');
+}
+/** Erster Tag, danach ruht der Tisch: Kein Serverstand (Bots) räumt eine gezeigte Szene ab, Dämmerung und Tafel des Nachtopfers sind vorbei. */
+async function quietDay(page) {
+  await untilDay(page); await holdStates(page); await settled(page);
+  await expect(page.locator('.xp-ww-card')).toHaveCount(0);
 }
 // Darstellung auf dem bestätigten Tisch: zwei Spieler scheiden aus, einer davon durch Abstimmung.
 const deathScene = (page) => page.evaluate(() => {
@@ -59,8 +65,7 @@ test('EXP-036: Nachtklang, Holztafel mit Zeichen, Dämmerung nur mit transform/o
 test('EXP-036: Tafel dreht sich beim Ausscheiden, Gong bei der Hinrichtung, Vollmond und Sonne am Ende', async ({ page, app, browser }, info) => {
   const { close } = await start(page, app, browser);
   try {
-    // am Tag bleibt der Tisch ruhig, bis jemand abstimmen lässt: Morgenklang gespielt, Dämmerung beendet
-    await untilDay(page); await page.waitForTimeout(1300); // bewusst: nach dem Morgengrauen kommen noch Serverzustände (Bots); jeder neue Zustand räumt die Szene ab
+    await quietDay(page);
     await soundLog(page); await recordAnimations(page);
     expect(await deathScene(page)).toBe(true);
     await expect(page.locator('.xp-ww-card')).toHaveCount(2);
@@ -82,7 +87,7 @@ test('EXP-036: Tafel dreht sich beim Ausscheiden, Gong bei der Hinrichtung, Voll
     await expectSound(page, 'highlight');
     await settled(page); await evidence(page, info, 'EXP-036', 'sonne');
     // Der nächste bestätigte Zustand räumt alles weg (kein Rückstau).
-    await ok(page, 'gamePause', { paused: true });
+    await releaseStates(page); await ok(page, 'gamePause', { paused: true });
     await expect(page.locator('.xp-plaque')).toHaveCount(0); await expect(page.locator('.xp-ww-card')).toHaveCount(0);
     await ok(page, 'gamePause', { paused: false });
   } finally { await close(); }
@@ -93,7 +98,7 @@ test('EXP-036: „Animationen reduzieren“, Neuladen und Zuschauen ohne Rückst
   const { close } = await start(page, app, browser, { reduced: true });
   try {
     await expectSound(page, 'night');
-    await untilDay(page); await page.waitForTimeout(400); // bewusst: nach dem Morgengrauen kommen noch Serverzustände (Bots); jeder neue Zustand räumt die Szene ab
+    await quietDay(page);
     await recordAnimations(page);
     expect(await deathScene(page)).toBe(true);
     await expect(page.locator('.xp-ww-card.is-turned')).toHaveCount(2);

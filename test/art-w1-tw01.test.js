@@ -2,8 +2,7 @@ import { checkArtwork } from './helpers/world-art-checks.js';
 // ART-W1 · TW-01 „Schatten über Neuengland“ (Monopoly): Daten, Darstellungstexte, Namensrangfolge, unveränderte Regeln, eigene Grafiken.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { BOARD, EVENTS, CHEST, PROPERTIES } from '../public/games/monopoly/data.js';
 import { TOKENS } from '../public/games/monopoly/tokens.js';
@@ -14,6 +13,8 @@ import { GAMES } from '../games/index.js';
 import { configureBoards, boardStore } from '../games/monopoly/boards.js';
 import { botMove } from '../games/monopoly/bot.js';
 import { ownRoom } from './helpers/rooms.js';
+import { tempDir } from './helpers/temp-dir.js';
+import { seedAll } from './helpers/seeded-random.js';
 
 const DIR = 'public/games/theme-worlds/tw-01';
 function table(world = 'TW-01', settings = {}, n = 2) {
@@ -73,7 +74,7 @@ test('TW-01 am Tisch: Brett, Protokoll, Karten und Figurennamen in der Welt; Wir
 test('TW-01: Standard („Standard“-Auswahl) stellt alle Standardnamen wieder her; eigene Bretter behalten ihre 28 Namen', () => {
   const { r } = table(); assert.equal(r.fieldName(1), 'Fischergasse');
   r.cardWorld = null; assert.deepEqual(r.fieldNames(), BOARD.map((f) => f.name));
-  const dir = mkdtempSync(join(tmpdir(), 'tw01-')); configureBoards(dir);
+  const dir = tempDir('tw01-'); configureBoards(dir);
   try {
     const own = boardStore().save({ title: 'Unser Abend', names: PROPERTIES.map((i) => 'Eigen ' + i) });
     const r2 = ownRoom(new Room('OWN', { board: own.id }, () => {})); r2.cardWorld = 'TW-01'; r2.validateStart();
@@ -82,8 +83,9 @@ test('TW-01: Standard („Standard“-Auswahl) stellt alle Standardnamen wieder 
   } finally { configureBoards(null); }
 });
 
-test('TW-01 ändert keine Regeln: Bot-Partien mit Welt enden regulär, Geld und Gebäude bleiben erhalten', () => {
+test('TW-01 ändert keine Regeln: Bot-Partien mit Welt enden regulär, Geld und Gebäude bleiben erhalten', (t) => {
   for (let k = 0; k < 20; k++) {
+    seedAll(t, 7100 + k);
     const { r } = table('TW-01', { quick: k % 2 === 0 }, 2 + (k % 5)); let steps = 0;
     while (r.phase === 'playing' && steps++ < 40000) botMove(r, r.botDue() || r.currentId);
     assert.equal(r.phase, 'over', `Partie ${k}`);

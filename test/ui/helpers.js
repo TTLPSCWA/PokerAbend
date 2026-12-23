@@ -1,24 +1,44 @@
 export { expectRoomAction } from './room-action.js';
 import { test as base, expect } from '@playwright/test';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { startDomPresentationCapture } from './dom-presentation-capture.js';
 import { bindPresentation, installRoomViewAudit, isLivePeer, ServerViewLedger } from './server-view-audit.js';
-import { fakeDiscord, CLIENT, SECRET } from '../discord-fake.js';
+import { fakeDiscord, CLIENT, SECRET, GUILD } from '../discord-fake.js';
 import { freePort } from '../free-port.js';
+import { startServer } from '../helpers/server.js';
+import { tempDir } from '../helpers/temp-dir.js';
 
-const root = fileURLToPath(new URL('../../', import.meta.url));
 const password = 'BlockA-Testpasswort';
+// Startcode des Testservers: Ansichten für die Leck-Prüfung mitschreiben, Idle-Spiele auf Wunsch mit gestellter Uhr, Bots mit kürzerer Denkpause.
+const BOOT = `
+  const { replaceExport, shortenBotDelay } = await import('./test/helpers/replace-export.mjs');
+  shortenBotDelay();
+  if (process.env.IDLE_SPIELHALLE_ENABLED === 'on' || process.env.IDLE_STUDIO_ENABLED === 'on' || process.env.IDLE_FACTORY_ENABLED === 'on') {
+    replaceExport('server/idle/runtime.js', 'createIdleRuntime', 'return original({ ...options, now: () => globalThis.fixtureIdleNow });');
+    globalThis.fixtureIdleNow = 1790000000000;
+    process.on('message', ({ request, idleNow }) => {
+      globalThis.fixtureIdleNow = idleNow;
+      process.send({ request, idleNow });
+    });
+  }
+  if (process.env.TEST_SEED) (await import('./test/helpers/seeded-random.js')).seedProcess(Number(process.env.TEST_SEED));
+  const { http, enableRoomViewAuditForTests } = await import('./server/index.js');
+  enableRoomViewAuditForTests();
+  const ready = () => console.log('TEST_SERVER_READY:' + http.address().port);
+  if (http.listening) ready(); else http.once('listening', ready);
+`;
+
+// WebKit meldet eine Anfrage an die eigene Seite, die ein Neuladen abbricht, als Fehler der Zugriffsprüfung. Innerhalb derselben Herkunft gibt es
+// diese Prüfung nicht; echte Fehler (Status, fehlende Datei, Verbindung) haben eine andere Meldung und zählen weiter.
+const cutShort = (text, url) => text.includes('due to access control checks') && text.includes(new URL(url).host);
 
 // Jeder Test erhält einen eigenen Server, freien Port und temporäre Spieldaten.
 // Passwortschutz und Rate-Limits laufen dabei unverändert mit.
 export const test = base.extend({
   ticketAdminPassword: ['', { option: true }],
   adminPassword: ['', { option: true }],
+  // Discord-Anmeldung gegen den Nachbau (app.provider); 'guild': Mitglieder des Servers kommen damit auch ohne Gruppenpasswort hinein
   discordOAuth: [false, { option: true }],
   idleHall: [false, { option: true }],
   idleStudio: [false, { option: true }],
@@ -26,79 +46,48 @@ export const test = base.extend({
   // Dateien (Name → JSON-Inhalt), die vor dem Serverstart im Datenordner liegen sollen (z. B. eine vorbefüllte Bestenliste)
   seedFiles: [{}, { option: true }],
   createLimit: ['6', { option: true }],
-  app: async ({ ticketAdminPassword, adminPassword, createLimit, seedFiles, discordOAuth, idleHall, idleStudio, idleFactory }, use) => {
-    const dataDir = mkdtempSync(join(tmpdir(), 'spieleabend-ui-'));
+  // Denkpause der Bots in ms (0: wie im Betrieb, 800 ms). Nur für Tests, die auf das Ende einer Partie warten, nicht auf das Tempo.
+  botDelay: [0, { option: true }],
+  // Startwert für Karten, Würfel und Bots (0: echter Zufall), damit ein Test immer denselben Zweig prüft
+  seed: [0, { option: true }],
+  // Muster für Meldungen, die ein Test selbst hervorruft (etwa eine absichtlich fehlende Datei). Alle anderen lassen ihn scheitern.
+  expectedErrors: [null, { option: true }],
+  app: async ({ ticketAdminPassword, adminPassword, createLimit, seedFiles, discordOAuth, idleHall, idleStudio, idleFactory, botDelay, seed }, use) => {
+    const dataDir = tempDir('spieleabend-ui-');
     const idle = idleHall || idleStudio || idleFactory;
     for (const [name, content] of Object.entries(seedFiles)) writeFileSync(join(dataDir, name), JSON.stringify(content));
     const port = discordOAuth ? await freePort() : 0;
     const provider = discordOAuth ? await fakeDiscord() : null;
     const discordEnv = provider ? {
-      PUBLIC_URL: `http://localhost:${port}`, DISCORD_CLIENT_ID: CLIENT, DISCORD_CLIENT_SECRET: SECRET,
+      PUBLIC_URL: `http://localhost:${port}`, DISCORD_CLIENT_ID: CLIENT, DISCORD_CLIENT_SECRET: SECRET, ...(discordOAuth === 'guild' ? { DISCORD_GUILD_ID: GUILD } : {}),
       DISCORD_API_BASE: provider.base + '/api', DISCORD_AUTHORIZE_URL: provider.base + '/oauth2/authorize',
     } : {};
-    const child = spawn(process.execPath, ['--input-type=module', '-e', `
-      if (process.env.IDLE_SPIELHALLE_ENABLED === 'on' || process.env.IDLE_STUDIO_ENABLED === 'on' || process.env.IDLE_FACTORY_ENABLED === 'on') {
-        const { register } = await import('node:module');
-        const url = new URL('./server/idle/runtime.js', import.meta.url).href;
-        const wrapper = 'import { createIdleRuntime as create, isIdleRequest } from ' +
-          JSON.stringify(url + '?original') + '; export { isIdleRequest };' +
-          'export function createIdleRuntime(opts) { return create({ ...opts, now: () => globalThis.fixtureIdleNow }); }';
-        const loader = 'const url=' + JSON.stringify(url) + ';const wrapper=' + JSON.stringify(wrapper) +
-          ';export function load(value,context,next) {return value===url ? {format:"module",source:wrapper,shortCircuit:true} : next(value,context);}';
-        register('data:text/javascript,' + encodeURIComponent(loader), import.meta.url);
-        globalThis.fixtureIdleNow = 1790000000000;
-        process.on('message', ({ idleNow }) => {
-          globalThis.fixtureIdleNow = idleNow;
-          process.send({ idleNow });
-        });
-      }
-      const { http, enableRoomViewAuditForTests } = await import('./server/index.js');
-      enableRoomViewAuditForTests();
-      const ready = () => console.log('TEST_READY:' + http.address().port);
-      if (http.listening) ready(); else http.once('listening', ready);
-    `], {
-      cwd: root,
-      env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, POKER_NO_DOTENV: '1', SITE_PASSWORD: password, TICKET_ADMIN_PASSWORD: ticketAdminPassword, ADMIN_PASSWORD: adminPassword, CREATE_LIMIT: createLimit,
-        IDLE_SPIELHALLE_ENABLED: idleHall ? 'on' : 'off',
-        IDLE_STUDIO_ENABLED: idleStudio ? 'on' : 'off',
-        IDLE_FACTORY_ENABLED: idleFactory ? 'on' : 'off',
-        IDLE_SAVE_KEYRING: idle ? JSON.stringify({ active: 'ui-test', keys: [{ id: 'ui-test', key: 'ab'.repeat(32) }] }) : '',
-        ...discordEnv },
-      stdio: idle ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'],
-    });
-    let output = '';
-    child.stderr.on('data', (d) => { output += d; });
+    let server;
     try {
-      const url = await new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('Testserver startet nicht: ' + output)), 45000); // auf ausgelasteten Rechnern braucht der Start länger
-        child.once('error', (e) => { clearTimeout(timer); reject(e); });
-        child.once('exit', (code) => { clearTimeout(timer); reject(new Error(`Testserver beendet (${code}): ${output}`)); });
-        child.stdout.on('data', (d) => {
-          output += d;
-          const match = output.match(/TEST_READY:(\d+)/);
-          if (match) { clearTimeout(timer); resolve('http://localhost:' + match[1]); }
-        });
+      server = await startServer({
+        entry: ['--input-type=module', '-e', BOOT], ipc: Boolean(idle), botDelay, dataDir, timeoutMs: 45_000, // auf ausgelasteten Rechnern braucht der Start länger
+        env: {
+          PORT: String(port), SITE_PASSWORD: password, TICKET_ADMIN_PASSWORD: ticketAdminPassword, ADMIN_PASSWORD: adminPassword, CREATE_LIMIT: createLimit,
+          TEST_SEED: seed ? String(seed) : '',
+          IDLE_SPIELHALLE_ENABLED: idleHall ? 'on' : 'off',
+          IDLE_STUDIO_ENABLED: idleStudio ? 'on' : 'off',
+          IDLE_FACTORY_ENABLED: idleFactory ? 'on' : 'off',
+          IDLE_SAVE_KEYRING: idle ? JSON.stringify({ active: 'ui-test', keys: [{ id: 'ui-test', key: 'ab'.repeat(32) }] }) : '',
+          ...discordEnv,
+        },
       });
-      const setIdleTime = idle ? async (idleNow) => {
-        const ack = once(child, 'message');
-        child.send({ idleNow });
-        expect((await ack)[0].idleNow).toBe(idleNow);
-      } : undefined;
-      await use({ url, password, ticketAdminPassword, adminPassword, provider, setIdleTime });
+      const setIdleTime = idle ? async (idleNow) => { expect((await server.ask({ idleNow })).idleNow).toBe(idleNow); } : undefined;
+      await use({ url: server.url, password, ticketAdminPassword, adminPassword, provider, setIdleTime });
     } finally {
-      if (child.exitCode === null && child.signalCode === null) {
-        const stopped = new Promise((resolve) => child.once('exit', resolve));
-        child.kill();
-        await stopped;
-      }
+      await server?.stop({ keepData: false });
       if (provider) await new Promise((resolve) => provider.server.close(resolve));
     }
   },
-  page: async ({ page, app }, use) => {
+  page: async ({ page, app, expectedErrors }, use) => {
     await observeServerView(page, app.url);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('console', (m) => { if (m.type() === 'error' && !cutShort(m.text(), app.url) && !expectedErrors?.test(m.text())) errors.push(m.text()); });
     await use(page);
     // Keep the isolated server alive until the page is closed. Otherwise a
     // late presence/background request races app teardown and reports a false
@@ -110,45 +99,93 @@ export const test = base.extend({
 
 export { expect };
 
+/** Anfrage aus der Seite heraus, mit ihrer Sitzung und den Kopfzeilen der Oberfläche. Liefert { status, json }. */
+export const pageApi = (page, method, path, body) => page.evaluate(async ({ method, path, body }) => {
+  const response = await fetch(path, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' }, body: body ? JSON.stringify(body) : undefined });
+  return { status: response.status, json: await response.json().catch(() => null) };
+}, { method, path, body });
+
+/** second wird ein weiteres Gerät des Kontos von first (Seite oder Browser-Kontext): Code erzeugen und einlösen. */
+export async function linkDevice(app, first, second) {
+  const post = async (device, step, data) => {
+    const response = await device.request.post(app.url + '/api/identity/link/' + step, { headers: { 'x-requested-with': 'spieleabend' }, data });
+    expect(response.ok(), await response.text()).toBe(true);
+    return response.json();
+  };
+  const { code } = await post(first, 'create', {});
+  await post(second, 'redeem', { code });
+}
+
+/** Eine Datei beim Laden anhalten: reached() wartet, bis die Seite sie anfordert, release() lässt sie und alle weiteren Anfragen durch. */
+export async function holdRoute(page, url) {
+  let open;
+  const gate = new Promise((resolve) => { open = resolve; }), held = [];
+  await page.route(url, (route) => { held.push(gate.then(() => route.continue())); return held.at(-1); });
+  return { reached: () => expect.poll(() => held.length).toBeGreaterThan(0), release: async () => { open(); await Promise.all(held); } };
+}
+
 export async function selectGame(page, id) {
   await page.evaluate(() => { location.hash = '#spiele'; });
   await page.locator(`[data-host="${id}"]`).first().click();
 }
 
-export async function login(page, app, name = 'Anna') {
-  await observeServerView(page, app.url);
-  await page.addInitScript((name) => {
-    if (!localStorage.getItem('poker:name')) {
-      localStorage.setItem('poker:name', JSON.stringify(name));
-      localStorage.setItem('poker:avatar', JSON.stringify('🦉'));
-      localStorage.setItem('poker:prefs', JSON.stringify({ intros: false }));
-    }
-  }, name);
-  // Die Einführung gehört nicht zum Lobby-Test; bei Bedarf wie ein Nutzer schließen.
-  await page.addLocatorHandler(page.locator('#intro-dlg[open]'), async () => {
-    await page.getByRole('button', { name: 'Überspringen', exact: true }).click();
-  });
-  await page.goto(app.url);
+/** Nur das Gruppenpasswort eingeben; danach ist die Startseite zu sehen. */
+export async function enterSite(page, app, path = '') {
+  await page.goto(app.url + path);
   await page.getByLabel('Passwort').fill(app.password);
   await page.getByRole('button', { name: 'Reinkommen' }).click();
   await expect(page.locator('#hub')).toBeVisible();
 }
 
+/** Anmelden wie beim zweiten Besuch: Name, Bild und Einstellungen liegen schon im Browser, stored ergänzt weitere Einträge.
+ *  returning öffnet die Seite danach neu, damit vor der Startseite kein Login-Eintrag im Verlauf liegt. */
+export async function login(page, app, name = 'Anna', { stored = {}, returning = false } = {}) {
+  await observeServerView(page, app.url);
+  await page.addInitScript(({ name, stored }) => {
+    if (location.protocol === 'about:' || localStorage.getItem('poker:name')) return; // about:blank hat keinen Speicher
+    const profile = name === null ? {} : { name, avatar: '🦉' };
+    for (const [key, value] of Object.entries({ ...profile, prefs: { intros: false }, ...stored })) localStorage.setItem('poker:' + key, JSON.stringify(value));
+  }, { name, stored });
+  // Die Einführung gehört nicht zum Lobby-Test; bei Bedarf wie ein Nutzer schließen.
+  await page.addLocatorHandler(page.locator('#intro-dlg[open]'), async () => {
+    await page.getByRole('button', { name: 'Überspringen', exact: true }).click();
+  });
+  await enterSite(page, app);
+  if (returning) { await page.goto('about:blank'); await page.goto(app.url); }
+}
+
+/** „Ich“ öffnen und den Abschnitt mit Game-ID, Geräten und Discord aufklappen. */
+export async function openIdentity(page) {
+  await page.locator('#profile-avatar:visible, #profile-chip:visible').first().click();
+  await page.locator('#p-identity > summary').click();
+  await expect(page.locator('#p-game-id')).toHaveText(/^#[A-HJKMNP-Z2-9]{4,6}$/);
+}
+
+/** Admin-Seite bis zur Passwortabfrage; das Gruppenpasswort wird bei Bedarf eingegeben. */
+export async function openAdminLogin(context, app) {
+  const admin = await context.newPage();
+  await admin.goto(app.url + '/admin');
+  const enter = admin.getByRole('button', { name: 'Reinkommen' });
+  if (await enter.count()) {
+    // The site login retains /admin as the destination, without booting the game hub.
+    await admin.getByLabel('Passwort').fill(app.password);
+    await enter.click();
+  }
+  await expect(admin.locator('#pw')).toBeVisible();
+  return admin;
+}
+export async function enterAdminPassword(admin, password) {
+  await admin.locator('#pw').fill(password);
+  await admin.getByRole('button', { name: 'Anmelden' }).click();
+}
+
 /** Open the admin document using the normal site and admin login flows. */
 export async function openAdmin(context, app) {
-  const admin = await context.newPage();
-  const errors = [];
-  admin.on('pageerror', (error) => errors.push(error.message));
+  const errors = [], watch = (admin) => admin.on('pageerror', (error) => errors.push(error.message));
+  context.once('page', watch);
+  const admin = await openAdminLogin(context, app);
   try {
-    await admin.goto(app.url + '/admin');
-    const enter = admin.getByRole('button', { name: 'Reinkommen' });
-    if (await enter.count()) {
-      // The site login retains /admin as the destination, without booting the game hub.
-      await admin.getByLabel('Passwort').fill(app.password);
-      await enter.click();
-    }
-    await admin.locator('#pw').fill(app.adminPassword);
-    await admin.getByRole('button', { name: 'Anmelden' }).click();
+    await enterAdminPassword(admin, app.adminPassword);
     await expect(admin.locator('#app')).toBeVisible();
     return { admin, errors };
   } catch (error) {

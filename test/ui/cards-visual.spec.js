@@ -1,27 +1,25 @@
-import { test, expect, login, selectGame } from './helpers.js';
-import { mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { test, expect, login, selectGame, openRoomPeer } from './helpers.js';
 import {independentPlayer} from './independent-player.js';
+import { SCREENS, fitsWidth, takeShot } from './screens.js';
+import { holdStates } from './room-state.js';
 
 const cases = [
   ['farbenchaos', 'classic'], ['farbenchaos', 'flip'], ['farbenchaos', 'no-mercy'], ['farbenchaos', 'all-wild'],
   ['stapelrennen', 'classic'], ['stapelrennen', 'short'], ['stapelrennen', 'team'],
   ['zehnetappen', 'classic'], ['zehnetappen', 'short'], ['zehnetappen', 'team'],
 ];
-const desktopSizes = [[1920,1080], [1440,900], [768,1024], [390,844], [360,800], [900,450]];
 
 for (const [game, variant] of cases) test(`Card worlds ${game}/${variant}: states, sizes, privacy and reconnect`, async ({ page, browser, app }, info) => {
   test.setTimeout(120000);
-  const output = resolve('artifacts/cards-redesign', process.env.CARD_CAPTURE || 'after', info.project.name, `${game}-${variant}`);
-  mkdirSync(output, { recursive: true });
   const contexts = [], errors = [], teamPlayers=[];
   const emit = async (target, event, data = {}) => {
     const reply = await target.evaluate(({ event, data }) => send(event, data), { event, data });
     expect(reply.ok, `${event}: ${reply.error}`).toBe(true); return reply;
   };
   const shot = async (target, state) => {
-    expect(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), state).toBe(true);
-    await target.screenshot({ path: resolve(output, `${target.viewportSize().width}x${target.viewportSize().height}-${state}.png`), fullPage: true });
+    expect(await fitsWidth(target), state).toBe(true);
+    const { width, height } = target.viewportSize();
+    await takeShot(target, info, `${width}x${height}-${state}`, { keep: 'CARD_CAPTURE', dir: `artifacts/cards-redesign/${process.env.CARD_CAPTURE}/${game}-${variant}` });
   };
   try {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -34,11 +32,9 @@ for (const [game, variant] of cases) test(`Card worlds ${game}/${variant}: state
     const code = await page.evaluate(() => lastState.code);
     const guests = [];
     for (const [name, mode] of [['Ben', 'sit'], ['Robin', 'watch']]) {
-      const context = await browser.newContext({ viewport: page.viewportSize(), reducedMotion: 'reduce', ...(info.project.use.isMobile ? { isMobile: true, hasTouch: true } : {}) });
-      contexts.push(context); const guest = await context.newPage();
-      guest.on('pageerror', (e) => errors.push(e.message));
-      await login(guest, app, name);
-      await guest.evaluate(({ code, mode }) => joinAndEnter(code, mode), { code, mode });
+      const { page: guest, context } = await openRoomPeer(browser, app, { code, name, mode, onPageError: (e) => errors.push(e.message),
+        contextOptions: { viewport: page.viewportSize(), reducedMotion: 'reduce', ...(info.project.use.isMobile ? { isMobile: true, hasTouch: true } : {}) } });
+      contexts.push(context);
       await expect.poll(() => guest.evaluate(() => lastState?.code)).toBe(code); guests.push(guest);
     }
     if (variant === 'team') {
@@ -48,7 +44,7 @@ for (const [game, variant] of cases) test(`Card worlds ${game}/${variant}: state
     const [guest, watcher] = guests;
     for (const target of [page, ...guests]) await expect.poll(() => target.evaluate(() => lastState?.phase)).toBe('playing');
     expect(await watcher.evaluate(() => lastState.g.hand)).toBeNull();
-    const sizes = info.project.name === 'desktop' ? variant === 'classic' ? desktopSizes : [[1440,900], [390,844]] : [[390,844]];
+    const sizes = info.project.name === 'desktop' ? variant === 'classic' ? SCREENS : [[1440,900], [390,844]] : [[390,844]];
     for (const [width, height] of sizes) {
       for (const target of [page, ...guests]) await target.setViewportSize({ width, height });
       await shot(page, 'own-turn'); await shot(guest, 'waiting'); await shot(watcher, 'spectator');
@@ -64,6 +60,7 @@ for (const [game, variant] of cases) test(`Card worlds ${game}/${variant}: state
     if (variant === 'classic') {
       // Display-only fixtures exercise dense states; the live room and its rules
       // stay untouched. Reload afterwards before submitting any real action.
+      await holdStates(page);
       await page.evaluate((game) => {
         const S = structuredClone(lastState), me = S.players.find((p) => p.id === S.you.id);
         S.turnId = S.you.id;
@@ -129,6 +126,7 @@ for (const [game, variant] of cases) test(`Card worlds ${game}/${variant}: state
       await emit(page, 'gamePause', { paused: true });
       await expect.poll(() => page.evaluate(() => lastState?.gamePaused)).toBe(true);
       await expect(watcher.locator('#game-pause-banner')).toBeVisible();
+      await holdStates(page);
       await page.evaluate((variant) => {
         const S = structuredClone(lastState); S.turnId = S.you.id; S.gamePaused = false;
         if (variant === 'flip') {

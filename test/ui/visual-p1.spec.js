@@ -1,29 +1,18 @@
 // Individuelle Spielwelten (P1-Pakete der visuellen Roadmap): echte Räume mit Bots, alle erreichbaren Zustände, sechs Größen, kein seitliches Überlaufen.
 // Screenshots: VIS_P1_CAPTURE=1 legt sie dauerhaft unter docs/design/screenshots/<spiel>/ ab, sonst nur im Testordner.
-import { test, expect, login, selectGame } from './helpers.js';
-import { mkdirSync } from 'node:fs';
+import { test, expect, openRoomPeer } from './helpers.js';
 // Zentraler Sende-Helfer: prüft die Antwort (ok) mit Ereignisname und Fehlertext.
 import { emit } from './card-ux-helpers.js';
+import { SCREENS, takeShot, fitsWidth } from './screens.js';
+import { acted, clickIf, mark, nextTick, roomState, nextState } from './room-state.js';
+import { hostRoom } from './table.js';
 
-const VIEWPORTS = [[1920, 1080], [1440, 900], [768, 1024], [390, 844], [360, 800], [900, 450]];
-const state = (page) => page.evaluate(() => ({ phase: lastState.phase ?? (lastState.started ? 'playing' : 'lobby'), turn: lastState.turnId, me: lastState.you.id, g: lastState.g, players: lastState.players }));
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-// Zustandsbasiertes Warten statt fester Pausen: mark() merkt den aktuellen Serverzustand (lastState wird je Sendung ersetzt).
-const mark = (page) => page.evaluate(() => { window.__visSeen = lastState; window.__visSeenAt = performance.now(); });
-// Nach einer eigenen Serveraktion muss ein neuer Zustand ankommen (sonst schlägt der Test fehl).
-const nextState = (page, timeout = 5000) => page.waitForFunction(() => lastState !== window.__visSeen, null, { timeout });
-// Eigene Aktion: liefert sie true (Klick erfolgt), muss danach ein neuer Serverzustand ankommen.
-const acted = async (page, action) => { await mark(page); if (await action()) await nextState(page); };
-// Takt für Schleifen: nächster Serverzustand (Bot-Zug, Timer, eigene Aktion) oder spätestens nach `ms` erneut prüfen.
-const nextTick = (page, ms = 2000) => page.waitForFunction((ms) => lastState !== window.__visSeen || performance.now() - window.__visSeenAt > ms, ms);
 // Ruhiges Bild für Aufnahmen: kurze, endliche Übergänge sind beendet (Endlos- und lange Zeitbalken-Animationen zählen nicht).
 // Höchstens 3 s: die Aufnahmen sind kein Prüfkriterium, und laufend neu gesendete Zustände dürfen den Test nicht blockieren.
 const calm = async (page) => {
   const t0 = await page.evaluate(() => performance.now());
   await page.waitForFunction((t0) => performance.now() - t0 > 3000 || document.getAnimations().every((a) => { const t = a.effect?.getComputedTiming?.(); return a.playState !== 'running' || !t || !Number.isFinite(t.endTime) || t.endTime > 3000; }), t0);
 };
-// Klick, der gelingen muss, sobald das Element vorhanden ist (Fehler werden nicht verschluckt).
-const clickIf = async (page, selector) => { const l = page.locator(selector).first(); if (!(await l.count())) return false; await l.click(); return true; };
 // Echtzeitspiele: erst wenn die Spielschleife läuft (Countdown vorbei, Zustand mit Takt > 0), zählt eine Taste.
 const realtimeKey = async (page, key) => {
   await expect.poll(() => page.evaluate(() => lastState.g?.tick || 0)).toBeGreaterThan(0);
@@ -47,7 +36,7 @@ const resultClear = (page) => page.evaluate(() => {
 async function loop(page, step, max = 400) {
   const until = Date.now() + 150000;
   for (let i = 0; i < max && Date.now() < until; i++) {
-    const s = await state(page); if (s.phase !== 'playing') return;
+    const s = await roomState(page); if (s.phase !== 'playing') return;
     await mark(page);
     // bewusst ohne Abbruch: Schaltflächen verschwinden, sobald Bots oder Timer weiterschalten; das Ende prüft danach expect.poll auf „over“.
     await step(s).catch(() => {});
@@ -58,7 +47,7 @@ async function loop(page, step, max = 400) {
 const GAMES = {
   chicago: {
     bots: 2, settings: { turnTime: 0 }, scene: '.ch-stage',
-    async act(page) { await page.locator('[data-g=throw]').click(); await expect.poll(() => state(page).then((s) => Object.keys(s.g.rolled).length)).toBeGreaterThan(0); },
+    async act(page) { await page.locator('[data-g=throw]').click(); await expect.poll(() => roomState(page).then((s) => Object.keys(s.g.rolled).length)).toBeGreaterThan(0); },
     async finish(page) { await loop(page, async (s) => { if (s.turn === s.me && await page.locator('[data-g=throw]').count()) await page.locator('[data-g=throw]').click({ timeout: 2000 }); }, 300); },
   },
 };
@@ -66,8 +55,8 @@ const answer = async (page, text) => {
   const input = page.locator('#pk-in'); if (!(await input.count())) return false;
   await mark(page); await input.fill(text); await page.locator('form[data-pk] button[type=submit]').click(); await nextState(page); return true;
 };
-const myTurn = (page) => expect.poll(() => state(page).then((s) => s.turn === s.me), { timeout: 30000 }).toBe(true);
-const lastTurn = async (page, ms = 30000) => { await expect.poll(() => state(page).then((s) => s.turn === s.me || s.phase !== 'playing'), { timeout: ms }).toBe(true); };
+const myTurn = (page) => expect.poll(() => roomState(page).then((s) => s.turn === s.me), { timeout: 30000 }).toBe(true);
+const lastTurn = async (page, ms = 30000) => { await expect.poll(() => roomState(page).then((s) => s.turn === s.me || s.phase !== 'playing'), { timeout: ms }).toBe(true); };
 // Nur für die Takt-Schleifen bis zum Ergebnis: Klick, falls noch möglich (bewusst nachsichtig, siehe loop).
 const tryClick = async (page, selector, timeout = 1500) => { const l = page.locator(selector).first(); if (await l.count()) { await l.click({ timeout }).catch(() => {}); return true; } return false; };
 Object.assign(GAMES, {
@@ -159,7 +148,8 @@ Object.assign(GAMES, {
     async act(page) { await lastTurn(page); await acted(page, async () => (await clickIf(page, '[data-g=knock]:not([disabled])')) || clickIf(page, '[data-g=pass]:not([disabled])')); },
   },
   sortierstation: {
-    bots: 1, settings: { turnTime: 0, rounds: 1, writeSecs: 120 }, scene: '.ss-stage', watchScene: '[data-scene=sortierstation]',
+    // Das Band läuft genau writeSecs lang; die Schritte vor dem Ergebnis brauchen davon etwa ein Drittel.
+    bots: 1, settings: { turnTime: 0, rounds: 1, writeSecs: 60 }, scene: '.ss-stage', watchScene: '[data-scene=sortierstation]',
     // Die Kiste wird erst auf dem Gerät gewählt (keine Serversendung).
     async act(page) { await expect(page.locator('.ss-box').first()).toBeVisible(); await page.locator('.ss-box').first().click(); },
     async finish(page) { await loop(page, async () => { await tryClick(page, '.ss-box', 800); }, 900); },
@@ -215,7 +205,7 @@ Object.assign(GAMES, {
   'malen-raten': { bots: 0, humans: 2, settings: { rounds: 1, writeSecs: 20 }, scene: '[data-scene=malen-raten]', act: noAction },
   'wer-bin-ich': { bots: 0, humans: 2, settings: { turnTime: 0 }, scene: '.wb-stage', act: noAction },
   kronenjagd: { bots: 1, settings: {}, scene: '#rt-canvas', async act(page) { await realtimeKey(page, 'ArrowRight'); } },
-  'laser-huepfer': { bots: 1, settings: {}, scene: '#rt-canvas', async act(page) { await realtimeKey(page, 'ArrowRight'); } },
+  'laser-huepfer': { bots: 1, settings: { lives: 3 }, scene: '#rt-canvas', async act(page) { await realtimeKey(page, 'ArrowRight'); } },
   broeckelboden: { bots: 3, settings: { playSecs: 20 }, scene: '#rt-canvas', async act(page) { await realtimeKey(page, 'ArrowLeft'); } },
   'sechs-nimmt': { bots: 2, settings: { turnTime: 0 }, scene: '.sn-table', async act(page) { await acted(page, () => clickIf(page, '[data-g=choose]:not([disabled])')); } },
   durak: { bots: 1, settings: { turnTime: 0 }, scene: '.du-wrap', async act(page) { await lastTurn(page); await clickIf(page, '.kg-hand .kc:not([disabled])'); await acted(page, () => clickIf(page, '[data-g=attack]')); } },
@@ -248,18 +238,14 @@ Object.assign(GAMES, {
 const only = process.env.VIS_P1_ONLY ? process.env.VIS_P1_ONLY.split(',') : Object.keys(GAMES);
 
 // Klicks, die gelingen müssen, scheitern nach 15 s mit klarer Meldung statt erst am Testende (420 s).
-test.use({ createLimit: '100', actionTimeout: 15000 });
+// Bots denken kürzer nach (200 statt 800 ms): Geprüft werden die Zustände bis zum Ergebnis, nicht das Tempo.
+test.use({ createLimit: '100', actionTimeout: 15000, botDelay: 200 });
 for (const id of only) {
   const cfg = GAMES[id];
   test(`${id}: Spielwelt – Lobby, eigene Aktion, Zuschauer, Pause, Wiederverbindung, Ergebnis, Englisch und sechs Größen`, async ({ page, app, browser }, info) => {
     test.setTimeout(420000);
-    const shot = async (p, name) => {
-      let path = info.outputPath(`${id}-${name}.jpg`);
-      if (process.env.VIS_P1_CAPTURE === '1') { const dir = `docs/design/screenshots/${id}`; mkdirSync(dir, { recursive: true }); path = `${dir}/${info.project.name}-${name}.jpg`; }
-      await p.screenshot({ path, fullPage: true, type: 'jpeg', quality: 70 }); // JPEG: kleine Dateien im Repository
-    };
-    await login(page, app); await selectGame(page, id);
-    await page.locator('#host-form button[type=submit]').click();
+    const shot = (p, name) => takeShot(p, info, name, { keep: 'VIS_P1_CAPTURE', dir: `docs/design/screenshots/${id}`, jpeg: 70 }); // JPEG: kleine Dateien im Repository
+    await hostRoom(page, app, id, { sit: false });
     await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene', id);
     await shot(page, 'lobby');
     await emit(page, 'sit', cfg.sit || {});
@@ -269,27 +255,25 @@ for (const id of only) {
     // Gastkontexte schließen, auch wenn der Test unterwegs scheitert
     try {
       for (let i = 0; i < (cfg.humans || 0); i++) {
-        const gc = await browser.newContext({ viewport: page.viewportSize() || undefined }); guestContexts.push(gc);
-        const gp = await gc.newPage(); await login(gp, app, `Gast${i + 1}`);
-        await gp.evaluate((c) => joinAndEnter(c, 'sit'), await page.evaluate(() => lastState.code));
+        const guest = await openRoomPeer(browser, app, { code: (await roomState(page)).code, name: `Gast${i + 1}`, contextOptions: { viewport: page.viewportSize() || undefined } });
+        guestContexts.push(guest.context);
       }
       if (cfg.humans) await expect.poll(() => page.evaluate(() => lastState.players.filter((p) => p.seated).length)).toBe(1 + cfg.humans);
       await emit(page, 'settings', cfg.settings);
       await emit(page, 'start');
-      await expect.poll(() => state(page).then((s) => s.phase)).toBe('playing');
+      await expect.poll(() => roomState(page).then((s) => s.phase)).toBe('playing');
       await expect(page.locator(cfg.scene)).toBeVisible();
       await shot(page, 'own-action');
       // Zuschauer sieht dieselbe öffentliche Darstellung ohne Aktionen
-      const code = await page.evaluate(() => lastState.code), context = await browser.newContext({ viewport: page.viewportSize() || undefined });
+      const code = await page.evaluate(() => lastState.code), { page: watcher, context } = await openRoomPeer(browser, app, { code, name: 'Zuschauer', mode: 'watch', contextOptions: { viewport: page.viewportSize() || undefined } });
       try {
-        const watcher = await context.newPage(); await login(watcher, app, 'Zuschauer'); await watcher.evaluate((c) => joinAndEnter(c, 'watch'), code);
         await expect(watcher.locator(cfg.watchScene || cfg.scene)).toBeVisible(); await shot(watcher, 'spectator');
       } finally { await context.close(); }
       if (cfg.act) { await cfg.act(page); await calm(page); await shot(page, 'waiting'); }
       await emit(page, 'gamePause', { paused: true }); await shot(page, 'paused');
       await emit(page, 'gamePause', { paused: false });
       await page.reload(); await expect(page.locator(cfg.scene)).toBeVisible(); await shot(page, 'reconnect');
-      if (info.project.name === 'desktop') for (const [width, height] of VIEWPORTS) {
+      if (info.project.name === 'desktop') for (const [width, height] of SCREENS) {
         await page.setViewportSize({ width, height });
         if (!cfg.relaxed) {
           // Solo scenes can replace their DOM between handle resolution and boundingBox().
@@ -310,12 +294,12 @@ for (const id of only) {
           expect(bounds.right, label).toBeLessThanOrEqual(width + 1);
         }
         await shot(page, `table-${width}x${height}`);
-      } else if (!cfg.relaxed) expect(await overflow(page)).toBe(true);
+      } else if (!cfg.relaxed) expect(await fitsWidth(page)).toBe(true);
 
       if (id === 'broeckelboden') {
         // Die Echtzeitrunde endet auch während der Bildschirmaufnahmen.
         // Das Ergebnis über die echte Schließen-Schaltfläche verlassen, bevor die Hilfe geprüft wird.
-        await expect.poll(() => state(page).then((s) => s.phase), { timeout: 45000 }).toBe('over');
+        await expect.poll(() => roomState(page).then((s) => s.phase), { timeout: 45000 }).toBe('over');
         const result = page.locator('.kg-over');
         await expect(result).toBeVisible();
         await shot(page, 'result');
@@ -325,7 +309,7 @@ for (const id of only) {
       // Englisch: Kurzregeln im Hilfedialog prüfen.
       await page.evaluate(() => I18n.select('en')); await page.locator(cfg.help || '[data-kit=help]').first().click();
       await expect(page.locator('#help-dlg')).toBeVisible(); await shot(page, 'english-rules'); await page.keyboard.press('Escape');
-      if (cfg.finish) { await page.setViewportSize(info.project.name === 'desktop' ? { width: 1440, height: 900 } : page.viewportSize()); await cfg.finish(page); await expect.poll(() => state(page).then((s) => s.phase), { timeout: 60000 }).toBe('over'); await shot(page, 'result');
+      if (cfg.finish) { await page.setViewportSize(info.project.name === 'desktop' ? { width: 1440, height: 900 } : page.viewportSize()); await cfg.finish(page); await expect.poll(() => roomState(page).then((s) => s.phase), { timeout: 60000 }).toBe('over'); await shot(page, 'result');
         await expect.poll(() => resultClear(page).then((r) => r.cards)).toBeGreaterThan(0);
         const clear = await resultClear(page); expect(clear.problems, `${id} Ergebnisfenster`).toEqual([]); }
     } finally { for (const gc of guestContexts) await gc.close(); }

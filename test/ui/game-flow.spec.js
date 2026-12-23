@@ -4,25 +4,19 @@ import { sendRoomAction as send } from './room-action.js';
 // Welche Spiele? Immer die sieben Spiele aus ALWAYS und – automatisch – jedes Spiel, das noch keine eigene Spec hat (scripts/games-without-spec.mjs liest
 // die Spieleliste aus games/ und sucht in test/ui und games/<spiel>/ui.spec.js). Sobald ein Spiel eine eigene Spec bekommt, fällt es hier heraus.
 // Läuft mit: npx playwright test test/ui/game-flow.spec.js   (desktop 1440 × 900 und mobil 390 × 844)
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect } from './helpers.js';
+import { fitsWidth } from './screens.js';
 import { gamesWithoutSpec } from '../../scripts/games-without-spec.mjs';
 import { GAMES } from '../../games/index.js';
+import { acted, clickIf, mark, nextState, roomState } from './room-state.js';
+import { hostRoom } from './table.js';
 
 const ALWAYS = ['blackjack', 'maexchen', 'schlagfertig', 'schwimmen', 'shutthebox', 'werhatdasgesagt', 'zehntausend'];
 const IDS = [...new Set([...ALWAYS, ...gamesWithoutSpec()])].filter((id) => GAMES[id]).sort();
 
-const state = (page) => page.evaluate(() => ({ phase: lastState.phase, turn: lastState.turnId, me: lastState.you.id, round: lastState.roundNo, g: lastState.g, players: lastState.players }));
-const fitsWidth = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-// Zustandsbasiertes Warten statt fester Pausen: mark() merkt den aktuellen Serverzustand (lastState wird je Sendung ersetzt).
-const mark = (page) => page.evaluate(() => { window.__flowSeen = lastState; });
-const nextState = (page, timeout = 5000) => page.waitForFunction(() => lastState !== window.__flowSeen, null, { timeout });
-// Eigene Aktion: liefert sie true (Klick erfolgt), muss danach ein neuer Serverzustand ankommen.
-const acted = async (page, action) => { await mark(page); if (await action()) await nextState(page); };
-// Klick, der gelingen muss, sobald das Element vorhanden ist (Fehler werden nicht verschluckt).
-const clickIf = async (page, selector) => { const l = page.locator(selector).first(); if (!(await l.count())) return false; await l.click(); return true; };
 // Zwei gezeichnete Bilder: synchrone Neuzeichnung (z. B. nach dem Sprachwechsel) ist im Layout angekommen.
 const frames = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-const myTurn = (page, ms = 30000) => expect.poll(() => state(page).then((s) => s.turn === s.me || s.phase !== 'playing'), { timeout: ms }).toBe(true);
+const myTurn = (page, ms = 30000) => expect.poll(() => roomState(page).then((s) => s.turn === s.me || s.phase !== 'playing'), { timeout: ms }).toBe(true);
 const write = async (page, text) => { const input = page.locator('#pk-in'); if (await input.count()) await acted(page, async () => { await input.fill(text); await page.locator('form[data-pk] button[type=submit]').click(); return true; }); };
 // Echtzeitspiele: erst wenn die Spielschleife läuft (Countdown vorbei, Zustand mit Takt > 0), zählt eine Taste.
 const realtimeKey = async (page, key) => {
@@ -64,8 +58,7 @@ for (const id of IDS) {
 
   test(`${name}: hosten, Bots, Zug, Neuladen, Wiederverbinden, Englisch und Handy-Breite`, async ({ page, app }, info) => {
     test.setTimeout(240000);
-    await login(page, app); await selectGame(page, id);
-    await page.locator('#host-form button[type=submit]').click();
+    await hostRoom(page, app, id, { sit: false });
     await expect(page.locator('[data-scene]').first()).toHaveAttribute('data-scene', id);
     expect(await fitsWidth(page), 'Lobby ohne seitliches Überlaufen').toBe(true);
 
@@ -74,10 +67,10 @@ for (const id of IDS) {
     for (let i = 0; i < cfg.bots; i++) expect((await send(page, 'addBot')).ok, `Bot ${i + 1}`).toBe(true);
     expect((await send(page, 'settings', cfg.settings)).ok).toBe(true);
     expect((await send(page, 'start')).ok).toBe(true);
-    await expect.poll(() => state(page).then((s) => s.phase)).toBe('playing');
+    await expect.poll(() => roomState(page).then((s) => s.phase)).toBe('playing');
     await expect(page.locator(cfg.scene).first()).toBeVisible();
     expect(await fitsWidth(page), 'Spielfeld ohne seitliches Überlaufen').toBe(true);
-    const before = await state(page);
+    const before = await roomState(page);
     expect(before.players.filter((p) => p.seated).length).toBe(1 + cfg.bots);
 
     // Ein Zug über die echte Oberfläche
@@ -88,7 +81,7 @@ for (const id of IDS) {
     // Neuladen: dieselbe Person, derselbe Tisch, das Spiel läuft weiter
     await page.reload();
     await expect(page.locator(cfg.scene).first()).toBeVisible();
-    const reloaded = await state(page);
+    const reloaded = await roomState(page);
     expect(reloaded.me, 'nach dem Neuladen dieselbe Person').toBe(before.me);
     expect(reloaded.round).toBe(before.round);
     expect(['playing', 'over']).toContain(reloaded.phase);
@@ -103,7 +96,7 @@ for (const id of IDS) {
     // Nach dem Wiederverbinden schickt der Server den Tisch neu
     await nextState(page, 15000);
     await expect(page.locator(cfg.scene).first()).toBeVisible();
-    const back = await state(page);
+    const back = await roomState(page);
     expect(back.me).toBe(before.me);
     expect(back.players.filter((p) => p.seated).length, 'alle Plätze bleiben besetzt').toBe(1 + cfg.bots);
 
@@ -120,8 +113,7 @@ for (const id of IDS) {
 
   test(`${name}: Englisch ohne deutsche Reste im Spielfeld und in den Kurzregeln`, async ({ page, app }, info) => {
     test.setTimeout(120000);
-    await login(page, app); await selectGame(page, id);
-    await page.locator('#host-form button[type=submit]').click();
+    await hostRoom(page, app, id, { sit: false });
     await expect(page.locator('[data-scene]').first()).toHaveAttribute('data-scene', id);
     expect((await send(page, 'sit')).ok).toBe(true);
     for (let i = 0; i < cfg.bots; i++) expect((await send(page, 'addBot')).ok).toBe(true);
@@ -140,30 +132,33 @@ for (const id of IDS) {
     expect(germanWords(helpText), `deutsche Reste in den englischen Kurzregeln von ${id}`).toEqual([]);
   });
 
-  test(`${name}: Rundenende – Computer spielen allein, der Host schaut zu und sieht das Ergebnis`, async ({ page, app }, info) => {
-    test.setTimeout(300000);
-    await login(page, app); await selectGame(page, id);
-    await page.locator('#host-form button[type=submit]').click();
-    await expect(page.locator('[data-scene]').first()).toHaveAttribute('data-scene', id);
-    // Der Host sitzt nicht mit am Tisch; die Computer spielen allein
-    const need = Math.max(GAMES[id].minPlayers || 2, 2);
-    for (let i = 0; i < need; i++) expect((await send(page, 'addBot')).ok, `Bot ${i + 1}`).toBe(true);
-    const quick = { turnTime: 0, rounds: 1, lives: 1, health: 3, target: 500, writeSecs: 10, voteSecs: 10, size: '9' };
-    const settings = Object.fromEntries(Object.entries(cfg.settings).map(([key, value]) => [key, key in quick ? quick[key] : value]));
-    await send(page, 'settings', settings);
-    const started = await send(page, 'start');
-    expect(started.ok, started.error).toBe(true);
-    await expect.poll(() => state(page).then((s) => s.phase), { timeout: 240000, intervals: [1000] }).toBe('over');
-    await expect(page.locator('[data-scene]').first()).toBeVisible();
-    expect(await fitsWidth(page), 'Ergebnis ohne seitliches Überlaufen').toBe(true);
-    const end = await state(page);
-    // Jeder Computer am Tisch hat einen echten Punktestand (vorher war die Prüfung immer wahr)
-    const seated = end.players.filter((p) => p.seated);
-    expect(seated.length, 'alle Computer sitzen noch am Tisch').toBe(need);
-    expect(seated.map((p) => typeof (p.score ?? p.pts)), 'Punktestand je Computer').toEqual(seated.map(() => 'number'));
-    await page.screenshot({ path: info.outputPath(`${id}-rundenende.png`) });
-    // Nach dem Ende kann der Host eine neue Runde anbieten (Knopf „Neue Runde“ / „Nochmal“ o. ä.) – sonst steht ein Ergebnis da
-    const text = await page.locator('#kg').innerText();
-    expect(text.length, 'das Ergebnis ist sichtbar').toBeGreaterThan(20);
+  // Hier zählt das Ergebnis, nicht das Tempo: Bots denken 60 ms statt 800 ms nach, Regeln und Stufenuhren bleiben unverändert.
+  test.describe('Partie unter Bots', () => {
+    test.use({ botDelay: 60 });
+    test(`${name}: Rundenende – Computer spielen allein, der Host schaut zu und sieht das Ergebnis`, async ({ page, app }, info) => {
+      test.setTimeout(300000);
+      await hostRoom(page, app, id, { sit: false });
+      await expect(page.locator('[data-scene]').first()).toHaveAttribute('data-scene', id);
+      // Der Host sitzt nicht mit am Tisch; die Computer spielen allein
+      const need = Math.max(GAMES[id].minPlayers || 2, 2);
+      for (let i = 0; i < need; i++) expect((await send(page, 'addBot')).ok, `Bot ${i + 1}`).toBe(true);
+      const quick = { turnTime: 0, rounds: 1, lives: 1, health: 3, target: 500, writeSecs: 10, voteSecs: 10, size: '9' };
+      const settings = Object.fromEntries(Object.entries(cfg.settings).map(([key, value]) => [key, key in quick ? quick[key] : value]));
+      await send(page, 'settings', settings);
+      const started = await send(page, 'start');
+      expect(started.ok, started.error).toBe(true);
+      await expect.poll(() => roomState(page).then((s) => s.phase), { timeout: 240000, intervals: [250] }).toBe('over');
+      await expect(page.locator('[data-scene]').first()).toBeVisible();
+      expect(await fitsWidth(page), 'Ergebnis ohne seitliches Überlaufen').toBe(true);
+      const end = await roomState(page);
+      // Jeder Computer am Tisch hat einen echten Punktestand (vorher war die Prüfung immer wahr)
+      const seated = end.players.filter((p) => p.seated);
+      expect(seated.length, 'alle Computer sitzen noch am Tisch').toBe(need);
+      expect(seated.map((p) => typeof (p.score ?? p.pts)), 'Punktestand je Computer').toEqual(seated.map(() => 'number'));
+      await page.screenshot({ path: info.outputPath(`${id}-rundenende.png`) });
+      // Nach dem Ende kann der Host eine neue Runde anbieten (Knopf „Neue Runde“ / „Nochmal“ o. ä.) – sonst steht ein Ergebnis da
+      const text = await page.locator('#kg').innerText();
+      expect(text.length, 'das Ergebnis ist sichtbar').toBeGreaterThan(20);
+    });
   });
 }

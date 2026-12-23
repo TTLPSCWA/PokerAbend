@@ -1,6 +1,6 @@
 // EXP-007 Mensch ärgere Dich nicht: Würfel, hüpfende Figuren, Rauswurf im Bogen, drei Sechsen als Highlight.
 import { test, expect, expectSound, expectNoLeak, waitForServerView } from './helpers.js';
-import { openTable, watch, ok, send, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
+import { openTable, watch, ok, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
 const turnPage = async (pages) => { for (const p of pages) if (await p.evaluate(() => lastState.turnId === lastState.you.id)) return p; return null; };
 // Würfelt reihum, bis jemand eine Figur ziehen darf, und zieht sie. Liefert die Seite, die gezogen hat.

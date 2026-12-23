@@ -1,27 +1,22 @@
 // VIS-013 (Erweiterung): eigener Lobbybildschirm für Schiffe versenken, je Design. Geprüft im laufenden Spiel: Inhalt aus dem Raumzustand,
 // keine zweite Spielerliste (die Plätze zeigt die Plattform), keine Bereitschaft vor dem Start, Host-/Raumaktionen erreichbar, Zuschauer,
 // Wiederverbinden, Englisch, sechs Größen. Mit LOBBY_CAPTURE=1 entstehen die Bilder unter docs/design/screenshots/schiffe/lobby-*.jpg.
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, openRoomPeer } from './helpers.js';
 import { independentPlayer } from './independent-player.js';
-import { mkdirSync } from 'node:fs';
 import { SKINS } from '../../games/schiffe/skins.js';
+import { SCREENS, takeShot } from './screens.js';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
 const DIR = 'docs/design/screenshots/schiffe';
 const SKIN_IDS = SKINS.map((s) => s.id);
-const SIZES = [[1920, 1080], [1440, 900], [768, 1024], [390, 844], [360, 800], [900, 450]];
 const GERMAN = /(?:^|[^A-Za-zÄÖÜäöüß])(und|oder|nicht|noch|eure|euch|ihr|wer|der|die|das|ein|eine|mit|auf|wird|ist|beide|Plätze|Schiffe|Flotte|Variante|Mitspieler|Zuschauer)(?=$|[^A-Za-zÄÖÜäöüß])/;
-const shot = async (page, name) => {
-  if (process.env.LOBBY_CAPTURE === '1') { mkdirSync(DIR, { recursive: true }); await page.screenshot({ path: `${DIR}/${name}.jpg`, type: 'jpeg', quality: 82 }); }
-};
+const shot = (page, name) => takeShot(page, test.info(), name, { keep: 'LOBBY_CAPTURE', dir: DIR, jpeg: 82, project: false, fullPage: false, onlyKept: true });
 async function host(page, app, { skin, variant = 'classic', sit = true } = {}) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await login(page, app); await selectGame(page, 'schiffe');
-  if (await page.locator('[data-choice-key=skin]').count()) await page.locator(`[data-choice-key=skin][data-choice-value="${skin}"]`).click();
-  await page.locator('#host-variant').selectOption(variant);
-  await page.locator('#host-form button[type=submit]').click();
+  const code = await hostRoom(page, app, 'schiffe', { variant, sit, dialog: () => page.locator(`[data-choice-key=skin][data-choice-value="${skin}"]`).click() });
   await expect(page.locator('.sv-lobby')).toBeVisible();
-  if (sit) await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
-  return page.evaluate(() => lastState.code);
+  return code;
 }
 const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.body.scrollWidth <= innerWidth + 1);
 
@@ -63,8 +58,9 @@ for (const skin of SKIN_IDS) for (const variant of ['classic', 'salvo']) {
       await expect(page.locator('[data-kit=start]')).toBeEnabled();
       await expect(page.locator('.sv-lb-pips i.on')).toHaveCount(2);
       await shot(page, `lobby-${skin}-${variant}-voll-${info.project.name}`);
-      // Gast sieht denselben Raum, aber ohne Startrecht
-      expect((await page.evaluate(() => send('start'))).ok).toBe(true);
+      // Der Gast sitzt am selben Tisch, starten darf er nicht
+      expect((await ben.ask('start')).ok).toBe(false);
+      await emit(page, 'start');
       await expect(page.locator('.sv-lobby')).toHaveCount(0);
       await expect(page.locator('.sv-board').first()).toBeVisible();
       await expect(page.locator('#kg')).toHaveAttribute('data-sv-skin', skin);
@@ -77,10 +73,8 @@ test('VIS-013 Lobby: Zuschauer und Mitspieler sehen denselben Raum, nur der Host
   const skin = SKIN_IDS.at(-1);
   const code = await host(page, app, { skin, variant: 'salvo' });
   const ben = await independentPlayer(app, code, 'Ben');
-  const context = await browser.newContext({ ...info.project.use, viewport: page.viewportSize() });
+  const { page: watcher, context } = await openRoomPeer(browser, app, { code, name: 'Zoe', mode: 'watch', contextOptions: { ...info.project.use, viewport: page.viewportSize() } });
   try {
-    const watcher = await context.newPage(); await login(watcher, app, 'Zoe');
-    await watcher.evaluate((c) => joinAndEnter(c, 'watch'), code);
     await expect(watcher.locator('.sv-lobby')).toHaveAttribute('data-skin', skin);
     await expect(watcher.locator('.sv-lb-facts')).toContainText('Salvo');
     await expect(watcher.locator('.sv-lb-status')).toContainText('Du schaust zu');
@@ -109,7 +103,7 @@ for (const skin of SKIN_IDS) test(`VIS-013 Lobby ${skin}: Englisch ohne deutsche
   expect(text).toMatch(/Two fleets/i);
 });
 
-for (const [w, h] of SIZES) for (const skin of SKIN_IDS) {
+for (const [w, h] of SCREENS) for (const skin of SKIN_IDS) {
   test(`VIS-013 Lobby ${skin} ${w}×${h}: nichts läuft über, Raumaktionen erreichbar`, async ({ page, app }, info) => {
     test.setTimeout(60000);
     test.skip(info.project.name === 'mobil' && w > 800, 'Desktopgrößen gehören zum Desktop-Projekt');
@@ -132,8 +126,7 @@ for (const [w, h] of SIZES) for (const skin of SKIN_IDS) {
 }
 
 test('VIS-013 Lobby: andere Spiele behalten ihre Lobby', async ({ page, app }) => {
-  await login(page, app); await selectGame(page, 'viergewinnt');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'viergewinnt', { sit: false });
   await expect(page.locator('.kg-lobby')).toBeVisible();
   await expect(page.locator('.sv-lobby')).toHaveCount(0);
 });

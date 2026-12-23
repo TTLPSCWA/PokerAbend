@@ -14,16 +14,11 @@ import { botLevels } from '../games/bot-levels.js';
 import { addBot, nextBot } from '../server/bots.js';
 import { stepBot } from '../server/bot-play.js';
 import { seeded, audit, PUBLIC_PATHS } from './helpers/leak-audit.js';
+import { seedAll } from './helpers/seeded-random.js';
+import { ownRoom } from './helpers/rooms.js';
+import { NEEDS_HUMANS } from './helpers/games.js'; // werden gestartet und geprüft, aber nicht zu Ende gespielt
 
 const STEP_LIMIT = 2500; // Zuglimit je Spiel
-// Spiele, deren Partie sich nicht allein mit Computer-Mitspielern zu Ende spielen lässt – mit Grund. Sie werden trotzdem gestartet und geprüft.
-const NEEDS_HUMANS = {
-  'wer-bin-ich': 'Fragen und Antworten kommen von Menschen',
-  kritzelpost: 'Zeichnen und Schreiben brauchen Menschen (Bots sind dort ausgeschlossen)',
-  bildunterschrift: 'Zeichnen und Schreiben brauchen Menschen (Bots sind dort ausgeschlossen)',
-  'malen-raten': 'Zeichnen braucht Menschen (Bots sind dort ausgeschlossen)',
-  'meme-duell': 'Beiträge und Urteile kommen von Menschen. Die drei Modi prüft der eigene Raumtest.',
-};
 
 // Ein Ordner ist ein Spiel, wenn seine index.js eine Spieldefinition exportiert (id = Ordnername, create = Raum-Fabrik).
 // Ordner mit Hilfscode, Spielmodi oder Modifikatoren (z. B. bot-strategies, singleplayer, modifikatoren, survival-abend) zählen dadurch automatisch nicht mit.
@@ -53,78 +48,75 @@ function flush(r) {
 }
 const isPlaying = (r) => (r.table ? !r.table.hand?.done || r.phase === 'playing' : r.phase === 'playing');
 
-function drive(id, { seed = 1 } = {}) {
-  const game = GAMES[id], rng = seeded(seed * 31 + id.length), report = { id, steps: 0, outcome: 'limit', checks: 0, problems: [] };
-  const realRandom = Math.random; Math.random = seeded(seed * 7919 + id.length * 13);
-  try {
-    const r = game.create('ALLG1', { turnTime: 0 }, () => {}); r.game = id;
-    const host = r.addPlayer('Gastgeber', null); host.connected = true; r.hostId = host.id;
-    const want = Math.max(game.minPlayers || 2, 2);
-    const seatedIds = [];
-    if (BOTS[id]) {
-      const levels = botLevels(id, r.variant, r.settings);
-      for (let i = 0; i < want; i++) seatedIds.push(addBot(r, host.id, levels[i % levels.length]).id);
-    } else {
-      for (let i = 0; i < Math.max(want, 3); i++) { const p = r.addPlayer(`Mensch${i + 1}`, null); p.connected = true; r.sit(p.id); seatedIds.push(p.id); }
+function drive(t, id) {
+  const game = GAMES[id], rng = seeded(31 + id.length), report = { id, steps: 0, outcome: 'limit', checks: 0, problems: [] };
+  seedAll(t, 7919 + id.length * 13);
+  const r = ownRoom(game.create('ALLG1', { turnTime: 0 }, () => {})); r.game = id;
+  const host = r.addPlayer('Gastgeber', null); host.connected = true; r.hostId = host.id;
+  const want = Math.max(game.minPlayers || 2, 2);
+  const seatedIds = [];
+  if (BOTS[id]) {
+    const levels = botLevels(id, r.variant, r.settings);
+    for (let i = 0; i < want; i++) seatedIds.push(addBot(r, host.id, levels[i % levels.length]).id);
+  } else {
+    for (let i = 0; i < Math.max(want, 3); i++) { const p = r.addPlayer(`Mensch${i + 1}`, null); p.connected = true; r.sit(p.id); seatedIds.push(p.id); }
+  }
+  const watcher = r.addPlayer('Zuschauer', null); watcher.connected = true;
+  const everyone = [host.id, ...seatedIds, watcher.id];
+  r.start(host.id);
+  after(r);
+  const names = [...r.players.values()].map((p) => p.name).concat([...r.players.keys()]);
+  const views = (label) => {
+    for (const who of everyone) {
+      const v = r.view(who);
+      assert.ok(v && typeof v === 'object', `${label}: Ansicht für ${who.slice(0, 4)} fehlt`);
+      const text = JSON.stringify(v); // muss serialisierbar sein (Socket-Versand)
+      assert.ok(text.length < 1_500_000, `${label}: Ansicht unvernünftig groß (${text.length} Zeichen)`);
+      // Keine nicht-endlichen Zahlen (JSON macht daraus still null) und keine versehentlich zu Text gewordenen Werte (vorher durch „|| true“ wirkungslos)
+      JSON.stringify(v, (key, x) => { if (typeof x === 'number') assert.ok(Number.isFinite(x), `${label}: ${key} = ${x}`); if (typeof x === 'string') assert.ok(!/^(undefined|NaN)$|\[object Object\]/.test(x), `${label}: ${key} = ${x}`); return x; });
     }
-    const watcher = r.addPlayer('Zuschauer', null); watcher.connected = true;
-    const everyone = [host.id, ...seatedIds, watcher.id];
-    r.start(host.id);
-    after(r);
-    const names = [...r.players.values()].map((p) => p.name).concat([...r.players.keys()]);
-    const views = (label) => {
-      for (const who of everyone) {
-        const v = r.view(who);
-        assert.ok(v && typeof v === 'object', `${label}: Ansicht für ${who.slice(0, 4)} fehlt`);
-        const text = JSON.stringify(v); // muss serialisierbar sein (Socket-Versand)
-        assert.ok(text.length < 1_500_000, `${label}: Ansicht unvernünftig groß (${text.length} Zeichen)`);
-        // Keine nicht-endlichen Zahlen (JSON macht daraus still null) und keine versehentlich zu Text gewordenen Werte (vorher durch „|| true“ wirkungslos)
-        JSON.stringify(v, (key, x) => { if (typeof x === 'number') assert.ok(Number.isFinite(x), `${label}: ${key} = ${x}`); if (typeof x === 'string') assert.ok(!/^(undefined|NaN)$|\[object Object\]/.test(x), `${label}: ${key} = ${x}`); return x; });
-      }
-      report.checks++;
-    };
-    const leakCheck = (label) => {
-      if (seatedIds.length < 2) return;
-      for (const [a, b] of [[seatedIds[0], seatedIds[1]], [seatedIds[1], seatedIds[0]]]) {
-        for (const p of audit(label, r, a, b, watcher.id, names)) if (!(PUBLIC_PATHS[id] || []).some((x) => p.includes(x))) report.problems.push(p);
-      }
-    };
-    views('Start'); leakCheck('Start');
-    let idle = 0;
-    for (let step = 0; step < STEP_LIMIT; step++) {
-      if (!isPlaying(r)) { report.outcome = 'over'; break; }
-      const bot = BOTS[id] ? nextBot(r) : null;
-      if (bot) { idle = 0; stepBot(r, bot, { rng }); after(r); report.steps++; }
-      else if (flush(r)) { idle = 0; after(r); }
-      else {
-        let advanced = false;
-        try { if (typeof r.next === 'function') { r.next(host.id); after(r); advanced = true; } } catch { /* nichts zum Weiterschalten */ }
-        if (!advanced && ++idle > 3) { report.outcome = 'waiting'; break; }
-      }
-      if (step % 25 === 0) views(`Schritt ${step}`);
-      if (step % 60 === 59) leakCheck(`Schritt ${step + 1}`);
+    report.checks++;
+  };
+  const leakCheck = (label) => {
+    if (seatedIds.length < 2) return;
+    for (const [a, b] of [[seatedIds[0], seatedIds[1]], [seatedIds[1], seatedIds[0]]]) {
+      for (const p of audit(label, r, a, b, watcher.id, names)) if (!(PUBLIC_PATHS[id] || []).some((x) => p.includes(x))) report.problems.push(p);
     }
-    views('Ende'); leakCheck('Ende');
-    report.phase = r.phase;
-    // Speichern und Laden (zwischen den Runden speichert der Server genau das)
-    if (typeof r.snapshot === 'function' && typeof game.restore === 'function' && r.phase !== 'playing') {
-      const copy = JSON.parse(JSON.stringify(r.snapshot()));
-      const back = game.restore(copy, () => {});
-      assert.equal(back.hostId, r.hostId, 'Host bleibt nach dem Laden');
-      assert.deepEqual([...back.players.keys()].sort(), [...r.players.keys()].filter((k) => !r.players.get(k).kicked).sort(), 'Spieler bleiben nach dem Laden');
-      for (const who of seatedIds) assert.doesNotThrow(() => JSON.stringify(back.view(who)), 'Ansicht nach dem Laden');
-      back.dispose?.();
-      report.restored = true;
+  };
+  views('Start'); leakCheck('Start');
+  let idle = 0;
+  for (let step = 0; step < STEP_LIMIT; step++) {
+    if (!isPlaying(r)) { report.outcome = 'over'; break; }
+    const bot = BOTS[id] ? nextBot(r) : null;
+    if (bot) { idle = 0; stepBot(r, bot, { rng }); after(r); report.steps++; }
+    else if (flush(r)) { idle = 0; after(r); }
+    else {
+      let advanced = false;
+      try { if (typeof r.next === 'function') { r.next(host.id); after(r); advanced = true; } } catch { /* nichts zum Weiterschalten */ }
+      if (!advanced && ++idle > 3) { report.outcome = 'waiting'; break; }
     }
-    r.dispose?.();
-  } finally { Math.random = realRandom; }
+    if (step % 25 === 0) views(`Schritt ${step}`);
+    if (step % 60 === 59) leakCheck(`Schritt ${step + 1}`);
+  }
+  views('Ende'); leakCheck('Ende');
+  report.phase = r.phase;
+  // Speichern und Laden (zwischen den Runden speichert der Server genau das)
+  if (typeof r.snapshot === 'function' && typeof game.restore === 'function' && r.phase !== 'playing') {
+    const copy = JSON.parse(JSON.stringify(r.snapshot()));
+    const back = game.restore(copy, () => {});
+    assert.equal(back.hostId, r.hostId, 'Host bleibt nach dem Laden');
+    assert.deepEqual([...back.players.keys()].sort(), [...r.players.keys()].filter((k) => !r.players.get(k).kicked).sort(), 'Spieler bleiben nach dem Laden');
+    for (const who of seatedIds) assert.doesNotThrow(() => JSON.stringify(back.view(who)), 'Ansicht nach dem Laden');
+    back.dispose?.();
+    report.restored = true;
+  }
   return report;
 }
 
 const reports = [];
 for (const id of gameFolders) {
-  test(`Alle Spiele: ${GAMES[id]?.name || id} – Raum, Bots, Partie bis Ende oder Zuglimit, Ansichten ohne fremde Geheimnisse, Speichern und Laden`, () => {
-    const report = drive(id); reports.push(report);
+  test(`Alle Spiele: ${GAMES[id]?.name || id} – Raum, Bots, Partie bis Ende oder Zuglimit, Ansichten ohne fremde Geheimnisse, Speichern und Laden`, (t) => {
+    const report = drive(t, id); reports.push(report);
     assert.deepEqual(report.problems.slice(0, 5), [], `${id}: mögliche Lecks`);
     assert.ok(report.checks >= 2, `${id}: Ansichten wurden geprüft`);
     if (NEEDS_HUMANS[id]) { assert.equal(report.steps, 0, `${id}: ${NEEDS_HUMANS[id]}`); return; }

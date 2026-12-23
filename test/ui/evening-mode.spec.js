@@ -1,14 +1,13 @@
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, openRoomPeer } from './helpers.js';
+import { winFourInARow, hostRoom } from './table.js';
+import { expectRoomAction as emit } from './room-action.js';
 
 test('Abend-Modus: alle Kategorien planen, Brett → Poker → Party, Reconnect und gemeinsame Siegerehrung', async ({ page, app, browser }, info) => {
   test.setTimeout(90000); await page.emulateMedia({ reducedMotion: 'reduce' });
-  await login(page, app); await selectGame(page, 'maumau');
-  await page.locator('#host-form button[type=submit]').click(); await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
+  await hostRoom(page, app, 'maumau', { sit: false }); await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
   const code = await page.evaluate(() => lastState.code), ownId = await page.evaluate(() => lastState.you.id);
-  const context = await browser.newContext({ viewport: page.viewportSize() }), errors = [];
+  const errors = [], { page: guest, context } = await openRoomPeer(browser, app, { code, name: 'Ben', onPageError: (e) => errors.push(e.message), contextOptions: { viewport: page.viewportSize(), reducedMotion: 'reduce' } });
   try {
-    const guest = await context.newPage(); guest.on('pageerror', (e) => errors.push(e.message)); await guest.emulateMedia({ reducedMotion: 'reduce' });
-    await login(guest, app, 'Ben'); await guest.evaluate((code) => joinAndEnter(code, 'sit'), code);
     await expect.poll(() => page.evaluate(() => lastState.players.filter((p) => p.seated).length)).toBe(2);
     await page.locator('[data-kit-panel=host]').click(); await page.getByRole('button', { name: 'Abendprogramm planen', exact: true }).click();
     await expect(page.locator('#program-mode')).toHaveValue('abend');
@@ -25,10 +24,7 @@ test('Abend-Modus: alle Kategorien planen, Brett → Poker → Party, Reconnect 
     await page.getByRole('button', { name: 'Programm übernehmen', exact: true }).click();
     await page.locator('.program-controls [data-program=start]').click();
     await expect(page.locator('.kg-viergewinnt')).toBeVisible(); await expect(guest.locator('.kg-viergewinnt')).toBeVisible();
-    for (let i = 0; i < 7; i++) {
-      const own = await page.evaluate(() => lastState.turnId === lastState.you.id), active = own ? page : guest;
-      expect((await active.evaluate((col) => send('drop', { col }), own ? 0 : 1)).ok).toBe(true);
-    }
+    await winFourInARow([page, guest]);
     await expect(page.locator('.kg-over')).toBeVisible(); await page.locator('.kg-over [data-kit=start]').click();
     await expect(page.locator('#game')).toBeVisible(); await expect(guest.locator('#game')).toBeVisible();
     await expect(page.locator('#poker-program')).toContainText('Spiel 2 von 3');
@@ -53,8 +49,8 @@ test('Abend-Modus: alle Kategorien planen, Brett → Poker → Party, Reconnect 
 });
 
 test('Abend-Modus lässt sich auch direkt am Pokertisch vorbereiten und als Vorlage speichern', async ({ page, app }) => {
-  await login(page, app); await selectGame(page, 'poker'); await page.locator('#host-form button[type=submit]').click();
-  await page.locator('[data-sit]').first().click(); await page.evaluate(() => send('addBot'));
+  await hostRoom(page, app, 'poker', { sit: false });
+  await page.locator('[data-sit]').first().click(); await emit(page, 'addBot');
   await page.locator('#nav-host').click(); await page.getByRole('button', { name: 'Abendprogramm planen', exact: true }).click();
   await expect(page.locator('#program-mode')).toHaveValue('abend'); await expect(page.locator('[data-program-game="0"]')).toHaveValue('poker');
   await expect(page.locator('#program-form')).toContainText('Am Tisch sitzen 2');

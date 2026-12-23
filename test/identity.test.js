@@ -1,8 +1,7 @@
 // V2-01 Plattformidentität: Gast-Cookie, Game-ID, Geräte verbinden, Übernahme alter Statistiken, Migration, Bots, Raumbindung.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createAccountStore, GAME_ID, CODE_ALPHABET } from '../server/account-store.js';
 import { createIdentity, GUEST_COOKIE } from '../server/identity.js';
@@ -18,8 +17,9 @@ import { GAMES } from '../games/index.js';
 import { startServer, savedRooms } from './helpers/server.js';
 import { socketClients, until } from './helpers/socket.js';
 import { cookieBrowser, savedJson } from './helpers/http.js';
+import { tempDir } from './helpers/temp-dir.js';
 
-const tmp = (name) => mkdtempSync(join(tmpdir(), `${name}-`));
+const tmp = (name) => tempDir(`${name}-`);
 const quiet = (fn) => { const e = console.error; console.error = () => {}; try { return fn(); } finally { console.error = e; } };
 
 // ---------- Cookie ----------

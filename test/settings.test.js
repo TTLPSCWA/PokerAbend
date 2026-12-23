@@ -1,8 +1,7 @@
 // V2-05/V2-15: Einstellungen am Konto, Datenschutz-Durchsetzung, Export und Löschen mit Anonymisierung.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createAccountStore } from '../server/account-store.js';
 import { createLeaderboard } from '../server/leaderboard.js';
@@ -11,10 +10,11 @@ import { createIdentity } from '../server/identity.js';
 import { startServer } from './helpers/server.js';
 import { socketClients, until, wait } from './helpers/socket.js';
 import { cookieBrowser, savedJson } from './helpers/http.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), D = 'd'.repeat(32);
 const NOW = Date.now();
-const tmp = (p = 'settings-') => mkdtempSync(join(tmpdir(), p));
+const tmp = (p = 'settings-') => tempDir(p);
 const player = (a, n, win, pts, place) => ({ a, n, bot: false, win, pts, place });
 const account = (id, gameId, name, extra = {}) => ({ id, gameId, createdAt: NOW, lastSeen: NOW, name, avatar: '🦊', mergedInto: null, discord: null, ...extra });
 const month = new Date(NOW).toISOString().slice(0, 7);

@@ -1,11 +1,12 @@
 // Spielen die Bots sinnvoll? Typische Stellungen, in denen ein Mensch den Zug sofort sieht.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { setTimeout as wait } from 'node:timers/promises';
+import { fakeClock, settle } from './helpers/clock.js';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
 import { botColumn, COLS, ROWS } from '../games/viergewinnt/room.js';
 import { addBot, brokeBot, createBotRunner } from '../server/bots.js';
+import { seedAll } from './helpers/seeded-random.js';
 
 function room2(t, game, settings = {}) {
   const r = GAMES[game].create('STRAT', { turnTime: 0, ...settings }, () => {});
@@ -90,18 +91,20 @@ test('Schiffe versenken: nach zwei Treffern in einer Reihe schießt der Bot auf 
   room.game = 'schiffe';
   const a = room.addPlayer('Anna', null), b = room.addPlayer('Ben', null);
   room.sit(a.id); room.sit(b.id); room.start(a.id);
-  BOTS.schiffe(room, a.id, Math.random); BOTS.schiffe(room, b.id, Math.random);
+  const rng = seedAll(t, 1206);
+  BOTS.schiffe(room, a.id, rng); BOTS.schiffe(room, b.id, rng);
   const me = room.currentId, foe = room.other(me);
   const ship = room.ships[foe].find((s) => s.cells.length >= 4);
   const [c0, c1] = ship.cells;
   room.shots[me][c0] = 'hit'; room.shots[me][c1] = 'hit';
-  BOTS.schiffe(room, me, Math.random);
+  BOTS.schiffe(room, me, rng);
   const shot = Number(Object.keys(room.shots[me]).find((k) => ![c0, c1].includes(Number(k))));
   const d = c1 - c0;
   assert.ok([c0 - d, c1 + d].includes(shot), `Schuss auf ${shot} statt neben ${c0}/${c1}`);
 });
 
-test('Poker: Bot ohne Chips kauft zwischen zwei Händen nach (wenn erlaubt)', async () => {
+test('Poker: Bot ohne Chips kauft zwischen zwei Händen nach (wenn erlaubt)', async (t) => {
+  const advance = fakeClock(t);
   const room = GAMES.poker.create('STRAT', { autoNext: false, turnTime: 0 }, () => {});
   room.game = 'poker';
   const host = room.addPlayer('Anna', null); host.connected = true;
@@ -111,7 +114,7 @@ test('Poker: Bot ohne Chips kauft zwischen zwei Händen nach (wenn erlaubt)', as
   const runner = createBotRunner({ isCurrent: () => true, notify: () => {}, delay: 1 });
   try {
     runner.sync(room);
-    await wait(20);
+    advance(5); await settle();
     assert.ok(room.table.seats.find((s) => s?.id === bot.id).stack > 0);
     assert.equal(brokeBot(room), null);
     room.settings.rebuy = 'off';

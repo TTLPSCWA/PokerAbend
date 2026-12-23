@@ -8,6 +8,7 @@ import { Room as Schocken, DECKEL } from '../games/schocken/room.js';
 import { Room as Maedn } from '../games/huetchen/room.js';
 import { Room as Phase10 } from '../games/zehnetappen/room.js';
 import { Room as SkipBo, JOKER } from '../games/stapelrennen/room.js';
+import { rolls } from './helpers/rooms.js';
 
 function setup(Room, names = ['Anna', 'Ben', 'Carla'], settings = {}) {
   const r = new Room('TESTX', settings, () => {});
@@ -15,7 +16,6 @@ function setup(Room, names = ['Anna', 'Ben', 'Carla'], settings = {}) {
   r.start(ids[0]);
   return { r, ids };
 }
-const seq = (...vals) => () => { if (!vals.length) throw new Error('Würfel aufgebraucht'); return vals.shift(); };
 const count = (...lists) => lists.reduce((a, l) => a + l.length, 0);
 
 // ---------- Mau-Mau ----------
@@ -79,7 +79,7 @@ test('UNO: +2 zu zweit, Richtungswechsel zu dritt, Farbwahl nötig, +4-Farbe gil
 test('Mäxchen: Reihenfolge, nichts anzuzweifeln, Geltenlassen nur bei Mäxchen, Ansager steigt aus', () => {
   const { r, ids: [a, b, c] } = setup(Maexchen);
   assert.throws(() => r.doubt(a), /nichts anzuzweifeln/);
-  r.roll = seq(5, 3);
+  r.roll = rolls(5, 3);
   r.throwDice(a); r.announce(a, 53);
   assert.equal(r.currentId, b);
   assert.throws(() => r.accept(b), /nur bei Mäxchen/);
@@ -93,12 +93,12 @@ test('Mäxchen: Reihenfolge, nichts anzuzweifeln, Geltenlassen nur bei Mäxchen,
 test('Schocken: Würfelregeln, Wurfzahl vom Ersten, Aussteiger gibt Deckel zurück', () => {
   const { r, ids: [a, b, c] } = setup(Schocken);
   assert.throws(() => r.stop(a), /Erst würfeln/);
-  r.roll = seq(2, 3, 4);
+  r.roll = rolls(2, 3, 4);
   r.throwDice(a);
   assert.throws(() => r.throwDice(a, [0, 1, 2]), /Mindestens einen/);
   r.stop(a); // nach einem Wurf → alle nur einen
   assert.equal(r.maxThrows, 1);
-  r.roll = seq(6, 6, 5);
+  r.roll = rolls(6, 6, 5);
   r.throwDice(b);
   assert.ok(r.done.has(b), 'automatisch fertig');
   assert.equal(r.currentId, c);
@@ -112,14 +112,14 @@ test('Mensch ärgere Dich nicht: Rauskommen schlägt Gegner auf dem Startfeld, k
   const { r, ids: [a, b] } = setup(Maedn, ['Anna', 'Ben']);
   // Ben (Farbe 1) steht auf Feld 0 = Annas Startfeld (Fortschritt 30 von Ben aus)
   r.pieces[b] = [30, -1, -1, -1];
-  r.roll = seq(6);
+  r.roll = rolls(6);
   r.throwDice(a);
   r.move(a, r.options[0]);
   assert.equal(r.pieces[b][0], -1, 'geschlagen');
   assert.equal(r.currentId, a, 'nach 6 nochmal');
   // Figur auf der Strecke, kein möglicher Zug, keine 6 → sofort der Nächste (keine drei Versuche)
   r.pieces[a] = [39, -1, -1, -1];
-  r.roll = seq(5);
+  r.roll = rolls(5);
   r.throwDice(a);
   assert.equal(r.currentId, b);
 });

@@ -1,15 +1,16 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {GAMES,PLANNED} from '../games/index.js';import {BOTS} from '../games/bots.js';import {RealtimeRoom} from '../games/realtime-room.js';import {PartyRoom} from '../games/party-room.js';import {seeded} from '../games/minenlauf/logic.js';
-import {COLS,ROWS,TILE,layout,reveal,near,center,tileAt} from '../games/schatzgraeber/logic.js';
+import {COLS,ROWS,layout,reveal,near,center,tileAt} from '../games/schatzgraeber/logic.js';
 import {breakPlank} from '../games/brueckenroulette/room.js';
 import {makeTask,solutions,holds,digitsOf,text} from '../games/reaktor-notfall/logic.js';
+import {ownRoom} from './helpers/rooms.js';
 const ids=['schatzgraeber','brueckenroulette','reaktor-notfall'];
 // Realtime (Schatzgräber): Person 0 ist Host; Zuschauer sitzt nicht.
-function realtime(n=2,settings={}){const r=GAMES.schatzgraeber.create('TEST',{playSecs:20,...settings},()=>{});r.game='schatzgraeber';r.rng=seeded(31);const people=Array.from({length:n},(_,i)=>{const p=r.addPlayer('Player '+i);p.connected=true;r.sit(p.id);return p.id;});const watcher=r.addPlayer('Watcher');watcher.connected=true;r.start(people[0]);return {r,people,watcher:watcher.id};}
+function realtime(n=2,settings={}){const r=ownRoom(GAMES.schatzgraeber.create('TEST',{playSecs:20,...settings},()=>{}));r.game='schatzgraeber';r.rng=seeded(31);const people=Array.from({length:n},(_,i)=>{const p=r.addPlayer('Player '+i);p.connected=true;r.sit(p.id);return p.id;});const watcher=r.addPlayer('Watcher');watcher.connected=true;r.start(people[0]);return {r,people,watcher:watcher.id};}
 const cmd=(r,id,action,extra={})=>r.command(id,{runId:r.runId,round:r.roundNo,course:r.stage,seq:(r.commands.get(id)||0)+1,action,...extra});
 const steer=(r,id,data={})=>r.input(id,{runId:r.runId,round:r.roundNo,seq:(r.inputs.get(id)?.seq||0)+1,x:0,y:0,...data});
 // Party (Brückenroulette, Reaktor-Notfall): ein nicht sitzender Host, n Sitzende (optional Bots).
-function party(id,n,settings={},bots=false,seed=11){const r=GAMES[id].create('TEST',{rounds:3,...settings},()=>{});r.game=id;r.rng=seeded(seed);const host=r.addPlayer('Host');host.connected=true;const people=[];for(let i=0;i<n;i++){const p=r.addPlayer('Player '+i,null,{bot:bots});p.bot=bots;p.connected=true;r.sit(p.id);people.push(p.id);}r.start(host.id);return {r,host:host.id,people};}
+function party(id,n,settings={},bots=false,seed=11){const r=ownRoom(GAMES[id].create('TEST',{rounds:3,...settings},()=>{}));r.game=id;r.rng=seeded(seed);const host=r.addPlayer('Host');host.connected=true;const people=[];for(let i=0;i<n;i++){const p=r.addPlayer('Player '+i,null,{bot:bots});p.bot=bots;p.connected=true;r.sit(p.id);people.push(p.id);}r.start(host.id);return {r,host:host.id,people};}
 const pick=(r,id,plank)=>r.choose(id,{key:r.runKey,question:r.questionKey,plank});
 const code=(r,id,value)=>r.propose(id,{key:r.runKey,question:r.questionKey,code:value});
 
@@ -112,5 +113,7 @@ test('Reactor Emergency: bots read their clues aloud, deduce the unique code and
  const {r}=party('reaktor-notfall',3,{rounds:1},true);try{const shared=r.gameView(null).shared;assert.ok(shared.length>=3);assert.ok(shared.every(x=>r.order.includes(x.by)&&x.clue&&x.text.length===2));assert.ok(!('result'in r.gameView(null)));}finally{r.dispose();}
 });
 test('Party games: leaving the table never fabricates a winner and rooms restore safely',()=>{
- for(const id of ids.slice(1)){const {r,people:[a]}=party(id,GAMES[id].minPlayers);try{r.stand(a);if(r.phase==='over')assert.deepEqual(r.result.winners,[]);const clone=GAMES[id].restore(r.snapshot(),()=>{});assert.ok(['lobby','playing','over'].includes(clone.phase));clone.dispose();}finally{r.dispose();}}
+ for(const id of ids.slice(1))for(const more of [0,1]){const {r,people:[a]}=party(id,GAMES[id].minPlayers+more);r.stand(a);
+  if(more)assert.equal(r.phase,'playing',`${id}: genug Mitspieler, es geht weiter`);else{assert.equal(r.phase,'over');assert.deepEqual(r.result.winners,[]);}
+  assert.equal(ownRoom(GAMES[id].restore(r.snapshot(),()=>{})).phase,'lobby',id);}
 });

@@ -10,7 +10,7 @@ import { Room as Etappen, validGroup, partition, PHASES, phaseText } from '../ga
 import { Room as Stapel, JOKER } from '../games/stapelrennen/room.js';
 import { TurnRoom } from '../server/turn-room.js';
 import { GAMES } from '../games/index.js';
-import { ownRoom } from './helpers/rooms.js';
+import { ownRoom, rolls } from './helpers/rooms.js';
 
 // Raum mit Spielern, die alle mitspielen; die Runde läuft
 function setup(Room, names = ['Anna', 'Ben', 'Carla'], settings = {}) {
@@ -19,7 +19,6 @@ function setup(Room, names = ['Anna', 'Ben', 'Carla'], settings = {}) {
   r.start(ids[0]);
   return { r, ids };
 }
-const seq = (...vals) => () => { if (!vals.length) throw new Error('Würfel aufgebraucht'); return vals.shift(); };
 
 test('Alle Spiele: Module, Grundlage und Spielarten', () => {
   assert.deepEqual(Object.keys(GAMES), ["poker","maumau","farbenchaos","maexchen","schocken","huetchen","zehnetappen","stapelrennen","schwimmen","blackjack","kniffel","schiffe","viergewinnt","shutthebox","zehntausend","muehle","schaetzmeister","schlagfertig","werhatdasgesagt","mogeln","praesident","durak","omaha","wuerfelpoker","luegenwuerfel","chicago","reversi","dame","domino","zahlenzoo","gedaechtnis-kueche","pfeilfieber","sortierstation","tickendes-paket","werwolf","wer-bin-ich","kritzelpost","bildunterschrift","meme-duell","malen-raten","broeckelboden","kronenjagd","laser-huepfer","sechs-nimmt","monopoly-deal","monopoly","spiel-des-lebens","scotland-yard","hex","wuerfelduell","risiko-wuerfeln","story-chaos","zahlenreihe","wuerfeljagd","monsterwuerfel","wuerfel-auktion","backgammon","hearts","five-card-draw","scrabble","omaha-hi-lo","short-deck","seven-card-stud","schach","exploding-deck","doppelagent","luegenbaron","skat","doppelkopf","gebietskampf","staedtehandel","stichmeister","labyrinth-brett","schatzinsel","jaeger-schatten","infektionsjagd","letzter-schutzplatz","regelwahnsinn","geschenkfaenger","rhythmus-rausch","stillgestanden","bomben-duell","schubsarena","scheinwerfer-flucht","minenlauf","labyrinth-chaos","puzzle-panik","wortjagd","kistenchaos","gummiband-challenge","turmbauer","fallenbauer","geschenkdiebe","schatzgraeber","brueckenroulette","reaktor-notfall"]);
@@ -189,7 +188,7 @@ test('Mäxchen: Werte und Reihenfolge', () => {
 
 test('Mäxchen: würfeln, höher ansagen, anzweifeln – der Wurf bleibt geheim', () => {
   const { r, ids: [a, b, c] } = setup(Maexchen);
-  r.roll = seq(5, 3, 4, 1, 6, 6);
+  r.roll = rolls(5, 3, 4, 1, 6, 6);
   assert.throws(() => r.announce(a, 53), /Erst würfeln/);
   r.throwDice(a);
   assert.deepEqual(r.view(a).g.cup, [5, 3]);
@@ -214,7 +213,7 @@ test('Mäxchen: würfeln, höher ansagen, anzweifeln – der Wurf bleibt geheim'
 
 test('Mäxchen: zwei Leben bei Mäxchen, Geltenlassen, wer raus ist, und der Sieger', () => {
   const { r, ids: [a, b] } = setup(Maexchen, ['Anna', 'Ben'], { lives: 2 });
-  r.roll = seq(2, 1);
+  r.roll = rolls(2, 1);
   r.throwDice(a); r.announce(a, MAEXCHEN);
   assert.throws(() => r.throwDice(b), /Anzweifeln oder Geltenlassen/);
   r.doubt(b); // stimmt → Ben verliert 2 und ist raus
@@ -223,7 +222,7 @@ test('Mäxchen: zwei Leben bei Mäxchen, Geltenlassen, wer raus ist, und der Sie
   assert.equal(r.scores[a], 1);
   // Neue Runde: Geltenlassen kostet eins
   r.start(a);
-  r.roll = seq(3, 1);
+  r.roll = rolls(3, 1);
   const first = r.currentId, second = r.order.find((x) => x !== first);
   r.throwDice(first); r.announce(first, MAEXCHEN);
   r.accept(second);
@@ -244,17 +243,17 @@ test('Schocken: Wertung der Würfe', () => {
 test('Schocken: Würfe festlegen, liegen lassen, Deckel vom Stapel', () => {
   const { r, ids: [a, b, c] } = setup(Schocken);
   // Anna: 6-5-3, lässt 6 und 5 liegen, wirft 1 → 6-5-1, hört nach 2 Würfen auf → alle dürfen nur 2
-  r.roll = seq(6, 5, 3, 1);
+  r.roll = rolls(6, 5, 3, 1);
   r.throwDice(a);
   r.throwDice(a, [0, 1]);
   assert.deepEqual(r.dice[a], [6, 5, 1]);
   r.stop(a);
   assert.equal(r.maxThrows, 2);
   // Ben: General 4 im ersten Wurf, stoppt
-  r.roll = seq(4, 4, 4);
+  r.roll = rolls(4, 4, 4);
   r.throwDice(b); r.stop(b);
   // Carla: zwei Würfe, dann automatisch fertig: 2-3-5
-  r.roll = seq(2, 2, 3, 3, 5, 6);
+  r.roll = rolls(2, 2, 3, 3, 5, 6);
   r.throwDice(c);
   r.throwDice(c, [1]); // zweiter Wurf = Maximum → automatisch fertig, Durchgang wird ausgewertet
   // Carla 5-3-2 ist die Schlechteste, Ben (General) bestimmt 3 Deckel
@@ -266,11 +265,11 @@ test('Schocken: Würfe festlegen, liegen lassen, Deckel vom Stapel', () => {
 
 test('Schocken: Gleichstand – weniger Würfe gewinnt; Schock aus beendet die Halbzeit', () => {
   const { r, ids: [a, b] } = setup(Schocken, ['Anna', 'Ben']);
-  r.roll = seq(6, 5, 2, 1, 6, 5, 1, 2);
+  r.roll = rolls(6, 5, 2, 1, 6, 5, 1, 2);
   r.throwDice(a); r.throwDice(a, [0, 1]); r.stop(a); // 6-5-1 in 2 Würfen
   r.throwDice(b); r.throwDice(b, [0, 1]);              // 6-5-2 in 2 Würfen (fertig)
   assert.equal(r.lastPass.worst, a, '6-5-1 ist schlechter als 6-5-2');
-  r.roll = seq(1, 1, 1, 2, 3, 3);
+  r.roll = rolls(1, 1, 1, 2, 3, 3);
   const first = r.currentId, other = r.order.find((x) => x !== first);
   r.throwDice(first); r.stop(first);
   r.throwDice(other);
@@ -281,7 +280,7 @@ test('Schocken: Gleichstand – weniger Würfe gewinnt; Schock aus beendet die H
 test('Schocken: Stapel leer → Deckel wandern, wer alle hat, verliert', () => {
   const { r, ids: [a, b] } = setup(Schocken, ['Anna', 'Ben']);
   r.stack = 0; r.held = { [a]: 12, [b]: 1 };
-  r.roll = seq(2, 3, 5, 4, 4, 4); // Anna 5-3-2, Ben General
+  r.roll = rolls(2, 3, 5, 4, 4, 4); // Anna 5-3-2, Ben General
   r.throwDice(a); r.stop(a);
   r.throwDice(b); // Anna hat nach einem Wurf aufgehört → auch Ben nur einer
   assert.equal(r.phase, 'over');
@@ -292,10 +291,10 @@ test('Schocken: Stapel leer → Deckel wandern, wer alle hat, verliert', () => {
 // ---------- Mensch ärgere Dich nicht ----------
 test('Mensch ärgere Dich nicht: drei Versuche, mit 6 raus, nach 6 nochmal', () => {
   const { r, ids: [a, b] } = setup(Huetchen, ['Anna', 'Ben']);
-  r.roll = seq(2, 3, 4);
+  r.roll = rolls(2, 3, 4);
   r.throwDice(a); r.throwDice(a); r.throwDice(a);
   assert.equal(r.currentId, b, 'nach drei Versuchen ist der Nächste dran');
-  r.roll = seq(6, 5);
+  r.roll = rolls(6, 5);
   r.throwDice(b);
   assert.deepEqual(r.options, [0], 'mit einer 6 muss man raus');
   r.move(b, 0);
@@ -312,21 +311,21 @@ test('Mensch ärgere Dich nicht: schlagen, Ziel nur passend, nicht überspringen
   const { r, ids: [a, b] } = setup(Huetchen, ['Anna', 'Ben']);
   // Ben (Startfeld 10) steht auf Feld 13 = Annas Fortschritt 13
   r.pieces[a] = [10, -1, -1, -1]; r.pieces[b] = [3, -1, -1, -1];
-  r.roll = seq(3);
+  r.roll = rolls(3);
   r.throwDice(a);
   r.move(a, 0);
   assert.equal(r.pieces[b][0], -1, 'geschlagen');
   // Ziel: Fortschritt 38 mit einer 6 → 44 gibt es nicht
   r.turn = 0; r.pieces[a] = [38, 40, 41, 42]; r.rolled = null;
-  r.roll = seq(6);
+  r.roll = rolls(6);
   r.throwDice(a);
   assert.deepEqual(r.options, [], 'kein Zug: zu weit');
   r.turn = 0; r.pieces[a] = [38, 40, 41, 42]; r.rolled = null;
-  r.roll = seq(5);
+  r.roll = rolls(5);
   r.throwDice(a);
   assert.deepEqual(r.options, [], 'eigene Hütchen im Ziel nicht überspringen');
   r.turn = 0; r.pieces[a] = [38, 41, 42, 43]; r.rolled = null;
-  r.roll = seq(2);
+  r.roll = rolls(2);
   r.throwDice(a);
   assert.deepEqual(r.options, [0]);
   r.move(a, 0);
@@ -335,7 +334,7 @@ test('Mensch ärgere Dich nicht: schlagen, Ziel nur passend, nicht überspringen
 });
 
 // ---------- Phase 10 ----------
-const card = (c, n, id = Math.random()) => ({ id, c, n });
+let cardId = 0; const card = (c, n, id = `karte-${++cardId}`) => ({ id, c, n });
 test('Phase 10: Gruppen mit Jokern und Aufteilen in die Phase', () => {
   assert.ok(validGroup('set', [card('r', 7), card('b', 7), card('j', 0)]));
   assert.ok(!validGroup('set', [card('r', 7), card('b', 8)]));

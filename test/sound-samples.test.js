@@ -3,10 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { SAMPLE_BASE, SAMPLE_SETS } from '../public/sound/samples/catalog.js';
 import { createSoundEngine, loadPalette, PALETTES, MIXER_DEFAULTS } from '../public/sound/engine.js';
+import { settle } from './helpers/clock.js';
 
-const DIR = 'public/sound/samples';
+const root = fileURLToPath(new URL('../', import.meta.url)), DIR = join(root, 'public/sound/samples');
+// Das Laden läuft über Zusagen (Promises): höchstens so viele Runden abarbeiten, wie nötig sind
+async function until(ready, what) { for (let i = 0; i < 50 && !ready(); i++) await settle(); assert.ok(ready(), what); }
 const LONG_EVENTS = new Set(['win', 'lose', 'highlight', 'call', 'catch', 'end']);
 // MPEG-1 Layer III: Dauer über die Frames zählen (keine externen Werkzeuge in CI nötig).
 function mp3Seconds(buf) {
@@ -43,12 +47,12 @@ test('Aufnahmen: jede Katalogdatei existiert, ist eine kleine MP3 und hält die 
 });
 
 test('Aufnahmen: jede Datei steht mit Kenney-Quelle und CC0 in SOUND_LICENSES.md', () => {
-  const md = readFileSync('docs/design/SOUND_LICENSES.md', 'utf8');
+  const md = readFileSync(join(root, 'docs/design/SOUND_LICENSES.md'), 'utf8');
   assert.match(md, /Creative Commons Zero \(CC0 1\.0\)/);
   for (const file of allFiles()) assert.match(md, new RegExp('\\| `' + file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '` \\| [^|]+ \\| `[^`]+\\.ogg` \\|'), file);
   const rows = md.split('\n').filter((l) => l.startsWith('| `'));
   assert.equal(rows.length, allFiles().length, 'keine verwaisten Einträge');
-  assert.ok(existsSync('scripts/sound/build_samples.py'), 'Aufbereitung nachvollziehbar');
+  assert.ok(existsSync(join(root, 'scripts/sound/build_samples.py')), 'Aufbereitung nachvollziehbar');
 });
 
 test('Aufnahmen: jede Palette ordnet ihren Ereignissen vorhandene Gruppen zu, Effekte bleiben kurz', async () => {
@@ -83,7 +87,7 @@ test('Engine: spielt Aufnahmen, wechselt Varianten, fällt ohne Dateien auf die 
   const isSample = (n) => n.buffer?.duration === 0.3;
   assert.ok(started.length > 0 && !started.some(isSample), 'Ersatzton');
   assert.ok(fetched.includes('/sound/samples/card-place/1.mp3'));
-  await new Promise((r) => setTimeout(r, 20));
+  await until(() => engine.samplesReady >= SAMPLE_SETS['card-place'].files.length, 'Aufnahmen für „card“ laden');
   assert.ok(engine.samplesReady >= SAMPLE_SETS['card-place'].files.length);
   started.length = 0;
   const picks = [];
@@ -91,7 +95,7 @@ test('Engine: spielt Aufnahmen, wechselt Varianten, fällt ohne Dateien auf die 
   assert.ok(picks.every((b) => b && b.duration === 0.3), 'Aufnahme statt Ton');
   assert.ok(picks.every((b, i) => i === 0 || b !== picks[i - 1]), 'nie zweimal dieselbe Variante hintereinander');
   // Palette wechseln lädt deren Gruppen.
-  await engine.use('casino'); await new Promise((r) => setTimeout(r, 20));
+  await engine.use('casino'); await until(() => fetched.some((u) => u.startsWith('/sound/samples/win-sax/')), 'Aufnahmen der Palette laden');
   assert.ok(fetched.some((u) => u.startsWith('/sound/samples/win-sax/')));
   await engine.dispose();
   // Ohne fetch (alte Browser, Node): immer die Töne.

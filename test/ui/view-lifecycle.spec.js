@@ -1,4 +1,4 @@
-﻿import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect, login, selectGame } from './helpers.js';
 import { expectRoomAction as command } from './room-action.js';
 
 // Replace only the UI timers under test. Socket.IO and the rest of the app keep their real clocks.

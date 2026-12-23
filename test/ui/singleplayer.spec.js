@@ -1,15 +1,14 @@
 import {test,expect,login} from './helpers.js';
-import {mkdirSync} from 'node:fs';
 import {create as sudoku} from '../../public/singleplayer/sudoku-logic.js';
 import {create as number} from '../../public/singleplayer/2048-logic.js';
 import {create as defense} from '../../public/singleplayer/wellenwacht-logic.js';
 import {GAMES,SINGLEPLAYER_GAMES} from '../../games/index.js';
 import {sortGames} from '../../games/game-sort.js';
+import { SCREENS, takeShot, fitsWidth } from './screens.js';
 const SOLO_COUNT=Object.keys(SINGLEPLAYER_GAMES).length;
 
-const path=process.env.SOLO_CAPTURE_EVIDENCE==='1'?'docs/solo-games/screenshots':'artifacts/solo-screenshots';
-mkdirSync(path,{recursive:true});
-async function shot(page,testInfo,name){mkdirSync(path,{recursive:true});await page.screenshot({path:`${path}/${name}-${testInfo.project.name}.png`,fullPage:true});}
+const EVIDENCE = { keep: 'SOLO_CAPTURE_EVIDENCE', dir: 'docs/solo-games/screenshots' };
+const shot = (page, info, name) => takeShot(page, info, name, { ...EVIDENCE, projectLast: true });
 async function route(page,id){await page.evaluate((id)=>{location.hash='#solo/'+id;},id);await expect(page.locator(`[data-solo="${id}"]`)).toBeVisible();}
 async function start(page){await page.locator('[data-setup] button[type=submit]').click();}
 async function saved(page,id){return page.evaluate((id)=>JSON.parse(localStorage.getItem('poker:singleplayer:'+id))?.state,id);}
@@ -60,7 +59,7 @@ test('Wellenwacht builds, upgrades, sells, starts waves and restores a paused si
 
 test('Wellenwacht second map, mobile zoom and end states',async({page,app},info)=>{
   await login(page,app);await route(page,'wellenwacht');await page.locator('[name=map]').selectOption('delta');await page.locator('[name=difficulty]').selectOption('easy');await start(page);await page.locator('[data-zoom]').check();await expect(page.locator('.ww-board')).toHaveClass(/zoom/);
-  if(info.project.name==='mobil'){expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.locator('.ww-scroll').evaluate((el)=>{el.scrollLeft=200;});await page.locator('[data-cell="67"]').click();expect(await page.locator('.ww-scroll').evaluate((el)=>el.scrollLeft)).toBeGreaterThan(0);}
+  if(info.project.name==='mobil'){expect(await fitsWidth(page)).toBe(true);await page.locator('.ww-scroll').evaluate((el)=>{el.scrollLeft=200;});await page.locator('[data-cell="67"]').click();expect(await page.locator('.ww-scroll').evaluate((el)=>el.scrollLeft)).toBeGreaterThan(0);}
   await page.locator('[data-zoom]').uncheck();await shot(page,info,'wellenwacht-delta');
   const win=defense({map:'delta'});win.wave=12;win.status='won';await seed(page,'wellenwacht',win);await expect(page.locator('.sp-result h2')).toHaveText('Basis gerettet!');await shot(page,info,'wellenwacht-won');
   const loss=defense();loss.lives=0;loss.status='lost';await seed(page,'wellenwacht',loss);await expect(page.locator('.sp-result h2')).toHaveText('Basis gefallen');await shot(page,info,'wellenwacht-lost');
@@ -72,7 +71,7 @@ test('corrupt and unsupported saves do not crash or silently overwrite existing 
 });
 
 test('direct solo entry works without a profile or Discord and has no horizontal page overflow',async({page,app})=>{
-  await page.goto(app.url+'/#solo/sudoku');await page.getByLabel('Passwort').fill(app.password);await page.getByRole('button',{name:'Reinkommen'}).click();await expect(page.locator('[data-solo=sudoku]')).toBeVisible();await expect(page.locator('#profile-dlg')).not.toBeVisible();await start(page);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.goto(app.url+'/#solo/sudoku');await page.getByLabel('Passwort').fill(app.password);await page.getByRole('button',{name:'Reinkommen'}).click();await expect(page.locator('[data-solo=sudoku]')).toBeVisible();await expect(page.locator('#profile-dlg')).not.toBeVisible();await start(page);expect(await fitsWidth(page)).toBe(true);
 });
 
 test('all nine additional single-player games are completed on the roadmap and playable from the library',async({page,app})=>{
@@ -88,8 +87,8 @@ test('blocked browser storage still allows local play and reduced motion prevent
 
 test('local games stay responsive across six viewports and keep settings across language changes',async({page,app},info)=>{
   test.skip(info.project.name!=='desktop','Viewport matrix is shared by both projects.');test.setTimeout(120000);await login(page,app);
-  for(const [width,height] of [[1920,1080],[1440,900],[768,1024],[390,844],[360,800],[900,450]]){
-    await page.setViewportSize({width,height});for(const id of ['sudoku','2048','wellenwacht']){await route(page,id);if(await page.locator('[data-setup]').isVisible())await start(page);if(await page.locator('.sp-paused').isVisible())await page.locator('.sp-paused [data-action=pause]').click();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${id} at ${width}`).toBe(true);await page.screenshot({path:`${path}/${id}-${width}x${height}.png`,fullPage:true});}
+  for(const [width,height] of SCREENS){
+    await page.setViewportSize({width,height});for(const id of ['sudoku','2048','wellenwacht']){await route(page,id);if(await page.locator('[data-setup]').isVisible())await start(page);if(await page.locator('.sp-paused').isVisible())await page.locator('.sp-paused [data-action=pause]').click();expect(await fitsWidth(page),`${id} at ${width}`).toBe(true);await takeShot(page,info,`${id}-${width}x${height}`,{...EVIDENCE,project:false});}
   }
   await route(page,'wellenwacht');await page.locator('[data-zoom]').check();await page.locator('.sp-common [data-action=new]').click();await page.locator('[name=map]').selectOption('delta');await page.locator('[name=difficulty]').selectOption('hard');await page.locator('#hub-language select').selectOption('en');await expect(page.locator('[name=map]')).toHaveValue('delta');await expect(page.locator('[name=difficulty]')).toHaveValue('hard');await start(page);await expect(page.locator('[data-zoom]')).toBeChecked();
 });

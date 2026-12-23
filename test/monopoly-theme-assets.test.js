@@ -3,9 +3,8 @@
 // (zwei Builds, Wiederverwendung, Qualitätsgrenze) prüft test/ui/monopoly-theme-build.spec.js.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync, existsSync, statSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync, existsSync, statSync } from 'node:fs';
 import { createServer, get as httpGet } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import express from 'express';
 import { BOARD } from '../public/games/monopoly/data.js';
@@ -16,12 +15,13 @@ import { readSpec } from '../scripts/build-monopoly-theme.mjs';
 import { themeAssets, THEME_ASSET_PATH } from '../server/theme-assets.js';
 import { Room } from '../games/monopoly/room.js';
 import { startServer } from './helpers/server.js';
+import { tempDir } from './helpers/temp-dir.js';
 
 // PNG-Kopf (IHDR 1000×600, RGBA) mit etwas Inhalt dahinter
 const PNG_HEAD = Buffer.concat([Buffer.from('89504e470d0a1a0a0000000d49484452000003e80000025808060000000000', 'hex'), Buffer.alloc(24)]);
 const FIXTURE = join(import.meta.dirname, 'fixtures', 'monopoly-theme', 'dist');
 const manifest = () => structuredClone(readBundle(FIXTURE));
-const tmp = (p) => mkdtempSync(join(tmpdir(), p));
+const tmp = (p) => tempDir(p);
 const copyBundle = () => { const d = tmp('mtheme-'); cpSync(FIXTURE, d, { recursive: true }); return d; };
 const asset = (m, id) => m.assets.find((a) => a.id === id);
 const errorsOf = (m, o) => validateManifest(m, o);

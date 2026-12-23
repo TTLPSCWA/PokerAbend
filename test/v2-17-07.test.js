@@ -1,8 +1,7 @@
 // V2-17 (Admin-Moderation) und V2-07 (Tickets, Planungen, Rückblicke, Presence an die Spieler-Identität).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createAccountStore } from '../server/account-store.js';
 import { createIdentity, GUEST_COOKIE } from '../server/identity.js';
@@ -15,6 +14,8 @@ import { rebindGameIds } from '../server/rebind.js';
 import { GAMES } from '../games/index.js';
 import { startServer } from './helpers/server.js';
 import { socketClients } from './helpers/socket.js';
+import { tempDir } from './helpers/temp-dir.js';
+import { cookieBrowser } from './helpers/http.js';
 
 const SECRET = 'test-secret-v2-17-07', ADMIN = 'admin-v2-17-pw';
 const ANNA = 'a1'.repeat(16), BEN = 'b2'.repeat(16), CARA = 'c3'.repeat(16), OLD = 'd4'.repeat(32 / 2);
@@ -44,7 +45,7 @@ function seed(dir) {
 // V2-07-Tickettest mit Cara davor laufen) und der Ticket-/Protokolltest erwartet die Protokolleinträge der vorherigen Tests
 // (Anmeldung fehlgeschlagen, Rückblick/Partie aus- und eingeblendet). Neue Servertests nur hinten anfügen oder eigene Daten nutzen.
 before(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'v2-17-07-')); seed(dataDir);
+  dataDir = tempDir('v2-17-07-'); seed(dataDir);
   server = await startServer({ dataDir, env: { SESSION_SECRET: SECRET, ADMIN_PASSWORD: ADMIN, TICKET_ADMIN_PASSWORD: 'ticket-admin-pw', TRUST_PROXY: '1' } });
   URL = server.url;
 });
@@ -61,16 +62,13 @@ const connected = (s, timeout = 5000) => new Promise((resolve, reject) => {
 });
 let ipCounter = 0;
 function browser(accountId = null) {
-  const jar = {}, ip = `10.1.0.${++ipCounter}`; // jeder „Browser“ hat eine eigene Adresse, damit sich die Limits der Tests nicht überlagern
-  if (accountId) jar[GUEST_COOKIE] = createIdentity({ secret: SECRET }).issue(accountId);
-  const take = (res) => { for (const c of res.headers.getSetCookie()) { const [kv] = c.split(';'); const i = kv.indexOf('='); if (/Max-Age=0/.test(c)) delete jar[kv.slice(0, i)]; else jar[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } };
-  const header = () => Object.entries(jar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ');
-  const send = async (method, path, body, extra = {}) => { const res = await fetch(URL + path, { method, headers: { cookie: header(), 'x-forwarded-for': ip, ...(body ? { 'content-type': 'application/json' } : {}), 'x-requested-with': 'spieleabend', ...extra }, body: body ? JSON.stringify(body) : undefined }); take(res); return res; };
-  const b = { jar,
-    get: (p) => send('GET', p), post: (p, body = {}, extra) => send('POST', p, body, extra), patch: (p, body = {}) => send('PATCH', p, body), del: (p) => send('DELETE', p),
+  // jeder „Browser“ hat eine eigene Adresse, damit sich die Limits der Tests nicht überlagern
+  const cookies = accountId ? { [GUEST_COOKIE]: encodeURIComponent(createIdentity({ secret: SECRET }).issue(accountId)) } : {};
+  const b = cookieBrowser(URL, { cookies, headers: { 'x-forwarded-for': `10.1.0.${++ipCounter}` } });
+  return Object.assign(b, {
     json: async (res) => ({ status: res.status, data: await res.json().catch(() => ({})) }),
-    socket() { return sockets({ headers: { cookie: header() }, track: [] }); } };
-  return b;
+    socket: () => sockets({ headers: { cookie: b.header() }, track: [] }),
+  });
 }
 async function admin() { const b = browser(); assert.equal((await b.post('/admin/api/login', { password: ADMIN })).status, 200); return b; }
 
@@ -84,7 +82,7 @@ test('V2-17: alle Moderations-Endpunkte brauchen die Admin-Anmeldung, Schreibzug
   }
   const a = await admin();
   assert.equal((await a.post('/admin/api/rounds/' + ROUND + '/hide', { hidden: true }, { 'x-requested-with': 'fremd' })).status, 403, 'ohne Admin-Seiten-Header');
-  const res = await fetch(URL + '/admin/api/players/merge', { method: 'POST', headers: { cookie: Object.entries(a.jar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; '), 'x-forwarded-for': '10.9.9.9', 'x-requested-with': 'spieleabend', 'content-type': 'text/plain' }, body: '{}' });
+  const res = await fetch(URL + '/admin/api/players/merge', { method: 'POST', headers: { cookie: a.header(), 'x-forwarded-for': '10.9.9.9', 'x-requested-with': 'spieleabend', 'content-type': 'text/plain' }, body: '{}' });
   assert.equal(res.status, 415);
   // Das Gruppen-/Ticket-Admin-Cookie ersetzt die Admin-Anmeldung nicht
   const ticketAdmin = browser(); await ticketAdmin.post('/api/tickets/admin/login', { password: 'ticket-admin-pw' });
@@ -220,7 +218,7 @@ test('V2-17: Update ankündigen bleibt unverändert nutzbar', async () => {
 
 // ---------- V2-07: Bausteine ----------
 test('V2-07: Rückblick-Spieler tragen die Game-ID; alte Rückblicke ohne bleiben gültig; Zusammenführen und Löschen folgen', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'v2-07-reviews-'));
+  const dir = tempDir('v2-07-reviews-');
   const room = { unlisted: false, partyProgram: { id: REVIEW, config: { name: 'Abend', mode: 'abend' }, status: 'done', plan: [{}], roster: [{ id: 'r1', name: 'Anna', avatar: '🦊', team: null }, { id: 'r2', name: 'Gast', avatar: '🦊', team: null }], scores: {}, startedAt: 1, endedAt: 2,
     results: [{ index: 0, game: 'maumau', at: 2, scoreLabel: 'Punkte', lowWins: false, points: { r1: 3, r2: 1 }, raw: { r1: 3, r2: 1 }, winners: ['r1'] }] } };
   const r = reviewFromRoom(room, GAMES, 5, (id) => (id === 'r1' ? '#ABCD' : null));
@@ -238,7 +236,7 @@ test('V2-07: Rückblick-Spieler tragen die Game-ID; alte Rückblicke ohne bleibe
 });
 
 test('V2-07: Ticket- und Planungsspeicher – gameId optional, rebind trifft nur gameId-Felder, alter Bestand lädt', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'v2-07-stores-'));
+  const dir = tempDir('v2-07-stores-');
   const tickets = createTicketStore({ dir, games: Object.keys(GAMES) });
   const t = tickets.create({ title: '#ABCD', description: 'Titel gleicht einer Game-ID, bleibt unberührt.', type: 'idea', game: '' }, { id: 'ab'.repeat(16), name: 'Anna', avatar: '🦊', gameId: '#ABCD' });
   assert.equal(t.author.gameId, '#ABCD');
@@ -264,7 +262,7 @@ test('V2-07: Presence – dieselbe Person in zwei Tabs ist eine Zeile, gleichnam
 });
 
 test('V2-17: ausgeblendete Runden zählen weder für Erfolgsprofil, Konto-Zusammenfassung noch Ranglisten-Summary', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'v2-17-lb-'));
+  const dir = tempDir('v2-17-lb-');
   const lb = createLeaderboard(dir);
   const two = [{ accountId: ANNA, name: 'Anna', win: true, points: 3 }, { accountId: BEN, name: 'Ben', win: false, points: 1 }];
   lb.recordRound({ id: ROUND, game: 'maumau', ranked: true, players: two }); lb.recordRound({ id: ROUND2, game: 'maumau', ranked: true, players: two });

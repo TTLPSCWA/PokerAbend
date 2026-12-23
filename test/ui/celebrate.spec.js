@@ -1,5 +1,8 @@
-import {test,expect,login,selectGame} from './helpers.js';
+import { test, expect, login, openRoomPeer } from './helpers.js';
 import {writeFileSync} from 'node:fs';
+import { fitsWidth } from './screens.js';
+import { winFourInARow, hostRoom } from './table.js';
+import { expectRoomAction as emit } from './room-action.js';
 async function demo(page,app,level,options={}){
  await login(page,app);await page.addInitScript(()=>window.__soundLog=[]);
  await page.evaluate(()=>window.__soundLog=[]);
@@ -18,7 +21,7 @@ for(const level of [1,2,3])test(`EXP-F4 stage ${level}: authoritative scores, po
  await expect.poll(()=>page.locator('.winner-visual').first().textContent()).toBe(level===3?'6':level===1?'24.5':'24');
  if(level>=2){await expect(page.locator('.winner-podium')).toBeVisible();await expect.poll(()=>page.evaluate(()=>__soundLog.some(e=>e.event==='confirm'&&e.palette==='casino'))).toBe(true);}
  if(level===3){await expect(page.locator('.winner-trophy svg')).toBeVisible();await expect(page.locator('.winner-summary')).toContainText('2');await expect(page.locator('.winner-best')).toContainText('Anna: 3');}
- expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ expect(await fitsWidth(page)).toBe(true);
  await page.locator('#stage-test').screenshot({path:info.outputPath('stage-'+level+'.png')});
 });
 test('EXP-F4 reduction, pause, watching and repeated render never replay celebration',async({page,app})=>{
@@ -40,22 +43,22 @@ test('EXP-F4 newer result finishes counters and confetti before installing final
  expect(await page.locator('#stage-test').evaluate(root=>root.getAnimations({subtree:true}).length)).toBe(0);
 });
 for(const endLevel of [2,3])test(`EXP-F4 real kit game ends with stage ${endLevel}, reload keeps final scores and no replay`,async({page,app,browser},info)=>{
- await login(page,app);await selectGame(page,'viergewinnt');await page.locator('#host-form button[type=submit]').click();await page.evaluate(()=>send('sit'));
- const code=await page.evaluate(()=>lastState.code),context=await browser.newContext({...info.project.use,viewport:page.viewportSize()}),other=await context.newPage();
+ await hostRoom(page, app, 'viergewinnt');
+ const code=await page.evaluate(()=>lastState.code),{ page: other, context } = await openRoomPeer(browser, app, { code, name: 'Ben', contextOptions: {...info.project.use,viewport:page.viewportSize()} });
  try{
-  await login(other,app,'Ben');await other.evaluate(code=>joinAndEnter(code,'sit'),code);await expect.poll(()=>page.evaluate(()=>lastState.players.filter(p=>p.seated).length)).toBe(2);if(endLevel===3){expect((await page.evaluate(()=>send('programSave',{name:'Testabend',mode:'abend',entries:[{game:'viergewinnt'}]}))).ok).toBe(true);expect((await page.evaluate(()=>send('programStart'))).ok).toBe(true);}else expect((await page.evaluate(()=>send('start'))).ok).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>lastState.players.filter(p=>p.seated).length)).toBe(2);if(endLevel===3){await emit(page, 'programSave', {name:'Testabend',mode:'abend',entries:[{game:'viergewinnt'}]});await emit(page, 'programStart');}else await emit(page, 'start');
   await expect.poll(()=>page.evaluate(()=>lastState.phase)).toBe('playing');
-  for(let i=0;i<7;i++){const actor=await page.evaluate(()=>lastState.turnId===lastState.you.id)?page:other;const before=await page.evaluate(()=>lastState.turnId);await expect.poll(()=>actor.evaluate(()=>lastState.turnId===lastState.you.id)).toBe(true);expect((await actor.evaluate(col=>send('drop',{col}),i%2===0?0:1)).ok).toBe(true);await expect.poll(()=>page.evaluate(before=>lastState.phase==='over'||lastState.turnId!==before,before)).toBe(true);}
+  await winFourInARow([page,other]);
   await expect(page.locator(`.kg-over [data-winner-level="${endLevel}"]`)).toBeVisible();
   await page.reload();await expect(page.locator(`.kg-over [data-winner-level="${endLevel}"]`)).toBeVisible();await expect(page.locator('.winner-paper')).toHaveCount(0);
   await expect(page.locator('.kg-over-acts [data-kit="closeResult"]')).toBeVisible();if(endLevel===3)await expect(page.locator('.kg-over .winner-best')).toBeVisible();
  }finally{await context.close();}
 });
 test('EXP-F4 poker helper handles a real confirmed hand end',async({page,app,browser},info)=>{
- await login(page,app);await selectGame(page,'poker');await page.locator('#host-form button[type=submit]').click();await page.locator('[data-sit]').first().click();
- const code=await page.evaluate(()=>lastState.code),context=await browser.newContext({...info.project.use,viewport:page.viewportSize()}),other=await context.newPage();
- try{await login(other,app,'Ben');await other.evaluate(code=>joinAndEnter(code,'watch'),code);await other.locator('[data-sit]').first().click();await expect.poll(()=>page.evaluate(()=>lastState.seats.filter(Boolean).length)).toBe(2);expect((await page.evaluate(()=>send('start'))).ok).toBe(true);await expect.poll(()=>page.evaluate(()=>!!lastState.hand&&!lastState.hand.done)).toBe(true);
- const actor=await page.evaluate(()=>lastState.hand.toAct===lastState.you.seat)?page:other;expect((await actor.evaluate(()=>send('action',{type:'fold'}))).ok).toBe(true);await expect(page.locator('#game > [data-winner-level="1"]')).toBeVisible();
+ await hostRoom(page, app, 'poker', { sit: false });await page.locator('[data-sit]').first().click();
+ const code=await page.evaluate(()=>lastState.code),{ page: other, context } = await openRoomPeer(browser, app, { code, name: 'Ben', mode: 'watch', contextOptions: {...info.project.use,viewport:page.viewportSize()} });
+ try{await other.locator('[data-sit]').first().click();await expect.poll(()=>page.evaluate(()=>lastState.seats.filter(Boolean).length)).toBe(2);await emit(page, 'start');await expect.poll(()=>page.evaluate(()=>!!lastState.hand&&!lastState.hand.done)).toBe(true);
+ const actor=await page.evaluate(()=>lastState.hand.toAct===lastState.you.seat)?page:other;await emit(actor, 'action', {type:'fold'});await expect(page.locator('#game > [data-winner-level="1"]')).toBeVisible();
  // Panel darf weder unter dem Dock stecken noch den eigenen Platz unten verdecken.
  await expect.poll(()=>page.evaluate(()=>{const R=s=>{const e=document.querySelector(s),r=e?.getBoundingClientRect();return r&&r.width>0?r:null};const st=R('#game > [data-result-stage]'),dock=R('#dock'),me=R(`[data-seat="${lastState.you.seat}"]`),hit=(a,b)=>!!a&&!!b&&a.bottom>b.top+1&&a.top<b.bottom-1&&a.right>b.left+1&&a.left<b.right-1;return {inView:st.top>=0&&st.bottom<=innerHeight+1,dock:hit(st,dock),seat:hit(st,me)};})).toEqual({inView:true,dock:false,seat:false});
  }finally{await context.close();}

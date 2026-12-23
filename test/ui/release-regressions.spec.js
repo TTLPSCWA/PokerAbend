@@ -1,8 +1,9 @@
 import { extent, size } from '../../public/singleplayer/blockpuzzle-logic.js';
-import {test,expect,login,selectGame} from './release-helpers.js';
+import {test,expect,login} from './release-helpers.js';
+import { fitsWidth } from './screens.js';
+import { hostRoom } from './table.js';
 async function start(page,app,id){
- await login(page,app);await selectGame(page,id);await page.locator('#host-form button[type=submit]').click();
- await page.evaluate(()=>send('sit'));await page.evaluate(()=>send('addBot'));await page.evaluate(()=>send('start'));
+ await hostRoom(page,app,id,{bots:1,start:true});
  await page.evaluate(()=>window.gameRulesReady);await page.evaluate(()=>I18n.select('en'));
 }
 test('Release regression: Kniffel score labels and kept dice switch from German to English in the running game',async({page,app})=>{
@@ -96,6 +97,6 @@ test('Release regression: enlarged phone boards retain horizontal position when 
       expect((await save()).placed).toBe(state.placed + 1);
     }
     await assertOffset();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await fitsWidth(page)).toBe(true);
   });
 });

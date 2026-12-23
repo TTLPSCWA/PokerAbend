@@ -1,16 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import express from 'express';
 import { once } from 'node:events';
 import { createAdmin } from '../server/admin.js';
 import { createMemePackLibrary } from '../server/meme-pack-library.js';
+import { testDirectory } from './helpers/temp-dir.js';
 
 function disk(t) {
-  const path = mkdtempSync(join(tmpdir(),'meme-pack-test-'));
-  t.after(()=>rmSync(path,{recursive:true,force:true}));
+  const path = testDirectory(t, 'meme-pack-test-');
+
   return path;
 }
 const original = {

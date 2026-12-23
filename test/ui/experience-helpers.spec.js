@@ -1,7 +1,9 @@
-import {test,expect,login,selectGame,expectSmoothMotion,expectSound,expectNoLeak,waitForServerView} from './helpers.js';
+import { test, expect, login, expectSmoothMotion, expectSound, expectNoLeak, waitForServerView, openRoomPeer } from './helpers.js';
 import {setup} from '../helpers/leak-audit.js';
 import {GAMES} from '../../games/index.js';
 import {writeFileSync} from 'node:fs';
+import { expectRoomAction as emit } from './room-action.js';
+import { hostRoom } from './table.js';
 
 test('EXP-F6 expectSmoothMotion: actual motion, default device budget, 4x CPU',async({page,app},info)=>{
  await login(page,app);await page.goto(app.url+'/motion/test-motion.html');await expect.poll(()=>page.evaluate(()=>!!window.motionDemo)).toBe(true);
@@ -27,11 +29,11 @@ test('EXP-F6 expectSound: real engine log, palette matcher and missing event cou
  await page.evaluate(()=>{delete window.__soundLog;});await expect(expectSound(page,'confirm')).rejects.toThrow(/Enable window.__soundLog/);
 });
 test('EXP-F6 expectNoLeak: real player views, transient animation and tampered browser state',async({page,app,browser},info)=>{
- await login(page,app);await selectGame(page,'maumau');await page.locator('#host-form button[type=submit]').click();await page.evaluate(()=>send('sit'));
- const code=await page.evaluate(()=>lastState.code),context=await browser.newContext({...info.project.use,viewport:page.viewportSize()}),other=await context.newPage();
+ await hostRoom(page, app, 'maumau');
+ const code=await page.evaluate(()=>lastState.code),{ page: other, context } = await openRoomPeer(browser, app, { code, name: 'Ben', contextOptions: {...info.project.use,viewport:page.viewportSize()} });
  try{
-  await login(other,app,'Ben');await other.evaluate(code=>joinAndEnter(code,'sit'),code);await expect.poll(()=>page.evaluate(()=>lastState.players.filter(p=>p.seated).length)).toBe(2);
-  expect((await page.evaluate(()=>send('start'))).ok).toBe(true);await expect.poll(()=>page.evaluate(()=>lastState.phase)).toBe('playing');await expect.poll(()=>other.evaluate(()=>lastState.phase)).toBe('playing');
+  await expect.poll(()=>page.evaluate(()=>lastState.players.filter(p=>p.seated).length)).toBe(2);
+  await emit(page, 'start');await expect.poll(()=>page.evaluate(()=>lastState.phase)).toBe('playing');await expect.poll(()=>other.evaluate(()=>lastState.phase)).toBe('playing');
   const report=await expectNoLeak(page);expect(report.compared).toBeGreaterThan(0);expect(report.privateValues).toBeGreaterThan(0);
   const own=await page.evaluate(()=>[...lastState.g.hand,lastState.g.top]),hidden=(await other.evaluate(()=>lastState.g.hand)).find(card=>!own.includes(card));expect(hidden).toBeTruthy();
   await expect(expectNoLeak(page,{action:()=>page.evaluate(card=>{
@@ -75,9 +77,7 @@ test('EXP-F6 server view: actual HTTP polling remains authoritative after reload
     expect(source).toContain(transport);
     await route.fulfill({ response, body: source.replace(transport, "transports: ['polling']") });
   });
-  await login(page, app);
-  await selectGame(page, 'maumau');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'maumau', { sit: false });
   const first = await waitForServerView(page, view => view.game === 'maumau' && view.you?.id);
   await page.reload();
   const reconnected = await waitForServerView(page, view => view.code === first.code && view.you?.id === first.you.id);
@@ -88,9 +88,7 @@ test('EXP-F6 server view: actual HTTP polling remains authoritative after reload
 
 
 test('EXP-F6 server view: a later frame cannot authorize an earlier DOM value', async ({ page, app }) => {
-  await login(page, app);
-  await selectGame(page, 'maumau');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'maumau', { sit: false });
   const initial = await waitForServerView(page, view => view.game === 'maumau');
   expect(initial.unlisted).toBe(false);
 
@@ -102,7 +100,7 @@ test('EXP-F6 server view: a later frame cannot authorize an earlier DOM value', 
       element.dataset.viewValue = 'true';
       document.querySelector('#game-root').append(element);
     });
-    expect((await page.evaluate(() => send('unlisted', { value: true }))).ok).toBe(true);
+    await emit(page, 'unlisted', { value: true });
     await waitForServerView(page, view => view.unlisted && view.__roomViewAudit.revision > initial.__roomViewAudit.revision);
     await page.evaluate(() => document.querySelector('#revision-test-marker')?.remove());
   }})).rejects.toThrow(/value is not authorized at \.unlisted/);
@@ -110,22 +108,18 @@ test('EXP-F6 server view: a later frame cannot authorize an earlier DOM value', 
 });
 
 test('EXP-F6 server view: a copied browser view has no renderer provenance', async ({ page, app }) => {
-  await login(page, app);
-  await selectGame(page, 'maumau');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'maumau', { sit: false });
   await waitForServerView(page, view => view.game === 'maumau');
   await expect(expectNoLeak(page, { requireSecrets: false, action: () =>
     page.evaluate(() => applyRoomView(structuredClone(lastState))),
   })).rejects.toThrow(/No captured server view.*DOM revision/);
-  expect((await page.evaluate(() => send('unlisted', { value: true }))).ok).toBe(true);
+  await emit(page, 'unlisted', { value: true });
   await waitForServerView(page, view => view.unlisted);
   await expectNoLeak(page, { requireSecrets: false });
 });
 
 test('EXP-F6 server view: WebSocket close invalidates capture until a real reconnect', async ({ page, app }) => {
-  await login(page, app);
-  await selectGame(page, 'maumau');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'maumau', { sit: false });
   const first = await waitForServerView(page, view => view.game === 'maumau');
   expect(await page.evaluate(() => socket.io.engine.transport.name)).toBe('websocket');
   await expect(expectNoLeak(page, { requireSecrets: false, action: async () => {
@@ -155,14 +149,12 @@ test('EXP-F6 server view: HTTP polling upgrades to WebSocket without changing vi
     expect(source).toContain(transport);
     await route.fulfill({ response, body: source.replace(transport, "transports: ['polling', 'websocket'], upgrade: false") });
   });
-  await login(page, app);
-  await selectGame(page, 'maumau');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'maumau', { sit: false });
   const first = await waitForServerView(page, view => view.game === 'maumau');
   expect(await page.evaluate(() => socket.io.engine.transport.name)).toBe('polling');
   await page.evaluate(() => socket.io.engine._probe('websocket'));
   await expect.poll(() => page.evaluate(() => socket.io.engine.transport.name)).toBe('websocket');
-  expect((await page.evaluate(() => send('unlisted', { value: true }))).ok).toBe(true);
+  await emit(page, 'unlisted', { value: true });
   const second = await waitForServerView(page, view => view.unlisted);
   expect(second.you.id).toBe(first.you.id);
   expect(second.__roomViewAudit.connection).toBe(first.__roomViewAudit.connection);
@@ -172,9 +164,7 @@ test('EXP-F6 server view: HTTP polling upgrades to WebSocket without changing vi
 
 
 async function mountBoundMarker(page, app) {
-  await login(page, app);
-  await selectGame(page, 'maumau');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'maumau', { sit: false });
   const view = await waitForServerView(page, state => state.game === 'maumau');
   expect(view.unlisted).toBe(false);
   await page.evaluate(() => {
@@ -195,13 +185,13 @@ const auditBoundMarker = (page, action) => expectNoLeak(page, {
 
 test('EXP-F6 server view: a bound value left in the DOM is checked at the next render revision', async ({ page, app }) => {
   await mountBoundMarker(page, app);
-  expect((await page.evaluate(() => send('unlisted', { value: true }))).ok).toBe(true);
+  await emit(page, 'unlisted', { value: true });
   const first = await waitForServerView(page, view => view.unlisted);
   await page.evaluate(() => { document.querySelector('#bound-audit-region span').dataset.viewValue = 'true'; });
   await auditBoundMarker(page);
 
   await expect(auditBoundMarker(page, async () => {
-    expect((await page.evaluate(() => send('unlisted', { value: false }))).ok).toBe(true);
+    await emit(page, 'unlisted', { value: false });
     const second = await waitForServerView(page, view => !view.unlisted);
     expect(second.__roomViewAudit.revision).toBeGreaterThan(first.__roomViewAudit.revision);
     expect(second.__roomViewAudit.connection).toBe(first.__roomViewAudit.connection);

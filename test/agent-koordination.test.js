@@ -3,20 +3,15 @@ import assert from 'node:assert/strict';
 import { promisify } from 'node:util';
 import { execFile, execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { testDirectory } from './helpers/temp-dir.js';
 
 const exec = promisify(execFile);
 const source = new URL('../scripts/agent-koordination.mjs', import.meta.url);
 
 function sandbox(t, withRemote = false, preload = '') {
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'pokerabend-coordination-'));
-  t.after(() => {
-    assert.equal(path.dirname(path.resolve(temp)), path.resolve(os.tmpdir()));
-    assert.match(path.basename(temp), /^pokerabend-coordination-/);
-    fs.rmSync(temp, { recursive: true, force: true });
-  });
+  const temp = testDirectory(t, 'pokerabend-coordination-');
   const repo = path.join(temp, 'repo');
   const remote = path.join(temp, 'remote.git');
   fs.mkdirSync(repo);

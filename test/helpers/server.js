@@ -1,14 +1,16 @@
-// T-01: gemeinsamer Testserver für Node-Tests. Ersetzt die in vielen Testdateien kopierte Start-Logik.
+// T-01: gemeinsamer Testserver für Node- und Browser-Tests. Ersetzt die in vielen Testdateien kopierte Start-Logik.
 // Der Server startet auf einem vom System vergebenen Port (PORT=0, keine Port-Kollisionen), meldet seine Bereitschaft über
-// eine Marke auf stdout, bricht bei Absturz oder Zeitüberschreitung mit der Serverausgabe ab und räumt beim Stoppen auf.
+// eine Marke auf stdout, bricht bei Absturz oder Zeitüberschreitung mit der Serverausgabe ab, räumt beim Stoppen auf und
+// endet mit dem Testprozess.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, readFileSync, watch } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { rmSync, readFileSync, watch } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tempDir } from './temp-dir.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const BOOT = `
+  (await import('./test/helpers/replace-export.mjs')).shortenBotDelay();
   const { http } = await import('./server/index.js');
   const ready = () => console.log('TEST_SERVER_READY:' + http.address().port);
   if (http.listening) ready(); else http.once('listening', ready);
@@ -36,12 +38,15 @@ export async function savedRooms(dir, check, { timeout = 8000, message = 'Stand 
 }
 
 // env: zusätzliche Umgebung (überschreibt die sicheren Vorgaben); dataDir: vorhandenes Datenverzeichnis (z. B. für Neustarts)
-export async function startServer({ env = {}, dataDir, prefix = 'poker-test-', timeoutMs = 30000 } = {}) {
+// entry: eigener Start als Argumente für node – eine Datei oder Startcode, der sich ebenfalls mit TEST_SERVER_READY:<Port> meldet
+// ipc: Nachrichtenkanal für server.ask(): schickt { request, … } und wartet auf die Antwort mit derselben Nummer
+// botDelay: Denkpause der Bots in ms (0: wie im Betrieb, 800 ms), für Tests, die auf den Verlauf einer Partie warten, nicht auf das Tempo
+export async function startServer({ env = {}, dataDir, prefix = 'poker-test-', timeoutMs = 30000, entry = ['--input-type=module', '-e', BOOT], ipc = false, botDelay = 0 } = {}) {
   const ownDir = !dataDir;
-  const dir = dataDir || mkdtempSync(join(tmpdir(), prefix));
-  const child = spawn(process.execPath, ['--input-type=module', '-e', BOOT], {
-    cwd: root, stdio: 'pipe',
-    env: { ...process.env, PORT: '0', DATA_DIR: dir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '500', ...env },
+  const dir = dataDir || tempDir(prefix);
+  const child = spawn(process.execPath, ['--import', './test/helpers/end-with-parent.mjs', ...entry], {
+    cwd: root, stdio: ipc ? ['pipe', 'pipe', 'pipe', 'ipc'] : 'pipe',
+    env: { ...process.env, PORT: '0', DATA_DIR: dir, POKER_NO_DOTENV: '1', SITE_PASSWORD: '', CREATE_LIMIT: '500', TEST_BOT_DELAY: String(botDelay), ...env },
   });
   let output = '';
   child.stdout.on('data', (d) => { output += d; });
@@ -54,9 +59,17 @@ export async function startServer({ env = {}, dataDir, prefix = 'poker-test-', t
     child.once('error', (e) => { clearTimeout(timer); reject(e); });
     exited.then(({ code, signal }) => { clearTimeout(timer); reject(new Error(`Testserver beendet (${code ?? signal}):\n${output}`)); });
   });
+  const pending = new Map(); let requests = 0;
+  child.on('message', (reply) => pending.get(reply?.request)?.(reply));
+  exited.then(() => { for (const answer of pending.values()) answer({ error: 'Testserver beendet' }); });
   const server = {
     url: `http://localhost:${port}`, port, dataDir: dir, process: child,
     output: () => output,
+    ask: (message, { timeout = 10_000 } = {}) => new Promise((resolve, reject) => {
+      const request = ++requests, timer = setTimeout(() => pending.get(request)({ error: `keine Antwort des Testservers nach ${timeout} ms` }), timeout);
+      pending.set(request, (reply) => { clearTimeout(timer); pending.delete(request); if (reply.error) reject(new Error(reply.error)); else resolve(reply); });
+      child.send({ request, ...message });
+    }),
     // Beendet den Server und wartet auf das Prozessende (Ports und Dateien sind danach frei); löscht ein selbst angelegtes Datenverzeichnis
     async stop({ keepData = !ownDir } = {}) {
       if (child.exitCode === null && child.signalCode === null) child.kill();
@@ -66,7 +79,7 @@ export async function startServer({ env = {}, dataDir, prefix = 'poker-test-', t
     // Neustart mit denselben Daten (z. B. Wiederherstellung nach Serverneustart prüfen)
     async restart(more = {}) {
       await server.stop({ keepData: true });
-      const next = await startServer({ env: { ...env, ...more.env }, dataDir: dir, timeoutMs });
+      const next = await startServer({ env: { ...env, ...more.env }, dataDir: dir, timeoutMs, entry, ipc, botDelay });
       if (ownDir) next.stop = ((stop) => (opts = {}) => stop({ keepData: false, ...opts }))(next.stop);
       return next;
     },

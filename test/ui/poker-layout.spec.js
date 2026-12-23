@@ -1,12 +1,11 @@
 import { expectRoomAction as command } from './room-action.js';
-import { test, expect, login, selectGame } from './helpers.js';
+import { test, expect } from './helpers.js';
+import { hostRoom } from './table.js';
 
 
 test('Hold’em keeps blinds with their seats and reserves room for the hand reference', async ({ page, app }, info) => {
   const mobile = info.project.name === 'mobil';
-  await login(page, app);
-  await selectGame(page, 'poker');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'poker', { sit: false });
   await page.locator('[data-sit]').first().click();
   for (let index = 0; index < (mobile ? 1 : 5); index++) await command(page, 'addBot');
   await command(page, 'setCardWorld', { world: 'TW-14' });
@@ -52,9 +51,7 @@ test('Hold’em keeps blinds with their seats and reserves room for the hand ref
 });
 
 test('Hold’em: Folden trotz möglichem Check fragt nach und gilt erst mit der Bestätigung', async ({ page, app }) => {
-  await login(page, app);
-  await selectGame(page, 'poker');
-  await page.locator('#host-form button[type=submit]').click();
+  await hostRoom(page, app, 'poker', { sit: false });
   await page.locator('[data-sit]').first().click();
   await command(page, 'addBot');
   await command(page, 'settings', { turnTime: 0, autoNext: false });

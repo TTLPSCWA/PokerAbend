@@ -1,4 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {performance} from 'node:perf_hooks';
+import test from 'node:test';import assert from 'node:assert/strict';
+import {within} from '../../test/helpers/clock.js';
 import {Position,chess960Fen,perft} from './rules.js';import {Room} from './room.js';
 import {chooseBotAction,seededRandom} from '../bot-strategies/index.js';
 import {createDecisionService} from '../../server/bot-decisions.js';
@@ -60,13 +61,13 @@ test('Schach room: repetition includes castling rights and SAN history is public
 });
 test('Schach bot: all levels use legal public-position actions, zero budgets return a legal move, real worker wall budget',async t=>{
   const {r}=room(t),id=r.currentId,o={game:'schach',id,g:r.gameView(id)};for(const level of ['easy','medium','hard']){const a=chooseBotAction(o,level,{rng:seededRandom(7),budgetMs:0,maxNodes:0}).action;assert.ok(r.pos.legal().some(m=>m.from===a.args[0].from&&m.to===a.args[0].to));}
-  const service=createDecisionService();t.after(()=>service.close());const start=performance.now(),a=await service.decide(o,'hard',{seed:7});assert.ok(performance.now()-start<1000);r.move(id,a.args[0]);
+  const service=createDecisionService();t.after(()=>service.close());const a=await within(1000,service.decide(o,'hard',{seed:7}));r.move(id,a.args[0]);
 });
 
-test('Schach bots: 20 complete classic/Chess960 games across all three levels without illegal moves or stranded turns',()=>{
+test('Schach bots: 20 complete classic/Chess960 games across all three levels without illegal moves or stranded turns',t=>{
   const levels=['easy','medium','hard'];let plies=0;
   for(let n=0;n<20;n++){const rng=seededRandom(73000+n),r=new Room('SIM',{variant:n%2?'chess960':'classic'},()=>{});r.game='schach';const ids=['Ada','Ben'].map(name=>{const p=r.addPlayer(name,null);r.sit(p.id);return p.id;});r.start(ids[0]);
     try{let moves=0;while(r.phase==='playing'&&moves++<1000){const id=r.currentId,o={game:'schach',id,g:r.gameView(id)},a=chooseBotAction(o,levels[(moves+n)%3],{rng,budgetMs:5,maxNodes:16}).action;r.move(id,a.args[0]);assert.equal(r.pos.chess.board().flat().filter(p=>p?.type==='k').length,2);}assert.equal(r.phase,'over',`game ${n}, ${moves} plies`);assert.ok(r.result);plies+=moves;}finally{r.dispose();}
   }
-  console.log(`Schach: 20 complete games, ${plies} legal plies`);
+  t.diagnostic(`20 complete games, ${plies} legal plies`);
 });
