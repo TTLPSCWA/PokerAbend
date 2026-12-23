@@ -1,6 +1,9 @@
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
 import { CITY, MODES, neighbours, distances } from './map.js';
+import { msg, word } from '../../public/message.js';
+
+const TICKET = { taxi: 'Taxi', bus: 'Bus', underground: 'U-Bahn', black: 'Black-Ticket' };
 
 export class Room extends TurnRoom {
   static OPTIONS = [
@@ -30,7 +33,7 @@ export class Room extends TurnRoom {
     this.positions[this.xId] = shuffle(CITY.nodes.map((n) => n.id).filter((n) => !occupied.includes(n)))[0];
     this.tickets[this.xId] = { taxi: 4, bus: 3, underground: 3, black: 5, double: 2 };
     this.candidates = CITY.nodes.map((n) => n.id).filter((n) => !occupied.includes(n));
-    this.say(`${this.name(this.xId)} ist Mr. X. Die Fahndung beginnt.`);
+    this.say(msg`${this.name(this.xId)} ist Mr. X. Die Fahndung beginnt.`);
   }
   revealAt(move) { return move === this.settings.rounds || (this.settings.reveals === 'normal' ? [3, 8, 13, 18, 24].includes(move) : move % (this.settings.reveals === 'often' ? 3 : 6) === 0); }
   legal(id, at = this.positions[id], wallet = this.tickets[id]) {
@@ -74,14 +77,15 @@ export class Room extends TurnRoom {
       if (visible) { this.lastSeen = { move: step, station: to }; this.candidates = [to]; }
       this.travel.push({ move: step, ticket, ...(visible ? { station: to } : {}), ...(double || second ? { double: true } : {}) });
       // Keine geheime Haltestelle in Verlauf, Sprechblasen oder Zugdetails!
-      this.act(id, `${double ? 'Doppelzug · ' : ''}${ticket}${visible ? ` · zeigt sich auf ${to}` : ' · verdeckt'}`);
-      this.say(`Mr. X · Zug ${step}: ${ticket}${visible ? ` · Station ${to}` : ''}`);
+      const by = word(TICKET[ticket]), move = visible ? msg`${by} · zeigt sich auf ${to}` : msg`${by} · verdeckt`;
+      this.act(id, double ? msg`Doppelzug · ${move}` : move);
+      this.say(visible ? msg`Mr. X · Zug ${step}: ${by} · Station ${to}` : msg`Mr. X · Zug ${step}: ${by}`);
       if (double) { this.onTurnStart(); return; }
       this.doublePending = false;
     } else {
       this.tickets[this.xId][ticket]++;
-      this.act(id, `${ticket} → ${to}`);
-      if (to === this.positions[this.xId]) { this.win('detectives', `${this.name(id)} fasst Mr. X auf Station ${to}.`); return; }
+      this.act(id, msg`${word(TICKET[ticket])} → ${to}`);
+      if (to === this.positions[this.xId]) { this.win('detectives', msg`${this.name(id)} fasst Mr. X auf Station ${to}.`); return; }
       this.candidates = this.candidates.filter((at) => at !== to);
     }
     this.next();

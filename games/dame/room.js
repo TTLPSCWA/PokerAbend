@@ -5,6 +5,7 @@
 // Wer keinen Stein mehr hat oder nicht ziehen kann, verliert. Nach 50 Zügen ohne Schlag und ohne Steinzug ist es unentschieden.
 // Ein Teilzug ist ein Sprung oder ein Schritt: bei Mehrfachsprüngen schickt der Browser jeden Sprung einzeln.
 import { TurnRoom } from '../../server/turn-room.js';
+import { msg } from '../../public/message.js';
 
 export const SIZE = 8;
 const DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
@@ -94,7 +95,7 @@ export class Room extends TurnRoom {
     const [w, b] = this.order;
     this.colors = { [w]: 0, [b]: 1 }; // 0 = Weiß (unten, fängt an), 1 = Schwarz
     this.chain = null; this.last = null; this.quiet = 0;
-    this.say(`${this.name(w)} spielt Weiß und fängt an`, 'cards');
+    this.say(msg`${this.name(w)} spielt Weiß und fängt an`, 'cards');
   }
   options(id) { return legal(this.board, this.color(id), this.chain); }
 
@@ -112,20 +113,20 @@ export class Room extends TurnRoom {
     if (m.over !== null) this.board[m.over] = null;
     this.last = { from, to, over: m.over };
     if (m.over !== null || !isKing(piece)) this.quiet = 0; else this.quiet++;
-    this.say(`${this.name(id)} ${m.over !== null ? 'schlägt' : 'zieht'} ${cellName(from)} → ${cellName(to)}${promo ? ' und wird Dame' : ''}`, 'info', 'action');
-    this.act(id, `${m.over !== null ? 'schlägt' : 'zieht'} ${cellName(to)}${promo ? ' ♛' : ''}`, { from, to, over: m.over });
+    this.say(msg`${this.name(id)} ${m.over !== null ? msg`schlägt` : msg`zieht`} ${cellName(from)} → ${cellName(to)}${promo ? msg` und wird Dame` : ''}`, 'info', 'action');
+    this.act(id, msg`${m.over !== null ? msg`schlägt` : msg`zieht`} ${cellName(to)}${promo ? ' ♛' : ''}`, { from, to, over: m.over });
     // Weiterspringen mit demselben Stein?
     if (m.over !== null && !promo && jumps(this.board, to, this.board[to]).length) { this.chain = to; return; }
     this.chain = null;
     const foe = this.foe(id);
     if (!Object.keys(legal(this.board, this.color(foe))).length) {
-      return this.finishRound([id], `${this.name(id)} gewinnt – ${this.name(foe)} kann nicht mehr ziehen`, { [id]: 1 });
+      return this.finishRound([id], msg`${this.name(id)} gewinnt – ${this.name(foe)} kann nicht mehr ziehen`, { [id]: 1 });
     }
     if (this.quiet >= 50) return this.finishRound([], 'Unentschieden – 50 Züge ohne Schlag und ohne Steinzug');
     this.next(1);
   }
   onTimeout(id) {
-    this.say(`${this.name(id)} war zu langsam – der Computer zieht`, 'warn');
+    this.say(msg`${this.name(id)} war zu langsam – der Computer zieht`, 'warn');
     const m = botMove(this.board, this.color(id), this.chain);
     this.move(id, m.from, m.to);
   }

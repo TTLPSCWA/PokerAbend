@@ -4,6 +4,7 @@
 // Wer anfängt, wechselt jede Partie (macht die Plattform). Farben bleiben am Platz: wer zuerst saß, spielt Rot.
 // Zeit pro Zug über den Zug-Timer – läuft sie ab, zieht der Computer (wie der Bot).
 import { TurnRoom } from '../../server/turn-room.js';
+import { msg } from '../../public/message.js';
 
 export const COLS = 7, ROWS = 6;
 const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
@@ -92,7 +93,7 @@ export class Room extends TurnRoom {
     // Farbe nach Sitzplatz (Rot = wer zuerst saß), unabhängig davon, wer anfängt
     const bySeat = this.seats.filter((id) => this.order.includes(id));
     this.colors = Object.fromEntries(bySeat.map((id, i) => [id, i]));
-    this.say(`${this.name(this.order[0])} fängt an`, 'cards');
+    this.say(msg`${this.name(this.order[0])} fängt an`, 'cards');
   }
 
   drop(id, col) {
@@ -103,13 +104,13 @@ export class Room extends TurnRoom {
     if (r < 0) throw new Error('Die Spalte ist voll');
     this.board[r * this.cols + c] = id;
     this.last = r * this.cols + c;
-    this.act(id, `Spalte ${c + 1}`);
-    this.say(`${this.name(id)} wirft in Spalte ${c + 1}`, 'info', 'action');
+    this.act(id, msg`Spalte ${c + 1}`);
+    this.say(msg`${this.name(id)} wirft in Spalte ${c + 1}`, 'info', 'action');
     const line = winLine(this.board, r, c, id, this.cols, this.rows, this.need);
     if (line) {
       this.win = line;
       this.act(id, 'Vier gewinnt!');
-      return this.finishRound([id], `${this.name(id)} hat ${this.need} in einer Reihe und gewinnt!`, { [id]: 1 });
+      return this.finishRound([id], msg`${this.name(id)} hat ${this.need} in einer Reihe und gewinnt!`, { [id]: 1 });
     }
     if (this.variant !== 'pop-out' && this.board.every((x) => x !== null)) return this.finishRound([], 'Das Feld ist voll – unentschieden');
     this.next(1);
@@ -119,9 +120,9 @@ export class Room extends TurnRoom {
   pop(id, col) {
     this.requireTurn(id); col = Number(col);
     if (this.variant !== 'pop-out' || !Number.isInteger(col) || col < 0 || col >= this.cols || this.board[(this.rows - 1) * this.cols + col] !== id) throw new Error('Nur den eigenen untersten Stein herausziehen');
-    popOut(this.board, col, this.cols, this.rows); this.last = null; this.act(id, `zieht unten aus Spalte ${col + 1}`);
+    popOut(this.board, col, this.cols, this.rows); this.last = null; this.act(id, msg`zieht unten aus Spalte ${col + 1}`);
     // Der eigene Zug hat Vorrang, falls beide Farben gleichzeitig eine Reihe bekommen.
-    for (const who of [id, ...this.order.filter((p) => p !== id)]) { const line = this.lineFor(who); if (line) { this.win = line; return this.finishRound([who], `${this.name(who)} gewinnt nach dem Herausziehen`, { [who]: 1 }); } }
+    for (const who of [id, ...this.order.filter((p) => p !== id)]) { const line = this.lineFor(who); if (line) { this.win = line; return this.finishRound([who], msg`${this.name(who)} gewinnt nach dem Herausziehen`, { [who]: 1 }); } }
     this.next();
   }
   variantBot(id, rng = Math.random) {
@@ -145,7 +146,7 @@ export class Room extends TurnRoom {
   onTimeout(id) {
     if (this.variant !== 'classic') return this.variantBot(id);
     const foe = this.order.find((p) => p !== id);
-    this.say(`${this.name(id)} war zu langsam – der Computer wirft`, 'warn');
+    this.say(msg`${this.name(id)} war zu langsam – der Computer wirft`, 'warn');
     this.drop(id, botColumn(this.board, id, foe));
   }
 

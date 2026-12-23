@@ -10,6 +10,7 @@
 import { TurnRoom } from '../../server/turn-room.js';
 import { randomInt } from 'node:crypto';
 import { shuffle } from '../../server/random.js';
+import { joined, msg, spoken, word } from '../../public/message.js';
 
 export const ROLES = { dorf: 'Dorfbewohner', wolf: 'Werwolf', seher: 'Seherin', hexe: 'Hexe', amor: 'Amor', jaeger: 'Jäger' };
 export const wolfCount = (n) => Math.max(1, Math.floor(n / 4));
@@ -57,7 +58,7 @@ export class Room extends TurnRoom {
     while (pool.length < n) pool.push('dorf');
     const roles = shuffle(pool);
     this.order.forEach((id, i) => { this.roles[id] = roles[i]; this.alive.add(id); });
-    this.say(`Das Spiel beginnt: ${n} Spieler, davon ${wolves} Werwolf${wolves === 1 ? '' : 'wölfe'}. Jeder sieht nur seine eigene Rolle.`, 'cards');
+    this.say(wolves === 1 ? msg`Das Spiel beginnt: ${n} Spieler, davon 1 Werwolf. Jeder sieht nur seine eigene Rolle.` : msg`Das Spiel beginnt: ${n} Spieler, davon ${wolves} Werwölfe. Jeder sieht nur seine eigene Rolle.`, 'cards');
     this.beginNight();
   }
   onTurnStart() {}
@@ -67,14 +68,16 @@ export class Room extends TurnRoom {
   wolves() { return [...this.alive].filter((id) => this.roles[id] === 'wolf'); }
   isDead(id) { return this.order.includes(id) && !this.alive.has(id); }
   nm(id) { return this.name(id); }
+  /** Nachtprotokoll: sehen nur Tote und nach dem Ende alle */
+  note(text) { this.nightLog.push(spoken(text)); }
 
   // ---------- Nacht ----------
   beginNight() {
     this.day++;
     this.stage = 'night'; this.victim = null; this.wolfVotes = {}; this.amorPick = null; this.witchDone = false; this.witchSave = false; this.witchKill = null;
-    this.nightLog.push(`— Nacht ${this.day} —`);
+    this.note(msg`— Nacht ${this.day} —`);
     if (this.nightLog.length > 80) this.nightLog.splice(0, this.nightLog.length - 80);
-    this.say(`Nacht ${this.day}: Das Dorf schläft ein.`, 'cards');
+    this.say(msg`Nacht ${this.day}: Das Dorf schläft ein.`, 'cards');
     this.step = null;
     this.nextStep();
   }
@@ -106,13 +109,13 @@ export class Room extends TurnRoom {
     const top = Math.max(...Object.values(count));
     const tied = Object.keys(count).filter((k) => count[k] === top);
     this.victim = tied[randomInt(tied.length)];
-    this.nightLog.push(`Die Werwölfe wählen ${this.nm(this.victim)}.`);
+    this.note(msg`Die Werwölfe wählen ${this.nm(this.victim)}.`);
   }
   amor(id, a, b) {
     this.guardStep('amor', id, 'amor');
     if (a === b || !this.alive.has(a) || !this.alive.has(b)) throw new Error('Wähl zwei verschiedene lebende Spieler');
     this.amorPick = [a, b]; this.lovers = [a, b];
-    this.nightLog.push(`Amor verliebt ${this.nm(a)} und ${this.nm(b)}.`);
+    this.note(msg`Amor verliebt ${this.nm(a)} und ${this.nm(b)}.`);
     this.afterAction();
   }
   wolfVote(id, target) {
@@ -126,7 +129,7 @@ export class Room extends TurnRoom {
     if (!this.alive.has(target) || target === id) throw new Error('Wähl einen anderen lebenden Spieler');
     if (this.seen.some((x) => x.day === this.day && x.by === id)) throw new Error('Du hast heute Nacht schon geschaut');
     this.seen.push({ day: this.day, by: id, id: target, role: this.roles[target] });
-    this.nightLog.push(`Die Seherin schaut ${this.nm(target)} an: ${ROLES[this.roles[target]]}.`);
+    this.note(msg`Die Seherin schaut ${this.nm(target)} an: ${word(ROLES[this.roles[target]])}.`);
     this.afterAction();
   }
   witch(id, action, target) {
@@ -135,12 +138,12 @@ export class Room extends TurnRoom {
       if (!this.potions.heal) throw new Error('Der Heiltrank ist schon verbraucht');
       if (!this.victim) throw new Error('Heute Nacht gibt es kein Opfer');
       this.potions.heal = false; this.witchSave = true;
-      this.nightLog.push(`Die Hexe heilt ${this.nm(this.victim)}.`);
+      this.note(msg`Die Hexe heilt ${this.nm(this.victim)}.`);
     } else if (action === 'poison') {
       if (!this.potions.poison) throw new Error('Der Gifttrank ist schon verbraucht');
       if (!this.alive.has(target)) throw new Error('Wähl einen lebenden Spieler');
       this.potions.poison = false; this.witchKill = target;
-      this.nightLog.push(`Die Hexe vergiftet ${this.nm(target)}.`);
+      this.note(msg`Die Hexe vergiftet ${this.nm(target)}.`);
     } else if (action !== 'none') throw new Error('Unbekannte Aktion');
     this.witchDone = true;
     this.afterAction();
@@ -185,12 +188,13 @@ export class Room extends TurnRoom {
       names.push(id);
       if (this.roles[id] === 'jaeger' && !this.hunter) this.hunter = id;
       const l = this.lovers;
-      if (l && l.includes(id)) { const other = l.find((x) => x !== id); if (this.alive.has(other)) { queue.push(other); this.nightLog.push(`${this.nm(other)} stirbt aus Liebe.`); } }
+      if (l && l.includes(id)) { const other = l.find((x) => x !== id); if (this.alive.has(other)) { queue.push(other); this.note(msg`${this.nm(other)} stirbt aus Liebe.`); } }
     }
     this.lastDeaths = names;
-    const txt = (id) => (this.settings.revealRole ? `${this.nm(id)} (${ROLES[this.roles[id]]})` : this.nm(id));
-    if (cause === 'nacht') this.say(names.length ? `Der Morgen graut: ${names.map(txt).join(' und ')} ${names.length === 1 ? 'ist' : 'sind'} in der Nacht gestorben.` : 'Der Morgen graut: Niemand ist in der Nacht gestorben.', names.length ? 'warn' : 'info');
-    else if (names.length) this.say(`${names.map(txt).join(' und ')} ${names.length === 1 ? 'ist' : 'sind'} gestorben.`, 'warn');
+    const dead = joined(names.map((id) => (this.settings.revealRole ? msg`${this.nm(id)} (${word(ROLES[this.roles[id]])})` : this.nm(id))), ' und ');
+    if (cause === 'nacht' && !names.length) this.say('Der Morgen graut: Niemand ist in der Nacht gestorben.', 'info');
+    else if (cause === 'nacht') this.say(names.length === 1 ? msg`Der Morgen graut: ${dead} ist in der Nacht gestorben.` : msg`Der Morgen graut: ${dead} sind in der Nacht gestorben.`, 'warn');
+    else if (names.length) this.say(names.length === 1 ? msg`${dead} ist gestorben.` : msg`${dead} sind gestorben.`, 'warn');
     this.checkWin();
   }
   checkWin() {
@@ -215,7 +219,7 @@ export class Room extends TurnRoom {
   // ---------- Tag und Abstimmung ----------
   enterDay() {
     this.stage = 'day'; this.votes = {}; this.moveNo++;
-    this.say(`Tag ${this.day}: Besprecht euch am Tisch – wer ist ein Werwolf?`, 'cards');
+    this.say(msg`Tag ${this.day}: Besprecht euch am Tisch – wer ist ein Werwolf?`, 'cards');
   }
   toVote() {
     this.stage = 'vote'; this.votes = {}; this.moveNo++;
@@ -235,13 +239,13 @@ export class Room extends TurnRoom {
     const tied = Object.keys(count).filter((k) => count[k] === top);
     const executed = top && tied.length === 1 ? tied[0] : null;
     this.lastVote = { day: this.day, votes: { ...this.votes }, tally: count, executed };
-    this.say(executed ? `Das Dorf richtet ${this.nm(executed)} hin (${top} Stimme${top === 1 ? '' : 'n'}).` : 'Gleichstand oder keine Stimmen – niemand wird hingerichtet.', 'warn');
+    this.say(!executed ? 'Gleichstand oder keine Stimmen – niemand wird hingerichtet.' : top === 1 ? msg`Das Dorf richtet ${this.nm(executed)} hin (1 Stimme).` : msg`Das Dorf richtet ${this.nm(executed)} hin (${top} Stimmen).`, 'warn');
     if (executed) this.killAll([executed], 'abstimmung');
     if (this.phase !== 'playing') return;
     if (this.hunter) { this.afterHunter = 'night'; this.enterHunter(); return; }
     this.beginNight();
   }
-  enterHunter() { this.stage = 'hunter'; this.moveNo++; this.say(`${this.nm(this.hunter)} war der Jäger und schießt noch einmal!`, 'warn'); }
+  enterHunter() { this.stage = 'hunter'; this.moveNo++; this.say(msg`${this.nm(this.hunter)} war der Jäger und schießt noch einmal!`, 'warn'); }
   shoot(id, target) {
     if (this.phase !== 'playing' || this.stage !== 'hunter' || this.hunter !== id) throw new Error('Du darfst gerade nicht schießen');
     if (!this.alive.has(target)) throw new Error('Wähl einen lebenden Spieler');
@@ -250,7 +254,7 @@ export class Room extends TurnRoom {
   finishHunter(target) {
     const h = this.hunter;
     this.hunter = null;
-    this.nightLog.push(`Der Jäger ${this.nm(h)} schießt auf ${target ? this.nm(target) : 'niemanden'}.`);
+    this.note(target ? msg`Der Jäger ${this.nm(h)} schießt auf ${this.nm(target)}.` : msg`Der Jäger ${this.nm(h)} schießt auf niemanden.`);
     if (target) this.killAll([target], 'jaeger');
     if (this.phase !== 'playing') return;
     if (this.hunter) { this.enterHunter(); return; } // ein zweiter Jäger gibt es nicht, nur zur Sicherheit
@@ -299,7 +303,7 @@ export class Room extends TurnRoom {
     if (this.alive.has(p.id)) {
       this.alive.delete(p.id);
       this.deaths.push({ id: p.id, day: this.day, cause: 'weg', role: this.roles[p.id] });
-      this.say(`${p.name} hat das Dorf verlassen.`, 'warn');
+      this.say(msg`${p.name} hat das Dorf verlassen.`, 'warn');
       if (this.hunter === p.id) this.hunter = null;
       const l = this.lovers;
       if (l && l.includes(p.id)) { const other = l.find((x) => x !== p.id); if (this.alive.has(other)) { this.alive.delete(other); this.deaths.push({ id: other, day: this.day, cause: 'nacht', role: this.roles[other] }); } }
@@ -371,7 +375,7 @@ export class Room extends TurnRoom {
       wolves: role === 'wolf' || all ? this.order.filter((id) => this.roles[id] === 'wolf') : null,
       lovers: this.lovers && (this.lovers.includes(viewerId) || all) ? [...this.lovers] : null,
       roles: all ? { ...this.roles } : null,
-      nightLog: all ? [...this.nightLog] : null,
+      nightLog: all ? this.nightLog.map((e) => e.text) : null, nightLogM: all ? this.nightLog.map((e) => e.m ?? null) : null,
       seen: role === 'seher' || all ? this.seen.filter((x) => x.id).map((x) => ({ day: x.day, id: x.id, role: x.role })) : null,
       potions: role === 'hexe' || all ? { ...this.potions } : null,
       todo: null,

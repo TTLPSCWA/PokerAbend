@@ -5,15 +5,18 @@
 //
 // Das Spiel (Unterklasse) setzt static LOGIC = Modul mit
 //   makeRound(seed, level, optionen)       Runde aus dem Seed (kann die Lösung enthalten – wie überall bei Bauart B ist Schummeln durch Lesen des Codes nicht ausgeschlossen)
-//   score(round, payload, { elapsedMs, settings }) → { pts, ok, detail }   Prüfung und Wertung
+//   score(round, payload, { elapsedMs, settings }) → { pts, ok, detail }   Prüfung und Wertung; detail als msg`…` aus public/message.js
 //   botPayload(round, rng, settings)       Eingaben eines Computer-Mitspielers
 //   solution(round)                        was nach der Runde offen gezeigt wird
 // und get timed() (true: die Zeit ist das Spielfenster, der Browser schickt kurz vor Ablauf; false: bis alle fertig sind).
 import { randomInt } from 'node:crypto';
 import { PartyRoom, partyOptions } from './party-room.js';
+import { msg, spoken, word } from '../public/message.js';
 
 export const GRACE_MS = 3000; // Zeit nach dem Spielfenster, in der die Abgabe noch ankommt (nur bei Spielen mit Zeitfenster)
 export const soloOptions = () => partyOptions({ voting: false });
+/** Kurztext zu einer Wertung („3 von 4“) als fertiger Satz und Vorlage */
+const detailOf = (said) => { const { text, m } = spoken(said); return { detail: String(text).slice(0, 80), ...(m ? { m } : {}) }; };
 
 export class SoloRoom extends PartyRoom {
   constructor(code, settings, onChange, opts) {
@@ -49,13 +52,13 @@ export class SoloRoom extends PartyRoom {
     if (!this.canAnswer(id)) throw new Error('Du spielst in dieser Partie nicht mit');
     if (this.subs[id]) throw new Error('Du hast schon abgegeben');
     const res = this.logic.score(this.rd, payload && typeof payload === 'object' ? payload : {}, { elapsedMs: this.clock.now() - this.t0, settings: this.settings });
-    this.subs[id] = { pts: Math.max(0, Math.floor(res.pts) || 0), ok: !!res.ok, detail: String(res.detail ?? '').slice(0, 80) };
+    this.subs[id] = { pts: Math.max(0, Math.floor(res.pts) || 0), ok: !!res.ok, ...detailOf(res.detail ?? '') };
     if (this.order.includes(id)) this.act(id, '✓ fertig');
     this.checkDone();
   }
   closeStage(stage) {
     if (stage !== 'write') return;
-    for (const id of this.order) if (!this.subs[id]) this.subs[id] = { pts: 0, ok: false, detail: 'nicht abgegeben', missing: true };
+    for (const id of this.order) if (!this.subs[id]) this.subs[id] = { pts: 0, ok: false, ...detailOf('nicht abgegeben'), missing: true };
   }
 
   enter(stage) {
@@ -64,7 +67,7 @@ export class SoloRoom extends PartyRoom {
     for (const r of results) this.addPoints(r.id, r.pts);
     this.reveal = { results, solution: this.logic.solution(this.rd) };
     const best = results[0];
-    this.say(best && best.pts > 0 ? `${this.unit} ${this.q + 1}: ${this.name(best.id)} holt die meisten Punkte (${best.pts})` : `${this.unit} ${this.q + 1}: niemand hat gepunktet`, 'win');
+    this.say(best && best.pts > 0 ? msg`${word(this.unit)} ${this.q + 1}: ${this.name(best.id)} holt die meisten Punkte (${best.pts})` : msg`${word(this.unit)} ${this.q + 1}: niemand hat gepunktet`, 'win');
   }
 
   botStep(id, rng = Math.random) {

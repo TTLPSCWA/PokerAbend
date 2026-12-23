@@ -6,6 +6,7 @@
 // Steine in einer Mühle sind geschützt, außer alle gegnerischen Steine stehen in Mühlen.
 // Verloren: nur noch 2 Steine oder kein Zug mehr möglich. Unentschieden: 50 Züge ohne Schlagen (einstellbar, 0 = aus) oder dreimal dieselbe Stellung.
 import { TurnRoom } from '../../server/turn-room.js';
+import { msg } from '../../public/message.js';
 
 // Punkte 0–23: außen 0–7, Mitte 8–15, innen 16–23, jeweils im Uhrzeigersinn ab oben links. Koordinaten auf einem 7 × 7-Raster.
 export const XY = [
@@ -43,7 +44,7 @@ export class Room extends TurnRoom {
     const bySeat = this.seats.filter((id) => this.order.includes(id));
     this.colors = Object.fromEntries(bySeat.map((id, i) => [id, i])); // 0 = Weiß (wer zuerst saß), 1 = Schwarz
     this.step = 'move'; this.quiet = 0; this.seen = new Map(); this.lastMove = null;
-    this.say(`${this.name(this.order[0])} fängt an`, 'cards');
+    this.say(msg`${this.name(this.order[0])} fängt an`, 'cards');
   }
   foe(id) { return this.order.find((p) => p !== id); }
   count(id) { return this.board.filter((x) => x === id).length; }
@@ -74,7 +75,7 @@ export class Room extends TurnRoom {
     p = Number(p);
     if (!(p >= 0 && p < 24) || this.board[p] !== null) throw new Error('Der Punkt ist nicht frei');
     this.board[p] = id; this.hand[id]--;
-    this.say(`${this.name(id)} setzt`, 'info', 'action');
+    this.say(msg`${this.name(id)} setzt`, 'info', 'action');
     this.after(id, null, p);
   }
   move(id, from, to) {
@@ -86,7 +87,7 @@ export class Room extends TurnRoom {
     if (!(to >= 0 && to < 24) || this.board[to] !== null) throw new Error('Der Punkt ist nicht frei');
     if (!this.flying(id) && !ADJ[from].includes(to)) throw new Error('Nur entlang der Linie auf den Nachbarpunkt');
     this.board[from] = null; this.board[to] = id;
-    this.say(`${this.name(id)} ${this.flying(id) ? 'springt' : 'zieht'}`, 'info', 'action');
+    this.say(this.flying(id) ? msg`${this.name(id)} springt` : msg`${this.name(id)} zieht`, 'info', 'action');
     this.after(id, from, to);
   }
   // Nach Setzen/Ziehen: neue Mühle → erst entfernen, sonst ist der andere dran
@@ -94,7 +95,7 @@ export class Room extends TurnRoom {
     this.lastMove = { by: id, from, to, removed: null };
     if (millAt(this.board, to, id) && this.count(this.foe(id)) > 0) {
       this.step = 'remove';
-      this.say(`${this.name(id)} hat eine Mühle!`, 'react');
+      this.say(msg`${this.name(id)} hat eine Mühle!`, 'react');
       this.act(id, 'Mühle!');
       return;
     }
@@ -112,10 +113,10 @@ export class Room extends TurnRoom {
     this.board[p] = null;
     this.step = 'move';
     this.lastMove = { ...this.lastMove, removed: p };
-    this.say(`${this.name(id)} nimmt einen Stein von ${this.name(foe)}`, 'react');
+    this.say(msg`${this.name(id)} nimmt einen Stein von ${this.name(foe)}`, 'react');
     this.act(id, 'schlägt');
     if (this.hand[foe] + this.count(foe) < 3) {
-      return this.finishRound([id], `${this.name(foe)} hat nur noch 2 Steine – ${this.name(id)} gewinnt!`, { [id]: 1 });
+      return this.finishRound([id], msg`${this.name(foe)} hat nur noch 2 Steine – ${this.name(id)} gewinnt!`, { [id]: 1 });
     }
     this.endTurn(id, true);
   }
@@ -125,10 +126,10 @@ export class Room extends TurnRoom {
     if (captured) this.quiet = 0;
     else if (!placing) this.quiet++;
     const limit = this.settings.drawLimit;
-    if (limit && this.quiet >= limit) return this.finishRound([], `${limit} Züge ohne Schlagen – unentschieden`);
+    if (limit && this.quiet >= limit) return this.finishRound([], msg`${limit} Züge ohne Schlagen – unentschieden`);
     this.next(1);
     const cur = this.currentId;
-    if (!this.hasMove(cur)) return this.finishRound([id], `${this.name(cur)} kann nicht mehr ziehen – ${this.name(id)} gewinnt!`, { [id]: 1 });
+    if (!this.hasMove(cur)) return this.finishRound([id], msg`${this.name(cur)} kann nicht mehr ziehen – ${this.name(id)} gewinnt!`, { [id]: 1 });
     // Dreimal dieselbe Stellung (mit demselben am Zug) = unentschieden – nur nach der Setzphase
     if (!placing) {
       const key = `${this.board.map((x) => (x === null ? '.' : this.colors[x])).join('')}:${this.colors[cur]}`;
@@ -140,7 +141,7 @@ export class Room extends TurnRoom {
 
   // Zeit abgelaufen: der Computer spielt den Zug (und schlägt, wenn er dabei eine Mühle schließt)
   onTimeout(id) {
-    this.say(`${this.name(id)} war zu langsam – der Computer zieht`, 'warn');
+    this.say(msg`${this.name(id)} war zu langsam – der Computer zieht`, 'warn');
     botMove(this, id, Math.random);
     if (this.phase === 'playing' && this.currentId === id && this.step === 'remove') botMove(this, id, Math.random);
   }

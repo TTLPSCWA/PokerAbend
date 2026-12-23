@@ -5,6 +5,7 @@
 // Wertung: Der Gewinner bekommt die Punkte aller übrigen Handkarten (Zahl = Wert, Aktion 20, Farbwahl 50) – viel ist gut.
 // Karten sind zwei Zeichen: Wert + Farbe. Werte 0–9, S (Aussetzen), R (Richtung), D (+2), W (Farbwahl), F (+4). Farben r, y, g, b, w (schwarz).
 import { Room as MauMau } from '../maumau/room.js';
+import { msg, word } from '../../public/message.js';
 
 export const COLORS = ['r', 'y', 'g', 'b'];
 export const COLOR_NAME = { r: 'Rot', y: 'Gelb', g: 'Grün', b: 'Blau', w: 'Schwarz' };
@@ -64,7 +65,7 @@ export class Room extends MauMau {
   cardName(c) { return c[1] === 'w' ? VALUE_NAME[c[0]] : `${COLOR_NAME[c[1]]} ${VALUE_NAME[c[0]] || c[0]}`; }
   cardPoints(c) { return /\d/.test(c[0]) ? Number(c[0]) : c[1] === 'w' ? 50 : 20; }
   lastCardCall() { return 'UNO!'; }
-  winText(name) { return `${name} gewinnt – UNO!`; }
+  winText(name) { return msg`${name} gewinnt – UNO!`; }
   validWish(w) { return COLORS.includes(w); }
   needsWish(c) { return c[1] === 'w'; }
   wishName(w) { return COLOR_NAME[w]; }
@@ -83,19 +84,19 @@ export class Room extends MauMau {
     if (this.settings.sevenZero && c[0] === '7') { const other = this.swapTarget; [this.hands[this.currentId], this.hands[other]] = [this.hands[other], this.hands[this.currentId]]; }
     if (this.settings.sevenZero && c[0] === '0') { const before = { ...this.hands }; this.order.forEach((id, i) => { this.hands[this.order[(i + this.dir + this.order.length) % this.order.length]] = before[id]; }); }
     switch (c[0]) {
-      case 'S': this.say(`${this.name(victim)} setzt aus`); this.act(victim, 'setzt aus'); return 2;
+      case 'S': this.say(msg`${this.name(victim)} setzt aus`); this.act(victim, 'setzt aus'); return 2;
       case 'R':
         this.dir *= -1;
         this.say('Richtungswechsel');
         return this.order.length === 2 ? 2 : 1;
       case 'D':
-        if (this.settings.stacking) { this.pending += 2; this.say(`${this.name(victim)} muss ${this.pending} ziehen – oder eine Plus-Karte drauflegen`); return 1; }
-        this.take(victim, 2); this.say(`${this.name(victim)} zieht 2 und setzt aus`); this.act(victim, 'zieht 2'); return 2;
-      case 'W': this.wish = wish; this.say(`Gewählt: ${COLOR_NAME[wish]}`); return 1;
+        if (this.settings.stacking) { this.pending += 2; this.say(msg`${this.name(victim)} muss ${this.pending} ziehen – oder eine Plus-Karte drauflegen`); return 1; }
+        this.take(victim, 2); this.say(msg`${this.name(victim)} zieht 2 und setzt aus`); this.act(victim, 'zieht 2'); return 2;
+      case 'W': this.wish = wish; this.say(msg`Gewählt: ${word(COLOR_NAME[wish])}`); return 1;
       case 'F':
         this.wish = wish;
-        if (this.settings.stacking) { this.pending += 4; this.say(`Gewählt: ${COLOR_NAME[wish]} – ${this.name(victim)} muss ${this.pending} ziehen – oder +4 drauflegen`); return 1; }
-        this.take(victim, 4); this.say(`Gewählt: ${COLOR_NAME[wish]} – ${this.name(victim)} zieht 4 und setzt aus`); this.act(victim, 'zieht 4'); return 2;
+        if (this.settings.stacking) { this.pending += 4; this.say(msg`Gewählt: ${word(COLOR_NAME[wish])} – ${this.name(victim)} muss ${this.pending} ziehen – oder +4 drauflegen`); return 1; }
+        this.take(victim, 4); this.say(msg`Gewählt: ${word(COLOR_NAME[wish])} – ${this.name(victim)} zieht 4 und setzt aus`); this.act(victim, 'zieht 4'); return 2;
       default: return 1;
     }
   }
@@ -106,13 +107,13 @@ export class Room extends MauMau {
     const n = this.order.length;
     const first = this.order[0];
     switch (top[0]) {
-      case 'S': this.say(`Startkarte Aussetzen: ${this.name(first)} setzt aus`); this.turn = 1 % n; break;
+      case 'S': this.say(msg`Startkarte Aussetzen: ${this.name(first)} setzt aus`); this.turn = 1 % n; break;
       case 'R':
-        if (n === 2) { this.say(`Startkarte Richtungswechsel: ${this.name(first)} setzt aus`); this.turn = 1; }
+        if (n === 2) { this.say(msg`Startkarte Richtungswechsel: ${this.name(first)} setzt aus`); this.turn = 1; }
         else { this.dir = -1; this.say('Startkarte Richtungswechsel: es geht andersherum los'); }
         break;
-      case 'D': this.take(first, 2); this.say(`Startkarte +2: ${this.name(first)} zieht 2 und setzt aus`); this.turn = 1 % n; break;
-      case 'W': this.say(`Startkarte Farbwahl: ${this.name(first)} darf eine beliebige Karte legen`); break;
+      case 'D': this.take(first, 2); this.say(msg`Startkarte +2: ${this.name(first)} zieht 2 und setzt aus`); this.turn = 1 % n; break;
+      case 'W': this.say(msg`Startkarte Farbwahl: ${this.name(first)} darf eine beliebige Karte legen`); break;
     }
   }
 
@@ -124,8 +125,8 @@ export class Room extends MauMau {
     let c, n = 0;
     const fits = (x) => x && this.canPlay(x) && this.allowed(x, id);
     do { [c] = this.take(id, 1); n++; } while (c && !fits(c) && n < 120);
-    this.say(`${this.name(id)} zieht ${n === 1 ? 'eine Karte' : `${n} Karten`}`, 'info', 'action');
-    this.act(id, n === 1 ? 'zieht' : `zieht ${n}`);
+    this.say(n === 1 ? msg`${this.name(id)} zieht eine Karte` : msg`${this.name(id)} zieht ${n} Karten`, 'info', 'action');
+    this.act(id, n === 1 ? 'zieht' : msg`zieht ${n}`);
     if (!c && n === 1) return this.noDraw(); // gar nichts mehr zu ziehen
     this.stall = 0;
     if (!fits(c)) return this.next(1);
@@ -135,7 +136,7 @@ export class Room extends MauMau {
   // Der Gewinner kassiert die Punkte der anderen
   win(id) {
     const total = this.order.filter((p) => p !== id).reduce((a, p) => a + this.hands[p].reduce((s, c) => s + this.cardPoints(c), 0), 0);
-    this.finishRound([id], `${this.winText(this.name(id))} +${total} Punkte`, { [id]: total });
+    this.finishRound([id], msg`${this.winText(this.name(id))} +${total} Punkte`, { [id]: total });
   }
 
 }

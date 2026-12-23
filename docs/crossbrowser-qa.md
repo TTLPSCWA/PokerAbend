@@ -14,6 +14,7 @@ Stand 25.11.2026. Die volle Browsermatrix läuft weiter nur in Chromium: `playwr
 | Zweites Fenster desselben Kontos | CARD-ACTION-01, `card-action.spec.js` | Desktop | iPhone mit Touch |
 | Startseite, Navigation und Dialoge | B24, „Hub, Navigation und Dialoge“ aus `b24-responsive-audit.spec.js` | Desktop | Desktop |
 | UNO Flip: Materialatlas mit Kontrastprüfung ≥ 4,5:1 | `uno-ultimate.spec.js` (nur Flip) | – | iPhone mit Touch |
+| Meldungen am Tisch in zwei Sprachen, Sprachwechsel und Neuladen mitten in der Partie | RF-12, `messages.spec.js` | Desktop | iPhone mit Touch |
 
 ## UNO-Ultimate-Flip-Kontrast in WebKit
 

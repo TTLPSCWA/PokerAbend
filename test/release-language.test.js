@@ -139,9 +139,10 @@ test('Words with two meanings keep the meaning of their own game', () => {
   blackjack.context.I18n.select('de'); assert.match(blackjack.def.dock(S, true), /data-g="hit">Karte<.*data-g="stay"[^>]*>Stehen</s);
   const domino = client('domino'), D = { phase: 'playing', turnId: 'me', you: { id: 'me' }, players: [], g: { playable: [], hand: [], ends: [1, 2], canPass: true } };
   assert.match(domino.def.dock(D, true), /data-g="pass">Pass</);
-  const mill = client('muehle'); assert.equal(mill.def.translate('zieht'), 'moves'); assert.equal(mill.def.translate('setzt'), 'setzt');
+  const mill = client('muehle'), said = (text, game) => mill.context.I18n.message({ text }, { game });
+  assert.deepEqual([said('zieht', 'muehle'), said('zieht', 'dame'), said('zieht', 'maumau'), said('setzt', 'muehle')], ['moves', 'moves', 'draws', 'places']);
   assert.deepEqual(Array.from(mill.def.intro, ([head]) => head), ['Placing', 'Moving', 'Mühle!']);
-  mill.context.I18n.select('de'); assert.equal(mill.def.translate('zieht'), 'zieht'); assert.deepEqual(Array.from(mill.def.intro, ([head]) => head), ['Setzen', 'Ziehen', 'Mühle!']);
+  mill.context.I18n.select('de'); assert.equal(said('zieht', 'muehle'), 'zieht'); assert.deepEqual(Array.from(mill.def.intro, ([head]) => head), ['Setzen', 'Ziehen', 'Mühle!']);
 });
 
 test('First steps: every sentence has an English version, and whole sentences are never translated twice', () => {

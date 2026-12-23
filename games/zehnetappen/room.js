@@ -10,6 +10,7 @@
 // Wer zuerst Phase 10 schafft, gewinnt das Spiel (bei Gleichstand wenig Strafpunkte). Danach geht es wieder bei Phase 1 los.
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
+import { joined, msg, refusal, word } from '../../public/message.js';
 
 export const COLORS = ['r', 'g', 'b', 'y'];
 const SORT = [...COLORS, 'j', 's'];
@@ -158,7 +159,7 @@ export class Room extends TurnRoom {
     this.step = 'draw';
     for (let k = 0; k < this.order.length && this.skip.has(this.currentId); k++) {
       this.skip.delete(this.currentId);
-      this.say(`${this.name(this.currentId)} setzt aus`);
+      this.say(msg`${this.name(this.currentId)} setzt aus`);
       this.act(this.currentId, 'setzt aus');
       const n = this.order.length;
       this.turn = (this.turn + this.dir + n) % n;
@@ -181,13 +182,13 @@ export class Room extends TurnRoom {
       if (!c) throw new Error('Die Ablage ist leer');
       if (c.c === 's') throw new Error('Aussetzen darf man nicht aufnehmen');
       this.discard.pop();
-      this.say(`${this.name(id)} nimmt von der Ablage`, 'info', 'action');
+      this.say(msg`${this.name(id)} nimmt von der Ablage`, 'info', 'action');
       this.act(id, 'nimmt Ablage', c);
     } else {
       if (!this.deck.length) { const top = this.discard.pop(); this.deck = shuffle(this.discard); this.discard = top ? [top] : []; }
       c = this.deck.pop();
       if (!c) throw new Error('Keine Karten mehr');
-      this.say(`${this.name(id)} zieht`, 'info', 'action');
+      this.say(msg`${this.name(id)} zieht`, 'info', 'action');
       this.act(id, 'zieht');
     }
     this.hands[id].push(c);
@@ -204,7 +205,7 @@ export class Room extends TurnRoom {
     if (n > this.phaseLimit) throw new Error('Du hast alle Phasen geschafft');
     let cards, groups;
     if (Array.isArray(groupIds) && groupIds.length) {
-      if (groupIds.length !== PHASES[n].length) throw new Error(`Das passt nicht zu Phase ${n}: ${phaseText(n)}`);
+      if (groupIds.length !== PHASES[n].length) throw refusal(msg`Das passt nicht zu Phase ${n}: ${word(phaseText(n))}`);
       const lists = groupIds.map((g) => [...new Set((Array.isArray(g) ? g : []).map(Number))].map((x) => this.inHand(id, x)));
       cards = lists.flat();
       if (new Set(cards.map((c) => c.id)).size !== cards.length) throw new Error('Jede Karte nur in einer Gruppe');
@@ -217,14 +218,14 @@ export class Room extends TurnRoom {
       cards = [...new Set(cardIds.map(Number))].map((x) => this.inHand(id, x));
       groups = (this.settings.exactSize ? partition : partitionMin)(cards, PHASES[n]);
     }
-    if (!groups) throw new Error(`Das passt nicht zu Phase ${n}: ${phaseText(n)}`);
+    if (!groups) throw refusal(msg`Das passt nicht zu Phase ${n}: ${word(phaseText(n))}`);
     const fixed = groups.map((g) => fixGroup(g.type, g.cards));
-    if (fixed.some((g) => !g)) throw new Error(`Das passt nicht zu Phase ${n}: ${phaseText(n)}`);
+    if (fixed.some((g) => !g)) throw refusal(msg`Das passt nicht zu Phase ${n}: ${word(phaseText(n))}`);
     this.removeCards(id, cards);
     this.laid[id] = fixed;
     this.done.add(id);
-    this.say(`${this.name(id)} legt Phase ${n} aus (${phaseText(n)})`, 'win');
-    this.act(id, `Phase ${n} ✓`);
+    this.say(msg`${this.name(id)} legt Phase ${n} aus (${word(phaseText(n))})`, 'win');
+    this.act(id, msg`Phase ${n} ✓`);
     if (!this.hands[id].length) this.endRound(id);
   }
 
@@ -244,7 +245,7 @@ export class Room extends TurnRoom {
     else if (side === 'high') { g.cards.push(c); g.vals.push(g.vals[g.vals.length - 1] + 1); }
     else { g.cards.push(c); g.vals.push(g.vals[0]); }
     this.removeCards(id, [c]);
-    this.say(`${this.name(id)} legt an bei ${this.name(owner)}`, 'info', 'action');
+    this.say(msg`${this.name(id)} legt an bei ${this.name(owner)}`, 'info', 'action');
     this.act(id, 'legt an');
     if (!this.hands[id].length) this.endRound(id);
   }
@@ -257,9 +258,9 @@ export class Room extends TurnRoom {
       if (!this.settings.skipChoose) target = this.peek(1); // ohne Wahl: der Nächste
       if (!this.order.includes(target) || target === id) throw new Error('Wer soll aussetzen?');
       this.skip.add(target);
-      this.say(`${this.name(id)} lässt ${this.name(target)} aussetzen`, 'react');
-      this.act(id, `${this.name(target)} setzt aus`);
-    } else { this.say(`${this.name(id)} wirft ab`, 'info', 'action'); this.act(id, 'wirft ab', c); }
+      this.say(msg`${this.name(id)} lässt ${this.name(target)} aussetzen`, 'react');
+      this.act(id, msg`${this.name(target)} setzt aus`);
+    } else { this.say(msg`${this.name(id)} wirft ab`, 'info', 'action'); this.act(id, 'wirft ab', c); }
     this.removeCards(id, [c]);
     this.discard.push(c);
     if (!this.hands[id].length) return this.endRound(id);
@@ -273,17 +274,18 @@ export class Room extends TurnRoom {
       const pts = this.hands[p].reduce((a, c) => a + cardPoints(c), 0);
       this.penalty[p] = (this.penalty[p] || 0) + pts;
       if (completed.has(p)) this.progress[p] = this.phaseOf(p) + 1;
-      lines.push(`${this.name(p)}: Phase ${Math.min(this.phaseLimit, this.phaseOf(p))}${this.phaseOf(p) > this.phaseLimit ? ' geschafft' : ''}, ${this.penalty[p]} Strafpunkte`);
+      lines.push(this.phaseOf(p) > this.phaseLimit ? msg`${this.name(p)}: Phase ${this.phaseLimit} geschafft, ${this.penalty[p]} Strafpunkte` : msg`${this.name(p)}: Phase ${this.phaseOf(p)}, ${this.penalty[p]} Strafpunkte`);
     }
-    this.say(`${this.name(out)} ist fertig. ${lines.join(' · ')}`, 'win');
+    this.say(msg`${this.name(out)} ist fertig. ${joined(lines, ' · ')}`, 'win');
     const teamPenalty = (p) => (this.penalty[p] || 0) + (this.variant === 'team' ? this.penalty[this.partner(p)] || 0 : 0);
     const finished = this.order.filter((p) => this.phaseOf(p) > this.phaseLimit).sort((a, b) => teamPenalty(a) - teamPenalty(b));
     if (finished.length) {
       this.gameOver = true;
       const winners = this.variant === 'team' ? [finished[0], this.partner(finished[0])] : [finished[0]];
-      return this.finishRound(winners, `${winners.map((p) => this.name(p)).join(' und ')} schafft alle ${this.phaseLimit} Phasen und gewinnt!`, Object.fromEntries(winners.map((p) => [p, 1])));
+      const names = joined(winners.map((p) => this.name(p)), ' und ');
+      return this.finishRound(winners, winners.length > 1 ? msg`${names} schaffen alle ${this.phaseLimit} Phasen und gewinnen!` : msg`${names} schafft alle ${this.phaseLimit} Phasen und gewinnt!`, Object.fromEntries(winners.map((p) => [p, 1])));
     }
-    this.finishRound([], `Runde vorbei – ${this.name(out)} ist zuerst fertig`);
+    this.finishRound([], msg`Runde vorbei – ${this.name(out)} ist zuerst fertig`);
   }
 
   onDropOut(p) {

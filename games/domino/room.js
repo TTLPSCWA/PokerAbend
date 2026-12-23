@@ -5,6 +5,7 @@
 // gewinnt, wer die wenigsten Augen hat (er bekommt den Unterschied zu den anderen), bei Gleichstand ist es unentschieden.
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
+import { joined, msg } from '../../public/message.js';
 
 export const HAND = 7;
 export const pips = (t) => t.split('-').reduce((s, x) => s + Number(x), 0);
@@ -35,7 +36,7 @@ export class Room extends TurnRoom {
       if (!best || score > best.score) best = { id, t, score };
     }
     this.starter = best.t; this.turn = this.order.indexOf(best.id);
-    this.say(`${this.name(best.id)} hat den höchsten Stein (${best.t.replace('-', '|')}) und fängt an`, 'cards');
+    this.say(msg`${this.name(best.id)} hat den höchsten Stein (${best.t.replace('-', '|')}) und fängt an`, 'cards');
   }
 
   matches(t, end) { return sides(t).includes(end); }
@@ -57,11 +58,11 @@ export class Room extends TurnRoom {
     else this.chain.push(b === this.ends[1] ? [b, a] : [a, b]);
     this.hands[id] = this.hands[id].filter((t) => t !== tile);
     this.passes = 0;
-    this.say(`${this.name(id)} legt ${tile.replace('-', '|')}`, 'info', 'action');
-    this.act(id, `legt ${tile.replace('-', '|')}`, { tile, side });
+    this.say(msg`${this.name(id)} legt ${tile.replace('-', '|')}`, 'info', 'action');
+    this.act(id, msg`legt ${tile.replace('-', '|')}`, { tile, side });
     if (!this.hands[id].length) {
       const pts = this.order.filter((p) => p !== id).reduce((s, p) => s + this.hands[p].reduce((x, t) => x + pips(t), 0), 0);
-      return this.finishRound([id], `${this.name(id)} ist alle Steine los und bekommt ${pts} Augen`, { [id]: pts });
+      return this.finishRound([id], msg`${this.name(id)} ist alle Steine los und bekommt ${pts} Augen`, { [id]: pts });
     }
     this.next(1);
   }
@@ -71,7 +72,7 @@ export class Room extends TurnRoom {
     if (this.playable(id).length) throw new Error('Du kannst anlegen – zieh nicht');
     if (!this.stock.length) throw new Error('Der Vorrat ist leer – du musst aussetzen');
     this.hands[id].push(this.stock.pop());
-    this.say(`${this.name(id)} zieht aus dem Vorrat`, 'info', 'action');
+    this.say(msg`${this.name(id)} zieht aus dem Vorrat`, 'info', 'action');
     this.act(id, 'zieht');
   }
 
@@ -80,7 +81,7 @@ export class Room extends TurnRoom {
     if (this.playable(id).length) throw new Error('Du kannst anlegen');
     if (this.stock.length) throw new Error('Zieh erst aus dem Vorrat');
     this.passes++;
-    this.say(`${this.name(id)} setzt aus`, 'info', 'action');
+    this.say(msg`${this.name(id)} setzt aus`, 'info', 'action');
     this.act(id, 'setzt aus');
     if (this.passes >= this.order.length) return this.blocked();
     this.next(1);
@@ -90,11 +91,11 @@ export class Room extends TurnRoom {
     const eyes = Object.fromEntries(this.order.map((id) => [id, this.hands[id].reduce((s, t) => s + pips(t), 0)]));
     const low = Math.min(...Object.values(eyes));
     const best = this.order.filter((id) => eyes[id] === low);
-    this.say(`Blockiert – ${this.order.map((id) => `${this.name(id)} ${eyes[id]}`).join(' · ')}`, 'cards');
+    this.say(msg`Blockiert – ${joined(this.order.map((id) => msg`${this.name(id)} ${eyes[id]}`), ' · ')}`, 'cards');
     if (best.length > 1) return this.finishRound([], 'Das Spiel ist blockiert – unentschieden');
     const w = best[0];
     const pts = this.order.filter((p) => p !== w).reduce((s, p) => s + eyes[p] - low, 0);
-    this.finishRound([w], `Blockiert: ${this.name(w)} hat die wenigsten Augen (${low}) und bekommt ${pts}`, { [w]: pts });
+    this.finishRound([w], msg`Blockiert: ${this.name(w)} hat die wenigsten Augen (${low}) und bekommt ${pts}`, { [w]: pts });
   }
 
   onDropOut(p) { this.stock.unshift(...(this.hands[p.id] || [])); delete this.hands[p.id]; }

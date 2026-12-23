@@ -17,6 +17,7 @@ import { TurnRoom } from '../server/turn-room.js';
 import { cleanText } from '../server/security.js';
 import { shuffle } from '../server/random.js';
 import { DEFAULT_SETTINGS as POKER_DEFAULTS } from './poker/room.js';
+import { joined, msg } from '../public/message.js';
 
 export const MAX_ANSWER = 120;      // Zeichen pro Antwort
 export const MAX_CUSTOM = 100;      // eigene Fragen des Hosts pro Raum
@@ -165,8 +166,8 @@ export class PartyRoom extends TurnRoom {
     const ids = this.roundPlayers || this.order;
     const best = Math.max(0, ...ids.map((id) => this.gamePts[id] || 0));
     const winners = best > 0 ? ids.filter((id) => (this.gamePts[id] || 0) === best && this.players.has(id)) : [];
-    const names = winners.map((id) => this.name(id)).join(' und ');
-    const text = reason || (winners.length ? `${names} ${winners.length > 1 ? 'teilen sich den Sieg' : 'gewinnt'} mit ${best} Punkten` : 'Keine Punkte – niemand gewinnt');
+    const names = joined(winners.map((id) => this.name(id)), ' und ');
+    const text = reason || (!winners.length ? 'Keine Punkte – niemand gewinnt' : winners.length > 1 ? msg`${names} teilen sich den Sieg mit ${best} Punkten` : msg`${names} gewinnt mit ${best} Punkten`);
     this.finishRound(winners, text, { ...this.gamePts });
   }
 
@@ -245,7 +246,7 @@ export class PartyRoom extends TurnRoom {
       if (c) out.push({ ...c, raw: line }); else skipped++;
     }
     this.custom = out;
-    this.say(out.length ? `Der Host hat ${out.length} eigene Frage${out.length === 1 ? '' : 'n'} für diesen Abend gespeichert` : 'Eigene Fragen entfernt');
+    this.say(!out.length ? 'Eigene Fragen entfernt' : out.length === 1 ? 'Der Host hat 1 eigene Frage für diesen Abend gespeichert' : msg`Der Host hat ${out.length} eigene Fragen für diesen Abend gespeichert`);
     return { reply: { count: out.length, skipped } };
   }
   saveExtra() { return { custom: this.custom.map((c) => c.raw) }; }

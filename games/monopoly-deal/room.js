@@ -1,7 +1,11 @@
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
 import { CARDS, COLORS, DECK, complete, rent } from '../../public/games/monopoly-deal/cards.js';
+import { msg, word } from '../../public/message.js';
 export { CARDS, COLORS, DECK, complete, rent };
+
+/** Straßen behalten ihren Namen, alle übrigen Karten sind übersetzbar */
+const cardWord = (c) => (c.kind === 'property' && c.colors.length === 1 ? c.name : word(c.name));
 
 export class Room extends TurnRoom {
   static OPTIONS = [
@@ -54,13 +58,13 @@ export class Room extends TurnRoom {
   bankCard(id, card) {
     this.requirePlay(id); const c = this.ownCard(id, card);
     if (c.kind === 'property') throw new Error('Grundstücke gehören in die Auslage');
-    this.removeHand(id, card); this.bank[id].push(card); this.actions++; this.act(id, `legt ${c.value} M auf die Bank`); this.afterAction();
+    this.removeHand(id, card); this.bank[id].push(card); this.actions++; this.act(id, msg`legt ${c.value} M auf die Bank`); this.afterAction();
   }
   property(id, card, color, group = null) {
     this.requirePlay(id); const c = this.ownCard(id, card);
     if (c.kind !== 'property' || !c.colors.includes(color)) throw new Error('Diese Grundstücksfarbe ist nicht erlaubt');
     this.destination(id, color, group);
-    this.removeHand(id, card); this.put(id, card, color, group); this.actions++; this.act(id, `legt ${c.name} (${COLORS[color].name})`); this.afterAction();
+    this.removeHand(id, card); this.put(id, card, color, group); this.actions++; this.act(id, msg`legt ${cardWord(c)} (${word(COLORS[color].name)})`); this.afterAction();
   }
   recolor(id, card, color, group = null) {
     this.requireTurn(id); if (this.pending) throw new Error('Erst die offene Forderung abschließen');
@@ -68,7 +72,7 @@ export class Room extends TurnRoom {
     if (!from || c.colors.length < 2 || !c.colors.includes(color)) throw new Error('Diesen Joker kannst du nicht so umlegen');
     if (from.id === group) throw new Error('Der Joker liegt schon dort');
     this.destination(id, color, group);
-    this.removeProperty(id, card); this.put(id, card, color, group); this.act(id, `ordnet einen Joker zu ${COLORS[color].name}`); this.checkWin(id);
+    this.removeProperty(id, card); this.put(id, card, color, group); this.act(id, msg`ordnet einen Joker zu ${word(COLORS[color].name)}`); this.checkWin(id);
   }
   play(id, card, args = {}) {
     this.requirePlay(id); const c = this.ownCard(id, card);
@@ -103,7 +107,7 @@ export class Room extends TurnRoom {
     if (c.action === 'house' || c.action === 'hotel') this.group(id, args.group)[c.action] = card;
     else this.discard.push(card);
     for (const b of boosts) { this.removeHand(id, b); this.discard.push(b); }
-    this.act(id, `spielt ${c.name}${boosts.length ? ` (${boosts.length}× verdoppelt)` : ''}`);
+    this.act(id, boosts.length ? msg`spielt ${cardWord(c)} (${boosts.length}× verdoppelt)` : msg`spielt ${cardWord(c)}`);
     if (c.action === 'go') this.draw(id, 2);
     if (pending) { this.pending = { ...pending, index: 0, stage: 'react', blocked: false, chain: [] }; this.nextTarget(); }
     else this.afterAction();
@@ -158,15 +162,16 @@ export class Room extends TurnRoom {
       }
       else { const color = this.removeProperty(id, a.card); this.put(p.actor, a.card, color); }
     }
-    this.say(`${this.name(id)} zahlt ${value} M an ${this.name(p.actor)}${value > p.amount ? ' – ohne Wechselgeld' : value < p.amount ? ' – mehr ist nicht vorhanden' : ''}`, 'bet');
-    this.act(id, `zahlt ${value} M`);
+    const paid = msg`${this.name(id)} zahlt ${value} M an ${this.name(p.actor)}`;
+    this.say(value > p.amount ? msg`${paid} – ohne Wechselgeld` : value < p.amount ? msg`${paid} – mehr ist nicht vorhanden` : paid, 'bet');
+    this.act(id, msg`zahlt ${value} M`);
     if (this.checkWin(p.actor)) return; p.index++; this.nextTarget();
   }
   checkWin(id) {
     const colors = new Set(this.sets[id]?.filter(complete).map((g) => g.color));
     const target = this.variant === 'quick' ? 2 : 3;
     if (colors.size < target) return false;
-    this.pending = null; this.finishRound([id], `${this.name(id)} hat ${target} vollständige Farbgruppen`, { [id]: 1 }); return true;
+    this.pending = null; this.finishRound([id], msg`${this.name(id)} hat ${target} vollständige Farbgruppen`, { [id]: 1 }); return true;
   }
   afterAction() {
     if (this.phase !== 'playing' || this.pending || this.checkWin(this.actor)) return;

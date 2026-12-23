@@ -9,6 +9,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { variantOf } from '../games/variants.js';
 import { beginBoard, boardStation, scoreBoard, boardWinners, validBoard } from '../games/party-brett/index.js';
 import { beginSurvival, survivors, scoreSurvival, survivalWinners, validSurvival, SURVIVAL_MAX_ROUNDS } from '../games/survival-abend/index.js';
+import { joined, msg, refusal, word } from '../public/message.js';
 
 export const PROGRAM_MODES = ['mix', 'turnier', 'playlist', 'team', 'abend', 'party-brett', 'survival-abend'];
 export const MAX_PROGRAM_GAMES = 12;
@@ -61,14 +62,14 @@ export function normalizeProgram(input) {
       if (!Object.hasOwn(values, option.key)) continue;
       const value = values[option.key];
       if (option.type === 'bool') {
-        if (typeof value !== 'boolean') throw new Error(`Ungültige Einstellung: ${option.label}`);
+        if (typeof value !== 'boolean') throw refusal(msg`Ungültige Einstellung: ${word(option.label)}`);
         settings[option.key] = value;
       } else if (option.type === 'select') {
-        if (!option.values.some((v) => v.value === value)) throw new Error(`Ungültige Einstellung: ${option.label}`);
+        if (!option.values.some((v) => v.value === value)) throw refusal(msg`Ungültige Einstellung: ${word(option.label)}`);
         settings[option.key] = value;
       } else {
         const n = Number(value);
-        if (!Number.isSafeInteger(n) || n < option.min || n > option.max) throw new Error(`Ungültige Einstellung: ${option.label}`);
+        if (!Number.isSafeInteger(n) || n < option.min || n > option.max) throw refusal(msg`Ungültige Einstellung: ${word(option.label)}`);
         settings[option.key] = n;
       }
     }
@@ -99,7 +100,7 @@ export function configureProgram(room, id, input) {
   if (room.busy || programActive(room)) throw new Error('Beende zuerst das laufende Programm');
   const config = normalizeProgram(input);
   room.partyProgram = { id: randomUUID(), config, status: 'ready', index: 0, plan: [], roster: [], results: [], scores: {}, saved: {}, startedAt: null, endedAt: null };
-  room.say(`Abendprogramm „${config.name}“ vorbereitet`);
+  room.say(msg`Abendprogramm „${config.name}“ vorbereitet`);
 }
 
 export function validateProgramPlayers(room, config, ids = programSeats(room)) {
@@ -109,8 +110,8 @@ export function validateProgramPlayers(room, config, ids = programSeats(room)) {
   for (const entry of config.entries) {
     const game = GAMES[entry.game];
     const v = game.variants?.find((v) => v.id === (entry.variant || 'classic')) || game;
-    if (ids.length < v.minPlayers || ids.length > v.maxPlayers) throw new Error(`${game.name} braucht ${v.minPlayers}–${v.maxPlayers} Mitspieler; es sitzen ${ids.length} am Tisch`);
-    if (!BOTS[entry.game] && ids.some((id) => room.players.get(id)?.bot)) throw new Error(`${game.name} braucht menschliche Mitspieler; wähle ein anderes Spiel oder entferne die Bots`);
+    if (ids.length < v.minPlayers || ids.length > v.maxPlayers) throw refusal(msg`${word(game.name)} braucht ${v.minPlayers}–${v.maxPlayers} Mitspieler; es sitzen ${ids.length} am Tisch`);
+    if (!BOTS[entry.game] && ids.some((id) => room.players.get(id)?.bot)) throw refusal(msg`${word(game.name)} braucht menschliche Mitspieler; wähle ein anderes Spiel oder entferne die Bots`);
   }
   if (config.mode === 'team') {
     if (ids.some((id) => !['a', 'b'].includes(config.teams[id]))) throw new Error('Ordne jeden Mitspieler einem Team zu');
@@ -191,7 +192,7 @@ export function recordProgramResult(room) {
   if (p.config.mode === 'party-brett') p.status = scoreBoard(p, row) ? 'done' : 'between';
   if (p.config.mode === 'survival-abend') p.status = scoreSurvival(p, row, members, compare, hasResult) ? 'done' : 'between';
   if (p.status === 'done') p.endedAt = Date.now();
-  room.say(p.status === 'done' ? `Abendprogramm „${p.config.name}“ beendet: ${p.roster.map((person) => `${person.name} ${p.scores[person.id] || 0}`).join(' · ')}` : `Abendprogramm: ${p.index + 1} von ${p.plan.length} Spielen gewertet`, 'summary');
+  room.say(p.status === 'done' ? msg`Abendprogramm „${p.config.name}“ beendet: ${joined(p.roster.map((person) => msg`${person.name} ${p.scores[person.id] || 0}`), ' · ')}` : msg`Abendprogramm: ${p.index + 1} von ${p.plan.length} Spielen gewertet`, 'summary');
   return true;
 }
 

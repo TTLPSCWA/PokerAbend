@@ -82,7 +82,7 @@ function soloGame(def) {
     reveal(S) {
       const R = S.g.reveal;
       const rows = R.results.map((r) => `<li class="${r.pts ? 'win' : ''} ${r.id === S.you?.id ? 'me' : ''}">${pkAvatar(S, r.id)}<span class="nm">${esc(pkName(S, r.id))}${r.id === S.you?.id ? I18n.html(' <small>(du)</small>') : ''}</span>
-        <span class="val"><small>${esc(r.detail)}</small></span><span class="pts pk-pts">${r.pts ? `+${r.pts}` : '0'}</span></li>`).join('');
+        <span class="val"><small>${esc(messageText({ text: r.detail, m: r.m }))}</small></span><span class="pts pk-pts">${r.pts ? `+${r.pts}` : '0'}</span></li>`).join('');
       return `${def.solution ? def.solution(R.solution, S) : ''}<ol class="sm-rank so-rank">${rows}</ol>`;
     },
     onClick(el, S, e) { const c = ctxOf(S); if (c.round) def.onClick?.(el, c, e); },

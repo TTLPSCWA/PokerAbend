@@ -40,12 +40,10 @@ function virtualStick(name) {
   const html = () => `<div class="${name}-stick" data-${name}-stick role="group" aria-label="${I18n.content('Virtueller Richtungsstick', 'Virtual direction stick')}"><span aria-hidden="true">↑<br>← · →<br>↓</span><i></i></div>`;
   return { html, vector: () => direction, reset, bind };
 }
-// Überschrift am Rundenende für Arenen, deren Server den festen Satz schickt (sonst nennt kit.js auf Englisch die Sieger)
 // Zoom-Knopf über der Zeichenfläche: Beschriftung und Zustand gehören zusammen
 const zoomLabel = (on) => 'Zoom ' + (on ? '−' : '+');
 const zoomButton = (action, on) => `<button class="btn" data-g="${action}" aria-pressed="${on}">${zoomLabel(on)}</button>`;
 function showZoom(button, on) { button.setAttribute('aria-pressed', String(on)); button.textContent = zoomLabel(on); }
-const highestScoreTitle = (S) => (S.result?.text === 'Die höchste Punktzahl gewinnt.' ? I18n.content('Die höchste Punktzahl gewinnt.', 'The highest score wins.') : null);
 
 const ARENA_COLORS = ['#f4c95b', '#5fc8ee', '#ef8196', '#9bdb8d', '#bc9af4', '#ffa86b', '#75ddc1', '#e8e1c8'];
 const ARENA_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', a: 'left', s: 'down', d: 'right' };
@@ -302,7 +300,7 @@ function realtimeGame(def) {
   }
   const controls = (S) => I18n.html`<div class="rt-controls"><div class="rt-pad" role="group" aria-label="Bewegungssteuerung">${[['up', '↑', 'oben'], ['left', '←', 'links'], ['down', '↓', 'unten'], ['right', '→', 'rechts']].map(([dir, icon, label]) => I18n.html`<button class="btn rt-dir rt-${dir}" type="button" data-rt-dir="${dir}" aria-label="Nach ${label} bewegen">${icon}</button>`).join('')}<button class="btn rt-stop" type="button" data-rt-stop aria-label="Bewegung stoppen">●</button></div>${S.g?.jumping ? I18n.html('<button class="btn btn-brass rt-jump" type="button" data-rt-jump>Springen</button>') : I18n.html('<p class="rt-keyhint">Pfeiltasten / WASD<br>Richtung halten zum Bewegen</p>')}</div>`;
   const kit = kitGame({
-    id: def.id, get name(){return def.name;}, ring: false, direction: false, roundWord: I18n.t('Runde'), get short(){return def.short;}, intro: def.intro, lobby:def.lobby, resultTitle:def.resultTitle,
+    id: def.id, get name(){return def.name;}, ring: false, direction: false, roundWord: I18n.t('Runde'), get short(){return def.short;}, intro: def.intro, lobby:def.lobby,
     get rules(){return def.rules || I18n.html`<h3>${uiText(def.name)}</h3><ul>${def.short.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><p>Pfeiltasten oder WASD zum Bewegen; Richtungsknöpfe am Handy halten. Leertaste oder Sprungknopf zum Springen. Bei Tabwechsel oder fehlenden Eingaben bleibt die Figur stehen; die Runde läuft weiter.</p>`;},
     onState(S) {
       seq = Math.max(seq, S.g?.inputSeq || 0);

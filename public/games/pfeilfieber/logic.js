@@ -1,5 +1,6 @@
 // Pfeilfieber – Pfeilfolgen aus dem Seed, Nachspielen der Eingaben (Zeitstempel in ms seit Beginn) zur Prüfung und für die Live-Anzeige.
 import { rng } from '../solo/rng.js';
+import { msg } from '../../message.js';
 
 export const ARROWS = ['↑', '↓', '←', '→']; // 0 hoch, 1 runter, 2 links, 3 rechts
 export const MIN_GAP = 80;      // schneller kann kein Mensch tippen
@@ -31,7 +32,7 @@ export function replay(seed, inputs, { playMs = 30000, level = 0, reverse = fals
 }
 export function score(round, payload, { settings = {} } = {}) {
   const r = replay(round.seed, payload?.inputs, { playMs: round.playMs, level: round.level, reverse: !!settings.reverse, grow: !!settings.grow });
-  return { pts: r.pts, ok: r.completed > 0, detail: `${r.completed} Folge${r.completed === 1 ? '' : 'n'}, ${r.errors} Fehler` };
+  return { pts: r.pts, ok: r.completed > 0, detail: r.completed === 1 ? msg`1 Folge, ${r.errors} Fehler` : msg`${r.completed} Folgen, ${r.errors} Fehler` };
 }
 // Bot: tippt die Folgen mit zufälligem Tempo und gelegentlichen Fehlern
 export function botPayload(round, r = Math.random, settings = {}) {

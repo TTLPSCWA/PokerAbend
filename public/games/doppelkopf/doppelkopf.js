@@ -24,16 +24,16 @@
   const resultHTML = (S, d) => {
     if (!d) return '';
     const win = d.winner ? (d.winner === 're' ? 'Re' : 'Kontra') + ' ' + tx('gewinnt', 'wins') : tx('Keine Partei gewinnt', 'No party wins');
-    const rows = (d.breakdown || []).map((b) => `<li class="${b.party}"><span>${partyName(b.party)}</span><span>${esc(b.text)}${b.special ? ' · ' + tx('Sonderpunkt', 'special point') : ''}</span><strong>+${b.points}</strong></li>`).join('');
+    const rows = (d.breakdown || []).map((b) => `<li class="${b.party}"><span>${partyName(b.party)}</span><span>${esc(messageText(b))}${b.special ? ' · ' + tx('Sonderpunkt', 'special point') : ''}</span><strong>+${b.points}</strong></li>`).join('');
     const kindNote = { 'stille-hochzeit': tx('Stille Hochzeit: Abrechnung wie ein Solo, dreifach für den Alleinspieler, ohne Sonderpunkte.', 'Silent wedding: scored like a solo, triple for the lone player, no special points.'), 'hochzeit-allein': tx('Hochzeit ohne Partner: Abrechnung wie ein Karo-Solo, dreifach, ohne Sonderpunkte.', 'Wedding without partner: scored like a diamonds solo, triple, no special points.'), solo: tx('Solo: dreifach für den Solisten, ohne Sonderpunkte.', 'Solo: triple for the soloist, no special points.') }[d.kind] || '';
     const net = d.value === 0 ? tx('Spielwert 0', 'Game value 0') : `${tx('Spielwert', 'Game value')} ${Math.abs(d.value)} ${tx('für', 'for')} ${d.value > 0 ? 'Re' : 'Kontra'}`;
     const per = Object.entries(d.per).map(([id, n]) => `<li class="${d.re.includes(id) ? 're' : 'kontra'}"><b>${name(S, id)}</b><small>${d.re.includes(id) ? 'Re' : 'Kontra'}</small><strong>${n > 0 ? '+' : ''}${n}</strong></li>`).join('');
     return `<div class="dk-result"><h3>${win} · ${d.points.re} : ${d.points.kontra} ${tx('Augen', 'points')}</h3>
       ${rows ? `<ol class="dk-breakdown" aria-label="${tx('Punkteaufschlüsselung', 'Score breakdown')}">${rows}</ol>` : ''}
-      <p>${d.specials.length ? tx('Sonderpunkte', 'Special points') + ': ' + esc(d.specials.map((x) => `${partyName(x.party)} ${x.text}`).join(', ')) + ' · ' : ''}${net}${kindNote ? ' · ' + kindNote : ''}</p><ul>${per}</ul></div>`;
+      <p>${d.specials.length ? tx('Sonderpunkte', 'Special points') + ': ' + esc(d.specials.map((x) => `${partyName(x.party)} ${messageText(x)}`).join(', ')) + ' · ' : ''}${net}${kindNote ? ' · ' + kindNote : ''}</p><ul>${per}</ul></div>`;
   };
   const kit = kitGame({
-    id: 'doppelkopf', name: 'Doppelkopf', ring: false, direction: false,
+    id: 'doppelkopf', name: 'Doppelkopf', ring: false, direction: false, words: (name) => deckTranslate(name), // deutsches Blatt: „Grün Ober“ statt „Pik Dame“
     get short() {
       return [
       tx('Kreuz-Dame = Re, alle anderen sind Kontra – das zeigt sich erst im Spiel.', 'Queen of clubs = Re, everyone else is Kontra – this only shows during play.'),

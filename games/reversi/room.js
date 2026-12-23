@@ -3,6 +3,7 @@
 // zwischen ihm und einem eigenen Stein liegt; diese Steine werden umgedreht. Wer nicht setzen kann, muss passen (das macht der Server von selbst).
 // Kann keiner mehr setzen oder ist das Brett voll, gewinnt, wem mehr Steine gehören.
 import { TurnRoom } from '../../server/turn-room.js';
+import { msg } from '../../public/message.js';
 
 export const SIZE = 8;
 const DIRS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
@@ -63,7 +64,7 @@ export class Room extends TurnRoom {
     this.colors = { [b]: 0, [w]: 1 }; // 0 = Schwarz, 1 = Weiß: wer anfängt, ist Schwarz
     this.board[3 * 8 + 3] = w; this.board[4 * 8 + 4] = w; this.board[3 * 8 + 4] = b; this.board[4 * 8 + 3] = b;
     this.last = null; this.flipped = [];
-    this.say(`${this.name(b)} spielt Schwarz und fängt an`, 'cards');
+    this.say(msg`${this.name(b)} spielt Schwarz und fängt an`, 'cards');
   }
   count(id) { return this.board.filter((x) => x === id).length; }
 
@@ -76,12 +77,12 @@ export class Room extends TurnRoom {
     this.board[cell] = id;
     for (const i of f) this.board[i] = id;
     this.last = cell; this.flipped = f;
-    this.say(`${this.name(id)} setzt auf ${cellName(cell)} und dreht ${f.length} Stein${f.length === 1 ? '' : 'e'}`, 'info', 'action');
-    this.act(id, `${cellName(cell)} (+${f.length})`);
+    this.say(f.length === 1 ? msg`${this.name(id)} setzt auf ${cellName(cell)} und dreht 1 Stein` : msg`${this.name(id)} setzt auf ${cellName(cell)} und dreht ${f.length} Steine`, 'info', 'action');
+    this.act(id, msg`${cellName(cell)} (+${f.length})`);
     const foe = this.foe(id);
     if (legalMoves(this.board, foe).length) return this.next(1);
     if (legalMoves(this.board, id).length) {
-      this.say(`${this.name(foe)} kann nicht setzen und muss passen`, 'warn');
+      this.say(msg`${this.name(foe)} kann nicht setzen und muss passen`, 'warn');
       this.act(foe, 'passt');
       return; // derselbe Spieler ist nochmal dran
     }
@@ -90,13 +91,13 @@ export class Room extends TurnRoom {
   finish() {
     const [a, b] = this.order;
     const ca = this.count(a), cb = this.count(b);
-    const text = `${this.name(a)} ${ca} : ${cb} ${this.name(b)}`;
-    if (ca === cb) return this.finishRound([], `Unentschieden – ${text}`);
+    const text = msg`${this.name(a)} ${ca} : ${cb} ${this.name(b)}`;
+    if (ca === cb) return this.finishRound([], msg`Unentschieden – ${text}`);
     const w = ca > cb ? a : b;
-    this.finishRound([w], `${this.name(w)} gewinnt – ${text}`, { [w]: 1 });
+    this.finishRound([w], msg`${this.name(w)} gewinnt – ${text}`, { [w]: 1 });
   }
   onTimeout(id) {
-    this.say(`${this.name(id)} war zu langsam – der Computer setzt`, 'warn');
+    this.say(msg`${this.name(id)} war zu langsam – der Computer setzt`, 'warn');
     this.place(id, botMove(this.board, id));
   }
 

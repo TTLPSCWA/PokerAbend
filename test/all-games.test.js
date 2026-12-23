@@ -11,11 +11,11 @@ import { readdirSync, existsSync } from 'node:fs';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
 import { botLevels } from '../games/bot-levels.js';
-import { addBot, nextBot } from '../server/bots.js';
-import { stepBot } from '../server/bot-play.js';
+import { addBot } from '../server/bots.js';
 import { seeded, audit, PUBLIC_PATHS } from './helpers/leak-audit.js';
 import { seedAll } from './helpers/seeded-random.js';
 import { ownRoom } from './helpers/rooms.js';
+import { after, playOut } from './helpers/play.js';
 import { NEEDS_HUMANS } from './helpers/games.js'; // werden gestartet und geprüft, aber nicht zu Ende gespielt
 
 const STEP_LIMIT = 2500; // Zuglimit je Spiel
@@ -38,18 +38,8 @@ test('Spieleliste aus dem Ordner: jedes Spielverzeichnis ist registriert, jedes 
   for (const id of Object.keys(NEEDS_HUMANS)) assert.ok(GAMES[id], `Ausnahme für unbekanntes Spiel ${id}`);
 });
 
-// Wie der Server nach einem Ereignis: Uhr nachziehen
-const after = (r) => { try { r.afterChange?.(); } catch (error) { throw new Error(`afterChange: ${error.message}`, { cause: error }); } };
-// Wartende Uhren sofort auslösen (Stufenuhren, Tischpausen, Echtzeit-Schritte); liefert, wie viele liefen
-function flush(r) {
-  let n = 0;
-  for (const t of [...r.clock.timers]) { if (!t.repeat) r.clock.timers.delete(t); clearTimeout(t.native); t.fn(); n++; }
-  return n;
-}
-const isPlaying = (r) => (r.table ? !r.table.hand?.done || r.phase === 'playing' : r.phase === 'playing');
-
 function drive(t, id) {
-  const game = GAMES[id], rng = seeded(31 + id.length), report = { id, steps: 0, outcome: 'limit', checks: 0, problems: [] };
+  const game = GAMES[id], rng = seeded(31 + id.length), report = { id, checks: 0, problems: [] };
   seedAll(t, 7919 + id.length * 13);
   const r = ownRoom(game.create('ALLG1', { turnTime: 0 }, () => {})); r.game = id;
   const host = r.addPlayer('Gastgeber', null); host.connected = true; r.hostId = host.id;
@@ -84,20 +74,10 @@ function drive(t, id) {
     }
   };
   views('Start'); leakCheck('Start');
-  let idle = 0;
-  for (let step = 0; step < STEP_LIMIT; step++) {
-    if (!isPlaying(r)) { report.outcome = 'over'; break; }
-    const bot = BOTS[id] ? nextBot(r) : null;
-    if (bot) { idle = 0; stepBot(r, bot, { rng }); after(r); report.steps++; }
-    else if (flush(r)) { idle = 0; after(r); }
-    else {
-      let advanced = false;
-      try { if (typeof r.next === 'function') { r.next(host.id); after(r); advanced = true; } } catch { /* nichts zum Weiterschalten */ }
-      if (!advanced && ++idle > 3) { report.outcome = 'waiting'; break; }
-    }
+  Object.assign(report, playOut(r, { hostId: host.id, rng, limit: STEP_LIMIT, onStep(step) {
     if (step % 25 === 0) views(`Schritt ${step}`);
     if (step % 60 === 59) leakCheck(`Schritt ${step + 1}`);
-  }
+  } }));
   views('Ende'); leakCheck('Ende');
   report.phase = r.phase;
   // Speichern und Laden (zwischen den Runden speichert der Server genau das)

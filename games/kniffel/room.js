@@ -6,6 +6,7 @@
 // und Joker-Regel (weiterer Kniffel: erst das passende obere Feld, sonst jedes untere mit voller Punktzahl, sonst oben 0).
 import { TurnRoom } from '../../server/turn-room.js';
 import { die } from '../../server/random.js';
+import { joined, msg, word } from '../../public/message.js';
 
 export const UPPER = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
 export const LOWER = ['threeKind', 'fourKind', 'fullHouse', 'smallStraight', 'largeStraight', 'kniffel', 'chance'];
@@ -73,8 +74,8 @@ export class Room extends TurnRoom {
     this.dice = this.dice.map((v, i) => (hold.has(i) ? v : this.roll()));
     this.held = this.dice.map((_, i) => hold.has(i));
     this.rolls++;
-    this.say(`${this.name(id)} würfelt: ${this.dice.join(' ')}`, 'info', 'action');
-    this.act(id, `würfelt ${this.dice.join(' ')}`);
+    this.say(msg`${this.name(id)} würfelt: ${this.dice.join(' ')}`, 'info', 'action');
+    this.act(id, msg`würfelt ${this.dice.join(' ')}`);
   }
 
   // Welche Felder dürfen jetzt eingetragen werden, mit welchen Punkten? (Joker-Regel beachtet)
@@ -102,12 +103,12 @@ export class Room extends TurnRoom {
     // Extra-Kniffel-Bonus: weiterer Kniffel, das Kniffel-Feld hat schon 50
     if (this.settings.extraBonus && isKniffel(this.dice) && this.sheets[id].kniffel === 50) {
       this.extra[id] += 50;
-      this.say(`${this.name(id)} würfelt noch einen Kniffel: +50 Bonus`, 'react');
+      this.say(msg`${this.name(id)} würfelt noch einen Kniffel: +50 Bonus`, 'react');
     }
     const v = opts[field];
     this.sheets[id][field] = v;
-    this.say(`${this.name(id)}: ${FIELD_NAME[field]} ${v ? `${v} Punkte` : 'gestrichen'}`, v ? 'info' : 'warn', 'action');
-    this.act(id, field === 'kniffel' && v ? 'Kniffel!' : `${FIELD_NAME[field]} ${v || 'gestrichen'}`);
+    this.say(v ? msg`${this.name(id)}: ${word(FIELD_NAME[field])} ${v} Punkte` : msg`${this.name(id)}: ${word(FIELD_NAME[field])} gestrichen`, v ? 'info' : 'warn', 'action');
+    this.act(id, field === 'kniffel' && v ? 'Kniffel!' : v ? msg`${word(FIELD_NAME[field])} ${v}` : msg`${word(FIELD_NAME[field])} gestrichen`);
     // Alle Blätter voll → Endwertung
     if (this.order.every((p) => this.filled(p) === FIELDS.length)) return this.finish();
     this.next(1);
@@ -117,8 +118,8 @@ export class Room extends TurnRoom {
     const sums = Object.fromEntries(this.order.map((p) => [p, totals(this.sheets[p], this.extra[p]).total]));
     const best = Math.max(...Object.values(sums));
     const winners = this.order.filter((p) => sums[p] === best);
-    const list = [...this.order].sort((a, b) => sums[b] - sums[a]).map((p) => `${this.name(p)} ${sums[p]}`).join(', ');
-    this.finishRound(winners, `${winners.map((p) => this.name(p)).join(' und ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'} Kniffel mit ${best} Punkten (${list})`, sums);
+    const list = joined([...this.order].sort((a, b) => sums[b] - sums[a]).map((p) => msg`${this.name(p)} ${sums[p]}`), ', ');
+    this.finishRound(winners, msg`${this.winLine(winners)} Kniffel mit ${best} Punkten (${list})`, sums);
   }
 
   // Wer aussteigt, fliegt aus der Wertung; sind die Übrigen schon fertig, ist das Spiel vorbei

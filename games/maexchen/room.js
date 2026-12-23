@@ -6,6 +6,7 @@
 // Wer verliert, beginnt neu. Wer keine Leben mehr hat, ist raus; der Letzte gewinnt die Runde.
 import { TurnRoom } from '../../server/turn-room.js';
 import { die } from '../../server/random.js';
+import { msg, refusal, word } from '../../public/message.js';
 
 export const MAEXCHEN = 21;
 // Alle Ansagen von niedrig nach hoch
@@ -45,7 +46,7 @@ export class Room extends TurnRoom {
     if (this.last?.value === MAEXCHEN) throw new Error('Auf Mäxchen geht nur Anzweifeln oder Geltenlassen');
     this.cup = [this.roll(), this.roll()];
     this.reveal = null;
-    this.say(`${this.name(id)} würfelt${this.last ? ' (glaubt die Ansage)' : ''}`, 'info', 'action');
+    this.say(this.last ? msg`${this.name(id)} würfelt (glaubt die Ansage)` : msg`${this.name(id)} würfelt`, 'info', 'action');
     this.act(id, this.last ? 'glaubt und würfelt' : 'würfelt');
   }
 
@@ -54,11 +55,11 @@ export class Room extends TurnRoom {
     if (!this.cup) throw new Error('Erst würfeln');
     value = Number(value);
     if (!VALUES.includes(value)) throw new Error('Diesen Wert gibt es nicht');
-    if (this.last && rank(value) <= rank(this.last.value)) throw new Error(`Die Ansage muss höher sein als ${valueName(this.last.value)}`);
+    if (this.last && rank(value) <= rank(this.last.value)) throw refusal(msg`Die Ansage muss höher sein als ${word(valueName(this.last.value))}`);
     this.last = { by: id, value, actual: valueOf(this.cup) };
     this.cup = null;
-    this.say(`${this.name(id)} sagt ${valueName(value)}`, 'info', 'action');
-    this.act(id, `sagt ${valueName(value)}`);
+    this.say(msg`${this.name(id)} sagt ${word(valueName(value))}`, 'info', 'action');
+    this.act(id, msg`sagt ${word(valueName(value))}`);
     this.next(1);
   }
 
@@ -70,7 +71,7 @@ export class Room extends TurnRoom {
     const lied = rank(actual) < rank(value);
     const loser = lied ? by : id;
     this.reveal = { by, value, actual, loser };
-    this.say(`${this.name(id)} zweifelt – aufgedeckt: ${valueName(actual)}. ${lied ? `${this.name(by)} hat geblufft` : 'Die Ansage stimmt'}`, 'cards');
+    this.say(lied ? msg`${this.name(id)} zweifelt – aufgedeckt: ${word(valueName(actual))}. ${this.name(by)} hat geblufft` : msg`${this.name(id)} zweifelt – aufgedeckt: ${word(valueName(actual))}. Die Ansage stimmt`, 'cards');
     this.act(id, 'zweifelt!');
     this.lose(loser, value === MAEXCHEN && this.settings.maexchenDouble ? 2 : 1);
   }
@@ -82,11 +83,11 @@ export class Room extends TurnRoom {
     if (!this.last || this.cup) throw new Error('Weitergeben geht nur mit dem Becher des Vorgängers');
     if (this.last.value === MAEXCHEN) throw new Error('Mäxchen kann man nicht überbieten');
     value = Number(value);
-    if (!VALUES.includes(value) || rank(value) <= rank(this.last.value)) throw new Error(`Die Ansage muss höher sein als ${valueName(this.last.value)}`);
+    if (!VALUES.includes(value) || rank(value) <= rank(this.last.value)) throw refusal(msg`Die Ansage muss höher sein als ${word(valueName(this.last.value))}`);
     this.last = { by: id, value, actual: this.last.actual }; // derselbe Wurf, jetzt höher angesagt
     this.reveal = null;
-    this.say(`${this.name(id)} gibt ungesehen weiter und sagt ${valueName(value)}`, 'info', 'action');
-    this.act(id, `ungesehen: ${valueName(value)}`);
+    this.say(msg`${this.name(id)} gibt ungesehen weiter und sagt ${word(valueName(value))}`, 'info', 'action');
+    this.act(id, msg`ungesehen: ${word(valueName(value))}`);
     this.next(1);
   }
 
@@ -95,21 +96,21 @@ export class Room extends TurnRoom {
     this.requireTurn(id);
     if (this.last?.value !== MAEXCHEN || this.cup) throw new Error('Geltenlassen geht nur bei Mäxchen');
     this.reveal = null;
-    this.say(`${this.name(id)} lässt Mäxchen gelten`, 'info', 'action');
+    this.say(msg`${this.name(id)} lässt Mäxchen gelten`, 'info', 'action');
     this.act(id, 'lässt gelten');
     this.lose(id, 1);
   }
 
   lose(id, n) {
     this.lives[id] = Math.max(0, this.lives[id] - n);
-    this.say(`${this.name(id)} verliert ${n === 1 ? 'ein Leben' : `${n} Leben`} (noch ${this.lives[id]})`, 'win');
+    this.say(n === 1 ? msg`${this.name(id)} verliert ein Leben (noch ${this.lives[id]})` : msg`${this.name(id)} verliert ${n} Leben (noch ${this.lives[id]})`, 'win');
     this.last = null; this.cup = null;
     if (this.lives[id] > 0) { this.turn = this.order.indexOf(id); return; }
     // Raus: der Nächste fängt neu an
     const i = this.order.indexOf(id);
-    this.say(`${this.name(id)} ist raus`, 'win');
+    this.say(msg`${this.name(id)} ist raus`, 'win');
     this.order.splice(i, 1);
-    if (this.order.length === 1) return this.finishRound([this.order[0]], `${this.name(this.order[0])} gewinnt Mäxchen!`, { [this.order[0]]: 1 });
+    if (this.order.length === 1) return this.finishRound([this.order[0]], msg`${this.name(this.order[0])} gewinnt Mäxchen!`, { [this.order[0]]: 1 });
     this.turn = i % this.order.length;
   }
 

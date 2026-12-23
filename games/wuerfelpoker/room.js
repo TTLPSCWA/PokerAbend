@@ -6,6 +6,7 @@
 // haben alle dasselbe, gibt es keinen). Wer die eingestellte Strichzahl erreicht, scheidet aus. Der Letzte gewinnt.
 import { TurnRoom } from '../../server/turn-room.js';
 import { die } from '../../server/random.js';
+import { msg, word } from '../../public/message.js';
 
 export const CATEGORIES = ['Hohe Karte', 'Ein Paar', 'Zwei Paare', 'Drilling', 'Kleine Straße', 'Große Straße', 'Full House', 'Vierling', 'Fünfling'];
 
@@ -65,7 +66,7 @@ export class Room extends TurnRoom {
       this.kept = [...k];
     }
     this.throws++;
-    this.act(id, `${this.throws}. Wurf: ${this.dice.join(' ')}`);
+    this.act(id, msg`${this.throws}. Wurf: ${this.dice.join(' ')}`);
     if (this.throws >= this.maxThrows()) this.finishTurn(id);
   }
   stop(id) {
@@ -76,9 +77,9 @@ export class Room extends TurnRoom {
 
   finishTurn(id) {
     const ev = evaluate(this.dice);
-    if (this.first) { this.limit = this.throws; if (this.limit < 3) this.say(`${this.name(id)} hört nach ${this.limit} ${this.limit === 1 ? 'Wurf' : 'Würfen'} auf – alle anderen würfeln höchstens ${this.limit}×`, 'warn'); }
+    if (this.first) { this.limit = this.throws; if (this.limit < 3) this.say(this.limit === 1 ? msg`${this.name(id)} hört nach 1 Wurf auf – alle anderen würfeln höchstens 1×` : msg`${this.name(id)} hört nach ${this.limit} Würfen auf – alle anderen würfeln höchstens ${this.limit}×`, 'warn'); }
     this.results[id] = { dice: [...this.dice], ev, name: CATEGORIES[ev[0]] };
-    this.say(`${this.name(id)}: ${this.dice.join(' ')} – ${CATEGORIES[ev[0]]}`, 'info', 'action');
+    this.say(msg`${this.name(id)}: ${this.dice.join(' ')} – ${word(CATEGORIES[ev[0]])}`, 'info', 'action');
     this.act(id, CATEGORIES[ev[0]]);
     if (this.order.every((p) => this.results[p])) return this.resolve();
     this.next(1);
@@ -94,14 +95,14 @@ export class Room extends TurnRoom {
     const out = [];
     if (!tie) for (const id of losers) {
       this.strikes[id]++;
-      this.say(`${this.name(id)} bekommt einen Strich (${this.strikes[id]} von ${this.settings.strikes})`, 'win');
+      this.say(msg`${this.name(id)} bekommt einen Strich (${this.strikes[id]} von ${this.settings.strikes})`, 'win');
       if (this.strikes[id] >= this.settings.strikes) out.push(id);
     }
     const startId = (!tie && losers.find((id) => !out.includes(id))) || this.order[(this.turn + 1) % this.order.length];
-    for (const id of out) { this.say(`${this.name(id)} scheidet aus`, 'win'); this.order.splice(this.order.indexOf(id), 1); }
+    for (const id of out) { this.say(msg`${this.name(id)} scheidet aus`, 'win'); this.order.splice(this.order.indexOf(id), 1); }
     if (this.order.length === 1) {
       const w = this.order[0];
-      return this.finishRound([w], `${this.name(w)} gewinnt Würfelpoker`, { [w]: 1 });
+      return this.finishRound([w], msg`${this.name(w)} gewinnt Würfelpoker`, { [w]: 1 });
     }
     // Wenn alle Übrigen ausschieden (z. B. alle gleichzeitig), wird neu gewürfelt statt abzubrechen – sie sind ja noch drin
     this.results = {}; this.limit = null; this.hands++;

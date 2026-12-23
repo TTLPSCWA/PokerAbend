@@ -39,7 +39,7 @@ socket.on('nudge', ({ from, text }) => {
     document.body.appendChild(el);
   }
   el.innerHTML = '<span class="pk-nudge-hand" aria-hidden="true">👉</span><b></b><small></small>';
-  el.querySelector('b').textContent = text; // immer als Text, nie als HTML
+  el.querySelector('b').textContent = messageText({ text }); // immer als Text, nie als HTML
   el.querySelector('small').textContent = from ? I18n.html`${from} stupst dich an` : I18n.t('Die Zeit läuft gleich ab');
   el.hidden = false;
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');

@@ -8,6 +8,7 @@
 // Wer am Ende alle 13 hat – oder gegen einen Schock aus verliert –, verliert die Halbzeit. Wertung: verlorene Halbzeiten (wenig ist gut).
 import { TurnRoom } from '../../server/turn-room.js';
 import { die } from '../../server/random.js';
+import { msg, refusal, word } from '../../public/message.js';
 
 export const DECKEL = 13;
 
@@ -53,7 +54,7 @@ export class Room extends TurnRoom {
     this.isFinale = false;
     if (this.settings.fullGame && this.finale) {
       const both = this.finale.filter((id) => this.order.includes(id));
-      if (both.length === 2) { this.order = both; this.isFinale = true; this.say(`Finale: ${this.name(both[0])} gegen ${this.name(both[1])}`, 'warn'); }
+      if (both.length === 2) { this.order = both; this.isFinale = true; this.say(msg`Finale: ${this.name(both[0])} gegen ${this.name(both[1])}`, 'warn'); }
       else { this.finale = null; this.series = []; }
     }
     this.halfPlayers = [...this.order]; // wer diese Halbzeit angefangen hat
@@ -74,7 +75,7 @@ export class Room extends TurnRoom {
   throwDice(id, keep = []) {
     this.requireTurn(id);
     const n = this.throws[id] || 0;
-    if (n >= this.maxThrows) throw new Error(`Mehr als ${this.maxThrows} Würfe gehen nicht`);
+    if (n >= this.maxThrows) throw refusal(msg`Mehr als ${this.maxThrows} Würfe gehen nicht`);
     const old = this.dice[id];
     const hold = new Set(old ? keep.filter((i) => Number.isInteger(i) && i >= 0 && i < 3) : []);
     if (old && this.forced[id] !== undefined) hold.add(this.forced[id]); // gedrehte Eins bleibt liegen
@@ -99,7 +100,7 @@ export class Room extends TurnRoom {
     this.forced[id] = i;
     this.reroll[id] = j;
     this.kept[id] = [0, 1, 2].map((k) => k === i);
-    this.say(`${this.name(id)} dreht zwei Sechsen zu einer Eins`, 'info', 'action');
+    this.say(msg`${this.name(id)} dreht zwei Sechsen zu einer Eins`, 'info', 'action');
     this.act(id, '6 + 6 → 1');
   }
 
@@ -114,7 +115,7 @@ export class Room extends TurnRoom {
   finishThrow(id) {
     if (id === this.passFirst) this.maxThrows = this.throws[id]; // der Erste legt die Wurfzahl fest
     this.done.add(id);
-    this.say(`${this.name(id)}: ${judge(this.dice[id]).name} (${this.throws[id]}× gewürfelt)`, 'info', 'action');
+    this.say(msg`${this.name(id)}: ${word(judge(this.dice[id]).name)} (${this.throws[id]}× gewürfelt)`, 'info', 'action');
     this.act(id, judge(this.dice[id]).name);
     if (this.passOrder.every((p) => this.done.has(p) || !this.order.includes(p))) return this.evaluate();
     this.next(1);
@@ -133,7 +134,7 @@ export class Room extends TurnRoom {
     const { worst, best, sorted } = this.ranking();
     const j = judge(this.dice[best]);
     if (j.cat === 6) {
-      this.say(`Schock aus von ${this.name(best)}!`, 'win');
+      this.say(msg`Schock aus von ${this.name(best)}!`, 'win');
       return this.loseHalf(worst);
     }
     let n = j.deckel;
@@ -142,11 +143,11 @@ export class Room extends TurnRoom {
       n = Math.min(n, this.stack);
       this.stack -= n;
       this.held[worst] += n;
-      this.say(`${this.name(worst)} bekommt ${n} Deckel vom Stapel (${j.name} von ${this.name(best)})`, 'win');
+      this.say(msg`${this.name(worst)} bekommt ${n} Deckel vom Stapel (${word(j.name)} von ${this.name(best)})`, 'win');
     } else {
       n = Math.min(n, this.held[best]);
       this.held[best] -= n; this.held[worst] += n;
-      this.say(`${this.name(best)} gibt ${this.name(worst)} ${n} Deckel (${j.name})`, 'win');
+      this.say(msg`${this.name(best)} gibt ${this.name(worst)} ${n} Deckel (${word(j.name)})`, 'win');
     }
     // Übersicht des Durchgangs, bester Wurf zuerst
     const rank = [...sorted].reverse().map((p) => ({ id: p, name: judge(this.dice[p]).name, dice: [...this.dice[p]], throws: this.throws[p] }));
@@ -154,7 +155,7 @@ export class Room extends TurnRoom {
     if (this.stack === 0) {
       // Ohne Deckel ist man raus
       for (const p of [...this.order]) {
-        if (this.held[p] === 0) { this.say(`${this.name(p)} hat keinen Deckel mehr und ist raus`); this.order.splice(this.order.indexOf(p), 1); }
+        if (this.held[p] === 0) { this.say(msg`${this.name(p)} hat keinen Deckel mehr und ist raus`); this.order.splice(this.order.indexOf(p), 1); }
       }
       if (this.order.length === 1) return this.loseHalf(this.order[0]);
     }
@@ -163,21 +164,21 @@ export class Room extends TurnRoom {
 
   loseHalf(id) {
     const winners = this.halfPlayers.filter((p) => p !== id);
-    if (!this.settings.fullGame) return this.finishRound(winners, `${this.name(id)} verliert die Halbzeit`, { [id]: 1 });
+    if (!this.settings.fullGame) return this.finishRound(winners, msg`${this.name(id)} verliert die Halbzeit`, { [id]: 1 });
     // Ganzes Spiel: zwei Halbzeiten, bei verschiedenen Verlierern ein Finale
     if (this.isFinale) {
       this.series = []; this.finale = null;
-      return this.finishRound(winners, `${this.name(id)} verliert das Finale und damit das Spiel`, { [id]: 1 });
+      return this.finishRound(winners, msg`${this.name(id)} verliert das Finale und damit das Spiel`, { [id]: 1 });
     }
     this.series.push(id);
-    if (this.series.length === 1) return this.finishRound([], `${this.name(id)} verliert die 1. Halbzeit`);
+    if (this.series.length === 1) return this.finishRound([], msg`${this.name(id)} verliert die 1. Halbzeit`);
     const [a, b] = this.series;
     if (a === b) {
       this.series = [];
-      return this.finishRound(winners, `${this.name(id)} verliert beide Halbzeiten und damit das Spiel`, { [id]: 1 });
+      return this.finishRound(winners, msg`${this.name(id)} verliert beide Halbzeiten und damit das Spiel`, { [id]: 1 });
     }
     this.finale = [a, b]; this.series = [];
-    this.finishRound([], `${this.name(id)} verliert die 2. Halbzeit – jetzt Finale: ${this.name(a)} gegen ${this.name(b)}`);
+    this.finishRound([], msg`${this.name(id)} verliert die 2. Halbzeit – jetzt Finale: ${this.name(a)} gegen ${this.name(b)}`);
   }
 
   onDropOut(p) {

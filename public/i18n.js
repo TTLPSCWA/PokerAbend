@@ -109,5 +109,35 @@ window.I18n = (() => {
     return numberFormats.get(key).format(Number(value || 0));
   }
   const content = (source, english) => language === 'en' && typeof english === 'string' ? english : source;
-  return { t, html, select, selector, staticText, configureGames, content, number, numberDraft, formatNumber, get language() { return language; }, get locale() { return locale(); } };
+
+  // ---------- Meldungen vom Server: { text, m } ----------
+  // text ist der fertige deutsche Satz, m seine Vorlage mit den eingesetzten Werten (Aufbau: message.js). Übersetzt werden nur Vorlagen und
+  // ausdrücklich markierte Wörter, nie ein Spielername oder eine Eingabe. Das Ergebnis ist reiner Text; wer es in HTML setzt, maskiert es.
+  const own = (table, key) => (table && Object.hasOwn(table, key) ? table[key] : undefined);
+  const english = (source, game) => own(own(window.EN_MESSAGES_BY_GAME, game), source) ?? own(window.EN_MESSAGES, source) ?? own(window.EN, source)
+    ?? (/\p{L}/u.test(source.replace(/\{\d+\}/g, '')) ? undefined : source); // „{0} → {1}“ gilt in jeder Sprache
+  const amount = (value) => (typeof value === 'number' ? value : value?.n ?? value?.l?.length ?? 1);
+  function build(data, say) {
+    if (Array.isArray(data)) return say(data[0], data.length === 1).replace(/\{(\d+)(?:\|([^|}]*)\|([^|}]*))?\}/g, (_, i, one, many) => {
+      const value = data[Number(i) + 1];
+      if (value === undefined) throw new Error('Wert fehlt'); // dann gilt der fertige Satz
+      return one === undefined ? build(value, say) : amount(value) === 1 ? one : many;
+    });
+    if (typeof data !== 'object') return String(data);
+    if (!data.l) return data.de === undefined ? formatNumber(data.n) : content(data.de, data.en);
+    const items = data.l.map((item) => build(item, say));
+    return language === 'en' && data.s === ' und ' && items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join(data.s);
+  }
+  /** words(wort) nennt markierte Wörter anders, z. B. Karten beim deutschen Blatt. fallback steht statt des deutschen Satzes, wenn die Übersetzung fehlt. */
+  function message(entry, { game, words = null, fallback } = {}) {
+    const text = String(entry?.text ?? '');
+    try {
+      const m = Array.isArray(entry?.m) && typeof entry.m[0] === 'string' ? entry.m : null, named = (source, isWord) => (isWord && words ? words(source) : source);
+      if (language !== 'en') return m && words ? build(m, named) : text;
+      if (!m) return english(text, game) ?? fallback ?? text; // fester Satz oder Eintrag aus einem älteren Spielstand
+      if (m.length > 1 && english(m[0], game) === undefined) return fallback ?? text;
+      return build(m, (source, isWord) => { const name = named(source, isWord); return english(name, game) ?? name; });
+    } catch { return text; } // unbekannte Form: Der fertige Satz stimmt immer
+  }
+  return { t, html, message, select, selector, staticText, configureGames, content, number, numberDraft, formatNumber, get language() { return language; }, get locale() { return locale(); } };
 })();

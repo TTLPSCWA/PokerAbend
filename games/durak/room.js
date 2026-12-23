@@ -9,6 +9,7 @@
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
 import { cardText } from '../poker/engine/cards.js';
+import { msg, refusal, word } from '../../public/message.js';
 
 export const RANKS = ['6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A'];
 export const SUITS = ['c', 'd', 'h', 's'];
@@ -75,7 +76,7 @@ export class Room extends TurnRoom {
     for (const id of this.order) this.sortHand(id);
     this.attacker = this.order[0];
     this.defender = this.after(this.attacker);
-    this.say(`Trumpf: ${this.trumpText()} – ${this.name(this.attacker)} greift ${this.name(this.defender)} an`, 'cards');
+    this.say(msg`Trumpf: ${word(this.trumpText())} – ${this.name(this.attacker)} greift ${this.name(this.defender)} an`, 'cards');
   }
   trumpText() { return { c: 'Kreuz ♣', d: 'Karo ♦', h: 'Herz ♥', s: 'Pik ♠' }[this.trump]; }
   sortHand(id) {
@@ -111,14 +112,14 @@ export class Room extends TurnRoom {
     if (!this.board.length) { this.limit = Math.min(HAND, this.hands[this.defender].length); }
     else {
       if (!this.ranksOnTable().has(card[0])) throw new Error('Dieser Wert liegt noch nicht auf dem Tisch');
-      if (this.board.length >= this.limit) throw new Error(`Höchstens ${this.limit} Karten in diesem Angriff`);
+      if (this.board.length >= this.limit) throw refusal(msg`Höchstens ${this.limit} Karten in diesem Angriff`);
       if (!this.taking && this.undefended() >= this.hands[this.defender].length) throw new Error('So viele kann der Verteidiger nicht mehr schlagen');
     }
     this.hands[id] = hand.filter((c) => c !== card);
     this.board.push({ a: card, d: null, by: id });
     this.passedAtk.clear();
-    this.say(`${this.name(id)} greift mit ${cardText(card)} an`, 'info', 'action');
-    this.act(id, `greift an: ${cardText(card)}`);
+    this.say(msg`${this.name(id)} greift mit ${cardText(card)} an`, 'info', 'action');
+    this.act(id, msg`greift an: ${cardText(card)}`);
     this.settle();
   }
 
@@ -132,8 +133,8 @@ export class Room extends TurnRoom {
     this.hands[id] = this.hands[id].filter((c) => c !== card);
     pair.d = card;
     this.passedAtk.clear();
-    this.say(`${this.name(id)} schlägt ${cardText(pair.a)} mit ${cardText(card)}`, 'info', 'action');
-    this.act(id, `schlägt: ${cardText(card)}`);
+    this.say(msg`${this.name(id)} schlägt ${cardText(pair.a)} mit ${cardText(card)}`, 'info', 'action');
+    this.act(id, msg`schlägt: ${cardText(card)}`);
     this.settle();
   }
 
@@ -144,7 +145,7 @@ export class Room extends TurnRoom {
     if (!this.undefended()) throw new Error('Es gibt nichts zu nehmen');
     this.taking = true;
     this.passedAtk.clear();
-    this.say(`${this.name(id)} nimmt die Karten auf`, 'warn');
+    this.say(msg`${this.name(id)} nimmt die Karten auf`, 'warn');
     this.act(id, 'nimmt auf');
     this.settle();
   }
@@ -164,8 +165,8 @@ export class Room extends TurnRoom {
     const taken = this.taking;
     const def = this.defender;
     const cards = this.board.flatMap((p) => [p.a, ...(p.d ? [p.d] : [])]);
-    if (taken) { this.hands[def].push(...cards); this.say(`${this.name(def)} hat ${cards.length} Karten aufgenommen`, 'info'); }
-    else { this.discard.push(...cards); this.say(`Alles geschlagen – ${cards.length} Karten ab`, 'info'); }
+    if (taken) { this.hands[def].push(...cards); this.say(msg`${this.name(def)} hat ${cards.length} Karten aufgenommen`, 'info'); }
+    else { this.discard.push(...cards); this.say(msg`Alles geschlagen – ${cards.length} Karten ab`, 'info'); }
     const cands = this.candidates();
     this.board = []; this.taking = false; this.passedAtk.clear();
     // Auffüllen: Angreifer zuerst, Verteidiger zuletzt
@@ -179,7 +180,7 @@ export class Room extends TurnRoom {
       this.sortHand(id);
     }
     // Stapel leer: wer keine Karten hat, ist fertig
-    if (!this.deck.length) for (const id of this.order) if (!this.out.has(id) && !this.hands[id].length) { this.out.add(id); this.places.push(id); this.say(`${this.name(id)} ist fertig`, 'win'); }
+    if (!this.deck.length) for (const id of this.order) if (!this.out.has(id) && !this.hands[id].length) { this.out.add(id); this.places.push(id); this.say(msg`${this.name(id)} ist fertig`, 'win'); }
     const left = this.active();
     if (left.length <= 1) return this.finish(left[0] ?? null);
     // Wer greift als Nächster an?
@@ -187,14 +188,14 @@ export class Room extends TurnRoom {
     this.attacker = next;
     this.defender = this.after(next);
     this.moveNo++;
-    this.say(`${this.name(this.attacker)} greift ${this.name(this.defender)} an`, 'cards');
+    this.say(msg`${this.name(this.attacker)} greift ${this.name(this.defender)} an`, 'cards');
     this.settle();
   }
 
   finish(durak) {
     const winners = this.order.filter((id) => id !== durak);
     const points = Object.fromEntries(winners.map((id) => [id, 1]));
-    const text = durak ? `${this.name(durak)} ist der Durak` : 'Unentschieden – alle sind fertig';
+    const text = durak ? msg`${this.name(durak)} ist der Durak` : 'Unentschieden – alle sind fertig';
     this.durak = durak;
     this.finishRound(winners, text, points);
   }

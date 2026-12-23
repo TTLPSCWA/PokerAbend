@@ -6,12 +6,12 @@
 // UNO (games/farbenchaos) baut auf dieser Klasse auf und tauscht Karten, Regeln und Wertung.
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
+import { SUIT_NAME, cardName } from '../french-cards.js';
+import { msg, refusal, word } from '../../public/message.js';
 
 export const SUITS = ['c', 's', 'h', 'd']; // Kreuz, Pik, Herz, Karo
 export const RANKS = ['7', '8', '9', 'T', 'J', 'Q', 'K', 'A'];
 export const POINTS = { 7: 7, 8: 8, 9: 9, T: 10, J: 2, Q: 3, K: 4, A: 11 };
-export const SUIT_NAME = { c: 'Kreuz', s: 'Pik', h: 'Herz', d: 'Karo' };
-const RANK_NAME = { 7: '7', 8: '8', 9: '9', T: '10', J: 'Bube', Q: 'Dame', K: 'König', A: 'Ass' };
 
 export class Room extends TurnRoom {
   // Regel-Optionen (Host-Menü). Standard = wie bisher.
@@ -49,10 +49,10 @@ export class Room extends TurnRoom {
     const one = SUITS.flatMap((s) => RANKS.map((r) => r + s));
     return players > 5 ? [...one, ...one] : one; // ab 6 Spielern zwei Spiele
   }
-  cardName(c) { return `${SUIT_NAME[c[1]]} ${RANK_NAME[c[0]]}`; }
+  cardName(c) { return cardName(c); }
   cardPoints(c) { return POINTS[c[0]]; }
   lastCardCall() { return 'Mau!'; }
-  winText(name) { return `${name} gewinnt – Mau-Mau!`; }
+  winText(name) { return msg`${name} gewinnt – Mau-Mau!`; }
   validWish(w) { return SUITS.includes(w); }
   needsWish(c) { return this.settings.jackWish && c[0] === 'J'; }
   callKey() { return 'mauCall'; }    // Einstellung: letzte Karte selbst ansagen
@@ -75,8 +75,8 @@ export class Room extends TurnRoom {
   effect(c, wish) {
     const s = this.settings;
     if (c[0] === '7' && s.seven) { this.pending += 2; return 1; }
-    if (c[0] === '8' && s.eight) { this.say(`${this.name(this.peek(1))} setzt aus`); this.act(this.peek(1), 'setzt aus'); return 2; }
-    if (c[0] === 'J' && s.jackWish) { this.wish = wish; this.say(`Gewünscht: ${this.wishName(wish)}`); }
+    if (c[0] === '8' && s.eight) { this.say(msg`${this.name(this.peek(1))} setzt aus`); this.act(this.peek(1), 'setzt aus'); return 2; }
+    if (c[0] === 'J' && s.jackWish) { this.wish = wish; this.say(msg`Gewünscht: ${word(this.wishName(wish))}`); }
     if (c[0] === 'A' && s.ace) { this.say('Ass – nochmal dran'); return 0; }
     return 1;
   }
@@ -86,14 +86,14 @@ export class Room extends TurnRoom {
     const s = this.settings;
     if (!s.firstCardEffect) return;
     const first = this.name(this.order[0]);
-    if (top[0] === '7' && s.seven) { this.pending = 2; this.say(`Die erste Karte ist eine 7: ${first} muss 2 ziehen${s.sevenStack ? ' oder eine 7 legen' : ''}`); }
-    else if (top[0] === '8' && s.eight) { this.say(`Die erste Karte ist eine 8: ${first} setzt aus`); this.turn = 1 % this.order.length; }
+    if (top[0] === '7' && s.seven) { this.pending = 2; this.say(s.sevenStack ? msg`Die erste Karte ist eine 7: ${first} muss 2 ziehen oder eine 7 legen` : msg`Die erste Karte ist eine 7: ${first} muss 2 ziehen`); }
+    else if (top[0] === '8' && s.eight) { this.say(msg`Die erste Karte ist eine 8: ${first} setzt aus`); this.turn = 1 % this.order.length; }
   }
 
   // ---------- Ablauf ----------
   validateStart(ids) {
     const max = Math.floor((this.buildDeck(ids.length).length - 1) / ids.length);
-    if (this.settings.handSize > max) throw new Error(`Für ${ids.length} Mitspieler sind höchstens ${max} Karten pro Spieler möglich. Bitte die Kartenanzahl im Host-Menü verringern.`);
+    if (this.settings.handSize > max) throw refusal(msg`Für ${ids.length} Mitspieler sind höchstens ${max} Karten pro Spieler möglich. Bitte die Kartenanzahl im Host-Menü verringern.`);
   }
 
   setupRound() {
@@ -101,7 +101,7 @@ export class Room extends TurnRoom {
     this.deck = shuffle(this.buildDeck(this.order.length));
     for (const id of this.order) this.hands[id] = this.deck.splice(-this.settings.handSize);
     this.discard = [this.firstCard()];
-    this.say(`Erste Karte: ${this.cardName(this.discard[0])}`, 'street');
+    this.say(msg`Erste Karte: ${word(this.cardName(this.discard[0]))}`, 'street');
     this.startEffect(this.discard[0]);
   }
 
@@ -142,20 +142,20 @@ export class Room extends TurnRoom {
     this.discard.push(card);
     this.stall = 0;
     this.wish = null;
-    this.say(`${this.name(id)} spielt ${this.cardName(card)}`, 'info', 'action');
-    this.act(id, `legt ${this.cardName(card)}`);
+    this.say(msg`${this.name(id)} spielt ${word(this.cardName(card))}`, 'info', 'action');
+    this.act(id, msg`legt ${word(this.cardName(card))}`);
     const steps = this.effect(card, wish);
     const empty = this.order.find((p) => !this.hands[p].length);
     if (empty) return this.win(empty);
     if (this.hands[id].length === 1) {
-      const word = this.lastCardCall();
+      const call = this.lastCardCall();
       if (this.catching() && !called) this.forgot = id; // die anderen dürfen melden
       else if (this.needCall() && !called) {
         const n = this.callPenalty();
         this.take(id, n);
-        this.say(`${this.name(id)} hat „${word.replace('!', '')}“ vergessen – ${n === 1 ? 'eine Strafkarte' : `${n} Strafkarten`}`, 'react');
-        this.act(id, `„${word.replace('!', '')}“ vergessen: +${n}`);
-      } else { this.say(`${this.name(id)}: ${word}`, 'react'); this.act(id, word); }
+        this.say(n === 1 ? msg`${this.name(id)} hat „${call.replace('!', '')}“ vergessen – eine Strafkarte` : msg`${this.name(id)} hat „${call.replace('!', '')}“ vergessen – ${n} Strafkarten`, 'react');
+        this.act(id, msg`„${call.replace('!', '')}“ vergessen: +${n}`);
+      } else { this.say(msg`${this.name(id)}: ${call}`, 'react'); this.act(id, call); }
     }
     this.next(steps);
   }
@@ -166,13 +166,13 @@ export class Room extends TurnRoom {
     if (this.pending > 0) {
       const n = this.pending; this.pending = 0;
       if (this.take(id, n).length) this.stall = 0; else if (++this.stall >= this.order.length) return this.endStuck();
-      this.say(`${this.name(id)} zieht ${n} Karten`, 'info', 'action');
-      this.act(id, `zieht ${n}`);
+      this.say(msg`${this.name(id)} zieht ${n} Karten`, 'info', 'action');
+      this.act(id, msg`zieht ${n}`);
       return this.next(1);
     }
     if (this.drawn) throw new Error('Du hast schon gezogen – spiel die Karte oder sag „Weiter“');
     const [c] = this.take(id, 1);
-    this.say(`${this.name(id)} zieht`, 'info', 'action');
+    this.say(msg`${this.name(id)} zieht`, 'info', 'action');
     this.act(id, 'zieht');
     if (!c) return this.noDraw(); // nichts mehr zu ziehen
     this.stall = 0;
@@ -188,7 +188,7 @@ export class Room extends TurnRoom {
   endStuck() {
     const fewest = Math.min(...this.order.map((p) => this.hands[p].length));
     const id = this.order.find((p) => this.hands[p].length === fewest);
-    this.say(`Nichts mehr zu ziehen und niemand kann legen – ${this.name(id)} hat die wenigsten Karten`, 'warn');
+    this.say(msg`Nichts mehr zu ziehen und niemand kann legen – ${this.name(id)} hat die wenigsten Karten`, 'warn');
     this.win(id);
   }
 
@@ -196,7 +196,7 @@ export class Room extends TurnRoom {
     this.requireTurn(id);
     this.forgot = null;
     if (!this.drawn) throw new Error('Erst ziehen, dann weiter');
-    this.say(`${this.name(id)} kann nicht`, 'info', 'action');
+    this.say(msg`${this.name(id)} kann nicht`, 'info', 'action');
     this.act(id, 'kann nicht');
     this.next(1);
   }
@@ -211,16 +211,16 @@ export class Room extends TurnRoom {
     this.forgot = null;
     const n = this.callPenalty();
     this.take(f, n);
-    this.say(`${this.name(id)} erwischt ${this.name(f)}: „${this.lastCardCall().replace('!', '')}“ vergessen – ${n} Strafkarten`, 'react');
+    this.say(msg`${this.name(id)} erwischt ${this.name(f)}: „${this.lastCardCall().replace('!', '')}“ vergessen – ${n} Strafkarten`, 'react');
     this.act(id, 'Erwischt!');
-    this.act(f, `erwischt: +${n}`);
+    this.act(f, msg`erwischt: +${n}`);
   }
   // … oder man sagt es selbst noch schnell, bevor jemand meldet
   lateCall(id) {
     this.requireUnpaused();
     if (this.phase !== 'playing' || this.forgot !== id) throw new Error('Das musst du gerade nicht sagen');
     this.forgot = null;
-    this.say(`${this.name(id)}: ${this.lastCardCall()} (gerade noch)`, 'react');
+    this.say(msg`${this.name(id)}: ${this.lastCardCall()} (gerade noch)`, 'react');
     this.act(id, this.lastCardCall());
   }
 
@@ -228,7 +228,7 @@ export class Room extends TurnRoom {
     const points = {};
     for (const p of this.order) points[p] = p === id ? 0 : this.hands[p].reduce((a, c) => a + this.cardPoints(c), 0);
     const rest = this.order.filter((p) => p !== id).map((p) => `${this.name(p)} ${points[p]}`).join(', ');
-    this.finishRound([id], `${this.winText(this.name(id))} ${rest ? `(${rest} ${this.opts.scoreLabel})` : ''}`.trim(), points);
+    this.finishRound([id], rest ? msg`${this.winText(this.name(id))} (${rest} ${word(this.opts.scoreLabel)})` : this.winText(this.name(id)), points);
   }
 
   onDropOut(p) {

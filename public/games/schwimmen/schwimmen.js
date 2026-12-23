@@ -40,7 +40,6 @@
     ],
     house: () => [],
     prefs: deckPrefHTML,
-    translate: deckTranslate,
     playerInfo: (p) => (p.out ? tx('raus', 'out') : `${lives(p)}${badges(p)}`),
     seat: (p) => (p.out ? I18n.html('<span>raus</span>') : `${fanHTML(3)}${lives(p)}${badges(p)}`),
     sounds(S, prev) {

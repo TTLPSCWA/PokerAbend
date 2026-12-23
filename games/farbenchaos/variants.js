@@ -1,9 +1,15 @@
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
+import { msg, word } from '../../public/message.js';
 
 export const LIGHT = ['r', 'y', 'g', 'b'], DARK = ['p', 't', 'o', 'v'];
 export const DRAW = { I: 1, D: 2, F: 4, H: 5, U: 6, Z: 10, V: 4, B: 2 };
 const physical = (faces, id) => ({ id, faces });
+const COLOR = { r: 'Rot', y: 'Gelb', g: 'Grün', b: 'Blau', p: 'Pink', t: 'Türkis', o: 'Orange', v: 'Lila' };
+const ACTION = { S: 'Aussetzen', R: 'Richtungswechsel', D: '+2', W: 'Farbwahl', F: '+4', I: '+1', H: '+5', B: 'Farbwahl +2', L: 'Flip', E: 'Alle aussetzen', C: 'Zieh bis Farbe',
+  A: 'Alle ablegen', U: '+6', Z: '+10', V: 'Richtungswechsel +4', Q: 'Farbroulette', K: 'Zwei aussetzen', T: 'Gezieltes +2', X: 'Hände tauschen' };
+/** „Lila 7“, „Farbroulette“: Name einer Karte der sichtbaren Seite */
+export const cardName = (c) => (c[1] === 'w' ? ACTION[c[0]] : `${COLOR[c[1]]} ${ACTION[c[0]] || c[0]}`);
 export function flipDeck() {
   const side = (colors, actions, wild) => {
     const a = colors.flatMap((c) => [...'123456789', ...actions].flatMap((v) => [v + c, v + c]));
@@ -76,7 +82,7 @@ export class VariantRoom extends TurnRoom {
       const c = this.deck.pop(); this.hands[id].push(c); got.push(c);
       if (this.variant === 'no-mercy' && this.hands[id].length >= 25) {
         this.aside.push(...this.hands[id]); this.hands[id] = []; this.eliminated[id] = true;
-        this.say(`${this.name(id)} scheidet mit 25 Karten aus`, 'warn');
+        this.say(msg`${this.name(id)} scheidet mit 25 Karten aus`, 'warn');
       }
     }
     return got;
@@ -88,7 +94,7 @@ export class VariantRoom extends TurnRoom {
     return c[1] === 'w' || c[1] === (this.wish || top[1]) || (top[1] !== 'w' && c[0] === top[0]) || (top[1] === 'w' && !this.wish);
   }
   flip() { this.side = 1 - this.side; this.deck.reverse(); this.discard.reverse(); Object.values(this.hands).forEach((h) => h.reverse()); this.wish = null; this.say(this.side ? 'Alle Karten auf die dunkle Seite drehen' : 'Alle Karten auf die helle Seite drehen', 'react'); }
-  swap(id, target) { [this.hands[id], this.hands[target]] = [this.hands[target], this.hands[id]]; this.say(`${this.name(id)} tauscht die Hand mit ${this.name(target)}`, 'react'); }
+  swap(id, target) { [this.hands[id], this.hands[target]] = [this.hands[target], this.hands[id]]; this.say(msg`${this.name(id)} tauscht die Hand mit ${this.name(target)}`, 'react'); }
   rotate() { const old = { ...this.hands }; this.alive().forEach((id) => { const at = this.order.indexOf(id), saved = this.turn; this.turn = at; const to = this.peek(1); this.turn = saved; this.hands[to] = old[id]; }); this.say('Alle Hände wandern in Spielrichtung weiter', 'react'); }
   needsTarget(c) { return (this.variant === 'no-mercy' && c[0] === '7') || (this.variant === 'all-wild' && ['T', 'X'].includes(c[0])); }
   play(id, token, wish, called = false, target = null) {
@@ -104,7 +110,7 @@ export class VariantRoom extends TurnRoom {
     const illegal = hand.some((x) => x !== card && this.face(x)[1] === oldColor);
     this.forgot = null; this.challengeHand = null; this.stall = 0;
     hand.splice(hand.indexOf(card), 1); this.discard.push(card); this.wish = wild && !endsRound ? wish : null;
-    this.act(id, `legt ${c}`); this.say(`${this.name(id)} legt ${c}`, 'info', 'action');
+    this.act(id, msg`legt ${word(cardName(c))}`); this.say(msg`${this.name(id)} legt ${word(cardName(c))}`, 'info', 'action');
     // No Mercy: Die letzte ausgespielte Karte entscheidet vor ihrer Aktion über den Sieg.
     if (endsRound) {
       this.pending = this.lastDraw = 0;
@@ -177,7 +183,7 @@ export class VariantRoom extends TurnRoom {
     if (this.variant === 'no-mercy' && this.hands[id].some((c) => this.canPlay(c))) throw new Error('Du musst eine passende Karte spielen');
     let card, count = 0;
     do { [card] = this.take(id, 1); count++; } while (this.variant === 'no-mercy' && card && !this.canPlay(card) && !this.eliminated[id] && count < 300);
-    this.act(id, `zieht ${count}`);
+    this.act(id, msg`zieht ${count}`);
     if (this.finishIfWon()) return;
     if (this.eliminated[id]) return this.next();
     if (!card) { if (++this.stall >= this.alive().length) return this.finishRound([], 'Keine Karten mehr spielbar – unentschieden'); return this.next(); }
@@ -199,7 +205,7 @@ export class VariantRoom extends TurnRoom {
     const points = this.alive().filter((p) => p !== id).reduce((n, p) => n + this.hands[p].reduce((s, c) => s + this.cardPoints(c), 0), 0) + Object.keys(this.eliminated).length * 250;
     this.matchScores[id] = (this.matchScores[id] || 0) + points;
     const target = this.variant === 'no-mercy' ? 1000 : 500; this.matchOver = this.matchScores[id] >= target;
-    this.finishRound([id], `${this.name(id)} gewinnt die Runde · +${points} Punkte${this.matchOver ? ` · Ziel ${target} erreicht, Partie gewonnen!` : ''}`, { [id]: points });
+    this.finishRound([id], this.matchOver ? msg`${this.name(id)} gewinnt die Runde · +${points} Punkte · Ziel ${target} erreicht, Partie gewonnen!` : msg`${this.name(id)} gewinnt die Runde · +${points} Punkte`, { [id]: points });
   }
   onDropOut(p) { this.aside.push(...(this.hands[p.id] || [])); delete this.hands[p.id]; if (this.forgot === p.id) this.forgot = null; if (this.colorChoice?.id === p.id) this.colorChoice = null; if (this.challenge && [this.challenge.offender, this.challenge.victim].includes(p.id)) this.challenge = null; }
   publicPlayer(p) { return { cards: this.hands[p.id]?.length || 0, last: this.hands[p.id]?.length === 1, eliminated: !!this.eliminated[p.id], matchScore: this.matchScores[p.id] || 0 }; }

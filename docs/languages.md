@@ -4,6 +4,8 @@ Stand: 30.10.2026. Die persönliche Sprachwahl ist implementiert; **Englisch ist
 
 Ergänzung 31.10.2026: Der Katalog ist mit Scotland Yard, Hex und Würfelduell auf 49 Spiele erweitert. Auch diese drei besitzen englische Katalogtexte, Bedienung und eigene Regeln. Die folgenden Prüfzahlen dokumentieren den ursprünglichen Sprachauftrag; die Prüfungen des Spiele-Ausbaus stehen in [dessen Dokumentation](scotland-yard-und-kleine-spiele.md).
 
+Ergänzung 23.12.2026 (Version 3.35.0): Auch die Meldungen des Servers am Tisch stehen in der gewählten Sprache da, siehe [Meldungen des Servers](#meldungen-des-servers).
+
 ## Bedienung
 
 - Auf der Anmeldung und oben im Hub zwischen **Deutsch** und **English (Beta)** wählen.
@@ -24,13 +26,32 @@ Ergänzung 31.10.2026: Der Katalog ist mit Scotland Yard, Hex und Würfelduell a
 - Eigene Schätzfragen im Host-Menü behalten das bisherige Listenformat einschließlich deutscher Zahlenschreibweise (`Frage | 1.234,5 | Einheit`). Die englische Hilfe weist ausdrücklich darauf hin; eigene Listen werden nicht automatisch umgeschrieben.
 - Spielernamen, Chat-/Antworttexte, selbst erstellte Aufgaben, Raumcodes, Tokens, Cookies, Spielstände und Zufallsverfahren werden nicht übersetzt oder migriert.
 
+## Meldungen des Servers
+
+Sprechblasen, Zuglisten, Verlauf, Rundenende, Ereigniskarten, Abrechnungen, Sprüche beim Anstupsen und die Begründung einer abgelehnten Aktion entstehen auf dem Server. Er kennt die Sprache der Mitspieler nicht und schickt deshalb beides: den fertigen deutschen Satz und dessen Vorlage mit den eingesetzten Werten.
+
+```js
+this.say(msg`${this.name(id)} spielt ${word(this.cardName(card))}`);
+// Ansicht: { text: 'Anna spielt Pik Dame', m: ['{0} spielt {1}', 'Anna', ['Pik Dame']] }
+// Seite:   Anna spielt Pik Dame   |   Anna plays Queen of Spades
+```
+
+- `public/message.js` baut Meldungen auf dem Server und in der gemeinsamen Solo-Logik: `msg` für Sätze, `word` für übersetzbare Wörter (Karten, Felder, Kategorien), `number` für Zahlen mit Tausenderpunkt, `joined` für Aufzählungen, `refusal` für abgelehnte Aktionen, `spoken` und `restored` für das Speichern und Laden.
+- `public/i18n-messages-en.js` enthält die englischen Fassungen, Schlüssel ist die deutsche Vorlage. `{1|card|cards}` wählt Einzahl oder Mehrzahl nach Wert 1. `EN_MESSAGES_BY_GAME` gilt, wo dasselbe deutsche Wort je Spiel etwas anderes heißt („zieht“).
+- `messageText(entry)` in `public/core.js` zeigt eine Meldung in der Sprache der Seite, über `I18n.message`. Namen, Eingaben und Zahlen setzt sie genau einmal ein und schlägt sie nie nach: Wer „Rot“ oder „Pik Dame“ heißt, behält seinen Namen.
+- `text` bleibt unverändert. Ältere Seiten zeigen ihn wie bisher, ein Verlauf aus früheren Versionen hat nur ihn. Kennt das Wörterbuch eine Vorlage nicht oder passt sie nicht zu den Werten, steht der deutsche Satz da.
+- Die Vorlage enthält nur, was auch im Satz steht. Verdeckte Karten und geheime Rollen bleiben also genau dort verborgen, wo es der Satz schon tat.
+- Nach einem Spielwechsel am Tisch merkt sich der ältere Verlauf sein Spiel (`game`), damit er weiter mit dessen Wörtern erscheint.
+
+Neue Meldung: im Raum mit `msg` schreiben, Wörter mit `word` markieren, die englische Fassung ergänzen. `test/messages.test.js` liest den Quelltext aller Räume (`test/message-scan.js`) und scheitert, wenn eine Fassung fehlt, ein Wert verloren geht, ein Satz an `msg` vorbei zusammengesetzt ist oder ein Eintrag überflüssig geworden ist. Steht ein Text erst zur Laufzeit fest (`judge().name`), nennt der Test die Stelle; die möglichen Werte gehören dann in seine Tabelle `SOURCES`.
+
 ## Weiterhin offen
 
 Der bestehende Roadmap-Punkt `englisch` ist **nicht insgesamt erledigt**. Er zeigt die fertige Sprachwahl und die 423 Aufgaben als eigene abgeschlossene Unterpunkte. Der bisherige Unterpunkt `englische-seite` bleibt offen:
 
 - Fehlende längere Regeln, Einführungen, spielbezogene Beschriftungen und Variantenbeschreibungen weiterer Spiele.
 - Weitere Begriffskataloge, insbesondere Wer bin ich?, Tickendes Paket, Zeichenspiele und Begriffe in Solo-Spielen. Hier braucht es neben Textübersetzungen passende englische Antwort-Aliasse bzw. überprüfte Sprachregeln.
-- Noch nicht übersetzte dynamische Server-/Verlaufsmeldungen und Texte älterer Hub-Bereiche wie Tickets, Abendplanung, Rückblicke, Erfolge und übrige Roadmap-Beschreibungen.
+- Texte älterer Hub-Bereiche wie Tickets, Abendplanung, Rückblicke, Namen und Beschreibungen der Abzeichen und übrige Roadmap-Beschreibungen.
 
 Für fehlende Einträge erscheint der ursprüngliche deutsche Text. Die Sprachwahl ersetzt keine funktionierende Spiellogik und täuscht keine vollständige englische Abdeckung vor.
 

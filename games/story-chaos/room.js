@@ -1,6 +1,7 @@
 import {TurnRoom} from '../../server/turn-room.js';
 import {cleanText} from '../../server/security.js';
 import {randomUUID} from 'node:crypto';
+import { msg, refusal } from '../../public/message.js';
 
 export const MAX_SENTENCE=240;
 const BOT_SENTENCES=['Plötzlich klopfte ein Pinguin an die Tür.','Niemand hatte mit diesem seltsamen Geräusch gerechnet.','Im letzten Moment fiel der Gruppe ein neuer Plan ein.','Eine geheimnisvolle Karte führte alle zum Bahnhof.','Der sprechende Koffer wollte unbedingt mitkommen.','Zum Glück hatte jemand einen riesigen Regenschirm dabei.','Hinter der nächsten Ecke wartete eine unerwartete Überraschung.','Alle atmeten tief durch und gingen gemeinsam weiter.'];
@@ -24,12 +25,12 @@ export class Room extends TurnRoom {
   write(id,text,step,round,roundKey,automatic=false){
     this.requireTurn(id);
     if(step!==this.sentences.length||round!==this.roundNo||roundKey!==this.roundKey)throw Error('Dieser Schreibzug ist nicht mehr aktuell');
-    if(typeof text!=='string'||text.length>MAX_SENTENCE)throw Error(`Bitte höchstens ${MAX_SENTENCE} Zeichen schreiben`);
+    if(typeof text!=='string'||text.length>MAX_SENTENCE)throw refusal(msg`Bitte höchstens ${MAX_SENTENCE} Zeichen schreiben`);
     const sentence=cleanText(text,MAX_SENTENCE);if(!sentence)throw Error('Bitte einen Satz schreiben');
     this.sentences.push({author:id,name:this.name(id),text:sentence,automatic:!!automatic});
     // Do not put a sentence into public logs, moves, bubbles or other players' views.
     this.act(id,'hat einen Satz ergänzt');
-    if(this.sentences.length>=this.total)this.finishRound([],`Eure Geschichte ist fertig: ${this.sentences.length} Sätze – gemeinsam lesen!`);
+    if(this.sentences.length>=this.total)this.finishRound([],msg`Eure Geschichte ist fertig: ${this.sentences.length} Sätze – gemeinsam lesen!`);
     else this.next();
   }
   onTimeout(id){this.write(id,'…',this.sentences.length,this.roundNo,this.roundKey,true);}

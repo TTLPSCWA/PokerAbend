@@ -71,7 +71,7 @@
     const rows = (S.moves || []).filter((m) => m.n).slice(-7).reverse();
     // Salve: die aufgelösten Schüsse beider Seiten (öffentlich, erst nach der gemeinsamen Auflösung)
     const salvo = S.g.lastSalvo ? Object.entries(S.g.lastSalvo.shots).map(([id, list]) => '<li class="salvo"><b>' + nameOf(S, id) + '</b> ' + list.map((x) => cellName(x.cell) + (x.hit ? ' ✕' : ' •')).join(' ') + '</li>').join('') : '';
-    return '<section class="sv-panel sv-log"><h3>' + T('Gefechtsprotokoll') + '</h3>' + (rows.length ? '<ol>' + salvo + rows.map((m) => '<li class="' + (/versenkt/i.test(m.t) ? 'sunk' : /treffer/i.test(m.t) ? 'hit' : '') + '"><b>' + esc(m.n) + '</b> ' + esc(m.t) + '</li>').join('') + '</ol>' : '<p class="hint">' + T('Noch kein Schuss.') + '</p>') + '</section>';
+    return '<section class="sv-panel sv-log"><h3>' + T('Gefechtsprotokoll') + '</h3>' + (rows.length ? '<ol>' + salvo + rows.map((m) => '<li class="' + (/versenkt/i.test(m.t) ? 'sunk' : /treffer/i.test(m.t) ? 'hit' : '') + '"><b>' + esc(m.n) + '</b> ' + esc(messageText({ text: m.t, m: m.m })) + '</li>').join('') + '</ol>' : '<p class="hint">' + T('Noch kein Schuss.') + '</p>') + '</section>';
   }
   const tabsHTML = () => '<div class="sv-tabs" role="group" aria-label="' + T('Ansicht') + '">' + [['target', 'Zielsektor'], ['own', 'Eigene Flotte']].map(([k, label]) => '<button type="button" class="sv-tab" data-g="svtab" data-tab="' + k + '" aria-pressed="' + (svTab === k) + '">' + T(label) + '</button>').join('') + '</div>';
   // Flottenliste beim Setzen: das Schiff als kleines Bild (waagerecht)

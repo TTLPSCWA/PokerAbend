@@ -85,6 +85,9 @@ export function fieldNames({ theme = DEFAULT_THEME, board = null, registry = act
 
 // Kartentext: Theme-Text, sonst der Standardtext. Die Wirkung der Karte (Geld, Zielfeld …) steht allein in data.js.
 export function cardText(deck, index, { theme = DEFAULT_THEME, board = null, registry = active, world = null } = {}) {
-  const text = world?.cards?.[deck]?.[index] ?? registry.get(theme)?.cards?.[deck]?.[index] ?? (deck === 'event' ? EVENTS : CHEST)[index].text;
-  return text.replace(/\{field:(\d{1,2})\}/g,(_,i)=>fieldNames({theme,board,registry,world})[Number(i)]||'?');
+  return withFields(cardTemplate(deck, index, { theme, registry, world }), fieldNames({ theme, board, registry, world }));
 }
+/** Kartentext, in dem {field:N} noch für den Namen von Feld N steht */
+export const cardTemplate = (deck, index, { theme = DEFAULT_THEME, registry = active, world = null } = {}) =>
+  world?.cards?.[deck]?.[index] ?? registry.get(theme)?.cards?.[deck]?.[index] ?? (deck === 'event' ? EVENTS : CHEST)[index].text;
+export const withFields = (text, names) => text.replace(/\{field:(\d{1,2})\}/g, (_, i) => names[Number(i)] || '?');

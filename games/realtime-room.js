@@ -2,6 +2,7 @@
 import { ARENA, aroundCenter, distance, inArena, toward } from './grid.js';
 import { randomBytes } from 'node:crypto';
 import { TurnRoom } from '../server/turn-room.js';
+import { joined, msg } from '../public/message.js';
 
 export { ARENA };
 export const STEP_MS = 50;
@@ -184,7 +185,8 @@ export class RealtimeRoom extends TurnRoom {
     if (this.kind !== 'crown') for (const p of this.bodies.filter((p) => p.alive)) this.points[p.id] = (this.roster.length - 1) * 100;
     const best = Math.max(0, ...Object.values(this.points));
     const winners = best > 0 ? this.roster.filter((id) => this.players.has(id) && this.points[id] === best) : [];
-    const text = winners.length ? `${winners.map((id) => this.name(id)).join(' und ')} ${winners.length > 1 ? 'teilen sich den Sieg' : 'gewinnt'} mit ${best} Punkten` : 'Unentschieden – niemand gewinnt';
+    const names = joined(winners.map((id) => this.name(id)), ' und ');
+    const text = !winners.length ? 'Unentschieden – niemand gewinnt' : winners.length > 1 ? msg`${names} teilen sich den Sieg mit ${best} Punkten` : msg`${names} gewinnt mit ${best} Punkten`;
     this.deadline = null;
     this.finishRound(winners, text, { ...this.points });
   }

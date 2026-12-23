@@ -6,6 +6,7 @@
 import { randomInt } from 'node:crypto';
 import { TurnRoom } from '../../server/turn-room.js';
 import { cleanText } from '../../server/security.js';
+import { joined, msg, refusal, word } from '../../public/message.js';
 
 export const CATEGORIES = [
   'Tier', 'Stadt in Deutschland', 'Obst oder Gemüse', 'Beruf', 'Land', 'Fluss oder See', 'Automarke', 'Sportart', 'Getränk', 'Kleidungsstück',
@@ -41,7 +42,7 @@ export class Room extends TurnRoom {
     this.fuseMs = lo === hi ? lo : lo + randomInt(hi - lo + 1);
     this.startFuse(this.fuseMs);
     this.bomb++; this.used = []; this.newPrompt();
-    this.say(`Paket ${this.bomb} von ${this.settings.rounds} tickt – ${this.name(this.currentId)} hat es`, 'cards');
+    this.say(msg`Paket ${this.bomb} von ${this.settings.rounds} tickt – ${this.name(this.currentId)} hat es`, 'cards');
   }
   startFuse(ms) {
     this.clock.clearTimeout(this.fuseTimer);
@@ -53,20 +54,20 @@ export class Room extends TurnRoom {
 
   answer(id, text) {
     this.requireTurn(id);
-    const word = cleanText(text, MAX_WORD);
-    const n = norm(word);
+    const answer = cleanText(text, MAX_WORD);
+    const n = norm(answer);
     if (n.length < 2) throw new Error('Das ist zu kurz');
-    if (n[0] !== norm(this.prompt.letter)) throw new Error(`Das Wort muss mit ${this.prompt.letter} anfangen`);
+    if (n[0] !== norm(this.prompt.letter)) throw refusal(msg`Das Wort muss mit ${this.prompt.letter} anfangen`);
     if (this.used.some((u) => norm(u) === n)) throw new Error('Das gab es in dieser Runde schon');
-    this.used.push(word);
-    this.say(`${this.name(id)}: ${this.prompt.cat} mit ${this.prompt.letter} – „${word}“`, 'info', 'action');
-    this.act(id, `${word}`);
+    this.used.push(answer);
+    this.say(msg`${this.name(id)}: ${word(this.prompt.cat)} mit ${this.prompt.letter} – „${answer}“`, 'info', 'action');
+    this.act(id, msg`${answer}`);
     this.newPrompt();
     this.next(1);
   }
   // Zeit abgelaufen: der Halter behält das Paket und bekommt eine neue Frage
   onTimeout(id) {
-    this.say(`${this.name(id)} war zu langsam und behält das Paket`, 'warn');
+    this.say(msg`${this.name(id)} war zu langsam und behält das Paket`, 'warn');
     this.act(id, 'zu langsam');
     this.newPrompt();
   }
@@ -75,12 +76,13 @@ export class Room extends TurnRoom {
     const id = this.currentId;
     this.minus[id] = (this.minus[id] || 0) + 1;
     this.exploded = { id, bomb: this.bomb };
-    this.say(`💥 Das Paket platzt bei ${this.name(id)}! (${this.minus[id]} Minuspunkt${this.minus[id] === 1 ? '' : 'e'})`, 'win');
+    this.say(this.minus[id] === 1 ? msg`💥 Das Paket platzt bei ${this.name(id)}! (1 Minuspunkt)` : msg`💥 Das Paket platzt bei ${this.name(id)}! (${this.minus[id]} Minuspunkte)`, 'win');
     this.act(id, '💥 Peng!');
     if (this.bomb >= this.settings.rounds) {
       const least = Math.min(...this.order.map((p) => this.minus[p]));
       const winners = this.order.filter((p) => this.minus[p] === least);
-      return this.finishRound(winners, `${winners.map((p) => this.name(p)).join(' und ')} ${winners.length > 1 ? 'haben' : 'hat'} die wenigsten Minuspunkte (${least})`, { ...this.minus });
+      const names = joined(winners.map((p) => this.name(p)), ' und ');
+      return this.finishRound(winners, winners.length > 1 ? msg`${names} haben die wenigsten Minuspunkte (${least})` : msg`${names} hat die wenigsten Minuspunkte (${least})`, { ...this.minus });
     }
     this.turn = this.order.indexOf(id); // wem es geplatzt ist, fängt an
     this.armBomb();

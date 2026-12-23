@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { PartyRoom, partyOptions } from '../party-room.js';
 import { bilingual } from '../party-english.js';
+import { msg, number, pair } from '../../public/message.js';
 
 const CATALOG = bilingual('schaetzmeister', JSON.parse(readFileSync(new URL('./fragen.json', import.meta.url), 'utf8')));
 export const MAX_ABS = 1e15;
@@ -83,7 +84,8 @@ export class Room extends PartyRoom {
     for (const g of guesses) if (!g.spectator) this.addPoints(g.id, g.pts);
     this.reveal = { answer: a, unit: this.cur.unit, unitEn: this.cur.unitEn, src: this.cur.src, guesses, missing: this.order.filter((id) => this.answers[id] === undefined) };
     const best = guesses.find((g) => !g.spectator && g.pts > 0);
-    this.say(`Richtig: ${fmt(a)} ${this.cur.unit}`.trim() + (best ? ` – ${this.name(best.id)} lag am nächsten (${fmt(best.value)})` : ' – niemand hat mitgeschätzt'), 'win');
+    const right = this.cur.unit ? msg`${number(a)} ${pair(this.cur.unit, this.cur.unitEn ?? this.cur.unit)}` : number(a);
+    this.say(best ? msg`Richtig: ${right} – ${this.name(best.id)} lag am nächsten (${number(best.value)})` : msg`Richtig: ${right} – niemand hat mitgeschätzt`, 'win');
   }
 
   // Zug eines Bots, wenn sein eigener Zug scheitert: eine ordentliche Schätzung

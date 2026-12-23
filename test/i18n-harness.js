@@ -14,6 +14,7 @@ export function i18nContext(globals = {}, initial = 'de') {
     ...globals,
   });
   context.window = context;
-  for (const file of ['i18n-en.js', 'i18n.js']) vm.runInContext(readFileSync(new URL('../public/' + file, import.meta.url), 'utf8'), context);
+  for (const file of ['i18n-en.js', 'i18n-messages-en.js', 'i18n.js']) vm.runInContext(readFileSync(new URL('../public/' + file, import.meta.url), 'utf8'), context);
+  context.messageText ??= (entry, fallback) => context.I18n.message(entry, { fallback }); // in core.js mit Spiel und Kartenblatt des offenen Tisches
   return context;
 }

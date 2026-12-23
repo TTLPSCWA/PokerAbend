@@ -1,3 +1,4 @@
+import { msg, spoken, word } from '../../public/message.js';
 // Doppelkopf nach den Turnierspielregeln des Deutschen Doppelkopf-Verbands (Stand 21.02.2026): reine Regelfunktionen.
 // Karten sind "Rang+Farbe+Kopie", z. B. "Qc0" (erste Kreuz-Dame) – jede Karte gibt es doppelt. Farben: c Kreuz, s Pik, h Herz, d Karo.
 export const SUITS = 'cshd';
@@ -87,7 +88,7 @@ export const isLateReply = ({ N, cards, own, shift = 0 }) => own === 0 && cards 
 const NEED = { 2: 151, 3: 181, 4: 211 };   // eigene Absage „keine 90/60/30“
 const AGAINST = { 2: 90, 3: 60, 4: 30 };   // Siegschwelle gegen eine gegnerische Absage, wenn man selbst nichts abgesagt hat
 const other = (party) => (party === 're' ? 'kontra' : 're');
-const PNAME = { re: 'Re', kontra: 'Kontra' };
+const PNAME = { re: 'Re', kontra: 'Kontra' }; // heißt in jeder Sprache so
 // Hat die Partei ihr Gewinnkriterium nach 7.1.1 bzw. 7.1.2 erreicht?
 export function reachesGoal(party, { points, tricks, levels }) {
   const own = levels[party], opp = levels[other(party)], pts = points[party];
@@ -99,15 +100,15 @@ export function reachesGoal(party, { points, tricks, levels }) {
 // 7.2.2 (a): unter 90/60/30 bzw. schwarz gespielt – Punkte für party, weil der Gegner darunter blieb
 function lowPoints(party, points, tricks) {
   const o = other(party), out = [];
-  for (const [t, name] of [[90, 'unter 90'], [60, 'unter 60'], [30, 'unter 30']]) if (points[o] < t) out.push(`${PNAME[o]} ${name} gespielt`);
-  if (tricks[o] === 0) out.push(`${PNAME[o]} schwarz gespielt`);
+  for (const [t, name] of [[90, 'unter 90'], [60, 'unter 60'], [30, 'unter 30']]) if (points[o] < t) out.push(msg`${PNAME[o]} ${word(name)} gespielt`);
+  if (tricks[o] === 0) out.push(msg`${PNAME[o]} schwarz gespielt`);
   return out;
 }
 // 7.2.2 (e)/(f): Augen gegen eine gegnerische Absage erreicht
 function againstPoints(party, points, levels) {
   const opp = levels[other(party)], out = [];
   for (const [l, need, name] of [[2, 120, 'keine 90'], [3, 90, 'keine 60'], [4, 60, 'keine 30'], [5, 30, 'schwarz']]) {
-    if (opp >= l && points[party] >= need) out.push(`${PNAME[party]}: ${need} Augen gegen „${name}“`);
+    if (opp >= l && points[party] >= need) out.push(msg`${PNAME[party]}: ${need} Augen gegen „${word(name)}“`);
   }
   return out;
 }
@@ -126,13 +127,13 @@ export function scoreDeal(input) {
   const reMet = reachesGoal('re', input), kMet = reachesGoal('kontra', input);
   const winner = reMet ? 're' : kMet ? 'kontra' : null;
   const breakdown = [];
-  const add = (party, text, n = 1, special = false) => breakdown.push({ party, text, points: n, special });
+  const add = (party, text, n = 1, special = false) => breakdown.push({ party, ...spoken(text), points: n, special });
   if (winner) {
     add(winner, 'Gewonnen');
     for (const t of lowPoints(winner, points, tricks)) add(winner, t);
     for (const party of ['re', 'kontra']) {
-      if (levels[party] >= 1) add(winner, `„${levelName(party, 1)}“ angesagt`, 2);
-      for (let l = 2; l <= levels[party]; l++) add(winner, `${PNAME[party]}: „${levelName(party, l)}“ abgesagt`);
+      if (levels[party] >= 1) add(winner, msg`„${word(levelName(party, 1))}“ angesagt`, 2);
+      for (let l = 2; l <= levels[party]; l++) add(winner, msg`${PNAME[party]}: „${word(levelName(party, l))}“ abgesagt`);
     }
     for (const t of againstPoints(winner, points, levels)) add(winner, t);
   } else {

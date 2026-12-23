@@ -9,6 +9,7 @@ import { bilingual } from '../party-english.js';
 import { partyOptions, cleanAnswer, NO_ANSWER, PLACEHOLDERS } from '../party-room.js';
 import { VotingRoom } from '../voting-room.js';
 import { shuffle } from '../../server/random.js';
+import { msg, refusal } from '../../public/message.js';
 
 const CATALOG = bilingual('schlagfertig', JSON.parse(readFileSync(new URL('./aufgaben.json', import.meta.url), 'utf8')));
 export const PTS_PER_VOTE = 100;
@@ -82,7 +83,7 @@ export class Room extends VotingRoom {
     if (!this.canVote(id, s)) throw new Error(this.isFinal ? 'Du kannst hier nicht abstimmen' : 'Die Autoren stimmen nicht mit ab');
     if (this.isFinal) {
       const picks = [...new Set((Array.isArray(choice) ? choice : []).map(Number))];
-      if (!picks.length || picks.length > this.maxPicks(id, s) || picks.some((i) => !Number.isInteger(i) || i < 0 || i >= s.display.length || s.display[i] === id)) throw new Error(`Wähle bis zu ${this.maxPicks(id, s)} fremde Antworten`);
+      if (!picks.length || picks.length > this.maxPicks(id, s) || picks.some((i) => !Number.isInteger(i) || i < 0 || i >= s.display.length || s.display[i] === id)) throw refusal(msg`Wähle bis zu ${this.maxPicks(id, s)} fremde Antworten`);
       s.votes[id] = picks.map((i) => s.display[i]);
     } else {
       const i = Number(choice);
@@ -122,7 +123,8 @@ export class Room extends VotingRoom {
     for (const r of this.results) for (const a of r.answers) { this.gains[a.id] = (this.gains[a.id] || 0) + a.pts; this.addPoints(a.id, a.pts); }
     const best = Object.entries(this.gains).sort((a, b) => b[1] - a[1])[0];
     const hits = this.results.flatMap((r) => r.answers).filter((a) => a.fullHit);
-    this.say(best && best[1] ? `Runde ${this.q + 1}: ${this.name(best[0])} holt ${best[1]} Punkte${hits.length ? ` – ${hits.length}× Volltreffer` : ''}` : `Runde ${this.q + 1}: keine Stimmen`, 'win');
+    const top = best && best[1] ? msg`Runde ${this.q + 1}: ${this.name(best[0])} holt ${best[1]} Punkte` : msg`Runde ${this.q + 1}: keine Stimmen`;
+    this.say(hits.length ? msg`${top} – ${hits.length}× Volltreffer` : top, 'win');
   }
 
   // Bots: Platzhalter-Antworten, Stimmen zufällig

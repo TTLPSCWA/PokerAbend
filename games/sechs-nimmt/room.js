@@ -1,6 +1,7 @@
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
 import { randomInt } from 'node:crypto';
+import { joined, msg } from '../../public/message.js';
 
 export const horns = (n) => n === 55 ? 7 : n % 11 === 0 ? 5 : n % 10 === 0 ? 3 : n % 5 === 0 ? 2 : 1;
 export const rowPoints = (row) => row.reduce((sum, n) => sum + horns(n), 0);
@@ -28,7 +29,7 @@ export class Room extends TurnRoom {
     this.hands = Object.fromEntries(this.order.map((id) => [id, cards.splice(0, 10).sort((a, b) => a - b)]));
     this.rows = cards.slice(0, 4).map((c) => [c]); this.taken = Object.fromEntries(this.order.map((id) => [id, []]));
     this.deal++; this.trick = 1; this.beginPick();
-    this.say(`Blatt ${this.deal}: zehn Karten für alle`, 'cards');
+    this.say(msg`Blatt ${this.deal}: zehn Karten für alle`, 'cards');
   }
   beginPick() { this.stage = 'pick'; this.chosen = {}; this.queue = []; this.index = 0; this.moveNo++; }
   get currentId() { return this.phase === 'playing' && this.stage === 'row' ? this.queue[this.index]?.id : null; }
@@ -46,7 +47,7 @@ export class Room extends TurnRoom {
       this.queue = this.order.map((p) => ({ id: p, card: this.chosen[p] })).sort((a, b) => a.card - b.card);
       for (const { id: p, card: c } of this.queue) this.hands[p].splice(this.hands[p].indexOf(c), 1);
       this.stage = 'reveal'; this.index = 0; this.moveNo++;
-      this.say(this.queue.map((p) => `${this.name(p.id)}: ${p.card}`).join(' · '), 'cards');
+      this.say(joined(this.queue.map((p) => msg`${this.name(p.id)}: ${p.card}`), ' · '), 'cards');
     }
   }
   allowed(card) {
@@ -71,10 +72,10 @@ export class Room extends TurnRoom {
     const cards = take ? this.rows[row].slice() : [];
     if (take) {
       this.taken[id].push(...cards); this.totals[id] += rowPoints(cards); this.rows[row] = [];
-      this.say(`${this.name(id)} nimmt Reihe ${row + 1}: +${rowPoints(cards)} Hornochsen`, 'info', 'action');
+      this.say(msg`${this.name(id)} nimmt Reihe ${row + 1}: +${rowPoints(cards)} Hornochsen`, 'info', 'action');
     }
     this.rows[row].push(card);
-    this.act(id, `legt ${card}${take ? `, nimmt ${rowPoints(cards)}` : ''}`, { card, row, taken: cards });
+    this.act(id, take ? msg`legt ${card}, nimmt ${rowPoints(cards)}` : msg`legt ${card}`, { card, row, taken: cards });
     this.recent = { n: this.actSeq, id, card, row, taken: cards };
     this.index++; this.stage = 'reveal'; this.moveNo++;
   }
@@ -83,7 +84,7 @@ export class Room extends TurnRoom {
     if (Math.max(...this.order.map((id) => this.totals[id])) < this.settings.target) return this.dealCards();
     const min = Math.min(...this.order.map((id) => this.totals[id]));
     const winners = this.order.filter((id) => this.totals[id] === min);
-    this.finishRound(winners, `${winners.map((id) => this.name(id)).join(', ')} gewinnt mit ${min} Hornochsen`, { ...this.totals });
+    this.finishRound(winners, msg`${this.winLine(winners)} mit ${min} Hornochsen`, { ...this.totals });
   }
   // Verdeckt gewählt wird gleichzeitig, das Aufdecken läuft von allein weiter
   turnMs() { return this.stage === 'reveal' ? 650 : super.turnMs(); }

@@ -1,5 +1,6 @@
 import {randomInt,randomUUID} from 'node:crypto';
 import {PartyRoom} from '../party-room.js';
+import { joined, msg } from '../../public/message.js';
 // Brückenroulette: Wahlen bleiben bis zur Auflösung serverseitig; gebrochen wird nach Zählung der Server-Wahlen.
 export const planks=settings=>settings.fourPlanks?4:3;
 export function breakPlank(counts,emptiest,rng){
@@ -42,8 +43,8 @@ export class Room extends PartyRoom {
  finishGame(reason=''){
   this.clearQuestionStage();
   const ids=this.roundPlayers||this.order,fewest=Math.min(...ids.map(id=>this.lost[id]??0)),winners=reason?[]:ids.filter(id=>(this.lost[id]??0)===fewest&&this.players.has(id));
-  const names=winners.map(id=>this.name(id)).join(' und ');
-  this.finishRound(winners,reason||`${names} ${winners.length>1?'teilen sich den Sieg':'gewinnt'} mit ${fewest} verlorenen Punkten`,{...this.gamePts});
+  const names=joined(winners.map(id=>this.name(id)),' und ');
+  this.finishRound(winners,reason||(winners.length>1?msg`${names} teilen sich den Sieg mit ${fewest} verlorenen Punkten`:msg`${names} gewinnt mit ${fewest} verlorenen Punkten`),{...this.gamePts});
  }
  botStep(id,rng=this.rng){if(this.stage!=='write'||this.choices.has(id)||!this.order.includes(id))return;this.choose(id,{key:this.runKey,question:this.questionKey,plank:Math.floor(rng()*planks(this.settings))});}
  fallback(id){this.botStep(id);}

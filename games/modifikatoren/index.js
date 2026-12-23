@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { drawChaos, CHAOS_RULES } from '../chaos-modus/index.js';
+import { msg, refusal, word } from '../../public/message.js';
 
 export const SUPPORTED_GAMES = ['schaetzmeister', 'schlagfertig', 'werhatdasgesagt'];
 export const RULE_OPTIONS = [
@@ -18,7 +19,7 @@ function settings(input = {}, base = DEFAULTS) {
   const out = { ...base };
   for (const o of RULE_OPTIONS) if (Object.hasOwn(input, o.key)) {
     const value = input[o.key];
-    if (o.type === 'bool' ? typeof value !== 'boolean' : !o.values.some((v) => v.value === value)) throw new Error(`Ungültige Einstellung: ${o.label}`);
+    if (o.type === 'bool' ? typeof value !== 'boolean' : !o.values.some((v) => v.value === value)) throw refusal(msg`Ungültige Einstellung: ${word(o.label)}`);
     out[o.key] = value;
   }
   return Object.fromEntries(RULE_OPTIONS.map((o) => [o.key, out[o.key]]));

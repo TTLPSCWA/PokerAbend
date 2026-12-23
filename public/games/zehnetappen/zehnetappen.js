@@ -143,7 +143,7 @@
       if (!list.length || S.phase === 'lobby') return '';
       return I18n.html`<h3>Phasen</h3><table class="standings ze-phases"><thead><tr><th>Name</th><th>Phase</th><th class="num">Strafpunkte</th></tr></thead><tbody>
         ${list.map((p) => `<tr><td><span class="mini-av">${avatarHTML(p)}</span> ${esc(p.name)}</td>
-          <td><b>${p.phase ?? '–'}</b>/${S.variant === 'short' ? 5 : 10} ${p.laidDone ? I18n.html('<span class="ze-ok">✓ liegt</span>') : ''}<small class="ze-ptext">${esc(S.g?.phases?.[p.id] || '')}</small></td>
+          <td><b>${p.phase ?? '–'}</b>/${S.variant === 'short' ? 5 : 10} ${p.laidDone ? I18n.html('<span class="ze-ok">✓ liegt</span>') : ''}<small class="ze-ptext">${esc(messageText({ text: S.g?.phases?.[p.id] }))}</small></td>
           <td class="num">${p.penalty ?? 0}</td></tr>`).join('')}</tbody></table>`;
     },
     hint(S, myTurn) {
@@ -197,7 +197,7 @@
       const one = picked.size === 1 ? handCard(S, [...picked][0]) : null;
       const hitting = playing && m === 'hit' && one;
       const limit = S.variant === 'short' ? 5 : 10, n = Math.min(g.myPhase, limit);
-      const phase = me?.inRound ? I18n.html`<div class="ze-phase"><div><small>Deine Phase</small><b>Phase ${n}: ${esc(g.phaseText)}</b>${S.settings.exactSize ? '' : I18n.html('<small class="ze-min">Mengen sind Mindestangaben – mehr Karten sind erlaubt</small>')}</div>
+      const phase = me?.inRound ? I18n.html`<div class="ze-phase"><div><small>Deine Phase</small><b>Phase ${n}: ${esc(messageText({ text: g.phaseText }))}</b>${S.settings.exactSize ? '' : I18n.html('<small class="ze-min">Mengen sind Mindestangaben – mehr Karten sind erlaubt</small>')}</div>
         <div class="ze-progress" role="img" aria-label="Phase ${n} von ${limit}">${[...Array(limit)].map((_, i) => `<i class="${i < n - 1 ? 'done' : i === n - 1 ? 'now' : ''}"></i>`).join('')}<span>${n}/${limit}</span></div></div>` : '';
       const laid = Object.entries(g.laid).filter(([, gs]) => gs.length).map(([id, gs]) => `<div class="ze-laid"><b>${name(id)}</b>${gs.map((gr, i) => {
         const sd = hitting ? sides(gr, one) : [];

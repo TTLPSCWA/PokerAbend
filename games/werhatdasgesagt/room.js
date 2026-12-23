@@ -8,6 +8,7 @@ import { bilingual } from '../party-english.js';
 import { partyOptions, cleanAnswer, NO_ANSWER, PLACEHOLDERS } from '../party-room.js';
 import { VotingRoom } from '../voting-room.js';
 import { shuffle } from '../../server/random.js';
+import { msg } from '../../public/message.js';
 
 const CATALOG = bilingual('werhatdasgesagt', JSON.parse(readFileSync(new URL('./fragen.json', import.meta.url), 'utf8')));
 export const PTS_RIGHT = 100;
@@ -80,7 +81,7 @@ export class Room extends VotingRoom {
       return { author: s.author, text: this.answers[s.author], guesses, disguise: wrong * PTS_DISGUISE };
     });
     const best = Object.entries(this.gains).sort((a, b) => b[1] - a[1])[0];
-    this.say(best && best[1] ? `Frage ${this.q + 1}: ${this.name(best[0])} holt ${best[1]} Punkte` : `Frage ${this.q + 1}: keine Tipps`, 'win');
+    this.say(best && best[1] ? msg`Frage ${this.q + 1}: ${this.name(best[0])} holt ${best[1]} Punkte` : msg`Frage ${this.q + 1}: keine Tipps`, 'win');
   }
 
   // Bots: Platzhalter-Antworten, Tipps zufällig

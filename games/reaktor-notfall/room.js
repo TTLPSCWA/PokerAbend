@@ -1,6 +1,7 @@
 import {randomInt,randomUUID} from 'node:crypto';
 import {PartyRoom} from '../party-room.js';
 import {makeTask,text,consistent,solutions} from './logic.js';
+import { msg, refusal } from '../../public/message.js';
 // Reaktor-Notfall: gemeinsame Aufgabe, private Hinweise je Person. Lösung und fremde Hinweise bleiben bis zur Auflösung serverseitig.
 export class Room extends PartyRoom {
  static OPTIONS=[{key:'rounds',label:'Anzahl Aufgaben',type:'number',min:1,max:8},{key:'heatSecs',label:'Zeit bis zur Überhitzung in Sekunden',type:'number',min:60,max:900},{key:'penaltySecs',label:'Strafsekunden bei falschem Code',type:'number',min:5,max:60},{key:'revealSecs',label:'Zeit für die Auflösung in Sekunden',type:'number',min:3,max:30}];
@@ -24,7 +25,7 @@ export class Room extends PartyRoom {
   if(this.phase!=='playing'||this.stage!=='write'||this.solved)throw Error('Gerade wird kein Code eingetragen');
   if(!this.order.includes(id))throw Error('Du spielst in dieser Partie nicht mit');
   if(key!==this.runKey||question!==this.questionKey)throw Error('Diese Aufgabe ist nicht mehr aktuell');
-  if(typeof code!=='string'||!new RegExp(`^\\d{${this.cur.len}}$`).test(code))throw Error(`Bitte genau ${this.cur.len} Ziffern eintragen`);
+  if(typeof code!=='string'||!new RegExp(`^\\d{${this.cur.len}}$`).test(code))throw refusal(msg`Bitte genau ${this.cur.len} Ziffern eintragen`);
   this.proposals.set(id,code);this.act(id,'hat einen Code eingetragen');this.evaluate();
  }
  evaluate(){
@@ -32,7 +33,7 @@ export class Room extends PartyRoom {
   if(!live.length||live.some(id=>!this.proposals.has(id)))return;
   const first=this.proposals.get(live[0]);if(live.some(id=>this.proposals.get(id)!==first))return;
   if(first===this.cur.solution){this.heatLeft=this.remaining();this.solved=true;this.solvedCount++;for(const id of this.order)this.addPoints(id,100);this.advance();return;}
-  this.mistakes++;this.proposals.clear();this.sub++;this.heatLeft=this.remaining()-Number(this.settings.penaltySecs)*1000;this.writeStart=this.clock.now();this.say(`Falscher gemeinsamer Code – ${this.settings.penaltySecs} Strafsekunden`,'warn');
+  this.mistakes++;this.proposals.clear();this.sub++;this.heatLeft=this.remaining()-Number(this.settings.penaltySecs)*1000;this.writeStart=this.clock.now();this.say(msg`Falscher gemeinsamer Code – ${this.settings.penaltySecs} Strafsekunden`,'warn');
   if(this.heatLeft<=0){this.heatLeft=0;this.advance();}
  }
  closeStage(stage){if(stage==='write'&&!this.solved)this.failed=true;}

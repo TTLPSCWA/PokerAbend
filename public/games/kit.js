@@ -12,10 +12,10 @@
 //   Rückgabe: S, render(), command(…) und für alles, was am Dokument hängt oder tickt: on(ziel, ereignis, fn), every(ms, fn) – läuft nur in der sichtbaren Ansicht;
 //   imageFallback(selektor, fehlt, geladen) für Zierbilder über einem Zeichen,
 //   steadyMain: true → gleicher Tisch wird nicht neu aufgebaut (für große Bretter, deren Elemente niemand sonst verändert),
-//   resultTitle(S) → eigene Überschrift am Rundenende (sonst Text bzw. Sieger), rootAttr → festes Attribut am Spielbereich (z. B. für art.css),
+//   rootAttr → festes Attribut am Spielbereich (z. B. für art.css),
 //   prefs() → eigene Schalter im Reiter „Ich“, standExtra(S) → zusätzlicher Teil im Reiter „Stand“,
 //   intro: [[Überschrift, Text], …] → Erste Schritte beim ersten Spiel (3 Schritte), sounds(S, prev) → eigene Töne (Namen aus SFX),
-//   translate(text) → Texte vom Server anders benennen (z. B. deutsches Blatt), onClick(el, S) für Elemente mit data-g,
+//   words(wort) → Wörter in Meldungen des Servers anders nennen (z. B. Karten beim deutschen Blatt), onClick(el, S) für Elemente mit data-g,
 //   ring: false → auch am großen Bildschirm die Spielerleiste oben statt Plätzen rund um den Tisch,
 //   lobby(S) → optionale eigene Lobby; ohne Haken bleibt die gemeinsame Lobby unverändert,
 //   roundWord → statt „Runde“ (Partyspiele: „Partie“), dockKey(S) → nur wenn sich der Schlüssel ändert, wird die Aktionsleiste neu gezeichnet
@@ -190,6 +190,7 @@ function kitGame(def) {
     return { title: I18n.html`${I18n.t(def.name)} ansehen`, sections: [...(def.look?.(st) || []), { title: I18n.t('Letzte Züge'), html: lookMoves(st.moves, { detail: def.moveDetail ? (m) => def.moveDetail(m, st) : null }) }] };
   }
   mod.lookSheet = lookSheet;
+  mod.words = def.words;
 
   function mount() {
     $('#game-root').innerHTML = I18n.html`<div id="kg" class="kg kg-${def.id}${def.cardUX ? ' cix-game' : ''}" ${def.rootAttr || ''}>
@@ -265,12 +266,11 @@ function kitGame(def) {
   // Was am Platz bzw. in der Leiste über einen Spieler steht
   // Am eigenen Platz unten reicht die kurze Zeile – Hand, Stapel usw. liegen ohnehin vor dir
   const infoOf = (p, seat) => (S.phase !== 'lobby' && p.inRound !== undefined ? (seat && def.seat && p.id !== S.you?.id ? def.seat(p, S) : def.playerInfo?.(p, S)) || '' : '');
-  const tr = (t) => I18n.t(def.translate ? def.translate(t) : t); // feste Zugmeldungen des Servers stehen im Wörterbuch
   let RW = I18n.t(def.roundWord || 'Runde');
   const lastAct = () => Math.max(0, ...Object.values(S.acts || {}).map((a) => a.n));
   const bubble = (p, cls) => {
     const a = S.acts?.[p.id];
-    return a ? `<span class="${cls} ${a.n === lastAct() ? 'fresh' : ''}">${esc(tr(a.text))}</span>` : '';
+    return a ? `<span class="${cls} ${a.n === lastAct() ? 'fresh' : ''}">${esc(messageText(a))}</span>` : '';
   };
   const nameHTML = (p) => `${esc(p.name)}${typeof botBadgeHTML==='function'?botBadgeHTML(S,p.id):''}${p.isHost ? I18n.html` ${ICON.crown}<span class="sr-only">(Host)</span>` : ''}`;
   const statusText = (p) => [p.id === S.turnId && I18n.html('<em>am Zug</em>'), !p.connected && I18n.html`${ICON.offline} offline`,
@@ -472,16 +472,14 @@ function kitGame(def) {
     const rows = ids.map((id) => {
       const p = S.players.find((x) => x.id === id);
       const won = r.winners.includes(id);
-      return `<tr class="${won ? 'won' : ''}"><td><span class="mini-av">${avatarHTML(p)}</span> ${esc(p.name)}${id === S.you?.id ? I18n.html(' <small>(du)</small>') : ''}${won ? I18n.html` <span class="kg-won">${ICON.crown} gewinnt</span>` : ''}${r.detail?.[id] ? `<small class="kg-detail">${esc(r.detail[id])}</small>` : ''}</td>
+      return `<tr class="${won ? 'won' : ''}"><td><span class="mini-av">${avatarHTML(p)}</span> ${esc(p.name)}${id === S.you?.id ? I18n.html(' <small>(du)</small>') : ''}${won ? I18n.html` <span class="kg-won">${ICON.crown} gewinnt</span>` : ''}${r.detail?.[id] ? `<small class="kg-detail">${esc(messageText({ text: r.detail[id], m: r.detailM?.[id] }))}</small>` : ''}</td>
         <td class="num">${pts(id)}</td><td class="num">${p.score}</td></tr>`;
     }).join('');
     const host = S.you?.isHost;
     const eveningDone = S.partyProgram?.config.mode === 'abend' && S.partyProgram.status === 'done';
-    // The server's free-form result sentence contains names and is German.
-    // Use structured winners in English rather than translating player input.
-    const resultTitle = def.resultTitle?.(S) ?? (I18n.language === 'en'
-      ? r.winners.length ? `${r.winners.map(id => esc(nameOf(id))).join(' & ')} ${r.winners.length === 1 ? 'wins' : 'share the win'}` : 'Round complete'
-      : esc(r.text));
+    // Ergebnis eines älteren Servers ohne Vorlage: auf Englisch stehen dann nur die Gewinner da
+    const winners = r.winners.length ? `${r.winners.map(nameOf).join(' & ')} ${r.winners.length === 1 ? 'wins' : 'share the win'}` : 'Round complete';
+    const resultTitle = esc(messageText(r, winners));
     return I18n.html`<div class="kg-over" role="dialog" aria-labelledby="kg-over-title"><div class="kg-over-card">
       <small class="kg-over-kicker">${eveningDone ? 'Abend-Modus' : I18n.html`${RW} #${S.roundNo} vorbei`}</small>
       <h2 id="kg-over-title">${eveningDone ? I18n.t('Spieleabend beendet') : resultTitle}</h2>
@@ -560,7 +558,7 @@ function kitGame(def) {
       body.innerHTML = `<ul class="log">${list.filter((l) => l.cat !== 'hand').map((l) => {
         const head = l.hand !== round ? `<li class="hand">${l.hand ? `${RW} #${l.hand}` : I18n.t('Vor der ersten Runde')}</li>` : '';
         round = l.hand;
-        return `${head}<li class="${esc(l.kind)}">${esc(tr(l.text))}</li>`;
+        return `${head}<li class="${esc(l.kind)}">${esc(messageText(l))}</li>`;
       }).join('')}</ul>
         ${fullLog ? '' : I18n.html('<button class="btn btn-sm btn-ghost" data-kit="history">Ganzen Verlauf laden</button>')}`;
       if (atBottom || force) body.scrollTop = body.scrollHeight;
@@ -805,7 +803,7 @@ function kitShedding(opts) {
     send('play', { card: c, call: callArmed, seq: S.g.seq }); callArmed = false; // CARD-ACTION-02: Zugzähler
   }
   const kit = kitGame({
-    id: opts.id, name: opts.name, house: opts.house, sort: opts.sort, prefs: opts.prefs, translate: opts.translate, intro: opts.intro,
+    id: opts.id, name: opts.name, house: opts.house, sort: opts.sort, prefs: opts.prefs, words: opts.words, intro: opts.intro,
     look: (S) => [{ title: I18n.t('Zuletzt gelegt'), html: lookMoves(S.moves, { filter: (m) => /^legt /.test(m.t), n: 10 }) }],
     moveDetail: () => '',
     get rules() { return opts.rules; },

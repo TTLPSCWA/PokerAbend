@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';import {TurnRoom} from '../../server/turn-room.js';import {shuffle} from '../../server/random.js';import {decide,distance,heat,fallback} from './bot.js';
+import { msg } from '../../public/message.js';
 export class Room extends TurnRoom{
  static OPTIONS=[{key:'treasures',label:'Schätze pro Insel',type:'number',min:3,max:5},{key:'hints',label:'Hinweise heiß / warm / kalt',type:'bool'},{key:'turnTime',label:'Zeit pro Entscheidung in Sekunden (0 = ohne)',type:'number',min:0,max:300}];
  defaultSettings(){return {treasures:3,hints:true,turnTime:45};}
@@ -10,7 +11,7 @@ export class Room extends TurnRoom{
  advance(){do{this.turn=(this.turn+1)%this.order.length;}while(!this.active.has(this.order[this.turn]));}
  dig(id,d){this.participant(id,d);this.requireTurn(id);if(this.stage!=='dig'||d.revision!==this.revision)throw Error('Dieser Grabungszug ist nicht mehr aktuell');if(d.target===id||!this.active.has(d.target)||!Number.isInteger(d.cell)||d.cell<0||d.cell>=64||this.shots[d.target].some(s=>s.cell===d.cell))throw Error('Ein noch verdecktes Feld auf einer fremden aktiven Insel wählen');
   const remaining=this.hidden[d.target].filter(cell=>!this.shots[d.target].some(s=>s.hit&&s.cell===cell)),hit=remaining.includes(d.cell),after=remaining.length-Number(hit),hint=!hit&&this.settings.hints?heat(Math.min(...remaining.map(cell=>distance(cell,d.cell)))):null;
-  this.shots[d.target].push({cell:d.cell,hit,heat:hint,remaining:after,by:id});this.revision++;if(hit){this.caught[id]++;this.act(id,`findet einen Schatz auf ${this.name(d.target)}s Insel`);if(!after)this.active.delete(d.target);}else{this.act(id,'gräbt ohne Schatzfund');this.advance();}
+  this.shots[d.target].push({cell:d.cell,hit,heat:hint,remaining:after,by:id});this.revision++;if(hit){this.caught[id]++;this.act(id,msg`findet einen Schatz auf ${this.name(d.target)}s Insel`);if(!after)this.active.delete(d.target);}else{this.act(id,'gräbt ohne Schatzfund');this.advance();}
   if(this.active.size<=1){this.stage='over';const top=Math.max(...Object.values(this.caught));this.finishRound(this.order.filter(p=>this.caught[p]===top),'Schatzinsel: die meisten gefundenen Schätze gewinnen',{...this.caught});}
  }
  botDue(){if(this.phase!=='playing')return null;if(this.stage==='hide')return this.order.find(id=>this.players.get(id)?.bot&&!this.hidden[id])||null;return this.players.get(this.currentId)?.bot?this.currentId:null;}

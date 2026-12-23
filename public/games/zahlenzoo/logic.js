@@ -1,5 +1,6 @@
 // Zahlenzoo – Ablauf und Wertung (läuft auf dem Server zur Prüfung und im Browser zur Anzeige, aus demselben Seed).
 import { rng } from '../solo/rng.js';
+import { word } from '../../message.js';
 
 export const ANIMALS = [
   { id: 'katze', one: 'Katze', many: 'Katzen', icon: '🐱' },
@@ -48,7 +49,7 @@ export function visibleAt(round, t) {
 // Wertung einer Antwort: richtig 100, dazu bis zu 50 für Tempo (1 Punkt weniger je Sekunde seit Beginn)
 export function score(round, payload, { elapsedMs = 0, settings = {} } = {}) {
   const raw = Number(payload?.answer);
-  if (!Number.isFinite(raw) || Math.abs(raw) > 1000) return { pts: 0, ok: false, detail: 'ungültig' };
+  if (!Number.isFinite(raw) || Math.abs(raw) > 1000) return { pts: 0, ok: false, detail: word('ungültig') };
   const ans = Math.round(raw);
   const ok = ans === round.answer;
   const bonus = settings.timeBonus === false ? 0 : Math.max(0, 50 - Math.floor(elapsedMs / 1000));

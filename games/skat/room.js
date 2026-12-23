@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { TrickSeriesRoom } from '../trick-series-room.js';
 import { shuffle } from '../../server/random.js';
+import { SUIT_NAME } from '../french-cards.js';
 import { decide } from './bot.js';
 import {
   BIDS, skatDeck, sumPoints, legalCards, trickWinner, normalizeGame, evaluateGame, scoreGame, scoreRamsch, triggersBock, cardName,
 } from './rules.js';
+import { joined, msg, word } from '../../public/message.js';
 
 const SERIES = [3, 6, 12, 24, 36].map((n) => ({ value: n, label: `${n} Spiele` }));
 
@@ -55,7 +57,8 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     this.stage = 'bid'; this.passed = [];
     this.bd = { caller: this.pos[1], listener: this.pos[0], value: 0, phase: 'call', round: 1 };
     this.acts = {}; this.moves = [];
-    this.say(`Spiel ${this.dealNo} von ${this.settings.deals}${this.bockNow ? ' · Bockrunde (doppelte Punkte)' : ''}`, 'hand');
+    const deal = msg`Spiel ${this.dealNo} von ${this.settings.deals}`;
+    this.say(this.bockNow ? msg`${deal} · Bockrunde (doppelte Punkte)` : deal, 'hand');
     this.turn = this.order.indexOf(this.currentId);
   }
 
@@ -71,9 +74,9 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
       const value = Number(d.value);
       if (!BIDS.includes(value) || value <= b.value) throw new Error('Das Gebot muss höher sein als das letzte');
       b.value = value; b.phase = 'respond';
-      return this.bump(id, `reizt ${value}`);
+      return this.bump(id, msg`reizt ${value}`);
     }
-    if (action === 'hold') { b.phase = 'call'; return this.bump(id, `hält ${b.value}`); }
+    if (action === 'hold') { b.phase = 'call'; return this.bump(id, msg`hält ${b.value}`); }
     if (action !== 'pass') throw new Error('Halte das Gebot oder passe');
     this.passed.push(id); this.act(id, 'passt');
     this.duelDone(b.caller);
@@ -83,7 +86,7 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     if (b.round === 1) { this.bd = { caller: this.pos[2], listener: winner, value: b.value, phase: 'call', round: 2 }; return this.bump(null, null, true); }
     if (b.value === 0) { this.stage = 'ramschChoice'; return this.bump(null, null); }
     this.declarer = winner; this.bidValue = b.value; this.stage = 'pickup';
-    this.say(`${this.name(winner)} spielt mit ${b.value}`, 'hand');
+    this.say(msg`${this.name(winner)} spielt mit ${b.value}`, 'hand');
     this.bump(null, null);
   }
 
@@ -131,7 +134,7 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     if (!this.allowed(id).includes(card)) throw new Error('Diese Karte ist nicht erlaubt – Farbe bzw. Trumpf bedienen');
     this.hands[id].splice(this.hands[id].indexOf(card), 1);
     this.trick.push({ id, card }); this.played.push({ id, card });
-    this.revision++; this.act(id, `legt ${cardName(card)}`);
+    this.revision++; this.act(id, msg`legt ${word(cardName(card))}`);
     if (this.trick.length < 3) { this.turnId = this.pos[(this.pos.indexOf(id) + 1) % 3]; this.turn = this.order.indexOf(this.turnId); return; }
     const winner = trickWinner(this.trick, this.contract), cards = this.trick.map((p) => p.card);
     this.taken[winner].push(...cards); this.tricks[winner]++;
@@ -147,7 +150,7 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     if (g.type === 'ramsch') {
       const r = scoreRamsch(ids, this.taken, this.tricks, this.skat, lastWinner, this.bockNow);
       points = r.points; detail = { ramsch: true, augen: r.augen, march: r.march, losers: r.losers };
-      this.say(r.march ? `${this.name(r.march)} geht durch` : `Ramsch verloren: ${r.losers.map((l) => this.name(l)).join(', ')}`, 'win');
+      this.say(r.march ? msg`${this.name(r.march)} geht durch` : msg`Ramsch verloren: ${joined(r.losers.map((l) => this.name(l)), ', ')}`, 'win');
     } else {
       const skatPoints = this.isHand ? this.skat : this.pressed;
       const augen = sumPoints(this.taken[this.declarer]) + sumPoints(skatPoints);
@@ -156,7 +159,8 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
       const bock = !!this.settings.bock && triggersBock(g, ev, augen);
       if (bock) this.bockLeft = Math.min(6, this.bockLeft + 3);
       detail = { eval: ev, augen, spitzen: ev.spitzen, bockTriggered: bock };
-      this.say(`${this.name(this.declarer)} ${ev.won ? 'gewinnt' : ev.overbid ? 'hat sich überreizt und verliert' : 'verliert'} (${augen} Augen)`, 'win');
+      const who = this.name(this.declarer);
+      this.say(ev.won ? msg`${who} gewinnt (${augen} Augen)` : ev.overbid ? msg`${who} hat sich überreizt und verliert (${augen} Augen)` : msg`${who} verliert (${augen} Augen)`, 'win');
     }
     for (const id of ids) this.totals[id] += points[id] || 0;
     this.lastDeal = {
@@ -199,7 +203,7 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
 }
 
 export function describe(g) {
-  if (g.type === 'null') return `Null${g.ouvert ? ' Ouvert' : ''}${g.hand ? ' Hand' : ''}`;
-  const name = g.type === 'grand' ? 'Grand' : { d: 'Karo', h: 'Herz', s: 'Pik', c: 'Kreuz' }[g.suit];
-  return `${name}${g.hand ? ' Hand' : ''}${g.ouvert ? ' Ouvert' : g.schwarz ? ' Schwarz angesagt' : g.schneider ? ' Schneider angesagt' : ''}`;
+  const name = { null: 'Null', grand: 'Grand' }[g.type] || SUIT_NAME[g.suit], hand = g.hand && 'Hand';
+  const parts = g.type === 'null' ? [name, g.ouvert && 'Ouvert', hand] : [name, hand, g.ouvert ? 'Ouvert' : g.schwarz ? 'Schwarz angesagt' : g.schneider && 'Schneider angesagt'];
+  return joined(parts.filter(Boolean).map(word), ' ');
 }

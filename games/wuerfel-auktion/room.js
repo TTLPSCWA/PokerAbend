@@ -1,5 +1,6 @@
 import {randomInt,randomUUID} from 'node:crypto';
 import {PartyRoom} from '../party-room.js';import {die} from '../../server/random.js';
+import { msg } from '../../public/message.js';
 export class Room extends PartyRoom {
   static OPTIONS=[{key:'rounds',label:'Anzahl Würfelpakete',type:'number',min:1,max:20},{key:'writeSecs',label:'Zeit pro Gebot in Sekunden',type:'number',min:5,max:120},{key:'chips',label:'Startchips pro Spieler',type:'number',min:5,max:100}];
   defaultSettings(){return {rounds:6,writeSecs:25,chips:20,target:0,spectators:false};}
@@ -24,7 +25,7 @@ export class Room extends PartyRoom {
     if(stage!=='reveal')return;const bids=this.order.map((id)=>({id,amount:this.bids[id]??0})),highest=Math.max(0,...bids.map((b)=>b.amount)),best=bids.filter((b)=>b.amount===highest);
     const winner=highest>0&&best.length===1?best[0].id:null,dice=winner?Array.from({length:this.cur.count},()=>this.roll()):[];if(dice.some((n)=>!Number.isInteger(n)||n<1||n>6))throw Error('Ungültiger Würfelwurf');
     const points=dice.reduce((n,x)=>n+x,0);if(winner){this.coins[winner]-=highest;this.addPoints(winner,points);}
-    this.reveal={bids,winner,dice,points,paid:winner?highest:0,tied:highest>0&&best.length>1};this.say(winner?`${this.name(winner)} kauft ${this.cur.count} Würfel für ${highest} Chips und würfelt ${points} Punkte`:'Kein Verkauf – alle Chips bleiben erhalten','win');
+    this.reveal={bids,winner,dice,points,paid:winner?highest:0,tied:highest>0&&best.length>1};this.say(winner?msg`${this.name(winner)} kauft ${this.cur.count} Würfel für ${highest} Chips und würfelt ${points} Punkte`:'Kein Verkauf – alle Chips bleiben erhalten','win');
   }
   publicPlayer(p){return {...super.publicPlayer(p),chips:this.coins[p.id]??this.settings.chips};}
   stageView(id){return {roundKey:this.roundKey,count:this.cur.count,mine:this.bids[id]??null,chips:this.coins[id]??0,reveal:this.stage==='reveal'?this.reveal:null};}

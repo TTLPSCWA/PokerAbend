@@ -7,6 +7,7 @@
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
 import { cardText } from '../poker/engine/cards.js';
+import { msg, refusal, word } from '../../public/message.js';
 
 export const ORDER = ['3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A', '2'];
 export const SUITS = ['c', 'd', 'h', 's'];
@@ -45,11 +46,11 @@ export class Room extends TurnRoom {
       const worst = this.hands[pres].shift();                  // schlechteste Karte
       this.hands[pres].push(best); this.hands[scum].push(worst);
       for (const id of [pres, scum]) this.hands[id].sort((a, b) => power(a) - power(b));
-      this.say(`Kartentausch: ${this.name(scum)} gibt ${cardText(best)} an ${this.name(pres)} und bekommt ${cardText(worst)}`, 'cards');
+      this.say(msg`Kartentausch: ${this.name(scum)} gibt ${cardText(best)} an ${this.name(pres)} und bekommt ${cardText(worst)}`, 'cards');
       this.exchange = { from: scum, to: pres, gave: best, got: worst };
       this.turn = this.order.indexOf(pres); // der Präsident fängt an
     } else this.exchange = null;
-    this.say(`${this.name(this.order[this.turn])} spielt aus`, 'cards');
+    this.say(msg`${this.name(this.order[this.turn])} spielt aus`, 'cards');
   }
 
   // Wer ohne Karten ist, wird übersprungen
@@ -65,17 +66,17 @@ export class Room extends TurnRoom {
     const rank = cards[0][0];
     if (cards.length > 4 || !cards.every((c) => c[0] === rank)) throw new Error('Nur Karten gleichen Werts, höchstens vier');
     if (this.pile) {
-      if (cards.length !== this.pile.count) throw new Error(`Du musst genau ${this.pile.count} Karte${this.pile.count === 1 ? '' : 'n'} legen`);
+      if (cards.length !== this.pile.count) throw refusal(this.pile.count === 1 ? 'Du musst genau 1 Karte legen' : msg`Du musst genau ${this.pile.count} Karten legen`);
       if (ORDER.indexOf(rank) <= ORDER.indexOf(this.pile.rank)) throw new Error('Das ist nicht höher');
     }
     this.hands[id] = hand.filter((c) => !cards.includes(c));
     this.pile = { by: id, cards: [...cards], count: cards.length, rank };
     this.passed.clear();
-    this.say(`${this.name(id)} legt ${cards.length} × ${rankName(rank)}`, 'info', 'action');
-    this.act(id, `${cards.length} × ${rankName(rank)}`);
+    this.say(msg`${this.name(id)} legt ${cards.length} × ${word(rankName(rank))}`, 'info', 'action');
+    this.act(id, msg`${cards.length} × ${word(rankName(rank))}`);
     if (!this.hands[id].length) {
       this.places.push(id);
-      this.say(`${this.name(id)} ist fertig: ${this.places.length}. Platz`, 'win');
+      this.say(msg`${this.name(id)} ist fertig: ${this.places.length}. Platz`, 'win');
       if (this.active().length <= 1) return this.finish();
     }
     this.next(1);
@@ -85,7 +86,7 @@ export class Room extends TurnRoom {
     this.requireTurn(id);
     if (!this.pile) throw new Error('Du musst ausspielen');
     this.passed.add(id);
-    this.say(`${this.name(id)} passt`, 'info', 'action');
+    this.say(msg`${this.name(id)} passt`, 'info', 'action');
     this.act(id, 'passt');
     const others = this.active().filter((p) => p !== this.pile.by);
     if (others.every((p) => this.passed.has(p))) {
@@ -109,7 +110,7 @@ export class Room extends TurnRoom {
     const points = Object.fromEntries(ranking.map((id, i) => [id, n - 1 - i]));
     this.lastRanking = ranking;
     this.ranking = ranking.map((id, i) => ({ id, title: this.title(i, n) }));
-    const text = `${this.name(ranking[0])} wird Präsident${n > 1 ? `, ${this.name(ranking[n - 1])} ist das Schlusslicht` : ''}`;
+    const text = n > 1 ? msg`${this.name(ranking[0])} wird Präsident, ${this.name(ranking[n - 1])} ist das Schlusslicht` : msg`${this.name(ranking[0])} wird Präsident`;
     this.finishRound(ranking[0] ? [ranking[0]] : [], text, points);
   }
 

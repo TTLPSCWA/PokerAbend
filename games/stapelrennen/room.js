@@ -6,6 +6,7 @@
 // Wer seinen Stapel zuerst los ist, gewinnt: 25 Punkte plus 5 für jede Karte, die die anderen noch im Stapel haben.
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
+import { joined, msg, refusal } from '../../public/message.js';
 
 export const JOKER = 0;
 export const HAND = 5;
@@ -57,7 +58,7 @@ export class Room extends TurnRoom {
     if (this.variant === 'team' && ids.length !== 4) throw new Error('Teamspiel braucht vier Spieler');
     // Neben den persönlichen Stapeln müssen fünf Handkarten für jeden übrig bleiben.
     const max = Math.floor(DECK_SIZE / ids.length) - HAND;
-    if (this.settings.stockSize > max) throw new Error(`Für ${ids.length} Mitspieler sind höchstens ${max} Karten im eigenen Stapel möglich. Bitte die Stapelgröße im Host-Menü verringern.`);
+    if (this.settings.stockSize > max) throw refusal(msg`Für ${ids.length} Mitspieler sind höchstens ${max} Karten im eigenen Stapel möglich. Bitte die Stapelgröße im Host-Menü verringern.`);
   }
 
   setupRound() {
@@ -109,12 +110,13 @@ export class Room extends TurnRoom {
     if (!b) throw new Error('Diese Baureihe gibt es nicht');
     const c = this.source(id, from);
     const need = b.length + 1;
-    if (c !== need && c !== JOKER) throw new Error(`Auf diese Reihe gehört eine ${need}`);
+    if (c !== need && c !== JOKER) throw refusal(msg`Auf diese Reihe gehört eine ${need}`);
     this.bump();
     this.take(id, from);
     b.push(c);
-    this.say(`${this.name(id)} legt ${c === JOKER ? `Joker (als ${need})` : c}${from.kind === 'stock' ? ' vom Stapel' : ''}`, 'info', from.kind === 'stock' ? 'win' : 'action');
-    this.act(id, `legt ${c === JOKER ? '★' : c}${from.kind === 'stock' ? ' vom Stapel' : ''}`);
+    const stock = from.kind === 'stock', name = c === JOKER ? msg`Joker (als ${need})` : c, short = c === JOKER ? '★' : c;
+    this.say(stock ? msg`${this.name(id)} legt ${name} vom Stapel` : msg`${this.name(id)} legt ${name}`, 'info', stock ? 'win' : 'action');
+    this.act(id, stock ? msg`legt ${short} vom Stapel` : msg`legt ${short}`);
     if (b.length === 12) { this.used.push(...b); this.build[Number(to)] = []; this.say('Eine Reihe ist voll und kommt weg'); }
     if (this.winningTeam(id).every((p) => !this.stock[p].length)) return this.win(id);
     if (!this.hand[id].length) this.fill(id);
@@ -128,7 +130,7 @@ export class Room extends TurnRoom {
     this.bump();
     this.cardIds(id).splice(i, 1);
     this.piles[id][p].push(this.hand[id].splice(i, 1)[0]);
-    this.say(`${this.name(id)} legt ab`, 'info', 'action');
+    this.say(msg`${this.name(id)} legt ab`, 'info', 'action');
     this.act(id, 'legt ab');
     this.next(1);
   }
@@ -142,7 +144,7 @@ export class Room extends TurnRoom {
         .some((c) => c === JOKER || this.build.some((b) => b.length + 1 === c)));
     this.bump();
     if (!canContinue) return this.finishRound([], 'Keine Karten mehr spielbar – Runde unentschieden');
-    this.say(`${this.name(id)} gibt weiter – keine Handkarte und kein Nachziehen möglich`, 'info', 'action');
+    this.say(msg`${this.name(id)} gibt weiter – keine Handkarte und kein Nachziehen möglich`, 'info', 'action');
     this.act(id, 'gibt weiter');
     this.next(1);
   }
@@ -151,7 +153,8 @@ export class Room extends TurnRoom {
     const winners = this.winningTeam(id);
     const rest = this.order.filter((p) => !winners.includes(p)).reduce((a, p) => a + this.stock[p].length, 0);
     const pts = 25 + 5 * rest;
-    this.finishRound(winners, `${winners.map((p) => this.name(p)).join(' und ')} ist alle Spielstapel los und gewinnt +${pts} Punkte`, Object.fromEntries(winners.map((p) => [p, pts])));
+    const names = joined(winners.map((p) => this.name(p)), ' und ');
+    this.finishRound(winners, winners.length > 1 ? msg`${names} sind alle Spielstapel los und gewinnen +${pts} Punkte` : msg`${names} ist alle Spielstapel los und gewinnt +${pts} Punkte`, Object.fromEntries(winners.map((p) => [p, pts])));
   }
 
   partner(id) { return this.variant === 'team' && this.teamSeats?.includes(id) ? this.teamSeats[(this.teamSeats.indexOf(id) + 2) % 4] : null; }

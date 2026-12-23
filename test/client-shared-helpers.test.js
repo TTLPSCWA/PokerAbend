@@ -27,7 +27,7 @@ test('Nach send() folgt keine zweite Fehlermeldung', () => {
 
 function messages(language) {
   const shown = [], calls = [];
-  const context = i18nContext({ $: () => toastBox, setTimeout() {}, clearTimeout() {}, socket: { emit: (event, data, reply) => { calls.push({ event, data }); reply(context.answer); } } }, language);
+  const context = i18nContext({ $: () => toastBox, lastState: null, current: null, setTimeout() {}, clearTimeout() {}, socket: { emit: (event, data, reply) => { calls.push({ event, data }); reply(context.answer); } } }, language);
   const toastBox = { classList: { toggle() {}, add() {}, remove() {} }, set textContent(text) { shown.push(text); } };
   for (const [key, value] of Object.entries(copy)) if (!Object.hasOwn(context.EN, key)) context.EN[key] = value;
   vm.runInContext(part('let toastTimer;', '// Kleine Symbole als Inline-SVG'), context);

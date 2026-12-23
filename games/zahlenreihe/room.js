@@ -1,5 +1,6 @@
 import {randomInt,randomUUID} from 'node:crypto';
 import {PartyRoom,partyOptions} from '../party-room.js';
+import { msg } from '../../public/message.js';
 
 export function makeQuestion(index=0,twoGaps=false,rng=randomInt){
   const family=index<3?'add':['multiply','growing','alternate','fibonacci'][rng(4)];
@@ -60,7 +61,7 @@ export class Room extends PartyRoom {
       this.addPoints(id,pts);return {id,value:[...a.value],correct,bonus,pts,spectator};
     });
     this.reveal={answer:[...this.cur.answer],explanation:this.cur.explanation,explanationEn:this.cur.explanationEn,guesses,missing:this.order.filter((id)=>!this.answers[id])};
-    this.say(`Die nächsten Zahlen: ${this.cur.answer.join(', ')}`,'win');
+    this.say(msg`Die nächsten Zahlen: ${this.cur.answer.join(', ')}`,'win');
   }
   stageView(viewerId){return {roundKey:this.roundKey,series:[...this.cur.series],holes:this.cur.answer.length,mine:this.answers[viewerId]?[...this.answers[viewerId].value]:null,reveal:this.stage==='reveal'?this.reveal:null};}
   botStep(id,rng=Math.random){if(this.stage!=='write'||this.answers[id])return;const view=this.gameView(id),guess=inferNext(view.series,view.holes);if(rng()>.7)guess[0]++;this.guess(id,guess.join(' '),this.q+1,this.roundNo,this.roundKey);}

@@ -3,6 +3,7 @@
 // Nach Runde 11 gewinnt, wer die meisten Punkte hat. Bei Gleichstand an der Spitze würfeln diese Spieler im Stechen (Summe, höhere gewinnt, sonst nochmal).
 import { TurnRoom } from '../../server/turn-room.js';
 import { die } from '../../server/random.js';
+import { joined, msg } from '../../public/message.js';
 
 export const ROUNDS = 11;
 
@@ -20,7 +21,7 @@ export class Room extends TurnRoom {
   setupRound() {
     this.points = Object.fromEntries(this.order.map((id) => [id, 0]));
     this.rolled = {}; this.rnd = 1; this.stage = 'main'; this.contenders = []; this.history = [];
-    this.say(`Runde 1 von ${ROUNDS}: Zielzahl ${this.target}`, 'cards');
+    this.say(msg`Runde 1 von ${ROUNDS}: Zielzahl ${this.target}`, 'cards');
   }
   // Im Stechen würfeln nur die, die vorne liegen
   onTurnStart() {
@@ -36,11 +37,11 @@ export class Room extends TurnRoom {
     if (this.stage === 'main') {
       const hit = sum === this.target;
       if (hit) this.points[id] += this.target;
-      this.say(`${this.name(id)} würfelt ${dice[0]} + ${dice[1]} = ${sum}${hit ? ` – Treffer, +${this.target}` : ''}`, 'info', 'action');
-      this.act(id, `${dice[0]} + ${dice[1]} = ${sum}${hit ? ' ✓' : ''}`);
+      this.say(msg`${this.name(id)} würfelt ${dice[0]} + ${dice[1]} = ${sum}${hit ? msg` – Treffer, +${this.target}` : ''}`, 'info', 'action');
+      this.act(id, msg`${dice[0]} + ${dice[1]} = ${sum}${hit ? ' ✓' : ''}`);
     } else {
-      this.say(`${this.name(id)} würfelt im Stechen ${dice[0]} + ${dice[1]} = ${sum}`, 'info', 'action');
-      this.act(id, `Stechen: ${sum}`);
+      this.say(msg`${this.name(id)} würfelt im Stechen ${dice[0]} + ${dice[1]} = ${sum}`, 'info', 'action');
+      this.act(id, msg`Stechen: ${sum}`);
     }
     const group = this.stage === 'main' ? this.order : this.contenders;
     if (!group.every((p) => this.rolled[p])) return this.next(1);
@@ -53,7 +54,7 @@ export class Room extends TurnRoom {
       const best = Math.max(...Object.values(sums));
       const top = this.contenders.filter((id) => sums[id] === best);
       if (top.length === 1) return this.finish(top[0]);
-      this.say(`Stechen unentschieden (${best}) – ${top.map((id) => this.name(id)).join(' und ')} würfeln nochmal`, 'warn');
+      this.say(msg`Stechen unentschieden (${best}) – ${joined(top.map((id) => this.name(id)), ' und ')} würfeln nochmal`, 'warn');
       this.contenders = top; this.rolled = {};
       this.turn = this.order.indexOf(top[0]);
       this.moveNo++;
@@ -62,19 +63,19 @@ export class Room extends TurnRoom {
     this.history.push({ round: this.rnd, target: this.target, rolls: Object.fromEntries(Object.entries(this.rolled).map(([id, d]) => [id, [...d]])) });
     if (this.rnd < ROUNDS) {
       this.rnd++; this.rolled = {};
-      this.say(`Runde ${this.rnd} von ${ROUNDS}: Zielzahl ${this.target}`, 'cards');
+      this.say(msg`Runde ${this.rnd} von ${ROUNDS}: Zielzahl ${this.target}`, 'cards');
       this.turn = 0; this.moveNo++;
       return;
     }
     const best = Math.max(...Object.values(this.points));
     const top = this.order.filter((id) => this.points[id] === best);
     if (top.length === 1) return this.finish(top[0]);
-    this.say(`Gleichstand mit ${best} Punkten – Stechen zwischen ${top.map((id) => this.name(id)).join(' und ')}`, 'warn');
+    this.say(msg`Gleichstand mit ${best} Punkten – Stechen zwischen ${joined(top.map((id) => this.name(id)), ' und ')}`, 'warn');
     this.stage = 'tie'; this.contenders = top; this.rolled = {};
     this.turn = this.order.indexOf(top[0]); this.moveNo++;
   }
 
-  finish(id) { this.finishRound([id], `${this.name(id)} gewinnt Chicago mit ${this.points[id]} Punkten`, { ...this.points }); }
+  finish(id) { this.finishRound([id], msg`${this.name(id)} gewinnt Chicago mit ${this.points[id]} Punkten`, { ...this.points }); }
 
   onDropOut(p) {
     delete this.rolled[p.id]; delete this.points[p.id];

@@ -5,6 +5,7 @@ import { decide } from './bot.js';
 import {
   dkDeck, handSize, sumPoints, legalCards, trickWinner, normalizeContract, scoreDeal, specialPoints, levelName, announceOptions, isLateReply, base, effSuit, strength, cardName,
 } from './rules.js';
+import { joined, msg, word } from '../../public/message.js';
 
 const SERIES = [4, 8, 12, 16, 24].map((n) => ({ value: n, label: `${n} Spiele` }));
 const SOLO_NAME = { queens: 'Damensolo', jacks: 'Bubensolo', plain: 'Fleischlos', c: 'Kreuzsolo', s: 'Piksolo', h: 'Herzsolo', d: 'Karosolo' };
@@ -48,7 +49,7 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     this.schweineHolder = null; this.levels = { re: 0, kontra: 0 }; this.annBy = { re: [], kontra: [] }; this.annLate = { re: false, kontra: false };
     this.stage = 'reserve'; this.res = { i: 0, calls: {} };
     this.acts = {}; this.moves = [];
-    this.say(`Spiel ${this.dealNo} von ${this.settings.deals}`, 'hand');
+    this.say(msg`Spiel ${this.dealNo} von ${this.settings.deals}`, 'hand');
     this.turn = this.order.indexOf(this.currentId);
   }
 
@@ -65,7 +66,7 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
       const contract = normalizeContract({ kind: 'solo', solo: choice });
       this.res.calls[id] = choice;
       this.soloist = id; this.contract = contract;
-      this.act(id, SOLO_NAME[choice]);
+      this.act(id, word(SOLO_NAME[choice]));
       return this.beginPlay();
     }
     this.act(id, choice === 'healthy' ? 'gesund' : 'Hochzeit');
@@ -78,14 +79,14 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     const c = this.contract;
     if (this.settings.schweine && c.kind !== 'solo') {
       const holder = this.pos.find((id) => this.hands[id].filter((x) => base(x) === 'Ad').length === 2);
-      if (holder) { c.schweine = true; this.schweineHolder = holder; this.say(`${this.name(holder)} hat Schweinchen`, 'hand'); }
+      if (holder) { c.schweine = true; this.schweineHolder = holder; this.say(msg`${this.name(holder)} hat Schweinchen`, 'hand'); }
     }
     if (c.kind === 'solo') {
       this.partyMap = Object.fromEntries(this.pos.map((id) => [id, id === this.soloist ? 're' : 'kontra']));
-      this.say(`${this.name(this.soloist)} spielt ${SOLO_NAME[c.solo]}`, 'hand');
+      this.say(msg`${this.name(this.soloist)} spielt ${word(SOLO_NAME[c.solo])}`, 'hand');
     } else if (c.kind === 'hochzeit') {
       this.partyMap = { [this.hochzeit]: 're' };
-      this.say(`${this.name(this.hochzeit)} spielt Hochzeit – der Partner wird in den ersten drei Stichen gefunden`, 'hand');
+      this.say(msg`${this.name(this.hochzeit)} spielt Hochzeit – der Partner wird in den ersten drei Stichen gefunden`, 'hand');
     } else this.partyMap = Object.fromEntries(this.pos.map((id) => [id, this.hands[id].some((x) => base(x) === 'Qc') ? 're' : 'kontra']));
     this.stage = 'play'; this.res = null;
     this.turnId = c.kind === 'solo' ? this.soloist : this.pos[0];
@@ -125,8 +126,8 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     this.levels[party] = level; this.annBy[party].push(id);
     const said = [];
     for (let l = from + 1; l <= level; l++) said.push(levelName(party, l));
-    this.bump(id, `sagt ${said.join(', ')}`);
-    this.say(`${this.name(id)}: ${said.join(', ')}!`, 'hand');
+    this.bump(id, msg`sagt ${joined(said.map(word), ', ')}`);
+    this.say(msg`${this.name(id)}: ${joined(said.map(word), ', ')}!`, 'hand');
   }
 
   // ---------- Stichspiel ----------
@@ -137,7 +138,7 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     if (!this.allowed(id).includes(card)) throw new Error('Diese Karte ist nicht erlaubt – Farbe bzw. Trumpf bedienen');
     this.hands[id].splice(this.hands[id].indexOf(card), 1);
     this.trick.push({ id, card }); this.played.push({ id, card });
-    this.revision++; this.act(id, `legt ${cardName(card)}`);
+    this.revision++; this.act(id, msg`legt ${word(cardName(card))}`);
     if (this.trick.length < 4) { this.turnId = this.pos[(this.pos.indexOf(id) + 1) % 4]; this.turn = this.order.indexOf(this.turnId); return; }
     const winner = trickWinner(this.trick, this.contract), cards = this.trick.map((p) => p.card), points = sumPoints(cards);
     this.taken[winner].push(...cards); this.trickCount[winner]++;
@@ -154,10 +155,10 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     if (winner !== this.hochzeit) {
       this.partner = winner; this.partyMap[winner] = 're';
       for (const id of this.pos) this.partyMap[id] ||= 'kontra';
-      this.say(`${this.name(winner)} wird Partner von ${this.name(this.hochzeit)} (Re)`, 'hand');
+      this.say(msg`${this.name(winner)} wird Partner von ${this.name(this.hochzeit)} (Re)`, 'hand');
     } else if (this.tricksLog.length >= 3) {
       for (const id of this.pos) this.partyMap[id] ||= 'kontra';
-      this.say(`${this.name(this.hochzeit)} findet keinen Partner und spielt allein (Abrechnung wie ein Karo-Solo)`, 'hand');
+      this.say(msg`${this.name(this.hochzeit)} findet keinen Partner und spielt allein (Abrechnung wie ein Karo-Solo)`, 'hand');
     }
   }
 
@@ -168,7 +169,7 @@ export class Room extends TrickSeriesRoom { // Serienablauf, Zugprüfung und Bot
     const specials = specialPoints(this.tricksLog, (id) => this.partyMap[id], k);
     const result = scoreDeal({ contract: k, re, kontra, points, tricks, levels: { ...this.levels }, specials });
     for (const id of this.pos) this.totals[id] += result.per[id] || 0;
-    this.say(result.winner ? `${result.winner === 're' ? 'Re' : 'Kontra'} gewinnt (${points.re} : ${points.kontra} Augen)` : 'Keine Partei gewinnt – beide Absagen verfehlt', 'win');
+    this.say(result.winner ? msg`${result.winner === 're' ? msg`Re` : msg`Kontra`} gewinnt (${points.re} : ${points.kontra} Augen)` : 'Keine Partei gewinnt – beide Absagen verfehlt', 'win');
     const counted = result.specialsCounted;
     this.lastDeal = {
       no: this.dealNo, contract: structuredClone(k), re, kontra, points, tricks, levels: { ...this.levels },

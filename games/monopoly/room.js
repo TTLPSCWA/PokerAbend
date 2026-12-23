@@ -3,8 +3,9 @@ import { die, shuffle } from '../../server/random.js';
 import { BOARD, COLORS, PROPERTIES, group, EVENTS, CHEST, redemption } from '../../public/games/monopoly/data.js';
 import { boardStore } from './boards.js';
 import { TOKENS } from '../../public/games/monopoly/tokens.js';
-import { DEFAULT_THEME, themeRegistry, fieldNames, cardText } from '../../public/games/monopoly/themes.js';
+import { DEFAULT_THEME, themeRegistry, fieldNames, cardTemplate, withFields } from '../../public/games/monopoly/themes.js';
 import { themeRegistry as worldRegistry } from '../../public/games/theme-worlds/registry.js';
+import { filled, msg, pair, spoken, word } from '../../public/message.js';
 export { BOARD, COLORS, PROPERTIES, group, EVENTS, CHEST };
 const integer = (n) => Number.isSafeInteger(n) && n >= 0;
 
@@ -40,7 +41,16 @@ export class Room extends TurnRoom {
   worldTexts() { return (this.cardWorld && worldRegistry().worldFor('monopoly', this.cardWorld)?.texts) || null; }
   fieldNames() { const key = this.settings.theme + '|' + this.board.id + '|' + (this.cardWorld || ''); if (this.namesCache?.key !== key) this.namesCache = { key, list: fieldNames({ theme: this.settings.theme, board: this.board, world: this.worldTexts() }) }; return this.namesCache.list; }
   fieldName(i) { return this.fieldNames()[i]; }
-  chooseBoard(id, board) { this.requireHost(id); if (this.busy) throw new Error('Brettwechsel nur zwischen Partien'); this.board = boardStore().get(board); this.settings.board = board; this.say(`Brett: ${this.board.title}`); }
+  /** Für Meldungen: Übersetzbar sind nur feste Felder wie Los oder Frei Parken. Grundstücke behalten ihren Namen, eigene Bretter sowieso. */
+  fieldWord(i) { return PROPERTIES.includes(i) ? this.fieldName(i) : word(this.fieldName(i)); }
+  /** Kartentext als Meldung: Feldnamen sind eingesetzte Werte. Ein Theme mit eigener englischer Fassung gibt sie mit. */
+  cardMessage(deck, index) {
+    const { theme } = this.settings, world = this.worldTexts(), names = this.fieldNames(), used = [];
+    const template = cardTemplate(deck, index, { theme, world }), english = !world && themeRegistry().get(theme)?.presentation?.cardsEnglish?.[deck]?.[index];
+    if (english) return msg`${pair(withFields(template, names), withFields(english, names))}`;
+    return filled(template.replace(/\{field:(\d+)\}/g, (_, i) => `{${used.push(this.fieldWord(Number(i))) - 1}}`), used);
+  }
+  chooseBoard(id, board) { this.requireHost(id); if (this.busy) throw new Error('Brettwechsel nur zwischen Partien'); this.board = boardStore().get(board); this.settings.board = board; this.say(msg`Brett: ${this.board.id === 'default' ? word(this.board.title) : this.board.title}`); }
   saveBoard(id, input) { this.requireHost(id); if (this.busy) throw new Error('Bretter zwischen Partien anlegen'); const b = boardStore().save(input, this.players.get(id)?.accountId); this.chooseBoard(id, b.id); return b; }
   setupRound() {
     const available = Object.keys(TOKENS).filter((t) => !this.order.some((id) => this.tokens[id] === t));
@@ -58,7 +68,7 @@ export class Room extends TurnRoom {
   chooseToken(id, token) {
     if (!this.players.has(id) || !TOKENS[token]) throw new Error('Unbekannte Spielfigur');
     if (Object.entries(this.tokens).some(([p, t]) => p !== id && t === token && this.seats.includes(p))) throw new Error('Diese Figur ist schon gewählt');
-    this.tokens[id] = token; this.recordAction(id, `wählt ${this.worldTexts()?.tokens?.[token] || themeRegistry().get(this.settings.theme)?.presentation?.tokenNames?.[token] || TOKENS[token].name}`);
+    this.tokens[id] = token; this.recordAction(id, msg`wählt ${word(this.worldTexts()?.tokens?.[token] || themeRegistry().get(this.settings.theme)?.presentation?.tokenNames?.[token] || TOKENS[token].name)}`);
   }
   saveExtra() { return { tokens: this.tokens }; }
   loadExtra(x) { this.tokens = x.tokens || {}; }
@@ -72,16 +82,16 @@ export class Room extends TurnRoom {
     if (from && this.people[from].money < amount) throw new Error('Nicht genug Bargeld');
     if (from) this.people[from].money -= amount; else this.bank -= amount;
     if (to) this.people[to].money += amount; else if (tax && this.settings.parkingPot) this.pot += amount; else this.bank += amount;
-    this.say(`${from ? this.name(from) : 'Bank'} zahlt ${amount} an ${to ? this.name(to) : tax && this.settings.parkingPot ? 'Frei Parken' : 'Bank'} · ${reason}`, 'bet');
+    this.say(msg`${from ? this.name(from) : word('Bank')} zahlt ${amount} an ${to ? this.name(to) : word(tax && this.settings.parkingPot ? 'Frei Parken' : 'Bank')} · ${word(reason)}`, 'bet');
   }
-  charge(from, to, amount, reason, tax = false) { if (amount > 0) this.payments.push({ from, to, amount, reason, tax }); this.settlePayments(); }
+  charge(from, to, amount, reason, tax = false) { if (amount > 0) this.payments.push({ from, to, amount, reason: word(reason), tax }); this.settlePayments(); }
   settlePayments() {
     this.debt = null;
     while (this.payments.length) {
       const p = this.payments[0];
       if (!this.order.includes(p.from)) { this.payments.shift(); continue; }
       if (p.to && !this.order.includes(p.to)) p.to = null;
-      if (this.people[p.from].money < p.amount) { this.debt = { ...p }; this.moveNo++; return; }
+      if (this.people[p.from].money < p.amount) { const { text, m } = spoken(p.reason); this.debt = { ...p, reason: text, ...(m ? { m } : {}) }; this.moveNo++; return; }
       this.cash(p.from, p.to, p.amount, p.reason, p.tax); this.payments.shift();
     }
     if (this.deferred) {
@@ -100,7 +110,7 @@ export class Room extends TurnRoom {
   throwDice(id) {
     this.requireActor(id); if (!['roll', 'jail'].includes(this.step)) throw new Error('Du kannst gerade nicht würfeln');
     this.dice = [this.roll(), this.roll()]; this.rollNo++; const sum = this.dice[0] + this.dice[1], double = this.dice[0] === this.dice[1], p = this.people[id];
-    this.act(id, `würfelt ${this.dice.join(' + ')}`); this.card = null;
+    this.act(id, msg`würfelt ${this.dice.join(' + ')}`); this.card = null;
     if (p.jail) {
       this.again = false; this.step = 'end';
       if (double) { p.jail = false; p.tries = 0; return this.walk(id, sum); }
@@ -116,23 +126,23 @@ export class Room extends TurnRoom {
     for (let k = 0; k < Math.abs(steps); k++) { p.position = (p.position + (steps < 0 ? -1 : 1) + 40) % 40; path.push(p.position); if (steps > 0 && p.position === 0) this.cash(null, id, 200, 'Über Los'); }
     if (steps > 0 && p.position === 0 && this.settings.doubleGo) this.cash(null, id, 200, 'Genau auf Los');
     this.lastMove = { n: ++this.moveSerial, id, from, path, to: p.position };
-    this.say(`${this.name(id)} landet auf ${this.fieldName(p.position)}`, 'info', 'action'); this.land(id, special, depth);
+    this.say(msg`${this.name(id)} landet auf ${this.fieldWord(p.position)}`, 'info', 'action'); this.land(id, special, depth);
   }
   land(id, special = null, depth = 0) {
     if (depth > 8) throw new Error('Zu viele verkettete Ereignisse');
     this.step = this.again ? 'roll' : 'end'; const p = this.people[id], f = BOARD[p.position], own = this.owned[p.position];
     if (own) {
       if (!own.owner) { this.step = 'buy'; return; }
-      if (own.owner !== id) { const sum = special === 'utility' ? this.roll() + this.roll() : this.dice[0] + this.dice[1]; this.charge(id, own.owner, this.rent(f.index, sum, special), `Miete ${this.fieldName(f.index)}`); }
+      if (own.owner !== id) { const sum = special === 'utility' ? this.roll() + this.roll() : this.dice[0] + this.dice[1]; this.charge(id, own.owner, this.rent(f.index, sum, special), msg`Miete ${this.fieldWord(f.index)}`); }
     } else if (f.type === 'tax') this.charge(id, null, f.tax, this.fieldName(f.index), true);
     else if (f.type === 'gotojail') this.jail(id);
-    else if (f.type === 'parking' && this.settings.parkingPot && this.pot) { const value = this.pot; this.pot = 0; this.people[id].money += value; this.say(`${this.name(id)} erhält ${value} von Frei Parken`, 'bet'); }
+    else if (f.type === 'parking' && this.settings.parkingPot && this.pot) { const value = this.pot; this.pot = 0; this.people[id].money += value; this.say(msg`${this.name(id)} erhält ${value} von Frei Parken`, 'bet'); }
     else if (f.type === 'event' || f.type === 'chest') this.drawCard(id, f.type, depth + 1);
   }
   drawCard(id, deck, depth = 0) {
     const index = this.decks[deck].shift(), c = (deck === 'event' ? EVENTS : CHEST)[index];
     if (c.kind !== 'free') this.decks[deck].push(index); else this.people[id].free.push({ deck, index });
-    const text = cardText(deck, index, { theme: this.settings.theme, board: this.board, world: this.worldTexts() }); this.card = { deck, index, text }; this.say(text, 'street');
+    const message = this.cardMessage(deck, index); this.card = { deck, index, ...spoken(message) }; this.say(message, 'street');
     if (c.kind === 'move') this.walk(id, (c.field - this.people[id].position + 40) % 40, null, depth);
     else if (c.kind === 'back') this.walk(id, -c.steps, null, depth);
     else if (c.kind === 'jail') this.jail(id);
@@ -145,11 +155,11 @@ export class Room extends TurnRoom {
       const total = own.reduce((s, i) => s + (this.owned[i].level === 5 ? c.hotel : this.owned[i].level * c.house), 0);
       this.charge(id, null, total, 'Reparaturen');
     } else if (c.kind === 'each') {
-      for (const other of this.order.filter((p) => p !== id)) this.payments.push({ from: c.amount > 0 ? other : id, to: c.amount > 0 ? id : other, amount: Math.abs(c.amount), reason: 'Gemeinschaftskarte', tax: false });
+      for (const other of this.order.filter((p) => p !== id)) this.payments.push({ from: c.amount > 0 ? other : id, to: c.amount > 0 ? id : other, amount: Math.abs(c.amount), reason: word('Gemeinschaftskarte'), tax: false });
       this.settlePayments();
     }
   }
-  jail(id) { const p = this.people[id], from = p.position; p.position = 10; p.jail = true; p.tries = 0; this.again = false; this.doubles = 0; this.step = 'end'; this.lastMove = { n: ++this.moveSerial, id, from, path: [from, 10], to: 10 }; this.say(`${this.name(id)} muss ins Gefängnis`, 'warn'); }
+  jail(id) { const p = this.people[id], from = p.position; p.position = 10; p.jail = true; p.tries = 0; this.again = false; this.doubles = 0; this.step = 'end'; this.lastMove = { n: ++this.moveSerial, id, from, path: [from, 10], to: 10 }; this.say(msg`${this.name(id)} muss ins Gefängnis`, 'warn'); }
   leaveJail(id, method) {
     this.requireActor(id); const p = this.people[id]; if (!p.jail || this.step !== 'jail') throw new Error('Du bist gerade nicht im Gefängnis');
     if (method === 'card') { const free = p.free.shift(); if (!free) throw new Error('Keine Freikarte vorhanden'); this.decks[free.deck].push(free.index); }
@@ -160,8 +170,8 @@ export class Room extends TurnRoom {
   buy(id, yes) {
     this.requireActor(id); const field = this.people[id].position;
     if (this.step !== 'buy' || !this.owned[field] || this.owned[field].owner) throw new Error('Hier gibt es gerade nichts zu kaufen');
-    if (yes) { this.cash(id, null, BOARD[field].price, `Kauf ${this.fieldName(field)}`); this.owned[field].owner = id; }
-    this.step = this.again ? 'roll' : 'end'; this.act(id, yes ? `kauft ${this.fieldName(field)}` : 'verzichtet auf den Kauf');
+    if (yes) { this.cash(id, null, BOARD[field].price, msg`Kauf ${this.fieldWord(field)}`); this.owned[field].owner = id; }
+    this.step = this.again ? 'roll' : 'end'; this.act(id, yes ? msg`kauft ${this.fieldWord(field)}` : 'verzichtet auf den Kauf');
     if (!yes && !this.settings.noAuction) this.startAuctions([field]);
   }
   startAuctions(fields) { this.auctionQueue.push(...fields); if (!this.auction) this.nextAuction(); }
@@ -170,12 +180,12 @@ export class Room extends TurnRoom {
     const field = this.auctionQueue.shift();
     if (field === undefined) { this.auction = null; this.checkEnd(); return; }
     this.auction = { field, bid: 0, leader: null, passed: [], participants: [...this.order] }; this.moveNo++;
-    this.say(`${this.fieldName(field)} wird versteigert – Mindestgebot 1`, 'info', 'action');
+    this.say(msg`${this.fieldWord(field)} wird versteigert – Mindestgebot 1`, 'info', 'action');
   }
   bid(id, amount) {
     this.active(id); const a = this.auction;
     if (!a || a.passed.includes(id) || !integer(amount) || amount <= a.bid || amount > this.people[id].money) throw new Error('Biete mindestens eins mehr und höchstens dein Bargeld');
-    a.bid = amount; a.leader = id; this.act(id, `bietet ${amount} auf ${this.fieldName(a.field)}`);
+    a.bid = amount; a.leader = id; this.act(id, msg`bietet ${amount} auf ${this.fieldWord(a.field)}`);
     this.maybeAuctionDone();
   }
   passAuction(id) {
@@ -185,8 +195,8 @@ export class Room extends TurnRoom {
   maybeAuctionDone() { const a = this.auction; if (a && a.participants.every((id) => a.passed.includes(id) || id === a.leader)) this.finishAuction(); }
   finishAuction() {
     const a = this.auction; if (!a) return;
-    if (a.leader && this.order.includes(a.leader)) { this.cash(a.leader, null, a.bid, `Versteigerung ${this.fieldName(a.field)}`); this.owned[a.field].owner = a.leader; }
-    else this.say(`${this.fieldName(a.field)} bleibt bei der Bank`);
+    if (a.leader && this.order.includes(a.leader)) { this.cash(a.leader, null, a.bid, msg`Versteigerung ${this.fieldWord(a.field)}`); this.owned[a.field].owner = a.leader; }
+    else this.say(msg`${this.fieldWord(a.field)} bleibt bei der Bank`);
     this.auction = null; this.nextAuction(); this.moveNo++;
   }
   buildingGroup(field) { return BOARD[field]?.color ? group(field) : [field]; }
@@ -198,7 +208,7 @@ export class Room extends TurnRoom {
     if (action === 'build') {
       if (!f.color || members.some((i) => this.owned[i].owner !== id || this.owned[i].mortgage) || p.level >= 5 || p.level > Math.min(...levels)) throw new Error('Baue gleichmäßig in einer vollständigen, unbelasteten Farbgruppe');
       if (p.level === 4 ? this.stock.hotels < 1 : this.stock.houses < 1) throw new Error('Der Gebäudevorrat reicht nicht');
-      this.cash(id, null, f.build, `Bau ${this.fieldName(field)}`);
+      this.cash(id, null, f.build, msg`Bau ${this.fieldWord(field)}`);
       if (p.level === 4) { this.stock.houses += 4; this.stock.hotels--; } else this.stock.houses--;
       p.level++;
     } else if (action === 'sell' || action === 'sellAll') {
@@ -214,12 +224,12 @@ export class Room extends TurnRoom {
       }
     } else if (action === 'mortgage') {
       if (p.mortgage || levels.some((n) => n > 0)) throw new Error('Erst alle Gebäude der Farbe verkaufen; eine Hypothek geht nur einmal');
-      p.mortgage = true; this.cash(null, id, f.price / 2, `Hypothek ${this.fieldName(field)}`);
+      p.mortgage = true; this.cash(null, id, f.price / 2, msg`Hypothek ${this.fieldWord(field)}`);
     } else if (action === 'unmortgage') {
       if (!p.mortgage) throw new Error('Keine Hypothek vorhanden');
-      this.cash(id, null, redemption(field), `Hypothek auslösen ${this.fieldName(field)}`); p.mortgage = false;
+      this.cash(id, null, redemption(field), msg`Hypothek auslösen ${this.fieldWord(field)}`); p.mortgage = false;
     } else throw new Error('Unbekannte Grundstücksaktion');
-    this.act(id, `${this.fieldName(field)}: ${{ build: 'gebaut', sell: 'Gebäude verkauft', sellAll: 'Gruppe abgebaut', mortgage: 'belastet', unmortgage: 'ausgelöst' }[action]}`);
+    this.act(id, msg`${this.fieldWord(field)}: ${word({ build: 'gebaut', sell: 'Gebäude verkauft', sellAll: 'Gruppe abgebaut', mortgage: 'belastet', unmortgage: 'ausgelöst' }[action])}`);
     if (this.debt) this.settlePayments();
   }
   offerSide(id, side = {}) {
@@ -232,7 +242,7 @@ export class Room extends TurnRoom {
     this.active(id); this.active(target); if (id === target || this.auction || this.debt || this.trade && !(this.trade.to === id && this.trade.from === target)) throw new Error('Handel geht gerade nicht');
     const a = this.offerSide(id, give), b = this.offerSide(target, take);
     if (!a.money && !a.free && !a.properties.length && !b.money && !b.free && !b.properties.length) throw new Error('Das Angebot ist leer');
-    this.trade = { n: ++this.serial, from: id, to: target, give: a, take: b }; this.act(id, `bietet ${this.name(target)} einen Handel an`);
+    this.trade = { n: ++this.serial, from: id, to: target, give: a, take: b }; this.act(id, msg`bietet ${this.name(target)} einen Handel an`);
   }
   respondTrade(id, accept) {
     this.active(id); const t = this.trade; if (!t || t.to !== id) throw new Error('Kein Angebot an dich');
@@ -270,16 +280,16 @@ export class Room extends TurnRoom {
     this.order.splice(index, 1); if (index < this.turn) this.turn--; if (this.turn >= this.order.length) this.turn = 0;
     this.trade = null; this.debt = null; this.payments = this.payments.filter((p) => p.from !== id);
     if (this.deferred?.id === id) this.deferred = null;
-    this.act(id, creditor ? `ist bankrott – Besitz an ${this.name(creditor)}` : 'ist bankrott – Besitz an die Bank');
+    this.act(id, creditor ? msg`ist bankrott – Besitz an ${this.name(creditor)}` : 'ist bankrott – Besitz an die Bank');
     if (actor === id && this.order.length) this.onTurnStart();
-    if (interest) this.payments.unshift({ from: creditor, to: null, amount: interest, reason: 'Übernahmezinsen', tax: false });
+    if (interest) this.payments.unshift({ from: creditor, to: null, amount: interest, reason: word('Übernahmezinsen'), tax: false });
     if (!creditor) this.auctionQueue.push(...properties);
     this.settlePayments();
     this.checkEnd();
   }
   endTurn(id) { this.requireActor(id); if (this.step !== 'end') throw new Error('Erst würfeln und das Feld abschließen'); this.next(); }
-  finishWealth() { const max = Math.max(...this.order.map((id) => this.wealth(id))), winners = this.order.filter((id) => this.wealth(id) === max); this.finish(winners, `Zeitlimit: ${winners.map((id) => this.name(id)).join(', ')} gewinnt mit ${max} Vermögen`); }
-  checkEnd() { if (this.phase === 'playing' && this.order.length <= 1 && !this.debt && !this.auction) this.finish([...this.order], this.order.length ? `${this.name(this.order[0])} bleibt als Letzter übrig` : 'Alle sind ausgeschieden'); }
+  finishWealth() { const max = Math.max(...this.order.map((id) => this.wealth(id))), winners = this.order.filter((id) => this.wealth(id) === max); this.finish(winners, msg`Zeitlimit: ${this.winLine(winners)} mit ${max} Vermögen`); }
+  checkEnd() { if (this.phase === 'playing' && this.order.length <= 1 && !this.debt && !this.auction) this.finish([...this.order], this.order.length ? msg`${this.name(this.order[0])} bleibt als Letzter übrig` : 'Alle sind ausgeschieden'); }
   finish(winners, text) { this.closeDecisions(); this.finishRound(winners, text, Object.fromEntries(winners.map((id) => [id, 1]))); }
   // Partie vorbei: Zeitlimit und offene Entscheidungen fallen weg. Der Raum bleibt bestehen, dispose() gilt erst beim Schließen.
   closeDecisions() { this.clock.clearTimeout(this.endTimer); this.endTimer = null; this.trade = null; this.auction = null; this.debt = null; }

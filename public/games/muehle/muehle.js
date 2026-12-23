@@ -25,7 +25,6 @@
     id: 'muehle',
     moveDetail: (m) => (m.d && m.d.to !== undefined ? I18n.html`<span class="look-d">${m.d.from === null || m.d.from === undefined ? '' : I18n.html`Punkt ${m.d.from + 1} → `}Punkt ${m.d.to + 1}</span>` : ''),
     name: 'Mühle',
-    translate: (t) => (t === 'zieht' ? I18n.content('zieht', 'moves') : t), // im Wörterbuch steht das Kartenziehen
     direction: false,
     // Erste Schritte beim ersten Spiel (3 Schritte, abschaltbar unter „Ich“)
     get intro() { return [

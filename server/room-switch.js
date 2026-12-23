@@ -2,13 +2,20 @@
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
 import { savedBotLevel } from '../games/bot-levels.js';
-import { variantName, scoreKey } from '../games/variants.js';
+import { variantOf, scoreKey } from '../games/variants.js';
 import { survivors, attachSurvival } from '../games/survival-abend/index.js';
 import { programDefaults, programSeats, validateProgramPlayers } from './party-program.js';
+import { joined, msg, word } from '../public/message.js';
 
 /** Abendstand als eine Zeile für den Verlauf: Poker mit Plus und Minus, Rundenspiele mit Punkten und Siegen. */
-const standingsLine = (room) => room.standingsList()
-  .map((s) => ('net' in s ? `${s.name} ${s.net > 0 ? '+' : ''}${s.net}` : `${s.name} ${s.score} (${s.wins} gewonnen)`)).join(', ');
+const standingsLine = (room) => joined(room.standingsList()
+  .map((s) => ('net' in s ? msg`${s.name} ${s.net > 0 ? '+' : ''}${s.net}` : msg`${s.name} ${s.score} (${s.wins} gewonnen)`)), ', ');
+/** „UNO Flip“: Spiel und Variante als übersetzbare Wörter */
+function gameTitle(game, id = 'classic') {
+  if (id === 'classic') return word(game.name);
+  const { displayName, name } = variantOf(game.id, id);
+  return displayName ? word(displayName) : msg`${word(game.name)} ${word(name)}`;
+}
 
 /** Wer am Tisch saß, in Sitzreihenfolge. */
 const seatedAt = (room) => (room.seats ? [...room.seats]
@@ -49,12 +56,12 @@ export function createRoomSwitch({ rooms, codes, bots, onChange, worldOf, snapsh
     const before = games[old.game]?.name || old.game, standings = standingsLine(old);
     const next = game.create(old.code, settings, (kind, data) => onChange(next, kind, data));
     next.game = game.id;
-    next.loadHistory(old.log);
+    next.loadHistory(old.log.map((entry) => ({ game: old.game, ...entry }))); // „zieht“ heißt in der Mühle auf Englisch etwas anderes als bei UNO
     movePeople(old, next);
     next.unlisted = !!old.unlisted;
     next.cardWorld = worldOf(game.id, old.cardWorld)?.id || null; // Winterwelten gelten in allen drei Kartenspielen
     next.openedAt = old.openedAt || Date.now();
-    next.say(`Jetzt: ${variantName(game.id, game.name, next.variant)} (vorher ${before}${standings ? ` – ${standings}` : ''})`, 'summary');
+    next.say(msg`Jetzt: ${gameTitle(game, next.variant)} (vorher ${word(before)}${String(standings) ? msg` – ${standings}` : ''})`, 'summary');
     seatPeople(next, seatedAt(old));
     try { prepare?.(next); } catch (error) { next.dispose(); throw error; }
     bots.stop(old);

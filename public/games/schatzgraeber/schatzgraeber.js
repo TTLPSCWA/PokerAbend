@@ -28,7 +28,7 @@
    if(p.digCell>=0){const done=Math.max(0,Math.min(1,1-(p.digUntil-frame.elapsed)/700));ctx.strokeStyle='#fff4c4';ctx.lineWidth=5;ctx.beginPath();ctx.arc(p.x,p.y,25,-Math.PI/2,-Math.PI/2+done*Math.PI*2);ctx.stroke();}
    if(stunned){ctx.fillStyle='#fff4c4';ctx.font='22px system-ui';ctx.fillText('✶ ✶',p.x,p.y-30);}
    ctx.fillStyle='#fff1d1';ctx.font='20px system-ui';ctx.fillText('◆ '+p.bag,p.x,p.y+(stunned?-52:-34));ctx.restore();},
-  canInput:(g)=>{const me=own(g);return !!me&&me.digCell<0;},vector:stick.vector,release:stick.reset,space:(down)=>{if(down)dig();},update:buttons,resultTitle:highestScoreTitle,
+  canInput:(g)=>{const me=own(g);return !!me&&me.digCell<0;},vector:stick.vector,release:stick.reset,space:(down)=>{if(down)dig();},update:buttons,
   dock(S,controls){return `<div class="ws-dock ws-gifts-controls">${controls}${stick.html()}<button type="button" class="btn btn-brass ws-primary" data-g="ws-dig">${t('Graben','Dig')} / Space</button></div>`;},
   onClick(el){if(el.dataset.g==='ws-dig')dig();},
   bind(S,api){current=api.frame;active=api.active;const g=current();if(g?.runId!==run){run=g?.runId;seq=0;stick.reset();}seq=Math.max(seq,S.g?.commandSeq||0);

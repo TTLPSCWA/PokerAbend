@@ -451,3 +451,36 @@ Einziger gewollter Unterschied: Die interne Liste der Spiele eines Kontos ist je
 - **Unverändert:** Voraussetzungen aller Abzeichen, Berechtigungen, Datenschutzschalter, Dateiformat und Sicherungen. Freigeschaltete Abzeichen stehen weiter beim Konto.
 - **Neu und behoben (QC-F-1087):** Der Browser-Test zu Blackjack scheiterte in der CI von `a97d063` im ersten Versuch, weil zufällig ein Blackjack lag. Mit Startwert 3 lässt sich das immer nachstellen, er läuft jetzt mit Startwert 1.
 
+## Lauf 29 – Meldungen des Servers auf Deutsch und Englisch (RF-12)
+
+Sprechblasen, Zuglisten, Verlauf und Rundenende blieben in der englischen Oberfläche deutsch, sobald ein Name, eine Karte oder eine Zahl darin vorkam (QC-F-1052). Jetzt schickt der Server neben dem fertigen deutschen Satz dessen Vorlage mit den eingesetzten Werten, die Seite übersetzt die Vorlage. Aufbau, Regeln und der Weg für neue Meldungen: [languages.md](../languages.md#meldungen-des-servers).
+
+**Bestand der Meldungen**, gelesen aus dem Quelltext aller Räume und der gemeinsamen Dienste
+
+| Art | Zahl | Beispiel |
+| --- | ---: | --- |
+| Vorlagen mit eingesetzten Werten | 588 | „{0} stiehlt eine Karte von {1}“ |
+| Feste Sätze | 323 | „Der Host setzt das Spiel fort“ |
+| Übersetzbare Wörter im Quelltext | 159 | „U-Bahn“, „eine Siedlung“ |
+| Mit allen Karten, Feldern, Phasen, Spielen und Varianten | 1.973 | „Pik Dame“, „Grün Ober“, „Rot 7“ |
+
+Darin enthalten sind Karten, Farben, Würfe, Punkte, Einsätze, Gewinner, Rundenwechsel, Abbruch, Abstimmungen, Zeitüberschreitung, Abgänge und abgelehnte Aktionen. Gefunden hat der Scan mehr als der Befund nannte: Auch Ereigniskarten, Abrechnungen, das Nachtprotokoll von Werwolf, Begründungen einer Ablehnung und die Sprüche beim Anstupsen waren betroffen.
+
+**Nachweise**
+
+| Prüfung | Umfang | Ergebnis |
+| --- | --- | --- |
+| Jede gefundene Meldung mit Beispielwerten auf Deutsch und Englisch: alle Werte da, kein deutsches Wort übrig | 1.973 Texte | bestanden |
+| Partien aller Spiele mit Bots im Dauertest: Satz und Vorlage gleich, Übersetzung vollständig, für Mitspieler und Zuschauer dieselbe, nach Speichern und Laden unverändert | 96 Spiele, 4.566 verschiedene Meldungen | bestanden |
+| Einmalig breiter: alle Varianten und Hausregeln, 14 Startwerte | 318.116 Meldungen, 55.444 verschiedene | keine Auffälligkeit |
+| Alter gegen neuen Stand, gleiche Startwerte, deutscher Wortlaut | je 210.129 Zeilen | 201.921 gleich, 8.208 gewollt anders (siehe unten) |
+| Eingebaute Fehler: fehlende Fassung, Satz ohne `msg`, unmarkiertes Wort, neue Tabellenzeile, Text an `spoken` vorbei | 14 | alle bemerkt |
+| Namen aus dem Wörterbuch, mit HTML, Platzhaltern, Sonderzeichen, 400 Zeichen; fehlende Werte, unbekannte und unlesbare Vorlagen, alte Einträge | `test/messages.test.js` | bestanden |
+| Ein Tisch mit deutschem Gastgeber, englischem Gast und Zuschauer: Sprachwechsel mitten in der Partie, Neuladen, ganzer Verlauf, abgelehnte Aktion | `test/ui/messages.spec.js`, Desktop und Handy | bestanden |
+
+- **Gewollt anders im Deutschen:** Kartennamen statt interner Kürzel, richtige Mehrzahl bei mehreren Gewinnern, „Werwölfe“ statt „Werwolfwölfe“ (QC-F-1088, 1089). Sieben weitere Zeilen stammen aus Zahlenreihe, dessen Punkte von der echten Zeit abhängen.
+- **Nichts Neues verraten:** Die Vorlage muss genau den Satz ergeben, der schon in der Ansicht steht. Der Dauertest prüft das für jede Meldung jeder Ansicht.
+- **Alte Seiten, alte Stände:** `text` ist unverändert vorhanden. Einträge ohne Vorlage erscheinen wie bisher, eine gespeicherte Vorlage gilt nur, wenn sie zum Satz daneben passt.
+- **Kosten:** Eine Ansicht wächst im Mittel von 6,8 auf 8,3 KB und entsteht in 0,17 statt 0,15 ms. Das Wörterbuch ist 25 KB groß (komprimiert).
+- **Weiter deutsch:** Namen und Beschreibungen der Abzeichen und die in [languages.md](../languages.md#weiterhin-offen) genannten Texte.
+- **CI von RF-11:** [Lauf 51330256995](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51330256995) auf `db4297a`, 3.34.46. Alle 21 Jobs im ersten Durchgang grün, 1.983 Browser-Tests (Desktop 925, Handy 854, Firefox 97, WebKit 107), kein Test brauchte einen zweiten Versuch. Das Image 3.34.46 ist veröffentlicht.

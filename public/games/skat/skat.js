@@ -45,7 +45,7 @@
       <ul>${rows}</ul>${d.bockTriggered ? `<p class="sk-fine">${tx('Bockrunde ausgelöst: die nächsten drei Spiele zählen doppelt.', 'Bock round triggered: the next three games count double.')}</p>` : ''}</div>`;
   };
   const kit = kitGame({
-    id: 'skat', name: 'Skat', ring: false, direction: false,
+    id: 'skat', name: 'Skat', ring: false, direction: false, words: (name) => deckTranslate(name), // deutsches Blatt: „Grün Ober“ statt „Pik Dame“
     get short() {
       return [
       tx('Reizen: Der Höchstbietende spielt allein gegen die beiden anderen.', 'Bidding: the highest bidder plays alone against the other two.'),

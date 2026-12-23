@@ -8,6 +8,7 @@
 // Ein Spiel (= eine Runde der Plattform) besteht aus diesen Runden.
 import { TurnRoom } from '../../server/turn-room.js';
 import { die } from '../../server/random.js';
+import { joined, msg, refusal } from '../../public/message.js';
 
 // Alle Klappen-Kombinationen (aufsteigend), die genau target ergeben
 export function combos(open, target) {
@@ -54,7 +55,7 @@ export class Room extends TurnRoom {
     this.played = new Set();
     this.boxes = Object.fromEntries(this.order.map((id) => [id, [...Array(this.flaps()).keys()].map((k) => k + 1)]));
     this.dice = []; this.pending = false;
-    this.say(`Runde ${this.sub} von ${this.settings.rounds}`, 'cards');
+    this.say(msg`Runde ${this.sub} von ${this.settings.rounds}`, 'cards');
   }
   onTurnStart() { this.dice = []; this.pending = false; }
 
@@ -64,13 +65,13 @@ export class Room extends TurnRoom {
     this.requireTurn(id);
     if (this.pending) throw new Error('Erst Klappen schließen');
     count = Number(count) === 1 ? 1 : 2;
-    if (count === 1 && !this.canOneDie(id)) throw new Error(`Mit einem Würfel erst, wenn 7 bis ${this.flaps()} zu sind`);
+    if (count === 1 && !this.canOneDie(id)) throw refusal(msg`Mit einem Würfel erst, wenn 7 bis ${this.flaps()} zu sind`);
     this.dice = Array.from({ length: count }, () => this.roll());
     const sum = this.dice.reduce((a, b) => a + b, 0);
-    this.say(`${this.name(id)} würfelt ${this.dice.join(' + ')}${count === 2 ? ` = ${sum}` : ''}`, 'info', 'action');
-    this.act(id, `würfelt ${sum}`);
+    this.say(count === 2 ? msg`${this.name(id)} würfelt ${this.dice.join(' + ')} = ${sum}` : msg`${this.name(id)} würfelt ${sum}`, 'info', 'action');
+    this.act(id, msg`würfelt ${sum}`);
     if (!combos(this.boxes[id], sum).length) {
-      this.say(`Keine Klappen passen zur ${sum}`, 'info', 'action');
+      this.say(msg`Keine Klappen passen zur ${sum}`, 'info', 'action');
       return this.endTurn(id);
     }
     this.pending = true;
@@ -83,11 +84,11 @@ export class Room extends TurnRoom {
     const open = this.boxes[id];
     if (!pick.length || pick.some((f) => !open.includes(f))) throw new Error('Diese Klappe ist schon zu');
     const sum = this.dice.reduce((a, b) => a + b, 0);
-    if (pick.reduce((a, b) => a + b, 0) !== sum) throw new Error(`Die Klappen müssen zusammen genau ${sum} ergeben`);
+    if (pick.reduce((a, b) => a + b, 0) !== sum) throw refusal(msg`Die Klappen müssen zusammen genau ${sum} ergeben`);
     this.boxes[id] = open.filter((f) => !pick.includes(f));
     this.pending = false;
-    this.say(`${this.name(id)} schließt ${pick.sort((a, b) => a - b).join(' + ')}`, 'info', 'action');
-    this.act(id, `schließt ${pick.join('+')}`);
+    this.say(msg`${this.name(id)} schließt ${pick.sort((a, b) => a - b).join(' + ')}`, 'info', 'action');
+    this.act(id, msg`schließt ${pick.join('+')}`);
     if (!this.boxes[id].length) return this.boxShut(id);
   }
 
@@ -96,8 +97,8 @@ export class Room extends TurnRoom {
     const v = this.value(this.boxes[id]);
     this.results[id].push(v);
     this.played.add(id);
-    this.say(`${this.name(id)} bekommt ${v} Punkte`, 'win');
-    this.act(id, `${v} Punkte`);
+    this.say(msg`${this.name(id)} bekommt ${v} Punkte`, 'win');
+    this.act(id, msg`${v} Punkte`);
     this.afterTurn();
   }
   // Alle Klappen zu: 0 Punkte, Runde sofort gewonnen – wer noch nicht dran war, bekommt die volle Summe
@@ -105,10 +106,10 @@ export class Room extends TurnRoom {
     this.results[id].push(0);
     this.played.add(id);
     this.lastShut = { id, sub: this.sub };
-    this.say(`${this.name(id)}: Box geschlossen! Runde ${this.sub} gewonnen`, 'win');
+    this.say(msg`${this.name(id)}: Box geschlossen! Runde ${this.sub} gewonnen`, 'win');
     this.act(id, 'Box zu!');
     const full = this.value([...Array(this.flaps()).keys()].map((k) => k + 1));
-    for (const p of this.order) if (!this.played.has(p)) { this.results[p].push(full); this.played.add(p); this.say(`${this.name(p)} war noch nicht dran: ${full} Punkte`, 'info'); }
+    for (const p of this.order) if (!this.played.has(p)) { this.results[p].push(full); this.played.add(p); this.say(msg`${this.name(p)} war noch nicht dran: ${full} Punkte`, 'info'); }
     this.afterTurn(true);
   }
   afterTurn(shut = false) {
@@ -125,13 +126,13 @@ export class Room extends TurnRoom {
     const sums = Object.fromEntries(this.order.map((p) => [p, this.results[p].reduce((a, b) => a + b, 0)]));
     const best = Math.min(...Object.values(sums));
     const winners = this.order.filter((p) => sums[p] === best);
-    const list = [...this.order].sort((a, b) => sums[a] - sums[b]).map((p) => `${this.name(p)} ${sums[p]}`).join(', ');
-    this.finishRound(winners, `${winners.map((p) => this.name(p)).join(' und ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'} mit ${best} Punkten (${list})`, sums);
+    const list = joined([...this.order].sort((a, b) => sums[a] - sums[b]).map((p) => msg`${this.name(p)} ${sums[p]}`), ', ');
+    this.finishRound(winners, msg`${this.winLine(winners)} mit ${best} Punkten (${list})`, sums);
   }
 
   // Zeit abgelaufen: der Computer macht weiter (würfeln bzw. die Kombination mit den höchsten Klappen schließen)
   onTimeout(id) {
-    this.say(`${this.name(id)} war zu langsam – der Computer spielt den Schritt`, 'warn');
+    this.say(msg`${this.name(id)} war zu langsam – der Computer spielt den Schritt`, 'warn');
     if (!this.pending) return this.throwDice(id, this.canOneDie(id) && this.boxes[id].reduce((a, b) => a + b, 0) <= 6 ? 1 : 2);
     const all = combos(this.boxes[id], this.dice.reduce((a, b) => a + b, 0));
     all.sort((a, b) => Math.max(...b) - Math.max(...a) || a.length - b.length);

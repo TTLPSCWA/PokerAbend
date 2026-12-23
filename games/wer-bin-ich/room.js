@@ -13,6 +13,7 @@ import { cleanText } from '../../server/security.js';
 import { randomInt } from 'node:crypto';
 import { shuffle } from '../../server/random.js';
 import { NUDGE_LINES } from '../party-room.js';
+import { msg, refusal, word } from '../../public/message.js';
 
 export const CATALOG = JSON.parse(readFileSync(new URL('./begriffe.json', import.meta.url), 'utf8'));
 export const MODES = ['mutual', 'category', 'custom'];
@@ -88,7 +89,7 @@ export class Room extends TurnRoom {
   // ---------- Start ----------
   validateStart(ids) {
     const s = this.settings;
-    if (s.mode === 'custom' && this.custom.length < ids.length) throw new Error(`Für ${ids.length} Mitspieler braucht die eigene Liste mindestens ${ids.length} Begriffe (Host-Menü)`);
+    if (s.mode === 'custom' && this.custom.length < ids.length) throw refusal(msg`Für ${ids.length} Mitspieler braucht die eigene Liste mindestens ${ids.length} Begriffe (Host-Menü)`);
     if (s.mode === 'category' && !s.cats.length) throw new Error('Bitte mindestens eine Kategorie wählen (Host-Menü)');
   }
   pool() {
@@ -120,7 +121,7 @@ export class Room extends TurnRoom {
       this.limitTimer = this.clock.setTimeout(() => { this.limitTimer = null; if (this.phase === 'playing') { this.finish('Das Zeitlimit des Abends ist um'); this.onChange('state'); } }, lim * 60000);
       this.limitTimer.unref?.();
     }
-    this.say('Alle Zettel hängen. Wer fängt an? – ' + this.name(this.order[this.turn]), 'cards');
+    this.say(msg`Alle Zettel hängen. Wer fängt an? – ${this.name(this.order[this.turn])}`, 'cards');
   }
   get currentId() { return this.phase === 'playing' && this.stage === 'play' ? this.order[this.turn] ?? null : null; }
 
@@ -162,7 +163,7 @@ export class Room extends TurnRoom {
     this.q = { by: id, text: t, answers: {} };
     this.sub = 'vote';
     this.moveNo++;
-    this.say(`${this.name(id)} fragt${t ? `: „${t}“` : ' (per Voice)'}`, 'info', 'action');
+    this.say(t ? msg`${this.name(id)} fragt: „${t}“` : msg`${this.name(id)} fragt (per Voice)`, 'info', 'action');
     this.act(id, t ? 'fragt' : 'fragt (Voice)');
   }
   requireAsk(id) {
@@ -184,14 +185,16 @@ export class Room extends TurnRoom {
     this.hist.push({ t: 'q', by, text: this.q.text, res, counts });
     if (this.hist.length > 300) this.hist.shift();
     this.lastQ = { by, text: this.q.text, res, counts };
-    this.say(`${this.name(by)}${this.q.text ? `: „${this.q.text}“` : ''} → ${{ ja: 'Ja', nein: 'Nein', unklar: 'Unklar' }[res]} (${counts.ja}:${counts.nein}${counts.weiss ? `, ${counts.weiss}× weiß nicht` : ''})`, res === 'ja' ? 'win' : 'info');
+    const asked = this.q.text ? msg`${this.name(by)}: „${this.q.text}“` : this.name(by);
+    const votes = counts.weiss ? msg`${counts.ja}:${counts.nein}, ${counts.weiss}× weiß nicht` : msg`${counts.ja}:${counts.nein}`;
+    this.say(msg`${asked} → ${word({ ja: 'Ja', nein: 'Nein', unklar: 'Unklar' }[res])} (${votes})`, res === 'ja' ? 'win' : 'info');
     this.act(by, { ja: 'Ja!', nein: 'Nein', unklar: 'Unklar' }[res]);
     this.q = null; this.sub = 'ask'; this.turnQ++;
     const s = this.settings;
     // Zu viele Fragen ohne Treffer: raus
     if (s.maxQ > 0 && this.qs[by] >= s.maxQ) {
       this.gaveUp.add(by);
-      this.say(`${this.name(by)} hat ${s.maxQ} Fragen gebraucht und scheidet aus – der Begriff bleibt bis zum Schluss geheim`, 'warn');
+      this.say(msg`${this.name(by)} hat ${s.maxQ} Fragen gebraucht und scheidet aus – der Begriff bleibt bis zum Schluss geheim`, 'warn');
       if (this.checkEnd()) return;
       return this.nextAsker();
     }
@@ -208,8 +211,8 @@ export class Room extends TurnRoom {
     this.gv = { by: id, text: g, votes: {} };
     this.sub = 'gvote';
     this.moveNo++;
-    this.say(`${this.name(id)} rät: „${g}“ – zählt das?`, 'info', 'action');
-    this.act(id, `rät: ${g}`);
+    this.say(msg`${this.name(id)} rät: „${g}“ – zählt das?`, 'info', 'action');
+    this.act(id, msg`rät: ${g}`);
   }
   vote(id, ok) {
     if (this.phase !== 'playing' || this.stage !== 'play' || this.sub !== 'gvote') throw new Error('Gerade wird nicht über einen Tipp abgestimmt');
@@ -224,15 +227,15 @@ export class Room extends TurnRoom {
     this.hist.push({ t: 'g', by, text, ok });
     this.gv = null; this.sub = 'ask';
     if (ok) return this.solve(by, text);
-    this.say(`${this.name(by)} lag mit „${text}“ daneben (${yes}:${no}).`, 'warn');
+    this.say(msg`${this.name(by)} lag mit „${text}“ daneben (${yes}:${no}).`, 'warn');
     this.act(by, 'daneben');
-    if (this.settings.penalty) { this.skipNext.add(by); this.say(`${this.name(by)} setzt die nächste Runde aus.`, 'warn'); }
+    if (this.settings.penalty) { this.skipNext.add(by); this.say(msg`${this.name(by)} setzt die nächste Runde aus.`, 'warn'); }
     this.nextAsker();
   }
   solve(id, text) {
     this.solved.push(id);
     const place = this.solved.length;
-    this.say(`🎉 ${this.name(id)} hat es erraten: „${this.words[id]}“ (Platz ${place}, ${this.qs[id]} Frage${this.qs[id] === 1 ? '' : 'n'})`, 'win');
+    this.say(this.qs[id] === 1 ? msg`🎉 ${this.name(id)} hat es erraten: „${this.words[id]}“ (Platz ${place}, 1 Frage)` : msg`🎉 ${this.name(id)} hat es erraten: „${this.words[id]}“ (Platz ${place}, ${this.qs[id]} Fragen)`, 'win');
     this.act(id, 'erraten!');
     void text;
     this.q = null; this.gv = null; this.sub = 'ask';
@@ -253,7 +256,7 @@ export class Room extends TurnRoom {
       const i = (this.turn + k) % n;
       const id = this.order[i];
       if (!this.eligible(id)) continue;
-      if (this.skipNext.has(id)) { this.skipNext.delete(id); this.say(`${this.name(id)} setzt aus.`, 'info'); this.act(id, 'setzt aus'); continue; }
+      if (this.skipNext.has(id)) { this.skipNext.delete(id); this.say(msg`${this.name(id)} setzt aus.`, 'info'); this.act(id, 'setzt aus'); continue; }
       this.turn = i; this.moveNo++;
       return;
     }
@@ -268,8 +271,7 @@ export class Room extends TurnRoom {
     for (const id of this.order) points[id] ||= 0;
     this.revealed = true; this.stage = 'over'; this.sub = null;
     const first = this.solved[0];
-    const text = reason || `${this.name(first)} war am schnellsten`;
-    this.finishRound(first ? [first] : [], first && reason ? `${reason} – ${this.name(first)} war am schnellsten` : text, points);
+    this.finishRound(first ? [first] : [], !first ? reason : reason ? msg`${word(reason)} – ${this.name(first)} war am schnellsten` : msg`${this.name(first)} war am schnellsten`, points);
   }
 
   // ---------- Tipps ----------
@@ -277,7 +279,7 @@ export class Room extends TurnRoom {
     const s = this.settings;
     if (!s.hints) throw new Error('Die Hinweis-Hilfe ist an diesem Tisch aus');
     if (this.phase !== 'playing' || this.stage !== 'play' || !this.eligible(id)) throw new Error('Gerade geht das nicht');
-    if ((this.qs[id] || 0) < HINT_AFTER) throw new Error(`Einen Tipp gibt es nach ${HINT_AFTER} eigenen Fragen`);
+    if ((this.qs[id] || 0) < HINT_AFTER) throw refusal(msg`Einen Tipp gibt es nach ${HINT_AFTER} eigenen Fragen`);
     if (this.hintUsed.has(id)) throw new Error('Du hattest schon einen Tipp');
     if (this.hintReq) throw new Error('Ein Tipp ist schon unterwegs');
     const writers = this.order.filter((p) => p !== id && (this.players.get(p)?.connected || this.players.get(p)?.bot));
@@ -285,14 +287,14 @@ export class Room extends TurnRoom {
     const by = writers[randomInt(writers.length)];
     this.hintUsed.add(id);
     this.hintReq = { for: id, by };
-    this.say(`${this.name(id)} bittet um einen Tipp – ${this.name(by)} schreibt ihn.`, 'info');
+    this.say(msg`${this.name(id)} bittet um einen Tipp – ${this.name(by)} schreibt ihn.`, 'info');
   }
   hintWrite(id, text) {
     if (!this.hintReq || this.hintReq.by !== id) throw new Error('Du sollst gerade keinen Tipp schreiben');
     const t = cleanText(text, MAX_NOTE);
     if (t.length < 3) throw new Error('Der Tipp ist zu kurz');
     this.hints.push({ for: this.hintReq.for, by: id, text: t });
-    this.say(`Tipp für ${this.name(this.hintReq.for)}: „${t}“`, 'win');
+    this.say(msg`Tipp für ${this.name(this.hintReq.for)}: „${t}“`, 'win');
     this.hintReq = null;
   }
 
@@ -315,7 +317,7 @@ export class Room extends TurnRoom {
     if (this.phase === 'playing') throw new Error('Eigene Begriffe gehen nur zwischen den Runden');
     const lines = String(text ?? '').split(/\r?\n/).slice(0, 300).map((l) => cleanText(l, MAX_WORD)).filter((l) => l.length >= 2);
     this.custom = [...new Set(lines)];
-    this.say(this.custom.length ? `Der Host hat ${this.custom.length} eigene Begriffe für diesen Abend gespeichert` : 'Eigene Begriffe entfernt');
+    this.say(this.custom.length ? msg`Der Host hat ${this.custom.length} eigene Begriffe für diesen Abend gespeichert` : 'Eigene Begriffe entfernt');
     return { reply: { count: this.custom.length } };
   }
   saveExtra() { return { custom: this.custom }; }
@@ -329,7 +331,7 @@ export class Room extends TurnRoom {
   }
   expire() {
     if (this.stage === 'words') { this.fillMissing(); this.drafts = {}; this.targetOf = {}; this.beginPlay(); }
-    else if (this.stage === 'play' && this.sub === 'ask') { this.say(`${this.name(this.currentId)} war zu langsam – der Nächste ist dran`, 'warn'); this.nextAsker(); }
+    else if (this.stage === 'play' && this.sub === 'ask') { this.say(msg`${this.name(this.currentId)} war zu langsam – der Nächste ist dran`, 'warn'); this.nextAsker(); }
     else if (this.stage === 'play' && this.sub === 'vote') this.resolveQuestion();
     else if (this.stage === 'play' && this.sub === 'gvote') this.resolveGuess();
   }

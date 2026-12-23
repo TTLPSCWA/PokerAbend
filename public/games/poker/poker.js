@@ -879,7 +879,7 @@ $('#nudge-close').addEventListener('click', hideNudge);
 
 function showNudge({ from, text }) {
   nudgeNotice.hidden = false;
-  nudgeNotice.querySelector('b').textContent = text;
+  nudgeNotice.querySelector('b').textContent = messageText({ text });
   nudgeNotice.querySelector('small').textContent = from ? I18n.html`${from} stupst dich an` : I18n.t('Du bist dran');
   nudgeNotice.classList.remove('go');
   void nudgeNotice.offsetWidth;
@@ -1104,8 +1104,8 @@ function mergeHistory(list) {
   let last = hist.entries.at(-1)?.n || 0;
   for (const e of list) if (e.n > last) { hist.entries.push(e); last = e.n; }
 }
-const logShown = (e) => e.cat !== 'hand' && hist.cats.has(e.cat) && (!hist.q || e.text.toLowerCase().includes(hist.q));
-const logItems = (list) => list.filter(logShown).map((l) => `<li class="${l.kind}">${miniCards(esc(l.text))}</li>`).join('');
+const logShown = (e) => e.cat !== 'hand' && hist.cats.has(e.cat) && (!hist.q || messageText(e).toLowerCase().includes(hist.q));
+const logItems = (list) => list.filter(logShown).map((l) => `<li class="${l.kind}">${miniCards(esc(messageText(l)))}</li>`).join('');
 function logGroups() {
   const groups = new Map();
   for (const e of hist.entries) { if (!groups.has(e.hand)) groups.set(e.hand, []); groups.get(e.hand).push(e); }
@@ -1139,7 +1139,7 @@ function renderLog(force = false) {
     const open = hist.q ? true : hist.toggled.has(h) ? hist.toggled.get(h) : h === newest;
     const win = list.find((e) => e.cat === 'win' && / (gewinnt|teilen sich) /.test(e.text));
     html += `<details class="lg" data-hand="${h}" ${open ? 'open' : ''}>
-      <summary><b>${h ? I18n.html`Hand #${h}` : 'Vor der ersten Hand'}</b>${win ? `<small>${miniCards(esc(win.text))}</small>` : ''}<span class="lg-n">${shown.length}</span></summary>
+      <summary><b>${h ? I18n.html`Hand #${h}` : 'Vor der ersten Hand'}</b>${win ? `<small>${miniCards(esc(messageText(win)))}</small>` : ''}<span class="lg-n">${shown.length}</span></summary>
       <ul class="log">${open ? logItems(list) : ''}</ul>
     </details>`;
   }
@@ -1337,7 +1337,7 @@ async function doAction(type) {
   if (type === 'fold' && L.canCheck) {
     const lines = S.settings.foldLines || [];
     const choice = await ask({
-      title: prefs.foldJokes && lines.length ? lines[Math.floor(Math.random() * lines.length)] : I18n.content('Wirklich folden?', 'Really fold?'),
+      title: prefs.foldJokes && lines.length ? messageText({ text: lines[Math.floor(Math.random() * lines.length)] }) : I18n.content('Wirklich folden?', 'Really fold?'),
       text: I18n.content('Du könntest kostenlos checken und bleibst trotzdem in der Hand.', 'You could check for free and stay in the hand.'),
       ok: I18n.content('Trotzdem folden', 'Fold anyway'), danger: true, cancel: I18n.content('Doch checken', 'Check instead'), cancelValue: 'check',
     });
@@ -1548,6 +1548,7 @@ $('#copy-link').addEventListener('click', () => copyLink(`${location.origin}/?t=
 // ---------- Anmelden bei core.js ----------
 let pokerIntroTimer = null;
 registerGame('poker', {
+  words: (text) => (I18n.language === 'en' ? pokerHandEnglish(text) : text), // „Zwei Paare, Damen und Fünfen“ im Verlauf
   onHide() {
     stopSebJokes();
     if (!session) { sebKey = null; sebRoom = null; sebIds = null; }

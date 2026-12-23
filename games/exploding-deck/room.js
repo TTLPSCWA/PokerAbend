@@ -3,6 +3,7 @@ import {TurnRoom} from '../../server/turn-room.js';
 import {shuffle} from '../../server/random.js';
 import {CARDS,deal} from './cards.js';
 import {decide} from './bot.js';
+import { msg, pair } from '../../public/message.js';
 
 export class Room extends TurnRoom {
   static OPTIONS=[{key:'doubleDeck',label:'Doppeltes Deck (bis zehn Spieler)',type:'bool'},{key:'reactionSecs',label:'Reaktionsfenster in Sekunden',type:'number',min:3,max:10},{key:'turnTime',label:'Zeit pro Entscheidung (0 = ohne)',type:'number',min:0,max:300}];
@@ -26,14 +27,14 @@ export class Room extends TurnRoom {
     const cards=d.cards.map(card=>this.owned(id,card)),kind=cards[0].kind,combo=d.cards.length;
     if(combo===1){if(!['attack','skip','future','shuffle','favor'].includes(kind))throw Error('Diese Karte wird hier nicht einzeln gespielt');if(kind==='favor')this.targetFor(id,d.target);}
     else{if(![2,3].includes(combo)||!kind.startsWith('cat')||cards.some(c=>c.kind!==kind))throw Error('Ein Paar oder Drilling braucht gleiche Sammelkarten');this.targetFor(id,d.target);if(combo===3&&(!Object.hasOwn(CARDS,d.request)||d.request==='bomb'))throw Error('Wähle eine verlangte Kartenart');}
-    this.removeCards(id,d.cards);this.pending={id:randomUUID(),kind:combo===1?kind:combo===2?'pair':'triple',actor:id,target:d.target||null,request:combo===3?d.request:null,nopeCount:0,passed:new Set(),deadline:this.clock.now()+this.settings.reactionSecs*1000};this.stage='react';this.revision++;this.act(id,combo===1?`spielt ${CARDS[kind][0]}`:`spielt einen ${combo===2?'Zweier':'Dreier'}-Satz`);
+    this.removeCards(id,d.cards);this.pending={id:randomUUID(),kind:combo===1?kind:combo===2?'pair':'triple',actor:id,target:d.target||null,request:combo===3?d.request:null,nopeCount:0,passed:new Set(),deadline:this.clock.now()+this.settings.reactionSecs*1000};this.stage='react';this.revision++;this.act(id,combo===1?msg`spielt ${pair(...CARDS[kind])}`:combo===2?'spielt einen Zweier-Satz':'spielt einen Dreier-Satz');
   }
-  nope(id,d){this.participant(id,d?.key);const p=this.pending;if(this.stage!=='react'||!p||p.id!==d.actionId||this.clock.now()>=p.deadline)throw Error('Das Reaktionsfenster ist beendet');const card=this.owned(id,d.card);if(card.kind!=='nope')throw Error('Nur Einspruch stoppt eine Aktion');this.removeCards(id,[card.id]);p.nopeCount++;p.passed.clear();p.deadline=this.clock.now()+this.settings.reactionSecs*1000;this.revision++;this.act(id,`Einspruch! · ${p.nopeCount%2?'Aktion gestoppt':'Aktion wieder gültig'}`);}
+  nope(id,d){this.participant(id,d?.key);const p=this.pending;if(this.stage!=='react'||!p||p.id!==d.actionId||this.clock.now()>=p.deadline)throw Error('Das Reaktionsfenster ist beendet');const card=this.owned(id,d.card);if(card.kind!=='nope')throw Error('Nur Einspruch stoppt eine Aktion');this.removeCards(id,[card.id]);p.nopeCount++;p.passed.clear();p.deadline=this.clock.now()+this.settings.reactionSecs*1000;this.revision++;this.act(id,p.nopeCount%2?'Einspruch! · Aktion gestoppt':'Einspruch! · Aktion wieder gültig');}
   passReaction(id,d){this.participant(id,d?.key);const p=this.pending;if(this.stage!=='react'||!p||p.id!==d.actionId||d.chain!==p.nopeCount)throw Error('Diese Reaktion ist nicht mehr aktuell');p.passed.add(id);if([...this.alive].every(x=>p.passed.has(x)))this.resolveAction();}
   resolveAction(){
     const p=this.pending;if(!p||this.stage!=='react')return;this.pending=null;this.stage='turn';this.revision++;
     if(p.nopeCount%2){this.act(null,'Die Aktion bleibt gestoppt');return;}
-    if(p.kind==='attack'){const debt=(this.underAttack?this.turnsLeft:0)+2;this.nextActor();this.turnsLeft=debt;this.underAttack=true;this.act(p.actor,`Doppelschicht: ${debt} Züge für ${this.name(this.actor)}`);}
+    if(p.kind==='attack'){const debt=(this.underAttack?this.turnsLeft:0)+2;this.nextActor();this.turnsLeft=debt;this.underAttack=true;this.act(p.actor,msg`Doppelschicht: ${debt} Züge für ${this.name(this.actor)}`);}
     else if(p.kind==='skip'){this.act(p.actor,'beendet einen Zug ohne Ziehen');this.finishTurn();}
     else if(p.kind==='future'){this.forecasts[p.actor]=this.deck.slice(0,3).map(c=>({...c}));this.act(p.actor,'prüft verdeckt die nächsten drei Kisten');}
     else if(p.kind==='shuffle'){shuffle(this.deck,this.randomInt);this.forecasts={};this.act(p.actor,'mischt den verdeckten Stapel');}
@@ -46,7 +47,7 @@ export class Room extends TurnRoom {
     if(card.kind!=='bomb'){this.hands[id].push(card);this.act(id,'zieht eine verdeckte Karte');this.finishTurn();return;}
     const defuse=this.hands[id].find(c=>c.kind==='defuse');
     if(defuse){this.removeCards(id,[defuse.id]);this.bomb={owner:id,card};this.stage='insert';this.act(id,'entschärft eine Knallkiste');}
-    else{this.discard.push(card,...this.hands[id]);this.hands[id]=[];this.alive.delete(id);delete this.forecasts[id];this.act(id,'Knall! Ausgeschieden.');if(this.alive.size===1)return this.finishRound([...this.alive],`${this.name([...this.alive][0])} bleibt in der Werkstatt`,Object.fromEntries([...this.alive].map(id=>[id,1])));this.nextActor();}
+    else{this.discard.push(card,...this.hands[id]);this.hands[id]=[];this.alive.delete(id);delete this.forecasts[id];this.act(id,'Knall! Ausgeschieden.');if(this.alive.size===1)return this.finishRound([...this.alive],msg`${this.name([...this.alive][0])} bleibt in der Werkstatt`,Object.fromEntries([...this.alive].map(id=>[id,1])));this.nextActor();}
   }
   insertBomb(id,d){this.check(id,d,'insert');if(!this.bomb||this.bomb.owner!==id||!Number.isInteger(d.index)||d.index<0||d.index>this.deck.length)throw Error('Wähle eine gültige geheime Position');this.deck.splice(d.index,0,this.bomb.card);this.bomb=null;this.forecasts={};this.revision++;this.act(id,'legt die entschärfte Kiste verdeckt zurück');this.finishTurn();}
 

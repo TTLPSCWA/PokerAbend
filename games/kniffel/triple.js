@@ -1,5 +1,6 @@
-import { Room, FIELDS, totals, isKniffel } from './room.js';
+import { Room, FIELDS, FIELD_NAME, totals, isKniffel } from './room.js';
 import { TurnRoom } from '../../server/turn-room.js';
+import { msg, word } from '../../public/message.js';
 export class TripleRoom extends Room {
   setupRound() {
     super.setupRound();
@@ -17,14 +18,14 @@ export class TripleRoom extends Room {
     if (sheet[field] !== null || !(field in opts)) throw new Error('Dieses Feld ist belegt oder durch die Joker-Regel gesperrt');
     if (this.settings.extraBonus && isKniffel(this.dice) && sheet.kniffel === 50) this.columnExtra[id][column] += 50;
     this.extra[id] = this.columnExtra[id][0];
-    sheet[field] = opts[field]; this.act(id, `${field}: ${opts[field]} in Spalte ×${column + 1}`);
+    sheet[field] = opts[field]; this.act(id, msg`${word(FIELD_NAME[field])}: ${opts[field]} in Spalte ×${column + 1}`);
     if (this.order.every((p) => this.filled(p) === 39)) return this.finish();
     this.next();
   }
   total(id) { return this.columns[id].reduce((n, sheet, i) => n + totals(sheet, this.columnExtra[id][i]).total * (i + 1), 0); }
   finish() {
     const points = Object.fromEntries(this.order.map((id) => [id, this.total(id)])), best = Math.max(...Object.values(points)), winners = this.order.filter((id) => points[id] === best);
-    this.finishRound(winners, `${winners.map((id) => this.name(id)).join(' und ')} gewinnt Dreifach-Kniffel mit ${best} Punkten`, points);
+    this.finishRound(winners, msg`${this.winLine(winners)} Dreifach-Kniffel mit ${best} Punkten`, points);
   }
   dropOut(p, message) { TurnRoom.prototype.dropOut.call(this, p, message); if (this.phase === 'playing' && this.order.every((id) => this.filled(id) === 39)) this.finish(); }
   publicPlayer(p) { return this.columns?.[p.id] ? { total: this.total(p.id), filled: this.filled(p.id) } : { total: null, filled: 0 }; }

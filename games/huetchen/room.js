@@ -7,6 +7,7 @@
 // Fortschritt eines Hütchens: -1 = Haus, 0–39 = Schritte ab dem eigenen Startfeld, 40–43 = Zielfelder.
 import { TurnRoom } from '../../server/turn-room.js';
 import { die } from '../../server/random.js';
+import { msg } from '../../public/message.js';
 
 export const TRACK = 40;
 export const GOAL = 40; // erster Zielplatz
@@ -101,8 +102,8 @@ export class Room extends TurnRoom {
     const d = this.roll();
     this.rolled = d;
     this.options = this.movable(this.controlled(id), d);
-    this.say(`${this.name(id)} würfelt eine ${d}`, 'info', 'action');
-    this.act(id, `würfelt ${d}`);
+    this.say(msg`${this.name(id)} würfelt eine ${d}`, 'info', 'action');
+    this.act(id, msg`würfelt ${d}`);
     if (this.options.length) return;
     // Nichts zu ziehen
     const s = this.settings;
@@ -124,12 +125,12 @@ export class Room extends TurnRoom {
       const hit = this.occupant(this.abs(owner, pcs[piece]), owner);
       if (hit) {
         this.pieces[hit[0]][hit[1]] = -1;
-        this.say(`${this.name(id)} schlägt ${this.name(hit[0])} – zurück ins Haus!`, 'react');
+        this.say(msg`${this.name(id)} schlägt ${this.name(hit[0])} – zurück ins Haus!`, 'react');
         this.act(id, 'schlägt!');
       }
-    } else if (pcs[piece] >= this.track) { this.say(`${this.name(id)} ist mit einer Figur im Ziel`, 'info', 'action'); this.act(id, 'ins Ziel'); }
+    } else if (pcs[piece] >= this.track) { this.say(msg`${this.name(id)} ist mit einer Figur im Ziel`, 'info', 'action'); this.act(id, 'ins Ziel'); }
     const winners = this.variant === 'team' ? [id, this.partner(id)] : [id];
-    if (winners.every((p) => this.pieces[p].every((v) => v >= this.track))) return this.finishRound(winners, `${winners.map((p) => this.name(p)).join(' und ')} gewinnt Mensch ärgere Dich nicht!`, Object.fromEntries(winners.map((p) => [p, 1])));
+    if (winners.every((p) => this.pieces[p].every((v) => v >= this.track))) return this.finishRound(winners, msg`${this.winLine(winners)} Mensch ärgere Dich nicht!`, Object.fromEntries(winners.map((p) => [p, 1])));
     if (d === 6 && this.settings.sixAgain) { this.rolled = null; this.tries = 0; this.options = []; return; } // nach einer 6 nochmal
     this.next(1);
   }

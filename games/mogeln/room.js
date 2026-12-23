@@ -6,6 +6,7 @@
 // Wer als Erster keine Karten mehr hat und nicht durchschaut wird (der Nächste legt einfach ab, ohne zu rufen), gewinnt.
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
+import { msg, refusal, word } from '../../public/message.js';
 
 export const CLAIM_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K'];
 export const SUITS = ['c', 'd', 'h', 's'];
@@ -29,7 +30,7 @@ export class Room extends TurnRoom {
     const deck = shuffle(deck52());
     for (const id of this.order) this.hands[id] = [];
     deck.forEach((c, i) => this.hands[this.order[i % this.order.length]].push(c));
-    this.say(`Karten verteilt – ${this.name(this.order[0])} fängt mit den ${rankName(this.need)} an`, 'cards');
+    this.say(msg`Karten verteilt – ${this.name(this.order[0])} fängt mit den ${word(rankName(this.need))} an`, 'cards');
   }
 
   // Karten ablegen und behaupten, es seien Karten des angesagten Werts
@@ -37,7 +38,7 @@ export class Room extends TurnRoom {
     this.requireTurn(id);
     if (this.last && !this.hands[this.last.by].length) return this.win(this.last.by); // niemand hat gerufen: die letzte Gruppe war die letzte Karte
     if (!Array.isArray(cards) || !cards.length || new Set(cards).size !== cards.length) throw new Error('Wähl 1 bis 4 verschiedene Karten');
-    if (cards.length > this.settings.maxCards) throw new Error(`Höchstens ${this.settings.maxCards} Karte${this.settings.maxCards === 1 ? '' : 'n'} pro Zug`);
+    if (cards.length > this.settings.maxCards) throw refusal(this.settings.maxCards === 1 ? 'Höchstens 1 Karte pro Zug' : msg`Höchstens ${this.settings.maxCards} Karten pro Zug`);
     const hand = this.hands[id];
     if (!cards.every((c) => hand.includes(c))) throw new Error('Diese Karten hast du nicht');
     this.hands[id] = hand.filter((c) => !cards.includes(c));
@@ -45,8 +46,9 @@ export class Room extends TurnRoom {
     this.last = { by: id, cards: [...cards], count: cards.length, rank: this.need };
     this.step++;
     this.reveal = null;
-    this.say(`${this.name(id)} legt ${cards.length} Karte${cards.length === 1 ? '' : 'n'} ab: „${cards.length} × ${rankName(this.last.rank)}“`, 'info', 'action');
-    this.act(id, `${cards.length} × ${rankName(this.last.rank)}`);
+    const claim = msg`${cards.length} × ${word(rankName(this.last.rank))}`;
+    this.say(cards.length === 1 ? msg`${this.name(id)} legt 1 Karte ab: „${claim}“` : msg`${this.name(id)} legt ${cards.length} Karten ab: „${claim}“`, 'info', 'action');
+    this.act(id, claim);
     this.next(1);
   }
 
@@ -60,7 +62,9 @@ export class Room extends TurnRoom {
     const truth = L.cards.every((c) => c[0] === L.rank);
     const taker = truth ? id : L.by;
     this.reveal = { caller: id, by: L.by, cards: [...L.cards], rank: L.rank, truth, taker };
-    this.say(`${this.name(id)} ruft „Mogeln!“ – aufgedeckt: ${L.cards.length} × ${rankName(L.rank)} ${truth ? 'stimmte' : 'war gelogen'}, ${this.name(taker)} nimmt den Stapel (${this.pile.length})`, truth ? 'info' : 'win');
+    const claim = msg`${L.cards.length} × ${word(rankName(L.rank))}`;
+    this.say(truth ? msg`${this.name(id)} ruft „Mogeln!“ – aufgedeckt: ${claim} stimmte, ${this.name(taker)} nimmt den Stapel (${this.pile.length})`
+      : msg`${this.name(id)} ruft „Mogeln!“ – aufgedeckt: ${claim} war gelogen, ${this.name(taker)} nimmt den Stapel (${this.pile.length})`, truth ? 'info' : 'win');
     this.act(id, 'Mogeln!');
     this.act(L.by, truth ? 'stimmte' : 'gelogen');
     this.hands[taker].push(...this.pile);
@@ -71,7 +75,7 @@ export class Room extends TurnRoom {
     this.onTurnStart();
   }
 
-  win(id) { this.finishRound([id], `${this.name(id)} ist alle Karten los und gewinnt`, { [id]: 1 }); }
+  win(id) { this.finishRound([id], msg`${this.name(id)} ist alle Karten los und gewinnt`, { [id]: 1 }); }
 
   onDropOut(p) {
     this.pile.unshift(...(this.hands[p.id] || [])); // Karten bleiben im Spiel: unter den Stapel

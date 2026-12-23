@@ -495,7 +495,7 @@ test('Anzeigenamen geändert, interne IDs gleich – alte gespeicherte Tische la
 test('Siegtexte und Rufe mit den neuen Namen', () => {
   const { r, ids: [a] } = setup(UNO, ['Anna', 'Ben']);
   assert.equal(r.lastCardCall(), 'UNO!');
-  assert.equal(r.winText('Anna'), 'Anna gewinnt – UNO!');
+  assert.equal(String(r.winText('Anna')), 'Anna gewinnt – UNO!');
   r.discard = ['5r']; r.hands[a] = ['6r', '7r'];
   r.play(a, '6r');
   assert.ok(r.log.some((l) => l.text === 'Anna: UNO!'));

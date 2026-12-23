@@ -30,7 +30,7 @@
       ["Sonderkarten", "<b>7</b>: der Nächste zieht 2. <b>8</b>: der Nächste setzt aus. <b>Bube</b>: du wünschst dir eine Farbe. Alles Weitere unter „?“."],
     ],
     card,
-    translate,
+    words: translate,
     // „Leg ein ♥ Herz oder einen König“ – was gerade passt
     playHint(g) {
       const suit = g.wish || g.top[1];

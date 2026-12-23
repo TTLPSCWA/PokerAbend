@@ -1,5 +1,6 @@
 // Sortierstation – Förderband aus dem Seed: Dinge mit Farbe und Form, zwei oder drei Kisten, Regel „nach Farbe“ oder „nach Form“.
 import { rng } from '../solo/rng.js';
+import { msg } from '../../message.js';
 
 export const COLORS = [{ name: 'Rot', css: '#D9534F' }, { name: 'Blau', css: '#3C7DD9' }, { name: 'Gelb', css: '#E8B21C' }];
 export const SHAPES = [{ name: 'Kreis' }, { name: 'Quadrat' }, { name: 'Dreieck' }];
@@ -42,7 +43,7 @@ export function evaluate(round, decisions, { noPenalty = false } = {}) {
 }
 export function score(round, payload, { settings = {} } = {}) {
   const e = evaluate(round, payload?.decisions, { noPenalty: settings.noPenalty === true });
-  return { pts: e.pts, ok: e.right > 0, detail: `${e.right} richtig, ${e.wrong} falsch, ${e.missed} verpasst` };
+  return { pts: e.pts, ok: e.right > 0, detail: msg`${e.right} richtig, ${e.wrong} falsch, ${e.missed} verpasst` };
 }
 export function botPayload(round, r = Math.random) {
   const acc = 0.7 + r() * 0.25;

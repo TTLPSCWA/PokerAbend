@@ -13,7 +13,7 @@ function renderer(game, language = 'de', prepare) {
     I18n: { language, html, t: (s) => s, content: (de, en) => (language === 'en' ? en : de) },
     esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     colorMark: (c) => `<i data-colour="${c}"></i>`, svg: (s) => `<svg>${s}</svg>`, backCard: (n) => `<span>${n}</span>`,
-    kitShedding: (d) => { def = d; }, prefs: {}, usePrefs() {},
+    kitShedding: (d) => { def = d; }, prefs: {}, usePrefs() {}, messageText: ({ text }) => text ?? '',
   });
   context.window=context;context.BacklogKit=backlogKitFor(context);
   const capture = () => { context.kitGame = (d) => { def = d; return kitStub(); }; }; capture();

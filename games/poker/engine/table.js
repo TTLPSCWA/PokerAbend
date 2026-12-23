@@ -1,6 +1,7 @@
 // Texas-Hold'em-Engine (No-Limit). Kein Netzwerk, keine Oberfläche – nur Regeln.
 // Der Server ruft startHand(), act(), forceFold() auf und liest den Zustand aus.
 import { newDeck, shuffle, bestHand, omahaBest, compareScores } from './cards.js';
+import { msg, refusal } from '../../../public/message.js';
 
 export const SEATS = 9;
 const STREETS = ['preflop', 'flop', 'turn', 'river'];
@@ -199,7 +200,7 @@ export class Table {
         const to = Math.floor(Number(action.amount));
         if (!Number.isFinite(to)) throw new Error('Ungültiger Betrag');
         if (to > L.maxTo) throw new Error(to > L.stackTo ? 'So viele Chips hast du nicht' : `Pot-Limit: höchstens ${L.maxTo}`);
-        if (to < L.minTo && to !== L.maxTo) throw new Error(`Mindestens ${L.minTo}`);
+        if (to < L.minTo && to !== L.maxTo) throw refusal(msg`Mindestens ${L.minTo}`);
         if (to <= h.currentBet) throw new Error('Das ist keine Erhöhung');
         const increment = to - h.currentBet;
         const wasBet = h.currentBet === 0;

@@ -7,6 +7,7 @@
 // Wer zuerst das Ziel (10.000) erreicht, löst die letzte Runde aus: alle anderen haben noch einen Zug (abschaltbar). Am meisten gewinnt.
 import { TurnRoom } from '../../server/turn-room.js';
 import { die } from '../../server/random.js';
+import { joined, msg, number, refusal } from '../../public/message.js';
 
 const base = (f) => (f === 1 ? 1000 : f * 100);
 // Beste Wertung für genau diese Würfel – jeder Würfel muss punkten, sonst -1
@@ -84,11 +85,11 @@ export class Room extends TurnRoom {
     if (this.rolled) throw new Error('Erst punktende Würfel herauslegen');
     this.lastLoss = null;
     this.dice = Array.from({ length: this.remaining }, () => this.roll());
-    this.say(`${this.name(id)} würfelt ${this.dice.join(' ')}`, 'info', 'action');
-    this.act(id, `würfelt ${this.dice.join(' ')}`);
+    this.say(msg`${this.name(id)} würfelt ${this.dice.join(' ')}`, 'info', 'action');
+    this.act(id, msg`würfelt ${this.dice.join(' ')}`);
     if (!canScore(this.dice, this.scoring())) {
-      this.say(`Nichts punktet – ${this.turnPoints ? `${this.turnPoints} Punkte verloren` : 'Zug vorbei'}`, 'warn');
-      this.act(id, this.turnPoints ? `Niete: −${this.turnPoints}` : 'Niete');
+      this.say(this.turnPoints ? msg`Nichts punktet – ${this.turnPoints} Punkte verloren` : 'Nichts punktet – Zug vorbei', 'warn');
+      this.act(id, this.turnPoints ? msg`Niete: −${this.turnPoints}` : 'Niete');
       this.lastLoss = { id, points: this.turnPoints, dice: [...this.dice] };
       this.turnPoints = 0;
       return this.endTurn(id);
@@ -109,8 +110,8 @@ export class Room extends TurnRoom {
     this.remaining -= idx.length;
     this.dice = this.dice.filter((_, i) => !idx.includes(i));
     this.rolled = false;
-    this.say(`${this.name(id)} legt ${vals.join(' ')} heraus: +${pts} (Zug ${this.turnPoints})`, 'info', 'action');
-    this.act(id, `+${pts} (${this.turnPoints})`);
+    this.say(msg`${this.name(id)} legt ${vals.join(' ')} heraus: +${pts} (Zug ${this.turnPoints})`, 'info', 'action');
+    this.act(id, msg`+${pts} (${this.turnPoints})`);
     if (this.remaining === 0) {
       this.remaining = 6; this.dice = [];
       this.say('Alle sechs haben gepunktet – weiter mit allen sechs!', 'react');
@@ -122,15 +123,15 @@ export class Room extends TurnRoom {
     this.requireTurn(id);
     if (this.rolled) throw new Error('Erst punktende Würfel herauslegen');
     if (!this.turnPoints) throw new Error('Noch keine Punkte in diesem Zug');
-    if (!this.canBank(id)) throw new Error(`Zum Einstieg brauchst du mindestens ${this.settings.entry} Punkte in einem Zug`);
+    if (!this.canBank(id)) throw refusal(msg`Zum Einstieg brauchst du mindestens ${this.settings.entry} Punkte in einem Zug`);
     this.banked[id] += this.turnPoints;
     this.entered.add(id);
-    this.say(`${this.name(id)} schreibt ${this.turnPoints} an (gesamt ${this.banked[id]})`, 'win');
-    this.act(id, `schreibt ${this.turnPoints} an`);
+    this.say(msg`${this.name(id)} schreibt ${this.turnPoints} an (gesamt ${this.banked[id]})`, 'win');
+    this.act(id, msg`schreibt ${this.turnPoints} an`);
     if (!this.final && this.banked[id] >= this.settings.target) {
       if (!this.settings.lastRound) return this.finish();
       this.final = { by: id, left: new Set(this.order.filter((p) => p !== id)) };
-      this.say(`${this.name(id)} hat ${this.settings.target} erreicht – alle anderen haben noch einen Zug`, 'warn');
+      this.say(msg`${this.name(id)} hat ${this.settings.target} erreicht – alle anderen haben noch einen Zug`, 'warn');
     }
     this.endTurn(id);
   }
@@ -147,14 +148,14 @@ export class Room extends TurnRoom {
   finish() {
     const best = Math.max(...this.order.map((p) => this.banked[p]));
     const winners = this.order.filter((p) => this.banked[p] === best);
-    const list = [...this.order].sort((a, b) => this.banked[b] - this.banked[a]).map((p) => `${this.name(p)} ${this.banked[p].toLocaleString('de-DE')}`).join(', ');
-    this.finishRound(winners, `${winners.map((p) => this.name(p)).join(' und ')} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'} mit ${best.toLocaleString('de-DE')} Punkten (${list})`,
+    const list = joined([...this.order].sort((a, b) => this.banked[b] - this.banked[a]).map((p) => msg`${this.name(p)} ${number(this.banked[p])}`), ', ');
+    this.finishRound(winners, msg`${this.winLine(winners)} mit ${number(best)} Punkten (${list})`,
       Object.fromEntries(this.order.map((p) => [p, this.banked[p]])));
   }
 
   // Zeit abgelaufen: alle punktenden Würfel herauslegen, dann aufhören, wenn das geht – sonst weiterwürfeln
   onTimeout(id) {
-    this.say(`${this.name(id)} war zu langsam – der Computer spielt den Schritt`, 'warn');
+    this.say(msg`${this.name(id)} war zu langsam – der Computer spielt den Schritt`, 'warn');
     if (this.rolled) { this.take(id, bestTake(this.dice, this.scoring()).idx); }
     if (this.currentId !== id) return;
     if (this.canBank(id)) this.bank(id); else this.throwDice(id);

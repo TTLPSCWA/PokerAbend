@@ -1,4 +1,5 @@
 import { TurnRoom } from '../../server/turn-room.js';
+import { msg } from '../../public/message.js';
 export const adjacent = (cell, size) => {
   const r = Math.floor(cell / size), c = cell % size;
   return [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0]].map(([dr, dc]) => [r + dr, c + dc]).filter(([a, b]) => a >= 0 && a < size && b >= 0 && b < size).map(([a, b]) => a * size + b);
@@ -57,9 +58,9 @@ export class Room extends TurnRoom {
     this.requireTurn(id);
     if (!Number.isInteger(cell) || cell < 0 || cell >= this.board.length || this.board[cell] !== null) throw new Error('Wähle ein freies Hex-Feld');
     this.board[cell] = this.colors[id]; this.last = cell; this.placements++;
-    this.act(id, `${String.fromCharCode(65 + cell % this.size)}${Math.floor(cell / this.size) + 1}`);
+    this.act(id, msg`${String.fromCharCode(65 + cell % this.size)}${Math.floor(cell / this.size) + 1}`);
     this.path = connection(this.board, this.size, this.colors[id]);
-    if (this.path.length) this.finishRound([id], `${this.name(id)} verbindet beide Ränder und gewinnt.`, { [id]: 1 }); else this.next();
+    if (this.path.length) this.finishRound([id], msg`${this.name(id)} verbindet beide Ränder und gewinnt.`, { [id]: 1 }); else this.next();
   }
   swapSides(id) {
     this.requireTurn(id);
@@ -68,7 +69,7 @@ export class Room extends TurnRoom {
     this.swapped = true; this.act(id, 'tauscht die Seiten'); this.next();
   }
   onTimeout(id) { this.place(id, botCell(this.board, this.size, this.colors[id])); }
-  onDropOut(p) { const winner = this.order.find((id) => id !== p.id); if (winner) this.finishRound([winner], `${this.name(winner)} gewinnt durch Aufgabe.`, { [winner]: 1 }); }
+  onDropOut(p) { const winner = this.order.find((id) => id !== p.id); if (winner) this.finishRound([winner], msg`${this.name(winner)} gewinnt durch Aufgabe.`, { [winner]: 1 }); }
   publicPlayer(p) { return { color: this.colors[p.id] ?? null }; }
   gameView(id) { return { board: [...this.board], size: this.size, colors: { ...this.colors }, path: [...this.path], last: this.last, canSwap: this.phase === 'playing' && this.canSwap(id), legal: this.phase === 'playing' && this.currentId === id ? this.board.flatMap((v, i) => v === null ? [i] : []) : [] }; }
 }

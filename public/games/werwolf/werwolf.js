@@ -72,7 +72,7 @@
         ? I18n.html`<details class="ww-last"><summary>Letzte Abstimmung (Tag ${g.lastVote.day}): ${g.lastVote.executed ? I18n.html`${nm(S, g.lastVote.executed)} hingerichtet` : tx('niemand', 'nobody')}</summary><ul>${Object.entries(g.lastVote.votes).map(([a, b]) => `<li>${nm(S, a)} → ${b ? nm(S, b) : tx('Enthaltung', 'abstained')}</li>`).join('')}</ul></details>` : '';
       const deaths = g.deaths.length ? I18n.html`<div class="ww-deaths"><small>Gestorben:</small> ${g.deaths.map((d) => `<i>${nm(S, d.id)}${d.role ? ` (${role(d.role)})` : ''}${d.cause === 'weg' ? tx(' · weg', ' · left') : ''}</i>`).join('')}</div>` : '';
       const secret = g.roles ? I18n.html`<details class="ww-secret" open><summary>Alle Rollen (nur Tote sehen das)</summary><ul>${S.players.filter((p) => g.roles[p.id]).map((p) => `<li class="${g.alive.includes(p.id) ? '' : 'dead'}"><b>${esc(p.name)}</b> ${role(g.roles[p.id])}</li>`).join('')}</ul>
-        ${g.nightLog ? `<ol class="ww-nlog">${g.nightLog.slice(-14).map((t) => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}</details>` : '';
+        ${g.nightLog ? `<ol class="ww-nlog">${g.nightLog.map((text, i) => ({ text, m: g.nightLogM?.[i] })).slice(-14).map((entry) => `<li>${esc(messageText(entry))}</li>`).join('')}</ol>` : ''}</details>` : '';
       const seen = g.seen && g.seen.length ? I18n.html`<div class="ww-seen"><small>Deine Visionen:</small> ${g.seen.map((x) => `<i>${nm(S, x.id)}: ${role(x.role)}</i>`).join('')}</div>` : '';
       const alive = I18n.html`<div class="ww-alive" aria-label="Lebende Spieler"><small>Am Leben (${g.alive.length}):</small> ${g.alive.map((id) => `<i>${nm(S, id)}</i>`).join('')}</div>`;
       const W = WorldKit, t = W.t;

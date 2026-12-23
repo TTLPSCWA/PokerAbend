@@ -6,6 +6,7 @@
 // Hausregel „Einsen zählen als Joker“: Einsen zählen bei jedem Gebot mit (außer bei Geboten auf Einsen).
 import { TurnRoom } from '../../server/turn-room.js';
 import { die } from '../../server/random.js';
+import { msg, refusal } from '../../public/message.js';
 
 export class Room extends TurnRoom {
   static OPTIONS = [
@@ -40,12 +41,12 @@ export class Room extends TurnRoom {
     this.requireTurn(id);
     n = Math.floor(Number(n)); face = Math.floor(Number(face));
     if (!(face >= 1 && face <= 6)) throw new Error('Die Augenzahl geht von 1 bis 6');
-    if (!(n >= 1 && n <= this.total())) throw new Error(`Es liegen nur ${this.total()} Würfel auf dem Tisch`);
+    if (!(n >= 1 && n <= this.total())) throw refusal(msg`Es liegen nur ${this.total()} Würfel auf dem Tisch`);
     if (!this.higher(n, face)) throw new Error('Das Gebot muss höher sein: mehr Würfel oder dieselbe Anzahl mit höherer Augenzahl');
     this.bid = { by: id, n, face };
     this.reveal = null;
-    this.say(`${this.name(id)} bietet: mindestens ${n} × ${face}`, 'info', 'action');
-    this.act(id, `${n} × ${face}`);
+    this.say(msg`${this.name(id)} bietet: mindestens ${n} × ${face}`, 'info', 'action');
+    this.act(id, msg`${n} × ${face}`);
     this.next(1);
   }
 
@@ -57,16 +58,16 @@ export class Room extends TurnRoom {
     const truth = count >= B.n;
     const loser = truth ? id : B.by;
     this.reveal = { doubter: id, bidder: B.by, bid: { n: B.n, face: B.face }, count, truth, loser, cups: Object.fromEntries(this.order.map((p) => [p, [...this.cups[p]]])) };
-    this.say(`${this.name(id)} ruft „Lüge!“ – gezählt: ${count} × ${B.face}, geboten waren ${B.n}. ${this.name(loser)} verliert einen Würfel`, truth ? 'info' : 'win');
+    this.say(msg`${this.name(id)} ruft „Lüge!“ – gezählt: ${count} × ${B.face}, geboten waren ${B.n}. ${this.name(loser)} verliert einen Würfel`, truth ? 'info' : 'win');
     this.act(id, 'Lüge!');
     this.cups[loser].pop();
     this.bid = null;
     let startIdx = this.order.indexOf(loser);
     if (!this.cups[loser].length) {
-      this.say(`${this.name(loser)} hat keine Würfel mehr und scheidet aus`, 'win');
+      this.say(msg`${this.name(loser)} hat keine Würfel mehr und scheidet aus`, 'win');
       this.order.splice(startIdx, 1);
       delete this.cups[loser];
-      if (this.order.length === 1) { const w = this.order[0]; return this.finishRound([w], `${this.name(w)} gewinnt Lügenwürfel`, { [w]: 1 }); }
+      if (this.order.length === 1) { const w = this.order[0]; return this.finishRound([w], msg`${this.name(w)} gewinnt Lügenwürfel`, { [w]: 1 }); }
       if (startIdx >= this.order.length) startIdx = 0;
     }
     this.rollAll();

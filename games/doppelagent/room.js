@@ -3,6 +3,7 @@ import {TurnRoom} from '../../server/turn-room.js';
 import {cleanAnswer} from '../party-room.js';
 import {LOCATIONS} from './locations.js';
 import {decide} from './bot.js';
+import { msg } from '../../public/message.js';
 export class Room extends TurnRoom{
   static OPTIONS=[{key:'rounds',label:'Anzahl Runden',type:'number',min:1,max:15},{key:'minutes',label:'Minuten pro Agentenrunde',type:'number',min:5,max:10},{key:'voteSecs',label:'Zeit für eine Anklage in Sekunden',type:'number',min:15,max:90}];
   defaultSettings(){return {rounds:5,minutes:8,voteSecs:30};}
@@ -11,7 +12,7 @@ export class Room extends TurnRoom{
   available(){return LOCATIONS.filter(x=>!this.excluded.includes(x.id));}
   setLocations(id,ids){this.requireHost(id);if(this.busy)throw Error('Orte nur zwischen den Partien ändern');if(!Array.isArray(ids)||ids.some(x=>!LOCATIONS.some(l=>l.id===x))||new Set(ids).size!==ids.length||ids.length>=LOCATIONS.length)throw Error('Wähle gültige Orte und lasse mindestens einen übrig');this.excluded=[...ids];}
   setupRound(){this.gamePts=Object.fromEntries(this.order.map(id=>[id,0]));this.q=0;this.reveals=[];this.begin();}
-  begin(repeat=false){this.key=randomUUID();if(!repeat)this.q++;const places=this.available();this.location=places[this.randomInt(places.length)];this.spy=this.order[this.randomInt(this.order.length)];const roles=[...this.location.roles];for(let i=roles.length-1;i>0;i--){const j=this.randomInt(i+1);[roles[i],roles[j]]=[roles[j],roles[i]];}let n=0;this.roles=Object.fromEntries(this.order.filter(id=>id!==this.spy).map(id=>[id,roles[n++%roles.length]]));this.asker=this.order[(this.q-1)%this.order.length];this.previous=null;this.target=null;this.transcript=[];this.accusers=new Set();this.voteState=null;this.stage='ask';this.revision++;this.deadline=this.clock.now()+this.settings.minutes*60000;this.summary=null;this.act(null,`Agentenrunde ${this.q}`);}
+  begin(repeat=false){this.key=randomUUID();if(!repeat)this.q++;const places=this.available();this.location=places[this.randomInt(places.length)];this.spy=this.order[this.randomInt(this.order.length)];const roles=[...this.location.roles];for(let i=roles.length-1;i>0;i--){const j=this.randomInt(i+1);[roles[i],roles[j]]=[roles[j],roles[i]];}let n=0;this.roles=Object.fromEntries(this.order.filter(id=>id!==this.spy).map(id=>[id,roles[n++%roles.length]]));this.asker=this.order[(this.q-1)%this.order.length];this.previous=null;this.target=null;this.transcript=[];this.accusers=new Set();this.voteState=null;this.stage='ask';this.revision++;this.deadline=this.clock.now()+this.settings.minutes*60000;this.summary=null;this.act(null,msg`Agentenrunde ${this.q}`);}
   get currentId(){return this.phase==='playing'?(this.stage==='ask'?this.asker:this.stage==='answer'?this.target:null):null;}
   onTurnStart(){}
   guard(id,d,stage=null){if(this.gamePaused)throw Error('Das Spiel ist angehalten');if(this.phase!=='playing'||!this.order.includes(id)||this.stage==='reveal')throw Error('Du spielst gerade nicht mit');if(d?.key!==this.key)throw Error('Diese Runde ist nicht mehr aktuell');if(this.deadline&&this.clock.now()>=this.deadline)throw Error('Die Zeit ist abgelaufen');if(stage&&this.stage!==stage)throw Error('Diese Stufe ist beendet');}

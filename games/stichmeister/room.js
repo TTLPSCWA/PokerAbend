@@ -1,4 +1,6 @@
 import {randomUUID} from 'node:crypto';import {TurnRoom} from '../../server/turn-room.js';import {shuffle} from '../../server/random.js';import {newDeck,legal,winner,score} from './rules.js';import {decide,fallback} from './bot.js';
+import { cardName } from '../french-cards.js';
+import { msg, word } from '../../public/message.js';
 export class Room extends TurnRoom{
  static OPTIONS=[{key:'rounds',label:'Blätter pro Partie',type:'number',min:1,max:20},{key:'maxCards',label:'Maximale Handgröße',type:'number',min:1,max:8},{key:'trumpMode',label:'Trumpfvereinbarung',type:'select',values:[{value:'reveal',label:'Aufgedeckte Karte'},{value:'none',label:'Ohne Trumpf'}]},{key:'turnTime',label:'Zeit pro Entscheidung in Sekunden (0 = ohne)',type:'number',min:0,max:300}];
  defaultSettings(){return {rounds:8,maxCards:8,trumpMode:'reveal',turnTime:45};}
@@ -10,8 +12,8 @@ export class Room extends TurnRoom{
   for(let i=0;i<this.handSize*this.order.length;i++)this.hands[this.order[i%this.order.length]].push(deck.shift());this.trump=this.settings.trumpMode==='reveal'?deck.shift():null;this.stock=deck;
  }
  guard(id,d,stage){this.requireTurn(id);if(d?.key!==this.key||d.revision!==this.revision)throw Error('Dieser Spielstand ist nicht mehr aktuell');if(this.stage!==stage)throw Error('Diese Aktion gehört nicht zu dieser Phase');}
- bid(id,d){this.guard(id,d,'bid');if(!Number.isInteger(d.amount)||d.amount<0||d.amount>this.handSize)throw Error('Ansage muss zwischen null und Handgröße liegen');this.bids[id]=d.amount;this.revision++;this.act(id,`sagt ${d.amount} Stiche an`);if(Object.keys(this.bids).length===this.order.length){this.stage='play';this.turn=this.leader;}else this.next();}
- play(id,d){this.guard(id,d,'play');if(!legal(this.hands[id],this.trick).includes(d.card))throw Error('Eigene Karte wählen und Farbe bedienen');this.hands[id].splice(this.hands[id].indexOf(d.card),1);this.trick.push({id,card:d.card});this.played.push(d.card);this.revision++;this.act(id,`spielt ${d.card}`);
+ bid(id,d){this.guard(id,d,'bid');if(!Number.isInteger(d.amount)||d.amount<0||d.amount>this.handSize)throw Error('Ansage muss zwischen null und Handgröße liegen');this.bids[id]=d.amount;this.revision++;this.act(id,msg`sagt ${d.amount} Stiche an`);if(Object.keys(this.bids).length===this.order.length){this.stage='play';this.turn=this.leader;}else this.next();}
+ play(id,d){this.guard(id,d,'play');if(!legal(this.hands[id],this.trick).includes(d.card))throw Error('Eigene Karte wählen und Farbe bedienen');this.hands[id].splice(this.hands[id].indexOf(d.card),1);this.trick.push({id,card:d.card});this.played.push(d.card);this.revision++;this.act(id,msg`spielt ${word(cardName(d.card))}`);
   if(this.trick.length<this.order.length){this.next();return;}const won=winner(this.trick,this.trump?.[1]);this.taken[won]++;this.lastTrick={winner:won,cards:this.trick.map(p=>({...p}))};this.trick=[];this.turn=this.order.indexOf(won);
   if(!this.hands[id].length){const points=Object.fromEntries(this.order.map(p=>[p,score(this.bids[p],this.taken[p])]));for(const p of this.order)this.totals[p]+=points[p];this.lastDeal={no:this.dealNo,bids:{...this.bids},taken:{...this.taken},points};this.stage='deal-over';if(this.dealNo===this.settings.rounds){const top=Math.max(...Object.values(this.totals));this.finishRound(this.order.filter(p=>this.totals[p]===top),'Stichmeister: höchste Gesamtpunktzahl gewinnt',{...this.totals});}}
  }

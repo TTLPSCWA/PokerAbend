@@ -1,5 +1,6 @@
 // Gedächtnisküche – Rezept (Zutatenfolge) aus dem Seed, Wertung der nachgetippten Folge.
 import { rng } from '../solo/rng.js';
+import { msg } from '../../message.js';
 
 export const INGREDIENTS = [
   { name: 'Möhre', icon: '🥕' }, { name: 'Zwiebel', icon: '🧅' }, { name: 'Tomate', icon: '🍅' }, { name: 'Käse', icon: '🧀' },
@@ -21,7 +22,7 @@ export function score(round, payload, { elapsedMs = 0 } = {}) {
   while (k < taps.length && taps[k] === round.expected[k]) k++;
   const full = k === round.expected.length;
   const bonus = full ? Math.max(0, 10 - Math.floor(elapsedMs / 3000)) : 0;
-  return { pts: k * 10 + (full ? 20 : 0) + bonus, ok: full, detail: `${k} von ${round.expected.length}` };
+  return { pts: k * 10 + (full ? 20 : 0) + bonus, ok: full, detail: msg`${k} von ${round.expected.length}` };
 }
 export function botPayload(round, r = Math.random) {
   const full = r() < 0.65;

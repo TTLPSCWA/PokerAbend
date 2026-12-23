@@ -6,6 +6,7 @@
 // WICHTIG: Wo die Schiffe des Gegners liegen, verlässt den Server erst nach Spielende – vorher nur Treffer, Wasser und versenkte Schiffe.
 import { TurnRoom } from '../../server/turn-room.js';
 import { SKINS, DEFAULT_SKIN } from './skins.js';
+import { msg, refusal, word } from '../../public/message.js';
 
 export const SIZE = 10;
 export const FLEETS = { standard: [5, 4, 3, 3, 2], classic: [5, 4, 4, 3, 3, 3, 2, 2, 2, 2] };
@@ -30,11 +31,11 @@ export function around(cell) {
 }
 // Prüft eine ganze Flotte: [{ cell, horizontal }] in der Reihenfolge der Flotte → [{ size, cells }] oder Fehler
 export function buildFleet(list, fleet, touch) {
-  if (!Array.isArray(list) || list.length !== fleet.length) throw new Error(`Bitte alle ${fleet.length} Schiffe setzen`);
+  if (!Array.isArray(list) || list.length !== fleet.length) throw refusal(msg`Bitte alle ${fleet.length} Schiffe setzen`);
   const taken = new Map(); // Zelle → Schiff
   const ships = fleet.map((size, k) => {
     const cells = shipCells(Number(list[k]?.cell), size, !!list[k]?.horizontal);
-    if (!cells) throw new Error(`${SHIP_NAME[size]} passt nicht aufs Meer`);
+    if (!cells) throw refusal(msg`${word(SHIP_NAME[size])} passt nicht aufs Meer`);
     return { size, cells };
   });
   ships.forEach((s, k) => s.cells.forEach((c) => {
@@ -110,12 +111,12 @@ export class Room extends TurnRoom {
     if (this.ready.has(id)) throw new Error('Deine Flotte steht schon');
     this.ships[id] = buildFleet(list, this.fleet(), this.settings.touch);
     this.ready.add(id);
-    this.say(`${this.name(id)} ist bereit`, 'info', 'action');
+    this.say(msg`${this.name(id)} ist bereit`, 'info', 'action');
     this.act(id, 'bereit');
     if (this.order.every((p) => this.ready.has(p))) {
       this.step = 'shoot';
       this.turn = 0;
-      this.say(`Alle Schiffe gesetzt – ${this.name(this.order[0])} schießt zuerst`, 'cards');
+      this.say(msg`Alle Schiffe gesetzt – ${this.name(this.order[0])} schießt zuerst`, 'cards');
       this.moveNo++;
     }
   }
@@ -124,7 +125,7 @@ export class Room extends TurnRoom {
     if (this.phase !== 'playing' || this.step !== 'place' || !this.ready.has(id)) throw new Error('Gerade nicht möglich');
     this.ready.delete(id);
     delete this.ships[id];
-    this.say(`${this.name(id)} stellt nochmal um`, 'info', 'action');
+    this.say(msg`${this.name(id)} stellt nochmal um`, 'info', 'action');
   }
 
   // ---------- Schießen ----------
@@ -139,22 +140,22 @@ export class Room extends TurnRoom {
     const k = this.ships[foe].findIndex((s) => s.cells.includes(cell));
     if (k < 0) {
       this.shots[id][cell] = 'miss';
-      this.say(`${this.name(id)}: ${cellName(cell)} – Wasser`, 'info', 'action');
-      this.act(id, `${cellName(cell)} Wasser`);
+      this.say(msg`${this.name(id)}: ${cellName(cell)} – Wasser`, 'info', 'action');
+      this.act(id, msg`${cellName(cell)} Wasser`);
       return this.next(1);
     }
     this.shots[id][cell] = 'hit';
     const ship = this.ships[foe][k];
     if (ship.cells.every((c) => this.shots[id][c] === 'hit')) {
       this.sunk[id].push(k);
-      this.say(`${this.name(id)}: ${cellName(cell)} – ${SHIP_NAME[ship.size]} versenkt!`, 'react');
-      this.act(id, `${cellName(cell)} versenkt!`);
+      this.say(msg`${this.name(id)}: ${cellName(cell)} – ${word(SHIP_NAME[ship.size])} versenkt!`, 'react');
+      this.act(id, msg`${cellName(cell)} versenkt!`);
       if (this.sunk[id].length === this.ships[foe].length) {
-        return this.finishRound([id], `${this.name(id)} versenkt die ganze Flotte und gewinnt!`, { [id]: 1 });
+        return this.finishRound([id], msg`${this.name(id)} versenkt die ganze Flotte und gewinnt!`, { [id]: 1 });
       }
     } else {
-      this.say(`${this.name(id)}: ${cellName(cell)} – Treffer`, 'info', 'action');
-      this.act(id, `${cellName(cell)} Treffer`);
+      this.say(msg`${this.name(id)}: ${cellName(cell)} – Treffer`, 'info', 'action');
+      this.act(id, msg`${cellName(cell)} Treffer`);
     }
     if (!this.settings.again) this.next(1);
   }
@@ -163,7 +164,7 @@ export class Room extends TurnRoom {
     if (this.step !== 'shoot' || !id) return;
     if (this.variant === 'salvo') return this.salvo(id, this.salvoTargets(id));
     const free = [...Array(SIZE * SIZE).keys()].filter((c) => !this.shots[id][c]);
-    this.say(`${this.name(id)} war zu langsam – es wird zufällig geschossen`, 'warn');
+    this.say(msg`${this.name(id)} war zu langsam – es wird zufällig geschossen`, 'warn');
     this.shoot(id, free[Math.floor(Math.random() * free.length)]);
   }
 
@@ -189,7 +190,7 @@ export class Room extends TurnRoom {
     }
     this.lastSalvo = { round: this.salvoRound, shots: result }; this.salvos = {}; this.salvoRound++; this.moveNo++;
     const winners = this.order.filter((who) => this.sunk[who].length === this.ships[this.other(who)].length);
-    if (winners.length) return this.finishRound(winners.length === 1 ? winners : [], winners.length === 1 ? `${this.name(winners[0])} versenkt die Flotte mit einer Salve` : 'Beide Flotten gleichzeitig versenkt – unentschieden', winners.length === 1 ? { [winners[0]]: 1 } : {});
+    if (winners.length) return this.finishRound(winners.length === 1 ? winners : [], winners.length === 1 ? msg`${this.name(winners[0])} versenkt die Flotte mit einer Salve` : 'Beide Flotten gleichzeitig versenkt – unentschieden', winners.length === 1 ? { [winners[0]]: 1 } : {});
     this.say('Beide Salven sind aufgedeckt');
   }
 

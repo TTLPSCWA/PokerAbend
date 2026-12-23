@@ -9,6 +9,7 @@ import { BaseRoom, AVATARS, HISTORY_ROUNDS } from '../../server/base-room.js';
 import { maintenance } from '../../server/maintenance.js';
 import { isSebastian } from './sebastian.js';
 import {savedBotLevel,effectiveBotLevel} from '../bot-levels.js';
+import { joined, msg, number, refusal, word } from '../../public/message.js';
 
 export const DEFAULT_SETTINGS = {
   smallBlind: 50,
@@ -154,7 +155,7 @@ export class Room extends BaseRoom {
     if (seated >= this.settings.maxPlayers) throw new Error('Der Tisch ist voll');
     this.table.sit(seat, { id, name: p.name, stack: p.bank });
     p.bank = 0; p.seat = seat; p.leaveAfterHand = false;
-    this.say(`${p.name} setzt sich`);
+    this.say(msg`${p.name} setzt sich`);
     this.maybeStart();
   }
 
@@ -164,7 +165,7 @@ export class Room extends BaseRoom {
     if (p.seat === null || p.kicked) return;
     if (this.handRunning && this.table.hand.players[p.seat]) {
       p.leaveAfterHand = !p.leaveAfterHand;
-      this.say(p.leaveAfterHand ? `${p.name} steht nach der Hand auf` : `${p.name} bleibt doch sitzen`);
+      this.say(p.leaveAfterHand ? msg`${p.name} steht nach der Hand auf` : msg`${p.name} bleibt doch sitzen`);
       return;
     }
     this.doStand(p);
@@ -177,7 +178,7 @@ export class Room extends BaseRoom {
     p.bank = s.stack; p.seat = null; p.leaveAfterHand = false; p.sebPause = false;
     p.lastSeat = seat;
     p.sitLock = this.table.handNo + 1; // diese Hand läuft ohne ihn
-    this.say(`${p.name} steht auf`);
+    this.say(msg`${p.name} steht auf`);
   }
 
   // Gesperrt, bis die ausgesetzte Hand begonnen hat. Wer sich während dieser Hand setzt, bekommt erst danach Karten.
@@ -194,7 +195,7 @@ export class Room extends BaseRoom {
     this.table.seats[p.seat].sittingOut = value;
     p.sebPause = value && isSebastian(p.name); // Easter Egg, nur bei Pause per Knopf
     p.missed = 0;
-    this.say(value ? `${p.name} macht Pause` : `${p.name} ist wieder dabei`);
+    this.say(value ? msg`${p.name} macht Pause` : msg`${p.name} ist wieder dabei`);
     if (!value) this.maybeStart();
   }
 
@@ -206,12 +207,12 @@ export class Room extends BaseRoom {
     if (this.handRunning && this.table.hand.players[p.seat] && !this.table.hand.players[p.seat].folded) throw new Error('Warte bis die Hand vorbei ist');
     const r = this.settings.rebuy;
     if (r === 'off') throw new Error('Nachkaufen ist an diesem Tisch aus');
-    if (r !== 'unlimited' && p.rebuys >= Number(r)) throw new Error(`Maximal ${r}× nachkaufen`);
+    if (r !== 'unlimited' && p.rebuys >= Number(r)) throw refusal(msg`Maximal ${r}× nachkaufen`);
     s.stack = this.settings.startStack;
     s.sittingOut = false;
     p.sebPause = false;
     p.rebuys++; p.buyIn += this.settings.startStack;
-    this.say(`${p.name} kauft ${fmt(this.settings.startStack)} Chips nach`);
+    this.say(msg`${p.name} kauft ${number(this.settings.startStack)} Chips nach`);
     this.maybeStart();
   }
 
@@ -226,7 +227,7 @@ export class Room extends BaseRoom {
     this.blindTick();
     if (!this.handRunning) this.applyBlinds();
     const onlyFun = Object.keys(input || {}).every((k) => ['nudge', 'nudgeLines', 'foldLines', 'gifts', 'oddsMode'].includes(k));
-    this.say(onlyFun ? 'Sprüche und Anstupsen geändert' : 'Tischregeln geändert' + (this.handRunning ? ' – gilt ab der nächsten Hand' : ''));
+    this.say(onlyFun ? 'Sprüche und Anstupsen geändert' : this.handRunning ? 'Tischregeln geändert – gilt ab der nächsten Hand' : 'Tischregeln geändert');
   }
 
   // Blinds für die nächste Hand. Mit steigenden Blinds greift ein neues Level immer erst hier, nie mitten in der Hand.
@@ -241,7 +242,8 @@ export class Room extends BaseRoom {
     const i = levelIndex(args);
     const l = levels[i];
     if (i !== this.blind.level) {
-      this.say(`Blinds ${i > this.blind.level ? 'steigen' : 'jetzt'}: Level ${i + 1} – ${fmt(l.sb)}/${fmt(l.bb)}`, 'warn');
+      const blinds = msg`${number(l.sb)}/${number(l.bb)}`;
+      this.say(i > this.blind.level ? msg`Blinds steigen: Level ${i + 1} – ${blinds}` : msg`Blinds jetzt: Level ${i + 1} – ${blinds}`, 'warn');
       this.blind.level = i;
     }
     this.table.smallBlind = l.sb;
@@ -275,8 +277,8 @@ export class Room extends BaseRoom {
     this.requireHost(id);
     if (this.handRunning) throw new Error('Ein neues Spiel geht nur zwischen zwei Händen');
     const list = this.standingsList(null)
-      .map((p) => `${p.name} ${p.net > 0 ? '+' : p.net < 0 ? '−' : '±'}${fmt(Math.abs(p.net))}${p.rebuys ? ` (${p.rebuys}× nachgekauft)` : ''}`);
-    this.say(`Abendstand vor dem neuen Spiel nach ${this.stats.hands} Händen: ${list.join(', ') || 'niemand da'}`, 'summary');
+      .map((p) => { const net = msg`${p.name} ${p.net > 0 ? '+' : p.net < 0 ? '−' : '±'}${number(Math.abs(p.net))}`; return p.rebuys ? msg`${net} (${p.rebuys}× nachgekauft)` : net; });
+    this.say(msg`Abendstand vor dem neuen Spiel nach ${this.stats.hands} Händen: ${list.length ? joined(list, ', ') : msg`niemand da`}`, 'summary');
     this.clock.clearTimeout(this.nextTimer); this.nextTimer = null; this.nextAt = null;
     this.clock.clearTimeout(this.turnTimer); this.turnTimer = null; this.deadline = null;
     this.clock.clearTimeout(this.nudgeTimer); this.nudgeTimer = null; this.nudgeKey = null;
@@ -291,7 +293,7 @@ export class Room extends BaseRoom {
     this.table.hand = null;
     this.resetBlinds();
     this.applyBlinds();
-    this.say(`Neues Spiel – alle haben wieder ${fmt(start)} Chips`, 'warn');
+    this.say(msg`Neues Spiel – alle haben wieder ${number(start)} Chips`, 'warn');
   }
 
   // ---------- Chips verschenken: nur Spielgeld, nur mit Zustimmung, nur zwischen zwei Händen ----------
@@ -312,12 +314,12 @@ export class Room extends BaseRoom {
     g.timer = this.clock.setTimeout(() => {
       if (this.gifts.get(g.id) !== g) return;
       this.dropGift(g);
-      this.say(`Das Geschenk von ${from.name} an ${to.name} ist abgelaufen`, 'react');
+      this.say(msg`Das Geschenk von ${from.name} an ${to.name} ist abgelaufen`, 'react');
       this.onChange('state');
     }, this.giftTtl);
     g.timer.unref?.();
     this.gifts.set(g.id, g);
-    this.say(`${from.name} möchte ${to.name} ${fmt(n)} Chips schenken`, 'react');
+    this.say(msg`${from.name} möchte ${to.name} ${number(n)} Chips schenken`, 'react');
     return g;
   }
 
@@ -328,18 +330,19 @@ export class Room extends BaseRoom {
     const to = this.players.get(g.to);
     if (!accept) {
       this.dropGift(g);
-      this.say(`${to.name} lehnt das Geschenk von ${from.name} ab`, 'react');
+      this.say(msg`${to.name} lehnt das Geschenk von ${from.name} ab`, 'react');
       return false;
     }
     if (this.handRunning) throw new Error('Annehmen geht erst, wenn die Hand vorbei ist');
     this.dropGift(g);
-    if (this.chipsOf(from) < g.amount) throw new Error(`${from.name} hat nicht mehr genug Chips`);
+    if (this.chipsOf(from) < g.amount) throw refusal(msg`${from.name} hat nicht mehr genug Chips`);
     this.setChips(from, this.chipsOf(from) - g.amount);
     this.setChips(to, this.chipsOf(to) + g.amount);
     // Zählt wie ein Einkauf: am Plus/Minus des Abends ändert ein Geschenk nichts
     from.buyIn -= g.amount;
     to.buyIn += g.amount;
-    this.say(`${from.name} schenkt ${to.name} ${fmt(g.amount)} Chips${g.message ? `: „${g.message}“` : ''}`, 'react');
+    const gift = msg`${from.name} schenkt ${to.name} ${number(g.amount)} Chips`;
+    this.say(g.message ? msg`${gift}: „${g.message}“` : gift, 'react');
     if (to.seat !== null) this.maybeStart();
     return true;
   }
@@ -355,7 +358,7 @@ export class Room extends BaseRoom {
     if (!Number.isFinite(n)) throw new Error('Ungültiger Betrag');
     const old = this.chipsOf(p);
     this.setChips(p, n);
-    this.say(`Host-Korrektur: ${p.name} ${fmt(old)} → ${fmt(n)}`, 'warn');
+    this.say(msg`Host-Korrektur: ${p.name} ${number(old)} → ${number(n)}`, 'warn');
   }
 
   // Host bricht die laufende Hand ab: Einsätze zurück, danach wartet der Tisch auf „Start“
@@ -467,7 +470,7 @@ export class Room extends BaseRoom {
     const p = this.players.get(id);
     if (p.seat === null) throw new Error('Du sitzt nicht am Tisch');
     this.table.show(p.seat);
-    this.say(`${p.name} zeigt ${this.table.hand.players[p.seat].cards.map(fmtCard).join(' ')}`, 'info', 'cards');
+    this.say(msg`${p.name} zeigt ${this.table.hand.players[p.seat].cards.map(fmtCard).join(' ')}`, 'info', 'cards');
   }
 
   // ---------- Vorab-Aktionen (gelten nur für die laufende Hand) ----------
@@ -518,7 +521,7 @@ export class Room extends BaseRoom {
     if (!this.settings.nudge) throw new Error('Anstupsen ist an diesem Tisch aus');
     if (from.seat === null) throw new Error('Nur wer am Tisch sitzt, kann anstupsen');
     if (!target || target.id === from.id) throw new Error('Das geht nicht');
-    if (!this.handRunning || this.frozen || this.table.hand.toAct !== target.seat) throw new Error(`${target.name} ist gerade nicht dran`);
+    if (!this.handRunning || this.frozen || this.table.hand.toAct !== target.seat) throw refusal(msg`${target.name} ist gerade nicht dran`);
     this.passNudge(from, target);
   }
   nudgeLines() { return this.settings.nudgeLines; }
@@ -594,8 +597,8 @@ export class Room extends BaseRoom {
     this.table.act(seat, { type: L.canCheck ? 'check' : 'fold' });
     if (p) {
       p.missed++;
-      this.say(`${p.name}: Zeit abgelaufen`);
-      if (p.missed >= 2) { this.table.seats[seat].sittingOut = true; this.say(`${p.name} wird auf Pause gesetzt`); }
+      this.say(msg`${p.name}: Zeit abgelaufen`);
+      if (p.missed >= 2) { this.table.seats[seat].sittingOut = true; this.say(msg`${p.name} wird auf Pause gesetzt`); }
     }
     this.flushEvents();
     this.afterChange();
@@ -621,7 +624,7 @@ export class Room extends BaseRoom {
     if (!rows) return;
     const label = { preflop: 'Pre-Flop', flop: 'Flop', turn: 'Turn' };
     const name = (s) => this.table.seats[s]?.name ?? '?';
-    this.say('Chancen – ' + rows.map((r) => `${label[r.street]}: ${Object.entries(r.odds).map(([s, p]) => `${name(s)} ${String(p).replace('.', ',')} %`).join(', ')}`).join(' · '), 'info', 'win');
+    this.say(msg`Chancen – ${joined(rows.map((r) => msg`${label[r.street]}: ${joined(Object.entries(r.odds).map(([s, p]) => msg`${name(s)} ${number(p)} %`), ', ')}`), ' · ')}`, 'info', 'win');
   }
 
   // Ergebnis der Hand an die Plattform (Bestenliste): jeder, der Karten hatte
@@ -662,26 +665,26 @@ export class Room extends BaseRoom {
     for (const e of t.events.splice(0)) {
       this.seq++;
       switch (e.type) {
-        case 'hand': this.say(`Hand #${e.no}`, 'hand'); break;
-        case 'sb': this.say(`${name(e.seat)} zahlt Small Blind ${fmt(e.amount)}`, 'info', 'action'); break;
-        case 'bb': this.say(`${name(e.seat)} zahlt Big Blind ${fmt(e.amount)}`, 'info', 'action'); break;
-        case 'fold': this.say(`${name(e.seat)} foldet`, 'info', 'action'); break;
-        case 'check': this.say(`${name(e.seat)} checkt`, 'info', 'action'); break;
-        case 'call': this.say(`${name(e.seat)} callt ${fmt(e.amount)}${e.allIn ? ' und ist All-in' : ''}`, 'info', 'action'); break;
-        case 'bet': this.say(`${name(e.seat)} setzt ${fmt(e.to)}${e.allIn ? ' (All-in)' : ''}`, 'bet'); break;
-        case 'raise': this.say(`${name(e.seat)} erhöht auf ${fmt(e.to)}${e.allIn ? ' (All-in)' : ''}`, 'bet'); break;
-        case 'refund': this.say(`${name(e.seat)} bekommt ${fmt(e.amount)} zurück`, 'info', 'action'); break;
+        case 'hand': this.say(msg`Hand #${e.no}`, 'hand'); break;
+        case 'sb': this.say(msg`${name(e.seat)} zahlt Small Blind ${number(e.amount)}`, 'info', 'action'); break;
+        case 'bb': this.say(msg`${name(e.seat)} zahlt Big Blind ${number(e.amount)}`, 'info', 'action'); break;
+        case 'fold': this.say(msg`${name(e.seat)} foldet`, 'info', 'action'); break;
+        case 'check': this.say(msg`${name(e.seat)} checkt`, 'info', 'action'); break;
+        case 'call': this.say(e.allIn ? msg`${name(e.seat)} callt ${number(e.amount)} und ist All-in` : msg`${name(e.seat)} callt ${number(e.amount)}`, 'info', 'action'); break;
+        case 'bet': this.say(e.allIn ? msg`${name(e.seat)} setzt ${number(e.to)} (All-in)` : msg`${name(e.seat)} setzt ${number(e.to)}`, 'bet'); break;
+        case 'raise': this.say(e.allIn ? msg`${name(e.seat)} erhöht auf ${number(e.to)} (All-in)` : msg`${name(e.seat)} erhöht auf ${number(e.to)}`, 'bet'); break;
+        case 'refund': this.say(msg`${name(e.seat)} bekommt ${number(e.amount)} zurück`, 'info', 'action'); break;
         case 'street': {
           const label = { flop: 'Flop', turn: 'Turn', river: 'River' }[e.street];
           const cards = e.street === 'flop' ? e.board : e.board.slice(-1);
-          this.say(`${label}: ${cards.map(fmtCard).join(' ')}`, 'street');
+          this.say(msg`${label}: ${cards.map(fmtCard).join(' ')}`, 'street');
           break;
         }
         case 'result':
           for (const pot of e.result.pots) {
             const who = pot.winners.map(name).join(' & ');
-            const verb = pot.winners.length > 1 ? 'teilen sich' : 'gewinnt';
-            this.say(`${who} ${verb} ${fmt(pot.amount)}${pot.hand ? ` mit ${pot.hand}` : ''}`, 'win');
+            const win = pot.winners.length > 1 ? msg`${who} teilen sich ${number(pot.amount)}` : msg`${who} gewinnt ${number(pot.amount)}`;
+            this.say(pot.hand ? msg`${win} mit ${word(pot.hand)}` : win, 'win');
           }
           break;
       }

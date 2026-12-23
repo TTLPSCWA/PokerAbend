@@ -78,7 +78,7 @@
             <div class="bj-cards small">${h.cards.map((c) => card(c)).join('')}</div>
             <span class="bj-chip" aria-label="Einsatz ${fmt(h.bet)}">${fmt(h.bet)}${h.doubled ? ' ×2' : ''}</span><span class="bj-total">${handTotal(h)}</span></div>`).join('')}
           ${g.insured[id] ? I18n.html`<small>versichert ${fmt(g.insured[id])}</small>` : ''}
-          ${g.detail?.[id] ? `<small class="bj-res">${esc(g.detail[id])}</small>` : ''}</div>`;
+          ${g.detail?.[id] ? `<small class="bj-res">${esc(messageText({ text: g.detail[id], m: g.detailM?.[id] }))}</small>` : ''}</div>`;
       }).join('');
       const rebuy = S.phase === 'over' && S.chips?.canRebuy ? I18n.html('<button class="btn" data-g="rebuy">Nachkaufen</button>') : '';
       return `<div class="kg-table bj-table">${dealer}<div class="bj-seats">${boxes}</div>${rebuy}</div>`;

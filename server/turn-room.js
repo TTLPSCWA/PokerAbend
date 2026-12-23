@@ -3,6 +3,7 @@
 import { BaseRoom } from './base-room.js';
 import { assertNewRoundAllowed } from './maintenance.js';
 import {savedBotLevel,effectiveBotLevel} from '../games/bot-levels.js';
+import { joined, msg, refusal, spoken, word } from '../public/message.js';
 
 export class TurnRoom extends BaseRoom {
   // opts: { minPlayers, maxPlayers, lowWins (wenig Punkte = gut), scoreLabel, winPoints (Punkte für einen Sieg, wenn Punkte = Siege) }
@@ -20,9 +21,9 @@ export class TurnRoom extends BaseRoom {
     this.scores = {};     // ID → Punkte des Abends
     this.wins = {};       // ID → gewonnene Runden
     this.result = null;   // Ergebnis der letzten Runde
-    this.acts = {};       // ID → { text, n }: letzte Aktion je Spieler in dieser Runde (Sprechblase am Platz)
+    this.acts = {};       // ID → { text, m?, n }: letzte Aktion je Spieler in dieser Runde (Sprechblase am Platz)
     this.actSeq = 0;
-    this.moves = [];      // Züge dieser Runde für „Ansehen“: { n: Name, t: Text, d?: Einzelheiten }. Nur, was alle ohnehin als Sprechblase sehen.
+    this.moves = [];      // Züge dieser Runde für „Ansehen“: { n: Name, t: Text, m?: Vorlage, d?: Einzelheiten }. Nur, was alle ohnehin als Sprechblase sehen.
     // Zug-Timer (nur Spiele mit der Einstellung turnTime, Sekunden, 0 = aus): wer zu lange braucht, für den entscheidet onTimeout
     this.turnTimer = null; this.timerKey = null; this.deadline = null;
     this.moveNo = 0;      // zählt Züge – ein neuer Zug startet die Uhr neu, auch wenn derselbe nochmal dran ist
@@ -61,6 +62,8 @@ export class TurnRoom extends BaseRoom {
   get currentId() { return this.phase === 'playing' ? this.order[this.turn] ?? null : null; }
   get current() { return this.players.get(this.currentId); }
   name(id) { return this.players.get(id)?.name ?? '?'; }
+  /** Anfang eines Ergebnissatzes: „Anna gewinnt“, „Anna und Ben gewinnen“ */
+  winLine(ids) { const names = joined(ids.map((id) => this.name(id)), ' und '); return ids.length > 1 ? msg`${names} gewinnen` : msg`${names} gewinnt`; }
   // Kurz, was jemand gerade getan hat („zieht 2“, „sagt 52“) – erscheint als Sprechblase an seinem Platz
   act(id, text, detail) {
     this.recordAction(id, text, detail);
@@ -69,8 +72,9 @@ export class TurnRoom extends BaseRoom {
 
   // Visible action without advancing the turn clock or bot epoch.
   recordAction(id, text, detail) {
-    if (id) this.acts[id] = { text, n: ++this.actSeq };
-    this.moves.push({ n: id ? this.name(id) : '', t: text, ...(detail !== undefined ? { d: detail } : {}) });
+    const { text: said, m } = spoken(text), template = m ? { m } : {};
+    if (id) this.acts[id] = { text: said, ...template, n: ++this.actSeq };
+    this.moves.push({ n: id ? this.name(id) : '', t: said, ...template, ...(detail !== undefined ? { d: detail } : {}) });
     if (this.moves.length > 80) this.moves.shift();
   }
 
@@ -147,17 +151,17 @@ export class TurnRoom extends BaseRoom {
   sit(id) {
     const p = this.players.get(id);
     if (this.seats.includes(id)) throw new Error('Du spielst schon mit');
-    if (this.seats.length >= this.opts.maxPlayers) throw new Error(`Mehr als ${this.opts.maxPlayers} Mitspieler gehen nicht`);
+    if (this.seats.length >= this.opts.maxPlayers) throw refusal(msg`Mehr als ${this.opts.maxPlayers} Mitspieler gehen nicht`);
     this.seats.push(id);
-    this.say(this.phase === 'playing' ? `${p.name} spielt ab der nächsten Runde mit` : `${p.name} spielt mit`);
+    this.say(this.phase === 'playing' ? msg`${p.name} spielt ab der nächsten Runde mit` : msg`${p.name} spielt mit`);
   }
 
   stand(id) {
     const p = this.players.get(id);
     if (!this.seats.includes(id)) return;
     this.seats = this.seats.filter((x) => x !== id);
-    if (this.phase === 'playing' && this.order.includes(id)) this.dropOut(p, `${p.name} steigt aus der Runde aus`);
-    else this.say(`${p.name} schaut zu`);
+    if (this.phase === 'playing' && this.order.includes(id)) this.dropOut(p, msg`${p.name} steigt aus der Runde aus`);
+    else this.say(msg`${p.name} schaut zu`);
   }
 
   // Aus der laufenden Runde nehmen. Bleibt nur einer übrig, ist die Runde vorbei.
@@ -173,7 +177,7 @@ export class TurnRoom extends BaseRoom {
     // Bleibt nur einer übrig, gewinnt er – außer bei Spielen, die man auch allein spielt (minPlayers 1): dann erst, wenn niemand mehr da ist
     if (this.order.length < (this.opts.minPlayers <= 1 ? 1 : 2)) {
       const left = this.order[0];
-      this.finishRound(left ? [left] : [], left ? `${this.name(left)} bleibt übrig und gewinnt die Runde` : 'Runde abgebrochen', left && this.opts.winPoints ? { [left]: this.opts.winPoints } : {});
+      this.finishRound(left ? [left] : [], left ? msg`${this.name(left)} bleibt übrig und gewinnt die Runde` : 'Runde abgebrochen', left && this.opts.winPoints ? { [left]: this.opts.winPoints } : {});
       return;
     }
     // Removing the current seat shifts the clockwise neighbour into its index.
@@ -196,9 +200,9 @@ export class TurnRoom extends BaseRoom {
     if (this.phase === 'playing') throw new Error('Die Runde läuft schon');
     assertNewRoundAllowed(); // Update angekündigt: neue Runden erst nach dem Neustart
     const ids = this.seats.filter((x) => this.players.has(x));
-    if (ids.length < this.opts.minPlayers) throw new Error(`Es müssen mindestens ${this.opts.minPlayers} mitspielen`);
+    if (ids.length < this.opts.minPlayers) throw refusal(msg`Es müssen mindestens ${this.opts.minPlayers} mitspielen`);
     this.validateStart(ids);
-    if (ids.length > this.opts.maxPlayers) throw new Error(`Diese Variante erlaubt höchstens ${this.opts.maxPlayers} Mitspieler`);
+    if (ids.length > this.opts.maxPlayers) throw refusal(msg`Diese Variante erlaubt höchstens ${this.opts.maxPlayers} Mitspieler`);
     // Wer anfängt, wechselt jede Runde
     const s = this.roundNo % ids.length;
     this.order = [...ids.slice(s), ...ids.slice(0, s)];
@@ -207,8 +211,8 @@ export class TurnRoom extends BaseRoom {
     this.phase = 'playing';
     this.result = null;
     this.acts = {}; this.moves = [];
-    this.say(`Runde #${this.roundNo}`, 'hand');
-    if (this.variant !== 'classic') this.say(`Variante: ${this.variantLabel || this.variant}`);
+    this.say(msg`Runde #${this.roundNo}`, 'hand');
+    if (this.variant !== 'classic') this.say(msg`Variante: ${word(this.variantLabel || this.variant)}`);
     this.setupRound();
     this.roundPlayers = [...this.order]; // für die Bestenliste (auch wer unterwegs ausscheidet)
     this.onChange('roundStart', { ids: [...this.order] }); // V2-03: Ranked-Berechtigung wird hier eingefroren
@@ -240,7 +244,7 @@ export class TurnRoom extends BaseRoom {
     for (const [id, pts] of Object.entries(points)) this.scores[id] = (this.scores[id] || 0) + pts;
     for (const w of winners) this.wins[w] = (this.wins[w] || 0) + 1;
     const players = (this.roundPlayers || this.order).filter((id) => this.players.has(id));
-    this.result = { text, winners, points, players };
+    this.result = { ...spoken(text), winners, points, players };
     this.onChange('result', { entries: players.map((id) => ({ name: this.name(id), win: winners.includes(id), points: points[id] || 0 })), ids: players });
     this.say(text, 'win');
     this.onChange('handDone');
@@ -264,8 +268,8 @@ export class TurnRoom extends BaseRoom {
   newGame(id) {
     this.requireHost(id);
     if (this.phase === 'playing') throw new Error('Ein neues Spiel geht nur zwischen zwei Runden');
-    const list = this.standingsList().filter((p) => p.score || p.wins).map((p) => `${p.name} ${p.score} ${this.opts.scoreLabel}, ${p.wins} gewonnen`);
-    this.say(`Abendstand vor dem neuen Spiel: ${list.join(' · ') || 'noch nichts gespielt'}`, 'summary');
+    const list = this.standingsList().filter((p) => p.score || p.wins).map((p) => msg`${p.name} ${p.score} ${word(this.opts.scoreLabel)}, ${p.wins} gewonnen`);
+    this.say(msg`Abendstand vor dem neuen Spiel: ${list.length ? joined(list, ' · ') : msg`noch nichts gespielt`}`, 'summary');
     this.scores = {}; this.wins = {}; this.result = null; this.phase = 'lobby';
     this.resetGame();
     this.say('Neues Spiel – alle starten bei null', 'warn');

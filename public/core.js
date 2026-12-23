@@ -109,6 +109,12 @@ document.addEventListener('click', (e) => {
 const avatarHTML = (p) => esc(p?.avatar || '🙂');
 const motionOff = () => prefs.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let toastTimer;
+// Meldung vom Server in der Sprache der Seite: Sprechblase, Verlauf, Zugliste, Rundenende, abgelehnte Aktion. entry: { text, m? } wie in message.js,
+// game nur bei Einträgen aus einem früheren Spiel am selben Tisch
+const messageText = (entry, fallback) => {
+  const now = lastState?.game, game = entry?.game || now;
+  return I18n.message(entry, { game, words: game === now ? current?.words : null, fallback });
+};
 // Eine Übersetzungsstelle für alle Meldungen, auch für die deutschen Fehlertexte des Servers. Nur ein exakt bekannter,
 // von uns verfasster Text wird übersetzt; Meldungen mit Namen oder fremdem Text bleiben, wie sie sind.
 function toast(text, bad = false) {
@@ -117,7 +123,7 @@ function toast(text, bad = false) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
 // Abgelehnte Aktion melden. send() ruft das selbst auf – danach keine zweite Meldung ausgeben.
-const toastFailure = (r) => toast(r?.error || 'Das hat nicht geklappt', true);
+const toastFailure = (r) => toast(r?.error ? messageText({ text: r.error, m: r.m }) : 'Das hat nicht geklappt', true);
 function send(event, data = {}) {
   return new Promise((res) => socket.emit(event, data, (r) => { if (!r?.ok) toastFailure(r); res(r); }));
 }
@@ -391,7 +397,7 @@ socket.on('closed', (c) => {
   if (store.get('poker:last', null) === code) store.set('poker:last', null);
   leaveGame();
   showHub();
-  toast(c?.text || I18n.t('Der Tisch wurde geschlossen'), true);
+  toast(messageText(c) || I18n.t('Der Tisch wurde geschlossen'), true);
 });
 function leaveGame() {
   roomViewAudit?.invalidate();
@@ -421,7 +427,7 @@ function lookFan(cardsHTML, { topLabel = I18n.content('oben', 'top') } = {}) {
 function lookMoves(moves, { filter = null, n = 10, detail = null } = {}) {
   const list = (moves || []).filter((m) => (filter ? filter(m) : true)).slice().reverse();
   if (!list.length) return I18n.html('<p class="hint">Noch keine Züge in dieser Runde.</p>');
-  const row = (m) => `<li><b>${esc(m.n)}</b> ${uiText(m.t)}${detail ? ' ' + (detail(m) || '') : ''}</li>`;
+  const row = (m) => `<li><b>${esc(m.n)}</b> ${esc(messageText({ text: m.t, m: m.m }))}${detail ? ' ' + (detail(m) || '') : ''}</li>`;
   return `<ol class="look-moves">${list.slice(0, n).map(row).join('')}</ol>${list.length > n ? I18n.html`<details><summary>Alle ${list.length} Züge</summary><ol class="look-moves">${list.slice(n).map(row).join('')}</ol></details>` : ''}`;
 }
 

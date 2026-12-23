@@ -8,6 +8,7 @@
 // Ein Spiel (= eine Runde der Plattform) besteht aus vielen Durchgängen; der Verlierer eines Durchgangs fängt den nächsten an.
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
+import { joined, msg } from '../../public/message.js';
 
 export const SUITS = ['c', 's', 'h', 'd'];
 export const RANKS = ['7', '8', '9', 'T', 'J', 'Q', 'K', 'A'];
@@ -61,7 +62,7 @@ export class Room extends TurnRoom {
     for (const id of this.order) this.hands[id] = this.deck.splice(-3);
     this.middle = this.deck.splice(-3);
     this.turn = start % this.order.length;
-    this.say(`Durchgang ${this.dealNo}: ${this.name(this.order[this.turn])} fängt an`, 'cards');
+    this.say(msg`Durchgang ${this.dealNo}: ${this.name(this.order[this.turn])} fängt an`, 'cards');
     // Schon beim Geben 31 (oder Feuer)? Dann sofort aufdecken
     this.checkInstant();
   }
@@ -76,7 +77,7 @@ export class Room extends TurnRoom {
     if (!(h >= 0 && h < 3 && m >= 0 && m < 3)) throw new Error('Diese Karte gibt es nicht');
     const gave = this.hands[id][h], took = this.middle[m];
     [this.hands[id][h], this.middle[m]] = [this.middle[m], this.hands[id][h]];
-    this.say(`${this.name(id)} tauscht eine Karte`, 'info', 'action');
+    this.say(msg`${this.name(id)} tauscht eine Karte`, 'info', 'action');
     this.act(id, 'tauscht eine', { gave: [gave], took: [took] });
     this.passStreak = 0;
     this.endTurn(id);
@@ -86,7 +87,7 @@ export class Room extends TurnRoom {
     this.requireTurn(id);
     const gave = [...this.hands[id]], took = [...this.middle];
     [this.hands[id], this.middle] = [this.middle, this.hands[id]];
-    this.say(`${this.name(id)} tauscht alle drei`, 'info', 'action');
+    this.say(msg`${this.name(id)} tauscht alle drei`, 'info', 'action');
     this.act(id, 'tauscht alle drei', { gave, took });
     this.passStreak = 0;
     this.endTurn(id);
@@ -95,7 +96,7 @@ export class Room extends TurnRoom {
   pass(id) {
     this.requireTurn(id);
     if (!this.settings.passing) throw new Error('Schieben ist an diesem Tisch aus');
-    this.say(`${this.name(id)} schiebt`, 'info', 'action');
+    this.say(msg`${this.name(id)} schiebt`, 'info', 'action');
     this.act(id, 'schiebt');
     this.passStreak++;
     // Haben alle hintereinander geschoben: neue Mitte (die alte kommt zurück in den Stapel)
@@ -114,7 +115,7 @@ export class Room extends TurnRoom {
     if (!this.canKnock()) throw new Error('Klopfen geht erst ab der zweiten Runde');
     this.knocker = id;
     this.lastTurns = new Set(this.order.filter((p) => p !== id));
-    this.say(`${this.name(id)} klopft – jeder hat noch einen Zug`, 'warn');
+    this.say(msg`${this.name(id)} klopft – jeder hat noch einen Zug`, 'warn');
     this.act(id, 'klopft!');
     this.passStreak = 0;
     this.turnsTaken++;
@@ -152,8 +153,8 @@ export class Room extends TurnRoom {
       no: this.dealNo, reason, knocker: this.knocker, hero,
       hands: Object.fromEntries(this.order.map((id) => [id, [...this.hands[id]]])), values: vals, losers,
     };
-    const head = reason === '31' ? `${this.name(hero)} hat 31!` : reason === 'feuer' ? `Feuer! ${this.name(hero)} hat drei Asse` : 'Aufgedeckt';
-    this.say(`${head} ${this.order.map((id) => `${this.name(id)} ${valueText(vals[id])}`).join(' · ')}`, 'cards');
+    const values = joined(this.order.map((id) => msg`${this.name(id)} ${valueText(vals[id])}`), ' · ');
+    this.say(reason === '31' ? msg`${this.name(hero)} hat 31! ${values}` : reason === 'feuer' ? msg`Feuer! ${this.name(hero)} hat drei Asse ${values}` : msg`Aufgedeckt ${values}`, 'cards');
     // Würden alle Übrigen ausscheiden (z. B. zwei Schwimmer gleichauf), scheidet niemand aus – es wird neu gegeben
     // Raus ist, wer schon schwimmt (oder ohne Schwimmen das letzte Leben verliert)
     const goesOut = (id) => this.lives[id] === 0 || (this.lives[id] === 1 && !this.settings.swim);
@@ -165,14 +166,14 @@ export class Room extends TurnRoom {
     for (const id of losers) {
       if (goesOut(id)) { out.push(id); continue; }
       this.lives[id]--;
-      if (this.lives[id] > 0) this.say(`${this.name(id)} verliert ein Leben (noch ${this.lives[id]})`, 'win');
-      else { this.swimming.add(id); this.say(`${this.name(id)} hat kein Leben mehr und schwimmt`, 'win'); this.act(id, 'schwimmt'); }
+      if (this.lives[id] > 0) this.say(msg`${this.name(id)} verliert ein Leben (noch ${this.lives[id]})`, 'win');
+      else { this.swimming.add(id); this.say(msg`${this.name(id)} hat kein Leben mehr und schwimmt`, 'win'); this.act(id, 'schwimmt'); }
     }
     const first = losers.find((id) => !out.includes(id)) ?? null;
-    for (const id of out) { this.say(`${this.name(id)} ist raus`, 'win'); this.order.splice(this.order.indexOf(id), 1); }
+    for (const id of out) { this.say(msg`${this.name(id)} ist raus`, 'win'); this.order.splice(this.order.indexOf(id), 1); }
     if (this.order.length === 1) {
       const w = this.order[0];
-      return this.finishRound([w], `${this.name(w)} gewinnt Schwimmen!`, { [w]: 1 });
+      return this.finishRound([w], msg`${this.name(w)} gewinnt Schwimmen!`, { [w]: 1 });
     }
     // Der Verlierer fängt an (ist er raus: wer danach sitzt)
     const startId = first ?? this.order[0];

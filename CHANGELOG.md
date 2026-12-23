@@ -2,6 +2,14 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.35.0 – 23. Dezember 2026
+
+- Englisch: Am Tisch steht jetzt alles auf Englisch da, was die anderen tun: Züge, Verlauf, Ergebnis am Rundenende, Ereigniskarten, Abrechnungen und der Grund, wenn etwas nicht geht. Bisher stand dort meist der deutsche Satz. Wer Deutsch spielt, sieht am selben Tisch weiter Deutsch.
+- Namen bleiben Namen: Wer „Rot“ oder „Pik Dame“ heißt, heißt auch auf Englisch und mit deutschem Kartenblatt so.
+- Statt interner Kürzel stehen die Karten jetzt mit Namen da: „legt Rot 7“ statt „legt 7r“ bei UNO Flip, No Mercy und All Wild, „spielt Pik Dame“ statt „spielt Qs“ bei Hearts und Stichmeister. Auch Dreifach-Kniffel, Schach, Scotland Yard und mehrere Pokerarten sind betroffen.
+- Gewinnen mehrere zusammen, stimmt jetzt der Satz („Anna und Ben gewinnen“).
+- Alte Verläufe und gespeicherte Tische bleiben lesbar.
+
 ## 3.34.46 – 23. Dezember 2026
 
 - Wenn eine Runde endet, stocken andere Tische nicht mehr. Der Server rechnete die Abzeichen bisher jedes Mal aus allen gespeicherten Runden neu aus, und das dauerte mit jeder Pokerhand länger.

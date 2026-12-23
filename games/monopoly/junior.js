@@ -2,6 +2,7 @@ import { TurnRoom } from '../../server/turn-room.js';
 import { die, shuffle } from '../../server/random.js';
 import { TOKENS } from '../../public/games/monopoly/tokens.js';
 import { JUNIOR_BOARD as BOARD, COLORS } from '../../public/games/monopoly/data.js';
+import { msg, spoken, word } from '../../public/message.js';
 
 export class JuniorRoom extends TurnRoom {
   static OPTIONS = [{ key: 'turnTime', label: 'Sekunden pro Zug', type: 'number', min: 5, max: 180 }];
@@ -30,17 +31,17 @@ export class JuniorRoom extends TurnRoom {
     this.requireTurn(id); if (this.step !== 'roll') throw new Error('Erst den Zug beenden');
     const p = this.people[id]; if (p.jail) { if (p.free.length) { p.free.pop(); this.events.push('free'); } else if (!this.charge(id, 1)) return; p.jail = false; }
     const value = this.roll(); this.dice = [value]; this.rollNo++; this.card = null;
-    this.act(id, `würfelt ${value}`); this.walk(id, value);
+    this.act(id, msg`würfelt ${value}`); this.walk(id, value);
   }
   walk(id, steps) {
     const p = this.people[id], from = p.position, path = [from];
-    for (let k = 0; k < steps; k++) { p.position = (p.position + 1) % 24; path.push(p.position); if (p.position === 0) { p.money += 2; this.say(`${this.name(id)} erhält 2 über Los`); } }
+    for (let k = 0; k < steps; k++) { p.position = (p.position + 1) % 24; path.push(p.position); if (p.position === 0) { p.money += 2; this.say(msg`${this.name(id)} erhält 2 über Los`); } }
     this.lastMove = { n: ++this.moveSerial, id, from, path, to: p.position }; this.land(id);
   }
   land(id) {
     this.step = 'end'; const p = this.people[id], f = BOARD[p.position], own = this.owned[p.position];
-    this.say(`${this.name(id)} landet auf ${f.name}`, 'info', 'action');
-    if (own && !own.owner) { if (!this.charge(id, f.price)) return; own.owner = id; this.say(`${this.name(id)} kauft ${f.name} für ${f.price}`); }
+    this.say(msg`${this.name(id)} landet auf ${f.price ? f.name : word(f.name)}`, 'info', 'action');
+    if (own && !own.owner) { if (!this.charge(id, f.price)) return; own.owner = id; this.say(msg`${this.name(id)} kauft ${f.name} für ${f.price}`); }
     else if (own?.owner && own.owner !== id) this.charge(id, this.rent(f.index), own.owner);
     else if (f.type === 'gotojail') this.jail(id);
     else if (f.type === 'event') {
@@ -52,25 +53,25 @@ export class JuniorRoom extends TurnRoom {
     for (let n = 0; n < 20; n++) {
       const event = this.events.shift(); if (!event) break;
       if (event !== 'free') this.events.push(event);
-      if (event === 'go') { this.card = { text: 'Einladung an den Start: Ziehe auf Los und erhalte 2.' }; this.walk(id, (24 - this.people[id].position) % 24); return; }
-      if (event === 'jail') { this.card = { text: 'Die Nachtruhe wurde gestört: ab ins Gefängnis.' }; this.jail(id); return; }
-      if (event === 'free') { this.card = { text: 'Gutes Alibi: Behalte diese Karte für einen freien Ausgang.' }; this.people[id].free.push('free'); return; }
+      if (event === 'go') { this.card = spoken('Einladung an den Start: Ziehe auf Los und erhalte 2.'); this.walk(id, (24 - this.people[id].position) % 24); return; }
+      if (event === 'jail') { this.card = spoken('Die Nachtruhe wurde gestört: ab ins Gefängnis.'); this.jail(id); return; }
+      if (event === 'free') { this.card = spoken('Gutes Alibi: Behalte diese Karte für einen freien Ausgang.'); this.people[id].free.push('free'); return; }
       const fields = BOARD.filter((f) => f.color === event).map((f) => f.index), owner = this.owned[fields[0]].owner;
       if (owner && fields.every((i) => this.owned[i].owner === owner)) continue;
       const choices = fields.filter((i) => this.owned[i].owner !== id);
-      this.card = { text: 'Ein Grundstück dieser Farbe gehört kostenlos dir. Eine vollständige fremde Farbgruppe bleibt geschützt.' };
+      this.card = spoken('Ein Grundstück dieser Farbe gehört kostenlos dir. Eine vollständige fremde Farbgruppe bleibt geschützt.');
       if (choices.length === 1) this.owned[choices[0]].owner = id;
       else { this.juniorChoice = choices; this.step = 'junior-choice'; }
       return;
     }
-    this.card = { text: 'Heute sind alle Farbgruppen geschützt – genieße eine Pause.' };
+    this.card = spoken('Heute sind alle Farbgruppen geschützt – genieße eine Pause.');
   }
   juniorSelect(id, field) { this.requireTurn(id); if (!this.juniorChoice?.includes(field)) throw new Error('Wähle eines der angebotenen Grundstücke'); this.owned[field].owner = id; this.juniorChoice = null; this.step = 'end'; }
   finishJunior(bankrupt) {
     let winners = this.order.filter((id) => id !== bankrupt), max = Math.max(...winners.map((id) => this.wealth(id)));
     winners = winners.filter((id) => this.wealth(id) === max);
     if (winners.length > 1) { const value = (id) => this.properties(id).reduce((n, f) => n + f.price, 0), best = Math.max(...winners.map(value)); winners = winners.filter((id) => value(id) === best); }
-    this.finishRound(winners, `${this.name(bankrupt)} kann nicht bezahlen. ${winners.map((id) => this.name(id)).join(' und ')} gewinnt mit ${max} Geld`, Object.fromEntries(winners.map((id) => [id, 1])));
+    this.finishRound(winners, msg`${this.name(bankrupt)} kann nicht bezahlen. ${this.winLine(winners)} mit ${max} Geld`, Object.fromEntries(winners.map((id) => [id, 1])));
   }
   endTurn(id) { this.requireTurn(id); if (this.step !== 'end') throw new Error('Erst würfeln'); this.next(); }
   manage() { throw new Error('Junior hat keine Gebäude oder Hypotheken'); }

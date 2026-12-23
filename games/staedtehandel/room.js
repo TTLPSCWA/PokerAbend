@@ -4,9 +4,13 @@ import { TurnRoom } from '../../server/turn-room.js';
 import * as R from './rules.js';
 import { topology, SIZES, RES, RES_NAMES, TERRAIN_NAMES } from './map.js';
 import { strategy, fallback } from './bot.js';
+import { joined, msg, refusal, word } from '../../public/message.js';
 
 const int = (v) => (typeof v === 'number' ? v : Number(v));
-const pretty = (cards) => RES.filter((r) => cards[r] > 0).map((r) => `${cards[r]} ${RES_NAMES[r]}`).join(', ') || 'nichts';
+const pretty = (cards) => {
+  const list = RES.filter((r) => cards[r] > 0).map((r) => msg`${cards[r]} ${word(RES_NAMES[r])}`);
+  return list.length ? joined(list, ', ') : word('nichts');
+};
 const BOT_OFFER_MS = 25000;
 
 export class Room extends TurnRoom {
@@ -25,11 +29,12 @@ export class Room extends TurnRoom {
   }
   validateStart(ids) {
     const [lo, hi] = SIZES[this.settings.size].players;
-    if (ids.length < lo || ids.length > hi) throw new Error(`Dieses Brett ist für ${lo}–${hi} Spieler – ändere das Brett in den Einstellungen`);
+    if (ids.length < lo || ids.length > hi) throw refusal(msg`Dieses Brett ist für ${lo}–${hi} Spieler – ändere das Brett in den Einstellungen`);
   }
   setupRound() {
     this.s = R.newGame({ players: this.order, size: this.settings.size, layout: this.settings.layout, target: this.settings.target }, this.rng);
-    this.say(`${SIZES[this.settings.size].label} · ${this.settings.layout === 'beginner' && this.settings.size === 'standard' ? 'Einsteigerfeld' : 'zufälliges Feld'} · Sieg bei ${this.s.target} Punkten`);
+    const layout = this.settings.layout === 'beginner' && this.settings.size === 'standard' ? 'Einsteigerfeld' : 'zufälliges Feld';
+    this.say(msg`${word(SIZES[this.settings.size].label)} · ${word(layout)} · Sieg bei ${this.s.target} Punkten`);
     this.say('Aufbau: Jeder setzt zwei Siedlungen mit Straße, in der zweiten Runde rückwärts.', 'info');
   }
   syncTurn() { const s = this.s; if (s && s.cur !== this.currentId) { const i = this.order.indexOf(s.cur); if (i >= 0) this.turn = i; } }
@@ -48,7 +53,7 @@ export class Room extends TurnRoom {
     const s = this.s;
     if (!s || s.out.includes(p.id)) return;
     R.leaveGame(s, p.id);
-    this.say(`${p.name} verlässt die Insel – die Gebäude bleiben als Hindernisse stehen`, 'warn');
+    this.say(msg`${p.name} verlässt die Insel – die Gebäude bleiben als Hindernisse stehen`, 'warn');
   }
   timerActive() { return !!this.s; }
 
@@ -81,18 +86,19 @@ export class Room extends TurnRoom {
   }
   awards(list) {
     for (const a of list || []) {
-      if (a.award === 'longest') this.say(a.to ? `${this.name(a.to)} hat jetzt die längste Handelsstraße (+2 Punkte)` : 'Die längste Handelsstraße geht an niemanden', 'action');
-      else this.say(a.to ? `${this.name(a.to)} hat jetzt die größte Rittermacht (+2 Punkte)` : 'Die größte Rittermacht geht an niemanden', 'action');
+      if (a.award === 'longest') this.say(a.to ? msg`${this.name(a.to)} hat jetzt die längste Handelsstraße (+2 Punkte)` : 'Die längste Handelsstraße geht an niemanden', 'action');
+      else this.say(a.to ? msg`${this.name(a.to)} hat jetzt die größte Rittermacht (+2 Punkte)` : 'Die größte Rittermacht geht an niemanden', 'action');
     }
   }
   ssRoll(id, d = {}) {
     const s = this.turnOf(id);
     const forced = this.diceQueue?.length ? this.diceQueue.shift() : null; // nur für Tests: feste Würfe
     const r = R.roll(s, id, this.rng, forced);
-    this.act(id, `würfelt ${r.sum}`, { dice: r.dice });
-    const got = Object.entries(r.gains).map(([p, c]) => `${this.name(p)}: ${pretty(c)}`);
-    this.say(`${this.name(id)} würfelt ${r.dice[0]} + ${r.dice[1]} = ${r.sum}${r.sum === 7 ? ' – der Räuber kommt!' : got.length ? ` – ${got.join(' · ')}` : ' – niemand bekommt etwas'}`, 'action');
-    if (r.sum === 7 && Object.keys(r.discard).length) this.say(`Wer mehr als 7 Karten hat, wirft die Hälfte ab: ${Object.entries(r.discard).map(([p, n]) => `${this.name(p)} ${n}`).join(', ')}`, 'warn');
+    this.act(id, msg`würfelt ${r.sum}`, { dice: r.dice });
+    const got = Object.entries(r.gains).map(([p, c]) => msg`${this.name(p)}: ${pretty(c)}`);
+    const rolled = msg`${this.name(id)} würfelt ${r.dice[0]} + ${r.dice[1]} = ${r.sum}`;
+    this.say(r.sum === 7 ? msg`${rolled} – der Räuber kommt!` : got.length ? msg`${rolled} – ${joined(got, ' · ')}` : msg`${rolled} – niemand bekommt etwas`, 'action');
+    if (r.sum === 7 && Object.keys(r.discard).length) this.say(msg`Wer mehr als 7 Karten hat, wirft die Hälfte ab: ${joined(Object.entries(r.discard).map(([p, n]) => msg`${this.name(p)} ${n}`), ', ')}`, 'warn');
     void d;
   }
   ssDiscard(id, d = {}) {
@@ -100,30 +106,34 @@ export class Room extends TurnRoom {
     if (!s.players.includes(id)) throw new Error('Du spielst nicht mit');
     const n = s.discard[id];
     R.discard(s, id, d.cards);
-    this.act(id, `wirft ${n} Karten ab`);
-    this.say(`${this.name(id)} wirft ${n} Karten ab`, 'action');
+    this.act(id, msg`wirft ${n} Karten ab`);
+    this.say(msg`${this.name(id)} wirft ${n} Karten ab`, 'action');
   }
   ssRobber(id, d = {}) {
     const s = this.turnOf(id), r = R.moveRobber(s, id, int(d.hex), this.rng);
-    this.act(id, `Räuber → ${TERRAIN_NAMES[s.terrain[r.hex]]}`);
-    this.say(`${this.name(id)} setzt den Räuber auf ${TERRAIN_NAMES[s.terrain[r.hex]]} (${s.nums[r.hex] ?? '–'})`, 'action');
-    if (r.stolen) this.say(`${this.name(id)} stiehlt eine Karte von ${this.name(r.stolen.victim)}`, 'action');
+    this.act(id, msg`Räuber → ${word(TERRAIN_NAMES[s.terrain[r.hex]])}`);
+    this.say(msg`${this.name(id)} setzt den Räuber auf ${word(TERRAIN_NAMES[s.terrain[r.hex]])} (${s.nums[r.hex] ?? '–'})`, 'action');
+    if (r.stolen) this.say(msg`${this.name(id)} stiehlt eine Karte von ${this.name(r.stolen.victim)}`, 'action');
     this.finished(id);
   }
   ssSteal(id, d = {}) {
     const s = this.turnOf(id), r = R.steal(s, id, String(d.victim), this.rng);
-    this.act(id, `stiehlt von ${this.name(r.victim)}`);
-    this.say(`${this.name(id)} stiehlt eine Karte von ${this.name(r.victim)}`, 'action');
+    this.act(id, msg`stiehlt von ${this.name(r.victim)}`);
+    this.say(msg`${this.name(id)} stiehlt eine Karte von ${this.name(r.victim)}`, 'action');
   }
   ssBuild(id, d = {}) {
     const s = this.turnOf(id), kind = String(d.kind), r = R.build(s, id, kind, int(d.at));
-    const word = { road: 'eine Straße', settlement: 'eine Siedlung', city: 'eine Stadt' }[kind];
-    this.act(id, `baut ${word}`);
+    const what = word({ road: 'eine Straße', settlement: 'eine Siedlung', city: 'eine Stadt' }[kind]);
+    this.act(id, msg`baut ${what}`);
     if (r.setup) {
-      this.say(`${this.name(id)} setzt ${word}${r.got && Object.keys(r.got).length ? ` und bekommt ${pretty(r.got)}` : ''}`, 'action');
+      const placed = msg`${this.name(id)} setzt ${what}`;
+      this.say(r.got && Object.keys(r.got).length ? msg`${placed} und bekommt ${pretty(r.got)}` : placed, 'action');
       this.syncTurn();
       if (r.done) this.say('Der Aufbau ist fertig – jetzt wird gewürfelt.', 'hand');
-    } else this.say(`${this.name(id)} baut ${word}${r.free ? ' (Straßenbau)' : ''}`, 'action');
+    } else {
+      const built = msg`${this.name(id)} baut ${what}`;
+      this.say(r.free ? msg`${built} (Straßenbau)` : built, 'action');
+    }
     this.awards(r.awards);
     this.finished(id);
   }
@@ -131,31 +141,31 @@ export class Room extends TurnRoom {
     const s = this.turnOf(id);
     R.buyDev(s, id, this.rng);
     this.act(id, 'kauft eine Entwicklungskarte');
-    this.say(`${this.name(id)} kauft eine Entwicklungskarte`, 'cards');
+    this.say(msg`${this.name(id)} kauft eine Entwicklungskarte`, 'cards');
     this.finished(id);
   }
   ssPlay(id, d = {}) {
     const s = this.turnOf(id), card = String(d.card);
     let r = {};
-    if (card === 'ritter') { r = R.playKnight(s, id); this.say(`${this.name(id)} spielt einen Ritter (${s.knights[id]})`, 'cards'); }
-    else if (card === 'strassenbau') { R.playRoads(s, id); this.say(`${this.name(id)} spielt Straßenbau`, 'cards'); }
-    else if (card === 'erfindung') { r = R.playPlenty(s, id, String(d.a), String(d.b)); this.say(`${this.name(id)} erfindet ${RES_NAMES[r.a]} und ${RES_NAMES[r.b]}`, 'cards'); }
-    else if (card === 'monopol') { r = R.playMonopoly(s, id, String(d.res)); this.say(`${this.name(id)} errichtet ein Monopol auf ${RES_NAMES[r.res]} und kassiert ${r.n} Karten`, 'cards'); }
+    if (card === 'ritter') { r = R.playKnight(s, id); this.say(msg`${this.name(id)} spielt einen Ritter (${s.knights[id]})`, 'cards'); }
+    else if (card === 'strassenbau') { R.playRoads(s, id); this.say(msg`${this.name(id)} spielt Straßenbau`, 'cards'); }
+    else if (card === 'erfindung') { r = R.playPlenty(s, id, String(d.a), String(d.b)); this.say(msg`${this.name(id)} erfindet ${word(RES_NAMES[r.a])} und ${word(RES_NAMES[r.b])}`, 'cards'); }
+    else if (card === 'monopol') { r = R.playMonopoly(s, id, String(d.res)); this.say(msg`${this.name(id)} errichtet ein Monopol auf ${word(RES_NAMES[r.res])} und kassiert ${r.n} Karten`, 'cards'); }
     else throw new Error('Diese Karte kann man nicht ausspielen');
-    this.act(id, `spielt ${R.DEV_NAMES[card]}`);
+    this.act(id, msg`spielt ${word(R.DEV_NAMES[card])}`);
     this.awards(r.awards);
     this.finished(id);
   }
   ssEndRoads(id) { const s = this.turnOf(id); R.endRoads(s, id); this.act(id, 'beendet den Straßenbau'); }
   ssBank(id, d = {}) {
     const s = this.turnOf(id), r = R.bankTrade(s, id, String(d.give), String(d.get));
-    this.act(id, `tauscht ${r.n}:1 mit der Bank`);
-    this.say(`${this.name(id)} tauscht ${r.n} ${RES_NAMES[r.give]} gegen 1 ${RES_NAMES[r.get]} (${r.n}:1)`, 'action');
+    this.act(id, msg`tauscht ${r.n}:1 mit der Bank`);
+    this.say(msg`${this.name(id)} tauscht ${r.n} ${word(RES_NAMES[r.give])} gegen 1 ${word(RES_NAMES[r.get])} (${r.n}:1)`, 'action');
   }
   ssOffer(id, d = {}) {
     const s = this.turnOf(id), r = R.makeOffer(s, id, d.give, d.want);
     this.act(id, 'macht ein Angebot');
-    this.say(`${this.name(id)} bietet ${pretty(s.offer.give)} für ${pretty(s.offer.want)}`, 'action');
+    this.say(msg`${this.name(id)} bietet ${pretty(s.offer.give)} für ${pretty(s.offer.want)}`, 'action');
     this.dropOfferTimer();
     if (this.isBot(id)) {
       // Menschen sollen nicht ewig auf einen Bot warten müssen – und umgekehrt
@@ -173,8 +183,8 @@ export class Room extends TurnRoom {
   ssConfirm(id, d = {}) {
     const s = this.turnOf(id), r = R.confirmOffer(s, id, int(d.offerId), String(d.with));
     this.dropOfferTimer();
-    this.act(id, `tauscht mit ${this.name(r.with)}`);
-    this.say(`${this.name(id)} tauscht mit ${this.name(r.with)}: ${pretty(r.give)} gegen ${pretty(r.want)}`, 'action');
+    this.act(id, msg`tauscht mit ${this.name(r.with)}`);
+    this.say(msg`${this.name(id)} tauscht mit ${this.name(r.with)}: ${pretty(r.give)} gegen ${pretty(r.want)}`, 'action');
   }
   ssCancel(id) { const s = this.turnOf(id); R.cancelOffer(s, id); this.dropOfferTimer(); this.act(id, 'zieht das Angebot zurück'); }
   ssEnd(id) {
@@ -189,7 +199,7 @@ export class Room extends TurnRoom {
   }
   win(id) {
     const s = this.s, pts = R.points(s, id);
-    this.finishRound([id], `${this.name(id)} gewinnt mit ${pts} Punkten und regiert nun Aurelia.`, { [id]: 1 });
+    this.finishRound([id], msg`${this.name(id)} gewinnt mit ${pts} Punkten und regiert nun Aurelia.`, { [id]: 1 });
   }
 
   // ---------- Zeit und Bots ----------

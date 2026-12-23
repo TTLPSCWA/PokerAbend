@@ -9,6 +9,7 @@
 // Die verdeckte Dealerkarte verlässt den Server erst beim Aufdecken.
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
+import { joined, msg, refusal, spoken, word } from '../../public/message.js';
 
 export const DECKS = 6;
 const RANKS = '23456789TJQKA';
@@ -56,7 +57,7 @@ export class Room extends TurnRoom {
     this.handIdx = 0;
     this.settled = false;
     this.startStacks = {};
-    this.detail = {};
+    this.detail = {}; this.detailM = {}; // Abrechnung je Spieler, dazu ihre Vorlagen zum Übersetzen
   }
 
   validateStart() { if (this.settings.minBet > this.settings.maxBet) throw new Error('Der Mindesteinsatz ist höher als der Höchsteinsatz – bitte im Host-Menü ändern'); }
@@ -75,13 +76,13 @@ export class Room extends TurnRoom {
     if (!(id in this.stacks)) throw new Error('Setz dich erst an den Tisch');
     if (this.settings.rebuys === 0) throw new Error('Nachkaufen ist an diesem Tisch aus');
     if (this.stacks[id] >= this.settings.minBet) throw new Error('Nachkaufen geht erst, wenn du zu wenig Chips für den Mindesteinsatz hast');
-    if (!this.canRebuy(id)) throw new Error(`Höchstens ${this.settings.rebuys}× nachkaufen`);
+    if (!this.canRebuy(id)) throw refusal(msg`Höchstens ${this.settings.rebuys}× nachkaufen`);
     if (this.phase === 'playing' && (this.step !== 'bet' || this.decided.has(id))) throw new Error('Nachkaufen geht nur vor dem Setzen');
     const n = this.settings.startStack;
     this.stacks[id] += n; this.bought[id] += n; this.rebuyCount[id]++;
     if (this.phase === 'playing') this.startStacks[id] = (this.startStacks[id] || 0) + n;
-    this.say(`${this.name(id)} kauft ${n} Chips nach`, 'info', 'action');
-    this.act(id, `kauft ${n} nach`);
+    this.say(msg`${this.name(id)} kauft ${n} Chips nach`, 'info', 'action');
+    this.act(id, msg`kauft ${n} nach`);
   }
   // Chips, die gerade auf dem Tisch liegen (Einsätze und Versicherungen dieser Hand)
   onTable() {
@@ -116,7 +117,7 @@ export class Room extends TurnRoom {
     if (this.shoe.length < SHOE_SIZE * 0.25) {
       this.shoe = shuffle(Array.from({ length: DECKS }, () => [...SUITS].flatMap((s) => [...RANKS].map((r) => r + s))).flat());
       this.used = [];
-      this.say(`Neu gemischt: ${DECKS} Decks im Schlitten`, 'cards');
+      this.say(msg`Neu gemischt: ${DECKS} Decks im Schlitten`, 'cards');
     }
     for (const id of this.order) this.startStacks[id] = this.stacks[id];
     // Wer den Mindesteinsatz nicht hat und nicht nachkaufen darf, setzt aus
@@ -140,20 +141,20 @@ export class Room extends TurnRoom {
     if (this.decided.has(id)) throw new Error('Du hast schon gesetzt');
     amount = Math.floor(Number(amount));
     const max = Math.min(this.settings.maxBet, this.stacks[id]);
-    if (!(amount >= this.settings.minBet)) throw new Error(`Mindesteinsatz ${this.settings.minBet}`);
+    if (!(amount >= this.settings.minBet)) throw refusal(msg`Mindesteinsatz ${this.settings.minBet}`);
     if (amount > max) throw new Error(amount > this.stacks[id] ? 'So viele Chips hast du nicht' : `Höchsteinsatz ${this.settings.maxBet}`);
     this.stacks[id] -= amount;
     this.bets[id] = amount;
     this.decided.add(id);
-    this.say(`${this.name(id)} setzt ${amount}`, 'info', 'action');
-    this.act(id, `setzt ${amount}`);
+    this.say(msg`${this.name(id)} setzt ${amount}`, 'info', 'action');
+    this.act(id, msg`setzt ${amount}`);
     this.maybeDeal();
   }
   sitOut(id) {
     this.requireStep('bet', id);
     if (this.decided.has(id)) throw new Error('Du hast schon gesetzt');
     this.decided.add(id);
-    this.say(`${this.name(id)} setzt diese Hand aus`, 'info', 'action');
+    this.say(msg`${this.name(id)} setzt diese Hand aus`, 'info', 'action');
     this.act(id, 'setzt aus');
     this.maybeDeal();
   }
@@ -181,7 +182,7 @@ export class Room extends TurnRoom {
       for (const p of players) this.hands[p][0].cards.push(this.draw());
       this.dealer.push(this.draw());
     }
-    this.say(`Karten: Dealer zeigt ${this.cardText(this.dealer[0])}`, 'cards');
+    this.say(msg`Karten: Dealer zeigt ${word(this.cardText(this.dealer[0]))}`, 'cards');
     this.decided = new Set();
     if (this.settings.insurance && this.dealer[0][0] === 'A') {
       this.step = 'insure';
@@ -200,8 +201,8 @@ export class Room extends TurnRoom {
       if (this.stacks[id] < amount) throw new Error('Dafür hast du nicht genug Chips');
       this.stacks[id] -= amount;
       this.insured[id] = amount;
-      this.say(`${this.name(id)} versichert (${amount})`, 'info', 'action');
-      this.act(id, `versichert ${amount}`);
+      this.say(msg`${this.name(id)} versichert (${amount})`, 'info', 'action');
+      this.act(id, msg`versichert ${amount}`);
     } else this.act(id, 'keine Versicherung');
     this.decided.add(id);
     if (this.order.every((p) => this.decided.has(p))) this.dealerPeek();
@@ -246,17 +247,17 @@ export class Room extends TurnRoom {
     const hand = this.current(id);
     hand.cards.push(this.draw());
     const { total: t } = total(hand.cards);
-    this.say(`${this.name(id)} nimmt eine Karte: ${t}`, 'info', 'action');
-    if (t > 21) { hand.done = true; this.act(id, `${t} – über 21`); return this.advance(); }
-    this.act(id, `Karte: ${t}`);
+    this.say(msg`${this.name(id)} nimmt eine Karte: ${t}`, 'info', 'action');
+    if (t > 21) { hand.done = true; this.act(id, msg`${t} – über 21`); return this.advance(); }
+    this.act(id, msg`Karte: ${t}`);
     if (t === 21) { hand.done = true; return this.advance(); }
   }
   // „Stehen“ (heißt nicht stand – das ist in TurnRoom das Aufstehen vom Platz)
   stay(id) {
     const hand = this.current(id);
     hand.done = true;
-    this.say(`${this.name(id)} bleibt bei ${total(hand.cards).total}`, 'info', 'action');
-    this.act(id, `bleibt bei ${total(hand.cards).total}`);
+    this.say(msg`${this.name(id)} bleibt bei ${total(hand.cards).total}`, 'info', 'action');
+    this.act(id, msg`bleibt bei ${total(hand.cards).total}`);
     this.advance();
   }
   #doubleError(id, hand) {
@@ -278,8 +279,8 @@ export class Room extends TurnRoom {
     hand.cards.push(this.draw());
     hand.done = true;
     const t = total(hand.cards).total;
-    this.say(`${this.name(id)} verdoppelt auf ${hand.bet}: ${t}`, 'info', 'action');
-    this.act(id, `verdoppelt: ${t}${t > 21 ? ' – über 21' : ''}`);
+    this.say(msg`${this.name(id)} verdoppelt auf ${hand.bet}: ${t}`, 'info', 'action');
+    this.act(id, msg`verdoppelt: ${t}${t > 21 ? msg` – über 21` : ''}`);
     this.advance();
   }
   #splitError(id, hand) {
@@ -300,7 +301,7 @@ export class Room extends TurnRoom {
     const aces = hand.cards[0][0] === 'A';
     this.hands[id] = hand.cards.map((c) => ({ cards: [c, this.draw()], bet: hand.bet, done: aces, doubled: false, split: true }));
     for (const h of this.hands[id]) if (total(h.cards).total === 21) h.done = true;
-    this.say(`${this.name(id)} teilt${aces ? ' (Asse: je nur eine Karte)' : ''}`, 'info', 'action');
+    this.say(msg`${this.name(id)} teilt${aces ? msg` (Asse: je nur eine Karte)` : ''}`, 'info', 'action');
     this.act(id, 'teilt');
     this.handIdx = -1;
     this.advance();
@@ -317,7 +318,7 @@ export class Room extends TurnRoom {
       }
     }
     const d = total(this.dealer).total;
-    this.say(`Dealer: ${this.dealer.map((c) => this.cardText(c)).join(' ')} = ${d}${d > 21 ? ' – über 21' : ''}`, 'cards');
+    this.say(msg`Dealer: ${joined(this.dealer.map((c) => word(this.cardText(c))), ' ')} = ${d}${d > 21 ? msg` – über 21` : ''}`, 'cards');
     this.settle();
   }
 
@@ -333,30 +334,31 @@ export class Room extends TurnRoom {
         const t = total(h.cards).total;
         const natural = isBlackjack(h.cards) && !h.split;
         let back = 0, text;
-        if (t > 21) text = `über 21 −${h.bet}`;
-        else if (dealerBJ) { if (natural) { back = h.bet; text = 'Blackjack gegen Blackjack: Push'; } else text = `Dealer-Blackjack −${h.bet}`; }
-        else if (natural) { const win = Math.floor(h.bet * 1.5); back = h.bet + win; text = `Blackjack! +${win}`; }
-        else if (dt > 21 || t > dt) { back = 2 * h.bet; text = `gewonnen (${t}) +${h.bet}`; }
-        else if (t === dt) { back = h.bet; text = `Push (${t})`; }
-        else text = `verloren (${t}) −${h.bet}`;
+        if (t > 21) text = msg`über 21 −${h.bet}`;
+        else if (dealerBJ) { if (natural) { back = h.bet; text = msg`Blackjack gegen Blackjack: Push`; } else text = msg`Dealer-Blackjack −${h.bet}`; }
+        else if (natural) { const win = Math.floor(h.bet * 1.5); back = h.bet + win; text = msg`Blackjack! +${win}`; }
+        else if (dt > 21 || t > dt) { back = 2 * h.bet; text = msg`gewonnen (${t}) +${h.bet}`; }
+        else if (t === dt) { back = h.bet; text = msg`Push (${t})`; }
+        else text = msg`verloren (${t}) −${h.bet}`;
         this.stacks[id] += back;
         this.bank += h.bet - back;
         lines.push(text);
       }
       if (this.insured[id]) {
-        if (dealerBJ) { this.stacks[id] += this.insured[id] * 3; this.bank -= this.insured[id] * 2; lines.push(`Versicherung +${this.insured[id] * 2}`); }
-        else { this.bank += this.insured[id]; lines.push(`Versicherung −${this.insured[id]}`); }
+        if (dealerBJ) { this.stacks[id] += this.insured[id] * 3; this.bank -= this.insured[id] * 2; lines.push(msg`Versicherung +${this.insured[id] * 2}`); }
+        else { this.bank += this.insured[id]; lines.push(msg`Versicherung −${this.insured[id]}`); }
       }
       points[id] = this.stacks[id] - this.startStacks[id];
       if (points[id] > 0) winners.push(id);
-      this.detail[id] = lines.join(' · ');
+      const { text, m } = spoken(joined(lines, ' · '));
+      this.detail[id] = text; this.detailM[id] = m;
     }
     // Karten der Hand kommen in den Abwurf
     this.used.push(...this.dealer, ...Object.values(this.hands).flat().flatMap((h) => h.cards));
     this.settled = true;
     const sign = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
-    this.finishRound(winners, `Dealer ${dealerBJ ? 'Blackjack' : dt > 21 ? `über 21 (${dt})` : dt} – ${this.order.map((id) => `${this.name(id)} ${sign(points[id])}`).join(', ')}`, points);
-    this.result.detail = { ...this.detail };
+    this.finishRound(winners, msg`Dealer ${dealerBJ ? msg`Blackjack` : dt > 21 ? msg`über 21 (${dt})` : dt} – ${joined(this.order.map((id) => msg`${this.name(id)} ${sign(points[id])}`), ', ')}`, points);
+    this.result.detail = { ...this.detail }; this.result.detailM = { ...this.detailM };
   }
 
   cardText(c) { return `${{ T: '10', J: 'B', Q: 'D', K: 'K', A: 'A' }[c[0]] || c[0]}${{ c: '♣', d: '♦', h: '♥', s: '♠' }[c[1]]}`; }
@@ -400,7 +402,7 @@ export class Room extends TurnRoom {
       canDouble: mine && this.canDouble(viewerId), canSplit: mine && this.canSplit(viewerId),
       canRebuy: viewerId in this.stacks && this.settings.rebuys > 0 && this.canRebuy(viewerId),
       shoe: this.shoe.length, shoeSize: SHOE_SIZE, bank: this.bank,
-      detail: this.settled ? this.detail : null,
+      detail: this.settled ? this.detail : null, detailM: this.settled ? this.detailM : null,
     };
   }
   // Zwischen den Händen auch ohne laufende Runde: Chipstände zeigen

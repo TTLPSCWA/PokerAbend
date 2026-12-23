@@ -64,6 +64,7 @@ import { idleGame } from './idle/catalog.js';
 import { idleEngines } from './idle/registry.js';
 import { variantOf, scoreKey, buildGameScoreInfo } from '../games/variants.js';
 import { themeRegistry } from '../public/games/theme-worlds/registry.js';
+import { msg, pair, spoken, word } from '../public/message.js';
 // ART-W0: zentrale Themenwelten-Registry (enthält die Kartenwelten ART-T); nennt eine Welt ein unbekanntes Spiel, startet der Server nicht
 themeRegistry().assertGames(Object.keys(GAMES));
 const worldOf = (game, id) => themeRegistry().worldForGame(game, id); // ART-W3: inklusive Facetten (z. B. TW-09 für Würfel- und Brettspiele)
@@ -677,7 +678,7 @@ function sendHome(room, text) {
   for (const sid of [...(io.sockets.adapter.rooms.get(room.code) || [])]) {
     const s = io.sockets.sockets.get(sid);
     if (!s) continue;
-    s.emit('closed', { text });
+    s.emit('closed', spoken(text));
     s.leave(room.code);
     s.data.code = null; s.data.playerId = null;
   }
@@ -774,7 +775,7 @@ io.on('connection', (socket) => {
     if (!p && socket.data.accountId) p = [...room.players.values()].find((x) => !x.bot && !x.kicked && x.accountId === socket.data.accountId) || null;
     if (p) {
       if (!p.accountId) bindAccount(socket, p); // Platz aus der Zeit vor den Konten: jetzt binden
-      if (!p.connected) room.say(`${p.name} ist wieder online`);
+      if (!p.connected) room.say(msg`${p.name} ist wieder online`);
     } else {
       if (limits.newPlayer.blocked(ip)) throw new Error('Zu viele neue Namen von deinem Anschluss. Warte ein paar Minuten.');
       p = room.addPlayer(name, avatar);
@@ -817,11 +818,11 @@ io.on('connection', (socket) => {
   on('setCardWorld', ({ world }, room, p) => {
     room.requireHost(p.id);
     // ART-W0: dasselbe Ereignis wählt jede Themenwelt; die Registry prüft Spiel und Freigabe, unbekannte IDs werden abgelehnt
-    const label = (kind) => (kind === 'card' || !kind ? 'Kartenwelt' : 'Themenwelt');
-    if (world === '' || world === null || world === undefined) { if (room.cardWorld) room.say(`${label(themeRegistry().worldForGame(room.game, room.cardWorld)?.kind)}: Standard`); room.cardWorld = null; save(); return; }
+    const label = (kind) => word(kind === 'card' || !kind ? 'Kartenwelt' : 'Themenwelt');
+    if (world === '' || world === null || world === undefined) { if (room.cardWorld) room.say(msg`${label(themeRegistry().worldForGame(room.game, room.cardWorld)?.kind)}: Standard`); room.cardWorld = null; save(); return; }
     const w = worldOf(room.game, world);
     if (!w) throw new Error('Diese Kartenwelt gibt es für dieses Spiel nicht');
-    if (room.cardWorld !== w.id) room.say(`${label(w.kind)}: ${w.name.de}`);
+    if (room.cardWorld !== w.id) room.say(msg`${label(w.kind)}: ${pair(w.name.de, w.name.en)}`);
     room.cardWorld = w.id; save();
   });
 
@@ -879,14 +880,14 @@ io.on('connection', (socket) => {
   // Zurück an den Tisch geht mit dem Token (join).
   on('park', (_d, room, p) => {
     detach(socket, room);
-    goOffline(room, p, `${p.name} ist kurz auf der Startseite`);
+    goOffline(room, p, msg`${p.name} ist kurz auf der Startseite`);
     return { closed: true }; // goOffline hat schon neu gezeichnet
   });
 
   // Tisch endgültig verlassen: aus der Runde aussteigen (wie Aufstehen), Host-Rolle weitergeben, Ergebnisse bleiben in der Bestenliste.
   // Sind danach alle anderen offline oder weg, schließt der Raum sofort.
   on('leave', (_d, room, p) => {
-    room.remove(p.id, `${p.name} hat den Tisch verlassen`);
+    room.remove(p.id, msg`${p.name} hat den Tisch verlassen`);
     detach(socket, room);
     if (!humansIn(room).some((h) => h.connected) && !hasBlockedSeat(room)) { closeRoom(room); return { closed: true }; }
     return {};
@@ -904,7 +905,7 @@ io.on('connection', (socket) => {
   }, { needRoom: true });
 
   on('kick', ({ id }, room, p) => { room.requireHost(p.id); if (id === p.id) throw new Error('Du kannst dich nicht selbst entfernen'); const target = room.players.get(id); removeRoomPlayer(room, id); if (target?.socketId && (!room.players.has(id) || target.leaveOnResume)) io.to(target.socketId).emit('kicked'); });
-  on('makeHost', ({ id }, room, p) => { room.requireHost(p.id); const t = room.players.get(id); if (!t || t.bot) throw new Error('Ein Mensch muss Host bleiben'); room.hostId = id; room.say(`${t.name} ist jetzt Host`); });
+  on('makeHost', ({ id }, room, p) => { room.requireHost(p.id); const t = room.players.get(id); if (!t || t.bot) throw new Error('Ein Mensch muss Host bleiben'); room.hostId = id; room.say(msg`${t.name} ist jetzt Host`); });
   on('addBot', ({difficulty='medium'}, room, p) => { if (programActive(room)) throw new Error('Während des Programms bleiben die Mitspieler fest'); addBot(room, p.id, difficulty); });
   on('setBotDifficulty', ({id,difficulty},room,p)=>{if(programActive(room))throw new Error('Beende zuerst das Abendprogramm');setBotDifficulty(room,p.id,id,difficulty);});
   on('removeBot', ({ id }, room, p) => { if (programActive(room)) throw new Error('Beende zuerst das Abendprogramm'); removeBot(room, p.id, id); });
@@ -945,7 +946,7 @@ io.on('connection', (socket) => {
     const room = rooms.get(socket.data.code);
     const p = room?.players.get(socket.data.playerId);
     if (!p || p.socketId !== socket.id) return;
-    goOffline(room, p, `${p.name} ist offline`);
+    goOffline(room, p, msg`${p.name} ist offline`);
   });
 });
 

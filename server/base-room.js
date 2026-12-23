@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { cleanName } from './security.js';
 import { RoomClock } from './room-clock.js';
 import {botLevels} from '../games/bot-levels.js';
+import { msg, refusal, restored, spoken } from '../public/message.js';
 
 export const AVATARS = ['🦊', '🐻', '🐼', '🐸', '🦉', '🐯', '🐙', '🦄', '🐺', '🐧', '🦁', '🐢'];
 export const MAX_PEOPLE = 30;         // Spieler und Zuschauer pro Raum
@@ -20,7 +21,7 @@ export class BaseRoom {
     this.clock = new RoomClock();
     this.players = new Map(); // id → Spieler
     this.hostId = null;
-    this.log = [];            // ganzer Verlauf: { n, text, kind, cat, hand, at }
+    this.log = [];            // ganzer Verlauf: { n, text, m?, kind, cat, hand, at, game? } (text und m: message.js; game: früheres Spiel an diesem Tisch)
     this.logSeq = 0;
     this.historyDirty = false;
     // onChange(kind, data): 'state' = alle neu zeichnen, 'handDone' = speichern;
@@ -78,7 +79,7 @@ export class BaseRoom {
     Object.assign(p, this.playerFields(p));
     this.players.set(p.id, p);
     if (!this.hostId) this.hostId = p.id;
-    this.say(`${name} ist da`);
+    this.say(msg`${name} ist da`);
     return p;
   }
 
@@ -101,7 +102,7 @@ export class BaseRoom {
   remove(id, message) {
     const p = this.players.get(id);
     if (!p || p.kicked) return;
-    this.say(message || `${p.name} wurde vom Tisch entfernt`);
+    this.say(message || msg`${p.name} wurde vom Tisch entfernt`);
     if (this.hostId === id) this.transferHost();
     // QC-12: In der Pause sofort weg vom Tisch, die Spielwirkung (Aussteigen, Fold, Rundenende) erst beim Fortsetzen
     if (this.gamePaused) { p.kicked = true; p.leaveOnResume = true; return; }
@@ -125,7 +126,7 @@ export class BaseRoom {
     let dropped = 0;
     for (const p of [...this.players.values()]) {
       if (p.bot || p.connected || p.kicked || now - (p.offlineSince ?? now) < ms || preserve(p)) continue;
-      this.remove(p.id, `${p.name} war ${Math.round(ms / 60000) || 'ein paar'} Minuten weg und wurde entfernt`);
+      this.remove(p.id, msg`${p.name} war ${Math.round(ms / 60000) || msg`ein paar`} Minuten weg und wurde entfernt`);
       dropped++;
     }
     return dropped;
@@ -139,7 +140,7 @@ export class BaseRoom {
   transferHost() {
     const next = [...this.players.values()].find((p) => p.connected && !p.bot && !p.kicked && p.id !== this.hostId)
       || [...this.players.values()].find((p) => !p.bot && !p.kicked && p.id !== this.hostId);
-    if (next) { this.hostId = next.id; this.say(`${next.name} ist jetzt Host`); }
+    if (next) { this.hostId = next.id; this.say(msg`${next.name} ist jetzt Host`); }
   }
 
   // Host-Menü „Spiel“: laufende Runde abbrechen (Spiele überschreiben das)
@@ -149,7 +150,7 @@ export class BaseRoom {
   // ---------- Verlauf ----------
   // Jeder Eintrag merkt sich die Runde, in der er passiert ist (0 = vor der ersten Runde)
   say(text, kind = 'info', cat = CAT_OF_KIND[kind] || 'system') {
-    this.log.push({ n: ++this.logSeq, text, kind, cat, hand: this.round, at: Date.now() });
+    this.log.push({ n: ++this.logSeq, ...spoken(text), kind, cat, hand: this.round, at: Date.now() });
     this.trimLog();
     this.historyDirty = true;
     this.lastActivity = Date.now();
@@ -174,9 +175,9 @@ export class BaseRoom {
     if (!Array.isArray(entries)) return;
     let n = 0;
     this.log = entries.slice(-HISTORY_MAX).map((e) => ({
-      n: ++n, text: String(e.text ?? ''), kind: String(e.kind || 'info'),
+      n: ++n, ...restored({ text: String(e.text ?? ''), m: e.m }), kind: String(e.kind || 'info'),
       cat: LOG_CATS.includes(e.cat) || e.cat === 'hand' ? e.cat : CAT_OF_KIND[e.kind] || 'system',
-      hand: Number.isInteger(e.hand) ? e.hand : this.round, at: Number(e.at) || 0,
+      hand: Number.isInteger(e.hand) ? e.hand : this.round, at: Number(e.at) || 0, ...(typeof e.game === 'string' ? { game: e.game } : {}),
     }));
     this.logSeq = n;
   }
@@ -184,25 +185,25 @@ export class BaseRoom {
   // Kleine Reaktion am Tisch – kommt auch in den Verlauf
   react(id, text) {
     const p = this.players.get(id);
-    if (p) this.say(`${p.name}: ${text}`, 'react');
+    if (p) this.say(msg`${p.name}: ${text}`, 'react');
   }
 
   // ---------- Anstupsen: Spiele mit der Hausregel „nudge“ prüfen selbst, wer wen anstupsen darf ----------
   nudgeLines() { return []; } // Haken: Sprüche, einer davon geht mit
   /** Eine Person anstupsen, höchstens alle zehn Sekunden. false = gerade erst angestupst. */
   sendNudge(target, fromName) {
-    const now = this.clock.now(), lines = this.nudgeLines();
+    const now = this.clock.now(), lines = this.nudgeLines(), pick = Math.floor(Math.random() * lines.length);
     if (now - (target.nudgedAt || 0) < NUDGE_GAP) return false;
     target.nudgedAt = now;
-    this.onChange('nudge', { to: target.id, from: fromName, text: lines[Math.floor(Math.random() * lines.length)] });
+    this.onChange('nudge', { to: target.id, from: fromName, ...spoken(lines[pick]) });
     return true;
   }
   /** Stups von Person zu Person, auch für den Absender höchstens alle zehn Sekunden. Wartet niemand auf das Ziel, passiert still nichts. */
   passNudge(from, target, awaited = () => true) {
     if (this.clock.now() - (from.nudgeSentAt || 0) < NUDGE_GAP) throw new Error('Nicht so schnell – höchstens alle 10 Sekunden');
     if (!awaited()) return;
-    if (!this.sendNudge(target, from.name)) throw new Error(`${target.name} wurde gerade erst angestupst`);
+    if (!this.sendNudge(target, from.name)) throw refusal(msg`${target.name} wurde gerade erst angestupst`);
     from.nudgeSentAt = this.clock.now();
-    this.say(`${from.name} stupst ${target.name} an`, 'react');
+    this.say(msg`${from.name} stupst ${target.name} an`, 'react');
   }
 }

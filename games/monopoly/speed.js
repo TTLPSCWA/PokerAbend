@@ -1,4 +1,5 @@
 import { Room, BOARD, PROPERTIES } from './room.js';
+import { msg } from '../../public/message.js';
 
 export class SpeedRoom extends Room {
   static VARIANT = 'speed';
@@ -12,7 +13,7 @@ export class SpeedRoom extends Room {
     if (p.jail || !p.speedActive) return super.throwDice(id);
     this.dice = [this.roll(), this.roll()]; this.rollNo++; this.card = null;
     const face = this.roll(); this.speedDie = face <= 3 ? face : face <= 5 ? 'luck' : 'bus';
-    this.act(id, `würfelt ${this.dice.join(' + ')} · ${this.speedDie === 'luck' ? 'Glück' : this.speedDie === 'bus' ? 'Bus' : this.speedDie}`);
+    this.act(id, msg`würfelt ${this.dice.join(' + ')} · ${this.speedDie === 'luck' ? msg`Glück` : this.speedDie === 'bus' ? msg`Bus` : this.speedDie}`);
     const double = this.dice[0] === this.dice[1]; this.again = double; this.doubles = double ? this.doubles + 1 : 0;
     // Dreierpasch hat Vorrang vor der Regel für drei aufeinanderfolgende weiße Pasche.
     if (Number.isInteger(this.speedDie) && double && this.speedDie === this.dice[0]) { this.again = false; this.doubles = 0; this.step = 'speed-choice'; this.speedChoice = 'triple'; return; }
