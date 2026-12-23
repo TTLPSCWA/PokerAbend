@@ -12,7 +12,7 @@ import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { PROFILES, BUDGET_CAPS, MANIFEST_VERSION, FILE_NAME, ROLES, LOADS, assetBase, validateManifest, startBytes, lobbyBytes } from '../public/games/monopoly/theme-manifest.js';
-import { pngInfo } from './lib/image-info.mjs';
+import { pngInfo } from '../graphics/3d/image-info.js';
 import { sha256, verifyBundle } from './lib/monopoly-theme-verify.mjs';
 
 export const QUALITY_LIMITS = { meanError: 4, maxAlphaError: 48 }; // 0–255: Ziel je Variante; wird es verfehlt, steigt die WebP-Qualität schrittweise (Größe wächst, das Budget prüft sie)

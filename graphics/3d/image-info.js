@@ -1,4 +1,5 @@
-// Bildköpfe ohne Abhängigkeiten lesen (scripts/verify-3d-assets.mjs, scripts/lib/monopoly-theme-verify.mjs). null = kein lesbares Bild dieser Art.
+// Bildköpfe ohne Abhängigkeiten lesen: null = kein lesbares Bild dieser Art. Liegt hier, weil die 3D-Stufe des Dockerfile nur diesen Ordner und
+// zwei einzelne Skripte kopiert (test/image-build.test.js).
 
 /** WebP: Abmessungen, Transparenz, Animation und ob die Datei so lang ist, wie ihr Kopf sagt */
 export function webpInfo(b) {

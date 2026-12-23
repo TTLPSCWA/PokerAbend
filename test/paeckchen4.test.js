@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../games/index.js';
+import { BOTS } from '../games/bots.js';
+import { seeded } from './helpers/seeded-random.js';
 
 function table(id, n, settings = {}) {
   const room = GAMES[id].create('P4', settings, () => {});
@@ -234,6 +236,20 @@ test('Durak: der Verlierer mit Karten bleibt als Durak übrig, andere bekommen e
   assert.equal(room.durak, d);
   assert.deepEqual(room.result.winners, [a]);
   assert.equal(room.scores[a], 1);
+});
+
+test('Durak: Bots kommen auch zum Ende, wenn niemand die niedrigste Karte schlagen kann', () => {
+  // Endstände aus Zufallspartien, in denen die drei letzten Bots endlos dieselben Karten weitergaben
+  const stuck = [['s', '7c Qh Kh', '8h', 'Kd Ad Ah'], ['s', 'Qc Th Qh', '9c 7d 9h', '8d Ah'], ['s', '8c Ah', 'Ad Jh', 'Jd'], ['h', 'Tc Ks', 'Qd Ts', '9c Ad'], ['h', 'Kc 9d 9s Ks', 'Tc', 'Ac As']];
+  const rng = seeded(7);
+  for (const [trump, ...hands] of stuck) for (let lead = 0; lead < 3; lead++) {
+    const { room, ids } = table('durak', 3);
+    Object.assign(room, { deck: [], trumpCard: null, trump, attacker: ids[lead], defender: ids[(lead + 1) % 3] });
+    ids.forEach((id, i) => { room.hands[id] = hands[i].split(' '); });
+    let moves = 0;
+    while (room.phase === 'playing' && moves < 1000) { BOTS.durak(room, room.currentId, rng); moves++; }
+    assert.equal(room.phase, 'over', `Trumpf ${trump}, Hände ${hands.join(' | ')}, Angreifer ${lead}: nach ${moves} Zügen nicht zu Ende`);
+  }
 });
 
 test('Durak: Handkarten anderer sind verdeckt, offen sind Tisch, Trumpf und Anzahlen', () => {

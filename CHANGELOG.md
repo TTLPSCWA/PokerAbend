@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.43 – 23. Dezember 2026
+
+- Durak: Die Runde endet jetzt immer. Bisher konnten die letzten drei Bots in sehr seltenen Fällen endlos dieselben Karten weitergeben.
+- Version 3.34.42 kam wegen eines Fehlers beim Bauen nie auf den Server. Ihre Änderungen sind jetzt dabei.
+
 ## 3.34.42 – 23. Dezember 2026
 
 - Fabrik (Idle-Spiel): Bleibt sie lange offen, ohne dass du etwas tust, bremst sie den Server nicht mehr. Vorher dauerte jede Abfrage mit der Zeit länger, und so lange warteten auch die Spieltische.

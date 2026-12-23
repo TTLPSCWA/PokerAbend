@@ -10,7 +10,7 @@ import express from 'express';
 import { BOARD } from '../public/games/monopoly/data.js';
 import { createThemeRegistry, themeRegistry, MANIFEST_PATH } from '../public/games/monopoly/themes.js';
 import { validateManifest, selectVariant, loadPlan, startBytes, lobbyBytes, fieldCoverage, assetForField, imgHTML, assetUrl, assetBase, BUDGET_CAPS, FALLBACK_MAX_BYTES, PROFILES, FILE_NAME } from '../public/games/monopoly/theme-manifest.js';
-import { pngInfo, webpInfo } from '../scripts/lib/image-info.mjs';
+import { pngInfo, webpInfo } from '../graphics/3d/image-info.js';
 import { verifyBundle, readBundle, sha256 } from '../scripts/lib/monopoly-theme-verify.mjs';
 import { readSpec } from '../scripts/build-monopoly-theme.mjs';
 import { themeAssets, THEME_ASSET_PATH } from '../server/theme-assets.js';

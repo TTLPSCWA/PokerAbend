@@ -70,7 +70,7 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Node-Tests: Räume und Partien | `ownRoom` (schließt den Raum nach dem Test) und `rolls` (`test/helpers/rooms.js`), `pokerRoom`, `botSeries`, `idleGame`, `NEEDS_HUMANS` (`games.js`) | `test/games.test.js`, `test/test-helpers.test.js` |
 | Node-Tests: Spiele ohne Browser zeichnen | `roomClient`, `kitStub`, `cardMarkup`, `backlogKitFor` (`test/helpers/client-helpers.js`), Kontraste mit `contrast.js` | `test/client-shared-helpers.test.js` |
 | Aufnahme-Skripte | `capture` (`scripts/capture-page.mjs`): Testserver, Browser, angemeldete Seite | `test/test-architecture.test.js` |
-| Zeichenskripte der Themenwelten, Bildköpfe lesen | `scripts/lib/world-art.mjs`, `scripts/lib/image-info.mjs` | `test/monopoly-theme-assets.test.js`, Tests der Themenwelten |
+| Zeichenskripte der Themenwelten, Bildköpfe lesen | `scripts/lib/world-art.mjs`, `graphics/3d/image-info.js` | `test/monopoly-theme-assets.test.js`, Tests der Themenwelten |
 | Doppelter Code | `npm run audit:duplicates`, `scripts/audit-compare-methods.mjs` | – |
 
 Abschlussprüfung jedes Auftrags: Wurde etwas neu geschrieben, das eine dieser Stellen schon kann? Wenn ja, die gemeinsame Stelle nutzen oder die Abweichung begründen.

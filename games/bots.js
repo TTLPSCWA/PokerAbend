@@ -453,7 +453,8 @@ function durak(room, id, rng) {
   }
   const ranks = room.ranksOnTable();
   const legal = hand.filter((c) => !room.board.length || ranks.has(c[0])).sort((a, b) => cost(a) - cost(b));
-  if (!room.board.length) return room.attack(id, legal[0]);
+  // Ohne Stapel nicht immer die niedrigste Karte: Kann sie niemand schlagen, geben sich drei Bots sonst endlos dieselben Karten weiter.
+  if (!room.board.length) return room.attack(id, room.deck.length || rng() < 0.9 ? legal[0] : one(legal, rng));
   if (legal.length && room.canAdd(id) && (legal[0][1] !== tr) && rng() < (id === room.attacker ? 0.85 : 0.5)) return room.attack(id, legal[0]);
   return room.pass(id);
 }

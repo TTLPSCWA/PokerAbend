@@ -30,8 +30,9 @@ const BOOT = `
   if (http.listening) ready(); else http.once('listening', ready);
 `;
 
-// WebKit meldet eine Anfrage an die eigene Seite, die ein Neuladen abbricht, als Fehler der Zugriffsprüfung. Innerhalb derselben Herkunft gibt es
-// diese Prüfung nicht; echte Fehler (Status, fehlende Datei, Verbindung) haben eine andere Meldung und zählen weiter.
+// WebKit meldet eine Anfrage an die eigene Seite, die ein Neuladen abbricht, als Fehler der Zugriffsprüfung, in der Konsole oder als Seitenfehler
+// („/localhost:1234/tisch.glb due to access control checks.“). Innerhalb derselben Herkunft gibt es diese Prüfung nicht; echte Fehler (Status,
+// fehlende Datei, Verbindung) haben eine andere Meldung und zählen weiter.
 const cutShort = (text, url) => text.includes('due to access control checks') && text.includes(new URL(url).host);
 
 // Jeder Test erhält einen eigenen Server, freien Port und temporäre Spieldaten.
@@ -86,9 +87,9 @@ export const test = base.extend({
   },
   page: async ({ page, app, expectedErrors }, use) => {
     await observeServerView(page, app.url);
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => { if (m.type() === 'error' && !cutShort(m.text(), app.url) && !expectedErrors?.test(m.text())) errors.push(m.text()); });
+    const errors = [], note = (text) => { if (!cutShort(text, app.url)) errors.push(text); };
+    page.on('pageerror', (e) => note(e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !expectedErrors?.test(m.text())) note(m.text()); });
     await use(page);
     // Keep the isolated server alive until the page is closed. Otherwise a
     // late presence/background request races app teardown and reports a false

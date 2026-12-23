@@ -4,7 +4,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { inspectLocalGlb } from '../graphics/3d/glb.js';
-import { pngInfo, webpInfo } from './lib/image-info.mjs';
+import { pngInfo, webpInfo } from '../graphics/3d/image-info.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const manifestPath = 'public/assets/3d/manifest.json';

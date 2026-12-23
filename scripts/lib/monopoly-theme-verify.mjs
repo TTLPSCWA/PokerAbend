@@ -1,10 +1,10 @@
-// Monopoly-Theme-Assets: Dateien gegen das Manifest prüfen (Paket F). Ohne Abhängigkeiten: Bildköpfe liest lib/image-info.mjs.
+// Monopoly-Theme-Assets: Dateien gegen das Manifest prüfen (Paket F). Ohne Abhängigkeiten: Bildköpfe liest graphics/3d/image-info.js.
 //   verifyBundle(dir, manifest) → { errors, orphans, files, bytes }   dir enthält manifest.json und assets/
 import { readFileSync, readdirSync, existsSync, statSync, lstatSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve, sep } from 'node:path';
 import { validateManifest, FILE_NAME, MIME } from '../../public/games/monopoly/theme-manifest.js';
-import { webpInfo } from './image-info.mjs';
+import { webpInfo } from '../../graphics/3d/image-info.js';
 
 export const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
