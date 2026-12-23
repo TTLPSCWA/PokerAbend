@@ -40,6 +40,12 @@ test('Schreibverbot-Prüfung: erkennt Verstöße im Code, ignoriert nur reine Ko
   assert.deepEqual(writes(readFileSync(join(root, 'scripts', 'release-check.sh'), 'utf8')), []);
 });
 
+test('Kein Skript sucht mit „| grep -q“: grep hört beim ersten Treffer auf, und mit pipefail gilt die ganze Kette dann als gescheitert', () => {
+  for (const file of readdirSync(join(root, 'scripts')).filter((f) => f.endsWith('.sh'))) {
+    assert.doesNotMatch(stripShellComments(readFileSync(join(root, 'scripts', file), 'utf8')), /\|\s*grep\s+-\w*q/, file);
+  }
+});
+
 const skip = HAS_BASH ? false : 'bash oder tar nicht verfügbar';
 const posix = (p) => p.split('\\').join('/');
 

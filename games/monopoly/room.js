@@ -66,7 +66,7 @@ export class Room extends TurnRoom {
     if (this.endsAt) { this.endTimer = this.clock.setTimeout(() => { if (this.phase === 'playing') this.finishWealth(); this.onChange('state'); }, this.settings.timeLimit * 60000); this.endTimer.unref?.(); }
   }
   chooseToken(id, token) {
-    if (!this.players.has(id) || !TOKENS[token]) throw new Error('Unbekannte Spielfigur');
+    if (!this.players.has(id) || !Object.keys(TOKENS).includes(token)) throw new Error('Unbekannte Spielfigur');
     if (Object.entries(this.tokens).some(([p, t]) => p !== id && t === token && this.seats.includes(p))) throw new Error('Diese Figur ist schon gewählt');
     this.tokens[id] = token; this.recordAction(id, msg`wählt ${word(this.worldTexts()?.tokens?.[token] || themeRegistry().get(this.settings.theme)?.presentation?.tokenNames?.[token] || TOKENS[token].name)}`);
   }

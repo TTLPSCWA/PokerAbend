@@ -570,7 +570,7 @@ let hubResume = [];     // meine eigenen Tische (Token im Browser) – stehen ga
 let resumeAt = 0;
 function subscribeLobby() { reportPresence(true); socket.emit('lobby', {}, (r) => { if (r?.ok) { hubTables = r.tables; hubPresence = r.presence || { online: [], recent: [] }; refreshTables(); refreshPresence(); } }); }
 socket.on('connect', subscribeLobby);
-socket.on('lobby', (list) => { hubTables = list; refreshTables(); });
+socket.on('lobby', (list) => { hubTables = list; mousePress.hold('lobby', refreshTables); });
 
 function tableCardHTML(t, mine = false) {
   const free = t.max - t.seats.length;
@@ -798,7 +798,7 @@ function refreshPresence() {
   if (focused) $$('[data-join]', slot).find((el) => el.dataset.join === focused.code && el.dataset.mode === focused.mode)?.focus({ preventScroll: true });
   if (focusedSummary) $$('details', slot).find((el) => el.dataset.presenceDetails === focusedSummary)?.querySelector('summary').focus({ preventScroll: true });
 }
-socket.on('presence', (data) => { hubPresence = data; refreshPresence(); });
+socket.on('presence', (data) => { hubPresence = data; mousePress.hold('presence', refreshPresence); });
 window.addEventListener('identityready', () => refreshPresence());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) lastInput = Date.now(); reportPresence(); });
 ['pointerdown', 'keydown', 'input'].forEach((event) => document.addEventListener(event, () => { lastInput = Date.now(); reportPresence(); }, { passive: true }));

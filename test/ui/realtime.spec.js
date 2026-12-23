@@ -104,6 +104,18 @@ test('Bröckelboden: Bots, Sprungknopf, stabile Touch-Steuerung und Rundenende',
   await expect(page.locator('.kg-over')).toContainText('Bot 1');
 });
 
+test('Bröckelboden: Ein Sprachwechsel mitten in der Runde übersetzt auch die Überschrift, und die Arena läuft weiter', async ({ page, app }) => {
+  await create(page, app, 'broeckelboden');
+  await emit(page, 'addBot');
+  await start(page, { countdown: true });
+  const label = page.locator('.rt-label'), german = await label.textContent();
+  await page.evaluate(() => I18n.select('en'));
+  await expect(label).not.toHaveText(german);
+  const picture = () => page.locator('#rt-canvas').evaluate((canvas) => canvas.toDataURL()), first = await picture();
+  await expect.poll(picture).not.toBe(first);
+  await page.evaluate(() => I18n.select('de'));
+  await expect(label).toHaveText(german);
+});
 test('Laser-Hüpfer: Hausregeln, Sprung, Vorwarnung und gemeinsame Wertung', async ({ page, app }, info) => {
   await create(page, app, 'laser-huepfer', { lives: 2, doubleLaser: true });
   await emit(page, 'addBot'); await start(page);

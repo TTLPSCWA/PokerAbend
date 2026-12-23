@@ -7,7 +7,7 @@ import { POKER_GAMES, CLASSIC_GAMES, DECK_WORLD_IDS } from '../../public/games/t
 import { settled } from './exp-helpers.js';
 import { takeShot, fitsWidth } from './screens.js';
 import { expectRoomAction as emit } from './room-action.js';
-import { hostRoom } from './table.js';
+import { hostRoom, switchGame } from './table.js';
 
 const DIR = 'docs/design/art/ART-W4';
 const shot = (page, name, info) => takeShot(page, info, name, { keep: 'ART_W4_CAPTURE', dir: DIR, jpeg: 66, projectLast: true, fullPage: false, onlyKept: true });
@@ -77,7 +77,7 @@ const pickPoker = async (page, id) => {
   await expect.poll(() => page.evaluate(() => lastState.cardWorld)).toBe(id || null);
 };
 const toGame = async (page, g, id) => {
-  await page.evaluate((x) => send('switchGame', { game: x }), g).catch(() => {}); // lädt die Seite neu
+  await switchGame(page, g);
   await expect.poll(() => page.evaluate(([x, w]) => typeof lastState !== 'undefined' && lastState?.game === x && lastState.cardWorld === w && typeof ThemeWorlds !== 'undefined' && ThemeWorlds.status().world === w, [g, id]).catch(() => false), { timeout: 30000 }).toBe(true);
   await page.waitForLoadState('load');
 };

@@ -77,7 +77,7 @@ export class JuniorRoom extends TurnRoom {
   manage() { throw new Error('Junior hat keine Gebäude oder Hypotheken'); }
   proposeTrade() { throw new Error('Junior hat keinen Handel'); }
   buy() { throw new Error('Junior kauft freie Grundstücke automatisch'); }
-  chooseToken(id, token) { if (!this.players.has(id) || !Object.hasOwn(TOKENS, token)) throw new Error('Unbekannte Figur'); if (Object.entries(this.tokens).some(([p, t]) => p !== id && t === token && this.seats.includes(p))) throw new Error('Diese Figur ist schon gewählt'); this.tokens[id] = token; }
+  chooseToken(id, token) { if (!this.players.has(id) || !Object.keys(TOKENS).includes(token)) throw new Error('Unbekannte Figur'); if (Object.entries(this.tokens).some(([p, t]) => p !== id && t === token && this.seats.includes(p))) throw new Error('Diese Figur ist schon gewählt'); this.tokens[id] = token; }
   onTimeout(id) { if (this.juniorChoice) return this.juniorSelect(id, this.juniorChoice[0]); return this.step === 'roll' ? this.throwDice(id) : this.endTurn(id); }
   onDropOut(p) { this.finishJunior(p.id); }
   publicPlayer(p) { const v = this.people[p.id]; return v ? { ...v, wealth: v.money, properties: this.properties(p.id).length, token: this.tokens[p.id] || null } : {}; }

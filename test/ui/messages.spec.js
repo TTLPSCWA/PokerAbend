@@ -66,10 +66,13 @@ test('Karten heißen wie das gewählte Blatt, und eine abgelehnte Aktion nennt i
   const table = await openTable(page, app, browser, 'maumau', { guests: ['Pik Dame'] }), [guest] = table.others;
   try {
     await emit(guest, 'stand');
-    for (const [language, text] of [['de', 'Es müssen mindestens 2 mitspielen'], ['en', 'At least 2 players are needed']]) {
+    // Ein Grund mit eingesetzter Zahl und ein fester
+    for (const [language, few, idle] of [['de', 'Es müssen mindestens 2 mitspielen', 'Gerade läuft keine Runde'], ['en', 'At least 2 players are needed', 'No round is running right now']]) {
       if (language !== 'de') await speak(page, language);
       await emit(page, 'start', {}, { ok: false });
-      await expect(page.locator('#toast')).toHaveText(text);
+      await expect(page.locator('#toast')).toHaveText(few);
+      await emit(page, 'draw', {}, { ok: false });
+      await expect(page.locator('#toast')).toHaveText(idle);
     }
     await speak(page, 'de');
     await emit(guest, 'sit');

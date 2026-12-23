@@ -91,7 +91,7 @@ for (const variant of ['classic', 'speed', 'junior']) {
     changeFigure(actor, 'cat');
     changeFigure(other, 'ship');
     assert.throws(() => r.chooseToken(other, 'cat'), /schon gew\u00e4hlt/);
-    assert.throws(() => r.chooseToken(other, 'unknown'), /Unbekannte (Spiel)?[Ff]igur/);
+    for (const token of ['unknown', 'toString', '__proto__', ['ship']]) assert.throws(() => r.chooseToken(other, token), /Unbekannte (Spiel)?[Ff]igur/);
     r.setGamePaused(actor, true);
     t.mock.timers.tick(7000);
     assert.equal(r.view(actor).deadline - r.view(actor).now, 4000);

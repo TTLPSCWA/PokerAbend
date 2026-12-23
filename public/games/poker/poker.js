@@ -69,7 +69,7 @@ $('#game-root').innerHTML = I18n.html`<div id="game" class="game" hidden>
   <aside class="panel" id="panel" hidden aria-labelledby="panel-title">
     <button class="grip" id="panel-grip" aria-label="Schließen"></button>
     <div class="panel-head">
-      <h2 id="panel-title">Verlauf</h2>
+      <h2 id="panel-title"></h2>
       <button class="icon-btn" id="panel-close" aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="panel-body" id="panel-body"></div>

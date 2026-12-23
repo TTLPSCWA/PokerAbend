@@ -142,7 +142,7 @@ export class Room extends TurnRoom {
     amount = Math.floor(Number(amount));
     const max = Math.min(this.settings.maxBet, this.stacks[id]);
     if (!(amount >= this.settings.minBet)) throw refusal(msg`Mindesteinsatz ${this.settings.minBet}`);
-    if (amount > max) throw new Error(amount > this.stacks[id] ? 'So viele Chips hast du nicht' : `Höchsteinsatz ${this.settings.maxBet}`);
+    if (amount > max) throw amount > this.stacks[id] ? new Error('So viele Chips hast du nicht') : refusal(msg`Höchsteinsatz ${this.settings.maxBet}`);
     this.stacks[id] -= amount;
     this.bets[id] = amount;
     this.decided.add(id);

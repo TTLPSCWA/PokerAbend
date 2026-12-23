@@ -238,6 +238,24 @@ test('Durak: der Verlierer mit Karten bleibt als Durak übrig, andere bekommen e
   assert.equal(room.scores[a], 1);
 });
 
+test('Durak: Geht jemand, nachdem der Angreifer seine letzte Karte gelegt hat, geht es trotzdem weiter', () => {
+  // a greift b mit seiner letzten Karte an, dann steht c auf. Danach müsste a sonst ohne Karten angreifen.
+  const lastCard = (n, deck) => {
+    const { room, ids: [a, b, c, d] } = table('durak', n);
+    room.hands = { [a]: ['6c'], [b]: ['7h', '8h'], [c]: ['9h', 'Th'], ...(d ? { [d]: ['Jh', 'Qh'] } : {}) };
+    Object.assign(room, { trump: 's', deck, trumpCard: deck[0] ?? null, attacker: a, defender: b });
+    room.attack(a, '6c'); room.stand(c);
+    return { room, a, b, d };
+  };
+  const empty = lastCard(4, []);
+  assert.deepEqual(empty.room.places, [empty.a], 'ohne Stapel ist a fertig');
+  assert.deepEqual([empty.room.phase, empty.room.attacker, empty.room.defender, empty.room.currentId], ['playing', empty.b, empty.d, empty.b]);
+  const full = lastCard(4, ['7s', '8s', '9s', 'Ts', 'Js', 'Qs', '6d', '7d', '8d', '9d', 'Td', 'Jd', 'Qd', 'Kd', 'Ad', '7c', '8c', '9c', 'Tc', 'Jc']);
+  assert.deepEqual([full.room.hands[full.a].length, full.room.attacker, full.room.currentId], [6, full.a, full.a], 'mit Stapel zieht a nach und greift weiter an');
+  const two = lastCard(3, []);
+  assert.deepEqual([two.room.phase, two.room.durak, two.room.result.winners], ['over', two.b, [two.a]], 'zu zweit ist die Runde vorbei');
+});
+
 test('Durak: Bots kommen auch zum Ende, wenn niemand die niedrigste Karte schlagen kann', () => {
   // Endstände aus Zufallspartien, in denen die drei letzten Bots endlos dieselben Karten weitergaben
   const stuck = [['s', '7c Qh Kh', '8h', 'Kd Ad Ah'], ['s', 'Qc Th Qh', '9c 7d 9h', '8d Ah'], ['s', '8c Ah', 'Ad Jh', 'Jd'], ['h', 'Tc Ks', 'Qd Ts', '9c Ad'], ['h', 'Kc 9d 9s Ks', 'Tc', 'Ac As']];

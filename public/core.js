@@ -293,6 +293,23 @@ const gameLoads = {};
 let current = null;   // laufendes Spielmodul
 let mounted = null;   // dessen Oberfläche gerade in #game-root steckt
 let lastState = null; // letzter Stand vom Server – kommt oft, bevor das Modul geladen ist
+// Zwischen Drücken und Loslassen der Maustaste bleibt die Seite stehen: Tauscht ein neuer Stand den Knopf gerade dann aus, meldet der
+// Browser keinen Klick. Der neueste Stand je Ansicht erscheint direkt nach dem Klick, beim Halten und Ziehen nach einer halben Sekunde.
+const mousePress = (() => {
+  const waiting = new Map();
+  let pressed = false, limit = 0;
+  function release() {
+    pressed = false; clearTimeout(limit);
+    const views = [...waiting.values()]; waiting.clear();
+    for (const show of views) show();
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return; // ein Fingertipp trifft den neuen Knopf an derselben Stelle
+    pressed = true; clearTimeout(limit); limit = setTimeout(release, 500);
+  }, true);
+  document.addEventListener('pointerup', () => { if (pressed) setTimeout(release); }, true); // der Klick kommt noch vor diesem Aufruf
+  return { hold(view, show) { if (pressed) waiting.set(view, show); else show(); } };
+})();
 function applyRoomView(view) {
   roomViewAudit?.beforeRender(view, socket);
   let applied = false;
@@ -557,7 +574,7 @@ socket.on('state', (st) => {
     session.game = st.game;
     if (reload) { location.reload(); return; }
   }
-  if (session && current && !parked && (!st.game || !mounted || st.game === mounted)) applyRoomView(st);
+  mousePress.hold('table', () => { if (session && current && !parked && (!st.game || !mounted || st.game === mounted)) applyRoomView(st); });
 });
 
 // Optionen für Anfragen an die eigene API: eigene Sitzung, nie aus dem Zwischenspeicher. Schreibzugriffe tragen die Schutz-Kopfzeile,
@@ -710,16 +727,20 @@ function leaderboardInner(r, pre = 'lb') {
       : I18n.html('<p class="hint">In diesem Zeitraum wurde das noch nicht gespielt.</p>')}
     <p class="hint" style="margin:0">Sortiert nach Siegen. ${isPoker ? I18n.t('Eine Partie ist eine Hand, gezählt werden gewonnene und verlorene Chips.') : I18n.html`Eine Partie ist eine Runde. ${info?.lowWins ? I18n.t('Punkte: wenig ist gut.') : ''}`} Wiedererkannt wird man am Namen.</p>`;
 }
-let lbView = 'ranked';
+let lbView = 'ranked', lbRequest = 0;
 async function showLeaderboard(game, period, view = lbView) {
+  const request = ++lbRequest;
   lbView = view;
-  const d = dialogElement('lb-dlg', { className: 'dlg lb-dlg', labelledby: 'lb-title', closeOn: '[data-lb-close]', setup: (el) => el.addEventListener('change', (e) => {
-    if (!e.target.matches('[data-lb]')) return;
-    const next = $('#lb-view').value;
-    showLeaderboard($('#lb-game').value, next === lbView ? $('#lb-period').value : 'all', next);
-  }) });
+  const d = dialogElement('lb-dlg', { className: 'dlg lb-dlg', labelledby: 'lb-title', closeOn: '[data-lb-close]', setup: (el) => {
+    el.addEventListener('close', () => { lbRequest++; }); // eine Antwort, die erst danach kommt, öffnet den Dialog nicht wieder
+    el.addEventListener('change', (e) => {
+      if (!e.target.matches('[data-lb]')) return;
+      const next = $('#lb-view').value;
+      showLeaderboard($('#lb-game').value, next === lbView ? $('#lb-period').value : 'all', next);
+    });
+  } });
   const r = await fetchLeaderboard(game, period || 'all', view);
-  if (!r && DiscordAccess.allowed()) return;
+  if (request !== lbRequest || (!r && DiscordAccess.allowed())) return; // inzwischen etwas anderes gewählt oder geschlossen
   d.innerHTML = I18n.html`<div class="help-body"><h2 id="lb-title">Bestenliste</h2>${r && DiscordAccess.allowed() ? leaderboardInner(r, 'lb') : DiscordAccess.notice()}
     <div class="dlg-actions"><span></span><button class="btn btn-brass" data-lb-close>Schließen</button></div></div>`;
   if (!d.open) d.showModal();

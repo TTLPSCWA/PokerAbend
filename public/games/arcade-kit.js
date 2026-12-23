@@ -131,10 +131,10 @@ function arcadeGame(def) {
     status: () => tx('Alle spielen gleichzeitig', 'Everyone plays simultaneously'),
     playerInfo: (p) => `${p.pts || 0} ${tx('Pkt.', 'pts')}${p.eliminated ? ' · ' + tx('ausgeschieden', 'eliminated') : ''}`,
     hint: (S) => S.you?.inRound ? tx(def.hint[0], def.hint[1]) : tx('Du schaust zu – beim nächsten Start kannst du mitspielen.', 'You are watching – you can join the next start.'),
-    keepMain: (S) => !!$('#rt-canvas') && $('#rt-canvas').dataset.run === S.g?.runId && S.phase === 'playing',
+    keepMain: keepsArena,
     main(S) {
       const G = S.g;
-      return `<section class="rt-wrap" aria-label="${esc(title())}"><div class="rt-head"><span class="rt-label">${esc(def.tag)}</span><b id="rt-state">${tx('Arena bereit', 'Arena ready')}</b><span id="rt-time"></span></div><canvas id="rt-canvas" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="${esc(tx(def.alt[0], def.alt[1]))}"></canvas><ul class="rt-scores">${G.bodies.map((p, i) => `<li style="--player:${ARENA_COLORS[i % ARENA_COLORS.length]}"><b>${BacklogKit.name(S, p.id)}${p.id === S.you?.id ? ' ' + tx('(du)', '(you)') : ''}</b><span data-rt-player="${esc(p.id)}"></span></li>`).join('')}</ul></section>`;
+      return `<section class="rt-wrap" aria-label="${esc(title())}"><div class="rt-head"><span class="rt-label">${esc(def.tag)}</span><b id="rt-state">${tx('Arena bereit', 'Arena ready')}</b><span id="rt-time"></span></div><canvas id="rt-canvas" lang="${I18n.language}" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="${esc(tx(def.alt[0], def.alt[1]))}"></canvas><ul class="rt-scores">${G.bodies.map((p, i) => `<li style="--player:${ARENA_COLORS[i % ARENA_COLORS.length]}"><b>${BacklogKit.name(S, p.id)}${p.id === S.you?.id ? ' ' + tx('(du)', '(you)') : ''}</b><span data-rt-player="${esc(p.id)}"></span></li>`).join('')}</ul></section>`;
     },
     dock: controls,
     dockKey: (S) => `${S.phase}:${S.g?.runId}:${S.g?.lanes}:${S.you?.inRound}:${S.you?.playing}:${S.you?.isHost}:${S.players.filter((p) => p.seated).length}`,

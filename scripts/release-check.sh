@@ -187,10 +187,12 @@ check_backup() {
   age_h=$(( ( $(date +%s) - $(stat -c '%Y' "$newest" 2>/dev/null || stat -f '%m' "$newest") ) / 3600 ))
   [ "$size" -gt 100 ] && ok "Neueste Sicherung: $(basename "$newest") ($size Bytes)" || fail "Neueste Sicherung ist leer oder winzig: $(basename "$newest")"
   [ "$age_h" -le "$MAX_BACKUP_AGE_H" ] && ok "Sicherung ist $age_h Stunden alt (erlaubt: $MAX_BACKUP_AGE_H)" || fail "Sicherung ist $age_h Stunden alt (erlaubt: $MAX_BACKUP_AGE_H) – vor dem Aufspielen eine frische ziehen"
-  if tar tzf - < "$newest" >/dev/null 2>&1; then
+  # Erst alles lesen, dann suchen: „tar | grep -q“ hört beim ersten Treffer auf, tar bricht ab, und mit pipefail heißt das „nicht gefunden“
+  local names
+  if names="$(tar tzf - < "$newest" 2>/dev/null)"; then
     ok "Archiv lässt sich lesen"
-    tar tzf - < "$newest" 2>/dev/null | grep -qE '(^|/)(rooms|leaderboard|accounts)\.json$' && ok "Archiv enthält Datendateien (rooms/leaderboard/accounts)" || warn "Im Archiv fehlen rooms.json, leaderboard.json und accounts.json – frische Installation oder leeres Volume?"
-    tar tzf - < "$newest" 2>/dev/null | grep -qE '(^|/)secret\.key$' && ok "secret.key ist gesichert (Cookies bleiben nach einer Wiederherstellung gültig)" || info "secret.key nicht im Archiv (gesetzt SESSION_SECRET? sonst nach Wiederherstellung neue Anmeldung nötig)"
+    grep -qE '(^|/)(rooms|leaderboard|accounts)\.json$' <<< "$names" && ok "Archiv enthält Datendateien (rooms/leaderboard/accounts)" || warn "Im Archiv fehlen rooms.json, leaderboard.json und accounts.json – frische Installation oder leeres Volume?"
+    grep -qE '(^|/)secret\.key$' <<< "$names" && ok "secret.key ist gesichert (Cookies bleiben nach einer Wiederherstellung gültig)" || info "secret.key nicht im Archiv (gesetzt SESSION_SECRET? sonst nach Wiederherstellung neue Anmeldung nötig)"
   else fail "Archiv $(basename "$newest") ist beschädigt (tar kann es nicht lesen)"; fi
   info "Ob sich die Sicherung einspielen lässt, prüft scripts/restore-test.sh (nicht Teil dieses Checks)"
 }

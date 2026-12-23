@@ -5,7 +5,7 @@ import { test, expect, openRoomPeer } from './helpers.js';
 import { BOARD_GAMES } from '../../public/games/theme-worlds/board-worlds.js';
 import { takeShot, fitsWidth } from './screens.js';
 import { expectRoomAction as emit } from './room-action.js';
-import { hostRoom } from './table.js';
+import { hostRoom, switchGame } from './table.js';
 
 const DIR = 'docs/design/art/ART-W3';
 const WORLDS = ['TW-08', 'TW-09', 'TW-10'];
@@ -112,7 +112,7 @@ test('ART-W3 Schach: Auswahl, Gäste, späte Zuschauerin, Neuladen, Markierungen
     await pick(page, 'TW-09');
     await page.evaluate(() => send('abortRound', {})).catch(() => {});
     const toGame = async (g) => {
-      await page.evaluate((x) => send('switchGame', { game: x }), g).catch(() => {}); // lädt die Seite neu
+      await switchGame(page, g);
       // Firefox lädt die Seite beim Spielwechsel teils zweimal; erst weiter, wenn das neue Spiel samt Welt fertig steht
       await expect.poll(() => page.evaluate((x) => typeof lastState !== 'undefined' && lastState?.game === x && lastState.cardWorld === 'TW-09' && !!document.querySelector(`#kg.kg-${x} .kg-main`) && typeof ThemeWorlds !== 'undefined' && ThemeWorlds.status().world === 'TW-09', g).catch(() => false), { timeout: 30000 }).toBe(true);
       await page.waitForLoadState('load');

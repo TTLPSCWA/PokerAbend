@@ -49,6 +49,13 @@ export async function openTable(page, app, browser, game, { guests = [], setting
   return { code, others, pages: [page, ...others], add, close };
 }
 
+/** Der Host wechselt das Spiel. Die Seite lädt dabei neu, oft noch vor der Bestätigung; danach ist sie im neuen Spiel. */
+export async function switchGame(page, game) {
+  await page.evaluate((game) => send('switchGame', { game }), game).catch(() => {});
+  await expect.poll(() => page.evaluate(() => (typeof lastState === 'undefined' ? null : lastState?.game)).catch(() => null), { message: `Wechsel zu ${game}`, timeout: 20_000 }).toBe(game);
+  await page.waitForLoadState('load');
+}
+
 /** Zuschauer in eigenem Kontext; liefert die Seite und eine Aufräumfunktion. */
 export async function watch(page, app, browser, name = 'Zuschauer') {
   const { code } = await roomState(page);

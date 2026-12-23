@@ -348,3 +348,45 @@ test('all Idle renders release their root, window and document listeners when re
   expect(counts).toEqual(Object.entries(expected).flatMap(([id, listeners]) =>
     Array.from({ length: 3 }, () => [[id, 'mounted', listeners, 1], [id, 'closed', 0, 0]]).flat()));
 });
+
+/** Drückt die linke Maustaste auf dem Knopf; liefert, ob er danach noch derselbe ist. */
+async function press(page, button) {
+  await button.scrollIntoViewIfNeeded();
+  const box = await button.boundingBox(), element = await button.elementHandle();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  return () => element.evaluate((el) => el.isConnected);
+}
+/** Meldung des Servers so annehmen, als käme sie genau jetzt an */
+const receive = (page, event, data) => page.evaluate(([event, data]) => { for (const listener of socket.listeners(event)) listener(data); }, [event, data]);
+
+test('a new state between pressing and releasing the mouse does not swallow the click', async ({ page, app }) => {
+  await hostRoom(page, app, 'maumau', { bots: 1 });
+  const start = page.getByRole('button', { name: 'Runde starten', exact: true }), code = page.locator('#kg-code');
+  const renamed = async (code) => receive(page, 'state', { ...await page.evaluate(() => lastState), code });
+  await expect(start).toBeEnabled();
+  const same = await press(page, start), before = await code.textContent();
+  await renamed('NEU1');
+  expect(await same(), 'Der Knopf bleibt stehen, solange die Taste unten ist').toBe(true);
+  expect(await code.textContent()).toBe(before);
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => lastState.phase), { message: 'Der Klick kam an' }).toBe('playing');
+
+  // Beim Halten erscheint der neue Stand trotzdem, noch vor dem Loslassen
+  await press(page, page.locator('#kg-meta'));
+  await renamed('NEU2');
+  await expect(code).toHaveText('NEU2');
+  await page.mouse.up();
+});
+
+test('a changed table list between pressing and releasing the mouse does not swallow the click', async ({ page, app }) => {
+  await hostRoom(page, app, 'maumau');
+  await page.goBack();
+  await page.evaluate(() => { location.hash = '#tische'; });
+  const join = page.getByRole('button', { name: 'Zurück an den Tisch' });
+  const same = await press(page, join);
+  await receive(page, 'lobby', await page.evaluate(() => hubTables));
+  expect(await same()).toBe(true);
+  await page.mouse.up();
+  await expect(page.locator('#kg')).toBeVisible();
+});

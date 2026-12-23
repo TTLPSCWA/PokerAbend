@@ -6,14 +6,17 @@ import { Linter } from 'eslint';
 
 export const ROOT = resolve(import.meta.dirname, '..');
 const parser = new Linter();
-const NO_SOURCE = /\.(?:test|spec)\.js$|cases\.js$|playwright\.config\.js$|^games\/(?:.+\/bot|bots)\.js$/; // Bots der Spiele rufen nur Züge auf
+const NO_SOURCE = /\.(?:test|spec)\.js$|cases\.js$|playwright\.config\.js$|^games\/(?:.+\/bot|bots|.+\/build-catalog)\.js$/; // Bots der Spiele rufen nur Züge auf
 const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true })
   .flatMap((e) => (e.isDirectory() ? (/^(?:fixtures|admin|idle)$/.test(e.name) ? [] : walk(`${dir}/${e.name}`)) : e.name.endsWith('.js') && !NO_SOURCE.test(`${dir}/${e.name}`) ? [`${dir}/${e.name}`] : []));
 /** Server, Spielräume und die Solo-Logik, die Browser und Server gemeinsam nutzen */
 export const messageFiles = () => [...['server', 'games'].flatMap(walk), ...readdirSync(join(ROOT, 'public/games')).map((id) => `public/games/${id}/logic.js`).filter((file) => existsSync(join(ROOT, file)))];
 
 // Hier wird ein Text zur Meldung bzw. zum übersetzbaren Wort. Was einen Text nur weiterreicht (say, act, finishRound …), findet der Scan selbst.
-const SINKS = { spoken: 'fixed', refusal: 'fixed', word: 'words' };
+// Error ist der Grund einer abgelehnten Aktion. Fehler der übrigen Serverdienste (Planung, Tickets, Admin …) erscheinen nie an einem Tisch.
+const SINKS = { spoken: 'fixed', refusal: 'fixed', word: 'words', Error: 'fixed' };
+const REFUSES = /^(?:games|public)\/|^server\/(?:base-room|bots|codes|game-catalog|index|party-program|pause-policy|socket-actions|turn-game|turn-room)\.js$/;
+const isCall = (node, file) => (node.callee?.name === 'Error' ? REFUSES.test(file) : node.type === 'CallExpression');
 const TEXT_MAKERS = new Set(['msg', 'word', 'number', 'joined', 'pair', 'filled']);
 const LETTER = /\p{L}/u;
 
@@ -116,7 +119,7 @@ export function scanMessages(changed = {}) {
   });
   for (let again = true; again;) {
     again = false;
-    for (const unit of files) for (const call of unit.nodes) if (call.type === 'CallExpression') for (const [at, kind] of sinkAt(unit, call)) for (const param of paramsIn(unit, call.arguments[at])) {
+    for (const unit of files) for (const call of unit.nodes) if (isCall(call, unit.file)) for (const [at, kind] of sinkAt(unit, call)) for (const param of paramsIn(unit, call.arguments[at])) {
       const name = nameOf(param.fn);
       if (!name) continue;
       for (const target of shared(unit.file) ? files.filter((f) => f.file.startsWith('games/') || unit.file.startsWith('server/')) : [unit]) {
@@ -161,6 +164,8 @@ export function scanMessages(changed = {}) {
   }
 
   for (const unit of files) for (const node of unit.nodes) {
+    // Absage ohne Ausnahme: cb({ ok: false, error: 'Grund' })
+    if (node.type === 'Property' && keyOf(node) === 'error' && node.parent.parent.callee?.name === 'cb' && node.value.type === 'Literal') note('fixed', unit, node.value, { text: node.value.value });
     // { text: 'Satz' } in einer Ansicht geht an spoken() vorbei (außer der englische Satz steht gleich daneben)
     if (node.type === 'Property' && !node.computed && keyOf(node) === 'text' && unit.file.startsWith('games/') && !node.parent.properties.some((p) => p.type === 'Property' && keyOf(p) === 'textEn')) {
       const german = (part) => (part.type === 'Literal' ? typeof part.value === 'string' && LETTER.test(part.value) : part.type === 'TemplateLiteral' && part.quasis.some((q) => LETTER.test(q.value.cooked)));
@@ -174,7 +179,7 @@ export function scanMessages(changed = {}) {
         if (part.type === 'TemplateLiteral' && part.quasis.some((q) => LETTER.test(q.value.cooked))) note('raw', unit, part, { why: 'Text ohne msg' });
       }
     }
-    if (node.type !== 'CallExpression') continue;
+    if (!isCall(node, unit.file)) continue;
     const open = (where, at) => note('open', where, at, { by: calledName(node), source: sourceOf(where, at) });
     if (node.callee.name === 'filled') open(unit, node.arguments[0]); // Vorlage steht erst zur Laufzeit fest
     for (const [at, kind] of sinkAt(unit, node)) texts(unit, node.arguments[at], {

@@ -45,6 +45,8 @@ this.say(msg`${this.name(id)} spielt ${word(this.cardName(card))}`);
 
 Neue Meldung: im Raum mit `msg` schreiben, Wörter mit `word` markieren, die englische Fassung ergänzen. `test/messages.test.js` liest den Quelltext aller Räume (`test/message-scan.js`) und scheitert, wenn eine Fassung fehlt, ein Wert verloren geht, ein Satz an `msg` vorbei zusammengesetzt ist oder ein Eintrag überflüssig geworden ist. Steht ein Text erst zur Laufzeit fest (`judge().name`), nennt der Test die Stelle; die möglichen Werte gehören dann in seine Tabelle `SOURCES`.
 
+Begründung einer abgelehnten Aktion: Ohne eingesetzte Werte bleibt sie ein gewöhnlicher Fehler, `throw new Error('Gerade läuft keine Runde')`. Mit Namen oder Zahlen gehört sie in `` refusal(msg`Mindesteinsatz ${min}`) ``, sonst findet das Wörterbuch den fertigen Satz nicht. In beiden Fällen verlangt derselbe Test die englische Fassung. Ausgenommen sind nur Fehler, die kein Spieler sieht; sie stehen mit Grund in der Liste `INTERNAL`.
+
 ## Weiterhin offen
 
 Der bestehende Roadmap-Punkt `englisch` ist **nicht insgesamt erledigt**. Er zeigt die fertige Sprachwahl und die 423 Aufgaben als eigene abgeschlossene Unterpunkte. Der bisherige Unterpunkt `englische-seite` bleibt offen:

@@ -120,11 +120,11 @@ test('Wer bin ich?: der eigene Begriff fehlt in der eigenen Ansicht, alle andere
   }
 });
 
-test('Sammeltest ist nicht leer: die meisten Spiele sind mit Bots wirklich zu Ende gespielt worden, der Rest hat das Zuglimit erreicht', (t) => {
+test('Sammeltest ist nicht leer: Jedes Spiel mit Bots ist wirklich zu Ende gespielt worden', (t) => {
   const bots = reports.filter((r) => BOTS[r.id]);
-  const over = bots.filter((r) => r.outcome === 'over'), limit = bots.filter((r) => r.outcome === 'limit');
-  t.diagnostic(`bis zum Ende gespielt: ${over.length} von ${bots.length}; Zuglimit (${STEP_LIMIT}) erreicht: ${limit.map((r) => r.id).join(', ') || 'keins'}`);
+  const over = bots.filter((r) => r.outcome === 'over');
+  t.diagnostic(`bis zum Ende gespielt: ${over.length} von ${bots.length}`);
   assert.ok(bots.length >= 85, 'zu wenige Spiele mit Bots geprüft: ' + bots.length);
-  assert.ok(over.length >= bots.length * 0.6, `nur ${over.length} von ${bots.length} Partien zu Ende gespielt`);
+  assert.deepEqual(bots.filter((r) => !over.includes(r)).map((r) => `${r.id}: ${r.outcome} nach ${r.steps} Zügen`), [], `nicht zu Ende gespielt (Zuglimit ${STEP_LIMIT})`);
   assert.ok(reports.reduce((n, r) => n + r.steps, 0) > 2000, 'insgesamt zu wenige Bot-Züge');
 });

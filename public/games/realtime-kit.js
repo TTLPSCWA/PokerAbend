@@ -182,6 +182,12 @@ function arenaStage({ id, getKit, draw, pump, release, reset, changed, state, ro
   };
 }
 
+/** Die Zeichenfläche bleibt stehen, solange dieselbe Runde in derselben Sprache läuft. */
+function keepsArena(S) {
+  const canvas = $('#rt-canvas');
+  return !!canvas && canvas.dataset.run === S.g?.runId && canvas.lang === I18n.language && S.phase === 'playing';
+}
+
 function realtimeGame(def) {
   let seq = 0, sentAt = 0, lastVector = '', jump = false;
   const stage = arenaStage({
@@ -311,10 +317,10 @@ function realtimeGame(def) {
     status: () => I18n.t('Alle spielen gleichzeitig'),
     playerInfo: (p) => I18n.html`${p.pts || 0} Pkt.${p.eliminated ? ' · ausgeschieden' : ''}`,
     hint: (S) => S.you?.inRound ? def.hint : I18n.t('Du schaust zu – beim nächsten Start kannst du mitspielen.'),
-    keepMain: (S) => !!$('#rt-canvas') && $('#rt-canvas').dataset.run === S.g?.runId && S.phase === 'playing',
+    keepMain: keepsArena,
     main(S) {
       const G = S.g;
-      return I18n.html`<section class="rt-wrap" aria-label="${uiText(def.name)} Arena"><div class="rt-head"><span class="rt-label">${uiText(def.tag)}</span><b id="rt-state">Arena bereit</b><span id="rt-time"></span></div><canvas id="rt-canvas" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="Gemeinsames Spielfeld. Deine Figur hat einen weißen Rand. Status und Punkte stehen unter dem Feld."></canvas><ul class="rt-scores">${G.bodies.map((p, i) => `<li style="--player:${ARENA_COLORS[i % ARENA_COLORS.length]}"><b>${BacklogKit.name(S, p.id)}${p.id === S.you?.id ? ' '+I18n.t('(du)') : ''}</b><span data-rt-player="${p.id}"></span></li>`).join('')}</ul></section>`;
+      return I18n.html`<section class="rt-wrap" aria-label="${uiText(def.name)} Arena"><div class="rt-head"><span class="rt-label">${uiText(def.tag)}</span><b id="rt-state">Arena bereit</b><span id="rt-time"></span></div><canvas id="rt-canvas" lang="${I18n.language}" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="Gemeinsames Spielfeld. Deine Figur hat einen weißen Rand. Status und Punkte stehen unter dem Feld."></canvas><ul class="rt-scores">${G.bodies.map((p, i) => `<li style="--player:${ARENA_COLORS[i % ARENA_COLORS.length]}"><b>${BacklogKit.name(S, p.id)}${p.id === S.you?.id ? ' '+I18n.t('(du)') : ''}</b><span data-rt-player="${p.id}"></span></li>`).join('')}</ul></section>`;
     },
     dock: (S) => def.dock ? def.dock(S,controls(S)) : controls(S),
     onClick: (el,S,e) => def.onClick?.(el,S,e),

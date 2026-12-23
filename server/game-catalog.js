@@ -4,6 +4,7 @@ import { GAMES, SINGLEPLAYER_GAMES, PLANNED, gameList, singleplayerGameList, pla
 import { sortGames } from '../games/game-sort.js';
 import { IDLE_GAMES, idleGame } from './idle/catalog.js';
 import { programGames, programDefaults, programOptions } from './party-program.js';
+import { msg, refusal, word } from '../public/message.js';
 
 export const GAME_IDS = Object.freeze([...Object.keys(GAMES), ...Object.keys(SINGLEPLAYER_GAMES), ...IDLE_GAMES.map((game) => game.id)]);
 // IDs kommen aus dem Netz: nur eigene Einträge zählen, „__proto__“ oder „constructor“ sind keine Spiele
@@ -19,13 +20,15 @@ export function gameMeta(id) {
   if (idle) return { name: idle.name, category: 'idle', kind: 'idle' };
   return { name: own(SINGLEPLAYER_GAMES, id)?.name || id, category: 'einzelspieler', kind: 'solo' };
 }
-export const disabledNotice = (id) => `${gameMeta(id).name} ist gerade ausgeschaltet`;
+/** Absage für ein Spiel, das der Betreiber abgeschaltet hat; am Tisch in der Sprache der Seite */
+export const gameDisabled = (id) => refusal(msg`${word(gameMeta(id).name)} ist gerade ausgeschaltet`);
+export const disabledNotice = (id) => gameDisabled(id).message;
 
 /** Raumspiel, das sich gerade hosten lässt; sonst ein Fehler mit dem Grund für die Anzeige. */
 export function hostableGame(id, features) {
   const game = roomGame(id);
   if (!game) throw new Error(PLANNED.some((entry) => entry.id === String(id)) ? 'Das gibt es noch nicht – es steht auf der Liste der geplanten Spiele' : 'Dieses Spiel gibt es nicht');
-  if (!features.gameEnabled(game.id)) throw new Error(disabledNotice(game.id));
+  if (!features.gameEnabled(game.id)) throw gameDisabled(game.id);
   return game;
 }
 

@@ -60,8 +60,11 @@ const worlds = themeRegistry().worldsFor('monopoly').map((world) => world.texts)
 const fields = [...notOwned(BOARD.map((f) => f.name)), ...worlds.flatMap((w) => notOwned(BOARD.map((f) => w.fields?.[f.index])))], levels = ['re', 'kontra'].flatMap((party) => [1, 2, 3, 4, 5].map((l) => doppelkopf.levelName(party, l)));
 const monopolyCards = [...EVENTS, ...CHEST].map((card) => card.text).concat(worlds.flatMap((w) => Object.values(w.cards || {}).flat())).map((text) => { let n = 0; return text.replace(/\{field:\d+\}/g, () => `{${n++}}`); });
 const OWN = []; // steht schon an anderer Stelle fest oder ist kein deutsches Wort
+// Fehler im Programm oder beim Start des Servers: Sie stehen im Protokoll und erscheinen an keinem Tisch
+const INTERNAL = new Set(['Ungültige Konfiguration für den lokalen Restore-Test', 'rate', 'Unsolvable warehouse', 'Invalid warehouse certificate', 'Keine Aufgabe erzeugt']), STARTUP = /^`Spiel \$\{id\}: Ereignisse /; // server/socket-actions.js
 const SOURCES = {
   'server/base-room.js': { 'lines[pick]': POKER.nudgeLines },
+  'server/game-catalog.js': { 'gameMeta().name': gameNames },
   'server/party-program.js': { 'game.name': gameNames, 'option.label': labels },
   'server/room-switch.js': { 'game.name': gameNames, 'games[old.game].name': gameNames, 'old.game': OWN, displayName: variants, name: variants },
   'server/turn-room.js': { 'this.variantLabel': variants, 'this.variant': OWN, 'this.opts.scoreLabel': () => rooms().map((room) => room.opts?.scoreLabel) },
@@ -103,14 +106,15 @@ const gameOf = (file) => /^(?:public\/)?games\/([^/]+)\//.exec(file)?.[1];
 const slots = (text) => unique([...text.matchAll(/\{(\d+)\}/g)].map(([, i]) => i)).sort().join();
 /** Vergleicht einen Quelltextstand mit dem Wörterbuch. changed: siehe scanMessages(). */
 function review(changed) {
-  const found = scanMessages(changed), problems = [], used = new Map(), stale = new Set(Object.entries(SOURCES).flatMap(([file, list]) => Object.keys(list).map((source) => `${file}: ${source}`)));
+  const found = scanMessages(changed), problems = [], used = new Map(), internal = new Set(), stale = new Set(Object.entries(SOURCES).flatMap(([file, list]) => Object.keys(list).map((source) => `${file}: ${source}`)));
   const need = (text, game, where) => {
+    if (INTERNAL.has(text)) return internal.add(text);
     used.set(text, (used.get(text) || new Set()).add(game));
     const translation = english(text, game);
     if (translation === NONE) problems.push(`${where}: „${text}“ hat keine englische Fassung (public/i18n-messages-en.js)`);
     else if (slots(translation) !== slots(text)) problems.push(`${where}: „${text}“ und „${translation}“ setzen verschiedene Werte ein`);
   };
-  for (const { file, line, code, why } of found.raw) problems.push(`${file}:${line}: ${why}: ${code}`);
+  for (const { file, line, code, why } of found.raw) if (!STARTUP.test(code)) problems.push(`${file}:${line}: ${why}: ${code}`);
   for (const { file, line, text } of [...found.templates, ...found.words, ...found.fixed]) need(text, gameOf(file), `${file}:${line}`);
   for (const { file, line, source } of found.open) {
     const values = SOURCES[file]?.[source];
@@ -120,13 +124,13 @@ function review(changed) {
   }
   for (const [game, texts] of Object.entries(ON_TABLE)) for (const text of unique(texts)) need(text, game, game);
   for (const [game, names] of Object.entries(acorns)) for (const name of unique(names)) need(DECK.translate(name), game, `${game}, deutsches Blatt`);
-  return { ...found, problems, used, stale: [...stale] };
+  return { ...found, problems, used, stale: [...stale, ...[...INTERNAL].filter((text) => !internal.has(text))] };
 }
 
 test('Jede Meldung des Servers hat eine englische Fassung mit denselben Werten', (t) => {
   const { problems, stale, templates, words, fixed, used } = review();
   assert.deepEqual(problems, []);
-  assert.deepEqual(stale, [], 'überholter Eintrag in SOURCES');
+  assert.deepEqual(stale, [], 'überholter Eintrag in SOURCES oder INTERNAL');
   // Im Wörterbuch steht nichts, was kein Spiel mehr sagt
   assert.deepEqual(Object.keys(EN_MESSAGES).filter((text) => !used.has(text)), [], 'niemand verwendet diese Einträge');
   assert.deepEqual(Object.entries(EN_MESSAGES_BY_GAME).flatMap(([game, own]) => Object.keys(own).filter((text) => !used.get(text)?.has(game)).map((text) => `${game}: ${text}`)), []);
@@ -150,19 +154,20 @@ test('Jede Meldung ergibt mit Werten einen vollständigen Satz: kein Wert geht v
 });
 
 /* eslint-disable no-template-curly-in-string -- Quelltext, den der Scan lesen soll */
-test('Eine neue Meldung ohne englische Fassung fällt auf: Vorlage, Umweg über eine eigene Methode, Tabelle, zusammengeklebter Satz, unmarkiertes Wort, loser Text in der Ansicht', () => {
+test('Eine neue Meldung ohne englische Fassung fällt auf: Vorlage, Umweg über eine eigene Methode, Tabelle, zusammengeklebter Satz, unmarkiertes Wort, loser Text in der Ansicht, Absage', () => {
   const room = 'games/hex/room.js', jobs = 'public/games/spiel-des-lebens/data.js', read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
   const probe = ['cheer(id, text) { this.act(id, text); }', 'probe(id) {', 'this.say(msg`${this.name(id)} jubelt ${this.size}-mal`);', 'this.act(id, `${this.size} Jubelrufe`);', "this.say('Jubel von ' + this.name(id));",
     "this.act(id, msg`{0} ${this.size > 9 ? 'großer Jubel' : ''}`);", "this.cheer(id, this.size > 9 ? 'jubelt laut' : 'jubelt leise');", "const text = msg`Jubel ${word('ohne Ende')}`; this.finishRound([id], text, {});",
-    'this.say(this.players.get(id).motto);', 'throw refusal(msg`Höchstens ${this.size} Jubelrufe`);', "this.settle('Jubel ohne Sieger');", "this.card = { text: 'Jubelkarte' };", '}',
+    'this.say(this.players.get(id).motto);', 'throw refusal(msg`Höchstens ${this.size} Jubelrufe`);', "this.settle('Jubel ohne Sieger');", "this.card = { text: 'Jubelkarte' };",
+    "if (id) throw new Error(this.size > 9 ? 'Hier wird nicht gejubelt' : `Erst ab ${this.size} Jubelnden`); this.forbid('Der Jubel ist vorbei');", '}', 'forbid(why) { throw Error(why); }',
     "settle(reason) { const text = reason || 'stiller Jubel'; this.finishRound([], text, {}); }"].join('\n');
   const source = read(room).replace(/(export class Room extends TurnRoom ?\{)/, `$1\n${probe}\n`), data = read(jobs);
   assert.ok(source.includes('Jubel') && data.includes("'Stadtgärtnerin'"));
   const { problems } = review({ [room]: source, [jobs]: data.replace("'Stadtgärtnerin'", "'Jubelbeauftragte'") }), all = problems.join('\n');
   for (const expected of ['„{0} jubelt {1}-mal“ hat keine englische Fassung', 'Meldung mit eingesetzten Werten ohne msg: `${this.size} Jubelrufe`', "Meldung mit eingesetzten Werten ohne msg: 'Jubel von ' + this.name(id)", "Wort ohne word(): 'großer Jubel'",
     '„jubelt laut“ hat keine', '„jubelt leise“ hat keine', '„Jubel {0}“ hat keine', '„ohne Ende“ hat keine', 'Welche Texte liefert this.players.get().motto?', '„Höchstens {0} Jubelrufe“ hat keine', '„Jubelbeauftragte“ hat keine',
-    '„Jubel ohne Sieger“ hat keine', '„stiller Jubel“ hat keine', "Text ohne spoken(): 'Jubelkarte'"]) assert.ok(all.includes(expected), expected);
-  assert.equal(problems.length, 14, all);
+    '„Jubel ohne Sieger“ hat keine', '„stiller Jubel“ hat keine', "Text ohne spoken(): 'Jubelkarte'", '„Hier wird nicht gejubelt“ hat keine', 'ohne msg: `Erst ab ${this.size} Jubelnden`', '„Der Jubel ist vorbei“ hat keine']) assert.ok(all.includes(expected), expected);
+  assert.equal(problems.length, 17, all);
 });
 /* eslint-enable no-template-curly-in-string */
 

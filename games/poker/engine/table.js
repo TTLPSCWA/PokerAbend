@@ -199,7 +199,7 @@ export class Table {
         if (!L.canRaise) throw new Error('Erhöhen ist gerade nicht erlaubt');
         const to = Math.floor(Number(action.amount));
         if (!Number.isFinite(to)) throw new Error('Ungültiger Betrag');
-        if (to > L.maxTo) throw new Error(to > L.stackTo ? 'So viele Chips hast du nicht' : `Pot-Limit: höchstens ${L.maxTo}`);
+        if (to > L.maxTo) throw to > L.stackTo ? new Error('So viele Chips hast du nicht') : refusal(msg`Pot-Limit: höchstens ${L.maxTo}`);
         if (to < L.minTo && to !== L.maxTo) throw refusal(msg`Mindestens ${L.minTo}`);
         if (to <= h.currentBet) throw new Error('Das ist keine Erhöhung');
         const increment = to - h.currentBet;

@@ -7,7 +7,7 @@ import { DICE_GAMES, DICE_WORLDS } from '../../public/games/theme-worlds/dice-wo
 import { takeShot, fitsWidth } from './screens.js';
 import { contrast } from '../helpers/contrast.js';
 import { expectRoomAction as emit } from './room-action.js';
-import { hostRoom } from './table.js';
+import { hostRoom, switchGame } from './table.js';
 
 const DIR = 'docs/design/art/ART-W2';
 const WORLDS = DICE_WORLDS.map((w) => w.id);
@@ -74,12 +74,10 @@ test('ART-W2 Kniffel: Auswahl, Synchronisierung, Halten, Wechsel, Standard, zwei
     // Spielwechsel: Welt bleibt in einem anderen Würfelspiel, verschwindet in einem Spiel ohne diese Welt
     await pick(page, 'TW-14');
     await page.evaluate(() => send('abortRound', {})).catch(() => {});
-    await page.evaluate(() => send('switchGame', { game: 'maexchen' })).catch(() => {}); // lädt die Seite neu
-    await expect.poll(() => page.evaluate(() => typeof lastState !== 'undefined' && lastState?.game).catch(() => null), { timeout: 20000 }).toBe('maexchen');
-    await page.waitForLoadState('load'); await page.waitForFunction(() => typeof ThemeWorlds !== 'undefined' && document.querySelector('#kg .kg-main'));
+    await switchGame(page, 'maexchen');
+    await page.waitForFunction(() => typeof ThemeWorlds !== 'undefined' && document.querySelector('#kg .kg-main'));
     await expectWorld(page, 'TW-14');
-    await page.evaluate(() => send('switchGame', { game: 'viergewinnt' })).catch(() => {}); // lädt die Seite neu
-    await expect.poll(() => page.evaluate(() => typeof lastState !== 'undefined' && lastState?.game).catch(() => null), { timeout: 20000 }).toBe('viergewinnt');
+    await switchGame(page, 'viergewinnt');
     await expect.poll(() => page.evaluate(() => lastState.cardWorld).catch(() => 'lädt')).toBeNull();
     await expect(page.locator('body')).not.toHaveAttribute('data-theme-world', /./);
     await expect(page.locator('link[href*="theme-worlds/dice"]')).toHaveCount(0);

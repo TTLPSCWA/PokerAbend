@@ -5,7 +5,7 @@
 // gewinnt, wer die wenigsten Augen hat (er bekommt den Unterschied zu den anderen), bei Gleichstand ist es unentschieden.
 import { TurnRoom } from '../../server/turn-room.js';
 import { shuffle } from '../../server/random.js';
-import { joined, msg } from '../../public/message.js';
+import { joined, msg, refusal } from '../../public/message.js';
 
 export const HAND = 7;
 export const pips = (t) => t.split('-').reduce((s, x) => s + Number(x), 0);
@@ -50,7 +50,7 @@ export class Room extends TurnRoom {
   play(id, tile, side) {
     this.requireTurn(id);
     const opt = this.playable(id).find((x) => x.tile === tile);
-    if (!opt) throw new Error(this.chain.length ? 'Dieser Stein passt an kein Ende' : `Du musst mit ${this.starter.replace('-', '|')} anfangen`);
+    if (!opt) throw this.chain.length ? new Error('Dieser Stein passt an kein Ende') : refusal(msg`Du musst mit ${this.starter.replace('-', '|')} anfangen`);
     if (!opt.sides.includes(side)) { if (opt.sides.length === 1) side = opt.sides[0]; else throw new Error('Wähl ein Ende der Kette'); }
     const [a, b] = sides(tile);
     if (!this.chain.length) this.chain.push([a, b]);

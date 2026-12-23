@@ -1,6 +1,7 @@
 // Städtehandel – reine Spielregeln (ohne Netzwerk). Alle Würfe, Ziehungen und Prüfungen laufen hier, der Raum (room.js) ruft nur auf.
 // Der Spielstand ist reines JSON (wird mitten im Spiel gespeichert). Geheim: Rohstoffe (res), Entwicklungskarten (dev) und der Kartenstapel (deck).
-import { RES, SIZES, topology, makeBoard, portTypes, shuffle } from './map.js';
+import { msg, refusal, word } from '../../public/message.js';
+import { RES, RES_NAMES, SIZES, topology, makeBoard, portTypes, shuffle } from './map.js';
 
 export const COST = {
   road: { holz: 1, ton: 1 },
@@ -183,7 +184,7 @@ export function discard(s, id, cards) {
   const need = s.discard[id];
   if (!need) fail('Du musst nichts abwerfen');
   const c = cleanCards(cards);
-  if (total(c) !== need) fail(`Wirf genau ${need} Karten ab`);
+  if (total(c) !== need) throw refusal(msg`Wirf genau ${need} Karten ab`);
   if (!hasCost(s, id, c)) fail('Du hast diese Rohstoffe nicht');
   pay(s, id, c); delete s.discard[id];
   if (!Object.keys(s.discard).length) s.stage = 'robber';
@@ -331,7 +332,7 @@ export function bankTrade(s, id, give, get) {
   needCur(s, id); needStage(s, 'main');
   if (!RES.includes(give) || !RES.includes(get) || give === get) fail('Wähle zwei verschiedene Rohstoffe');
   const n = ratio(s, id, give);
-  if (s.res[id][give] < n) fail(`Du brauchst ${n}× ${give} für diesen Tausch`);
+  if (s.res[id][give] < n) throw refusal(msg`Du brauchst ${n}× ${word(RES_NAMES[give])} für diesen Tausch`);
   if (s.bank[get] < 1) fail('Die Bank hat davon nichts mehr');
   s.res[id][give] -= n; s.bank[give] += n; gain(s, id, get, 1);
   return { give, get, n };

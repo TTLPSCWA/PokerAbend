@@ -506,15 +506,41 @@ Geprüft wurde, was sich zwischen `312a2f6` (3.34.33) und `e86453f` (3.35.0) tat
 
 Vier dieser Fehler stammen aus der Reihe selbst (QC-F-1098, 1099, 1101, 1102).
 
+**Behoben in 3.35.2.** Alle bis auf den Hinweis bei QC-F-1104 gab es schon vor der Reihe, mindestens seit 3.14.0.
+
+| Befund | Was man davon merkte | Nachweis: mit altem Code rot, jetzt grün |
+| --- | --- | --- |
+| QC-F-1104 | Auf Englisch standen feste Begründungen weiter auf Deutsch da, etwa „Gerade läuft keine Runde“. RF-12 hatte nur Sätze mit eingesetzten Werten erfasst, das Änderungsprotokoll von 3.35.0 versprach mehr | `test/messages.test.js` verlangt jetzt auch dafür jede Fassung (633 neue), `test/ui/messages.spec.js` |
+| QC-F-1105 | Poker und Omaha: Nach einem Sprachwechsel heißt jedes offene Fenster „Verlauf“ | `test/ui/poker-layout.spec.js` |
+| QC-F-1106 | Echtzeitspiele: Die Überschrift der Arena bleibt bis zur nächsten Runde in der alten Sprache | `test/ui/realtime.spec.js` |
+| QC-F-1107 | Ein Mausklick geht verloren, wenn zwischen Drücken und Loslassen ein neuer Stand ankommt. Das betraf Tisch, Tischliste und Anwesenheit. Ein Fingertipp trifft den neuen Knopf | `test/ui/view-lifecycle.spec.js` |
+| QC-F-1108 | Die Bestenliste am Tisch geht nach dem Schließen von selbst wieder auf, wenn die Antwort erst danach kommt. Nach zwei schnellen Auswahlen kann die ältere stehen bleiben | `test/ui/ranked-board.spec.js` |
+| QC-F-1109 | Durak bleibt stehen, wenn jemand geht, nachdem der Angreifer seine letzte Karte gelegt hat | `test/paeckchen4.test.js` |
+| QC-F-1110 | Schwimmen nimmt von einer veränderten Seite einen halben Kartenplatz an. Eine Karte verschwindet, und niemand am Tisch bekommt mehr einen Stand | `test/schwimmen.test.js` |
+| QC-F-1111 | Spiel des Lebens und Monopoly nehmen eingebaute Namen wie `toString` als Weg oder Figur an. Beim Spiel des Lebens ist der Tisch danach ebenso unbrauchbar | `test/spiel-des-lebens.test.js`, `test/monopoly-variants.test.js` |
+| QC-F-1112 | Unsere Prüfung auf hängende Runden konnte bei rundenbasierten Spielen nichts bemerken: Der Helfer hielt `next()` für den Klick auf „Weiter“, dort schaltet es aber den Zug weiter | Ein eingebauter Hänger bei 6 nimmt!: Der alte Helfer bemerkt ihn nicht, der neue schon |
+| QC-F-1113 | Kein dauerhafter Test störte laufende Runden in allen Spielen | `test/room-disturbances.test.js`, siehe unten |
+| QC-F-1114 | Die Prüfung vor dem Aufspielen meldet manchmal fälschlich, in der Sicherung fehlten Spieldaten oder `secret.key` (5 von 300 bei 66 Dateien). Der Test dazu war unter Last ab und zu rot | `test/release-check.test.js` verbietet die Ursache „\| grep -q“ in allen Skripten |
+| QC-F-1115 | Der Browser-Test zu Malen & Raten scheiterte unter Last ab und zu, weil die Seite beim Spielwechsel vor der Bestätigung neu lädt | `switchGame` in `test/ui/table.js`, jetzt in allen fünf Fällen |
+
 **Woher die Sicherheit kommt**
 
 | Prüfung | Umfang | Ergebnis |
 | --- | --- | --- |
 | Frühere Fehler wieder eingebaut, darunter QC-F-1055, 1056, 1059, 1060, 1073 und 1074, Fold beim Poker, Monopoly Deal nach einem Abgang, liegen gebliebene Zuhörer, Zeichenschleife und Wintereffekte, fünf Idle-Fehler | 16 | alle von dauerhaften Tests bemerkt |
 | CSS-Prüfung ohne gebaute 3D-Engine (QC-F-1076) | 1 | besteht auch in frischer Kopie |
-| Zufällige Störungen in allen Spielen und Varianten: doppelte und veraltete Züge, Abgänge, Aufstehen, offline, Hostwechsel, Pause, Abbruch, abgelaufene Zeit, kaputte Eingaben | 237.485 Schritte | kein interner Fehler, kein halb ausgeführter Zug, keine kaputte Ansicht |
+| Erste Suche mit zufälligen Störungen in allen Spielen und Varianten: doppelte und veraltete Züge, Abgänge, Aufstehen, offline, Hostwechsel, Pause, Abbruch, abgelaufene Zeit, kaputte Eingaben | 237.485 Schritte | ohne Befund. Sie war zu grob: Die gezielte Suche danach fand QC-F-1109 bis 1111 |
+| Gezielte Suche: Vor einem echten Zug kommt derselbe Zug mit genau einer falschen Angabe | 56.285 falsche Angaben | QC-F-1110 und 1111, danach keine mehr |
+| Der dauerhafte Störungstest mit anderen Startwerten, nach den Korrekturen: 96 Spiele, 115 Varianten, 26 Startwerte | 717.600 Schritte | ohne Befund. Eine Absage verändert in keinem Spiel etwas, und jede Runde geht weiter |
+| Sieben absichtlich eingebaute Fehler: hängender Zug, liegen gebliebene Uhren, stehen gebliebenes Aufdecken, Tisch ohne Host, kaputte Zuschaueransicht, halb ausgeführte Aktion, NaN in der Ansicht | 7 | alle vom Störungstest bemerkt |
+| Ansehen verändert keinen Idle-Spielstand (QC-F-715, abgelehnter Befund) | 399 eingefrorene Stände der drei Durchläufe | bestätigt |
+| Ungetestete Varianten: aufgezeichnet, welche Runden die Tests starten und beenden | 113 Varianten außer Poker und Omaha, die eigene Tests haben | jede wird beendet. Phase 10 kurz und Monopoly Deal kurz bisher nur mit gestelltem Ende, der Störungstest spielt sie ganz |
+| Wettläufe nach dem Warten auf eine Antwort (`require-atomic-updates`) | 28 Treffer gelesen | alle geschützt. Der echte Fall QC-F-1108 fiel beim Lesen auf |
 | Statische Suche nach Tests ohne Wirkung: ohne Prüfung, Prüfung ohne `await` oder ohne Vergleich, Vergleich mit sich selbst, `assert.rejects` ohne `await` | alle Testdateien | keine Fundstelle |
 | Verschluckte Ausnahmen in Tests | alle Testdateien | jede Stelle ist begründet oder wird danach geprüft; Browser-Fehler nehmen nur zwei Tests gezielt aus |
 
 - **Ein Test bleibt ungeklärt:** Der Kniffel-Test für 13 Bildschirmgrößen brauchte in Lauf 51116807248 90 statt 9 Sekunden (QC-F-1103). In 16 anderen vollständigen Läufen waren es 6 bis 9. Lokal bestand er 34-mal ohne Ausreißer, 20-mal davon auf dem damaligen Stand. Ohne nachgestellte Ursache gibt es keine Korrektur.
+- **Beobachtung ohne Korrektur:** Steigt beim Mogeln zu dritt jemand aus, kommen zwei Computer oft nicht zum Ende (26 von 40 Partien nach 30.000 Zügen). Beide kennen dann alle Karten. Das Spiel ist ab drei Personen gedacht, der Host kann abbrechen.
+- **Störungstest:** `test/room-disturbances.test.js` spielt jede Variante mit 160 Störungen und danach zu Ende. Er gehört zu den Langläufern (`SLOW` in `scripts/test-fast.mjs`) und läuft in jeder vollen CI.
+- **CI von 3.35.1:** [Lauf 51442675456](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51442675456) auf `d006699`. Alle 21 Jobs im ersten Durchgang grün, 2.958 Node-Tests, 2.006 Browser-Tests, kein Test brauchte einen zweiten Versuch.
 - **CI von RF-12:** [Lauf 51361106075](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51361106075) auf `e86453f`, 3.35.0. Alle 21 Jobs grün, 1.995 Browser-Tests, kein Test brauchte einen zweiten Versuch.

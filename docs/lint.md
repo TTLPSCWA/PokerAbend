@@ -52,7 +52,7 @@ Geprüft und bewusst weggelassen:
 | --- | --- |
 | `no-useless-assignment` | meldete hier nur sichere Startwerte |
 | `no-sparse-arrays`, `no-control-regex`, `no-regex-spaces`, `no-useless-escape` | bewusst so geschrieben oder reine Schreibweise |
-| `require-atomic-updates`, `no-unmodified-loop-condition`, `no-promise-executor-return` | fast nur Fehlalarme. Die Treffer von `require-atomic-updates` prüft RF-13 einzeln |
+| `require-atomic-updates`, `no-unmodified-loop-condition`, `no-promise-executor-return` | fast nur Fehlalarme. Die 28 Treffer von `require-atomic-updates` sind in RF-13 einzeln gelesen: Jede Stelle schützt eine Sperre, eine laufende Nummer oder eine Prüfung nach dem Warten. Den einen echten Fall dieser Art (Bestenliste am Tisch, QC-F-1108) meldete die Regel nicht |
 | `no-implicit-globals`, `no-shadow`, `consistent-return`, `no-duplicate-imports` | widersprechen dem Aufbau der Seite oder sind Stilfragen |
 
 ## Nicht geprüft

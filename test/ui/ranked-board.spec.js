@@ -116,3 +116,35 @@ test('Pokertisch: Die Kennzeichnung folgt den Mitspielern und der Sprache', asyn
   await expect(chip).toContainText('Not ranked');
   await expect(chip).toContainText('computer players present');
 });
+
+test('Bestenliste am Tisch: verspätete Antworten ändern nichts mehr', async ({ page, app }) => {
+  await login(page, app, 'Anna');
+  const held = [];
+  await page.route('**/api/{ranked,leaderboard}?*', (route) => { held.push(route); });
+  const answer = async (route) => { const done = page.waitForResponse((r) => r.url() === route.request().url()); await route.continue(); await done; };
+  await page.evaluate(() => { showLeaderboard('poker'); });
+  await expect.poll(() => held.length).toBe(1);
+  await answer(held[0]);
+  const dialog = page.locator('#lb-dlg'), game = page.locator('#lb-game');
+  await expect(dialog).toBeVisible();
+
+  // Zweimal schnell umgeschaltet, die ältere Antwort kommt zuletzt an
+  await game.selectOption('maumau');
+  await game.selectOption('kniffel');
+  await expect.poll(() => held.length).toBe(3);
+  await answer(held[2]);
+  await expect(game).toHaveValue('kniffel');
+  await answer(held[1]);
+  await expect(game).toHaveValue('kniffel');
+
+  // Geschlossen, bevor die Antwort da ist: Der Dialog bleibt zu
+  await game.selectOption('maumau');
+  await expect.poll(() => held.length).toBe(4);
+  await page.locator('[data-lb-close]').click();
+  await answer(held[3]);
+  await expect(dialog).toBeHidden();
+  await page.evaluate(() => { showLeaderboard('poker'); });
+  await expect.poll(() => held.length).toBe(5);
+  await answer(held[4]);
+  await expect(dialog).toBeVisible();
+});

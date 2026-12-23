@@ -169,18 +169,7 @@ export class Room extends TurnRoom {
     else { this.discard.push(...cards); this.say(msg`Alles geschlagen – ${cards.length} Karten ab`, 'info'); }
     const cands = this.candidates();
     this.board = []; this.taking = false; this.passedAtk.clear();
-    // Auffüllen: Angreifer zuerst, Verteidiger zuletzt
-    for (const id of [...cands, def]) {
-      while (this.hands[id].length < HAND && (this.deck.length || this.trumpCard)) {
-        const c = this.deck.length ? this.deck.pop() : null;
-        if (!c) break;
-        this.hands[id].push(c);
-        if (!this.deck.length) this.trumpCard = null; // die Trumpfkarte war die letzte
-      }
-      this.sortHand(id);
-    }
-    // Stapel leer: wer keine Karten hat, ist fertig
-    if (!this.deck.length) for (const id of this.order) if (!this.out.has(id) && !this.hands[id].length) { this.out.add(id); this.places.push(id); this.say(msg`${this.name(id)} ist fertig`, 'win'); }
+    this.refill([...cands, def]); // Angreifer zuerst, Verteidiger zuletzt
     const left = this.active();
     if (left.length <= 1) return this.finish(left[0] ?? null);
     // Wer greift als Nächster an?
@@ -190,6 +179,19 @@ export class Room extends TurnRoom {
     this.moveNo++;
     this.say(msg`${this.name(this.attacker)} greift ${this.name(this.defender)} an`, 'cards');
     this.settle();
+  }
+
+  /** Nach jedem Angriff: Hände in dieser Reihenfolge auffüllen */
+  refill(ids) {
+    for (const id of ids) {
+      while (this.hands[id].length < HAND && this.deck.length) {
+        this.hands[id].push(this.deck.pop());
+        if (!this.deck.length) this.trumpCard = null; // die Trumpfkarte war die letzte
+      }
+      this.sortHand(id);
+    }
+    // Stapel leer: wer keine Karten hat, ist fertig
+    if (!this.deck.length) for (const id of this.order) if (!this.out.has(id) && !this.hands[id].length) { this.out.add(id); this.places.push(id); this.say(msg`${this.name(id)} ist fertig`, 'win'); }
   }
 
   finish(durak) {
@@ -209,17 +211,17 @@ export class Room extends TurnRoom {
   dropOut(p, message) {
     const i = this.order.indexOf(p.id);
     if (i < 0) return;
-    const nextOf = this.after(p.id);
+    const nextOf = this.after(p.id), drawing = [...this.candidates(), this.defender].filter((id) => id !== p.id);
     if (message) this.say(message);
     this.onDropOut(p);
     this.discard.push(...this.board.flatMap((x) => [x.a, ...(x.d ? [x.d] : [])]));
     this.board = []; this.taking = false; this.passedAtk.clear();
     this.order.splice(i, 1);
+    this.refill(drawing); // Wer gerade seine letzte Karte gelegt hat, zieht nach oder ist fertig. Ohne Karten könnte er nicht angreifen.
     const left = this.active();
     if (this.order.length < 2 || left.length < 2) return this.finish(left.length === 1 && this.hands[left[0]]?.length ? left[0] : null);
-    const fallback = this.order.includes(nextOf) ? nextOf : this.order[0];
-    if (!this.order.includes(this.attacker)) this.attacker = fallback;
-    if (!this.order.includes(this.defender) || this.defender === this.attacker) this.defender = this.after(this.attacker);
+    if (!left.includes(this.attacker)) this.attacker = this.order.includes(this.attacker) ? this.after(this.attacker) : left.includes(nextOf) ? nextOf : left[0];
+    if (!left.includes(this.defender) || this.defender === this.attacker) this.defender = this.after(this.attacker);
     this.turn = 0;
     this.moveNo++;
     this.settle();

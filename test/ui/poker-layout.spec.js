@@ -93,3 +93,14 @@ test('Hold’em: Die eigene Restzeit läuft weiter, wenn man einen Einsatz ausw�
     await expect.poll(seconds).toBeLessThan(now);
   }
 });
+
+test('Hold’em: Nach einem Sprachwechsel behält die Seitenleiste ihre eigene Überschrift', async ({ page, app }) => {
+  await hostRoom(page, app, 'poker', { sit: false });
+  await page.evaluate(() => openPanel('me'));
+  const title = page.locator('#panel-title');
+  await expect(title).toHaveText('Meine Einstellungen');
+  await page.locator('#panel [data-language]').selectOption('en');
+  await expect(title).toHaveText('My settings');
+  await page.locator('#panel [data-language]').selectOption('de');
+  await expect(title).toHaveText('Meine Einstellungen');
+});

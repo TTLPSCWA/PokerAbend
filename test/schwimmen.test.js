@@ -152,3 +152,12 @@ test('Aussteigen: Karten zurück in den Stapel, ohne Gegner gewinnt der Letzte',
   assert.equal(r.phase, 'over');
   assert.deepEqual(r.result.winners, [a]);
 });
+
+test('Tauschen nimmt nur ganze Kartenplätze an: Ein halber Platz ließe eine Karte verschwinden', () => {
+  const { r, ids: [a] } = setup(2);
+  fix(r, { [a]: ['7c', '8h', '9s'], [r.order[1]]: ['7d', '8d', 'Kc'] }, ['Qs', '7h', 'Jc']);
+  for (const [hand, middle] of [[0, 0.5], [1.5, 1], [NaN, 0], [0, undefined], [3, 0], [0, -1]]) assert.throws(() => r.swap(a, hand, middle), /gibt es nicht/);
+  assert.deepEqual([r.hands[a], r.middle, r.currentId], [['7c', '8h', '9s'], ['Qs', '7h', 'Jc'], a]);
+  r.swap(a, '0', 1);
+  assert.deepEqual([r.hands[a], r.middle], [['7h', '8h', '9s'], ['Qs', '7c', 'Jc']]);
+});

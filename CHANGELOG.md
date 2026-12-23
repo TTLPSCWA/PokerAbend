@@ -2,6 +2,16 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.35.2 – 24. Dezember 2026
+
+- Englisch: Auch feste Begründungen sind jetzt übersetzt, etwa „Gerade läuft keine Runde“ oder „Du bist nicht dran“. 3.35.0 hatte das schon angekündigt, es galt aber nur für Sätze mit Namen oder Zahlen.
+- Am Rechner geht kein Klick mehr verloren, wenn genau beim Drücken jemand anderes zieht, antwortet oder dazukommt. Das betraf fast alle Spiele und die Liste der offenen Tische, am Handy war es nie so.
+- Durak: Geht jemand, nachdem der Angreifer seine letzte Karte gelegt hat, läuft die Runde weiter. Bisher blieb sie stehen, und nur der Abbruch half.
+- Bestenliste am Tisch: Bei langsamer Verbindung öffnet sie sich nach dem Schließen nicht mehr von selbst, und es gilt immer deine letzte Auswahl.
+- Sprachwechsel mitten im Spiel: Beim Poker behält ein offenes Fenster seine Überschrift, in den Echtzeitspielen wechselt die Überschrift der Arena sofort mit.
+- Schwimmen, Spiel des Lebens und Monopoly lehnen unsinnige Angaben ab. Mit einer veränderten Seite konnte bisher ein einzelner Mitspieler einen Tisch für alle unbrauchbar machen.
+- Für den Betrieb: Die Prüfung vor dem Aufspielen (`scripts/release-check.sh`) meldet nicht mehr ab und zu fälschlich, in der Sicherung fehle etwas.
+
 ## 3.35.1 – 23. Dezember 2026
 
 - Schwimmen und Würfelpoker: Nach einer Runde mit Verlierer legte sich eine rötliche Fläche über den ganzen Tisch und verdeckte die Knöpfe zum Würfeln, Tauschen und Schieben. Jetzt ist nur noch die Zeile in der Liste rot.

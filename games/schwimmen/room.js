@@ -74,7 +74,7 @@ export class Room extends TurnRoom {
   swap(id, handIndex, midIndex) {
     this.requireTurn(id);
     const h = Number(handIndex), m = Number(midIndex);
-    if (!(h >= 0 && h < 3 && m >= 0 && m < 3)) throw new Error('Diese Karte gibt es nicht');
+    if (![h, m].every((i) => Number.isInteger(i) && i >= 0 && i < 3)) throw new Error('Diese Karte gibt es nicht');
     const gave = this.hands[id][h], took = this.middle[m];
     [this.hands[id][h], this.middle[m]] = [this.middle[m], this.hands[id][h]];
     this.say(msg`${this.name(id)} tauscht eine Karte`, 'info', 'action');

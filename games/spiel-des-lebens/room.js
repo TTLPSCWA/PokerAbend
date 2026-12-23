@@ -60,7 +60,7 @@ export class Room extends TurnRoom {
       const house = HOUSES.find((h) => h.id === value); this.pay(id, house.price); p.houses.push(value); this.choice = null; this.say(msg`${this.name(id)} kauft ${word(house.name)} für ${house.price}`); return this.endAction();
     }
     if (choice.kind === 'route') {
-      const f = this.field(id); if (!f.branches?.[value]) throw new Error('Wähle einen der beiden Wege');
+      const f = this.field(id); if (!Object.keys(f.branches || {}).includes(value)) throw new Error('Wähle einen der beiden Wege');
       p.route = value; p.branchNext = f.branches[value]; this.choice = null; this.say(msg`${this.name(id)} wählt ${word({ career: 'Karriere', family: 'Familie', safe: 'den sicheren Weg' }[value] || 'das Wagnis')}`); return this.endAction();
     }
     if (choice.kind === 'wedding' && value === 'spin') {

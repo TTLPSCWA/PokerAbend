@@ -1,5 +1,6 @@
 import { test, expect, openRoomPeer } from './helpers.js';
-import { hostRoom } from './table.js';
+import { hostRoom, switchGame } from './table.js';
+import { expectRoomAction } from './room-action.js';
 
 async function group(page, app, browser, info, game) {
   test.setTimeout(60000);
@@ -7,7 +8,8 @@ async function group(page, app, browser, info, game) {
   await hostRoom(page, app, game === 'malen-raten' ? 'schaetzmeister' : game, { sit: false });
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
   if (game === 'malen-raten') {
-    await page.evaluate(async () => { await send('addBot'); await send('switchGame', { game: 'malen-raten' }); });
+    await expectRoomAction(page, 'addBot');
+    await switchGame(page, 'malen-raten');
     await expect(page.locator('#kg-meta .blinds')).toHaveText('Malen & Raten');
     expect(await page.evaluate(() => lastState.players.some((p) => p.bot))).toBe(false);
   }

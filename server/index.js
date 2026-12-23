@@ -18,7 +18,7 @@ import { assertOwnEvents, createSocketActionRegistrar } from './socket-actions.j
 import { fileURLToPath } from 'node:url';
 import { GAMES, DEFAULT_GAME, SINGLEPLAYER_GAMES, gameEvents } from '../games/index.js';
 import { createFeatures, parseSwitch } from './features.js';
-import { GAME_IDS, gameMeta, siteCatalog, hostableGame, isGame, disabledNotice } from './game-catalog.js';
+import { GAME_IDS, gameMeta, siteCatalog, hostableGame, isGame, disabledNotice, gameDisabled } from './game-catalog.js';
 import { createMemePackLibrary } from './meme-pack-library.js';
 import { configureReviewedMemeCards } from '../games/meme-duell/room.js';
 import { maintenance, assertNewRoundAllowed, createUpdateFlow } from './maintenance.js';
@@ -707,7 +707,7 @@ function attach(socket, room, player) {
 }
 
 // Ein Abendprogramm mit einem inzwischen ausgeschalteten Spiel startet nicht (und läuft nicht weiter), bis die Liste geändert oder das Spiel wieder an ist
-const assertProgramGamesEnabled = (room) => { for (const { game } of room.partyProgram?.config?.entries || []) if (!features.gameEnabled(game)) throw new Error(disabledNotice(game)); };
+const assertProgramGamesEnabled = (room) => { for (const { game } of room.partyProgram?.config?.entries || []) if (!features.gameEnabled(game)) throw gameDisabled(game); };
 const REACTIONS = ['👍', '😂', '😮', '😬', '🔥', '🙈', 'GG', 'Nice Hand', 'Glück gehabt', 'Respekt']; // kleine Reaktionen am Tisch
 
 // ---------- Socket-Ereignisse ----------

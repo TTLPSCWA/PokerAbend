@@ -62,3 +62,10 @@ for (const variant of ['classic', 'short']) test(`Spiel des Lebens ${variant}: 2
     assert.equal(r.phase, 'over', `Partie ${n} hängt nach ${steps}`); assert.ok(r.result.winners.length); r.dispose();
   }
 });
+test('Weggabelung: Nur die beiden Wege des Felds zählen, eingebaute Namen und Listen werden abgelehnt', () => {
+  const { r, ids: [a] } = setup(), fork = r.board.fields.find((f) => f.branches), [way] = Object.keys(fork.branches);
+  Object.assign(r.people[a], { started: true, position: fork.id }); r.choice = { kind: 'route', owner: a }; r.step = 'choose';
+  for (const value of ['toString', '__proto__', 'constructor', [way], undefined]) assert.throws(() => r.choose(a, value), /Wege/);
+  assert.equal(r.choice.kind, 'route');
+  r.choose(a, way); assert.equal(r.people[a].route, way); r.dispose();
+});

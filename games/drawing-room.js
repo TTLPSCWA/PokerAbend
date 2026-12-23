@@ -28,8 +28,8 @@ export class DrawingRoom extends PartyRoom {
     this.images[id] = image;
     if (done) { this.ready[id] = true; this.act(id, '✓ gezeichnet'); this.checkDone(); }
   }
-  // Text abgeben: Wer gerade darf, entscheidet das Spiel (allowed)
-  write(id, key, text, allowed, { closed, empty }) {
+  // Text abgeben: Wer gerade darf, entscheidet das Spiel (allowed). closed und empty sind die Gründe, wenn es nicht geht
+  handIn(id, key, text, allowed, closed, empty) {
     this.requireWrite(id, key);
     if (!allowed || this.isReady(id)) throw new Error(closed);
     const clean = cleanAnswer(text);
@@ -55,7 +55,7 @@ export class KritzelRoom extends DrawingRoom {
   chain(id) { const i = this.authors.indexOf(id); return i < 0 ? null : this.chains[(i - this.sub + this.authors.length) % this.authors.length]; }
   canDraw(id) { return this.sub % 2 === 1 && !!this.chain(id); }
   answer(id, key, text) {
-    this.write(id, key, text, !this.canDraw(id), { closed: 'Gerade wird gezeichnet oder dein Beitrag ist schon fertig', empty: 'Schreib erst einen Begriff oder eine Beschreibung' });
+    this.handIn(id, key, text, !this.canDraw(id), 'Gerade wird gezeichnet oder dein Beitrag ist schon fertig', 'Schreib erst einen Begriff oder eine Beschreibung');
   }
   waiting() { return this.order.filter((id) => !this.ready[id]); }
   closeStage(stage) {
@@ -86,7 +86,7 @@ export class CaptionRoom extends DrawingRoom {
   canDraw(id) { return id === this.artist && this.sub === 0; }
   canCaption(id) { return this.order.includes(id) && id !== this.artist && this.sub === 1; }
   answer(id, key, text) {
-    this.write(id, key, text, this.canCaption(id), { closed: 'Du kannst gerade keine Bildunterschrift abgeben', empty: 'Schreib erst eine Bildunterschrift' });
+    this.handIn(id, key, text, this.canCaption(id), 'Du kannst gerade keine Bildunterschrift abgeben', 'Schreib erst eine Bildunterschrift');
   }
   waiting(stage) {
     if (stage === 'write') return this.order.filter((id) => (this.sub === 0 ? id === this.artist : id !== this.artist) && !this.ready[id]);
