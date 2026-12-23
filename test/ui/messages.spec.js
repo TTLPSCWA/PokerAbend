@@ -78,9 +78,10 @@ test('Karten heißen wie das gewählte Blatt, und eine abgelehnte Aktion nennt i
     await emit(page, 'start');
     const card = await page.evaluate(() => lastState.log.findLast((entry) => /^Erste Karte/.test(entry.text)).m[1][0]);
     expect(await log(page)).toContain(`Erste Karte: ${card}`);
-    const { german, english } = await guest.evaluate((card) => ({ german: deckTranslate(card), english: messageText({ text: card, m: [card] }) }), card);
-    expect(german).not.toBe(card);
-    expect(await log(guest)).toContain(`First card: ${english}`);
+    // Die erste Karte ist zufällig, und „Herz 9“ heißt in beiden Blättern gleich. Deshalb gehört eine feste Karte dazu.
+    const [first, queen] = await guest.evaluate((card) => [card, 'Pik Dame'].map((name) => messageText({ text: `Erste Karte: ${name}`, m: ['Erste Karte: {0}', [name]] })), card);
+    expect(queen).toBe('First card: Ober of Leaves');
+    expect(await log(guest)).toContain(first);
     expect(await log(guest)).toEqual(expect.arrayContaining(['Pik Dame joins the game'])); // der Mitspieler behält seinen Namen
   } finally { await table.close(); }
 });
