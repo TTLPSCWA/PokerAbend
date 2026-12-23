@@ -14,6 +14,7 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Spielwechsel im selben Raum, Stationen des Abendprogramms | `createRoomSwitch` (`server/room-switch.js`) | `test/room-switch.test.js` |
 | Was ein laufendes Abendprogramm sperrt | `assertAllowedDuringProgram` (`server/party-program.js`) | `test/party-program.test.js` |
 | Rundenergebnis verbuchen: Bestenliste, Rangliste, Abzeichen | `createRoundResults` (`server/round-results.js`) | `test/round-results.test.js` |
+| Gewertete Runden je Konto zusammenzählen, älteste Runde finden | `createRoundIndex` (`server/round-index.js`), genutzt von der Bestenliste. Wer gespeicherte Runden oder die Zuordnung von Konten ändert, ruft danach `index.forget()` und legt geänderte Runden neu an ([Ablauf](../bestenliste.md)) | `test/round-index.test.js` vergleicht mit der vollständigen Berechnung |
 | Ergebnisse, Rückblicke und Erfolge abfragen | `mountResultsAPI` (`server/results-api.js`) | `test/results-api.test.js` |
 | Namen, Arten und Listen aller Spiele | `server/game-catalog.js` für Raum-, Einzel- und Idle-Spiele, Texte der Idle-Spiele in `server/idle/catalog.js` | `test/game-catalog.test.js` |
 | Ein Tisch, wie ihn andere sehen dürfen | `tableCard` (`server/lobby-feed.js`) | `test/lobby-feed.test.js` |

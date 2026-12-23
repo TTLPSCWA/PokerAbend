@@ -416,5 +416,38 @@ Der Auftrag legt fest: Bestehende gültige Stände bleiben vollständig nutzbar,
 - **CI von RF-09:** [Lauf 51306264141](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51306264141) auf `dc77dfa`, 3.34.44. Im ersten Durchgang waren 19 von 21 Jobs grün. Der Browser-Teil 7 scheiterte am Handy-Test der Schatzinsel, auch im zweiten Versuch, und damit auch die Zusammenfassung. Als wiederholter Job bestand er ohne Änderung. RF-09 berührt dieses Spiel nicht. Das Image 3.34.44 ist veröffentlicht.
 - **Offen (QC-F-1084):** Warum der Test scheiterte, ist nicht geklärt. Er bestand lokal 52-mal hintereinander bei voll ausgelasteten Kernen. Seine Meldung nennt jetzt den Grund, falls es wieder vorkommt. Geprüft wird dasselbe wie vorher.
 - **Neu und behoben (QC-F-1083):** Der Test N04 zu den Einstellungen wartete auf den vorletzten Schalter und las danach auch den letzten.
-- **CI von RF-10, erster Stand:** [Lauf 51318298889](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51318298889) auf `a97d063`, 3.34.45. 19 von 21 Jobs grün: alle vier Node-Teile, zwölf Browser-Teile, Firefox, WebKit und die Zusammenfassung. Der Schnelltest scheiterte an einem einzigen Test (QC-F-1085), deshalb entstand kein Image. Die Korrektur ist ein eigener Commit und ändert nur diesen Test.
+- **CI von RF-10, erster Stand:** [Lauf 51318298889](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51318298889) auf `a97d063`, 3.34.45. 19 von 21 Jobs grün: alle vier Node-Teile, zwölf Browser-Teile, Firefox, WebKit und die Zusammenfassung. Der Schnelltest scheiterte an einem einzigen Test (QC-F-1085), deshalb entstand kein Image. Die Korrektur ist ein eigener Commit und ändert nur diesen Test: [Lauf 51325325830](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51325325830) auf `fcad71f`, Schnelltest und Image grün. Das Image 3.34.45 ist veröffentlicht.
 - **Neu und behoben (QC-F-1085):** Der Test zu den Zugtexten von Schwimmen gab echt zufällige Karten. Bei 31 oder drei Assen gibt das Spiel sofort neu, dann fängt ein anderer an und der Test scheitert. Mit 1.500 Startwerten traf es ihn 23-mal, mit festem Startwert nie. Er stammt aus RF-08.
+
+## Lauf 28 – Abzeichen fortschreiben statt neu berechnen (RF-11)
+
+Nach jeder Runde berechnete der Server die Abzeichen jeder Person aus allen gespeicherten Runden (QC-F-1075). Jetzt führt er je Konto einen Stand fort. Datenquelle, Lebenszyklus und Grenzen beschreibt [bestenliste.md](../bestenliste.md).
+
+**Vergleich mit der alten vollständigen Berechnung**
+
+| Prüfung | Umfang | Ergebnis |
+| --- | --- | --- |
+| Bestände mit 100, 1.000, 10.000, 50.000 und 100.000 Runden, je vier Zusammensetzungen: 2 bis 400 Konten, nur Poker bis alle Spiele, Varianten, Abendprogramme, ausgeblendete Runden, gelöschte und zusammengeführte Konten, danach je 40 weitere Runden | 20 Bestände | Abzeichenwerte, Abzeichen, Ranglisten und Kontostatistik gleich |
+| Zufällige Abfolgen aus neuen und doppelten Runden, Ausblenden, Zusammenführen, Übernehmen, Löschen, Zurückstellen der Uhr und Neustart, alte und neue Fassung im Gleichschritt | 16.000 Schritte, 487 MB geschriebene Dateien | alle Ansichten gleich, die Dateien Byte für Byte |
+| Eingebaute Fehler in Index und Ablage | 18 | alle vom Test bemerkt |
+
+Einziger gewollter Unterschied: Die interne Liste der Spiele eines Kontos ist jetzt nach Kennung geordnet. Kein Abzeichen und keine Ansicht hängt daran.
+
+**Messungen** (zwei Kerne, Node 22, Mittelwert aus drei Läufen, 24 Konten, 70 % Poker, zwei bis sechs Personen je Runde)
+
+| Gespeicherte Runden | Abzeichen je Person | Rundenende mit vier Personen | Start mit 24 Konten | Neuaufbau nach einem Eingriff | Speicher zusätzlich |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 0,24 → 0,02 ms | 3,0 → 2,1 ms | 28 → 10 ms | 0,3 → 0,8 ms | 0,2 MB |
+| 1.000 | 1,6 → 0,04 ms | 10,6 → 4,2 ms | 56 → 23 ms | 2,8 → 3,3 ms | 1,3 MB |
+| 10.000 | 17 → 0,06 ms | 95 → 15 ms | 429 → 86 ms | 24 → 30 ms | 11,5 MB |
+| 50.000 | 94 → 0,09 ms | 567 → 55 ms | 2.647 → 331 ms | 107 → 192 ms | 56 MB |
+| 100.000 | 108 → 0,08 ms | 563 → 56 ms | 5.039 → 639 ms | 201 → 330 ms | 57 MB |
+
+- **Neuaufbau:** Vorher galt die Zeit für ein Konto, jetzt für alle zusammen. Nötig ist er nur beim ersten Lesen und nach Ausblenden, Zusammenführen oder Löschen.
+- **100.000 Runden:** Die Ablage behält 50.000. Mit der ersten neuen Runde fallen die übrigen weg, danach gelten dieselben Zeiten wie bei 50.000.
+- **Andere Räume:** Alles läuft im Hauptthread. Bei 50.000 Runden kam der 50-ms-Takt der Echtzeitspiele an jedem Rundenende bis zu 600 ms zu spät, jetzt höchstens 48. Bei 10.000 Runden waren es bis zu 147 ms, jetzt höchstens 17.
+- **Was übrig bleibt:** Über 90 % des Rundenendes sind jetzt das Schreiben der ganzen Datei, 28 MB bei 50.000 Runden (QC-F-1086 behoben, soweit es ohne neues Speicherformat geht). Ein Anhängen neuer Runden wäre der nächste Schritt und braucht eine Entscheidung, weil Sicherung und Wiederherstellung davon abhängen.
+- **Nebenwirkung:** Ranglisten und Profile lesen bei 50.000 Runden mindestens doppelt so schnell, weil die Runden jetzt in einer Map liegen.
+- **Unverändert:** Voraussetzungen aller Abzeichen, Berechtigungen, Datenschutzschalter, Dateiformat und Sicherungen. Freigeschaltete Abzeichen stehen weiter beim Konto.
+- **Neu und behoben (QC-F-1087):** Der Browser-Test zu Blackjack scheiterte in der CI von `a97d063` im ersten Versuch, weil zufällig ein Blackjack lag. Mit Startwert 3 lässt sich das immer nachstellen, er läuft jetzt mit Startwert 1.
+

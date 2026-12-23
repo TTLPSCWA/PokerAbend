@@ -34,6 +34,11 @@ export function achievementCatalog(games) {
   { ...badge('verborgener-erfolg', 'Perfekte Serie', 'Gewinne fünf qualifizierte Partien in Folge.', 'meilensteine', 'longestStreak', 5, 'trophy', 'gold'), source:'ranked', rarity:'rare', secret:true },
   ];
 }
+const catalogs = new WeakMap(); // je Spieleliste einmal: Der Katalog hat rund 300 Einträge und wird nach jeder Runde für jede Person gebraucht
+function catalogOf(games) {
+  if (!catalogs.has(games)) catalogs.set(games, achievementCatalog(games));
+  return catalogs.get(games);
+}
 export function achievementProgress(profile, games, qualified = {}) {
   const catalog = new Map(games.map((g) => [g.id, g])), categories = new Set(), months = new Set();
   const stats = { played: 0, wins: 0, distinctGames: 0, winningGames: 0, categories: 0, activeMonths: 0, kartenWins: 0, wuerfelWins: 0, brettWins: 0, partyWins: 0 };
@@ -49,7 +54,7 @@ export function achievementProgress(profile, games, qualified = {}) {
   const ranked = new Map((qualified.games || []).filter(g=>catalog.has(g.id)).map(g=>[g.id,g]));
   Object.assign(stats, { rankedPlayed:0, rankedWins:0, rankedDistinctGames:ranked.size, longestStreak:count(qualified.longestStreak), completedEvenings:count(qualified.completedEvenings) });
   for (const g of ranked.values()) { stats.rankedPlayed += count(g.played); stats.rankedWins += Math.min(count(g.played),count(g.wins)); }
-  const badges = achievementCatalog(games).map(b => {
+  const badges = catalogOf(games).map(b => {
     const value = b.game ? count(ranked.get(b.game)?.[b.metric]) : count(stats[b.metric]);
     if (b.secret && value < b.target) return { id:b.id, title:'Verborgener Erfolg', description:'Wird beim Freischalten sichtbar.', group:b.group, tier:'gold', icon:'compass', secret:true, concealed:true, source:b.source, rarity:'rare', value:0, progress:0, target:1, unlocked:false };
     return { ...b, rarity:b.rarity || 'common', value, progress:Math.min(b.target,value), unlocked:value>=b.target };

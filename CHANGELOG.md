@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.46 – 23. Dezember 2026
+
+- Wenn eine Runde endet, stocken andere Tische nicht mehr. Der Server rechnete die Abzeichen bisher jedes Mal aus allen gespeicherten Runden neu aus, und das dauerte mit jeder Pokerhand länger.
+- Ranglisten und Profile öffnen sich schneller, wenn schon viele Runden gespeichert sind.
+- Abzeichen, Siegesserien und Ranglisten bleiben genau gleich.
+
 ## 3.34.45 – 23. Dezember 2026
 
 - Idle-Spiele: Gespeicherte Stände werden gründlicher geprüft, beim Öffnen und vor jedem Speichern. Deine bisherigen Stände gehen weiter auf.

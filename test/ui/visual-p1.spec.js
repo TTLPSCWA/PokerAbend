@@ -213,7 +213,8 @@ Object.assign(GAMES, {
   huetchen: { bots: 1, settings: { turnTime: 0 }, scene: '.hb-stage', async act(page) { await lastTurn(page); await acted(page, () => clickIf(page, '[data-g=roll]')); await acted(page, () => clickIf(page, '[data-g=pick]')); } },
   schiffe: { bots: 1, settings: { turnTime: 0 }, scene: '.sv-stage', async act(page) { await clickIf(page, '[data-g=random]'); await acted(page, () => clickIf(page, '[data-g=ready]')); } }, // Zufallsaufstellung bleibt bis „Bereit“ auf dem Gerät
   werwolf: { bots: 5, settings: { turnTime: 0 }, scene: '.ww-village', act: noAction },
-  blackjack: { bots: 2, settings: { turnTime: 0 }, scene: '.bj-table', async act(page) { await acted(page, () => clickIf(page, '[data-g=bet]')); } },
+  // fester Startwert: Mit einem Blackjack des Dealers oder der eigenen Hand wäre die Runde vorbei, bevor der Test sie anhalten kann
+  blackjack: { seed: 1, bots: 2, settings: { turnTime: 0 }, scene: '.bj-table', async act(page) { await acted(page, () => clickIf(page, '[data-g=bet]')); } },
   'monopoly-deal': { bots: 2, settings: { turnTime: 0 }, scene: '.md-table', async act(page) { await lastTurn(page); await clickIf(page, '[data-g=card]'); } }, // die Karte öffnet zuerst die Auswahl auf dem Gerät
   poker: { relaxed: true, sit: { seat: 0 }, help: '[data-help]', bots: 2, settings: {}, scene: '.table', act: pokerAct },
   omaha: { relaxed: true, sit: { seat: 0 }, help: '[data-help]', bots: 2, settings: {}, scene: '.table', act: pokerAct },
@@ -240,8 +241,9 @@ const only = process.env.VIS_P1_ONLY ? process.env.VIS_P1_ONLY.split(',') : Obje
 // Klicks, die gelingen müssen, scheitern nach 15 s mit klarer Meldung statt erst am Testende (420 s).
 // Bots denken kürzer nach (200 statt 800 ms): Geprüft werden die Zustände bis zum Ergebnis, nicht das Tempo.
 test.use({ createLimit: '100', actionTimeout: 15000, botDelay: 200 });
-for (const id of only) {
+for (const id of only) test.describe(() => {
   const cfg = GAMES[id];
+  test.use({ seed: cfg.seed || 0 });
   test(`${id}: Spielwelt – Lobby, eigene Aktion, Zuschauer, Pause, Wiederverbindung, Ergebnis, Englisch und sechs Größen`, async ({ page, app, browser }, info) => {
     test.setTimeout(420000);
     const shot = (p, name) => takeShot(p, info, name, { keep: 'VIS_P1_CAPTURE', dir: `docs/design/screenshots/${id}`, jpeg: 70 }); // JPEG: kleine Dateien im Repository
@@ -314,4 +316,4 @@ for (const id of only) {
         const clear = await resultClear(page); expect(clear.problems, `${id} Ergebnisfenster`).toEqual([]); }
     } finally { for (const gc of guestContexts) await gc.close(); }
   });
-}
+});

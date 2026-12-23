@@ -8,10 +8,10 @@ import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 import { scoreKey } from '../games/variants.js';
 import { ACCOUNT_ID } from './account-store.js';
+import { ROUND_ID, createRoundIndex } from './round-index.js';
 
 export const LEADERBOARD_SCHEMA = 3;
 // V2-03: Ergebnisse je Runde (data.rounds) mit stabiler Runden-ID; Ranked-Wertung nur für eingefrorene, qualifizierte Runden.
-export const ROUND_ID = /^[a-f0-9]{16}$/;
 export const RANK_PERIODS = ['week', 'month', 'all'];
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 const MAX_ROUNDS = 50000;
@@ -25,7 +25,35 @@ function add(t, e) {
   t.points += Number(e.points) || 0;
 }
 
-export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
+// Nach jeder Runde wird die ganze Datei geschrieben. Die Zeile einer Runde entsteht dafür nur einmal: Gespeicherte Runden sind eingefroren,
+// und wer eine ändert, legt sie neu an.
+const savedRows = new WeakMap();
+function rowOf(id, round) {
+  if (!round || typeof round !== 'object') return Buffer.from(`,${JSON.stringify(id)}:${JSON.stringify(round)}`); // beschädigte Datei
+  let row = savedRows.get(round);
+  if (!row) {
+    for (const part of [round, round.program, round.players, ...(Array.isArray(round.players) ? round.players : [])]) Object.freeze(part);
+    savedRows.set(round, row = Buffer.from(`,${JSON.stringify(id)}:${JSON.stringify(round)}`));
+  }
+  return row;
+}
+/** Dateiinhalt: dieselben Zeichen wie JSON.stringify(data) mit den Runden als Objekt */
+function fileContent(data) {
+  const parts = [];
+  for (const [key, value] of Object.entries(data)) {
+    const name = `${parts.length ? ',' : '{'}${JSON.stringify(key)}:`;
+    if (key !== 'rounds') { parts.push(Buffer.from(name + JSON.stringify(value))); continue; }
+    const first = parts.push(Buffer.from(name + '{'));
+    for (const [id, round] of value) parts.push(rowOf(id, round));
+    if (value.size) parts[first] = parts[first].subarray(1); // ohne das Komma davor
+    parts.push(Buffer.from('}'));
+  }
+  parts.push(Buffer.from('}'));
+  return Buffer.concat(parts);
+}
+const anonymous = (round, isGone, name) => ({ ...round, players: round.players.map((p) => (isGone(p) ? { ...p, a: null, n: name } : p)) });
+
+export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds = MAX_ROUNDS } = {}) {
   const file = join(dataDir, 'leaderboard.json');
   let data = { players: {} };
   let unreadable = null, migrated = false;
@@ -45,12 +73,13 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
     try { if (!existsSync(backup)) copyFileSync(file, backup); migrated = true; }
     catch (e) { console.error('Sicherung vor V2-03 fehlgeschlagen:', e.message); }
   }
-  data.rounds = Object.assign(Object.create(null), data.rounds && typeof data.rounds === 'object' && !Array.isArray(data.rounds) ? data.rounds : {});
+  data.rounds = new Map(Object.entries(data.rounds && typeof data.rounds === 'object' && !Array.isArray(data.rounds) ? data.rounds : {})); // Runden-ID → Runde
   data.alias = Object.assign(Object.create(null), data.alias && typeof data.alias === 'object' && !Array.isArray(data.alias) ? data.alias : {});
   // Spielernamen dürfen auch „constructor“ oder „__proto__“ heißen – ebenso nach dem Laden.
   data.players = Object.assign(Object.create(null), data.players);
   let dirty = migrated;
   const rankedOwner = (id) => { for (let hops = 0; hops < 5 && id; hops++) { const next = data.players[id]?.claimedBy || data.alias[id]; if (!next || next === id) break; id = next; } return id; };
+  const index = createRoundIndex({ rounds: () => data.rounds, ownerOf: rankedOwner });
   const periodStart = (period) => (period === 'week' ? now().getTime() - WEEK_MS : period === 'month' ? new Date(now().getFullYear(), now().getMonth(), 1).getTime() : 0);
   const inRange = (r, period) => r.at >= periodStart(period);
   // Wem gehört ein Eintrag? Einem Konto zugeordnete oder zusammengeführte Einträge zählen zu diesem Konto.
@@ -72,14 +101,14 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
   const monthOfAt = (at) => monthOf(new Date(at));
   function statsRun({ owners = null, game = 'all', month = null } = {}, apply, target = data) {
     const out = { rounds: 0, entries: 0, counters: 0, players: new Set() };
-    for (const r of Object.values(target.rounds)) {
+    for (const [id, r] of target.rounds) {
       if (!gameMatches(r.game, game) || (month && monthOfAt(r.at) !== month)) continue;
       const hit = owners ? r.players.filter((p) => p.a && owners.has(rankedOwner(p.a))) : r.players;
       if (!hit.length) continue;
       hit.forEach((p) => p.a && out.players.add(rankedOwner(p.a)));
-      if (!owners) { out.rounds++; if (apply) delete target.rounds[r.id]; continue; }
+      if (!owners) { out.rounds++; if (apply) target.rounds.delete(id); continue; }
       out.entries += hit.length;
-      if (apply) for (const p of hit) { p.a = null; p.n = 'Entfernter Eintrag'; }
+      if (apply) target.rounds.set(id, anonymous(r, (p) => hit.includes(p), 'Entfernter Eintrag'));
     }
     for (const [key, p] of Object.entries(target.players)) {
       if (owners && !owners.has(ownerOf(key))) continue;
@@ -136,7 +165,7 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
       if (p.claimedBy) return { ok: false, error: 'Dieser alte Name wurde schon übernommen' };
       p.claimedBy = accountId; p.claimedAt = now().getTime(); p.claimKind = 'legacy';
       data.players[accountId] ||= { name: String(accountName || p.name).trim(), games: {}, accountId };
-      dirty = true;
+      dirty = true; index.forget();
       return { ok: true, name: p.name };
     },
     claims() {
@@ -148,7 +177,7 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
       const p = data.players[key];
       if (!p || p.claimKind !== 'legacy' || !p.claimedBy) return null;
       const info = { name: p.name, claimedBy: p.claimedBy };
-      delete p.claimedBy; delete p.claimedAt; delete p.claimKind; dirty = true;
+      delete p.claimedBy; delete p.claimedAt; delete p.claimKind; dirty = true; index.forget();
       return info;
     },
     // Zweites Gerät: alles, was dem alten Konto gehörte, gehört danach dem Ziel
@@ -159,7 +188,7 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
       if (own) { own.claimedBy = to; own.claimKind = 'merge'; own.claimedAt = now().getTime(); }
       data.players[to] ||= { name: String(toName || own?.name || '').trim(), games: {}, accountId: to };
       data.alias[from] = to;
-      dirty = true;
+      dirty = true; index.forget();
       return true;
     },
     // entries: [{ name, win, points }] – alle, die die Partie mitgespielt haben
@@ -183,55 +212,40 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
     // V2-03: eine Runde mit Platzierungen. players: [{ accountId, name, bot, win, points }]. Doppelte Runden-IDs zählen nie zweimal.
     // ranked/reason kommen vom Server (beim Rundenstart eingefroren), nie vom Client. lowWins: wenige Punkte sind besser.
     recordRound({ id, game, variant = 'classic', ranked = false, reason = '', players = [], lowWins = false, program = null }) {
-      if (!ROUND_ID.test(String(id)) || data.rounds[id] || !players.length) return false;
+      if (!ROUND_ID.test(String(id)) || data.rounds.has(id) || !players.length) return false;
       const list = players.map((p) => ({ a: ACCOUNT_ID.test(p.accountId) && !p.bot ? p.accountId : null, n: String(p.name ?? '').trim().slice(0, 40), bot: !!p.bot, win: !!p.win, pts: Number(p.points) || 0 }));
       const order = [...list].sort((x, y) => (y.win - x.win) || (lowWins ? x.pts - y.pts : y.pts - x.pts));
       order.forEach((p, i) => { p.place = i > 0 && order[i - 1].win === p.win && order[i - 1].pts === p.pts ? order[i - 1].place : i + 1; });
       const humansOnly = list.every((p) => !p.bot), qualified = !!ranked && humansOnly && list.every(p=>p.a) && new Set(list.map(p=>rankedOwner(p.a))).size >= 2;
-      data.rounds[id] = { id, game: scoreKey(game, variant), variant, at: now().getTime(), ranked: qualified, reason: qualified ? '' : String(reason || (humansOnly ? 'zu-wenige' : 'bots')), players: list };
+      const round = { id, game: scoreKey(game, variant), variant, at: now().getTime(), ranked: qualified, reason: qualified ? '' : String(reason || (humansOnly ? 'zu-wenige' : 'bots')), players: list };
       // Only server-created station identity, never room codes, names or client claims.
       if (program && /^[a-f0-9-]{36}$/.test(program.id) && program.mode === 'abend' && Number.isInteger(program.total) && program.total >= 1 && program.total <= 12 && Number.isInteger(program.index) && program.index >= 0 && program.index < program.total) {
-        data.rounds[id].program = { id: program.id, mode: 'abend', index: program.index, total: program.total };
+        round.program = { id: program.id, mode: 'abend', index: program.index, total: program.total };
       }
-      const keys = Object.keys(data.rounds);
-      if (keys.length > MAX_ROUNDS) for (const key of keys.sort((a, b) => data.rounds[a].at - data.rounds[b].at).slice(0, keys.length - MAX_ROUNDS)) delete data.rounds[key];
+      data.rounds.set(id, round); index.add(id);
+      while (index.size() > maxRounds) data.rounds.delete(index.dropOldest());
       dirty = true;
       return true;
     },
-    roundCount: () => Object.keys(data.rounds).length,
+    roundCount: () => data.rounds.size,
     // V2-17: Verwaltung. Eine ausgeblendete Runde bleibt gespeichert (umkehrbar), zählt aber in keiner Wertung, keinem Profil und keinem Erfolg.
     setRoundHidden(id, hidden) {
-      const r = ROUND_ID.test(String(id)) ? data.rounds[id] : null;
+      const r = ROUND_ID.test(String(id)) ? data.rounds.get(id) : null;
       if (!r) return null;
-      if (!!r.hidden !== !!hidden) { if (hidden) r.hidden = true; else delete r.hidden; dirty = true; }
-      return { id: r.id, game: r.game, hidden: !!r.hidden };
+      const { hidden: was, ...shown } = r;
+      if (!!was !== !!hidden) { data.rounds.set(id, hidden ? { ...shown, hidden: true } : shown); dirty = true; index.forget(); }
+      return { id: r.id, game: r.game, hidden: !!hidden };
     },
     adminRounds({ limit = 50, game = 'all', hiddenOnly = false } = {}) {
-      return Object.values(data.rounds).filter((r) => (game === 'all' || r.game === game) && (!hiddenOnly || r.hidden)).sort((a, b) => b.at - a.at).slice(0, Math.max(1, Math.min(200, Number(limit) | 0 || 50)))
+      return [...data.rounds.values()].filter((r) => (game === 'all' || r.game === game) && (!hiddenOnly || r.hidden)).sort((a, b) => b.at - a.at).slice(0, Math.max(1, Math.min(200, Number(limit) | 0 || 50)))
         .map((r) => ({ id: r.id, game: r.game, at: r.at, ranked: !!r.ranked, reason: r.reason || '', hidden: !!r.hidden, players: r.players.map((p) => ({ account: p.a ? rankedOwner(p.a) : null, name: p.n, bot: !!p.bot, win: !!p.win, place: p.place, points: p.pts })) }));
     },
-    round: (id) => data.rounds[id] || null,
+    round: (id) => data.rounds.get(id) || null,
     achievementAccounts() {
-      return [...new Set([...Object.keys(data.players).map(rankedOwner), ...Object.values(data.rounds).filter(r => !r?.hidden).flatMap(r => Array.isArray(r?.players) ? r.players.map(p => p?.a && rankedOwner(p.a)) : [])].filter(id => ACCOUNT_ID.test(id || '')))];
+      return [...new Set([...Object.keys(data.players).map(rankedOwner), ...[...data.rounds.values()].filter(r => !r?.hidden).flatMap(r => Array.isArray(r?.players) ? r.players.map(p => p?.a && rankedOwner(p.a)) : [])].filter(id => ACCOUNT_ID.test(id || '')))];
     },
-    // Recompute from unique, qualified results; repeat reads/backfills never add counts.
-    achievementProfile(accountId, gameIds = null) {
-      const games = new Map(), evenings = new Map(); let streak = 0, longestStreak = 0;
-      const allowed = gameIds && new Set(gameIds);
-      const rounds = Object.entries(data.rounds).filter(([key,r])=>r && key===r.id && !r.hidden).map(([,r])=>r).filter(r => r.ranked === true && ROUND_ID.test(r.id) && Number.isSafeInteger(r.at) && typeof r.game === 'string' && (!allowed || allowed.has(r.game.split('~')[0])) && Array.isArray(r.players) && r.players.length >= 2 && r.players.every(p => p && !p.bot && (p.a === null || ACCOUNT_ID.test(p.a))) && new Set(r.players.map((p,i) => p.a || `deleted:${i}`)).size >= 2).sort((a,b) => a.at-b.at);
-      for (const r of rounds) {
-        const p = r.players.find(p => rankedOwner(p.a) === rankedOwner(accountId)); if (!p) continue;
-        const id = r.game.split('~')[0], g = games.get(id) || { id, played: 0, wins: 0, months: [] };
-        g.played++; g.wins += Number(p.win); games.set(id,g);
-        streak = p.win ? streak+1 : 0; longestStreak = Math.max(longestStreak,streak);
-        const q = r.program;
-        if (q?.mode === 'abend' && /^[a-f0-9-]{36}$/.test(q.id) && Number.isInteger(q.total) && q.total >= 1 && q.total <= 12 && Number.isInteger(q.index) && q.index >= 0 && q.index < q.total) {
-          const e = evenings.get(q.id) || { total:q.total, indices:new Set(), valid:true };
-          e.valid &&= e.total === q.total; e.indices.add(q.index); evenings.set(q.id,e);
-        }
-      }
-      return { games:[...games.values()], longestStreak, completedEvenings:[...evenings.values()].filter(e=>e.valid && e.indices.size===e.total).length };
-    },
+    /** Gewertete Runden eines Kontos für die Abzeichen: Partien und Siege je Spiel, längste Siegesserie, vollständige Abende */
+    achievementProfile: (accountId, gameIds = null) => index.badges(accountId, gameIds),
     // Nur qualifizierte Ergebnisse. game 'all' = alle Spiele zusammen (dann ohne Punkte, weil Spiele nicht vergleichbar sind).
     // V2-04: Auswertung für ein einzelnes Konto aus der Rundenablage (zusammengeführte Konten zählen mit)
     // V2-05: personenbezogene Einträge eines Kontos entfernen. Ergebnisse anderer bleiben: das Konto wird in den Runden anonymisiert.
@@ -239,10 +253,14 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
       const gone = new Set(ids.filter((id) => ACCOUNT_ID.test(id))); if (!gone.size) return { removedPlayers: 0, anonymized: 0 };
       let removedPlayers = 0, anonymized = 0;
       const owned = (key) => gone.has(key) || gone.has(data.players[key]?.claimedBy) || gone.has(data.players[key]?.accountId);
-      for (const r of Object.values(data.rounds)) for (const p of r.players) if (p.a && (gone.has(p.a) || gone.has(rankedOwner(p.a)))) { p.a = null; p.n = 'Gelöschtes Konto'; anonymized++; }
+      const isGone = (p) => !!p.a && (gone.has(p.a) || gone.has(rankedOwner(p.a)));
+      for (const [id, r] of data.rounds) {
+        const hits = r.players.filter(isGone).length;
+        if (hits) { data.rounds.set(id, anonymous(r, isGone, 'Gelöschtes Konto')); anonymized += hits; }
+      }
       for (const key of Object.keys(data.players)) if (owned(key)) { delete data.players[key]; removedPlayers++; }
       for (const key of Object.keys(data.alias)) if (gone.has(key) || gone.has(data.alias[key])) delete data.alias[key];
-      if (removedPlayers || anonymized) dirty = true;
+      if (removedPlayers || anonymized) { dirty = true; index.forget(); }
       return { removedPlayers, anonymized };
     },
     // ADMIN-GAMES-02: Statistik-Bereinigung. filter: { owners: Set<Konto-ID>|null (null = alle), game: 'all'|Spiel-ID (mit Varianten), month: null|'JJJJ-MM' }.
@@ -251,28 +269,28 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
     statsPreview(filter) { return statsRun(filter, false); },
     // Atomar: Rechnung auf einer Kopie, Datei schreiben, erst danach den Speicher umstellen. Schlägt das Schreiben fehl, bleibt alles unverändert.
     statsDelete(filter) {
-      const draft = { ...data, rounds: Object.assign(Object.create(null), structuredClone(data.rounds)), players: Object.assign(Object.create(null), structuredClone(data.players)) };
+      const draft = { ...data, rounds: new Map(data.rounds), players: Object.assign(Object.create(null), structuredClone(data.players)) };
       const r = statsRun(filter, true, draft);
       if (!(r.rounds || r.entries || r.counters)) return r;
       mkdirSync(dataDir, { recursive: true });
       draft.schemaVersion = LEADERBOARD_SCHEMA;
-      writeFileAtomic(file, JSON.stringify(draft));
-      data.rounds = draft.rounds; data.players = draft.players; dirty = false;
+      writeFileAtomic(file, fileContent(draft));
+      data.rounds = draft.rounds; data.players = draft.players; dirty = false; index.forget();
       return r;
     },
     accountSummary(accountId) {
       const out = { played: 0, wins: 0 };
-      for (const r of Object.values(data.rounds)) { if (!r.ranked || r.hidden) continue; for (const p of r.players) if (p.a && !p.bot && rankedOwner(p.a) === accountId) { out.played++; out.wins += p.win ? 1 : 0; } }
+      for (const r of data.rounds.values()) { if (!r.ranked || r.hidden) continue; for (const p of r.players) if (p.a && !p.bot && rankedOwner(p.a) === accountId) { out.played++; out.wins += p.win ? 1 : 0; } }
       return out;
     },
     accountRounds(accountId, limit = 10) {
       const rows = [];
-      for (const r of Object.values(data.rounds)) { if (r.hidden) continue; const p = r.players.find((x) => x.a && !x.bot && rankedOwner(x.a) === accountId); if (p) rows.push({ game: r.game, at: r.at, ranked: !!r.ranked, win: !!p.win, place: p.place, points: p.pts, players: r.players.length }); }
+      for (const r of data.rounds.values()) { if (r.hidden) continue; const p = r.players.find((x) => x.a && !x.bot && rankedOwner(x.a) === accountId); if (p) rows.push({ game: r.game, at: r.at, ranked: !!r.ranked, win: !!p.win, place: p.place, points: p.pts, players: r.players.length }); }
       return rows.sort((a, b) => b.at - a.at).slice(0, limit);
     },
     rankedTable(game = 'all', period = 'all', lowWins = false, { withOwner = false } = {}) {
       const rows = new Map();
-      for (const r of Object.values(data.rounds)) {
+      for (const r of data.rounds.values()) {
         if (!r.ranked || r.hidden || !inRange(r, period) || (game !== 'all' && r.game !== game)) continue;
         for (const p of r.players) {
           if (!p.a || p.bot) continue;
@@ -287,7 +305,7 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
     // Wie viele Runden im Zeitraum nicht gewertet wurden und warum (für die ehrliche Anzeige)
     rankedSummary(game = 'all', period = 'all') {
       const out = { ranked: 0, notRanked: 0, reasons: {} };
-      for (const r of Object.values(data.rounds)) {
+      for (const r of data.rounds.values()) {
         if (r.hidden || !inRange(r, period) || (game !== 'all' && r.game !== game)) continue;
         if (r.ranked) out.ranked++; else { const k = r.reason || 'unbekannt'; out.notRanked++; out.reasons[k] = (out.reasons[k] || 0) + 1; }
       }
@@ -310,7 +328,7 @@ export function createLeaderboard(dataDir, { now = () => new Date() } = {}) {
       if (!dirty) return;
       mkdirSync(dataDir, { recursive: true });
       data.schemaVersion = LEADERBOARD_SCHEMA;
-      writeFileAtomic(file, JSON.stringify(data));
+      writeFileAtomic(file, fileContent(data));
       dirty = false;
     },
   };
