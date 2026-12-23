@@ -13,7 +13,7 @@
   const COST = { road: { holz: 1, ton: 1 }, settlement: { holz: 1, ton: 1, wolle: 1, korn: 1 }, city: { korn: 2, kupfer: 3 }, dev: { wolle: 1, korn: 1, kupfer: 1 } };
   const DEV = { ritter: ['Ritter', 'Knight'], siegpunkt: ['Bauwerk', 'Landmark'], strassenbau: ['Straßenbau', 'Road building'], erfindung: ['Erfindung', 'Invention'], monopol: ['Handelsmonopol', 'Trade monopoly'] };
   // Kleine Symbole auf einem 24×24-Raster (eigene Zeichnung)
-  const ICON = {
+  const GOODS = {
     holz: '<path d="M12 2 19 12h-4l5 8H4l5-8H5z"/><rect x="11" y="20" width="2" height="3"/>',
     ton: '<rect x="2" y="5" width="9" height="5" rx="1"/><rect x="13" y="5" width="9" height="5" rx="1"/><rect x="6" y="12" width="12" height="5" rx="1"/><rect x="2" y="19" width="9" height="4" rx="1"/><rect x="13" y="19" width="9" height="4" rx="1"/>',
     wolle: '<circle cx="8" cy="14" r="5"/><circle cx="14" cy="11" r="6"/><circle cx="18" cy="15" r="4"/><rect x="5" y="15" width="15" height="5" rx="2"/>',
@@ -21,7 +21,7 @@
     kupfer: '<path d="M1 21 9 6l4 8 3-5 7 12z"/>',
     duene: '<path d="M1 20c4-9 8-9 11-2 3-6 7-8 11 2z"/>',
   };
-  const icon = (r, size = 18, cls = '') => `<svg class="st-ic ${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" fill="currentColor">${ICON[r]}</svg>`;
+  const icon = (r, size = 18, cls = '') => `<svg class="st-ic ${cls}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" fill="currentColor">${GOODS[r]}</svg>`;
   const NEUTRAL = '#8b8f99';
   // Two prepared Kenney CC0 markers. The original SVG stays visible until the
   // decorative image loads, and remains the replacement after a load failure.
@@ -69,14 +69,14 @@
       const label = `${tx(...TN[h.terrain])}${h.num ? ' ' + h.num : ''}`;
       return `<g class="st-hex ${pick ? 'pick' : ''}" ${pick ? `data-g="st-hex" data-h="${h.id}" role="button" tabindex="0" aria-label="${esc(label)}: ${tx('Räuber hierher', 'move robber here')}"` : ''}>
         <polygon class="st-land" points="${hex(h)}" fill="${TERRAIN[h.terrain]}"/>
-        <g class="st-art" transform="translate(${h.x - 13} ${h.y - 38}) scale(1.08)">${ICON[h.terrain] ? `<g fill="#0000004d" stroke="none" color="#0000004d">${ICON[h.terrain]}</g>` : ''}</g>
+        <g class="st-art" transform="translate(${h.x - 13} ${h.y - 38}) scale(1.08)">${GOODS[h.terrain] ? `<g fill="#0000004d" stroke="none" color="#0000004d">${GOODS[h.terrain]}</g>` : ''}</g>
         ${token}${blocked ? `<g class="st-robber" transform="translate(${h.x - 27} ${h.y + 4})"><title>${tx('Räuber', 'Robber')}</title><ellipse cx="0" cy="17" rx="10" ry="4" fill="#0006"/><path d="M-9 17c0-12 3-14 4-20a5 5 0 1 1 10 0c1 6 4 8 4 20z" fill="#22262e" stroke="#fff" stroke-width="1.6"/></g>` : ''}
         ${pick ? `<polygon class="st-pickhex" points="${hex(h)}"/>` : ''}</g>`;
     }).join('');
     const ports = b.ports.map((p) => {
       const A = vsPts[p.a], B = vsPts[p.b], any = p.type === 'any';
       return `<g class="st-port"><line x1="${A[0]}" y1="${A[1]}" x2="${p.x}" y2="${p.y}"/><line x1="${B[0]}" y1="${B[1]}" x2="${p.x}" y2="${p.y}"/>
-        <circle cx="${p.x}" cy="${p.y}" r="17"/><text x="${p.x}" y="${p.y - (any ? 0 : 5)}" text-anchor="middle" dominant-baseline="central">${any ? '3:1' : '2:1'}</text>${any ? '' : `<g transform="translate(${p.x - 6} ${p.y + 1}) scale(.5)" fill="#fff" color="#fff">${ICON[p.type]}</g>`}<title>${any ? tx('Hafen 3:1', 'Harbour 3:1') : tx(`Hafen 2:1 ${rn(p.type)}`, `Harbour 2:1 ${rn(p.type)}`)}</title></g>`;
+        <circle cx="${p.x}" cy="${p.y}" r="17"/><text x="${p.x}" y="${p.y - (any ? 0 : 5)}" text-anchor="middle" dominant-baseline="central">${any ? '3:1' : '2:1'}</text>${any ? '' : `<g transform="translate(${p.x - 6} ${p.y + 1}) scale(.5)" fill="#fff" color="#fff">${GOODS[p.type]}</g>`}<title>${any ? tx('Hafen 3:1', 'Harbour 3:1') : tx(`Hafen 2:1 ${rn(p.type)}`, `Harbour 2:1 ${rn(p.type)}`)}</title></g>`;
     }).join('');
     const roads = Object.entries(g.roads).map(([e, o]) => {
       const [a, c] = b.es[e], A = vsPts[a], C = vsPts[c];

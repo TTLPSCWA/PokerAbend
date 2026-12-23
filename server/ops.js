@@ -65,7 +65,7 @@ export function createAdminLog(dir) {
 // ---------- Fehler aus dem Browser ----------
 const GROUPS_MAX = 100;
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const redactUrl =(text) => text.replace(/https?:\/\/[^\s)'"]+/g, (url) => url.split(/[?#]/)[0]);
+const redactUrl = (text) => text.replace(/https?:\/\/[^\s)'"]+/g, (url) => url.split(/[?#]/)[0]);
 /** Text kürzen, URL-Parameter und bekannte Spielernamen entfernen – Namen und Chat-Inhalte gehören nicht ins Fehlerprotokoll */
 export function cleanClientError(text, names = [], max = 200) {
   let out = redactUrl(cleanText(text, 1000));
@@ -74,6 +74,12 @@ export function cleanClientError(text, names = [], max = 200) {
     if (n.length >= 2) out = out.replace(new RegExp(escapeRegExp(n), 'gi'), '…');
   }
   return out.slice(0, max);
+}
+/** Fehlermeldung aus dem Browser für das Protokoll: gekürzter Text, Dateiname und Spiel. null, wenn die Angaben nicht brauchbar sind. */
+export function readClientError(data, { names = [], game = null, isGame = () => false } = {}) {
+  if (!data || typeof data !== 'object' || typeof data.message !== 'string') return null;
+  const file = typeof data.where === 'string' ? data.where.split(/[?#]/)[0].split('/').pop() : '';
+  return { message: cleanClientError(data.message, names), where: cleanClientError(file, names, 60), game: game || (isGame(data.game) ? data.game : 'hub') };
 }
 export function createClientErrors() {
   const groups = new Map();

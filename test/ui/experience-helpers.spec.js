@@ -1,4 +1,4 @@
-import { test, expect, login, expectSmoothMotion, expectSound, expectNoLeak, waitForServerView, openRoomPeer } from './helpers.js';
+import { test, expect, login, expectSmoothMotion, expectSound, expectNoLeak, waitForServerView, openRoomPeer, openTestPage } from './helpers.js';
 import {setup} from '../helpers/leak-audit.js';
 import {GAMES} from '../../games/index.js';
 import {writeFileSync} from 'node:fs';
@@ -6,13 +6,13 @@ import { expectRoomAction as emit } from './room-action.js';
 import { hostRoom } from './table.js';
 
 test('EXP-F6 expectSmoothMotion: actual motion, default device budget, 4x CPU',async({page,app},info)=>{
- await login(page,app);await page.goto(app.url+'/motion/test-motion.html');await expect.poll(()=>page.evaluate(()=>!!window.motionDemo)).toBe(true);
+ await login(page,app);await openTestPage(page,app,'motion/test-motion.html');await expect.poll(()=>page.evaluate(()=>!!window.motionDemo)).toBe(true);
  const result=await expectSmoothMotion(page,()=>page.evaluate(()=>motionDemo.run('walk',{duration:1800})));
  expect(result.cpuThrottle).toBe(4);expect(result.minFps).toBe(info.project.name==='mobil'?60:45);expect(result.animations).toBeGreaterThan(0);
  writeFileSync(info.outputPath('experience-fps.json'),JSON.stringify(result,null,2)+'\n');
 });
 test('EXP-F6 expectSmoothMotion: rejects below budget and restores CPU and recorder after failures',async({page,app})=>{
- await login(page,app);await page.goto(app.url+'/motion/test-motion.html');await expect.poll(()=>page.evaluate(()=>!!window.motionDemo)).toBe(true);
+ await login(page,app);await openTestPage(page,app,'motion/test-motion.html');await expect.poll(()=>page.evaluate(()=>!!window.motionDemo)).toBe(true);
  const context=page.context(),original=context.newCDPSession.bind(context),rates=[];
  context.newCDPSession=async target=>{const session=await original(target),send=session.send.bind(session);session.send=async(method,params)=>{if(method==='Emulation.setCPUThrottlingRate')rates.push(params.rate);return send(method,params);};return session;};
  try{

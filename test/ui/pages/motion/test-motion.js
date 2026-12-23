@@ -1,4 +1,4 @@
-import Motion, { createTableMotion } from './motion.js';
+import Motion, { createTableMotion } from '/motion/motion.js';
 const $ = selector => document.querySelector(selector), root = $('#table');
 const motion = Motion.table('demo', { root }), other = createTableMotion({ root: $('#other-table') });
 const socketHandlers = new Map();

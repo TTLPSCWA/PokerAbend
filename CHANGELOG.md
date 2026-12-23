@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.42 – 23. Dezember 2026
+
+- Fabrik (Idle-Spiel): Bleibt sie lange offen, ohne dass du etwas tust, bremst sie den Server nicht mehr. Vorher dauerte jede Abfrage mit der Zeit länger, und so lange warteten auch die Spieltische.
+- Fabrik: Nach längerer Abwesenheit steht dein Fortschritt in etwa einem Drittel der Rechenzeit bereit.
+- Der Server ist in kleinere Teile gegliedert, die einzeln geprüft sind. Regeln, Spielstände und Aussehen bleiben gleich.
+
 ## 3.34.41 – 22. Dezember 2026
 
 - Backgammon: Auf Handys im Querformat ist das Brett jetzt sofort zu sehen. Vorher verdeckte die Überschrift die Hälfte.

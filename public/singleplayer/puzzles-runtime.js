@@ -7,13 +7,13 @@ import * as saves from './storage.js';
 import {MAHJONG,mahjongSvg,PLANTS,plantSvg} from './puzzle-art.js';
 
 const ENGINES={'block-puzzle':blockpuzzle,solitaire,'mahjong-solitaire':mahjong,'match-3':match3};
-const time=ms=>`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`;
+const {formatTime:time,isBest:valid}=saves;
 const SUITS={c:'♣',d:'♦',h:'♥',s:'♠'};
 
 export function mount(root,id,remember,ctx){
  const engine=ENGINES[id],{tx,esc}=ctx,abort=new AbortController();
  const title={'block-puzzle':tx('Block-Puzzle','Block puzzle'),solitaire:tx('Solitär','Solitaire'),'mahjong-solitaire':tx('Mahjong-Solitär','Mahjong solitaire'),'match-3':tx('Match-3','Match-3')}[id];
- let storage;try{storage=localStorage;}catch{storage={getItem(){throw Error();},setItem(){throw Error();}};}
+ const storage=saves.openStorage(()=>localStorage);
  const loaded=remember?{state:remember.state,status:remember.saveStatus}:saves.load(storage,id,engine.restore);
  let state=loaded.state,saveStatus=loaded.status,setup=remember?.setup??!state,draft=remember?.draft||{},stats=saves.readStats(storage,id);
  let last=performance.now(),dead=false,piece=null,preview=null,cursor=0,sel=null,hintMove=null,lastTap={key:'',at:0},autoRun=false,pointer=null,ignoreClickUntil=0;
@@ -25,25 +25,22 @@ export function mount(root,id,remember,ctx){
   'match-3':{easy:tx('Leicht','Easy'),normal:tx('Mittel','Medium'),hard:tx('Schwer','Hard')},
  })[id][d];
  const levels=()=>id==='match-3'?match3.LEVELS.filter(l=>l.difficulty===(draft.difficulty||state?.difficulty||'normal')):[];
- const recordKey=s=>s.difficulty+(s.level?':'+s.level:'');
- const valid=v=>Number.isFinite(v)&&v>=0&&v<=1e12;
- const record=(s=state)=>{const r=stats.records?.[recordKey(s)];return r&&typeof r==='object'&&!Array.isArray(r)?r:{};};
  function bestText(s=state){
-  const r=record(s);
+  const r=saves.recordFor(stats,s);
   if(id==='block-puzzle')return `${tx('Highscore','High score')}: ${valid(r.score)?r.score:0}`;
   if(id==='match-3')return `${tx('Bestpunkte','Best score')}: ${valid(r.score)?r.score:0}${r.cleared?' ✓':''}`;
   return `${tx('Bestzeit','Best time')}: ${valid(r.timeMs)?time(r.timeMs):'—'}${id==='solitaire'?` · ${tx('Beste Züge','Fewest moves')}: ${valid(r.moves)?r.moves:'—'}`:''}`;
  }
  function persist(){
   if(!state)return;saveStatus=saves.save(storage,id,state)?'saved':'unavailable';
-  const previous=record(),r={...previous};let changed=false;
+  const r={...saves.recordFor(stats,state)};let changed=false;
   if(id==='block-puzzle'&&state.score>(valid(r.score)?r.score:0)){r.score=state.score;changed=true;}
   if(id==='match-3'){if(state.score>(valid(r.score)?r.score:0)){r.score=state.score;changed=true;}if(state.status==='won'&&!r.cleared){r.cleared=true;changed=true;}}
   if(state.status==='won'&&(id==='solitaire'||id==='mahjong-solitaire'&&!state.hints)){
    if(state.elapsedMs<(valid(r.timeMs)?r.timeMs:Infinity)){r.timeMs=state.elapsedMs;changed=true;}
    if(id==='solitaire'&&state.moves<(valid(r.moves)?r.moves:Infinity)){r.moves=state.moves;changed=true;}
   }
-  if(changed){stats={records:{...(stats.records&&typeof stats.records==='object'&&!Array.isArray(stats.records)?stats.records:{}),[recordKey(state)]:r}};if(!saves.writeStats(storage,id,stats))saveStatus='unavailable';}
+  if(changed){stats=saves.withRecord(stats,state,r);if(!saves.writeStats(storage,id,stats))saveStatus='unavailable';}
   updateSave();
  }
  function updateSave(){const el=q('[data-save]');if(el)el.textContent=saveStatus==='unavailable'?tx('Speichern nicht verfügbar. Halte diesen Tab offen.','Saving unavailable. Keep this tab open.'):state?tx('Automatisch in diesem Browser gespeichert','Automatically saved in this browser'):tx('Privater Spielstand in diesem Browser','Private save in this browser');}
@@ -91,7 +88,7 @@ export function mount(root,id,remember,ctx){
  }
  // ---------- Solitär ----------
  const same=(a,b)=>a&&b&&a.k===b.k&&a.col===b.col&&a.index===b.index&&a.suit===b.suit;
- function cardHTML(c,attrs='',cls=''){return typeof deckCard==='function'?deckCard(c,{cls,attrs}):`<button type="button" class="kc ${cls}" ${attrs}>${c}</button>`;}
+ const cardHTML=(c,attrs='',cls='')=>ctx.card(c,{cls,attrs});
  function solitaireHTML(){
   const s=state,off=locked(),hf=hintMove?.from,ht=hintMove?.to,mark=(src,extra='')=>`${same(sel,src)?'sol-selected ':''}${same(hf,src)?'hint ':''}${extra}`;
   const stock=s.stock.length?`<button type="button" class="kc kc-back sol-stock ${hintMove?.draw?'hint':''}" data-sol="stock" aria-label="${tx('Vorrat','Stock')}: ${s.stock.length}" ${off?'disabled':''}><b>${s.stock.length}</b></button>`:`<button type="button" class="sol-slot sol-stock" data-sol="stock" aria-label="${tx('Vorrat leer','Stock empty')}${solitaire.redealsLeft(s)>0&&s.waste.length?', '+tx('Ablage zurücklegen','recycle waste'):''}" ${off?'disabled':''}>${s.waste.length&&solitaire.redealsLeft(s)>0?'↺':'∅'}</button>`;

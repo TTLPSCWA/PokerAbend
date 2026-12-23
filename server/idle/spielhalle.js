@@ -1,5 +1,6 @@
 import { createIdleEngine, quantity, requireIdle, sameFields } from '../../public/idle/engine.js';
 import { phasesFor } from '../../public/idle/progression.js';
+import { confirmMilestones, distinct, has, integer as limited, phaseNumber } from './shared.js';
 import {
   COMFORT_COST, EVENTS, LOCATION_COST, MARKETING_RATE, PROFILES, REPUTATION, RESEARCH, RESEARCH_COST,
   ROLES, ROOM_AREA, ROOM_COST, ROOM_PHASE, STATIONS,
@@ -9,14 +10,11 @@ import { integer, locationRates, min, rate, sum, tierOf, UNIT, worldRates } from
 const phases = phasesFor('spielhalle');
 const types = Object.keys(STATIONS), profiles = Object.keys(PROFILES), roles = Object.keys(ROLES);
 const research = Object.keys(RESEARCH);
-const phaseNumber = (id) => phases.findIndex((phase) => phase.id === id) + 1;
 const repeat = (keys, create) => Object.fromEntries(keys.map((key) => [key, create()]));
 const add = (amount, delta) => (BigInt(amount) + delta).toString();
 const whole = (amount) => (BigInt(amount) / UNIT).toString();
 const counters = ['coins', 'guests', 'revenue', 'casino', 'knowledge'];
 const locationCounters = ['guests', 'reputation'];
-const limited = (value, first, last) => Number.isInteger(value) && value >= first && value <= last;
-const has = (record, key) => typeof key === 'string' && Object.hasOwn(record, key);
 const good = (condition, code = 'invalid-action') => requireIdle(condition, code);
 const cost = (data, coins) => {
   good(BigInt(data.coins) >= integer(coins), 'not-enough-coins');
@@ -63,15 +61,15 @@ function validate(data) {
   good(typeof data.auto === 'boolean' && typeof data.foundBottleneck === 'boolean' && limited(data.manualAt, 0, Number.MAX_SAFE_INTEGER) &&
     limited(data.spentKnowledge, 0, 90) && availableKnowledge(data) >= 0n &&
     Array.isArray(data.claims) && data.claims.every((claim) => validClaim.test(claim)) &&
-    new Set(data.claims).size === data.claims.length && data.stars === data.claims.length &&
+    distinct(data.claims) && data.stars === data.claims.length &&
     research.every((id) => limited(data.research[id], 0, 4)), 'invalid-game-state');
-  good(data.locations[0].profile === 'altstadt' && new Set(data.locations.map((loc) => loc.profile)).size === data.locations.length,
+  good(data.locations[0].profile === 'altstadt' && distinct(data.locations, (loc) => loc.profile),
     'invalid-game-state');
   for (const loc of data.locations) {
     good(has(PROFILES, loc.profile) && loc.rooms.length === ROOM_AREA.length && loc.rooms.every((room) => typeof room === 'boolean') &&
       loc.rooms[0] && typeof loc.comfort === 'boolean' && typeof loc.pauseLosses === 'boolean' &&
       roles.every((role) => limited(loc.staff[role], 0, maximumStaff)) &&
-      boundedList(loc.priority, types.length) && new Set(loc.priority).size === loc.priority.length &&
+      boundedList(loc.priority, types.length) && distinct(loc.priority) &&
       (!loc.event || (has(EVENTS, loc.event.id) && limited(loc.event.until, 0, Number.MAX_SAFE_INTEGER))) &&
       Object.entries(loc.cooldown).every(([id, until]) => has(EVENTS, id) && limited(until, 0, Number.MAX_SAFE_INTEGER)),
     'invalid-game-state');
@@ -382,7 +380,7 @@ function command(data, action, view, at) {
     }
     case 'priorities':
       good(data.research.automation >= 1 && boundedList(action.order, types.length) &&
-        new Set(action.order).size === action.order.length && typeof action.pauseLosses === 'boolean', 'locked');
+        distinct(action.order) && typeof action.pauseLosses === 'boolean', 'locked');
       loc.priority = action.order; loc.pauseLosses = action.pauseLosses; break;
     case 'marketing':
       good(data.research.automation >= 2, 'locked');
@@ -462,9 +460,7 @@ function deriveView(data, id, at) {
 
 function reset(data, phase, at, expected) {
   good(phase === 'SH-P5', 'locked');
-  const claims = milestones(data, worldRates(data, 5, at));
-  good(claims.length && Array.isArray(expected) && expected.length === claims.length &&
-    expected.every((id, index) => id === claims[index]), 'prestige-conflict');
+  const claims = confirmMilestones(milestones(data, worldRates(data, 5, at)), expected);
   return newWorld({ claims: [...data.claims, ...claims], stars: data.stars + claims.length });
 }
 

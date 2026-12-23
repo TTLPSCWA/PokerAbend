@@ -1,5 +1,6 @@
 import { createIdleEngine, quantity, requireIdle, sameFields } from '../../public/idle/engine.js';
 import { phasesFor } from '../../public/idle/progression.js';
+import { confirmMilestones, distinct, has, integer, openMilestones, phaseNumber, validPrestige } from './shared.js';
 import {
   beltTypes, cap, dockRate, fields, fundingTargets, gateScope, goods, machines, orders, prices, regions, research, scopes,
   tripSeconds, trophyLadders, units,
@@ -11,9 +12,6 @@ import {
 } from './factory-flow.js';
 
 const whole = (value) => value / 1000n;
-const phaseNo = (phase) => Number(phase.slice(-1));
-const integer = (n, lo, hi) => Number.isSafeInteger(n) && n >= lo && n <= hi;
-const key = (object, value) => typeof value === 'string' && Object.hasOwn(object, value);
 const label = (value) => typeof value === 'string' && value.trim().length > 0 && value.length <= 36 && !/[\p{C}<>]/u.test(value);
 const load = (data, id) => data.buildings.find((node) => node.id === id);
 const account = (data, id) => data.tracks.find((track) => track.id === id);
@@ -44,10 +42,9 @@ function validate(data) {
     /^[a-z0-9:-]+$/i.test(id) && quantity(value) >= 0n)) return false;
   const arrays = ['buildings', 'tracks', 'regions', 'closed', 'activeOrders', 'completeOrders', 'blueprints', 'manual'];
   if (!arrays.every((id) => Array.isArray(data[id])) || !Array.isArray(data.prestige?.claimed)) return false;
-  const unique = (items, fn = (id) => id) => new Set(items.map(fn)).size === items.length;
   return data.regions.length >= 1 && data.regions.length <= 4 && data.regions.every((id, i) => id === i + 1) &&
-    data.buildings.length <= 640 && unique(data.buildings, (n) => n.id) &&
-    data.buildings.every((n) => key(machines, n.type) && data.regions.includes(n.region) && integer(n.id, 1, Number.MAX_SAFE_INTEGER) &&
+    data.buildings.length <= 640 && distinct(data.buildings, (n) => n.id) &&
+    data.buildings.every((n) => has(machines, n.type) && data.regions.includes(n.region) && integer(n.id, 1, Number.MAX_SAFE_INTEGER) &&
       integer(n.x, 0, 23) && integer(n.y, 0, 23) && integer(n.rotation, 0, 3) && typeof n.enabled === 'boolean' &&
       typeof n.critical === 'boolean' && scopes.includes(n.scope) && integer(n.level, 1, 3) &&
       scopes.includes(n.paidScope) && (n.good === '' || goods.includes(n.good)) && quantity(n.paid) >= 0n &&
@@ -55,22 +52,20 @@ function validate(data) {
       (!machines[n.type].recipes || machines[n.type].recipes.includes(n.good)) &&
       (!isStore(n) || read(data, stored(n.id)) <= maximum(data, n))) &&
     Boolean(occupancy(data.buildings)) &&
-    data.tracks.length <= 12 && unique(data.tracks, (n) => n.id) &&
+    data.tracks.length <= 12 && distinct(data.tracks, (n) => n.id) &&
     data.tracks.every((t) => load(data, t.source)?.type === 'station' && load(data, t.destination)?.type === 'station' &&
       integer(t.wagons, 1, 3) && typeof t.auto === 'boolean' &&
       (!t.manifest || goods.includes(t.manifest.good) && scopes.includes(t.manifest.scope) &&
         integer(t.manifest.elapsed, 0, 100000) && quantity(t.manifest.amount) <= cap &&
         quantity(t.manifest.unloaded) <= quantity(t.manifest.amount) && quantity(t.manifest.skipped) >= 0n)) &&
-    data.activeOrders.length <= 3 && unique(data.activeOrders) && unique(data.completeOrders) &&
-    unique(data.manual, (item) => item.region) && data.manual.every((item) => data.regions.includes(item.region) &&
+    data.activeOrders.length <= 3 && distinct(data.activeOrders) && distinct(data.completeOrders) &&
+    distinct(data.manual, (item) => item.region) && data.manual.every((item) => data.regions.includes(item.region) &&
       goods.includes(item.good) && quantity(item.amount) > 0n && quantity(item.amount) <= dockRate &&
-      (item.kind === 'deliver' ? key(orders, item.order) : ['rescue', 'sell'].includes(item.kind))) &&
-    [...data.activeOrders, ...data.completeOrders].every((id) => key(orders, id)) &&
-    Object.entries(data.research).every(([id, done]) => key(research, id) && done === true) &&
-    data.closed.every((scope) => scopes.slice(1).includes(scope)) && unique(data.closed) &&
-    integer(data.prestige.points, 0, 100) && data.prestige.points === data.prestige.claimed.length &&
-    unique(data.prestige.claimed) && data.prestige.claimed.every((claim) => Object.entries(trophyLadders).some(([id, list]) =>
-      list.some((n) => claim === id + '-' + n))) &&
+      (item.kind === 'deliver' ? has(orders, item.order) : ['rescue', 'sell'].includes(item.kind))) &&
+    [...data.activeOrders, ...data.completeOrders].every((id) => has(orders, id)) &&
+    Object.entries(data.research).every(([id, done]) => has(research, id) && done === true) &&
+    data.closed.every((scope) => scopes.slice(1).includes(scope)) && distinct(data.closed) &&
+    validPrestige(data.prestige, trophyLadders) &&
     data.blueprints.length <= 6 && data.blueprints.every((item) => label(item.name) && Array.isArray(item.build) && item.build.length <= 80);
 }
 
@@ -119,7 +114,7 @@ function assertTopology(data) {
   requireIdle(!materialGraph(data.buildings, true).cyclic, 'factory-cycle');
 }
 function placement(data, raw, phase, region, scope) {
-  requireIdle(raw && key(machines, raw.type) && raw.type !== 'dock', 'invalid-request');
+  requireIdle(raw && has(machines, raw.type) && raw.type !== 'dock', 'invalid-request');
   const def = machines[raw.type];
   const level = raw.level ?? 1;
   const rotation = raw.rotation ?? 0;
@@ -432,7 +427,7 @@ function materialCost(data, region, scope, good, qty) {
 function doResearch(data, phase, action) {
   const tech = research[action.tech];
   const lab = load(data, action.id);
-  requireIdle(key(research, action.tech) && tech.phase <= phase && !data.research[action.tech] &&
+  requireIdle(has(research, action.tech) && tech.phase <= phase && !data.research[action.tech] &&
     (!tech.prior || data.research[tech.prior]) && lab?.type === 'lab' && lab.target === action.tech &&
     lab.enabled && hasPower(lab, powerGrid(data.buildings)), 'factory-research');
   const scope = tech.scope ?? 'free';
@@ -467,7 +462,7 @@ function configure(data, phase, action, node) {
     node.good = action.good;
   }
   if (action.target !== undefined) {
-    requireIdle(node.type === 'lab' && key(research, action.target) && research[action.target].phase <= phase, 'locked');
+    requireIdle(node.type === 'lab' && has(research, action.target) && research[action.target].phase <= phase, 'locked');
     const target = research[action.target];
     requireIdle(effective(data, node.scope) === (target.scope ?? 'free'), 'locked');
     node.target = action.target; node.good = target.good;
@@ -478,7 +473,7 @@ function configure(data, phase, action, node) {
   }
 }
 
-function networkCount(data, power = powerGrid(data.buildings)) {
+function networkCount(data, power) {
   const connected = new Set([1]);
   for (let i = 0; i < 4; i++) for (const t of data.tracks) {
     const route = routeGood(data, t, power);
@@ -491,19 +486,16 @@ function networkCount(data, power = powerGrid(data.buildings)) {
   return connected.size;
 }
 const largestGrid = (power) => Math.max(0, ...power.grids.map(({ supply }) => supply));
-function milestones(data) {
+function milestones(data, power) {
   return { motor: whole(read(data, counter('shippedMotors'))), modules: whole(read(data, counter('modules'))),
-    regions: BigInt(networkCount(data)), grid: read(data, counter('gridPeak')), orders: BigInt(data.completeOrders.length) };
+    regions: BigInt(networkCount(data, power)), grid: read(data, counter('gridPeak')), orders: BigInt(data.completeOrders.length) };
 }
-function claims(data, phase) {
+function claims(data, phase, power = powerGrid(data.buildings)) {
   if (phase < 5) return [];
-  const context = milestones(data);
-  return Object.entries(trophyLadders).flatMap(([type, rows]) => rows.filter((n) => BigInt(n) <= context[type]).map((n) => type + '-' + n))
-    .filter((id) => !data.prestige.claimed.includes(id));
+  return openMilestones(trophyLadders, milestones(data, power), data.prestige.claimed);
 }
-function facts(data) {
+function facts(data, power = powerGrid(data.buildings)) {
   const finite = read(data, counter('finite')), green = read(data, counter('renewable'));
-  const power = powerGrid(data.buildings);
   return {
     ironOreSold: String(whole(read(data, counter('ironSold')))),
     ironIngotsDeliveredByBelt: String(whole(read(data, counter('beltIron')))),
@@ -521,10 +513,10 @@ function facts(data) {
 }
 
 const progression = phasesFor('factory');
-function closeCompletedScope(data, phase) {
+function closeCompletedScope(data, phase, power) {
   const next = progression[phase];
   if (!next || phase < 2) return;
-  const measurements = facts(data);
+  const measurements = facts(data, power);
   if (next.enter.every(([id, target]) => typeof target === 'boolean' ? measurements[id] === target :
     BigInt(measurements[id]) >= BigInt(target))) enterPhase(data, phase + 1);
 }
@@ -540,20 +532,20 @@ function graphOperation(data, phase, action, built) {
     }
     case 'remove': case 'undo': {
       const ids = action.type === 'undo' ? [data.lastBuild] : action.ids ?? [action.id];
-      requireIdle(Array.isArray(ids) && ids.length > 0 && ids.length <= 128 && new Set(ids).size === ids.length, 'factory-placement');
+      requireIdle(Array.isArray(ids) && ids.length > 0 && ids.length <= 128 && distinct(ids), 'factory-placement');
       for (const id of ids) retire(data, load(data, id));
       return;
     }
     case 'rotate': case 'configure': case 'critical': case 'toggle': configure(data, phase, action, built); return;
     case 'scope-line': {
       requireIdle(Array.isArray(action.ids) && action.ids.length > 0 && action.ids.length <= 128 &&
-        new Set(action.ids).size === action.ids.length, 'invalid-request');
+        distinct(action.ids), 'invalid-request');
       for (const id of action.ids) configure(data, phase, { type: 'configure', scope: action.scope }, load(data, id));
       return;
     }
     case 'blueprint': {
       requireIdle(phase === 5 && data.research.blueprint && label(action.name) && data.blueprints.length < 6 &&
-        Array.isArray(action.ids) && action.ids.length > 0 && action.ids.length <= 80 && new Set(action.ids).size === action.ids.length, 'locked');
+        Array.isArray(action.ids) && action.ids.length > 0 && action.ids.length <= 80 && distinct(action.ids), 'locked');
       const nodes = action.ids.map((id) => load(data, id));
       requireIdle(nodes.every((n) => n && n.type !== 'dock' && n.region === nodes[0].region), 'factory-placement');
       const x = Math.min(...nodes.map((n) => n.x)), y = Math.min(...nodes.map((n) => n.y));
@@ -622,7 +614,7 @@ function bandBottleneck(data, selected, plan) {
 }
 
 function command(data, action, phaseView, at) {
-  const phase = phaseNo(phaseView.phase.id);
+  const phase = phaseNumber(phaseView.phase.id);
   enterPhase(data, phase);
   const node = load(data, action.id);
   switch (action.type) {
@@ -650,7 +642,7 @@ function command(data, action, phaseView, at) {
     }
     case 'research': doResearch(data, phase, action); break;
     case 'accept': {
-      requireIdle(key(orders, action.id) && phase >= orders[action.id].phase && data.activeOrders.length < 3 &&
+      requireIdle(has(orders, action.id) && phase >= orders[action.id].phase && data.activeOrders.length < 3 &&
         !data.activeOrders.includes(action.id) && !data.completeOrders.includes(action.id), 'factory-order');
       data.activeOrders.push(action.id); break;
     }
@@ -664,22 +656,22 @@ function command(data, action, phaseView, at) {
       regionAction(data, phase, action); break;
     default: graphOperation(data, phase, action, node);
   }
-  const peak = largestGrid(powerGrid(data.buildings)), before = read(data, counter('gridPeak'));
+  const power = powerGrid(data.buildings), peak = largestGrid(power), before = read(data, counter('gridPeak'));
   if (BigInt(peak) > before) add(data, counter('gridPeak'), BigInt(peak) - before);
   ordersAndCredit(data, phase);
-  closeCompletedScope(data, phase);
+  closeCompletedScope(data, phase, power);
   return data;
 }
 
 function advance(data, { from, to, phase: view }) {
-  const phase = phaseNo(view.phase.id);
+  const phase = phaseNumber(view.phase.id);
   enterPhase(data, phase);
   const tick = Math.floor(from / 1000), latest = Math.floor(to / 1000);
   if (latest === tick) return { until: to, data };
   const plan = planTick(data, phase);
   autoTracks(data, plan.power);
   // Dispatch changes station buffers. Re-plan only when the dispatch modifies the starting state.
-  const effectivePlan = data.tracks.some((track) => track.manifest?.elapsed === 0) ? planTick(data, phase) : plan;
+  const effectivePlan = data.tracks.some((track) => track.manifest?.elapsed === 0) ? planTick(data, phase, plan) : plan;
   const trains = data.tracks.filter((track) => activeRoute(data, track, effectivePlan.power));
   const time = Math.min(latest - tick, data.manual.length ? 1 : Infinity, ...trains.map(nextTrain));
   const counters = phase === 1 ? [[counter('ironSold'), units(100)]] : phase === 2 ?
@@ -697,13 +689,13 @@ function advance(data, { from, to, phase: view }) {
     .reduce((sum, id) => sum + read(data, delivered(id)), 0n);
   const recorded = read(data, counter('shippedMotors'));
   if (shipped > recorded) add(data, counter('shippedMotors'), shipped - recorded);
-  closeCompletedScope(data, phase);
+  closeCompletedScope(data, phase, effectivePlan.power);
   const until = tick + next === latest ? to : (tick + next) * 1000;
   return { until, data };
 }
 
 function deriveView(data, id, at) {
-  const phase = phaseNo(id);
+  const phase = phaseNumber(id);
   enterPhase(data, phase);
   const plan = planTick(data, phase);
   const flows = [...plan.graph.output.values()].flat().filter((edge) => plan.c.edges.has(edge.key))
@@ -742,20 +734,18 @@ function deriveView(data, id, at) {
       ({ id, ...spec, complete: Boolean(data.research[id]) })),
     nextRegion: regions[data.regions.length]?.phase <= phase ? regions[data.regions.length] : null,
     goods, prices, manual: data.manual, lastBuild: data.lastBuild, blueprints: data.blueprints.map(({ name, build }) => ({ name, tiles: build.length })),
-    prestige: data.prestige, eligible: claims(data, phase), autoOrder: data.freeAuto,
+    prestige: data.prestige, eligible: claims(data, phase, plan.power), autoOrder: data.freeAuto,
     rescue: rescueAvailable(data, phase), rescueOre: String(read(data, 'rescueOre')),
     mineWait: Math.max(0, (data.lastMine ?? at - 3000) + 3000 - at),
-    record: facts(data), revenue: String(read(data, counter('revenue'))),
+    record: facts(data, plan.power), revenue: String(read(data, counter('revenue'))),
     salesRate: String(plan.c.delta.get(counter('revenue')) ?? 0n),
   };
 }
 
 export const factoryEngine = createIdleEngine({
-  id: 'factory', stateVersion: 2, rulesVersion: 2, create, validate, facts, command, advance, deriveView,
+  id: 'factory', stateVersion: 2, rulesVersion: 2, create, validate, facts: (data) => facts(data), command, advance, deriveView,
   reset(data, phase, _at, requested) {
-    const eligible = claims(data, phaseNo(phase));
-    requireIdle(eligible.length > 0 && Array.isArray(requested) && eligible.length === requested.length &&
-      eligible.every((item, i) => item === requested[i]), 'prestige-conflict');
+    const eligible = confirmMilestones(claims(data, phaseNumber(phase)), requested);
     return create({ blueprints: data.blueprints, prestige: { points: data.prestige.points + eligible.length,
       claimed: [...data.prestige.claimed, ...eligible] } });
   },

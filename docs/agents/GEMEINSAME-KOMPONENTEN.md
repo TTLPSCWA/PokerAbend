@@ -10,6 +10,17 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | --- | --- | --- |
 | Raum wiederherstellen | `TurnRoom.restore` / `restoreInto` (`server/turn-room.js`) | `test/room-restore.test.js` verbietet Kopien |
 | Tische speichern und laden | `server/room-store.js` | `test/room-store.test.js` |
+| Speichern bündeln, sofort speichern, nach einem Fehler erneut | `createSaveSchedule` (`server/save-schedule.js`) | `test/save-schedule.test.js` |
+| Spielwechsel im selben Raum, Stationen des Abendprogramms | `createRoomSwitch` (`server/room-switch.js`) | `test/room-switch.test.js` |
+| Was ein laufendes Abendprogramm sperrt | `assertAllowedDuringProgram` (`server/party-program.js`) | `test/party-program.test.js` |
+| Rundenergebnis verbuchen: Bestenliste, Rangliste, Abzeichen | `createRoundResults` (`server/round-results.js`) | `test/round-results.test.js` |
+| Ergebnisse, Rückblicke und Erfolge abfragen | `mountResultsAPI` (`server/results-api.js`) | `test/results-api.test.js` |
+| Namen, Arten und Listen aller Spiele | `server/game-catalog.js` für Raum-, Einzel- und Idle-Spiele, Texte der Idle-Spiele in `server/idle/catalog.js` | `test/game-catalog.test.js` |
+| Ein Tisch, wie ihn andere sehen dürfen | `tableCard` (`server/lobby-feed.js`) | `test/lobby-feed.test.js` |
+| Ereignisnamen der Plattform | `PLATFORM_EVENTS` (`server/socket-actions.js`); ein Spiel darf keinen davon belegen | `test/socket-actions.test.js` |
+| Computer-Mitspieler: was der Rechenprozess wissen und tun darf | ein Eintrag je Spiel in `server/bot-observation.js` | `test/bot-decisions.test.js`, `test/bot-difficulty-privacy.test.js` |
+| Idle-Spiele: Meilensteine, Prestige, Wertebereiche | `server/idle/shared.js` | `test/idle-shared.test.js` |
+| Module zusammensetzen | nur `server/index.js`; andere Module binden sich nicht im Kreis ein | `test/server-architecture.test.js` |
 | Spielpause: was erlaubt ist | `server/pause-policy.js`, aufgeschobene Abgänge in `BaseRoom` | `test/pause-policy.test.js`, `test/pause-server.test.js` |
 | Timer, die die Pause beachten | `this.clock` (`server/room-clock.js`), nie direkt `setTimeout` im Raum | `test/game-pause.test.js` |
 | Stichspiel-Serien | `games/trick-series-room.js` | `test/trick-series-room.test.js` |
@@ -20,7 +31,7 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Erst schreiben, dann abstimmen | `VotingRoom` (`games/voting-room.js`) | `test/shared-rules.test.js` |
 | Anstupsen, Menschen am Tisch | `passNudge`, `sendNudge`, `humanOnline` in `BaseRoom` | `test/shared-rules.test.js`, `test/room-steps.test.js` |
 | Mischen und Würfeln auf dem Server | `server/random.js`; Tests geben ihren Zufall als Parameter mit | `test/shared-rules.test.js` |
-| JSON-Schreibschutz | `rejectUnsafeWrite` | `test/write-guard.test.js` |
+| JSON-Schreibschutz, Antwort nicht zwischenspeichern | `rejectUnsafeWrite`, `noStore` (`server/security.js`) | `test/write-guard.test.js`, `test/results-api.test.js` |
 | Spielerlisten sortieren | `games/game-sort.js` | – |
 | Nachweise mit Quell-Prüfsummen | `test/evidence-sources.js`, `scripts/archive-evidence-sources.mjs` ([Verfahren](../audit/NACHWEISE.md)) | `test/evidence-source-policy.test.js` |
 | Spielernamen im Client | `BacklogKit.name` / `nameOf` für HTML (immer escapt), `BacklogKit.plainName` für Stellen, die selbst escapen. Ausgaben von `hint()` sind HTML | `test/client-hint-escape.test.js`, `test/client-shared-helpers.test.js` |
@@ -34,9 +45,11 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Pokerspiele mit Spiel-Kit | `PokerChips.forKit` (Chips und Chip-Flüge am eigenen Tisch, Nachkauf, Betrag zum Erhöhen) | `test/client-shared-helpers.test.js` |
 | Knöpfe der Welt-Auswahl | `ThemeWorlds.pickButton`, `standardButton`, `pickHint` | `test/client-shared-helpers.test.js` |
 | Arena-Steuerung am Handy | `virtualStick` (`public/games/realtime-kit.js`) | `test/client-shared-helpers.test.js` |
-| Bühne der Echtzeitspiele | `arenaStage` (`public/games/realtime-kit.js`): Zeichenschleife, Einpassung, Tastatur, Halte-Knöpfe, Statuszeilen | `test/arena-stage.test.js`, `test/ui/view-resources.spec.js` |
+| Bühne der Echtzeitspiele | `arenaStage` (`public/games/realtime-kit.js`): Zeichenschleife, Einpassung, Tastatur, Halte-Knöpfe, Statuszeilen; Zoom-Knopf mit `zoomButton` und `showZoom` | `test/arena-stage.test.js`, `test/ui/view-resources.spec.js` |
 | Zierbilder mit Rückfall auf ein Zeichen | `kit.imageFallback` | `test/client-shared-helpers.test.js` |
 | Oberfläche der Idle-Spiele | `public/idle/client.js`: `createRequest`, `createLease`, `pollSession`, `importFile`, `downloadFile`, `confirmDialog`, `markup`, Fokus und Reiter | `test/idle-client.test.js`, `test/ui/idle-quality.spec.js` |
+| Einzelspieler: gesperrter Speicher, Bestwerte, Zeitangabe | `openStorage`, `recordFor`, `withRecord`, `formatTime` (`public/singleplayer/storage.js`) | `test/singleplayer.test.js` |
+| Zugtexte, die ein Client auswertet | Der Wortlaut entsteht im Raum (`act`), das Muster steht im Client | `test/move-texts.test.js` spielt die Züge im echten Raum |
 | Vorgemalte Canvas-Bilder | `spriteCache` (`public/games/experience-common.js`) | `test/client-shared-helpers.test.js` |
 | Gleichzeitige Spielaktionen mit Frist | `TurnRoom.syncGroupTimer` (`server/turn-room.js`) | `test/game-pause.test.js` |
 | Ressourcen einer Spielansicht freigeben | `kit.on` und `kit.every` für Zuhörer und Takte eines Kit-Spiels, `onHide` bei `registerGame` oder `kitGame`, Größenüberwachung `Responsive.observe` mit Abmeldung, gemeinsame 3D-Architektur `createTableView` | `test/ui/three-d-table.spec.js`, Brett- und Arena-Lebenszyklustests |
@@ -47,6 +60,7 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Browser-Tests: Tisch mit mehreren Menschen | `hostRoom`, `openTable`, `watch`, `takeTurns` (`test/ui/table.js`); einzelner Mitspieler mit `openRoomPeer` (`test/ui/helpers.js`), der Aufrufer schließt den Kontext | Mehrspieler- und Zuschauertests aller Spiele |
 | Browser-Tests: auf den Spielstand warten | `roomState`, `mark`, `nextState`, `nextTick`, `tick`, `acted`, `clickIf`, `playAlong`, `pace` (`test/ui/room-state.js`) statt fester Pausen | `test/test-architecture.test.js` verlangt für jede feste Pause einen Grund |
 | Browser-Tests: Größen und Bildnachweise | `SCREENS`, `eachScreen`, `fitsWidth`, `expectDockInView`, `takeShot` (`test/ui/screens.js`) | `test/test-architecture.test.js` verbietet eigene Größenlisten |
+| Browser-Tests: Prüfseiten für Baukästen | `openTestPage` (`test/ui/helpers.js`) mit Seiten aus `test/ui/pages`; sie werden nicht ausgeliefert | Specs zu Material und Bewegung |
 | Browser-Tests: Tasten, Berührungen, Serverbilder | `holdDirection`, `touchElement`, `swipe`, `tapCell`, `recordFrames`, `latestFrame` (`test/ui/arena-input.js`) | `test/test-architecture.test.js` verbietet eigene Berührungsfolgen |
 | Browser-Tests: Bildrate und Kosten einer Optik | `expectSmoothMotion` (`test/ui/helpers.js`), `paintCost` mit `expectAffordable` (`test/ui/paint-cost.js`) | `test/ui/experience-helpers.spec.js` |
 | Browser-Tests: Idle-Spiele | `openIdleGame`, `expectWritable`, `expectHidden` (`test/ui/idle-play.js`) | Specs der drei Idle-Spiele |
@@ -56,6 +70,7 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Node-Tests: Räume und Partien | `ownRoom` (schließt den Raum nach dem Test) und `rolls` (`test/helpers/rooms.js`), `pokerRoom`, `botSeries`, `idleGame`, `NEEDS_HUMANS` (`games.js`) | `test/games.test.js`, `test/test-helpers.test.js` |
 | Node-Tests: Spiele ohne Browser zeichnen | `roomClient`, `kitStub`, `cardMarkup`, `backlogKitFor` (`test/helpers/client-helpers.js`), Kontraste mit `contrast.js` | `test/client-shared-helpers.test.js` |
 | Aufnahme-Skripte | `capture` (`scripts/capture-page.mjs`): Testserver, Browser, angemeldete Seite | `test/test-architecture.test.js` |
+| Zeichenskripte der Themenwelten, Bildköpfe lesen | `scripts/lib/world-art.mjs`, `scripts/lib/image-info.mjs` | `test/monopoly-theme-assets.test.js`, Tests der Themenwelten |
 | Doppelter Code | `npm run audit:duplicates`, `scripts/audit-compare-methods.mjs` | – |
 
 Abschlussprüfung jedes Auftrags: Wurde etwas neu geschrieben, das eine dieser Stellen schon kann? Wenn ja, die gemeinsame Stelle nutzen oder die Abweichung begründen.

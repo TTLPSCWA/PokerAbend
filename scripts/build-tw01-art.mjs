@@ -2,14 +2,9 @@
 //   node scripts/build-tw01-art.mjs
 // Alles ist hier gezeichnet (Pfade, Verläufe, Muster) – keine Vorlage, kein fremdes Motiv, keine Schrift aus fremden Quellen.
 // Motive: neblige Hafenstadt der 1920er, Leuchtturm, Lagerhäuser, Messing, Leder, alte Bücher; Unheimliches nur angedeutet.
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { lcg, svg, writeArt } from './lib/world-art.mjs';
 
-const out = process.argv[2] ? resolve(process.argv[2]) : join(import.meta.dirname, '..', 'public', 'games', 'theme-worlds', 'tw-01');
-mkdirSync(out, { recursive: true });
-const BRASS = '#c8a462', BRASS_D = '#8c6a33', INK = '#1d1a15', SEA = '#1b2a33', SLATE = '#2f4550', PAPER = '#e6dcc3', FOG = '#cfd6d4';
-const svg = (w, h, body, defs = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${defs ? `<defs>${defs}</defs>` : ''}${body}</svg>\n`;
-const lcg = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+const BRASS = '#c8a462', BRASS_D = '#8c6a33', SEA = '#1b2a33', SLATE = '#2f4550', FOG = '#cfd6d4';
 
 // Leuchtturm (für Szene, Hotel-Marker und Kartenrücken), Fuß bei (x, y), Höhe h
 function lighthouse(x, y, h, { light = true, color = '#e9e2cf', stripe = '#7a2a24' } = {}) {
@@ -39,7 +34,7 @@ function scene(W, H, { beam = true } = {}) {
     + `<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3d44"/><stop offset="1" stop-color="#0c1316"/></linearGradient>`
     + `<linearGradient id="fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${FOG}" stop-opacity="0"/><stop offset=".5" stop-color="${FOG}" stop-opacity=".35"/><stop offset="1" stop-color="${FOG}" stop-opacity="0"/></linearGradient>`
     + `<linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></linearGradient>`;
-  return svg(W, H, b, defs);
+  return svg(W, H, b, { defs });
 }
 
 // ---------- Tisch: dunkle, verwitterte Hafenplanken (Kachel 240 × 240) ----------
@@ -67,7 +62,7 @@ function cardBack() {
     + lighthouse(120, 206, 92, { color: '#e6dcc3', stripe: '#7a2a24' })
     + `<path d="M62 206Q120 196 178 206" stroke="#9fb4b5" stroke-width="2" fill="none" stroke-opacity=".6"/>`
     + ['M40 52l10-10 10 10-10 10z', 'M180 52l10-10 10 10-10 10z', 'M40 284l10-10 10 10-10 10z', 'M180 284l10-10 10 10-10 10z'].map((d) => `<path d="${d}" fill="${BRASS}"/>`).join('');
-  return svg(240, 336, body, `<pattern id="grain" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 6h24M0 15h24" stroke="#000" stroke-opacity=".12"/><path d="M3 0v24" stroke="#fff" stroke-opacity=".03"/></pattern>`);
+  return svg(240, 336, body, { defs: `<pattern id="grain" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 6h24M0 15h24" stroke="#000" stroke-opacity=".12"/><path d="M3 0v24" stroke="#fff" stroke-opacity=".03"/></pattern>` });
 }
 
 // ---------- Figuren: Messing auf dunklem Grund, klar unterscheidbare Umrisse (40 × 40) ----------
@@ -88,5 +83,4 @@ const house = () => svg(24, 24, '<path d="M3 12L12 4l9 8v9H3z" fill="#7a5a3c" st
 const tower = () => svg(24, 24, lighthouse(12, 23, 21));
 
 const files = { 'preview.svg': scene(288, 180), 'table.svg': table(), 'center.svg': center(), 'card-back.svg': cardBack(), 'house.svg': house(), 'lighthouse.svg': tower(), ...Object.fromEntries(Object.entries(TOKENS).map(([id, s]) => [`token-${id}.svg`, s])) };
-for (const [name, content] of Object.entries(files)) writeFileSync(join(out, name), content);
-console.log(`${Object.keys(files).length} Dateien in ${out}`);
+writeArt('tw-01', files);

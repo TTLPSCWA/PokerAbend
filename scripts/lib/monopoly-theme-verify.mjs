@@ -1,27 +1,12 @@
-// Monopoly-Theme-Assets: Dateien gegen das Manifest prüfen (Paket F). Ohne Abhängigkeiten: WebP- und PNG-Köpfe werden selbst gelesen.
+// Monopoly-Theme-Assets: Dateien gegen das Manifest prüfen (Paket F). Ohne Abhängigkeiten: Bildköpfe liest lib/image-info.mjs.
 //   verifyBundle(dir, manifest) → { errors, orphans, files, bytes }   dir enthält manifest.json und assets/
 import { readFileSync, readdirSync, existsSync, statSync, lstatSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve, sep } from 'node:path';
 import { validateManifest, FILE_NAME, MIME } from '../../public/games/monopoly/theme-manifest.js';
+import { webpInfo } from './image-info.mjs';
 
 export const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-
-// WebP-Kopf: Abmessungen, Transparenz, Animation. null = kein (lesbares) WebP.
-export function webpInfo(b) {
-  if (b.length < 30 || b.toString('latin1', 0, 4) !== 'RIFF' || b.toString('latin1', 8, 12) !== 'WEBP') return null;
-  const kind = b.toString('latin1', 12, 16);
-  if (kind === 'VP8X') return { width: 1 + b.readUIntLE(24, 3), height: 1 + b.readUIntLE(27, 3), alpha: !!(b[20] & 0x10), animated: !!(b[20] & 0x02) };
-  if (kind === 'VP8 ') { if (b[23] !== 0x9d || b[24] !== 0x01 || b[25] !== 0x2a) return null; return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff, alpha: false, animated: false }; }
-  if (kind === 'VP8L') { if (b[20] !== 0x2f) return null; const v = b.readUInt32LE(21); return { width: (v & 0x3fff) + 1, height: ((v >>> 14) & 0x3fff) + 1, alpha: !!((v >>> 28) & 1), animated: false }; }
-  return null;
-}
-// PNG-Kopf (Quellen des Builds): Abmessungen und ob Transparenz möglich ist
-export function pngInfo(b) {
-  if (b.length < 33 || b.readUInt32BE(0) !== 0x89504e47 || b.toString('latin1', 12, 16) !== 'IHDR') return null;
-  const type = b[25];
-  return { width: b.readUInt32BE(16), height: b.readUInt32BE(20), alpha: type === 4 || type === 6 || b.includes(Buffer.from('tRNS')) };
-}
 
 export function verifyBundle(dir, manifest, { requirePublishable = false } = {}) {
   const errors = validateManifest(manifest, { requirePublishable }), root = resolve(dir, 'assets'), listed = new Set();

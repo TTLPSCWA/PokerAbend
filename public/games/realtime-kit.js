@@ -41,6 +41,10 @@ function virtualStick(name) {
   return { html, vector: () => direction, reset, bind };
 }
 // Überschrift am Rundenende für Arenen, deren Server den festen Satz schickt (sonst nennt kit.js auf Englisch die Sieger)
+// Zoom-Knopf über der Zeichenfläche: Beschriftung und Zustand gehören zusammen
+const zoomLabel = (on) => 'Zoom ' + (on ? '−' : '+');
+const zoomButton = (action, on) => `<button class="btn" data-g="${action}" aria-pressed="${on}">${zoomLabel(on)}</button>`;
+function showZoom(button, on) { button.setAttribute('aria-pressed', String(on)); button.textContent = zoomLabel(on); }
 const highestScoreTitle = (S) => (S.result?.text === 'Die höchste Punktzahl gewinnt.' ? I18n.content('Die höchste Punktzahl gewinnt.', 'The highest score wins.') : null);
 
 const ARENA_COLORS = ['#f4c95b', '#5fc8ee', '#ef8196', '#9bdb8d', '#bc9af4', '#ffa86b', '#75ddc1', '#e8e1c8'];

@@ -22,15 +22,21 @@ test('„Bewegung aus“ steht einmal für alle Seiten in style.css, kein Spiel 
   assert.deepEqual(sheets.flatMap(({ file, rules }) => rules.filter((r) => r.decls.some(([k, v]) => /^(animation|transition)(-name|-duration)?$/.test(k) && /!important/.test(v) && !/^none\b/.test(v))).map((r) => where(file, r))), []);
 });
 
+// Bausteine einer beschriebenen Bibliothek, die noch kein Spiel verwendet
+const OFFERED = { 'material-avatar-base': 'Avatar unter einem Accessoire, für die EXP-Spielpakete (docs/design/experience/EXP-F3/README.md)' };
 test('Jede Klasse und ID in den Stylesheets kommt in einer Quelle vor, auch zusammengesetzte Namen', () => {
   const read = (dir, ok) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (['vendor', 'art', 'samples'].includes(e.name) ? [] : read(join(dir, e.name), ok)) : ok(e.name) ? [readFileSync(join(dir, e.name), 'utf8')] : []));
   const text = [...read('public', (n) => /\.(m?js|html)$/.test(n)), ...read('games', (n) => /\.js$/.test(n) && !/\.(test|spec)\.js$|browser-cases/.test(n)), ...read('server', (n) => /\.(js|html)$/.test(n))].join('\n');
   const words = new Set(text.match(/[A-Za-z0-9_-]+/g));
   const starts = new Set([...text.matchAll(/([A-Za-z][A-Za-z0-9_-]*-)(?=\$\{|['"`]\s*\+)/g)].map((m) => m[1])), ends = new Set([...text.matchAll(/\}(-[A-Za-z0-9_-]+)/g)].map((m) => m[1]));
   const known = (name) => words.has(name) || [...starts].some((s) => name.startsWith(s) && (words.has(name.slice(s.length)) || /^\d+$/.test(name.slice(s.length)))) || [...ends].some((e) => name.endsWith(e) && words.has(name.slice(0, -e.length)));
-  const dead = new Set();
-  for (const { file, rules } of sheets) for (const rule of rules) for (const selector of splitSelectors(rule.selector)) for (const [, name] of selector.replace(/\[[^\]]*\]/g, '').matchAll(/[.#]([A-Za-z_][\w-]*)/g)) if (!known(name)) dead.add(`${file}: ${selector}`);
+  const dead = new Set(), offered = new Set();
+  for (const { file, rules } of sheets) for (const rule of rules) for (const selector of splitSelectors(rule.selector)) for (const [, name] of selector.replace(/\[[^\]]*\]/g, '').matchAll(/[.#]([A-Za-z_][\w-]*)/g)) {
+    if (known(name)) continue;
+    if (OFFERED[name]) offered.add(name); else dead.add(`${file}: ${selector}`);
+  }
   assert.deepEqual([...dead], []);
+  assert.deepEqual([...offered], Object.keys(OFFERED), 'Ausnahme nicht mehr nötig');
 });
 
 test('Zwei Spiele teilen höchstens einzelne gleiche Regeln, größere Gemeinsamkeiten gehören in ein gemeinsames Stylesheet', () => {

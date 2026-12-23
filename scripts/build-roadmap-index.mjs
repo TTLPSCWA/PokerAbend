@@ -32,6 +32,9 @@ export const STATUS_MAP = {
   // Anzeige-Roadmap: nur „erledigt“ gilt als erledigt; „jetzt“ ist allein kein Beleg für aktive Arbeit.
   'stage': { erledigt: 'done', jetzt: 'planned', spaeter: 'planned', gross: 'planned' },
 };
+// Welche Gruppe des Index mit welchen Originalwörtern arbeitet. Gruppen ohne Eintrag (V3, Spiele, offene Punkte) haben keine Statusliste.
+const GROUP_WORDS = { v2: 'v2', backlog: 'backlog', 'backlog-feature': 'backlog', vis: 'vis', 'vis-feature': 'vis', 'exp-foundation': 'exp', exp: 'exp', art: 'art', 'art-world': 'art', 'art-theme': 'art', cux: 'cux', 'hub-roadmap': 'stage' };
+const wordsOf = (group) => STATUS_MAP[GROUP_WORDS[group]];
 
 const readText = (root, file) => readFileSync(join(root, file), 'utf8').replaceAll('\r\n', '\n');
 const readJson = (root, file) => JSON.parse(readText(root, file));
@@ -87,27 +90,27 @@ const NS_ORDER = ['package', 'game', 'variant', 'stage', 'open-item'];
 export function buildIndex(src) {
   const entries = [];
   const add = (e) => { e.diagnostics = [...(e.diagnostics || []), ...diagnose(e, { requireEvidence: e.namespace === 'package' })]; entries.push(e); };
-  const pkg = ({ id, title, area, file, ptr, group, sourceStatus, mapKey, links = {}, p }) => {
-    const status = STATUS_MAP[mapKey][sourceStatus];
+  const pkg = ({ id, title, area, file, ptr, group, sourceStatus, links = {}, p }) => {
+    const status = wordsOf(group)[sourceStatus];
     if (!status) { add({ namespace: 'package', id, title, area, group, source: { file, ptr }, source_status: sourceStatus, status: 'planned', stages: stagesOf('planned'), evidence: evidenceOf(p), links, diagnostics: ['unknown-source-status'] }); return; }
     add({ namespace: 'package', id, title, area, group, source: { file, ptr }, source_status: sourceStatus, status, stages: stagesOf(status), evidence: evidenceOf(p), links });
   };
 
   // V2: plan.json
   const v2Area = (id) => (id === 'V2-08' ? 'F' : ['V2-09', 'V2-10'].includes(id) ? 'E' : ['V2-11', 'V2-12', 'V2-16'].includes(id) ? 'C' : 'B');
-  src.v2.tasks.forEach((t, i) => pkg({ id: t.id, title: t.title, area: v2Area(t.id), file: 'docs/roadmap/plan.json', ptr: `tasks[${i}]`, group: 'v2', sourceStatus: t.status, mapKey: 'v2', links: t.public_roadmap_ids?.length ? { stages: [...t.public_roadmap_ids] } : {}, p: t }));
+  src.v2.tasks.forEach((t, i) => pkg({ id: t.id, title: t.title, area: v2Area(t.id), file: 'docs/roadmap/plan.json', ptr: `tasks[${i}]`, group: 'v2', sourceStatus: t.status, links: t.public_roadmap_ids?.length ? { stages: [...t.public_roadmap_ids] } : {}, p: t }));
   // Backlog: Pakete, Extra-Spiele sind Spieleinträge, Feature-Paket
-  src.backlog.packages.forEach((p, i) => pkg({ id: p.id, title: `Weitere Spiele: ${p.games.join(', ')}`, area: 'C', file: 'docs/backlog/plan.json', ptr: `packages[${i}]`, group: 'backlog', sourceStatus: p.status, mapKey: 'backlog', links: { games: [...p.games] }, p }));
-  src.backlog.feature_packages.forEach((p, i) => pkg({ id: p.id, title: `Feature-Paket: ${(p.features || []).join(', ')}`, area: 'C', file: 'docs/backlog/plan.json', ptr: `feature_packages[${i}]`, group: 'backlog-feature', sourceStatus: p.status, mapKey: 'backlog', links: { games: [...(p.features || [])] }, p }));
+  src.backlog.packages.forEach((p, i) => pkg({ id: p.id, title: `Weitere Spiele: ${p.games.join(', ')}`, area: 'C', file: 'docs/backlog/plan.json', ptr: `packages[${i}]`, group: 'backlog', sourceStatus: p.status, links: { games: [...p.games] }, p }));
+  src.backlog.feature_packages.forEach((p, i) => pkg({ id: p.id, title: `Feature-Paket: ${(p.features || []).join(', ')}`, area: 'C', file: 'docs/backlog/plan.json', ptr: `feature_packages[${i}]`, group: 'backlog-feature', sourceStatus: p.status, links: { games: [...(p.features || [])] }, p }));
   // Design: VIS, EXP, ART, CUX
-  src.vis.packages.forEach((p, i) => pkg({ id: p.id, title: p.game_name, area: 'D', file: 'docs/design/game-visual-roadmap.json', ptr: `packages[${i}]`, group: 'vis', sourceStatus: p.visual_status, mapKey: 'vis', links: { game: p.game_id }, p }));
-  src.vis.feature_packages.forEach((p, i) => pkg({ id: p.id, title: p.name, area: 'D', file: 'docs/design/game-visual-roadmap.json', ptr: `feature_packages[${i}]`, group: 'vis-feature', sourceStatus: p.visual_status, mapKey: 'vis', links: { games: [...(p.feature_ids || [])] }, p }));
-  src.exp.foundation.forEach((p, i) => pkg({ id: p.id, title: p.title, area: 'D', file: 'docs/design/game-experience-roadmap.json', ptr: `foundation[${i}]`, group: 'exp-foundation', sourceStatus: p.status, mapKey: 'exp', p }));
-  src.exp.packages.forEach((p, i) => pkg({ id: p.id, title: p.game_name, area: 'D', file: 'docs/design/game-experience-roadmap.json', ptr: `packages[${i}]`, group: 'exp', sourceStatus: p.status, mapKey: 'exp', links: { game: p.game_id, vis: p.vis_id }, p }));
+  src.vis.packages.forEach((p, i) => pkg({ id: p.id, title: p.game_name, area: 'D', file: 'docs/design/game-visual-roadmap.json', ptr: `packages[${i}]`, group: 'vis', sourceStatus: p.visual_status, links: { game: p.game_id }, p }));
+  src.vis.feature_packages.forEach((p, i) => pkg({ id: p.id, title: p.name, area: 'D', file: 'docs/design/game-visual-roadmap.json', ptr: `feature_packages[${i}]`, group: 'vis-feature', sourceStatus: p.visual_status, links: { games: [...(p.feature_ids || [])] }, p }));
+  src.exp.foundation.forEach((p, i) => pkg({ id: p.id, title: p.title, area: 'D', file: 'docs/design/game-experience-roadmap.json', ptr: `foundation[${i}]`, group: 'exp-foundation', sourceStatus: p.status, p }));
+  src.exp.packages.forEach((p, i) => pkg({ id: p.id, title: p.game_name, area: 'D', file: 'docs/design/game-experience-roadmap.json', ptr: `packages[${i}]`, group: 'exp', sourceStatus: p.status, links: { game: p.game_id, vis: p.vis_id }, p }));
   for (const [key, group] of [['packages', 'art'], ['world_packages', 'art-world'], ['theme_packages', 'art-theme']]) {
-    src.art[key].forEach((p, i) => pkg({ id: p.id, title: p.game_name || p.name, area: 'D', file: 'docs/design/game-art-roadmap.json', ptr: `${key}[${i}]`, group, sourceStatus: p.status, mapKey: 'art', links: p.game_id ? { game: p.game_id, vis: p.vis_id } : { games: [...(p.games || [])] }, p }));
+    src.art[key].forEach((p, i) => pkg({ id: p.id, title: p.game_name || p.name, area: 'D', file: 'docs/design/game-art-roadmap.json', ptr: `${key}[${i}]`, group, sourceStatus: p.status, links: p.game_id ? { game: p.game_id, vis: p.vis_id } : { games: [...(p.games || [])] }, p }));
   }
-  src.cux.packages.forEach((p, i) => pkg({ id: p.id, title: p.game_name, area: 'D', file: 'docs/design/card-interaction-roadmap.json', ptr: `packages[${i}]`, group: 'cux', sourceStatus: p.status, mapKey: 'cux', links: { game: p.game_id, vis: p.related_visual_package }, p }));
+  src.cux.packages.forEach((p, i) => pkg({ id: p.id, title: p.game_name, area: 'D', file: 'docs/design/card-interaction-roadmap.json', ptr: `packages[${i}]`, group: 'cux', sourceStatus: p.status, links: { game: p.game_id, vis: p.related_visual_package }, p }));
 
   // V3 (handgepflegt, siehe roadmap-index-input.json)
   for (const [i, v] of src.manual.v3_packages.entries()) {
@@ -262,8 +265,8 @@ export function validateIndex(index, src, { root = ROOT, files = true } = {}) {
   const planned = new Set(['planned', 'jetzt', 'spaeter', 'gross']);
   for (const e of entries) {
     const k = e.key;
-    if (e.group !== 'v3' && STATUS_MAP[mapKeyOf(e)]) {
-      const mapped = STATUS_MAP[mapKeyOf(e)][e.source_status];
+    if (wordsOf(e.group)) {
+      const mapped = wordsOf(e.group)[e.source_status];
       if (!mapped) problems.push(`unbekannter Quellstatus ${e.source_status}: ${k}`);
       else if (mapped !== e.status) problems.push(`Status weicht von der Quelle ab: ${k} (${e.source_status} → ${e.status}, erwartet ${mapped})`);
     }
@@ -318,9 +321,6 @@ export function validateIndex(index, src, { root = ROOT, files = true } = {}) {
   if (files) for (const s of index.sources || []) if (!existsSync(join(root, s.file))) problems.push(`Quelldatei fehlt: ${s.file}`);
   if (/vault/i.test(JSON.stringify(index.sources || [])) || /vault/i.test(JSON.stringify(entries.map((e) => e.source)))) problems.push('Vault-Quelle im Index');
   return problems;
-}
-function mapKeyOf(e) {
-  return { v2: 'v2', backlog: 'backlog', 'backlog-feature': 'backlog', vis: 'vis', 'vis-feature': 'vis', 'exp-foundation': 'exp', exp: 'exp', art: 'art', 'art-world': 'art', 'art-theme': 'art', cux: 'cux', 'hub-roadmap': 'stage' }[e.group];
 }
 
 export const serialize = (index) => `${JSON.stringify(index, null, 2)}\n`;

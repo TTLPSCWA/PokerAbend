@@ -150,6 +150,8 @@ export function createIdleAPI({ service, games, accounts, trustProxy = false }) 
     if (failure.status === 413) return error(res, 413, 'payload-too-large', errors['payload-too-large'][1]);
     if (failure.status === 415) return error(res, 415, 'unsupported-encoding', 'Die Kodierung wird nicht unterstützt.');
     if (failure.status === 400) return error(res, 400, 'invalid-request', errors['invalid-request'][1]);
+    // Kein erwarteter Fehler, sondern ein Widerspruch in der Berechnung oder ein Programmfehler: gehört ins Protokoll, der Spieler erfährt nur „nicht verfügbar“
+    console.error('Idle-Anfrage fehlgeschlagen:', failure.message);
     return error(res, 503, 'storage-unavailable', errors['storage-unavailable'][1]);
   });
   return router;

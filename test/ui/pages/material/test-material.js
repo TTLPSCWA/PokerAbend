@@ -1,4 +1,4 @@
-import { MATERIALS, createMaterial, createAccessory } from './index.js';
+import { MATERIALS, createMaterial, createAccessory } from '/material/index.js';
 const groups = [
   ['cards','12 Kartenrücken','Zwölf eigene geometrische Muster.'],
   ['dice','Würfel','Holz · Glas · Metall · Kneipe · Marmor, jeweils 1 bis 6.'],

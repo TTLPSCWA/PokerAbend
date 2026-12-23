@@ -34,6 +34,16 @@ export const programDefaults = () => (defaultsCache ||= Object.freeze(Object.fro
   return [game.id, settings];
 }))));
 export const programActive = (room) => ['running', 'between'].includes(room.partyProgram?.status);
+const FIXED_DURING_PROGRAM = new Set(['newGame', 'settings', 'adjust', 'gift', 'giftAnswer', 'rebuy', 'nextHand', 'sitOut', 'boardChoose', 'boardSave']);
+/** Während eines laufenden Programms bleiben Einstellungen und Chips der einzelnen Spiele fest, und Platz nehmen nur Teilnehmer, die noch dabei sind. */
+export function assertAllowedDuringProgram(room, event, playerId) {
+  if (!programActive(room)) return;
+  const { roster, config, lives } = room.partyProgram;
+  if (FIXED_DURING_PROGRAM.has(event)) throw new Error('Beende zuerst das Abendprogramm, um diese Einstellungen zu ändern');
+  if (event !== 'sit') return;
+  if (!roster.some((person) => person.id === playerId)) throw new Error('Dieses Programm läuft schon; du kannst zuschauen und beim nächsten mitspielen');
+  if (config.mode === 'survival-abend' && !lives[playerId]) throw new Error('Du bist ausgeschieden und kannst zuschauen');
+}
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 export function normalizeProgram(input) {

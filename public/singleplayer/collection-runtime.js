@@ -9,26 +9,23 @@ import {MOTIFS,motif} from './memory-art.js';
 const ENGINES={snake,memory,minesweeper:mines,nonogramm:nonogram,sokoban};
 const NAMES={snake:'Snake',memory:'Memory',minesweeper:'Minesweeper',nonogramm:'Nonogramm',sokoban:'Sokoban'};
 const DIRECTIONS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
-const time=ms=>`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`;
+const {formatTime:time,isBest:valid}=saves;
 export function mount(root,id,remember,ctx){
- const engine=ENGINES[id],{tx,esc}=ctx,abort=new AbortController(),title=id==='nonogramm'?tx('Nonogramm','Nonogram'):NAMES[id];let storage;
- try{storage=localStorage;}catch{storage={getItem(){throw Error();},setItem(){throw Error();}};}
+ const engine=ENGINES[id],{tx,esc}=ctx,abort=new AbortController(),title=id==='nonogramm'?tx('Nonogramm','Nonogram'):NAMES[id],storage=saves.openStorage(()=>localStorage);
  const loaded=remember?{state:remember.state,status:remember.saveStatus}:saves.load(storage,id,engine.restore);
  let state=loaded.state,saveStatus=loaded.status,setup=remember?.setup??!state,draft=remember?.draft||{},mode=remember?.mode||'paint',zoom=!!remember?.zoom,pointer=null,tapPointer=null,ignoreClickUntil=0,last=performance.now(),lastSave=last,dead=false;
  let stats=saves.readStats(storage,id);const q=s=>root.querySelector(s),on=(target,event,fn)=>target.addEventListener(event,fn,{signal:abort.signal});
  const difficulty=d=>({easy:tx('Leicht','Easy'),normal:tx('Mittel','Medium'),hard:tx('Schwer','Hard')})[d];
  const button=(action,label,disabled=false,extra='')=>`<button class="btn btn-ghost" type="button" data-action="${action}" ${disabled?'disabled':''} ${extra}>${label}</button>`;
  const variants=()=>engine.LEVELS?.filter(l=>l.difficulty===(draft.difficulty||state?.difficulty||'normal'))||[];
- const recordKey=s=>s.difficulty+(s.level?':'+s.level:'');
- function record(s=state){const r=stats.records?.[recordKey(s)];return r&&typeof r==='object'&&!Array.isArray(r)?r:{};}
- function bestText(s=state){if(!s)return '';const r=record(s),valid=v=>Number.isFinite(v)&&v>=0&&v<=1e12;return id==='snake'?`${tx('Highscore','High score')}: ${valid(r.score)?r.score:0}`:`${tx('Bestzeit','Best time')}: ${valid(r.timeMs)?time(r.timeMs):'—'}${['memory','sokoban'].includes(id)?` · ${tx('Beste Züge','Fewest moves')}: ${valid(r.moves)?r.moves:'—'}`:''}`;}
+ function bestText(s=state){if(!s)return '';const r=saves.recordFor(stats,s);return id==='snake'?`${tx('Highscore','High score')}: ${valid(r.score)?r.score:0}`:`${tx('Bestzeit','Best time')}: ${valid(r.timeMs)?time(r.timeMs):'—'}${['memory','sokoban'].includes(id)?` · ${tx('Beste Züge','Fewest moves')}: ${valid(r.moves)?r.moves:'—'}`:''}`;}
  function persist(){
   if(!state)return;saveStatus=saves.save(storage,id,state)?'saved':'unavailable';lastSave=performance.now();
   if(id==='snake'||state.status==='won'&&!(id==='nonogramm'&&state.hints)){
-   const previous=record(),r={...previous},valid=v=>Number.isFinite(v)&&v>=0&&v<=1e12;
+   const r={...saves.recordFor(stats,state)};
    if(id==='snake')r.score=Math.max(valid(r.score)?r.score:0,state.score);
    else{r.timeMs=Math.min(valid(r.timeMs)?r.timeMs:Infinity,state.elapsedMs);if(Number.isInteger(state.moves))r.moves=Math.min(valid(r.moves)?r.moves:Infinity,state.moves);if(id==='sokoban')r.pushes=Math.min(valid(r.pushes)?r.pushes:Infinity,state.pushes);}
-   stats={records:{...(stats.records&&typeof stats.records==='object'&&!Array.isArray(stats.records)?stats.records:{}),[recordKey(state)]:r}};
+   stats=saves.withRecord(stats,state,r);
    if(!saves.writeStats(storage,id,stats))saveStatus='unavailable';
   }
   updateSave();

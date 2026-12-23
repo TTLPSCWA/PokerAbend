@@ -10,12 +10,22 @@ const priority = { playing: 5, watching: 4, lobby: 3, home: 2, away: 1 };
 export function createPresence({ location = () => ({ kind: 'home' }), emit = () => {}, now = Date.now, delay = 2000, setTimer = setTimeout, clearTimer = clearTimeout, visibleFor = () => true, identityOf = null, leaseMs = 90000 } = {}) {
   const connections = new Map(), recent = new Map(), hidden = new Map();
   let timer = null, last = '';
-  function snapshot() {
-    const groups = new Map();
+  /** Vor dem Auflisten: abgelaufene Verbindungen und alte Einträge entfernen; hat sich das Konto einer Verbindung geändert, zählt sie dort weiter. */
+  function tidy() {
+    const at = now();
     for (const [id, p] of connections) {
-      if (now() - p.seen >= leaseMs) { connections.delete(id); remember(p); continue; }
+      if (at - p.seen >= leaseMs) { connections.delete(id); remember(p); continue; }
       const identity = identityOf?.(id);
       if (identity && identity !== p.key) { recent.delete(p.key); p.key = identity; }
+    }
+    const present = new Set([...connections.values()].map((p) => p.key));
+    for (const [key, p] of recent) if (at - p.at >= DAY) recent.delete(key);
+    for (const [key, since] of hidden) if (!present.has(key) && at - since >= DAY) hidden.delete(key);
+  }
+  function snapshot() {
+    tidy();
+    const groups = new Map();
+    for (const [id, p] of connections) {
       if (!groups.has(p.key)) groups.set(p.key, []);
       groups.get(p.key).push({ ...p, id });
     }
@@ -25,7 +35,7 @@ export function createPresence({ location = () => ({ kind: 'home' }), emit = () 
       const rows = tabs.map((p) => {
         const place = location(p.id);
         if (!place || place.bot) return null;
-        const kind = !p.active || p.parked ? 'away' : place.kind || 'home';
+        const kind = p.active ? place.kind || 'home' : 'away';
         const base = { key, name: p.name, avatar: p.avatar, kind,
           status: kind === 'away' ? 'abwesend' : kind === 'home' ? 'im Hub' : place.private ? 'an einem privaten Tisch' : kind === 'lobby' ? `in Lobby: ${place.gameName}` : `${kind === 'playing' ? 'spielt' : 'schaut'} ${place.gameName}${kind === 'watching' ? ' zu' : ''}` };
         if (kind !== 'away' && !place.private && place.code) Object.assign(base, { code: place.code, game: place.game, canJoin: !!place.canJoin });
@@ -34,8 +44,6 @@ export function createPresence({ location = () => ({ kind: 'home' }), emit = () 
       if (rows.length) online.push(rows[0]);
     }
     const active = new Set(online.map((p) => p.key));
-    for (const [key, p] of recent) if (now() - p.at >= DAY) recent.delete(key);
-    for (const [key, at] of hidden) if (!groups.has(key) && now() - at >= DAY) hidden.delete(key);
     return { online: online.sort((a, b) => a.name.localeCompare(b.name, 'de')), recent: [...recent.values()].filter((p) => !active.has(p.key) && !hidden.has(p.key) && visibleFor(p.key)).sort((a, b) => b.at - a.at) };
   }
   function changed() {
@@ -63,7 +71,7 @@ export function createPresence({ location = () => ({ kind: 'home' }), emit = () 
       if (data.visible !== undefined && typeof data.visible !== 'boolean' || data.active !== undefined && typeof data.active !== 'boolean') return false;
       const name = cleanName(data.name);
       if (!name) return false;
-      const p = { id, name, key: typeof person === 'string' && person ? person : nameKey(name), avatar: AVATARS.includes(data.avatar) ? data.avatar : AVATARS[0], visible: data.visible !== false, active: data.active !== false, parked: false, seen:now() };
+      const p = { id, name, key: typeof person === 'string' && person ? person : nameKey(name), avatar: AVATARS.includes(data.avatar) ? data.avatar : AVATARS[0], visible: data.visible !== false, active: data.active !== false, seen: now() };
       const old = connections.get(id);
       connections.set(id, p);
       if (old?.key !== p.key) remember(old);
@@ -75,7 +83,6 @@ export function createPresence({ location = () => ({ kind: 'home' }), emit = () 
       changed();
       return true;
     },
-    park(id) { const p = connections.get(id); if (p) { p.parked = false; changed(); } },
     disconnect(id) { const p = connections.get(id); connections.delete(id); remember(p); changed(); },
     dispose() { if (timer !== null) clearTimer(timer); timer = null; connections.clear(); recent.clear(); hidden.clear(); },
   };

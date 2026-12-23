@@ -30,9 +30,14 @@ const limits = {
 };
 const known = (map, key) => Object.hasOwn(map, key);
 const intake = units(90);
-const state = (data) => ({ data, delta: new Map(), used: new Map(), edges: new Map(), bounds: new Map() });
+const state = (data) => ({ data, delta: new Map(), used: new Map(), edges: new Map(), bounds: new Map(), undo: [], trials: 0 });
 function value(c, key) { return read(c.data, key) + (c.delta.get(key) ?? 0n); }
-function change(c, key, delta) { if (delta) c.delta.set(key, (c.delta.get(key) ?? 0n) + delta); }
+function increase(c, map, key, amount) {
+  const before = map.get(key);
+  if (c.trials) c.undo.push(map, key, before);
+  map.set(key, (before ?? 0n) + amount);
+}
+function change(c, key, delta) { if (delta) increase(c, c.delta, key, delta); }
 function range(c, key, lo, hi) {
   const baseline = c.delta.get(key) ?? 0n;
   const previous = c.bounds.get(key) ?? {};
@@ -55,10 +60,21 @@ function room(c, key, capacity, want) {
   else range(c, key, have, have);
   return actual;
 }
-function checkpoint(c) { return { delta: new Map(c.delta), used: new Map(c.used), edges: new Map(c.edges) }; }
-function restore(c, point) { Object.assign(c, point); }
+// Probelauf: work() bucht wie im Ernstfall, danach werden alle Buchungen über das Protokoll zurückgenommen. Bereits ermittelte Grenzen
+// (bounds) bleiben, weil auch das Ergebnis der Probe von ihnen abhängt. Probeläufe dürfen verschachtelt sein.
+function tryOut(c, work) {
+  const mark = c.undo.length;
+  c.trials++;
+  const result = work();
+  while (c.undo.length > mark) {
+    const before = c.undo.pop(), key = c.undo.pop(), map = c.undo.pop();
+    if (before === undefined) map.delete(key); else map.set(key, before);
+  }
+  c.trials--;
+  return result;
+}
 function remainder(c, key, limit) { return max(0n, limit - (c.used.get(key) ?? 0n)); }
-function use(c, key, amount) { if (amount) c.used.set(key, (c.used.get(key) ?? 0n) + amount); }
+function use(c, key, amount) { if (amount) increase(c, c.used, key, amount); }
 
 export function spread(amount, requested, priority = false) {
   const out = Array(requested.length).fill(0n);
@@ -167,8 +183,9 @@ function beltPath(graph, edge) {
 // Pull through fixed ports. Each sink reserves downstream capacity before upstream
 // production. A two-input recipe first proves the feasible output, then draws
 // exactly that amount of both ingredients, without leaving a half-made product.
-export function planTick(data, phase, structures = data.buildings) {
-  const graph = materialGraph(structures), power = powerGrid(structures), c = state(data);
+// Verbindungen und Stromnetz hängen nur von den Gebäuden ab: Wer für dieselben Gebäude noch einmal plant, reicht den vorigen Plan weiter.
+export function planTick(data, phase, { graph = materialGraph(data.buildings), power = powerGrid(data.buildings) } = {}) {
+  const structures = data.buildings, c = state(data);
   if (graph.cyclic) throw new Error('Factory material cycle');
   const ready = (node) => node.enabled && hasPower(node, power);
   const sink = (node) => node.type === 'dock' || isStore(node) && !(node.type === 'station' && node.mode === 'in');
@@ -222,18 +239,16 @@ export function planTick(data, phase, structures = data.buildings) {
     if (!wantedBatches) return 0n;
     const ingredients = Object.entries(recipe.input);
     if (ingredients.length > 1) {
-      const before = checkpoint(c);
-      for (const [input, needed] of ingredients) {
-        const qty = takeIncoming(node, input, scope, wantedBatches * BigInt(needed));
-        wantedBatches = min(wantedBatches, qty / BigInt(needed));
-      }
-      restore(c, before);
+      tryOut(c, () => {
+        for (const [input, needed] of ingredients) {
+          const qty = takeIncoming(node, input, scope, wantedBatches * BigInt(needed));
+          wantedBatches = min(wantedBatches, qty / BigInt(needed));
+        }
+      });
     }
     const [primary, ratio] = ingredients[0];
     if (ingredients.length === 1 && ratio > 1) {
-      const before = checkpoint(c);
-      const qty = takeIncoming(node, primary, scope, wantedBatches * BigInt(ratio));
-      restore(c, before);
+      const qty = tryOut(c, () => takeIncoming(node, primary, scope, wantedBatches * BigInt(ratio)));
       wantedBatches = min(wantedBatches, qty / BigInt(ratio));
     }
     if (!wantedBatches) return 0n;
@@ -266,9 +281,7 @@ export function planTick(data, phase, structures = data.buildings) {
         const links = graph.output.get(node.id);
         const budget = remainder(c, key, rate(node, data));
         const requested = links.map((out) => max(0n, wanted(out, good, scope) - (c.edges.get(out.key) ?? 0n)));
-        const estimate = checkpoint(c);
-        const supply = takeIncoming(node, good, scope, budget);
-        restore(c, estimate);
+        const supply = tryOut(c, () => takeIncoming(node, good, scope, budget));
         want = min(want, spread(supply, requested, node.mode === 'priority')[links.indexOf(edge)]);
       }
       result = takeIncoming(node, good, scope, want);
@@ -278,7 +291,7 @@ export function planTick(data, phase, structures = data.buildings) {
       result = taken + (node.type === 'warehouse' ? takeIncoming(node, good, scope, want - taken) : 0n);
     }
     use(c, key, result);
-    if (result) c.edges.set(edge.key, (c.edges.get(edge.key) ?? 0n) + result);
+    if (result) increase(c, c.edges, edge.key, result);
     return result;
   }
 
@@ -362,7 +375,7 @@ export function accelerateRemainders(data, phase, horizon, first, thresholds) {
   const working = { ...data, amounts: { ...data.amounts } };
   const seen = new Map(), history = [];
   for (let tick = 0; tick < budget; tick++) {
-    const plan = tick === 0 ? first : planTick(working, phase);
+    const plan = tick === 0 ? first : planTick(working, phase, first);
     const changes = [...plan.c.delta].filter(([, amount]) => amount !== 0n);
     const signature = changes.slice().sort(([a], [b]) => a.localeCompare(b))
       .map(([id, amount]) => id + '=' + amount).join(';');

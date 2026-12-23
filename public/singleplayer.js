@@ -14,7 +14,7 @@ window.Singleplayer=(()=>{
           : puzzles.includes(id) ? '/singleplayer/puzzles-runtime.js' : '/singleplayer/collection-runtime.js';
       const {mount}=await import(modulePath);
       if(token!==generation||!root.isConnected)return;
-      const view=mount(root,id,memory.get(id),{tx:(de,en)=>I18n.content(de,en),esc,preferences:()=>UITheme.preferences(),calm:()=>motionOff(),recent:()=>markPlayed(id)});
+      const view=mount(root,id,memory.get(id),{tx:(de,en)=>I18n.content(de,en),esc,preferences:()=>UITheme.preferences(),calm:()=>motionOff(),recent:()=>markPlayed(id),card:(c,options)=>deckCard(c,options)}); // Karten im gewählten Blatt (games/kit.js)
       current={id,view};pending=null;
     }catch{if(token===generation){root.textContent=I18n.content('Das Spiel konnte nicht geladen werden. Bitte lade die Seite neu.','The game could not load. Please reload the page.');pending=null;}}
   }

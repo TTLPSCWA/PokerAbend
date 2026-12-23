@@ -2,14 +2,7 @@
 // erzeugt die eigenen SVG-Grafiken unter public/games/theme-worlds/dice/ (Tischkachel, Becher, Vorschau je Welt).
 //   node scripts/build-dice-worlds-art.mjs
 // Alles hier gezeichnet (Pfade, Verläufe, Muster) – keine Vorlage, keine fremden Motive, Marken oder Figuren.
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-
-const out = process.argv[2] ? resolve(process.argv[2]) : join(import.meta.dirname, '..', 'public', 'games', 'theme-worlds', 'dice');
-mkdirSync(out, { recursive: true });
-const svg = (w, h, body, defs = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${defs ? `<defs>${defs}</defs>` : ''}${body}</svg>\n`;
-const lcg = (seed) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-const f1 = (n) => +n.toFixed(1);
+import { f1, lcg, svg, writeArt } from './lib/world-art.mjs';
 
 // ---------- Tischkacheln (240 × 240, nahtlos wiederholbar) ----------
 function planks(seed, colors, grain, extra = '') {
@@ -54,5 +47,4 @@ function preview(id) {
 
 const files = {};
 for (const id of Object.keys(TABLES)) { files[`table-${id}.svg`] = TABLES[id](); files[`cup-${id}.svg`] = CUPS[id](); files[`preview-${id}.svg`] = preview(id); }
-for (const [name, content] of Object.entries(files)) writeFileSync(join(out, name), content);
-console.log(`${Object.keys(files).length} Dateien in ${out}`);
+writeArt('dice', files);

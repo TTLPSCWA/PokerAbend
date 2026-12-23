@@ -124,8 +124,9 @@ export function securityHeaders(res, secure, { wasmWorker = false } = {}) {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
 }
+/** Schritt vor einer Route: Die Antwort gilt nur für jetzt und diese Person, Browser und Zwischenstationen heben sie nicht auf. */
+export const noStore = (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); };
 
-// Nur Verbindungen von der eigenen Seite (gegen fremde Webseiten, die Sockets aufmachen)
 // QC-FULL-AUDIT-REFACTOR-01 (QC-01): gemeinsamer Schreibschutz der JSON-Schnittstellen. Schreibende Anfragen kommen nur von der eigenen
 // Seite (Origin passt, X-Requested-With: spieleabend) und als JSON; `bodyless` nennt Methoden ohne Rumpf (z. B. DELETE), die kein JSON brauchen.
 // Gibt true zurück, wenn die Anfrage abgewiesen und schon beantwortet wurde.
@@ -137,6 +138,7 @@ export function rejectUnsafeWrite(req, res, { message = 'Diese Aktion muss von d
   return false;
 }
 
+// Nur Verbindungen von der eigenen Seite (gegen fremde Webseiten, die Sockets aufmachen)
 export function sameOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true; // Nicht-Browser-Clients senden oft keinen Origin – die brauchen trotzdem das Cookie

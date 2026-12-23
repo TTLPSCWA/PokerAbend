@@ -18,6 +18,19 @@ export function move(field,positions,id,to){const from=positions[id];if(!adjacen
 }
 /** Laufweg ohne das Startfeld, null ohne Weg. */
 export function walk(field,from,to,blocked=new Set()){const way=path(from,n=>n===to,n=>adjacent(n,field.cols,field.rows).filter(next=>!field.walls.includes(next)&&!blocked.has(next)));return way&&way.slice(1);}
-export function botTarget(view,id){const from=view.positions[id],crates=view.crates.filter(c=>c.owner===id&&!c.locked),goals=view.goals.filter(g=>g.owner===id&&!view.crates.some(c=>c.cell===g.cell&&c.locked));let best=null;
- for(const crate of crates)for(const to of adjacent(crate.cell,view.cols,view.rows)){const stand=crate.cell-(to-crate.cell);if(!adjacent(crate.cell,view.cols,view.rows).includes(stand)||view.walls.includes(to)||view.crates.some(c=>c.cell===to))continue;const path=walk(view,from,stand,new Set(view.crates.map(c=>c.cell)));if(path===null)continue;const dist=i=>Math.min(...goals.map(g=>Math.abs(i%view.cols-g.cell%view.cols)+Math.abs(Math.floor(i/view.cols)-Math.floor(g.cell/view.cols))));const cost=dist(to)*10+path.length+(dist(to)>=dist(crate.cell)?40:0);if(!best||cost<best.cost)best={cost,cell:path[0]??crate.cell};}return best?.cell;
+/** Nächstes Feld für den Bot: zu der eigenen Kiste, deren Schub am wenigsten kostet. undefined, wenn nichts mehr zu schieben ist. */
+export function botTarget(view, id) {
+  const { cols, rows, crates, walls } = view, around = (cell) => adjacent(cell, cols, rows), occupied = new Set(crates.map((c) => c.cell));
+  const goals = view.goals.filter((g) => g.owner === id && !crates.some((c) => c.cell === g.cell && c.locked));
+  const distance = (cell) => Math.min(...goals.map((g) => Math.abs(cell % cols - g.cell % cols) + Math.abs(Math.floor(cell / cols) - Math.floor(g.cell / cols))));
+  let best = null;
+  for (const crate of crates.filter((c) => c.owner === id && !c.locked)) for (const to of around(crate.cell)) {
+    const stand = 2 * crate.cell - to; // von der gegenüberliegenden Seite schieben
+    if (!around(crate.cell).includes(stand) || walls.includes(to) || occupied.has(to)) continue;
+    const way = walk(view, view.positions[id], stand, occupied);
+    if (way === null) continue;
+    const cost = distance(to) * 10 + way.length + (distance(to) >= distance(crate.cell) ? 40 : 0); // Umwege nur, wenn sonst nichts geht
+    if (!best || cost < best.cost) best = { cost, cell: way[0] ?? crate.cell };
+  }
+  return best?.cell;
 }

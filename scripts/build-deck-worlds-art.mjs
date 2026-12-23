@@ -3,12 +3,7 @@
 // Emblem für Bildkarten (Bube, Dame, König) und Vorschau.
 //   node scripts/build-deck-worlds-art.mjs
 // Alles hier gezeichnet (einfache Pfade) – keine Vorlage, keine fremden Motive, Marken oder Figuren.
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-
-const out = process.argv[2] ? resolve(process.argv[2]) : join(import.meta.dirname, '..', 'public', 'games', 'theme-worlds', 'deck');
-mkdirSync(out, { recursive: true });
-const svg = (w, h, body, extra = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"${extra}>${body}</svg>\n`;
+import { svg, writeArt } from './lib/world-art.mjs';
 
 // Motive je Welt im Raster 0..40 (Mitte 20/20), nur Pfade
 const MOTIF = {
@@ -49,12 +44,12 @@ const PATTERN = {
 };
 function back(id) {
   const c = LOOK[id];
-  return svg(100, 140, `<rect width="100" height="140" rx="8" fill="${c.back}"/>${PATTERN[id](c)}<rect x="5" y="5" width="90" height="130" rx="5" fill="none" stroke="${c.edge}" stroke-width="2"/><circle cx="50" cy="70" r="21" fill="${c.medal}" stroke="${c.pat}" stroke-width="2.5"/><g transform="translate(34 54) scale(.8)" fill="${c.pat}" stroke="${c.pat}">${MOTIF[id]}</g>`, ' preserveAspectRatio="none"');
+  return svg(100, 140, `<rect width="100" height="140" rx="8" fill="${c.back}"/>${PATTERN[id](c)}<rect x="5" y="5" width="90" height="130" rx="5" fill="none" stroke="${c.edge}" stroke-width="2"/><circle cx="50" cy="70" r="21" fill="${c.medal}" stroke="${c.pat}" stroke-width="2.5"/><g transform="translate(34 54) scale(.8)" fill="${c.pat}" stroke="${c.pat}">${MOTIF[id]}</g>`, { extra: ' preserveAspectRatio="none"' });
 }
 // Kartenrahmen: feine Doppellinie und Eckzier; wird auf die Kartengröße gestreckt (Linien behalten ihre Stärke)
 function frame(id) {
   const c = LOOK[id], k = 'vector-effect="non-scaling-stroke"';
-  return svg(100, 140, `<rect x="3.5" y="3.5" width="93" height="133" rx="5" fill="none" stroke="${c.frame}" stroke-width="1.5" ${k}/><rect x="6.5" y="6.5" width="87" height="127" rx="3" fill="none" stroke="${c.frame}" stroke-opacity=".45" stroke-width="1" ${k}/><g fill="${c.frame}"><path d="M3 3h9l-9 9zM97 3h-9l9 9zM3 137h9l-9-9zM97 137h-9l9-9z"/></g>`, ' preserveAspectRatio="none"');
+  return svg(100, 140, `<rect x="3.5" y="3.5" width="93" height="133" rx="5" fill="none" stroke="${c.frame}" stroke-width="1.5" ${k}/><rect x="6.5" y="6.5" width="87" height="127" rx="3" fill="none" stroke="${c.frame}" stroke-opacity=".45" stroke-width="1" ${k}/><g fill="${c.frame}"><path d="M3 3h9l-9 9zM97 3h-9l9 9zM3 137h9l-9-9zM97 137h-9l9-9z"/></g>`, { extra: ' preserveAspectRatio="none"' });
 }
 // Blasses Wasserzeichen: Wert und Farbsymbol liegen darüber und bleiben voll lesbar (Deckkraft 0,16)
 const emblem = (id) => svg(40, 40, `<g fill="${LOOK[id].emblem}" fill-opacity=".16" stroke="${LOOK[id].emblem}" stroke-opacity=".3" stroke-width=".6">${MOTIF[id]}</g>`);
@@ -76,5 +71,4 @@ function preview(id) {
 }
 const files = {};
 for (const id of Object.keys(LOOK)) Object.assign(files, { [`table-${id}.svg`]: svg(240, 240, TABLE[id](LOOK[id])), [`back-${id}.svg`]: back(id), [`frame-${id}.svg`]: frame(id), [`emblem-${id}.svg`]: emblem(id), [`preview-${id}.svg`]: preview(id) });
-for (const [name, content] of Object.entries(files)) writeFileSync(join(out, name), content);
-console.log(`${Object.keys(files).length} Dateien in ${out}`);
+writeArt('deck', files);

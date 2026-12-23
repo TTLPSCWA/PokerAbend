@@ -20,8 +20,9 @@ for(const {metadata:m}of fixtures)test(`Städtehandel Kenney: ${m.count} players
  const region=page.locator('.st-viewport');await region.evaluate(e=>e.scrollLeft=0);
  if(info.project.name==='mobil'){
   const b=await region.boundingBox();await swipe(page,{x:Math.min(b.x+b.width-25,350),y:b.y+45},{dx:-120});
- }else{await region.focus();await page.keyboard.press('ArrowRight');}
- await expect.poll(()=>region.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);
+ }
+ // Kommt genau nach dem Tastendruck ein Serverstand, ist die Karte neu gezeichnet und der Fokus weg: dann noch einmal drücken.
+ await expect.poll(async()=>{if(info.project.name!=='mobil'){await region.focus();await page.keyboard.press('ArrowRight');}return region.evaluate(e=>e.scrollLeft);}).toBeGreaterThan(0);
  await page.locator('[data-g=st-zoom][data-z=fit]').click();await page.locator('[data-g=st-tool][data-tool=city]').click();await expect(page.locator('.st-spot.city')).toHaveCount(1);await expect(page.locator('.st-buildlist [data-kind=city]')).toHaveCount(1);
  // A decorative building must not intercept its legal upgrade target.
  await page.locator('.st-spot.city').scrollIntoViewIfNeeded();

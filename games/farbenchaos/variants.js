@@ -111,6 +111,15 @@ export class VariantRoom extends TurnRoom {
       this.win(id);
       return;
     }
+    const steps = this.cardEffect(id, c, { target, wish, illegal });
+    if (this.finishIfWon()) return;
+    if (this.hands[id].length === 1 && !called) this.forgot = id;
+    if (this.colorChoice?.kind === 'flip') return;
+    this.next(steps);
+  }
+  /** Wirkung der gelegten Karte c. Liefert, um wie viele Plätze der Zug weitergeht (0: noch einmal dieselbe Person). */
+  cardEffect(id, c, { target, wish, illegal }) {
+    const v = c[0];
     let steps = 1;
     if (v === 'R' || v === 'V') { this.dir *= -1; if (this.alive().length === 2) steps = v === 'V' ? 0 : 2; }
     if (v === 'S') steps = 2;
@@ -128,10 +137,7 @@ export class VariantRoom extends TurnRoom {
       else { this.take(this.peek(), DRAW[v]); steps = 2; }
     }
     if (this.variant === 'flip' && v === 'C') this.challenge = { offender: id, victim: this.peek(), illegal, amount: 0, color: wish };
-    if (this.finishIfWon()) return;
-    if (this.hands[id].length === 1 && !called) this.forgot = id;
-    if (this.colorChoice?.kind === 'flip') return;
-    this.next(steps);
+    return steps;
   }
   finishIfWon() {
     if (this.challenge || this.colorChoice) return false;

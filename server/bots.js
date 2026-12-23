@@ -1,5 +1,5 @@
 import { BOTS } from '../games/bots.js';
-import {BOT_LEVELS,botLevels,effectiveBotLevel,WORKER_MEDIUM_GAMES} from '../games/bot-levels.js';
+import {BOT_LEVELS,botLevels,effectiveBotLevel,usesWorker} from '../games/bot-levels.js';
 import {botObservation,applyBotAction} from './bot-observation.js';
 import {createDecisionService} from './bot-decisions.js';
 
@@ -103,7 +103,7 @@ export function createBotRunner({ isCurrent, notify, delay = 800, decisions=crea
     const controller = new AbortController(); running.set(room, controller);
     try {
       const level = effectiveBotLevel(room, room.players.get(id));
-      if (level === 'medium' && !WORKER_MEDIUM_GAMES.includes(room.game)) BOTS[room.game](room, id, Math.random);
+      if (!usesWorker(room.game, level)) BOTS[room.game](room, id, Math.random);
       else {
         const answer = await consult(room, id, level, controller);
         if (!answer) return;

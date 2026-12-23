@@ -1,15 +1,16 @@
 import { EVENTS, MARKETING_RATE, PRICES, PROFILES, REPUTATION, REPUTATION_DEMAND, ROLES, STATIONS } from './spielhalle-config.js';
+import { prestigeFactor } from './shared.js';
 
 // One unit in a stored counter is 10^-12 of a coin or guest. Rates are stored
 // here as subunits per millisecond so integrating an interval never rounds.
-export const RATE = 1_000_000_000n;
+const RATE = 1_000_000_000n;
 export const UNIT = RATE * 1000n;
 export function rate(value) {
   const [whole, decimal = ''] = String(value).split('.');
   return BigInt(whole) * RATE + BigInt(decimal.padEnd(9, '0'));
 }
 export const integer = (value) => BigInt(value) * UNIT;
-export const multiply = (a, b) => a * b / RATE;
+const multiply = (a, b) => a * b / RATE;
 export const min = (...values) => values.reduce((a, b) => a < b ? a : b);
 export const sum = (values) => values.reduce((a, b) => a + b, 0n);
 export const tierOf = (loc) => REPUTATION.findLastIndex((value) => BigInt(loc.reputation) >= integer(value)) + 1;
@@ -38,7 +39,7 @@ function reputationFactor(served, demand, comfort) {
 export function locationRates(world, loc, phase, at) {
   const campaign = BigInt(loc.marketing) > 0n;
   const comfort = loc.comfort ? rate('1.5') : RATE;
-  const prestige = BigInt(Math.round((1 + 0.5 * (1 - 0.95 ** world.stars)) * Number(RATE)));
+  const prestige = BigInt(Math.round(prestigeFactor(world.stars, 0.5) * Number(RATE)));
   const event = loc.event?.until > at ? loc.event.id : '';
   const cap = Object.fromEntries(roleNames.map((role) => [role,
     multiply(rate(ROLES[role].capacity), world.research.personnel ? rate('1.2') : RATE)]));

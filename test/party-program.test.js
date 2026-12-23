@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../games/index.js';
-import { configureProgram, normalizeProgram, beginProgram, nextProgramStep, recordProgramResult, publicProgram, restoreProgram, programGames, programDefaults } from '../server/party-program.js';
+import { assertAllowedDuringProgram, configureProgram, normalizeProgram, beginProgram, nextProgramStep, recordProgramResult, publicProgram, restoreProgram, programGames, programDefaults } from '../server/party-program.js';
 
 function setup(count = 4) {
   const room = GAMES.schaetzmeister.create('PROGX', {}, () => {}); room.game = 'schaetzmeister';
@@ -79,5 +79,25 @@ test('Abbruch und Neustart wiederholen nur die noch nicht gewertete Partie; priv
   room.partyProgram = restored;
   assert.ok(!JSON.stringify(publicProgram(room)).includes('987654321'));
   assert.equal(restoreProgram({ config: {} }), null);
+  room.dispose();
+});
+
+test('Im laufenden Programm bleiben Einstellungen und Chips fest, und nur Teilnehmer nehmen Platz', () => {
+  const { room, ids, host } = setup(3), late = room.addPlayer('Zoe', null);
+  const allowed = (event, id = host) => { try { assertAllowedDuringProgram(room, event, id); return true; } catch (error) { return error.message; } };
+  const fixed = ['newGame', 'settings', 'adjust', 'gift', 'giftAnswer', 'rebuy', 'nextHand', 'sitOut', 'boardChoose', 'boardSave'];
+  configureProgram(room, host, { ...config('survival-abend'), lives: 2 });
+  for (const event of [...fixed, 'sit']) assert.equal(allowed(event, late.id), true, `${event}: vor dem Start ist alles frei`);
+  room.partyProgram = beginProgram(room, host);
+  for (const status of ['running', 'between']) {
+    room.partyProgram.status = status;
+    for (const event of fixed) assert.match(allowed(event), /^Beende zuerst das Abendprogramm/, event);
+    for (const event of ['guess', 'start', 'stand']) assert.equal(allowed(event), true, `${event} gehört zum Spiel`);
+    assert.match(allowed('sit', late.id), /beim nächsten mitspielen/);
+    room.partyProgram.lives[ids[1]] = 0;
+    assert.deepEqual([allowed('sit', ids[0]), allowed('sit', ids[1])], [true, 'Du bist ausgeschieden und kannst zuschauen']);
+  }
+  room.partyProgram.status = 'done';
+  assert.equal(allowed('settings'), true);
   room.dispose();
 });

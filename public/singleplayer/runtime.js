@@ -6,10 +6,9 @@ import {drawDefense} from './wellenwacht-art.js';
 
 const ENGINES={sudoku:sdk,'2048':number,wellenwacht:td};
 const names={sudoku:'Sudoku','2048':'2048',wellenwacht:'Wellenwacht'};
-const formatTime=(ms)=>`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`;
+const {formatTime}=saves;
 export function mount(root,id,memory,ctx){
-  const engine=ENGINES[id],{tx,esc}=ctx,abort=new AbortController();let storage;
-  try{storage=localStorage;}catch{storage={getItem(){throw Error();},setItem(){throw Error();}};}
+  const engine=ENGINES[id],{tx,esc}=ctx,abort=new AbortController(),storage=saves.openStorage(()=>localStorage);
   const loaded=memory?{state:memory.state,status:memory.saveStatus}:saves.load(storage,id,engine.restore);
   let state=loaded.state,saveStatus=loaded.status,stats=saves.readStats(storage,id),raf=0,timer=0,last=0,lastSave=0,dead=false,setup=memory?.setup??!state,chosen=memory?.chosen||'bolt',zoom=!!memory?.zoom,draft=memory?.draft||{},viewScroll=memory?.viewScroll||{x:0,y:0},message='',pointer=null,observer=null;
   const on=(target,type,fn)=>target.addEventListener(type,fn,{signal:abort.signal});

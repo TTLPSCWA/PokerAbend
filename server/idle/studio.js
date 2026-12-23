@@ -1,5 +1,6 @@
 import { createIdleEngine, quantity, requireIdle, sameFields, timestamp } from '../../public/idle/engine.js';
 import { phasesFor } from '../../public/idle/progression.js';
+import { confirmMilestones, distinct, has as known, integer, openMilestones, phaseNumber, validPrestige } from './shared.js';
 import {
   audiences, depth, genres, licensees, platforms, publishers, research, roles, sizes, starters, studioCosts, topics, trophies,
 } from './studio-config.js';
@@ -10,9 +11,6 @@ import {
 
 const pointsBySize = { mini: 1, small: 4, medium: 7, large: 12, epic: 18 };
 const moneyKeys = ['budget', 'spent', 'salesRevenue', 'licenseRevenue', 'advances', 'runSales', 'fanTicks'];
-const phaseNumber = (id) => Number(id.slice(-1));
-const known = (table, key) => typeof key === 'string' && Object.hasOwn(table, key);
-const integer = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
 const plainTitle = (value) => typeof value === 'string' && value.length > 0 && value.length <= 48 &&
   !/[\p{C}<>]/u.test(value);
 const credit = (data, key, value) => { data[key] = (quantity(data[key]) + value).toString(); };
@@ -51,14 +49,13 @@ function validate(data) {
   const lists = [data.studios, data.teams, data.staff, data.projects, data.queue, data.releases, data.licenses,
     data.franchises, data.contracts, data.studiosWithReleases, data.recentGenres, data.prestige?.claimed];
   if (!lists.every(Array.isArray)) return false;
-  const unique = (rows, key) => new Set(rows.map(key)).size === rows.length;
-  return data.studios.length >= 1 && data.studios.length <= 4 && unique(data.studios, (id) => id) &&
+  return data.studios.length >= 1 && data.studios.length <= 4 && distinct(data.studios) &&
     data.studios.every((id, index) => id === index + 1) && data.teams.length >= 1 &&
-    data.teams.length <= 4 && unique(data.teams, (t) => t.id) &&
+    data.teams.length <= 4 && distinct(data.teams, (t) => t.id) &&
     data.teams.every((t) => integer(t.id, 1, 4) && data.studios.includes(t.studio)) &&
-    data.staff.length <= 24 && unique(data.staff, (s) => s.id) &&
+    data.staff.length <= 24 && distinct(data.staff, (s) => s.id) &&
     data.staff.every((s) => data.teams.some((t) => t.id === s.team) && roles.includes(s.role) && integer(s.skill, 1, 3)) &&
-    data.projects.length <= data.teams.length && unique(data.projects, (row) => row.plan.team) &&
+    data.projects.length <= data.teams.length && distinct(data.projects, (row) => row.plan.team) &&
     data.projects.every((p) => validPlan(p.plan) && team(data, p.plan.team) && [...steps, 'polish', 'gate'].includes(p.stage) &&
       (quantity(p.spent) >= 0n) && (!p.slot || (quantity(p.slot.total) >= quantity(p.slot.tools) &&
         quantity(p.slot.tools) >= 0n && integer(p.slot.start, 0, p.slot.end) &&
@@ -68,14 +65,12 @@ function validate(data) {
     data.releases.every((row) => plainTitle(row.name) && integer(row.rating, 0, 100) &&
       integer(row.margin, 0, 10000) && row.markets.length <= 2 && row.markets.every(validMarket)) &&
     data.franchises.length <= archiveKeep && data.contracts.length <= publishers.length &&
-    data.licenses.length <= licensees.length && unique(data.licenses, (l) => l.id) &&
+    data.licenses.length <= licensees.length && distinct(data.licenses, (l) => l.id) &&
     data.licenses.every((row) => licensees.includes(row.id) && validMarket(row.market)) &&
     (!data.order || validTime(data.order.end)) &&
     (!data.lab || (team(data, data.lab.team) && validTime(data.lab.end) && quantity(data.lab.cost) === coins(216))) &&
     integer(data.researchPoints, 0, researchCap) && Object.entries(data.research).every(([id, met]) => known(research, id) && met === true) &&
-    integer(data.prestige.points, 0, 100) && data.prestige.claimed.length === data.prestige.points &&
-    unique(data.prestige.claimed, (id) => id) &&
-    data.prestige.claimed.every((key) => Object.entries(trophies).some(([type, ladder]) => ladder.some((n) => key === type + '-' + n)));
+    validPrestige(data.prestige, trophies);
 }
 
 const fans = (data) => quantity(data.fanTicks) / 800n;
@@ -107,9 +102,7 @@ function claims(data, phase) {
   if (phase < 5) return [];
   const counts = { hit: BigInt(data.hits), sales: quantity(data.runSales),
     franchise: BigInt(longest(data)), licenses: BigInt(data.licenses.length) };
-  return Object.entries(trophies).flatMap(([type, ladder]) => ladder
-    .filter((n) => counts[type] >= BigInt(n)).map((n) => type + '-' + n))
-    .filter((id) => !data.prestige.claimed.includes(id));
+  return openMilestones(trophies, counts, data.prestige.claimed);
 }
 
 function allowedPair(data, phase, genre, topic) {
@@ -531,9 +524,7 @@ function deriveView(data, id, at) {
 const module = {
   id: 'studio', stateVersion: 1, rulesVersion: 1, create, validate, facts, advance, command, deriveView,
   reset(data, id, _at, requested) {
-    const eligible = claims(data, phaseNumber(id));
-    requireIdle(eligible.length > 0 && Array.isArray(requested) && requested.length === eligible.length &&
-      eligible.every((key, i) => key === requested[i]), 'prestige-conflict');
+    const eligible = confirmMilestones(claims(data, phaseNumber(id)), requested);
     return create({ points: data.prestige.points + eligible.length, claimed: [...data.prestige.claimed, ...eligible] });
   },
 };

@@ -9,6 +9,8 @@ export function botLevels(game,variant='classic',settings={}){
   const supported=BOT_PILOTS.includes(game)&&(game==='poker'||game==='omaha'||classic)&&(game!=='monopoly'||!settings.board||settings.board==='default');
   return supported||game==='schach'&&(classic||variant==='chess960')||WORKER_ALL_VARIANTS.includes(game)?[...BOT_LEVELS]:['medium'];
 }
+// Leicht, schwer und die neueren Spiele rechnen im eigenen Prozess; die mittlere Stufe der übrigen Spiele entscheidet direkt im Raum.
+export const usesWorker=(game,level)=>level!=='medium'||WORKER_MEDIUM_GAMES.includes(game);
 export const savedBotLevel=p=>BOT_LEVELS.includes(p?.botDifficulty)?p.botDifficulty:'medium';
 export const effectiveBotLevel=(room,p)=>botLevels(room.game,room.variant,room.settings).includes(savedBotLevel(p))?savedBotLevel(p):'medium';
 export const botMetadata=(room,p)=>({id:p.id,name:p.name,difficulty:effectiveBotLevel(room,p)});

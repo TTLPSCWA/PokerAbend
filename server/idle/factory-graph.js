@@ -1,4 +1,5 @@
 import { beltTypes, fields, machines, recipes, regions } from './factory-config.js';
+import { prestigeFactor } from './shared.js';
 
 const directions = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const pointKey = (x, y) => x + ',' + y;
@@ -147,5 +148,5 @@ export function powerGrid(buildings) {
 export function rate(node, data) {
   const model = machines[node.type];
   const base = node.type === 'belt' ? beltTypes[node.level].rate : model.rate ?? recipes[node.good]?.rate ?? 0;
-  return BigInt(Math.floor(base * 1000 * (1 + 0.3 * (1 - 0.95 ** data.prestige.points))));
+  return BigInt(Math.floor(base * 1000 * prestigeFactor(data.prestige.points, 0.3)));
 }

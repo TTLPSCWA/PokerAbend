@@ -306,14 +306,19 @@ for (const entry of games) {
     const modal = page.getByRole('dialog');
     await expect(modal).toBeVisible();
 
-    const calls = [], prefix = app.url + '/api/idle/' + entry.id;
+    const calls = [], answers = [], prefix = app.url + '/api/idle/' + entry.id;
     page.on('request', (request) => { if (request.url().startsWith(prefix)) calls.push(request.url().slice(prefix.length) || 'view'); });
-    for (let minute = 0; minute < 6; minute++) { // länger als die fünf Minuten, die der Server ohne Lebenszeichen wartet
-      const beat = page.waitForResponse((response) => response.url() === prefix + '/session/heartbeat');
-      await page.clock.runFor(60_000);
-      expect((await beat).ok()).toBe(true);
+    page.on('response', (response) => { if (response.url() === prefix + '/session/heartbeat') answers.push(response.ok()); });
+    // Sechs Lebenszeichen, länger als die fünf Minuten, die der Server ohne sie wartet. Die Uhr geht in Schritten von zehn Sekunden: Eine Minute am
+    // Stück liefe vorbei, während die Seite noch auf die letzte Antwort wartet, und das nächste Lebenszeichen bliebe aus.
+    let seconds = 0;
+    for (let beat = 1; beat <= 6; beat++) {
+      await expect.poll(async () => { await page.clock.runFor(10_000); seconds += 10; return answers.length; }, { intervals: [50] }).toBe(beat);
     }
+    expect(answers).toEqual(Array(6).fill(true));
     expect(calls).toEqual(Array(6).fill('/session/heartbeat'));
+    expect(seconds, 'einmal je Minute').toBeGreaterThanOrEqual(330);
+    expect(seconds, 'einmal je Minute').toBeLessThanOrEqual(480);
     await modal.getByRole('button', { name: 'Abbrechen', exact: true }).click();
     await expect(unsavedNotice(page)).toBeVisible();
     await button(page, 'Speichern').click();

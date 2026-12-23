@@ -108,9 +108,20 @@ export { SINGLEPLAYER_GAMES, singleplayerGameList } from './singleplayer/index.j
 import { SINGLEPLAYER_GAMES } from './singleplayer/index.js';
 export const PLAYABLE_GAMES = { ...GAMES, ...SINGLEPLAYER_GAMES };
 
+// Voreinstellungen je Variante für die Startseite. Sie hängen nur vom festen Spielkatalog ab: einmal ermitteln, nicht bei jedem Seitenaufruf neue Wegwerf-Räume anlegen.
+let variantDefaults = null;
+const defaultsOf = (game, variant) => {
+  variantDefaults ||= new Map(Object.values(GAMES).flatMap(({ id, create, variants = [] }) => variants.map((v) => {
+    const room = create('META', { variant: v.id }, () => {}), settings = Object.freeze({ ...room.settings });
+    room.dispose();
+    return [`${id}~${v.id}`, settings];
+  })));
+  return variantDefaults.get(`${game}~${variant}`);
+};
 // Was die Startseite über die Spiele wissen muss
-export const gameList = () => Object.values(GAMES).map(({ id, name, description, players, category = 'karten', minPlayers, maxPlayers, duration, art, createFields, createChoices, createHint, variants, create, options = [] }) => ({
-  id, name, description, players, category, minPlayers, maxPlayers, duration, art, createFields, ...(createChoices ? { createChoices } : {}), createHint, options, ...(variants ? { variants: variants.map((v) => { const r = create('META', { variant: v.id }, () => {}); const defaults = { ...r.settings }; r.dispose(); return { ...v, defaults }; }) } : {}),
+export const gameList = () => Object.values(GAMES).map(({ id, name, description, players, category = 'karten', minPlayers, maxPlayers, duration, art, createFields, createChoices, createHint, variants, options = [] }) => ({
+  id, name, description, players, category, minPlayers, maxPlayers, duration, art, createFields, ...(createChoices ? { createChoices } : {}), createHint, options,
+  ...(variants ? { variants: variants.map((v) => ({ ...v, defaults: defaultsOf(id, v.id) })) } : {}),
 }));
 export { PLANNED, plannedGames } from './planned.js';
 // Kategorien der Startseite, in dieser Reihenfolge

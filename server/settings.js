@@ -29,33 +29,28 @@ const FIELDS = {
 const clone = (v) => (Array.isArray(v) ? [...v] : v);
 const fresh = () => Object.fromEntries(Object.entries(SETTINGS_DEFAULTS).map(([s, o]) => [s, Object.fromEntries(Object.entries(o).map(([k, v]) => [k, clone(v)]))]));
 
-// Nimmt beliebige Eingaben und liefert immer ein vollständiges, gültiges Objekt (auf Basis von base).
-export function mergeSettings(base, patch) {
-  const out = sanitizeSettings(base);
-  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return out;
+const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+// Gültige Werte aus input nach out übernehmen; Unbekanntes und Ungültiges bleibt außen vor
+function takeValid(out, input) {
+  if (!isObject(input)) return out;
   for (const [section, fields] of Object.entries(FIELDS)) {
-    const p = patch[section];
-    if (!p || typeof p !== 'object' || Array.isArray(p)) continue;
-    for (const [key, valid] of Object.entries(fields)) if (Object.hasOwn(p, key) && valid(p[key])) out[section][key] = Array.isArray(p[key]) ? [...new Set(p[key])] : p[key];
+    const values = input[section];
+    if (!isObject(values)) continue;
+    for (const [key, valid] of Object.entries(fields)) {
+      if (Object.hasOwn(values, key) && valid(values[key])) out[section][key] = Array.isArray(values[key]) ? [...new Set(values[key])] : values[key];
+    }
   }
   return out;
 }
-export const sanitizeSettings = (input) => {
-  const out = fresh();
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return out;
-  for (const [section, fields] of Object.entries(FIELDS)) {
-    const p = input[section];
-    if (!p || typeof p !== 'object' || Array.isArray(p)) continue;
-    for (const [key, valid] of Object.entries(fields)) if (Object.hasOwn(p, key) && valid(p[key])) out[section][key] = Array.isArray(p[key]) ? [...new Set(p[key])] : p[key];
-  }
-  return out;
-};
+/** Beliebige Eingabe → immer ein vollständiges, gültiges Objekt */
+export const sanitizeSettings = (input) => takeValid(fresh(), input);
+export const mergeSettings = (base, patch) => takeValid(sanitizeSettings(base), patch);
 // Ein Patch ist gültig, wenn er nur bekannte Bereiche/Felder mit gültigen Werten enthält (für die Schnittstelle: ablehnen statt still ignorieren)
 export function patchProblem(patch) {
-  if (!patch || typeof patch !== 'object' || Array.isArray(patch) || !Object.keys(patch).length) return 'Ungültige Einstellungen';
+  if (!isObject(patch) || !Object.keys(patch).length) return 'Ungültige Einstellungen';
   for (const [section, p] of Object.entries(patch)) {
-    if (!FIELDS[section] || !p || typeof p !== 'object' || Array.isArray(p) || !Object.keys(p).length) return `Unbekannter Bereich: ${section}`.slice(0, 80);
-    for (const [key, value] of Object.entries(p)) if (!FIELDS[section][key]) return `Unbekannte Einstellung: ${key}`.slice(0, 80); else if (!FIELDS[section][key](value)) return `Ungültiger Wert für ${key}`.slice(0, 80);
+    if (!Object.hasOwn(FIELDS, section) || !isObject(p) || !Object.keys(p).length) return `Unbekannter Bereich: ${section}`.slice(0, 80);
+    for (const [key, value] of Object.entries(p)) if (!Object.hasOwn(FIELDS[section], key)) return `Unbekannte Einstellung: ${key}`.slice(0, 80); else if (!FIELDS[section][key](value)) return `Ungültiger Wert für ${key}`.slice(0, 80);
   }
   return '';
 }

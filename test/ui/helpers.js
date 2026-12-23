@@ -2,6 +2,7 @@ export { expectRoomAction } from './room-action.js';
 import { test as base, expect } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { startDomPresentationCapture } from './dom-presentation-capture.js';
 import { bindPresentation, installRoomViewAudit, isLivePeer, ServerViewLedger } from './server-view-audit.js';
 import { fakeDiscord, CLIENT, SECRET, GUILD } from '../discord-fake.js';
@@ -152,6 +153,13 @@ export async function login(page, app, name = 'Anna', { stored = {}, returning =
   });
   await enterSite(page, app);
   if (returning) { await page.goto('about:blank'); await page.goto(app.url); }
+}
+
+/** Prüfseite aus test/ui/pages öffnen: Sie nutzt die echten Dateien der Seite, gehört aber nicht zur Auslieferung. */
+export async function openTestPage(page, app, path) {
+  const root = app.url + '/test-pages/';
+  await page.route(root + '**', (route) => route.fulfill({ path: fileURLToPath(new URL('pages/' + route.request().url().slice(root.length), import.meta.url)) }));
+  await page.goto(root + path);
 }
 
 /** „Ich“ öffnen und den Abschnitt mit Game-ID, Geräten und Discord aufklappen. */

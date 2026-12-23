@@ -1,23 +1,22 @@
 import {
   audiences, depth, fit, genres, markets, platforms, sizes,
 } from './studio-config.js';
+import { prestigeFactor } from './shared.js';
 
 export const coins = (amount) => BigInt(amount) * 100n;
-export const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
+const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 export const steps = ['concept', 'development', 'qa'];
 const second = 1000;
 export const leaseWork = 60 * second;
 export const researchCap = 500;
 export const maxOpenMarkets = 80;
 export const archiveKeep = 24;
-export const ownPlatform = { phase: 5, market: 100, fee: 0 };
+const ownPlatform = { phase: 5, market: 100, fee: 0 };
 export const platform = (id) => id === 'own' ? ownPlatform : platforms[id];
 
-export function prestigeRate(points) {
-  return 1 + 0.4 * (1 - 0.95 ** points);
-}
+export const prestigeRate = (points) => prestigeFactor(points, 0.4);
 
-export function terms(data, plan) {
+function terms(data, plan) {
   const people = data.staff.filter(({ team }) => team === plan.team);
   const seats = people.length + Number(plan.team === 1);
   const skills = new Set(people.map(({ role }) => role));

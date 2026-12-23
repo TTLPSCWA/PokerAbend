@@ -8,35 +8,41 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { randomBytes, createHash } from 'node:crypto';
 import { createRanked } from './ranked.js';
+import { createRoundResults } from './round-results.js';
+import { createSaveSchedule } from './save-schedule.js';
+import { mountResultsAPI } from './results-api.js';
+import { createRoomSwitch } from './room-switch.js';
+import { createRoomViewAudit } from './room-view-audit.js';
 import { createSocketAccess } from './socket-access.js';
-import { createSocketActionRegistrar } from './socket-actions.js';
+import { assertOwnEvents, createSocketActionRegistrar } from './socket-actions.js';
 import { fileURLToPath } from 'node:url';
-import { GAMES, DEFAULT_GAME, gameList, singleplayerGameList, SINGLEPLAYER_GAMES, gameEvents, PLANNED, plannedGames } from '../games/index.js';
+import { GAMES, DEFAULT_GAME, SINGLEPLAYER_GAMES, gameEvents } from '../games/index.js';
 import { createFeatures, parseSwitch } from './features.js';
+import { GAME_IDS, gameMeta, siteCatalog, hostableGame, isGame, disabledNotice } from './game-catalog.js';
 import { createMemePackLibrary } from './meme-pack-library.js';
 import { configureReviewedMemeCards } from '../games/meme-duell/room.js';
 import { maintenance, assertNewRoundAllowed, createUpdateFlow } from './maintenance.js';
-import { versionInfo, createAdminLog, createClientErrors, createSystemSampler, cleanClientError, changelogReleases } from './ops.js';
+import { versionInfo, createAdminLog, createClientErrors, readClientError, createSystemSampler, changelogReleases } from './ops.js';
 import { createAdmin } from './admin.js';
 import { buildCatalog } from './admin-catalog.js';
 import { assertNoPendingRestore, createDataBackup } from './backup.js';
-import { createLobbyFeed } from './lobby-feed.js';
+import { createLobbyFeed, tableCard } from './lobby-feed.js';
 import { createRoomStore, writeAccountRoomState } from './room-store.js';
-import { sortGames, CATEGORY_LABELS } from '../games/game-sort.js';
+import { CATEGORY_LABELS } from '../games/game-sort.js';
 import { createAdminTools } from './admin-tools.js';
 import { resolvedRoadmap } from '../games/roadmap.js';
 import { loadPublicRoadmap, loadRoadmapBuildProof, publicRoadmap } from '../games/public-roadmap.js';
 import { createPresence } from './presence.js';
 import { createTicketAPI } from './ticket-api.js';
-import { configureProgram, beginProgram, nextProgramStep, recordProgramResult, publicProgram, restoreProgram, programActive, programGames, programDefaults, programOptions, programSeats, validateProgramPlayers } from './party-program.js';
+import { configureProgram, beginProgram, nextProgramStep, recordProgramResult, publicProgram, restoreProgram, programActive, programSeats, assertAllowedDuringProgram } from './party-program.js';
 import { boardItem } from '../games/party-brett/index.js';
-import { survivors, attachSurvival } from '../games/survival-abend/index.js';
+import { attachSurvival } from '../games/survival-abend/index.js';
 import {
   COOKIE, loadSecret, createAuth, parseCookies, cookieHeader, limiter, bucket,
-  securityHeaders, sameOrigin, clientIp, createProxyTrust, requestSecure, safeNext,
+  securityHeaders, noStore, sameOrigin, clientIp, createProxyTrust, requestSecure, safeNext,
 } from './security.js';
 import { createCodes, normalize } from './codes.js';
-import { createLeaderboard, RANK_PERIODS } from './leaderboard.js';
+import { createLeaderboard } from './leaderboard.js';
 import { createAccountStore } from './account-store.js';
 import { createIdentity, GUEST_COOKIE } from './identity.js';
 import { createIdentityAPI } from './identity-api.js';
@@ -44,19 +50,19 @@ import { backupBeforeIdentityMigration } from './data-migration.js';
 import { createDiscordAuth, discordConfig } from './auth-discord.js';
 import { addBot, removeBot, setBotDifficulty, createBotRunner } from './bots.js';
 import { roomOverview, roomSeatNumber, onlinePlayers } from './admin-rooms.js';
-import {botMetadata,savedBotLevel} from '../games/bot-levels.js';
-import { BOTS } from '../games/bots.js';
+import { botMetadata } from '../games/bot-levels.js';
 import { configureBoards, boardStore } from '../games/monopoly/boards.js';
 import { themeAssets } from './theme-assets.js';
 import { configurePrivateMonopoly } from './private-monopoly-theme.js';
-import { createReviewStore, reviewMarkdown } from './evening-reviews.js';
+import { createReviewStore } from './evening-reviews.js';
 import { createPlanAPI } from './plan-api.js';
 import { createAchievements } from './achievements.js';
 import { createProfiles, createProfileAPI } from './profile.js';
 import { createMeAPI } from './settings-api.js';
 import { createIdleRuntime, isIdleRequest } from './idle/runtime.js';
+import { idleGame } from './idle/catalog.js';
 import { idleEngines } from './idle/registry.js';
-import { variantOf, variantName, scoreKey, buildGameScoreInfo } from '../games/variants.js';
+import { variantOf, scoreKey, buildGameScoreInfo } from '../games/variants.js';
 import { themeRegistry } from '../public/games/theme-worlds/registry.js';
 // ART-W0: zentrale Themenwelten-Registry (enthält die Kartenwelten ART-T); nennt eine Welt ein unbekanntes Spiel, startet der Server nicht
 themeRegistry().assertGames(Object.keys(GAMES));
@@ -125,16 +131,12 @@ const accounts = createAccountStore(DATA_DIR, {
 });
 idle.assertAccountHistory(accounts.loadedFromDisk);
 // Feature-Flags (V2-10): .env (FEATURE_*, DISABLED_GAMES) und /admin → Funktionen; Standard: nichts ändert sich, nur die Kamera ist aus
-const IDLE_META = { spielhalle: 'Die Spielhalle', studio: 'Game Studio Tycoon', factory: 'Factory Empire' };
-const features = createFeatures({
-  dir: DATA_DIR, knownGames: [...Object.keys(GAMES), ...Object.keys(SINGLEPLAYER_GAMES), ...Object.keys(IDLE_META)],
-  gameMeta: (id) => IDLE_META[id] ? { name: IDLE_META[id], category: 'idle', kind: 'idle' } : GAMES[id] ? { name: GAMES[id].name, category: GAMES[id].category || 'karten', kind: 'multiplayer', variants: GAMES[id].variants?.length || 0 } : { name: SINGLEPLAYER_GAMES[id]?.name || id, category: 'einzelspieler', kind: 'solo' },
-});
+const features = createFeatures({ dir: DATA_DIR, knownGames: GAME_IDS, gameMeta });
 const discordOn = () => !!discord && features.enabled('discord');
 const discordExclusive = parseSwitch(process.env.DISCORD_EXCLUSIVE_MODULES) === true;
-const notEnabled = (id) => `${GAMES[id]?.name || SINGLEPLAYER_GAMES[id]?.name || id} ist gerade ausgeschaltet`;
 const identity = createIdentity({ secret: SECRET });
 const leaderboard = createLeaderboard(DATA_DIR); // Bestenliste über alle Abende
+const achievements = createAchievements({ leaderboard, games: Object.values(GAMES), accounts });
 // V2-07: Name, Avatar und öffentliche Game-ID eines Kontos für Tickets, Planungen und Rückblicke. Versteckte Konten zeigen keine Game-ID.
 function publicPersonOf(accountId) {
   const a = accountId && accounts.get(accountId);
@@ -147,7 +149,7 @@ else console.warn('⚠ Kein SITE_PASSWORD eingerichtet – jeder mit dem Link ko
 // Grenzen gegen Raten und Spam (pro IP)
 const limits = {
   login: limiter({ windowMs: 15 * 60e3, max: 8 }),     // falsche Passwörter
-  create: limiter({ windowMs: 10 * 60e3, max: Number(process.env.CREATE_LIMIT || 6) }),    // neue Tische (Tests setzen CREATE_LIMIT höher)    // neue Tische
+  create: limiter({ windowMs: 10 * 60e3, max: Number(process.env.CREATE_LIMIT || 6) }), // neue Tische (Tests setzen CREATE_LIMIT höher)
   badCode: limiter({ windowMs: 10 * 60e3, max: 20 }),  // falsche Tisch-Codes
   newPlayer: limiter({ windowMs: 10 * 60e3, max: 15 }), // neue Namen
   newAccount: limiter({ windowMs: 10 * 60e3, max: Number(process.env.NEW_ACCOUNT_LIMIT || 30) }), // neue Gast-Konten (Seitenaufruf ohne Cookie) je Anschluss
@@ -307,7 +309,7 @@ const idleRouter = idle.router(accounts, TRUST_PROXY);
 // ADMIN-GAMES-02: ein ausgeblendetes Idle-Spiel ist auch serverseitig nicht erreichbar; gespeicherte Spielstände bleiben unberührt
 if (idleRouter) app.use('/api/idle', function idleGameSwitch(req, res, next) {
   const id = req.path.split('/')[1];
-  if (id && Object.hasOwn(IDLE_META, id) && !features.gameEnabled(id)) return res.status(404).json({ code: 'game-disabled', error: `${IDLE_META[id]} ist gerade ausgeschaltet.` });
+  if (idleGame(id) && !features.gameEnabled(id)) return res.status(404).json({ code: 'game-disabled', error: `${disabledNotice(id)}.` });
   next();
 }, idleRouter);
 function discordAccess(req) {
@@ -327,34 +329,13 @@ function requireDiscordModules(req, res, next) {
     code, error: configuration ? 'Der Discord-Zugang ist nicht richtig eingerichtet.' : 'Für diesen Bereich ist eine aktive Discord-Anmeldung erforderlich.',
   });
 }
-app.get('/api/discord-access', (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  res.json(discordAccess(req));
-});
-app.get('/me', (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  const idleGames = [{
-    id: 'spielhalle', name: 'Die Spielhalle', nameEn: 'The Game Hall', category: 'idle', idle: true,
-    minPlayers: 1, maxPlayers: 1, duration: 10, art: '<span class="hall-emblem" aria-hidden="true">♣</span>',
-    description: 'Bediene Gäste und baue deine Spielhalle in fünf Phasen aus.',
-    descriptionEn: 'Serve guests and grow your game hall through five phases.',
-  }, {
-    id: 'studio', name: 'Game Studio Tycoon', nameEn: 'Game Studio Tycoon', category: 'idle', idle: true,
-    minPlayers: 1, maxPlayers: 1, duration: 15, art: '<span class="studio-emblem" aria-hidden="true">✧</span>',
-    description: 'Entwickle Spiele, baue ein Team auf und führe dein eigenes Medienhaus.',
-    descriptionEn: 'Make games, grow your team and build your own media company.',
-  }, {
-    id: 'factory', name: 'Factory Empire', nameEn: 'Factory Empire', category: 'idle', idle: true,
-    minPlayers: 1, maxPlayers: 1, duration: 15, art: '<span class="factory-emblem" aria-hidden="true">⚙</span>',
-    description: 'Baue Produktionsstraßen, versorge Maschinen mit Strom und verbinde vier Regionen.',
-    descriptionEn: 'Build production lines, power your machines and connect four regions.',
-  }].filter(({ id }) => idle.availableGames().includes(id) && features.gameEnabled(id));
-  res.json({ mode: MODE, discord: { enabled: discordOn(), login: discordOn() && !!discord.config.guildId }, discordAccess: discordAccess(req), features: { ranked: features.enabled('ranked'), camera: features.enabled('camera') }, version: VERSION.version, commit: VERSION.short, games: sortGames(features.filterGames(gameList())), singleplayerGames: sortGames(features.filterGames(singleplayerGameList())), idleGames: sortGames(idleGames), planned: plannedGames(), partyTeamGames: programGames(true).map((g) => g.id), partyDefaults: programDefaults(), programOptions: Object.fromEntries(Object.values(GAMES).map((g) => [g.id, programOptions(g)])) });
-});
-app.get('/api/whats-new', (_req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  res.json({ version: VERSION.version, commit: VERSION.short, releases: RELEASES });
-});
+app.get('/api/discord-access', noStore, (req, res) => res.json(discordAccess(req)));
+app.get('/me', noStore, (req, res) => res.json({
+  mode: MODE, discord: { enabled: discordOn(), login: discordOn() && !!discord.config.guildId }, discordAccess: discordAccess(req),
+  features: { ranked: features.enabled('ranked'), camera: features.enabled('camera') }, version: VERSION.version, commit: VERSION.short,
+  ...siteCatalog(features, idle.availableGames()),
+}));
+app.get('/api/whats-new', noStore, (_req, res) => res.json({ version: VERSION.version, commit: VERSION.short, releases: RELEASES }));
 // Admin-Seite: nur mit ADMIN_PASSWORD, eigener Cookie – das Gruppenpasswort gibt hier keinen Zugang
 const adminLog = createAdminLog(DATA_DIR);
 const clientErrors = createClientErrors();
@@ -376,7 +357,7 @@ if (ADMIN_PASSWORD) {
     password: ADMIN_PASSWORD, secret: SECRET, dataDir: DATA_DIR, secure: isSecure, trustProxy: TRUST_PROXY, log: adminLog, errors: clientErrors,
     system: sampler, version: VERSION, rooms: () => adminRooms(), closeRoom: (code) => adminCloseRoom(code), online: () => adminOnline(),
     announce: (minutes, by) => updateFlow.announce(minutes, by), cancelUpdate: () => updateFlow.cancel(), features, memePacks,
-    catalog: () => buildCatalog({ app, publicDir: PUBLIC_DIR, categories: Object.entries(CATEGORY_LABELS), mounts: [['/api/me', meRouter], ['/api/profile', profileRouter], ['/auth/discord', discord?.router]], openPaths: [...OPEN, '/login', '/logout', '/health'] }),
+    catalog: () => buildCatalog({ app, publicDir: PUBLIC_DIR, categories: Object.entries(CATEGORY_LABELS), mounts: [['/auth/discord', discord?.router]], openPaths: [...OPEN, '/login', '/logout', '/health'] }),
     removeBlockedSeat: adminRemoveBlockedSeat, tickets: ticketAPI.admin, tools: createAdminTools({ reviews, leaderboard, accounts, mergeAccounts, changed: () => { leaderboard.save(); save(); }, erase: eraseAccount, backup: (label) => { saveNow(); return createDataBackup(DATA_DIR, label); }, idleSaves: (id) => idle.accountStates(id)?.length || 0, gameIds: () => new Set([...Object.keys(GAMES), ...Object.keys(SINGLEPLAYER_GAMES)]),
       activeAccounts: () => { const out = new Set(); for (const room of rooms.values()) for (const p of room.players.values()) { const a = p.accountId && accounts.get(p.accountId); if (a) out.add(a.id); } return out; } }),
     claims: () => leaderboard.claims().map((c) => ({ key: c.key, name: c.name, by: c.by, gameId: accounts.get(c.claimedBy)?.gameId || '', claimedAt: c.claimedAt })),
@@ -384,14 +365,8 @@ if (ADMIN_PASSWORD) {
   }).router);
 } else console.log('Admin-Seite aus (kein ADMIN_PASSWORD gesetzt)');
 // ROADMAP-02: kuratierte Besucher-Roadmap (Whitelist-Projektion). Ohne redaktionelle Freigabe (approved) keine Einträge; /roadmap bleibt unverändert die bisherige Historie.
-app.get('/api/roadmap', (_req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  res.json(publicRoadmap(loadPublicRoadmap(), VERSION, ROADMAP_BUILD_PROOF));
-});
-app.get('/roadmap', (_req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  res.json(resolvedRoadmap());
-});
+app.get('/api/roadmap', noStore, (_req, res) => res.json(publicRoadmap(loadPublicRoadmap(), VERSION, ROADMAP_BUILD_PROOF)));
+app.get('/roadmap', noStore, (_req, res) => res.json(resolvedRoadmap()));
 app.use('/api/tickets', requireDiscordModules, ticketAPI.router);
 const planAPI = createPlanAPI({ dir: DATA_DIR, games: Object.values(GAMES), secret: SECRET, secure: isSecure, trustProxy: TRUST_PROXY, personOf: publicPersonOf });
 app.use('/api/plans', requireDiscordModules, planAPI);
@@ -406,61 +381,13 @@ function mergeAccounts(from, to, { fromGameId, toGameId } = {}) {
 }
 app.use(['/api/identity/legacy', '/api/identity/claim'], requireDiscordModules);
 app.use('/api/identity', createIdentityAPI({ identity, accounts, leaderboard, secure: isSecure, trustProxy: TRUST_PROXY, onMerge: mergeAccounts, onChange: () => save(), discordEnabled: discordOn, competitionAllowed }));
-// V2-04: Spielerprofile (Router wird erst nach Bestenliste und Erfolgen angelegt)
-let profileRouter = (_req, _res, next) => next();
-let meRouter = (_req, _res, next) => next();
-app.use('/api/me', (req, res, next) => meRouter(req, res, next));
-app.use('/api/profile', (req, res, next) => profileRouter(req, res, next));
-app.get('/api/achievements/players', (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  res.json({ names: competitionAllowed(req) ? achievements.players(req.query.q, req.accountId) : [] });
-});
-app.get('/api/achievements', (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  try {
-    // me=1: die Erfolge genau dieses Kontos (gleiche Namen bleiben getrennt); sonst nach Name
-    const account = req.query.me === '1' ? accounts.get(req.accountId) : null;
-    if (account) { const { detail } = achievements.reconcile(account.id, account.name || req.query.name); accounts.save(); res.json(detail); }
-    else res.json(competitionAllowed(req) ? achievements.detail(req.query.name, { viewer:req.accountId }) : achievements.catalogOnly());
-  }
-  catch (error) { res.status(error.status || 500).json({ error: error.message }); }
-});
+app.use('/api/me', createMeAPI({ accounts, leaderboard, achievements, games: Object.values(GAMES), erase: eraseAccount,
+  exportIdle: idle.accountStates, secure: isSecure, trustProxy: TRUST_PROXY, onChange: () => save() }));
+app.use('/api/profile', createProfileAPI({ profiles: createProfiles({ accounts, leaderboard, achievements, games: Object.values(GAMES) }),
+  accounts, competitionAllowed, trustProxy: TRUST_PROXY, onChange: () => { presence.changed(); save(); } }));
 app.use(['/api/evenings', '/api/leaderboard', '/api/ranked'], requireDiscordModules);
-app.get('/api/evenings', (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  if (!reviews) return res.status(503).json({ error: 'Das Rückblick-Archiv ist derzeit nicht lesbar. Die Spiele funktionieren weiterhin.' });
-  res.json(reviews.list({ query: String(req.query.q || '').slice(0, 80), page: Number(req.query.page) || 1, known: String(req.query.known || '').split(',').slice(0, 100) }));
-});
-app.get(['/api/evenings/:id', '/api/evenings/:id/export'], (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  if (!reviews) return res.status(503).json({ error: 'Das Rückblick-Archiv ist derzeit nicht lesbar. Die Spiele funktionieren weiterhin.' });
-  try {
-    const review = reviews.get(req.params.id);
-    if (req.path.endsWith('/export')) return res.attachment(`spieleabend-${review.id}.md`).type('text/markdown; charset=utf-8').send(reviewMarkdown(review));
-    res.json(review);
-  } catch (error) { res.status(error.status || 500).json({ error: error.message }); }
-});
-// Bestenliste über alle Abende: ?game=maumau&period=all|2026-10 (nur angemeldet)
-// Nur echte Spiel-IDs – „__proto__“ oder „constructor“ sind keine Spiele
-const gameById = (id) => (typeof id === 'string' && Object.hasOwn(GAMES, id) ? GAMES[id] : null);
 const GAME_INFO = buildGameScoreInfo(GAMES);
-app.get('/api/leaderboard', (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  const game = typeof req.query.game === 'string' && Object.hasOwn(GAME_INFO, req.query.game) ? req.query.game : DEFAULT_GAME;
-  const months = leaderboard.months();
-  const period = req.query.period === 'all' || months.includes(req.query.period) ? String(req.query.period) : 'all';
-  const info = GAME_INFO[game];
-  // Sortiert nach Siegen, dann Siegquote, dann Punkten (je nach Spiel wenig oder viel besser)
-  const rows = leaderboard.table(game, period).sort((a, b) => b.wins - a.wins || b.wins / b.played - a.wins / a.played || (info.lowWins ? a.points / a.played - b.points / b.played : b.points - a.points));
-  res.json({ game, period, months, current: leaderboard.currentMonth(), games: Object.values(GAME_INFO), rows });
-});
-// V2-03: nur qualifizierte (Ranked-)Ergebnisse; period: week | month | all. Die alte Namensstatistik bleibt unter /api/leaderboard.
-app.get('/api/ranked', (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  const game = typeof req.query.game === 'string' && Object.hasOwn(GAME_INFO, req.query.game) ? req.query.game : 'all';
-  const period = RANK_PERIODS.includes(req.query.period) ? req.query.period : 'all';
-  res.json({ view: 'ranked', game, period, games: Object.values(GAME_INFO), rows: leaderboard.rankedTable(game, period, !!GAME_INFO[game]?.lowWins, { withOwner: true }).map(({ owner, ...row }) => ({ ...row, gameId: accounts.get(owner)?.gameId || null })), summary: leaderboard.rankedSummary(game, period) });
-});
+mountResultsAPI(app, { accounts, leaderboard, reviews, achievements, gameInfo: GAME_INFO, competitionAllowed });
 // Monopoly-Theme-Bilder mit Hash im Namen: unveränderlich cachebar (nur dieser Pfad; alles andere bleibt wie bisher)
 privateMonopoly?.mount(app);
 app.use('/games/monopoly/themes', themeAssets(join(PUBLIC_DIR, 'games', 'monopoly', 'themes')));
@@ -491,8 +418,7 @@ socketAccess.start();
 
 /** @type {Map<string, import('./base-room.js').BaseRoom>} */
 const rooms = new Map();
-// Enabled by the isolated browser-test bootstrap only.
-let roomViewAudit;
+const roomViewAudit = createRoomViewAudit();
 const presence = createPresence({
   emit: (list) => io.to('lobby').emit('presence', list),
   visibleFor: (key) => !key.startsWith('#') || !!accounts.byGameId(key) && accounts.privacyOf(accounts.byGameId(key).id).showOnline,
@@ -512,9 +438,6 @@ const presence = createPresence({
 const bots = createBotRunner({ isCurrent: (r) => rooms.get(r.code) === r, notify: (r) => { broadcast(r); if (!r.busy || r.persistMidGame) save(); } });
 setInterval(() => presence.changed(), 30000).unref(); // lease expiry also updates idle observers
 const codes = createCodes(); // gemeinsam für alle Spiele
-const achievements = createAchievements({ leaderboard, games: Object.values(GAMES), accounts });
-const profiles = createProfiles({ accounts, leaderboard, achievements, games: Object.values(GAMES) });
-profileRouter = createProfileAPI({ profiles, accounts, competitionAllowed, trustProxy: TRUST_PROXY, onChange: () => { presence.changed(); save(); } });
 // V2-05: Konto-Daten löschen. Ergebnisse anderer bleiben anonymisiert; Tickets/Planungen/Bretter verlieren nur die Zuordnung zum Konto.
 const DELETED_ACCOUNT = '0'.repeat(32);
 function eraseAccount(accountId) {
@@ -527,13 +450,14 @@ function eraseAccount(accountId) {
   for (const s of io.sockets.sockets.values()) if (removed.includes(s.data.accountId)) s.data.accountId = null;
   leaderboard.save(); presence.changed(); save();
 }
-meRouter = createMeAPI({ accounts, leaderboard, achievements, games: Object.values(GAMES), erase: eraseAccount,
-  exportIdle: idle.accountStates, secure: isSecure, trustProxy: TRUST_PROXY, onChange: () => save() });
 
 // ---------- Speichern ----------
 // Dateien: server/room-store.js. Hier bleibt, WAS gespeichert wird und wann.
-let saveTimer = null;
-let saveWarning = false;
+const saving = createSaveSchedule({ write: writeState, onFailure(error) {
+  console.error('Speichern fehlgeschlagen:', error.code || error.name);
+  adminLog.add('Spielstand nicht vollständig gespeichert', 'Speichern wird erneut versucht oder muss beim Beenden geprüft werden.');
+} });
+const save = saving.soon, saveNow = saving.now;
 // Bereits beendete Sitzplätze aus einem älteren Rundensnapshot sperren, bis der nächste Stand geschrieben ist.
 const retiredSeatTokens = new WeakMap();
 achievements.backfill();
@@ -552,18 +476,6 @@ function writeState() {
   for (const room of rooms.values()) roomStore.writeHistory(room);
   leaderboard.save();
   discord?.save();
-}
-
-function saveLater() {
-  saveTimer = null;
-  try { saveNow(); }
-  catch { /* saveNow protokolliert und plant den nächsten Versuch. */ }
-}
-
-function save() {
-  if (saveWarning && saveTimer) return;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveLater, 300);
 }
 
 // Eine vorhandene Referenz bleibt bindend, auch wenn gerade kein Konto auflösbar ist.
@@ -637,50 +549,28 @@ function load() {
 function onRoomChange(room, kind, data) {
   if (kind === 'frame') { broadcastFrame(room); return; }
   if (kind === 'roundStart') {
-    roomViewAudit?.rounds.set(room, ++roomViewAudit.nextIdentity);
+    roomViewAudit.roundStarted(room);
     ranked.freeze(room, data?.ids);
     return;
   }
   if (kind === 'roundAbort') {
-    roomViewAudit?.rounds.delete(room);
+    roomViewAudit.roundAborted(room);
     ranked.abort(room);
     return;
   }
-  // Ergebnis einer Partie: in die Bestenliste (gespeichert wird mit dem nächsten Speichern)
   if (kind === 'result') {
-    // Long games can resume a live snapshot without a new ranked round. The
-    // feature program still counts its authoritative result exactly once.
-    const feature = ['party-brett', 'survival-abend'].includes(room.partyProgram?.config.mode);
-    if (feature && recordProgramResult(room)) save();
-    const frozen = room.rankedRound;
-    if (!frozen || leaderboard.round(frozen.id)) return; // replayed completion is never counted twice
-    if (!feature && recordProgramResult(room)) archiveReview(room);
-    // Computer-Mitspieler sind keine Personen; Menschen werden über ihr Konto gezählt (ohne Konto: wie früher über den Namen)
-    const participants = (data?.entries || []).map((entry,i) => ({ entry, player:room.players.get(data.ids?.[i]) || [...room.players.values()].find(p=>p.name===entry.name) })).filter(p=>p.player && !p.player.bot);
-    if (frozen.blockedAccount || participants.some(({ player }) => unresolvedSeatAccount(player) ||
-      (frozen.accounts[player.id] && !accounts.resolve(frozen.accounts[player.id])))) {
-      ranked.abort(room);
-      save();
-      return;
+    // Brett- und Survival-Abende werten jedes Ergebnis selbst, auch wenn nach einem Neustart keine gewertete Runde läuft; sonst zählt nur das erste einer Runde
+    const ownScoring = ['party-brett', 'survival-abend'].includes(room.partyProgram?.config.mode);
+    if (ownScoring && recordProgramResult(room)) save();
+    if (!roundResults.expected(room)) return;
+    if (!ownScoring && recordProgramResult(room)) archiveReview(room);
+    for (const { player, name, accountId, badges } of roundResults.record(room, data)) {
+      const socket = io.sockets.sockets.get(player.socketId);
+      if (!socket || (discordExclusive && (!accountId || accounts.resolve(socket.data.accountId) !== accountId))) continue;
+      socket.emit('achievements', { names: badges.map((badge) => badge.title), name });
     }
-    const entries = participants.map(({entry,player})=>({...entry,accountId:frozen.accounts[player.id] || null}));
-    const detailOf = (entry) => (entry.accountId ? achievements.detailFor(entry.accountId, entry.name) : achievements.detail(entry.name));
-    const before = new Map(entries.map((p) => [p.name, new Set(detailOf(p).badges.filter((b) => b.unlocked).map((b) => b.id))]));
-    leaderboard.record(room.game, entries, room.variant || 'classic');
-    ranked.record(room, data);
-    // Erst dauerhaft speichern, dann die neuen Abzeichen melden.
-    try {
-      leaderboard.save();
-      const notices = entries.map((entry,i) => ({ entry, player:participants[i].player, earned:entry.accountId ? achievements.reconcile(entry.accountId,entry.name).fresh : detailOf(entry).badges.filter(b=>b.unlocked && !before.get(entry.name).has(b.id)) }));
-      accounts.save();
-      for (const { entry, player, earned } of notices) {
-        const socket = io.sockets.sockets.get(player.socketId);
-        if (!socket || !earned.length) continue;
-        if (discordExclusive && (!entry.accountId || accounts.resolve(socket.data.accountId) !== entry.accountId)) continue;
-        socket.emit('achievements', { names: earned.map((badge) => badge.title), name: entry.name });
-      }
-    } catch (error) { console.error('Abzeichen konnten nicht gespeichert werden:', error.message); }
-    save(); return;
+    save();
+    return;
   }
   if (data?.to) {
     const p = room.players.get(data.to);
@@ -691,13 +581,14 @@ function onRoomChange(room, kind, data) {
   if (kind === 'handDone') save();
   broadcast(room);
 }
-// playerAccounts: welcher Spieler zu welchem Konto gehört (nur Menschen), damit die Bindung einen Neustart überlebt
 
 // ---------- Ranked-Wertung (V2-03): Logik in server/ranked.js ----------
 const ranked = createRanked({ accounts, leaderboard, unresolvedSeatAccount, enabled: () => features.enabled('ranked'),
   sessionOf: (player) => io.sockets.sockets.get(player.socketId)?.data.discordSession || null,
   sessionValid: (reference, accountId) => discordOn() && discord.sessionValid(reference, accountId),
   lowWins: (room) => GAME_INFO[scoreKey(room.game, room.variant || 'classic')]?.lowWins, newId: () => randomBytes(8).toString('hex') });
+const roundResults = createRoundResults({ accounts, leaderboard, ranked, achievements, unresolvedSeatAccount });
+// Stand eines Tischs zum Speichern. playerAccounts: welcher Spieler zu welchem Konto gehört (nur Menschen), damit die Bindung einen Neustart überlebt
 const snapshotOf = (room) => {
   const snapshot = room.snapshot();
   const playerAccounts = Object.fromEntries(snapshot.players.flatMap(({ id }) => {
@@ -714,136 +605,26 @@ function broadcastFrame(room) {
   for (const p of room.players.values()) if (p.socketId && !p.kicked) io.to(p.socketId).emit('arena', room.personalFrames ? room.frame(p.id) : frame);
 }
 
-// ---------- Spiel wechseln (gleicher Raum, gleicher Code, alle bleiben drin) ----------
-// Gleiche Spieler-IDs und Tokens, damit Reconnect weiter klappt. Wer mitgespielt hat, sitzt wieder.
-function switchRoom(old, game, settings = {}, prepare = null) {
-  const before = GAMES[old.game]?.name || old.game;
-  // Abendstand des alten Spiels als eine Zeile in den Verlauf (Poker: Plus/Minus, Rundenspiele: Punkte und Siege)
-  const summary = old.standingsList().map((s) => ('net' in s ? `${s.name} ${s.net > 0 ? '+' : ''}${s.net}` : `${s.name} ${s.score} (${s.wins} gewonnen)`)).join(', ');
-  const playing = old.seats ? [...old.seats] : [...old.players.values()].filter((p) => p.seat !== null && !p.kicked).sort((a, b) => a.seat - b.seat).map((p) => p.id);
-  const next = game.create(old.code, settings, (kind, data) => onRoomChange(next, kind, data));
-  next.game = game.id;
-  next.loadHistory(old.log);
-  for (const op of old.players.values()) {
-    if (op.kicked) continue;
-    next.players.set(op.id, { ...next.playerFields(op), id: op.id, token: op.token, name: op.name, avatar: op.avatar,
-      bot: !!op.bot, ...(op.bot?{botDifficulty:savedBotLevel(op)}:{}), connected: op.connected, socketId: op.socketId, offlineSince: op.offlineSince, ...(op.accountId ? { accountId: op.accountId, accountBindingDetectedAt: op.accountBindingDetectedAt } : {}) });
-  }
-  next.hostId = next.players.has(old.hostId) ? old.hostId : [...next.players.keys()][0];
-  next.unlisted = !!old.unlisted;
-  next.cardWorld = worldOf(game.id, old.cardWorld)?.id || null; // Winterwelten gelten in allen drei Kartenspielen
-  next.openedAt = old.openedAt || Date.now();
-  next.say(`Jetzt: ${variantName(game.id, game.name, next.variant)} (vorher ${before}${summary ? ` – ${summary}` : ''})`, 'summary');
-  // Menschen zuerst hinsetzen; Bots, für die kein Platz mehr ist, verlassen den Raum (zuschauen bringt ihnen nichts)
-  const isBot = (id) => next.players.get(id)?.bot;
-  let seat = 0;
-  for (const id of [...playing.filter((id) => !isBot(id)), ...playing.filter(isBot)]) {
-    if (isBot(id) && !BOTS[game.id]) continue;
-    try { if (next.table) next.sit(id, seat++); else next.sit(id); } catch { /* Tisch voll: schaut zu */ }
-  }
-  const seated = (id) => (next.table ? next.table.seats.some((s) => s?.id === id) : next.seats.includes(id));
-  for (const p of [...next.players.values()]) if (p.bot && !seated(p.id)) next.players.delete(p.id);
-  try { prepare?.(next); } catch (error) { next.dispose(); throw error; }
-  bots.stop(old);
-  old.dispose();
-  rooms.set(old.code, next);
-  codes.retag(old.code, game.id);
-  return next;
-}
-
-function startProgramStep(room, id, program) {
-  if (program.status === 'done') { room.partyProgram = program; room.lastSnapshot = snapshotOf(room); archiveReview(room); return room; }
-  const entry = program.plan[program.index];
-  const announced = program.ruleAnnouncement;
-  if (program.awaitingRule && announced?.index === program.index && announced.game === room.game && room.game === entry.game && room.rulePreview === announced.rule) {
-    room.partyProgram = program;
-    program.awaitingRule = false;
-    room.lastSnapshot = snapshotOf(room);
-    room.start(id);
-    save();
-    return room;
-  }
-  const extra = room.saveExtra?.();
-  program.saved[scoreKey(room.game, room.variant || 'classic')] = { settings: { ...room.settings }, extra: ['abend', 'survival-abend', 'party-brett'].includes(program.config.mode) ? extra?.custom ? { custom: extra.custom } : null : extra };
-  const saved = program.saved[scoreKey(entry.game, entry.variant || 'classic')];
-  const poker = ['poker', 'omaha'].includes(entry.game);
-  const next = switchRoom(room, GAMES[entry.game], { ...(poker ? programDefaults()[entry.game] : saved?.settings || {}), ...entry.settings, variant: entry.variant || 'classic', ...(poker ? { autoNext: false, rebuy: 'off', gifts: false } : {}) }, (r) => {
-    if (saved?.extra) r.loadExtra(saved.extra);
-    r.partyProgram = program;
-    attachSurvival(r);
-    if (program.config.mode === 'survival-abend') {
-      const alive = new Set(survivors(program));
-      if (r.table) for (const seat of [...r.table.seats].filter(Boolean)) { if (!alive.has(seat.id)) r.stand(seat.id); }
-      else r.seats = r.seats.filter((id) => alive.has(id));
-    }
-    if (!r.table) r.roundNo = Number.isInteger(room.roundNo) ? room.roundNo : 0;
-    validateProgramPlayers(r, { ...program.config, entries: [entry] }, programSeats(r));
-    r.validateStart?.(programSeats(r));
-  });
-  // Beim Neustart wird nur die noch nicht gewertete Partie wiederholt.
-  if (next.hasPartyRules?.()) {
-    // New optional rules are shown in the actual lobby before a second Host
-    // start. An aborted station retains its previous public announcement.
-    if (announced?.index === program.index && announced.game === entry.game) next.rulePreview = announced.rule;
-    program.ruleAnnouncement = { index: program.index, game: entry.game, rule: next.rulePreview };
-    program.awaitingRule = true;
-    next.lastSnapshot = snapshotOf(next);
-    save();
-    return next;
-  }
-  program.awaitingRule = false;
-  next.lastSnapshot = snapshotOf(next);
-  next.start(id);
-  save(); // Persist the station/board selection even while the minigame is running.
-  return next;
-}
+// ---------- Spiel wechseln und Stationen des Abendprogramms: server/room-switch.js ----------
+const { switchRoom, startProgramStep } = createRoomSwitch({ rooms, codes, bots, onChange: onRoomChange, worldOf, snapshotOf, archive: archiveReview, save });
 
 // ---------- Hilfen ----------
-// Geplante Spiele und Funktionen (games/planned.js) lassen sich nicht hosten oder auswählen
-const notPlayable = (id) => (PLANNED.some((e) => e.id === String(id)) ? 'Das gibt es noch nicht – es steht auf der Liste der geplanten Spiele' : 'Dieses Spiel gibt es nicht');
-// The isolated Playwright server opts in before accepting any client.
-export function enableRoomViewAuditForTests() {
-  roomViewAudit ??= { revision: 0, nextIdentity: 0, identities: new WeakMap(), rounds: new WeakMap() };
-}
-
-function auditIdentity(subject) {
-  if (!subject || typeof subject !== 'object') return null;
-  const ids = roomViewAudit.identities;
-  if (!ids.has(subject)) ids.set(subject, ++roomViewAudit.nextIdentity);
-  return ids.get(subject);
-}
-
-function auditRound(room) {
-  if (room.phase === 'lobby' || (!room.phase && !room.table?.hand)) return null;
-  const rounds = roomViewAudit.rounds;
-  if (!rounds.has(room)) rounds.set(room, ++roomViewAudit.nextIdentity);
-  return rounds.get(room);
-}
+/** Nur für den Testserver der Browser-Tests, bevor sich jemand verbindet */
+export const enableRoomViewAuditForTests = () => roomViewAudit.enable();
 
 function broadcast(room) {
   presence.changed();
   bots.sync(room);
-  const audit = roomViewAudit && {
-    revision: ++roomViewAudit.revision,
-    room: auditIdentity(room),
-    hand: auditIdentity(room.table?.hand ?? room.drawTable?.hand),
-    round: auditRound(room),
+  const auditStamp = roomViewAudit.broadcast(room);
+  // Für alle am Tisch gleich: einmal je Rundruf ermitteln, nicht je Empfänger
+  const shared = {
+    game: room.game, bots: [...room.players.values()].filter((p) => p.bot && !p.kicked).map((p) => botMetadata(room, p)), ranked: ranked.state(room),
+    unlisted: !!room.unlisted, cardWorld: room.cardWorld || null, ...(room.partyProgram ? { partyProgram: publicProgram(room) } : {}),
   };
-  const botPlayers = [...room.players.values()].filter((p) => p.bot && !p.kicked).map((p) => botMetadata(room, p));
   for (const p of room.players.values()) {
     if (!p.socketId) continue;
     const view = room.view(p.id);
-    io.to(p.socketId).emit('state', {
-      ...view,
-      ...(audit && { __roomViewAudit: {
-        ...audit, connection: p.socketId, viewer: p.id,
-        role: (view.you?.playing ?? (Number.isInteger(view.you?.seat) ||
-          view.players?.some(player => player.id === p.id && player.seated))) ? 'player' : 'spectator',
-      } }),
-      game: room.game, bots: botPlayers, ranked: ranked.state(room),
-      unlisted: !!room.unlisted, cardWorld: room.cardWorld || null,
-      ...(room.partyProgram ? { partyProgram: publicProgram(room) } : {}),
-    });
+    io.to(p.socketId).emit('state', { ...view, ...auditStamp(p, view), ...shared });
   }
   scheduleLobby();
 }
@@ -924,6 +705,10 @@ function attach(socket, room, player) {
   socket.join(room.code);
 }
 
+// Ein Abendprogramm mit einem inzwischen ausgeschalteten Spiel startet nicht (und läuft nicht weiter), bis die Liste geändert oder das Spiel wieder an ist
+const assertProgramGamesEnabled = (room) => { for (const { game } of room.partyProgram?.config?.entries || []) if (!features.gameEnabled(game)) throw new Error(disabledNotice(game)); };
+const REACTIONS = ['👍', '😂', '😮', '😬', '🔥', '🙈', 'GG', 'Nice Hand', 'Glück gehabt', 'Respekt']; // kleine Reaktionen am Tisch
+
 // ---------- Socket-Ereignisse ----------
 io.on('connection', (socket) => {
   // Zuerst: Zugang je Paket prüfen (gilt auch für history, clientError, react und alle Spielereignisse)
@@ -957,9 +742,7 @@ io.on('connection', (socket) => {
   const on = createSocketActionRegistrar(socket, { rooms, games: GAMES, broadcast, save });
 
   on('create', ({ game: gameId = DEFAULT_GAME, name, avatar, settings, unlisted, variant }) => {
-    const game = gameById(gameId);
-    if (!game) throw new Error(notPlayable(gameId));
-    if (!features.gameEnabled(game.id)) throw new Error(notEnabled(game.id));
+    const game = hostableGame(gameId, features);
     if (rooms.size >= MAX_ROOMS) throw new Error('Gerade sind zu viele Tische offen');
     if (!limits.create.hit(ip)) throw new Error('Du hast gerade sehr viele Tische erstellt. Warte ein paar Minuten.');
     const cfg = settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : {};
@@ -1023,11 +806,8 @@ io.on('connection', (socket) => {
     const room = rooms.get(String(code || '').toUpperCase());
     const p = room && typeof token === 'string' && token ? room.byToken(token) : null;
     if (!p || p.bot || p.kicked || unresolvedSeatAccount(p)) return { reply: { found: false } };
-    const info = room.lobbyInfo?.();
-    if (!info) return { reply: { found: false } };
-    const host = room.players.get(room.hostId);
-    return { reply: { found: true, code: room.code, game: room.game, gameName: GAMES[room.game].name, category: GAMES[room.game].category || 'karten',
-      host: host ? { name: host.name, avatar: host.avatar } : null, seats: info.seats, max: info.max, watchers: info.watchers, status: info.status } };
+    const card = tableCard(room, GAMES);
+    return { reply: card ? { found: true, ...card } : { found: false } };
   }, { needRoom: false });
 
   // Host: Tisch privat machen (nicht in der Liste der offenen Tische)
@@ -1056,9 +836,7 @@ io.on('connection', (socket) => {
         const next = program.status === 'ready' ? beginProgram(room, p.id) : nextProgramStep(room, p.id);
         return { room: startProgramStep(room, p.id, next) };
       }
-      if (programActive(room) && ['newGame', 'settings', 'adjust', 'gift', 'giftAnswer', 'rebuy', 'nextHand', 'sitOut', 'boardChoose', 'boardSave'].includes(event)) throw new Error('Beende zuerst das Abendprogramm, um diese Einstellungen zu ändern');
-      if (programActive(room) && event === 'sit' && !program.roster.some((person) => person.id === p.id)) throw new Error('Dieses Programm läuft schon; du kannst zuschauen und beim nächsten mitspielen');
-      if (programActive(room) && event === 'sit' && program.config.mode === 'survival-abend' && !program.lives[p.id]) throw new Error('Du bist ausgeschieden und kannst zuschauen');
+      assertAllowedDuringProgram(room, event, p.id);
       const fn = GAMES[room.game]?.events[event];
       if (!fn) throw new Error('Das gibt es in diesem Spiel nicht');
       return fn(room, p, d && typeof d === 'object' ? d : {});
@@ -1069,9 +847,7 @@ io.on('connection', (socket) => {
   on('switchGame', ({ game: gameId }, room, p) => {
     room.requireHost(p.id);
     if (programActive(room)) throw new Error('Nutze „Nächstes Programm-Spiel“ oder beende zuerst das Abendprogramm');
-    const game = gameById(gameId);
-    if (!game) throw new Error(notPlayable(gameId));
-    if (!features.gameEnabled(game.id)) throw new Error(notEnabled(game.id));
+    const game = hostableGame(gameId, features);
     if (game.id === room.game) throw new Error('Das wird hier schon gespielt');
     if (room.busy) throw new Error('Wechseln geht erst, wenn die Runde vorbei ist');
     return { room: switchRoom(room, game) };
@@ -1090,8 +866,6 @@ io.on('connection', (socket) => {
     if (seated.length > (v.maxPlayers || GAMES[room.game].maxPlayers)) throw new Error('Für diese Variante sitzen zu viele Spieler am Tisch');
     return { room: switchRoom(room, GAMES[room.game], { variant, ...(room.game === 'monopoly' && variant !== 'junior' ? { board: room.settings.board || 'default', theme: room.settings.theme || 'modern' } : {}) }) };
   });
-  // Ein Abendprogramm mit einem inzwischen ausgeschalteten Spiel startet nicht (und läuft nicht weiter), bis die Liste geändert oder das Spiel wieder an ist
-  const assertProgramGamesEnabled = (room) => { for (const entry of room.partyProgram?.config?.entries || []) if (!features.gameEnabled(entry.game)) throw new Error(notEnabled(entry.game)); };
   on('programStart', (_data, room, p) => (assertNewRoundAllowed(), assertProgramGamesEnabled(room), { room: startProgramStep(room, p.id, beginProgram(room, p.id)) }));
   on('programNext', (_data, room, p) => (assertNewRoundAllowed(), assertProgramGamesEnabled(room), { room: startProgramStep(room, p.id, nextProgramStep(room, p.id)) }));
   on('programStop', (_data, room, p) => {
@@ -1106,7 +880,6 @@ io.on('connection', (socket) => {
   on('park', (_d, room, p) => {
     detach(socket, room);
     goOffline(room, p, `${p.name} ist kurz auf der Startseite`);
-    presence.park(socket.id);
     return { closed: true }; // goOffline hat schon neu gezeichnet
   });
 
@@ -1147,21 +920,15 @@ io.on('connection', (socket) => {
   // Fehler aus dem Browser: höchstens 10 pro Minute und Verbindung, Text gekürzt, ohne Namen
   let errorTimes = [];
   socket.on('clientError', (data) => {
-    const now = Date.now();
+    const now = Date.now(), room = rooms.get(socket.data.code);
     errorTimes = errorTimes.filter((t) => now - t < 60000);
-    if (errorTimes.length >= 10 || !data || typeof data !== 'object' || typeof data.message !== 'string') return;
+    if (errorTimes.length >= 10) return;
+    const error = readClientError(data, { game: room?.game, names: room ? [...room.players.values()].map((player) => player.name) : [], isGame });
+    if (!error) return;
     errorTimes.push(now);
-    const room = rooms.get(socket.data.code);
-    const names = room ? [...room.players.values()].map((pl) => pl.name) : [];
-    const message = cleanClientError(data.message, names);
-    const where = typeof data.where === 'string' ? cleanClientError(data.where.split(/[?#]/)[0].split('/').pop(), names, 60) : '';
-    const claimed = typeof data.game === 'string' ? data.game : '';
-    const game = room?.game || (gameById(claimed) || singleplayerGameList().some((g) => g.id === claimed) ? claimed : 'hub');
-    clientErrors.record({ message, where, game });
+    clientErrors.record(error);
   });
 
-  // Kleine Reaktionen am Tisch
-  const REACTIONS = ['👍', '😂', '😮', '😬', '🔥', '🙈', 'GG', 'Nice Hand', 'Glück gehabt', 'Respekt'];
   let lastReaction = 0;
   socket.on('react', (data) => {
     const text = data?.text;
@@ -1202,13 +969,7 @@ process.on('unhandledRejection', (e) => console.error('Unerwarteter Fehler:', e)
 // Ereignisse, mit denen eine neue Runde beginnt – während einer Update-Ankündigung gesperrt
 const NEW_ROUND_EVENTS = ['start', 'nextHand'];
 
-// Ein Spiel darf keine Plattform-Ereignisse überschreiben
-const RESERVED = ['create', 'join', 'kick', 'makeHost', 'history', 'react', 'switchGame', 'setVariant', 'disconnect', 'addBot', 'removeBot', 'setBotDifficulty', 'lobby', 'peek', 'unlisted', 'park', 'leave', 'abortRound', 'closeTable', 'look', 'presence', 'programSave', 'programStart', 'programNext', 'programStop', 'programBoardItem', 'clientError', 'setCardWorld'];
-for (const g of Object.values(GAMES)) {
-  const clash = Object.keys(g.events).filter((e) => RESERVED.includes(e));
-  if (clash.length) throw new Error(`Spiel ${g.id}: Ereignisse ${clash.join(', ')} gehören der Plattform`);
-}
-
+assertOwnEvents(GAMES);
 if (load()) roomStore.removeOrphans((code) => rooms.has(code)); // nach einem Lesefehler bleiben alle Verlaufsdateien liegen
 http.listen(PORT, restoreCheck ? '127.0.0.1' : privateMonopoly?.host, () => {
   console.log(`Spieleabend läuft auf http://localhost:${http.address().port}${privateMonopoly ? ' (private lokale Theme-Vorschau)' : ''}`);
@@ -1246,27 +1007,12 @@ const updateFlow = createUpdateFlow({
 });
 setInterval(() => { if (!shuttingDown) updateFlow.check(); }, 2000).unref();
 
-function saveNow() {
-  clearTimeout(saveTimer);
-  saveTimer = null;
-  try {
-    writeState();
-    saveWarning = false;
-  } catch (error) {
-    if (!saveWarning) {
-      console.error('Speichern fehlgeschlagen:', error.code || error.name);
-      adminLog.add('Spielstand nicht vollständig gespeichert', 'Speichern wird erneut versucht oder muss beim Beenden geprüft werden.');
-    }
-    saveWarning = true;
-    if (!shuttingDown) saveTimer = setTimeout(saveLater, 2000).unref();
-    throw error;
-  }
-}
 let shuttingDown = false;
 // Alles speichern, allen Verbindungen Bescheid geben, dann beenden. Die Browser verbinden sich nach dem Neustart selbst neu.
 function shutdown(reason) {
   if (shuttingDown) return;
   shuttingDown = true;
+  saving.close();
   console.log(`Server wird beendet (${reason})`);
   let exitCode = 0;
   try { saveNow(); }

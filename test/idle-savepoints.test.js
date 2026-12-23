@@ -109,6 +109,27 @@ test('Manueller Save ist die einzige dauerhafte Gutschrift und Wiederaufnahme be
   assert.equal(f.service().open(account, game).view.data.balances.coins, resumed.view.data.balances.coins);
 });
 
+test('Abfragen rechnen vom zuletzt gezeigten Stand weiter; Befehle und Speichern gehen vom Stand der Sitzung aus', (t) => {
+  const f = fixture(t), spans = [], counted = engine(game);
+  const service = f.service({ engines: [{ ...counted, advance(snapshot, at) { spans.push(at - snapshot.at); return counted.advance(snapshot, at); } }] });
+  const opened = service.open(account, game), coins = () => service.view(account, game, opened.token).view.data.balances.coins;
+  spans.length = 0;
+  for (const [seconds, expected] of [[10, '10'], [20, '20'], [25, '25']]) { f.time(seconds * 1000); assert.equal(coins(), expected); }
+  assert.deepEqual(spans, [10_000, 10_000, 5000], 'jede Abfrage rechnet nur die Zeit seit der letzten');
+  const { view, dirty, previewUntil } = service.view(account, game, opened.token);
+  assert.deepEqual([view.data.balances.coins, dirty, previewUntil], ['25', true, base + 25_000]);
+  spans.length = 0;
+  f.time(30_000);
+  const spent = service.command(account, game, { ...request(opened, 'cost'), action: { cost: '30' } });
+  f.time(40_000);
+  assert.equal(coins(), '10', 'nach einem Befehl zählt dessen Stand');
+  service.save(account, game, request({ ...opened, ...spent }, 'save'));
+  assert.deepEqual(spans, [10_000, 10_000], 'der Befehl rechnet im Spiel selbst, Abfrage und Speichern ab seinem Stand');
+  assert.equal(f.store.read(account, game).snapshot.data.balances.coins, '10');
+  f.time(39_000);
+  failure(coins, 'clock-regressed');
+});
+
 test('Zweiter Tab liest ohne Schreibschlüssel. Übernahme entwertet alte Aktionen und Saves', (t) => {
   const f = fixture(t), service = f.service(), first = service.open(account, game);
   const reader = service.open(account, game);

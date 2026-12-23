@@ -4,6 +4,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { inspectLocalGlb } from '../graphics/3d/glb.js';
+import { pngInfo, webpInfo } from './lib/image-info.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const manifestPath = 'public/assets/3d/manifest.json';
@@ -13,30 +14,9 @@ const games = new Set(['poker', 'kniffel']);
 const category = new Set(['materials', 'cards', 'chips', 'dice', 'tables']);
 const quality = new Set(['low', 'medium', 'high', 'shared']);
 
-function webpSize(data) {
-  if (data.length < 30 || data.toString('ascii', 0, 4) !== 'RIFF' ||
-      data.readUInt32LE(4) + 8 !== data.length || data.toString('ascii', 8, 12) !== 'WEBP') return null;
-  switch (data.toString('ascii', 12, 16)) {
-    case 'VP8X': return [1 + data.readUIntLE(24, 3), 1 + data.readUIntLE(27, 3)];
-    case 'VP8L': {
-      if (data[20] !== 0x2f) return null;
-      const bits = data.readUInt32LE(21);
-      return [1 + (bits & 0x3fff), 1 + ((bits >>> 14) & 0x3fff)];
-    }
-    case 'VP8 ':
-      return data[23] === 0x9d && data[24] === 1 && data[25] === 0x2a
-        ? [data.readUInt16LE(26) & 0x3fff, data.readUInt16LE(28) & 0x3fff] : null;
-    default: return null;
-  }
-}
-
 function imageSize(format, data) {
-  if (format === 'webp') return webpSize(data);
-  if (data.length >= 24 && data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) &&
-      data.readUInt32BE(8) === 13 && data.toString('ascii', 12, 16) === 'IHDR') {
-    return [data.readUInt32BE(16), data.readUInt32BE(20)];
-  }
-  return null;
+  const info = format === 'webp' ? webpInfo(data) : pngInfo(data);
+  return info && info.complete !== false ? [info.width, info.height] : null;
 }
 
 function jpegSize(data) {

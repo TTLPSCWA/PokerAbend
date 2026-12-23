@@ -132,6 +132,9 @@ export function createIdleSaveService({ engines, store, codec, migrations = {},
     }
   }
 
+  /** Gespeicherten Stand (oder ein neues Spiel) bis zur Zeit at fortschreiben */
+  const resume = (ctx, record, at) => ctx.engine.advance(record ? load(ctx, record.snapshot) : ctx.engine.create(at), at);
+
   function refreshLease(active) {
     active.until = leaseClock() + leaseMs;
   }
@@ -147,17 +150,20 @@ export function createIdleSaveService({ engines, store, codec, migrations = {},
     };
   }
 
+  // Zwischen zwei Befehlen vergeht nur Zeit: Eine Abfrage rechnet vom zuletzt gezeigten Stand weiter, nicht jedes Mal ab dem letzten Befehl.
+  // Das gilt nur für die Anzeige. Befehle, Speichern und Import gehen immer vom Stand der Sitzung (active.snapshot) aus.
   function liveView(ctx, active, readOnly) {
-    const { snapshot, ...interval } = ctx.engine.advance(active.snapshot, timestamp(now()));
-    const result = snapshotView(ctx, { ...active, snapshot, dirty: active.dirty || interval.to > interval.from }, readOnly);
-    return { ...result, previewUntil: interval.to };
+    const base = active.snapshot, at = timestamp(now());
+    const shown = active.shown?.base === base && active.shown.snapshot.at <= at ? active.shown.snapshot : base;
+    const { snapshot } = ctx.engine.advance(shown, at);
+    active.shown = { base, snapshot };
+    return { ...snapshotView(ctx, { ...active, snapshot, dirty: active.dirty || at > base.at }, readOnly), previewUntil: at };
   }
 
   function begin(ctx) {
     const at = timestamp(now());
     const record = read(ctx);
-    const snapshot = record ? load(ctx, record.snapshot) : ctx.engine.create(at);
-    const { snapshot: advanced, ...settlement } = ctx.engine.advance(snapshot, at);
+    const { snapshot: advanced, ...settlement } = resume(ctx, record, at);
     for (const [key, session] of sessions) {
       if (leaseClock() >= session.until) sessions.delete(key);
     }
@@ -165,7 +171,7 @@ export function createIdleSaveService({ engines, store, codec, migrations = {},
     const active = {
       id: randomUUID(), token: randomUUID(), runId: record?.runId ?? randomUUID(), base: record?.revision ?? 0,
       savedAt: record?.snapshot.at ?? null, version: 0, snapshot: advanced, settlement,
-      dirty: (record?.snapshot.at ?? at) < advanced.at, unsavedActions: false, commands: new Map(), preview: null,
+      dirty: (record?.snapshot.at ?? at) < advanced.at, unsavedActions: false, commands: new Map(), preview: null, shown: null,
     };
     refreshLease(active);
     const result = snapshotView(ctx, active);
@@ -226,10 +232,7 @@ export function createIdleSaveService({ engines, store, codec, migrations = {},
     preview(accountId, gameId) {
       const ctx = select(accountId, gameId);
       const record = read(ctx);
-      const at = timestamp(now());
-      const { snapshot, ...settlement } = ctx.engine.advance(
-        record ? load(ctx, record.snapshot) : ctx.engine.create(at), at,
-      );
+      const { snapshot, ...settlement } = resume(ctx, record, timestamp(now()));
       return {
         revision: record?.revision ?? 0, savedAt: record?.snapshot.at ?? null, settlement,
         view: ctx.engine.view(snapshot),
@@ -324,7 +327,7 @@ export function createIdleSaveService({ engines, store, codec, migrations = {},
       requireIdle(record && record.runId === preview.runId && record.revision === preview.revision &&
         fingerprint(record.snapshot) === preview.snapshotDigest && active.version === preview.version &&
         revisionOK(active.version + 1), 'revision-conflict');
-      const { snapshot, ...settlement } = ctx.engine.advance(load(ctx, record.snapshot), timestamp(now()));
+      const { snapshot, ...settlement } = resume(ctx, record, timestamp(now()));
       active.snapshot = snapshot;
       active.settlement = settlement;
       active.dirty = settlement.to > settlement.from;

@@ -59,6 +59,20 @@ test('local saves are versioned, bounded and recover safely from bad data or den
   data.set(saves.key('2048'),'x'.repeat(250001));assert.equal(saves.load(storage,'2048',n.restore).status,'corrupt');
   const denied={getItem(){throw Error();},setItem(){throw Error();}};assert.equal(saves.load(denied,'sudoku',sdk.restore).status,'unavailable');assert.equal(saves.save(denied,'sudoku',sdk.create()),false);assert.throws(()=>saves.key('poker'));
 });
+test('blocked browser storage degrades to unavailable, best values survive only when plausible',()=>{
+ const denied=saves.openStorage(()=>{throw Error('SecurityError');}),working=new Map();
+ assert.equal(saves.load(denied,'snake',s=>s).status,'unavailable');assert.equal(saves.save(denied,'snake',{}),false);assert.deepEqual(saves.readStats(denied,'snake'),{});assert.equal(saves.writeStats(denied,'snake',{}),false);
+ assert.equal(saves.openStorage(()=>working),working);
+ const easy={difficulty:'easy'},third={difficulty:'hard',level:3};
+ assert.deepEqual(saves.recordFor({},easy),{});
+ let stats=saves.withRecord({},easy,{score:5});stats=saves.withRecord(stats,third,{timeMs:9});
+ assert.deepEqual(stats,{records:{easy:{score:5},'hard:3':{timeMs:9}}});assert.deepEqual(saves.recordFor(stats,third),{timeMs:9});assert.deepEqual(saves.recordFor(stats,{difficulty:'hard',level:4}),{});
+ for(const records of [null,'x',5,[],{easy:null},{easy:[1]}])assert.deepEqual(saves.recordFor({records},easy),{});
+ assert.deepEqual(saves.withRecord({records:[1]},easy,{score:1}),{records:{easy:{score:1}}});
+ assert.deepEqual([0,12,1e12,-1,NaN,Infinity,'5',null,1e13].map(saves.isBest),[true,true,true,false,false,false,false,false,false]);
+ assert.deepEqual([0,999,61_000,3_599_999].map(saves.formatTime),['0:00','0:00','1:01','59:59']);
+});
+
 test('Wellenwacht placements charge only valid builds, reroute and prohibit blocking or occupied enemy cells',()=>{
   for(const map of Object.keys(td.MAPS)){const s=td.create({map});const old=td.route(s),at=old[2];assert.ok(td.buy(s,at,'bolt').ok);assert.equal(s.coins,td.DIFFICULTIES.normal.money-45);const route=td.route(s);assert.ok(route.length>=old.length);assert.notDeepEqual(route,old);assert.ok(!route.includes(at));assert.equal(route.at(-1),td.MAPS[map].goal);
     const coins=s.coins;for(const bad of [at,td.MAPS[map].goal,...td.MAPS[map].starts,...td.MAPS[map].walls,-1,126]){assert.equal(td.buy(s,bad,'bolt').ok,false);assert.equal(s.coins,coins);}

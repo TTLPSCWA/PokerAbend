@@ -1,8 +1,8 @@
-import { test, expect, login, expectSmoothMotion } from './helpers.js';
+import { test, expect, login, expectSmoothMotion, openTestPage } from './helpers.js';
 import { fitsWidth } from './screens.js';
 async function open(page, app) {
   await login(page, app);
-  await page.goto(app.url + '/motion/test-motion.html');
+  await openTestPage(page, app, 'motion/test-motion.html');
   await expect.poll(() => page.evaluate(() => !!window.motionDemo)).toBe(true);
 }
 const running = page => page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length);
@@ -104,7 +104,7 @@ test('EXP-F2: unconfirmed flip/roll never reveal a value; initial state and relo
 test('EXP-F2: existing reduce-motion setting caps every group at 150 ms with no stagger',async({page,app})=>{
   await login(page,app);await page.evaluate(()=>location.hash='#einstellungen/anzeige');
   await page.locator('[data-set="display.calm"]').check();
-  await page.goto(app.url+'/motion/test-motion.html');await expect.poll(()=>page.evaluate(()=>!!window.motionDemo)).toBe(true);
+  await openTestPage(page,app,'motion/test-motion.html');await expect.poll(()=>page.evaluate(()=>!!window.motionDemo)).toBe(true);
   await expect(page.locator('#reduced')).toBeChecked();
   const timings=await page.evaluate(async()=>{
     const records=[],original=Element.prototype.animate;

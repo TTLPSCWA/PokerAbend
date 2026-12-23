@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { startServer } from './helpers/server.js';
 import { socketClients, wait, until } from './helpers/socket.js';
 import { maintenance, assertNewRoundAllowed, UPDATE_BLOCKED } from '../server/maintenance.js';
-import { versionInfo, cleanClientError, createClientErrors, createAdminLog } from '../server/ops.js';
+import { versionInfo, cleanClientError, createClientErrors, createAdminLog, readClientError } from '../server/ops.js';
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version; // gebauter Stand, nicht fest eingetragen
 import { whatsNew, resolvedRoadmap } from '../games/roadmap.js';
 import { GAMES } from '../games/index.js';
@@ -61,6 +61,15 @@ test('Update-Ankündigung: Poker startet keine neue Hand per Timer oder Knopf', 
     assert.equal(room.handRunning, false);
     assert.equal(room.started, false);
   } finally { maintenance.cancel(); room.dispose(); }
+});
+
+test('Browser-Fehler: nur Text, Dateiname und bekanntes Spiel kommen ins Protokoll, Unbrauchbares gar nicht', () => {
+  const isGame = (id) => id === 'sudoku';
+  for (const bad of [null, undefined, 'text', 42, [], {}, { message: 5 }, { message: {} }]) assert.equal(readClientError(bad, { isGame }), null);
+  assert.deepEqual(readClientError({ message: 'Anna: Boom', where: 'https://x.example/spiel.js?t=ABCDE#z', game: 'poker' }, { names: ['Anna'], game: 'maumau', isGame }),
+    { message: '…: Boom', where: 'spiel.js', game: 'maumau' }, 'am Tisch zählt das Spiel des Raums');
+  assert.deepEqual(readClientError({ message: 'Boom', where: 5, game: 'sudoku' }, { isGame }), { message: 'Boom', where: '', game: 'sudoku' });
+  for (const game of ['__proto__', { id: 'sudoku' }, undefined]) assert.equal(readClientError({ message: 'Boom', game }, { isGame }).game, 'hub');
 });
 
 test('Browser-Fehler: Text gekürzt, URL-Parameter und Namen entfernt, gleiche Meldungen gruppiert', () => {

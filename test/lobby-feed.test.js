@@ -1,7 +1,7 @@
 // QC-07: die aus server/index.js herausgelöste Liste offener Tische verhält sich wie vorher.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLobbyFeed } from '../server/lobby-feed.js';
+import { createLobbyFeed, tableCard } from '../server/lobby-feed.js';
 import { BaseRoom } from '../server/base-room.js';
 
 const games = { maumau: { name: 'Mau-Mau', category: 'karten' }, kniffel: { name: 'Kniffel', category: 'wuerfel' } };
@@ -29,6 +29,15 @@ test('nur öffentliche Tische mit verbundenem Menschen, sortiert, ohne interne D
   assert.deepEqual(list[1].seats, [{ name: 'Anna', avatar: '🦉', bot: false, gameId: '#ABCD' }, { name: 'Bot', avatar: undefined, bot: true }]);
   assert.equal(list[0].seats[0].gameId, undefined, 'verstecktes Profil zeigt keine Game-ID');
   assert.ok(!JSON.stringify(list).includes('accountId') && !JSON.stringify(list).includes('"p1"'));
+});
+
+test('„Weiterspielen“ zeigt dieselben Angaben wie die Liste, ohne Profil; ein Spiel ohne Angaben fehlt', () => {
+  const table = room('AAAAA', 'kniffel', [human('p2', 'Anna', 'a1')]), feed = createLobbyFeed({ rooms: new Map([['A', table]]), games, accounts, emit: () => {} });
+  const [{ seats: [{ gameId, ...seat }], ...listed }] = feed.list();
+  assert.equal(gameId, '#ABCD');
+  assert.deepEqual(tableCard(table, games), { ...listed, seats: [seat] });
+  assert.equal(tableCard({ ...table, hostId: 'weg' }, games).host, null);
+  assert.equal(tableCard({ ...table, lobbyInfo: () => null }, games), null);
 });
 
 test('Abonnenten erhalten höchstens eine Nachricht je Intervall und nur bei Änderung', (t) => {

@@ -46,8 +46,8 @@ test('Presence: privater Tisch verrät weder Spiel noch Code, Bots fehlen vollst
   assert.equal(p.snapshot().recent.length, 0);
 });
 
-test('Presence: Unsichtbare fehlen auch nach Umbenennen/Trennen und bei mehreren Tabs; park kehrt in den Hub zurück', () => {
-  const { p, update } = setup();
+test('Presence: Unsichtbare fehlen auch nach Umbenennen/Trennen und bei mehreren Tabs; wer den Tisch verlässt, ist wieder im Hub', () => {
+  const { p, update, locations } = setup();
   update('a'); update('b');
   update('a', { visible: false });
   assert.deepEqual(p.snapshot(), { online: [], recent: [] });
@@ -56,8 +56,11 @@ test('Presence: Unsichtbare fehlen auch nach Umbenennen/Trennen und bei mehreren
   update('a', { visible: false });
   update('a', { name: 'Ben', visible: false });
   assert.deepEqual(p.snapshot(), { online: [], recent: [] });
+  locations.set('a', { kind: 'playing', code: 'ABCDE', game: 'farbenchaos', gameName: 'UNO' });
   update('a', { name: 'Ben' });
-  p.park('a');
+  assert.equal(p.snapshot().online[0].kind, 'playing');
+  locations.delete('a'); // „Platz behalten“: der Server löst die Verbindung vom Tisch
+  p.changed();
   assert.equal(p.snapshot().online[0].kind, 'home');
   update('a', { name: 'Ben' });
   assert.equal(p.snapshot().online[0].kind, 'home');

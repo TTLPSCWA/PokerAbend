@@ -27,11 +27,12 @@ const own = (page) => page.evaluate(() => window.testFrame?.bodies.find((p) => p
 /** Ein Sprung dauert gut eine halbe Sekunde. Geprüft wird deshalb der Frame, der ihn gezeigt hat, nicht der gerade letzte. */
 const expectJump = (page) => expect.poll(() => page.evaluate(() => window.testJumpFrame?.until - window.testJumpFrame?.elapsed),
   { message: 'Mindestens ein Server-Frame muss einen aktiven Sprung bestätigen' }).toBeGreaterThan(0);
-async function start(page) {
+/** Runde starten und warten, bis die Uhr läuft, mit countdown nur bis zum ersten Frame davor. */
+async function start(page, { countdown = false } = {}) {
   await page.getByRole('button', { name: 'Runde starten', exact: true }).click();
   await expect(page.locator('#rt-canvas')).toBeVisible();
   // Arena-Frames werden alle zwei 50-ms-Server-Ticks ausgeliefert.
-  await expect.poll(() => elapsed(page), { timeout: 6000, intervals: [100] }).toBeGreaterThanOrEqual(0);
+  await expect.poll(() => elapsed(page), { timeout: 6000, intervals: [100] }).toBeGreaterThan(countdown ? -3000 : -1);
 }
 test('Kronenjagd: zwei Browser, Tastatur/Touch, kompakte Frames, Stoppen und Wiederverbinden', async ({ page, app, browser }, info) => {
   await create(page, app, 'kronenjagd', { playSecs: 20 });
@@ -86,7 +87,8 @@ test('Kronenjagd: zwei Browser, Tastatur/Touch, kompakte Frames, Stoppen und Wie
 test('Bröckelboden: Bots, Sprungknopf, stabile Touch-Steuerung und Rundenende', async ({ page, app }, info) => {
   await create(page, app, 'broeckelboden', { jump: true });
   await emit(page, 'addBot');
-  await start(page);
+  // Die Startplatte bricht nach 0,9 Sekunden. Gelenkt wird deshalb schon im Countdown, sonst fällt Anna auf einem langsamen Rechner vorher.
+  await start(page, { countdown: true });
   const mobile = info.project.name === 'mobil';
   const initialX = (await own(page)).x;
   const release = await holdDirection(page, 'left', mobile);

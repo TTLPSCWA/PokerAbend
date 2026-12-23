@@ -1,6 +1,6 @@
-import { test, expect, login } from './helpers.js';
+import { test, expect, login, openTestPage } from './helpers.js';
 import { fitsWidth } from './screens.js';
-async function open(page,app){await login(page,app);await page.goto(app.url+'/material/test-material.html');await expect(page.locator('#status')).toHaveText('71 eigene SVGs geladen');}
+async function open(page,app){await login(page,app);await openTestPage(page,app,'material/test-material.html');await expect(page.locator('#status')).toHaveText('71 eigene SVGs geladen');}
 
 test('EXP-F3 material overview: every vector renders and screenshots fit desktop/mobile',async({page,app},info)=>{
   await open(page,app);

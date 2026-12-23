@@ -58,7 +58,7 @@ Die Bibliothek bindet nichts automatisch in vorhandene Spiele ein und verändert
 
 - `node --test test/material.test.js`: **75 bestanden**. Vollständigkeit, eindeutige IDs/Dateien, Grenzen unterhalb von `public/material/`, Größenlimit, Vektor-/CSS-Struktur, Ausschluss externer Ressourcen und aktiver Inhalte, echte Würfelaugen, zwölf verschiedene Rücken, sechs verschiedene Chip-Kanten und alle acht Overlays.
 - `test/ui/material.spec.js`: **6 bestanden**, Desktop und Mobilgerät. Alle 71 SVGs tatsächlich gerendert, keine Browserfehler, keine horizontale Überbreite, CSS-Einfärbung, Chips in identischer grauer Farbe, transparente Overlay-Mitte, Verwendung auf Emoji-/Initialen-/Bildavataren und sichere Textbeschriftungen.
-- Testübersicht: `/material/test-material.html`, nicht in der Anwendung verlinkt. Sie enthält Materialfarben, eine alternative Farbwelt und eine einheitliche Graupalette. Die Eulenbasis in der Demo ist der vorhandene System-Emoji-Typ; die acht neuen Accessoires sind eigenständige Vektoren.
+- Testübersicht: `test/ui/pages/material/test-material.html`, seit 3.34.42 nur noch bei den Tests und nicht mehr Teil der ausgelieferten Seite. Sie enthält Materialfarben, eine alternative Farbwelt und eine einheitliche Graupalette. Die Eulenbasis in der Demo ist der vorhandene System-Emoji-Typ; die acht neuen Accessoires sind eigenständige Vektoren.
 - Browseraufruf: `PLAYWRIGHT_CHANNEL=chromium npm run test:ui -- test/ui/material.spec.js`. Diese Cloud verwendet den vorhandenen externen Override mit `/usr/bin/chromium`: `--config=/workspace/pokerabend-tools/playwright.config.mjs`.
 - Vor dem Push: `git pull --rebase`, anschließend `npm run test:fast`.
 

@@ -1,7 +1,9 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSocketActionRegistrar } from '../server/socket-actions.js';
+import { readFileSync } from 'node:fs';
+import { GAMES } from '../games/index.js';
+import { PLATFORM_EVENTS, assertOwnEvents, createSocketActionRegistrar } from '../server/socket-actions.js';
 
 function setup() {
   const handlers = new Map(), calls = [];
@@ -80,4 +82,13 @@ test('internal exceptions are logged and reduced to a generic response', (t) => 
   send('roll', {});
   assert.deepEqual(calls, [['ack', { ok: false, error: 'Ungültige Eingabe' }]]);
   assert.equal(log.mock.callCount(), 1);
+});
+
+test('Ereignisse der Plattform sind vollständig geschützt; kein Spiel belegt eines davon', () => {
+  const source = readFileSync(new URL('../server/index.js', import.meta.url), 'utf8');
+  const handled = new Set([...source.matchAll(/(?<![.\w])(?:socket\.)?on\('([a-zA-Z]+)'/g)].map((match) => match[1]));
+  assert.ok(handled.size > 25, `nur ${handled.size} Ereignisse gefunden`);
+  assert.deepEqual([...handled].filter((event) => !PLATFORM_EVENTS.includes(event)), []);
+  assert.doesNotThrow(() => assertOwnEvents(GAMES));
+  assert.throws(() => assertOwnEvents({ frech: { id: 'frech', events: { ziehen() {}, gamePause() {}, kick() {} } } }), { message: 'Spiel frech: Ereignisse gamePause, kick gehören der Plattform' });
 });

@@ -4,7 +4,7 @@ Implementierung: `f1fbbc1156988ec53b8a66cba5f53c6d03faed92`, 09.11.2026.
 
 ## Umfang
 
-`public/motion/motion.js` bietet `flyTo`, `flip`, `deal`, `roll`, `walk`, `stack`, `shake`, `pulse` und `celebrate(stufe)` über Web Animations. Animiert werden ausschließlich `transform` und `opacity`. Es gibt keine Filter, Hintergrundunschärfe, Layout-Animationen, Zufallswürfe oder Änderungen an Spielregeln. Die unverlinkte Demo liegt unter `/motion/test-motion.html`; sie gehört zur Testfläche, nicht zum Hub. Bestehende Spieloberflächen bleiben unverändert; ihre individuellen EXP-Pakete können diesen Baukasten verwenden.
+`public/motion/motion.js` bietet `flyTo`, `flip`, `deal`, `roll`, `walk`, `stack`, `shake`, `pulse` und `celebrate(stufe)` über Web Animations. Animiert werden ausschließlich `transform` und `opacity`. Es gibt keine Filter, Hintergrundunschärfe, Layout-Animationen, Zufallswürfe oder Änderungen an Spielregeln. Die unverlinkte Demo liegt seit 3.34.42 unter `test/ui/pages/motion/test-motion.html`; sie gehört zur Testfläche und wird nicht mehr mit der Seite ausgeliefert. Bestehende Spieloberflächen bleiben unverändert; ihre individuellen EXP-Pakete können diesen Baukasten verwenden.
 
 ## Verwendung
 

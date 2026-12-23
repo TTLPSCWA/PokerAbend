@@ -281,3 +281,52 @@ Der längste Node-Test spielt drei Runden Städtehandel und startet den Server n
 - **Nicht zusammengelegt:** zwei Durchläufe aller Spiele mit verschiedenen Prüfungen, Massentests mit vielen Partien und vollständige Partien bis zum Ergebnis. Die 91 Massentests brauchen in der CI zusammen gut sechs Minuten auf vier Rechnern, der längste 39 Sekunden.
 - **Lokal geprüft:** 2.616 schnelle und 160 lange Node-Tests, dazu alle 918 Browser-Tests auf dem Desktop. Der erste Durchlauf fand zehn Tests, die der Umbau selbst beschädigt hatte, und sieben, die auf einem langsamen Rechner scheitern (QC-F-1067). Alle sind vor der Veröffentlichung behoben.
 - **Aufnahme-Skripte:** Alle drei liefen einmal durch, in einer Kopie des Projekts. Sie hinterlassen keine Ordner mehr.
+
+## Lauf 24 – Servermodule (RF-08)
+
+Version 3.34.42, Ausgangsstand `d8a8f9a`. Die Zuordnung steht je Befund im [Register](qc-coverage.json). Neu gefunden und behoben sind QC-F-1069 bis QC-F-1072.
+
+Aus `server/index.js` herausgelöst (1.287 → 1.033 Zeilen):
+
+| Modul | Aufgabe | Test |
+| --- | --- | --- |
+| `room-switch.js` | Spiel im selben Raum wechseln, Stationen des Abendprogramms | [`room-switch.test.js`](../../test/room-switch.test.js) |
+| `round-results.js` | Ergebnis einer Runde verbuchen, Abzeichen ermitteln | [`round-results.test.js`](../../test/round-results.test.js) |
+| `results-api.js` | Bestenliste, Rückblicke, Erfolge und Rangliste abfragen | [`results-api.test.js`](../../test/results-api.test.js) |
+| `game-catalog.js` | Angaben zu allen Spielen für Startseite und Verwaltung | [`game-catalog.test.js`](../../test/game-catalog.test.js) |
+| `save-schedule.js` | wann gespeichert und nach einem Fehler wiederholt wird | [`save-schedule.test.js`](../../test/save-schedule.test.js) |
+| `room-view-audit.js` | Kennzeichen, mit denen Browser-Tests Ansichten zuordnen | [`room-view-audit.test.js`](../../test/room-view-audit.test.js) |
+
+- **Zuschnitt:** Jedes Modul bekommt übergeben, was es braucht, und keines bindet `server/index.js` ein. Das prüft [`server-architecture.test.js`](../../test/server-architecture.test.js), auch gegen Kreise zwischen Modulen.
+- **Idle-Spiele:** Meilensteine, Bonusformel und Prestige-Prüfung stehen einmal in `server/idle/shared.js`. Kosten, Raten und Regeln bleiben beim Spiel. Die Fabrik baut Materialfluss und Stromnetz je Rechenschritt einmal auf statt bis zu 24-mal.
+- **QC-F-1069:** Eine offene Fabrik fragt alle zehn Sekunden nach dem Stand. Der Server rechnete dabei jedes Mal ab dem letzten Befehl. Nach einer Stunde standen dadurch alle Tische bei jeder Abfrage rund 0,2 Sekunden still. Die Anzeige rechnet jetzt vom zuletzt gezeigten Stand weiter. Befehle, Speichern und Import gehen wie bisher vom Stand der Sitzung aus.
+- **Kleine Fehler:** Die Einstellungen nahmen Namen wie `constructor` ohne Meldung an (QC-F-1070). Das Pausen-Ereignis war nicht vor Überschreiben geschützt (QC-F-1071).
+- **Prüfseiten:** Zwei Seiten für Browser-Tests wurden mit der Webseite ausgeliefert. Sie liegen jetzt bei den Tests.
+- **Ausgenommen**, weil der Auftrag es nicht freigibt: An- und Abmeldung, Gruppen-Cookies, Discord-Zugang, Zugang der Sockets, Kontobindung, Zusammenführen und Löschen von Konten, gespeicherte Raumstände, Backup und Restore. Diese Teile sind unverändert.
+
+**Vergleich alt und neu**
+
+| Prüfung | Umfang | Unterschiede |
+| --- | --- | --- |
+| HTTP-Antworten zweier laufender Server | 43 | 1, die entfernte Prüfseite |
+| Socket-Aufrufe an beide Server | 28 | 0 |
+| Spielwechsel: dieselben Tests gegen beide Fassungen | 12 | 0 |
+| Fabrik, Spielhalle und Studio: Stände, Ansichten, Fehler, Zeitspannen bis 30 Tage | 6.868 | 0 |
+| Anzeige in Abfrageschritten gegen eine einzige Berechnung | 537 | 0 |
+| Beobachtungen der Computer-Mitspieler aus 21 Spielen | 4.013 | 0 |
+| Wortjagd, Kistenchaos und Seven Card Stud | 20.891 | 0 |
+| Bilder der Themenwelten, neu erzeugt | 73 Dateien | 0 |
+
+**Rechenzeit** auf demselben Rechner:
+
+| Messung | Vorher | Nachher |
+| --- | --- | --- |
+| Offene Fabrik: Abfrage eine Stunde nach dem letzten Befehl | 210 ms | 9 ms |
+| Fabrik: eine Stunde Fortschritt | 204 ms | 72 ms |
+| Fabrik: 30 Tage Fortschritt | 199 ms | 67 ms |
+| Startseite: Angaben zu allen Spielen (QC-F-1072) | 1,7 ms | 1,0 ms |
+| Abendprogramm je Rundruf mit acht Personen | 0,21 ms | 0,03 ms |
+| Abzeichen je Person und Runde bei 400 Runden | 1,7 ms | 0,9 ms |
+
+- **Offen:** Die Prüfung gespeicherter Idle-Stände lässt einige Felder aus (QC-F-716, 725, 731). Strenger zu prüfen entscheidet, welche vorhandenen Stände noch laden, und gehört zum Spielstandvertrag. Englische Zugmeldungen mit Karten oder Namen (QC-F-1052) brauchen ein eigenes Textpaket.
+- **Lokal geprüft:** 2.675 schnelle und 160 lange Node-Tests, dazu 271 Browser-Tests zu Start, Verwaltung, Abendprogramm, Einzelspielern, Idle-Spielen und den geänderten Tischen. Vier Tests davon oder aus dem Handy-Lauf waren auf einem langsamen Rechner zu knapp und sind nachgebessert (Nachtrag zu QC-F-1067).
