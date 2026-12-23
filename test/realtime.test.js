@@ -41,7 +41,7 @@ test('Countdown, normalisierte Diagonale, Eingabeverfall, Rand und Verbindungsab
 });
 
 test('Bröckelboden: Löcher, gleichzeitiges Fallen, schrumpfender Rand und Platzierungspunkte', (t) => {
-  let { r, ids: [a, b] } = setup(t, 'broeckelboden'); r.elapsed = 0;
+  let { r, ids: [, b] } = setup(t, 'broeckelboden'); r.elapsed = 0;
   r.step(); const tile = r.tileOf(r.bodies[0]); assert.equal(r.tiles[tile], 950);
   r.tiles[tile] = -1; r.step(); assert.equal(r.phase, 'over'); assert.deepEqual(r.result.winners, [b]); assert.equal(r.result.points[b], 100);
   ({ r } = setup(t, 'broeckelboden')); r.elapsed = 0;

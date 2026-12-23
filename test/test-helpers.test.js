@@ -92,7 +92,8 @@ test('Uhr und Rechenzeit: Zeit vergeht nur auf Ansage, Fristen melden sich, Wart
   await assert.rejects(within(1000, Promise.reject(new Error('kaputt'))), /kaputt/);
   const waited = cpuTime(() => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200));
   assert.ok(waited < 100, `200 ms warten kosten ${waited} ms Rechenzeit`);
-  assert.ok(cpuTime(() => { for (let i = 0, x = 0; i < 2e7; i++) x += Math.sqrt(i); }) > 1);
+  let sum = 0;
+  assert.ok(cpuTime(() => { for (let i = 0; i < 2e7; i++) sum += Math.sqrt(i); }) > 1 && sum > 0);
 });
 
 test('Kontrast und Würfelfolge', () => {

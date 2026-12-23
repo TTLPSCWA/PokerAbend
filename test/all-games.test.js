@@ -39,7 +39,7 @@ test('Spieleliste aus dem Ordner: jedes Spielverzeichnis ist registriert, jedes 
 });
 
 // Wie der Server nach einem Ereignis: Uhr nachziehen
-const after = (r) => { try { r.afterChange?.(); } catch (error) { throw new Error(`afterChange: ${error.message}`); } };
+const after = (r) => { try { r.afterChange?.(); } catch (error) { throw new Error(`afterChange: ${error.message}`, { cause: error }); } };
 // Wartende Uhren sofort auslösen (Stufenuhren, Tischpausen, Echtzeit-Schritte); liefert, wie viele liefen
 function flush(r) {
   let n = 0;

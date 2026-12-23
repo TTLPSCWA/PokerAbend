@@ -6,7 +6,7 @@
   const MARK = ['b', 'y']; // Farbsymbole für die Farbenblind-Hilfe: Raute, Kreis (Weiß)
   const cname = (i) => `${'ABCDEFGH'[i % 8]}${Math.floor(i / 8) + 1}`;
 
-  const kit = kitGame({
+  kitGame({
     id: 'reversi',
     name: 'Reversi',
     direction: false,

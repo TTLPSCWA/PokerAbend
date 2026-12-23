@@ -231,7 +231,7 @@ test('PUB-T08: der Container enthält die kuratierte Datei; der Index führt sie
   assert.match(docker, /COPY server \.\/server/);
   assert.match(read('.dockerignore'), /^\.git\r?$/m);
   assert.match(workflow, /fetch-depth: 0[\s\S]+node scripts\/build-roadmap-proof\.mjs "\$GITHUB_SHA"[\s\S]+docker\/build-push-action@/);
-  assert.ok(workflow.includes('GIT_COMMIT=\${{ github.sha }}'));
+  assert.match(workflow, /GIT_COMMIT=\$\{\{ github\.sha \}\}/);
   assert.ok(index.sources.some((s) => s.file === 'docs/roadmap/public-roadmap.json'), 'Index kennt die öffentliche Quelle');
   assert.equal(index.production_observation.version, data.production_basis.version);
   assert.equal(index.production_observation.commit, data.production_basis.commit);

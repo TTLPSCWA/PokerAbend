@@ -23,7 +23,7 @@ const CardWorlds = (() => {
       const layer = document.createElement('div'); layer.id = 'cw-snow'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<i></i><i></i><i></i>';
       ctx.scope.el(layer);
       const btn = document.createElement('button'); btn.id = 'cw-snow-toggle'; btn.type = 'button'; btn.textContent = '❄';
-      ctx.scope.on(btn, 'click', () => { const on = !snowOn(); try { localStorage.setItem(SNOW_KEY, on ? 'on' : 'off'); } catch {} ctx.refresh(); });
+      ctx.scope.on(btn, 'click', () => { const on = !snowOn(); try { localStorage.setItem(SNOW_KEY, on ? 'on' : 'off'); } catch { /* Speicher gesperrt: Die Wahl gilt nur bis zum Neuladen */ } ctx.refresh(); });
       ctx.scope.el(btn);
       return { btn };
     },
@@ -42,7 +42,7 @@ const CardWorlds = (() => {
   const TRACKS = ['wintery-loop', 'dpstudio-crimson-ribbon', 'through-the-snow-slow', 'pulsebox-happy-jazz', 'winter-wind', 'atlasaudio-jazz', 'christmas-synths', 'dpstudio-winter-wonderland', 'through-the-snow', 'pulsebox-fun-jazz'];
   const musicOn = () => { try { return localStorage.getItem(MUSIC_KEY) === 'on'; } catch { return false; } };
   const trackIdx = () => { try { return Math.max(0, Number(localStorage.getItem(MUSIC_IDX)) || 0) % TRACKS.length; } catch { return 0; } };
-  const nextIdx = () => { try { localStorage.setItem(MUSIC_IDX, String((trackIdx() + 1) % TRACKS.length)); } catch {} };
+  const nextIdx = () => { try { localStorage.setItem(MUSIC_IDX, String((trackIdx() + 1) % TRACKS.length)); } catch { /* Speicher gesperrt: Es bleibt beim ersten Stück */ } };
   function musicPlay(st, scope) {
     if (!scope.open || !st.wanted || document.hidden) return;
     if (!st.au) {
@@ -70,7 +70,7 @@ const CardWorlds = (() => {
     activate(ctx) {
       const st = { au: null, wanted: false, errors: 0, gesture: null, suspended: false };
       const btn = document.createElement('button'); btn.id = 'cw-music-toggle'; btn.type = 'button'; btn.textContent = '♪';
-      ctx.scope.on(btn, 'click', () => { const on = !musicOn(); try { localStorage.setItem(MUSIC_KEY, on ? 'on' : 'off'); } catch {} st.errors = 0; ctx.refresh(); });
+      ctx.scope.on(btn, 'click', () => { const on = !musicOn(); try { localStorage.setItem(MUSIC_KEY, on ? 'on' : 'off'); } catch { /* Speicher gesperrt: Die Musik bleibt aus */ } st.errors = 0; ctx.refresh(); });
       ctx.scope.el(btn); st.btn = btn;
       ctx.scope.on(document, 'visibilitychange', () => {
         if (!st.wanted) return;

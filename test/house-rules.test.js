@@ -215,7 +215,7 @@ test('Mensch ärgere Dich nicht: Schlagzwang, keine 6-Pflicht, ohne Nochmal, ohn
 
 // ---------- Phase 10 ----------
 test('Phase 10: Aussetzen trifft den Nächsten, Phase größer auslegen, Aussetzen als erste Ablage', () => {
-  const { r, ids: [a, b, c] } = setup(Phase10, ['Anna', 'Ben', 'Carla'], { skipChoose: false, exactSize: false });
+  const { r, ids: [a, , c] } = setup(Phase10, ['Anna', 'Ben', 'Carla'], { skipChoose: false, exactSize: false });
   let k = 9000;
   const C = (col, n) => ({ id: k++, c: col, n });
   r.hands[a] = [C('r', 4), C('g', 4), C('b', 4), C('y', 4), C('r', 9), C('g', 9), C('b', 9), C('s', 0), C('y', 1)];

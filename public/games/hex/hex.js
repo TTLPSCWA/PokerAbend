@@ -2,7 +2,7 @@
 {
   const { tx } = BacklogKit;
   let pan = [0, 0], panRound = null;
-  const kit = kitGame({
+  kitGame({
     id: 'hex', name: 'Hex', ring: false, direction: false,
     keepMain(S) { const el = document.querySelector('.hx-viewport'); pan = panRound === S.roundNo && el ? [el.scrollLeft, el.scrollTop] : [0, 0]; panRound = S.roundNo; return false; },
     afterRender() { document.querySelector('.hx-viewport')?.scrollTo(...pan); },

@@ -109,7 +109,8 @@ npm start
 Für lokale Browserprüfungen stehen zusätzliche Playwright-Skripte bereit. Einen schnellen Check startest du mit:
 
 ```bash
-npm run test:fast
+npm run test:fast   # statische Prüfung und schnelle Tests
+npm run lint        # nur die statische Prüfung, siehe docs/lint.md
 ```
 
 > **Wichtig:** Diese Befehle sind für lokale Entwicklung und Tests gedacht. Für einen öffentlich erreichbaren Server mit HTTPS, Zugangsschutz, Backup und Rollback ist die [Betriebsanleitung](docs/betrieb.md) maßgeblich.
@@ -137,7 +138,7 @@ npm run test:fast
 
 ## Projektstand und Arbeitsweise
 
-Spielesammlung mit 109 Spielen: 96 Online-/Partyspiele für die Freundesgruppe und 13 lokale Solo-Spiele. Die Version steht in `package.json` (jetzt **3.34.43**) und klein unter dem Schriftzug „Spieleabend“.
+Spielesammlung mit 109 Spielen: 96 Online-/Partyspiele für die Freundesgruppe und 13 lokale Solo-Spiele. Die Version steht in `package.json` (jetzt **3.34.44**) und klein unter dem Schriftzug „Spieleabend“.
 
 **Verbindlicher Entwicklungsworkflow** (ausführlich in [AGENTS.md](AGENTS.md) und [CLAUDE.md](CLAUDE.md)):
 

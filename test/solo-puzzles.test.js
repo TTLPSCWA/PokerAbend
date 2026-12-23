@@ -199,7 +199,7 @@ for(const difficulty of Object.keys(mj.DIFFICULTIES))test(`Mahjong ${difficulty}
 test('Mahjong: blockierte oder ungleiche Steine entfernen nichts; Rückgängig und Tipp liefern gültige Paare',()=>{
   const s=mj.create({difficulty:'easy',seed:4}),blocked=s.tiles.findIndex((_,i)=>!mj.free(s,i));assert.ok(blocked>=0);
   assert.equal(mj.select(s,blocked),false);assert.equal(s.selected,null);
-  const [a,b]=mj.pairs(s)[0];assert.ok(mj.select(s,a));assert.ok(mj.select(s,a),'zweites Tippen hebt die Wahl auf');assert.equal(s.selected,null);
+  const [a]=mj.pairs(s)[0];assert.ok(mj.select(s,a));assert.ok(mj.select(s,a),'zweites Tippen hebt die Wahl auf');assert.equal(s.selected,null);
   const other=mj.freeTiles(s).find(i=>s.tiles[i]!==s.tiles[a]);assert.notEqual(other,undefined);mj.select(s,a);mj.select(s,other);assert.equal(s.selected,other,'ungleiches Paar: neue Wahl statt Entfernen');assert.equal(s.removed,0);
   const h=mj.hint(s);assert.ok(h&&s.tiles[h[0]]===s.tiles[h[1]]&&mj.free(s,h[0])&&mj.free(s,h[1]));assert.equal(s.hints,1);
   mj.select(s,h[0]);mj.select(s,h[1]);assert.equal(s.removed,1);const kinds=[s.tiles[h[0]],s.tiles[h[1]]];assert.deepEqual(kinds,[null,null]);

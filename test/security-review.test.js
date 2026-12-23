@@ -104,7 +104,7 @@ const connect = async () => { const s = client({ headers: { cookie: siteCookie }
 const ask = (s, event, data) => s.ask(event, data, { timeout: 2000 }).catch(() => null);
 
 test('Socket-Ereignisse: falsche Datentypen in Nutzdaten liefern nur „Ungültige Eingabe“ oder Spielregel-Fehler – nie Programmtext – und der Server bleibt stabil', async () => {
-  const JUNK = [undefined, null, 0, -1, 1e999, 'x', '', 'a'.repeat(5000), [], [1, 2, 3], {}, { cards: 5, card: {}, cell: 'x', n: [], col: null, text: { a: 1 }, id: [], target: {}, amount: 'viel', value: () => 1 }, { __proto__: { polluted: true } }, JSON.parse('{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}}}')];
+  const JUNK = [undefined, null, 0, -1, Infinity, 'x', '', 'a'.repeat(5000), [], [1, 2, 3], {}, { cards: 5, card: {}, cell: 'x', n: [], col: null, text: { a: 1 }, id: [], target: {}, amount: 'viel', value: () => 1 }, { __proto__: { polluted: true } }, JSON.parse('{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}}}')];
   const INTERNAL = /Cannot read|is not a function|is not iterable|undefined|\bat \w+|node_modules|\.js:\d+|ReferenceError|TypeError|RangeError|is not defined|Invalid (array|string) length/;
   const s = await connect();
   const created = await ask(s, 'create', { game: 'maumau', name: 'Anna', avatar: '🦊' });

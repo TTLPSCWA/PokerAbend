@@ -9,14 +9,14 @@ const capture = (page, info, id, name) => takeShot(page, info, name, { keep: 'BA
 // Deutsche Hinweistexte zurück in prüfbare Aussagen verwandeln – so löst der Test wie eine Person, nicht über Serverwissen.
 const L='ABCDE',idx=s=>L.indexOf(s);
 function parse(textDe){let m;
- if(m=textDe.match(/^Regler (\w) steht auf einer (geraden|ungeraden) Ziffer\.$/))return {k:'parity',a:idx(m[1]),v:m[2]==='geraden'?0:1};
- if(m=textDe.match(/^Regler (\w) steht höher als Regler (\w)\.$/))return {k:'cmp',a:idx(m[1]),b:idx(m[2])};
- if(m=textDe.match(/^Regler (\w) und Regler (\w) ergeben zusammen (\d+)\.$/))return {k:'sum2',a:idx(m[1]),b:idx(m[2]),v:+m[3]};
- if(m=textDe.match(/^Regler (\w) steht auf höchstens (\d+)\.$/))return {k:'max',a:idx(m[1]),v:+m[2]};
- if(m=textDe.match(/^Regler (\w) steht auf mindestens (\d+)\.$/))return {k:'min',a:idx(m[1]),v:+m[2]};
- if(m=textDe.match(/^Regler (\w) und Regler (\w) unterscheiden sich um genau (\d+)\.$/))return {k:'diff',a:idx(m[1]),b:idx(m[2]),v:+m[3]};
- if(m=textDe.match(/^Regler (\w) steht auf 0, 3, 6 oder 9\.$/))return {k:'mult3',a:idx(m[1])};
- if(m=textDe.match(/^Alle Regler zusammen ergeben (\d+)\.$/))return {k:'total',v:+m[1]};
+ if((m=textDe.match(/^Regler (\w) steht auf einer (geraden|ungeraden) Ziffer\.$/)))return {k:'parity',a:idx(m[1]),v:m[2]==='geraden'?0:1};
+ if((m=textDe.match(/^Regler (\w) steht höher als Regler (\w)\.$/)))return {k:'cmp',a:idx(m[1]),b:idx(m[2])};
+ if((m=textDe.match(/^Regler (\w) und Regler (\w) ergeben zusammen (\d+)\.$/)))return {k:'sum2',a:idx(m[1]),b:idx(m[2]),v:+m[3]};
+ if((m=textDe.match(/^Regler (\w) steht auf höchstens (\d+)\.$/)))return {k:'max',a:idx(m[1]),v:+m[2]};
+ if((m=textDe.match(/^Regler (\w) steht auf mindestens (\d+)\.$/)))return {k:'min',a:idx(m[1]),v:+m[2]};
+ if((m=textDe.match(/^Regler (\w) und Regler (\w) unterscheiden sich um genau (\d+)\.$/)))return {k:'diff',a:idx(m[1]),b:idx(m[2]),v:+m[3]};
+ if((m=textDe.match(/^Regler (\w) steht auf 0, 3, 6 oder 9\.$/)))return {k:'mult3',a:idx(m[1])};
+ if((m=textDe.match(/^Alle Regler zusammen ergeben (\d+)\.$/)))return {k:'total',v:+m[1]};
  throw Error('Unbekannter Hinweis: '+textDe);}
 const solve=(len,clues)=>{const out=[];for(let i=0;i<10**len;i++){const d=digitsOf(i,len);if(clues.every(c=>holds(c,d)))out.push(d.join(''));}return out;};
 async function enterCode(p,codeValue){await p.locator('#pk-in').fill(codeValue);await p.locator('.pk-send').click();}

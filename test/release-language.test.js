@@ -112,7 +112,8 @@ test('Release English: all three generated zoo question kinds and revealed quest
  assert.ok(def.question({round:{question:{text:'<img src=x onerror=alert(1)>'}}}).includes('&lt;img'));
 });
 test('Release English: authored template translation preserves names, custom strings and HTML-escaped values verbatim',()=>{
- const {context}=client('zahlenzoo');context.value=esc('Rot <b>Deine Rolle</b>');const translated=vm.runInContext('I18n.html`Schreib einen Begriff für ${value} – wer ihn bekommt, weiß nicht, von wem er kommt`',context);
+ const {context}=client('zahlenzoo');context.value=esc('Rot <b>Deine Rolle</b>');// eslint-disable-next-line no-template-curly-in-string -- die Vorlage wird erst im Kontext ausgewertet
+ const translated=vm.runInContext('I18n.html`Schreib einen Begriff für ${value} – wer ihn bekommt, weiß nicht, von wem er kommt`',context);
  assert.ok(translated.includes('Write a word for Rot &lt;b&gt;Deine Rolle&lt;/b&gt;'));assert.equal(context.value,esc('Rot <b>Deine Rolle</b>'));
  context.I18n.select('de');assert.equal(vm.runInContext("I18n.t('Noch nicht gewürfelt')",context),'Noch nicht gewürfelt');
 });

@@ -184,7 +184,7 @@ test('Mitspieler steigt mitten in der Partie aus: die Partie läuft weiter, bei 
 });
 
 test('Ungültige Eingaben werden abgelehnt', () => {
-  const { r, ids: [a, b] } = room();
+  const { r, ids: [a] } = room();
   r.start(a);
   for (const bad of ['', 'abc', '1e5', '1,2,3', '12abc', '--5', '9'.repeat(40), null, {}, '1.2.3']) assert.throws(() => r.guess(a, bad), /Zahl|nicht/, String(bad));
   assert.throws(() => r.guess('nobody', '5'), /nicht mit/);

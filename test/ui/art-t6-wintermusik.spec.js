@@ -14,7 +14,7 @@ test('ART-T6: Musik-Schalter in Winterwelten, Standard aus, spielt und bleibt ge
   try {
     await configure(page, app, room.code, { top: '7b', hand: ['Sr', 'Rb', 'Dy', 'Fw', 'Ww', '0g', '7r', '9b'] });
     await page.evaluate(() => CardWorlds.ready);
-    await page.evaluate(() => { try { localStorage.removeItem('cwMusic'); localStorage.removeItem('cwMusicIdx'); } catch {} });
+    await page.evaluate(() => { localStorage.removeItem('cwMusic'); localStorage.removeItem('cwMusicIdx'); });
     const winter = worldsFor('farbenchaos').filter((w) => w.game === 'all');
     const own = worldsFor('farbenchaos').find((w) => w.game !== 'all').id;
 

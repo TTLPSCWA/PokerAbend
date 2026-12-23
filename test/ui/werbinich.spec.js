@@ -18,6 +18,7 @@ const WORDS = ['Elefant', 'Schwarzwälder Kirschtorte', 'Käpt\'n Blaubär', 'Pi
 async function fake(page, patch) {
   await holdStates(page);
   await page.evaluate(({ words, patch }) => {
+    // eslint-disable-next-line no-new-func -- der Patch steht als Text in diesem Test
     const patchFn = new Function('S', 'ids', 'words', patch);
     const S = JSON.parse(JSON.stringify(lastState));
     const me = S.you.id;

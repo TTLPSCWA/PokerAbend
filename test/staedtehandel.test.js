@@ -577,7 +577,7 @@ test('Mitten im Spiel gehen: Zug und Abwurf werden sauber übernommen, Gebäude 
   assert.ok(!t.r.s.setup.order.includes(t.ids[1])); assert.equal(t.r.currentId, t.r.s.cur);
 });
 test('Bot-Plattform: Aktionen laufen nur über die erlaubten Methoden, die Strategie liefert für jede Lage etwas Legales', (ctx) => {
-  const { r, host, ids } = room(ctx, 3, {}, ['easy', 'hard', 'easy']);
+  const { r, host } = room(ctx, 3, {}, ['easy', 'hard', 'easy']);
   r.start(host.id);
   assert.throws(() => applyBotAction(r, host.id, { method: 'finishRound', args: [] }), /Ungültige/);
   assert.throws(() => applyBotAction(r, host.id, { method: 'ssBuild', args: 'x' }), /Ungültige/);

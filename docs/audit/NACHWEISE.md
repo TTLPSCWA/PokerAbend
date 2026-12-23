@@ -349,7 +349,7 @@ Geprüft ist 3.34.43 (`677cf9f`) gegen den Ausgangsstand 3.34.33 (`312a2f6`). Ge
 | Dateien mit offenem Punkt | 368 | 7 |
 | Doppelte Blöcke / betroffene Dateien / Zeilen | 22 / 19 / 313 | 15 / 13 / 261 |
 | Node-Tests in der CI | 2.654, davon 4 übersprungen | 2.837, keiner übersprungen |
-| Browser-Tests in der CI | 1.910 | 1.981 |
+| Browser-Tests in der CI | 1.910 | 1.981 (berichtigt in Lauf 26: 1.975) |
 | Zeilenabdeckung `server/` und `games/` | 98,77 % | 99,14 % |
 | Zweigabdeckung `server/` und `games/` | 93,2 % | 93,41 % |
 
@@ -364,3 +364,18 @@ Geprüft ist 3.34.43 (`677cf9f`) gegen den Ausgangsstand 3.34.33 (`312a2f6`). Ge
 - **Neu und offen (QC-F-1075):** Nach jeder Runde berechnet der Server die Abzeichen jeder Person aus allen gespeicherten Runden neu. Das kostet 2 bis 3 ms je Person bei 2.000 Runden und 23 ms bei 10.000. Beim Poker zählt jede Hand als Runde. Nötig wäre ein fortgeschriebener Stand je Konto.
 - **Weiter offen:** Prüfung gespeicherter Idle-Stände (QC-F-716, 725, 731), englische Zugmeldungen mit Karten oder Namen (QC-F-1052) und eine ungenutzte Variable in der Discord-Anmeldung (QC-F-1053).
 - **Produktiv bereitgestellt** ist davon noch nichts, das macht der Betreiber.
+
+## Lauf 26 – Statische Prüfung im Projekt (RF-09)
+
+Bisher suchte ein Linter außerhalb des Projekts nach nicht definierten Namen, gestartet von Hand. Jetzt gehört die Prüfung zum Projekt: `npm run lint`, enthalten in `npm run test:fast` und damit in der CI. Regeln, Umgebungen und Ausnahmen stehen in [lint.md](../lint.md).
+
+- **Umfang:** 1.166 Dateien, 65 Regeln von ESLint und drei eigene, rund 20 Sekunden. Nicht geprüft werden fremde Bibliotheken, erzeugte Dateien und eingefrorene Vergleichsstände.
+- **Warum eigene Regeln:** ESLint sieht immer nur eine Datei. Die Fehler aus RF-01 lagen aber zwischen zwei Dateien. Die Konfiguration liest deshalb vorher aus dem Quelltext, welche Namen, Optionen und Exporte sich die Dateien bereitstellen.
+- **Nachweis:** [`lint.test.js`](../../test/lint.test.js) baut Fehler ein und verlangt eine Meldung. Darunter sind beide früheren Fälle: die aus `core.js` entfernte Funktion (QC-F-1056) und die bei UNO fehlende Option, die Mau-Mau weiter mitgibt (QC-F-1055). Ohne den eingebauten Fehler darf dieselbe Datei nichts melden.
+- **Regelauswahl:** 73 Regeln lieferten im ersten Lauf 1.483 Meldungen, gesichtet je Regel. Regeln, die hier nur Schreibweisen oder sichere Startwerte meldeten, sind weggelassen und in `lint.md` begründet. Es blieben 110 Stellen, dazu 17 aus der strengeren Prüfung der Spieloptionen. Alle sind einzeln bearbeitet.
+- **Was dabei auffiel:** Im Tisch von Mau-Mau standen 14 Haken für UNO, das seit der zweistufigen Kartenbedienung einen eigenen Tisch hat (QC-F-1078). Dazu kamen ungenutzte Variablen und Optionen in acht Dateien der Oberfläche (QC-F-1079) und in 30 Testdateien (QC-F-1080). Einen Fehler mit sichtbarer Wirkung fand die Prüfung nicht.
+- **Vergleich alt und neu:** Der alte und der neue Tisch der Ablegespiele zeigen in 12.054 Ständen echter Partien dasselbe. Verglichen sind 187.185 Ausgaben und 26.233 Bedienschritte in Mau-Mau und vier UNO-Varianten, auf Deutsch und Englisch.
+- **Abhängigkeiten:** `eslint` 10.17.0 und `globals` 17.15.1, fest in der Lockdatei und nur für die Entwicklung. 67 Pakete kommen hinzu, keines mit Installationsskript. Das Image enthält keines davon.
+- **Frische Kopie:** `npm ci` und `npm run lint` laufen ohne Vorbereitung, auch ohne gebaute 3D-Engine. Mit einem eingebauten Fehler endet der Befehl mit Status 1.
+- **Berichtigung zu Lauf 25:** Die CI enthielt 1.975 verschiedene Browser-Tests, nicht 1.981. Die sechs Rauchtests waren doppelt gezählt, weil sie auch im Bau-Job laufen. Der Zuwachs gegenüber dem Ausgangsstand beträgt damit 65.
+- **Weiter offen:** die ungenutzte Variable in der Discord-Anmeldung (QC-F-1053). Der Bereich ist ausgenommen, die Regel dort begründet abgeschaltet.

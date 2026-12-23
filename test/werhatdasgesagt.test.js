@@ -129,7 +129,7 @@ test('Der Autor steht erst in der Auflösung im Zustand', () => {
 });
 
 test('Nicht abgegebene Antworten: kein Raten dafür, alle leer = direkt zur Auflösung', () => {
-  const { r, ids: [a, b, c] } = room(3);
+  const { r, ids: [a, b] } = room(3);
   r.start(a);
   r.answer(a, 'Nur ich habe geantwortet');
   r.next(a);

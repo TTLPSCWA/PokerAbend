@@ -322,7 +322,7 @@ function realtimeGame(def) {
     onClick: (el,S,e) => def.onClick?.(el,S,e),
     dockKey: (S) => `${S.phase}:${S.g?.runId}:${S.you?.inRound}:${S.you?.playing}:${S.you?.isHost}:${S.players.filter((p) => p.seated).length}`,
     afterRender: bind,
-    onHide() { stage.hide(); jump = false; def.release?.(); def.onHide?.(); },
+    onHide() { stage.hide(); jump = false; def.release?.(); },
   });
   return kit;
 }

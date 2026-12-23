@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.44 – 23. Dezember 2026
+
+- Eine neue automatische Prüfung findet fehlende Verweise im Code, bevor eine Version entsteht. Fehler wie der wirkungslose „Fold“-Knopf beim Poker oder der leere UNO-Tisch bei Strafkarten fallen damit sofort auf.
+- Reste früherer Umbauten sind entfernt, etwa bei Mau-Mau und UNO. Regeln und Aussehen bleiben gleich.
+
 ## 3.34.43 – 23. Dezember 2026
 
 - Durak: Die Runde endet jetzt immer. Bisher konnten die letzten drei Bots in sehr seltenen Fällen endlos dieselben Karten weitergeben.

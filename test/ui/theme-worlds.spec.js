@@ -22,7 +22,7 @@ test('ART-W0: mehrfacher Themenwechsel – passende Effekte, keine doppelten Ebe
   const room = await openTable(page, browser, app, info, 'farbenchaos', 'classic', 2);
   try {
     await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
-    await page.evaluate(() => { try { localStorage.setItem('cwMusic', 'on'); localStorage.removeItem('cwMusicIdx'); } catch {} });
+    await page.evaluate(() => { localStorage.setItem('cwMusic', 'on'); localStorage.removeItem('cwMusicIdx'); });
     const steps = [winter[0], own[0], '', winter[1], winter[0], own[1], winter[2], '', own[0], winter[3], ''];
     for (const id of steps) {
       await emit(page, 'setCardWorld', { world: id });
@@ -37,7 +37,7 @@ test('ART-W0: mehrfacher Themenwechsel – passende Effekte, keine doppelten Ebe
     }
     // Viele Raumstände in derselben Welt lassen nichts anwachsen (keine neuen Listener, Knoten, Zeitgeber). Musik dafür aus:
     // Browser ohne MP3-Wiedergabe (z. B. WebKit unter Windows) probieren sonst kurzzeitig das nächste Stück (ein Zeitgeber, der wieder verschwindet).
-    await page.evaluate(() => { try { localStorage.setItem('cwMusic', 'off'); } catch {} });
+    await page.evaluate(() => { localStorage.setItem('cwMusic', 'off'); });
     await emit(page, 'setCardWorld', { world: winter[0] });
     await expect.poll(async () => (await status(page)).world).toBe(winter[0]);
     const before = await status(page);
@@ -47,7 +47,7 @@ test('ART-W0: mehrfacher Themenwechsel – passende Effekte, keine doppelten Ebe
     await emit(page, 'setCardWorld', { world: '' }); await nothingLeft(page);
     const fin = await status(page); expect(fin.activations).toBe(fin.deactivations);
   } finally {
-    await page.evaluate(() => { try { localStorage.removeItem('cwMusic'); } catch {} }).catch(() => {});
+    await page.evaluate(() => { localStorage.removeItem('cwMusic'); }).catch(() => {});
     await room.close();
   }
 });
@@ -57,7 +57,7 @@ test('ART-W0: Verbindungsabbruch hält den Ton an, die Wiederverbindung stellt W
   const room = await openTable(page, browser, app, info, 'farbenchaos', 'classic', 2);
   try {
     await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
-    await page.evaluate(() => { try { localStorage.setItem('cwMusic', 'on'); } catch {} });
+    await page.evaluate(() => { localStorage.setItem('cwMusic', 'on'); });
     await emit(page, 'setCardWorld', { world: winter[0] });
     await expect.poll(async () => (await status(page)).world).toBe(winter[0]);
     if (browserName === 'chromium') await expect.poll(() => audioPaused(page), { timeout: 15000 }).toBe(false);
@@ -75,7 +75,7 @@ test('ART-W0: Verbindungsabbruch hält den Ton an, die Wiederverbindung stellt W
     // Neuladen = neue Verbindung: dieselbe Welt
     await room.guests[0].reload(); await expect.poll(() => room.guests[0].evaluate(() => typeof ThemeWorlds !== 'undefined' && ThemeWorlds.status().world), { timeout: 15000 }).toBe(winter[0]);
   } finally {
-    await page.evaluate(() => { try { localStorage.removeItem('cwMusic'); } catch {} }).catch(() => {});
+    await page.evaluate(() => { localStorage.removeItem('cwMusic'); }).catch(() => {});
     await room.close();
   }
 });

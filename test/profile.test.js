@@ -16,7 +16,7 @@ import { tempDir } from './helpers/temp-dir.js';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32), D = 'd'.repeat(32);
 const tmp = (p = 'profile-') => tempDir(p);
-const NOW = Date.now(), DAY = 24 * 3600 * 1000;
+const NOW = Date.now();
 const player = (a, n, win, pts, place) => ({ a, n, bot: false, win, pts, place });
 const round = (id, game, at, ranked, players, reason = '') => ({ id, game, variant: 'classic', at, ranked, reason, players });
 const month = new Date(NOW).toISOString().slice(0, 7);

@@ -315,7 +315,7 @@ test('Arcade-Bomben-Bots weichen sichtbaren Bomben aus und legen nur mit Fluchtw
 });
 test('Arcade: Aussteigen bricht ohne fremden Sieg ab; Zuschauer steuern nicht; Wiederherstellung baut den Raum neu', () => {
   for (const game of ids) {
-    const { r, host, players: [a] } = setup(game);
+    const { r, players: [a] } = setup(game);
     try {
       live(r); r.stand(a); assert.equal(r.phase, 'over'); assert.deepEqual(r.result.winners, []);
       const clone = GAMES[game].restore(JSON.parse(JSON.stringify(r.snapshot())), () => {});

@@ -25,7 +25,7 @@ test('Varianten: Metadaten, Einstellungen und Neustart behalten die gewählte Va
 });
 
 test('Fünfer-Reihe braucht fünf, Pop Out verschiebt die eigene unterste Spalte', () => {
-  const { r, ids: [a, b] } = setup('viergewinnt', 'five');
+  const { r, ids: [a] } = setup('viergewinnt', 'five');
   for (const col of [0, 8, 1, 8, 2, 8, 3, 7]) r.drop(r.currentId, col);
   assert.equal(r.phase, 'playing'); r.drop(a, 4); assert.deepEqual(r.result.winners, [a]); assert.equal(r.win.length, 5);
   const p = setup('viergewinnt', 'pop-out'); const [x, y] = p.ids;

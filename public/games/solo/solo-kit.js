@@ -52,7 +52,6 @@ function soloGame(def) {
     if (!S || S.gamePaused || session?.game !== def.id || S.g?.stage !== 'write' || document.hidden) return;
     const c = ctxOf(S);
     if (c.round && c.canPlay) {
-      def.tick?.(c);
       refresh(c);
       if (def.timed && c.t >= c.G.playMs) submit(def.payload(c));
     }

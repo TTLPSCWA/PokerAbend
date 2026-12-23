@@ -29,7 +29,7 @@
       <p class="sm-scale">${pkFmt(lo)} bis ${pkFmt(hi)}${log ? ' · logarithmische Skala, weil die Schätzungen weit auseinanderliegen' : ''}</p>`;
   }
 
-  const kit = partyGame({
+  partyGame({
     id: 'schaetzmeister',
     name: 'Schätzmeister',
     terms: { unit: 'Frage', write: 'Schätzen', waitWrite: 'schätzt …' },

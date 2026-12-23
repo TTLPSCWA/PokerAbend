@@ -23,7 +23,7 @@ test('Winterwelt: erstes Betreten, Verlassen mit Musik, verspäteter Raumstand n
   const room = await openTable(page, browser, app, info, 'farbenchaos', 'classic', 3);
   try {
     await page.evaluate(() => CardWorlds.ready);
-    await page.evaluate(() => { try { localStorage.setItem('cwMusic', 'on'); localStorage.removeItem('cwMusicIdx'); } catch {} });
+    await page.evaluate(() => { localStorage.setItem('cwMusic', 'on'); localStorage.removeItem('cwMusicIdx'); });
     await emit(page, 'setCardWorld', { world: winter[0].id });
     await expect(page.locator('body')).toHaveAttribute('data-card-world', winter[0].id);
     await expect(page.locator('#cw-snow')).toHaveCount(1);
@@ -44,7 +44,7 @@ test('Winterwelt: erstes Betreten, Verlassen mit Musik, verspäteter Raumstand n
     await page.waitForTimeout(500); // bewusst: Negativnachweis – der verspätete Raumstand bringt nichts zurück
     await gone(page);
   } finally {
-    await page.evaluate(() => { try { localStorage.removeItem('cwMusic'); } catch {} }).catch(() => {});
+    await page.evaluate(() => { localStorage.removeItem('cwMusic'); }).catch(() => {});
     await room.close();
   }
 });

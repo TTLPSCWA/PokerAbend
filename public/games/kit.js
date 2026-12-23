@@ -794,33 +794,27 @@ function kitGame(def) {
   return { on, every, imageFallback, render, renderAndFocus, get S() { return S; }, lookSheet, command, cards, get busy(){return !!actionGate?.busy;} };
 }
 
-// ---------- Ablegespiele (Mau-Mau, UNO): gleiche Bedienung, andere Karten ----------
+// ---------- Ablegespiele: hier Mau-Mau, bei cardUX (UNO) mit Bestätigung in card-shedding.js ----------
 // opts: { id, name, rules, card(c, extra) → HTML, wishes: [[Wert, Beschriftung, Klasse]], wishLabel, lastWord }
 function kitShedding(opts) {
   if(opts.cardUX)return kitSafeShedding(opts);
   let wishFor = null; // Karte, für die gerade eine Farbe gewählt wird
-  let targetFor = null, chosenTarget = null;
-  let callArmed = false; // „Mau“/„UNO“ für den nächsten Zug angesagt
+  let callArmed = false; // „Mau“ für den nächsten Zug angesagt
   function prepare(c, S) {
-    if (opts.needsTarget?.(c, S) && !chosenTarget) { targetFor = c; kit.render(); return; }
     if (opts.needsWish(c, S)) { wishFor = c; kit.render(); return; }
-    send('play', { card: c, call: callArmed, target: chosenTarget, seq: S.g.seq }); chosenTarget = null; callArmed = false; // CARD-ACTION-02: Zugzähler
+    send('play', { card: c, call: callArmed, seq: S.g.seq }); callArmed = false; // CARD-ACTION-02: Zugzähler
   }
   const kit = kitGame({
     id: opts.id, name: opts.name, house: opts.house, sort: opts.sort, prefs: opts.prefs, translate: opts.translate, intro: opts.intro,
-    // Optional presentation hooks; existing shedding games keep their defaults.
-    lobby: opts.lobby, ring: opts.ring, resultExtra: opts.resultExtra,
-    afterRender: opts.afterRender,
     look: (S) => [{ title: I18n.t('Zuletzt gelegt'), html: lookMoves(S.moves, { filter: (m) => /^legt /.test(m.t), n: 10 }) }],
     moveDetail: () => '',
     get rules() { return opts.rules; },
     get short() { return opts.short; },
     peek: true,
     playerInfo: (p) => I18n.html`${p.cards} Karte${p.cards === 1 ? '' : 'n'}${p.last ? ` · <b class="kg-call">${opts.lastWord}</b>` : ''}`,
-    seat: (p, S) => opts.seat?.(p, S) ?? I18n.html`${fanHTML(p.cards)}<span>${p.cards} Karte${p.cards === 1 ? '' : 'n'}</span>${p.last ? `<b class="kg-call">${opts.lastWord}</b>` : ''}`,
+    seat: (p) => I18n.html`${fanHTML(p.cards)}<span>${p.cards} Karte${p.cards === 1 ? '' : 'n'}</span>${p.last ? `<b class="kg-call">${opts.lastWord}</b>` : ''}`,
     hint(S, myTurn) {
       const g = S.g;
-      const special = opts.specialHint?.(S, myTurn); if (special) return special;
       if (g.forgot && g.forgot !== S.you?.id) return I18n.html`<b>${BacklogKit.nameOf(S, g.forgot)} hat „${opts.lastWord.replace('!', '')}“ vergessen</b> – tipp schnell auf „Erwischt!“`;
       if (!myTurn) return I18n.html`${BacklogKit.nameOf(S, S.turnId)} ist dran`;
       if (wishFor) return esc(I18n.t(opts.wishLabel));
@@ -831,28 +825,23 @@ function kitShedding(opts) {
       return n ? opts.playHint(g) : I18n.t('Nichts passt – zieh eine Karte');
     },
     onDrop(src) { if (src.dataset.card) src.click(); }, // Ablage ist das einzige Ziel – Ziehen = Antippen
-    onState(S, prev) {
+    onState(S) {
       if (!S.g?.playable?.includes(wishFor)) wishFor = null; // Karte weg oder nicht mehr spielbar
-      if (targetFor && !S.g?.playable?.includes(targetFor)) { targetFor = null; chosenTarget = null; }
-      if (S.turnId !== S.you?.id) chosenTarget = null;
       if (S.turnId !== S.you?.id) callArmed = false;
-      opts.onState?.(S, prev);
     },
     main(S) {
       const g = S.g;
-      const wishBig = g.wish && opts.wishBadge
+      const wishBig = g.wish
         ? I18n.html`<div class="kg-pile kg-wish" role="status"><div class="kg-wish-badge">${opts.wishBadge(g.wish)}</div><small>Gewünscht: <b>${esc(opts.wishName(g.wish))}</b></small></div>` : '';
-      const wish = g.wish && !opts.wishBadge ? I18n.html`<div class="kg-chip">Gewünscht: <b>${esc(opts.wishName(g.wish))}</b></div>` : '';
       const pending = g.pending ? `<div class="kg-chip warn">${esc(opts.pendingText(g))}</div>` : '';
       const penalty = g.pending ? I18n.html`<span class="kg-penalty" aria-label="Strafe: ${g.pending} Karten ziehen">+${g.pending}</span>` : '';
       return I18n.html`<div class="kg-table">
-        ${opts.tableIntro?.(S) || ''}
         <div class="kg-piles">
-          <div class="kg-pile">${opts.backCard ? opts.backCard(g.deck, S) : backCard(g.deck)}<small>Stapel</small></div>
-          <div class="kg-pile kg-discard ${opts.pileClass ? opts.pileClass(g) : ''}" data-drop="discard">${g.top ? opts.card(g.top, { cls: 'big', attrs: 'disabled' }, S) : ''}${penalty}<small>Ablage</small></div>
+          <div class="kg-pile">${backCard(g.deck)}<small>Stapel</small></div>
+          <div class="kg-pile kg-discard" data-drop="discard">${g.top ? opts.card(g.top, { cls: 'big', attrs: 'disabled' }, S) : ''}${penalty}<small>Ablage</small></div>
           ${wishBig}
         </div>
-        <div class="kg-chips">${wish}${pending}</div>${opts.extraMain?.(S) || ''}
+        <div class="kg-chips">${pending}</div>
       </div>`;
     },
     dock(S, myTurn) {
@@ -864,9 +853,7 @@ function kitShedding(opts) {
         attrs: `data-g="card" data-card="${c}" data-peek="${c}:${i}" ${myTurn && playable.has(c) ? `data-drag="${c}"` : ''} ${myTurn ? '' : 'disabled'}`,
       }, S)).join('');
       let acts = '';
-      if (myTurn && targetFor) {
-        acts = I18n.html`<div class="kg-acts">${S.players.filter((p) => p.inRound && p.id !== S.you.id && !p.eliminated).map((p) => I18n.html`<button class="btn" data-g="target" data-target="${esc(p.id)}">${esc(p.name)} (${p.cards} Karten)</button>`).join('')}<button class="btn btn-ghost" data-g="nowish">Abbrechen</button></div>`;
-      } else if (myTurn && wishFor) {
+      if (myTurn && wishFor) {
         const wishes = typeof opts.wishes === 'function' ? opts.wishes(S) : opts.wishes;
         acts = I18n.html`<div class="kg-wishes" role="group" aria-label="${esc(I18n.t(opts.wishLabel))}">${wishes.map(([v, l, cls]) => `<button class="btn wish ${cls}" data-g="wish" data-wish="${v}">${l}</button>`).join('')}</div>
           <button class="btn btn-ghost" data-g="nowish">Abbrechen</button>`;
@@ -879,21 +866,16 @@ function kitShedding(opts) {
       }
       if (g.forgot === S.you?.id) acts = `<button class="btn btn-call" data-g="late">${opts.lastWord}</button>` + acts;
       else if (g.forgot) acts = I18n.html`<button class="btn btn-call catch" data-g="catch">Erwischt! (+2 für ${BacklogKit.nameOf(S, g.forgot)})</button>` + acts;
-      acts = opts.specialDock?.(S, myTurn) ?? acts;
       return I18n.html`<div class="kg-hand" role="group" aria-label="Deine Karten">${hand}</div><div class="kg-acts">${acts}</div>`;
     },
     onClick(t, S, e) {
-      if (opts.onClick?.(t, S)) return;
       const g = t.dataset.g;
       // CARD-ACTION-02: Der zweite Klick eines Doppelklicks träfe nach dem Neuzeichnen die nächste Karte – ignorieren.
-      if (e?.detail > 1 && (g === 'card' || g === 'wish' || g === 'target')) return;
-      if (g === 'card') {
-        const c = t.dataset.card;
-        chosenTarget = null; prepare(c, S);
-      } else if (g === 'target') { const c = targetFor; targetFor = null; chosenTarget = t.dataset.target; prepare(c, S); }
-      else if (g === 'wish') { send('play', { card: wishFor, wish: t.dataset.wish, call: callArmed, target: chosenTarget, seq: S.g.seq }); wishFor = null; callArmed = false; chosenTarget = null; }
+      if (e?.detail > 1 && (g === 'card' || g === 'wish')) return;
+      if (g === 'card') prepare(t.dataset.card, S);
+      else if (g === 'wish') { send('play', { card: wishFor, wish: t.dataset.wish, call: callArmed, seq: S.g.seq }); wishFor = null; callArmed = false; }
       else if (g === 'call') { callArmed = !callArmed; kit.render(); }
-      else if (g === 'nowish') { wishFor = null; targetFor = null; chosenTarget = null; kit.render(); }
+      else if (g === 'nowish') { wishFor = null; kit.render(); }
       else if (g === 'draw') send('draw');
       else if (g === 'pass') send('pass');
       else if (g === 'catch') send('catch');

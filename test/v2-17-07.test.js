@@ -18,7 +18,7 @@ import { tempDir } from './helpers/temp-dir.js';
 import { cookieBrowser } from './helpers/http.js';
 
 const SECRET = 'test-secret-v2-17-07', ADMIN = 'admin-v2-17-pw';
-const ANNA = 'a1'.repeat(16), BEN = 'b2'.repeat(16), CARA = 'c3'.repeat(16), OLD = 'd4'.repeat(32 / 2);
+const ANNA = 'a1'.repeat(16), BEN = 'b2'.repeat(16), CARA = 'c3'.repeat(16);
 const REVIEW = '11111111-2222-3333-4444-555555555555', PRIVATE_REVIEW = '66666666-7777-8888-9999-000000000000';
 const ROUND = 'f'.repeat(16), ROUND2 = 'e'.repeat(16);
 let server, URL, dataDir, gid = {};

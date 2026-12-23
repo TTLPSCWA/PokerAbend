@@ -13,7 +13,7 @@ function kitSafeShedding(opts){
     if(result?.ok&&selectedKey===key)clear();kit.render();
   }
   const kit=kitGame({
-    id:opts.id,name:opts.name,cardUX:true,ring:opts.ring,lobby:opts.lobby,house:opts.house,sort:opts.sort,prefs:opts.prefs,translate:opts.translate,resultExtra:opts.resultExtra,afterRender:opts.afterRender,hostExtra:opts.hostExtra,
+    id:opts.id,name:opts.name,cardUX:true,ring:opts.ring,lobby:opts.lobby,house:opts.house,sort:opts.sort,resultExtra:opts.resultExtra,afterRender:opts.afterRender,hostExtra:opts.hostExtra,
     get rules(){return opts.rules;},get short(){return opts.short;},get intro(){return opts.intro;},
     look:(S)=>[{title:I18n.t('Zuletzt gelegt'),html:lookMoves(S.moves,{filter:(m)=>/^legt /.test(m.t),n:10})}],moveDetail:()=>'',
     playerInfo:(p)=>I18n.html`${p.cards} Karten`,seat:(p,S)=>opts.seat?.(p,S),onClear:clear,
@@ -32,8 +32,8 @@ function kitSafeShedding(opts){
       return S.g.playable.length?tx('Karte auswählen. Erst die Bestätigung spielt sie aus.','Select a card. Only confirmation plays it.'):tx('Keine Karte passt – zieh eine Karte.','No card fits — draw a card.');
     },
     main(S){
-      const g=S.g,r=selected(),can=legal(S,r),wishBig=g.wish&&opts.wishBadge?I18n.html`<div class="kg-pile kg-wish" role="status"><div class="kg-wish-badge">${opts.wishBadge(g.wish)}</div><small>Gewünscht: <b>${esc(opts.wishName(g.wish))}</b></small></div>`:'';
-      return I18n.html`<div class="kg-table">${opts.tableIntro?.(S)||''}<div class="kg-piles"><div class="kg-pile">${opts.backCard?opts.backCard(g.deck,S):backCard(g.deck)}<small>Stapel</small></div><div class="kg-pile kg-discard ${opts.pileClass?.(g)||''} ${can?'cix-target':''}" data-drop="discard">${g.top?opts.card(g.top,{cls:'big',attrs:'disabled'},S):''}${g.pending?`<span class="kg-penalty">+${g.pending}</span>`:''}${can?`<button type="button" class="cix-discard-button" data-g="play-selected" aria-label="${tx('Ausgewählte Karte hier ausspielen','Play selected card here')}"><span>${tx('Hier ausspielen','Play here')}</span></button>`:''}<small>Ablage</small></div>${wishBig}</div><div class="kg-chips">${g.pending?`<div class="kg-chip warn">${esc(opts.pendingText(g))}</div>`:''}${g.wish&&!opts.wishBadge?`<div class="kg-chip">${esc(opts.wishName(g.wish))}</div>`:''}</div>${opts.extraMain?.(S)||''}</div>`;
+      const g=S.g,r=selected(),can=legal(S,r);
+      return I18n.html`<div class="kg-table">${opts.tableIntro?.(S)||''}<div class="kg-piles"><div class="kg-pile">${opts.backCard?opts.backCard(g.deck,S):backCard(g.deck)}<small>Stapel</small></div><div class="kg-pile kg-discard ${opts.pileClass?.(g)||''} ${can?'cix-target':''}" data-drop="discard">${g.top?opts.card(g.top,{cls:'big',attrs:'disabled'},S):''}${g.pending?`<span class="kg-penalty">+${g.pending}</span>`:''}${can?`<button type="button" class="cix-discard-button" data-g="play-selected" aria-label="${tx('Ausgewählte Karte hier ausspielen','Play selected card here')}"><span>${tx('Hier ausspielen','Play here')}</span></button>`:''}<small>Ablage</small></div></div><div class="kg-chips">${g.pending?`<div class="kg-chip warn">${esc(opts.pendingText(g))}</div>`:''}${g.wish?`<div class="kg-chip">${esc(opts.wishName(g.wish))}</div>`:''}</div>${opts.extraMain?.(S)||''}</div>`;
     },
     dock(S,mine){
       const g=S.g,r=selected(),can=legal(S,r),hand=kit.cards().map(({card:c,key})=>opts.card(c,{cls:`${mine&&g.playable.includes(c)?'can':''} ${selectedKey===key?'sel cix-selected':''}`,attrs:`data-g="card" data-card="${esc(c)}" data-card-key="${esc(key)}" aria-pressed="${selectedKey===key}" ${mine&&g.playable.includes(c)?`data-drag="${esc(key)}"`:''} ${mine?'':'disabled'}`},S)).join('');

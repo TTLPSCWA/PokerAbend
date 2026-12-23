@@ -165,7 +165,7 @@ test('Finale: eine Aufgabe für alle, bis zu 3 Stimmen auf verschiedene fremde A
 });
 
 test('Zeit abgelaufen: leere Antworten stehen als „(keine Antwort)“ zur Wahl, beide leer = keine Abstimmung', () => {
-  const { r, ids: [a, b, c] } = room(3);
+  const { r, ids: [a, , c] } = room(3);
   r.start(a);
   r.answer(a, 0, 'Nur eine Antwort');
   r.next(a); // Host beendet die Schreibphase: alles andere bleibt leer

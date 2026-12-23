@@ -108,7 +108,7 @@ test('Reactor Emergency: the host cannot skip an unsolved reactor; the overheati
  const {r:q,host:h,people:[c,d]}=party('reaktor-notfall',2,{rounds:2,penaltySecs:60,heatSecs:60});try{const s=q.cur.solution,wrong=s.replace(/\d$/,x=>String((Number(x)+1)%10));code(q,c,wrong);code(q,d,wrong);assert.equal(q.stage,'reveal');assert.equal(q.failed,true);q.next(h);assert.equal(q.phase,'over');assert.deepEqual(q.result.winners,[]);}finally{q.dispose();}
 });
 test('Reactor Emergency: bots read their clues aloud, deduce the unique code and adopt a human proposal; 40 all-bot-plus-oracle games finish',()=>{
- for(let n=0;n<40;n++){const count=2+n%7,{r,host,people}=party('reaktor-notfall',count,{rounds:1+n%3},true,n);try{let guard=0;while(r.phase==='playing'&&guard++<400){if(r.stage==='reveal'){r.next(host);continue;}const id=r.botDue();assert.ok(id,'bots stuck '+n);r.botStep(id);}
+ for(let n=0;n<40;n++){const count=2+n%7,{r,host}=party('reaktor-notfall',count,{rounds:1+n%3},true,n);try{let guard=0;while(r.phase==='playing'&&guard++<400){if(r.stage==='reveal'){r.next(host);continue;}const id=r.botDue();assert.ok(id,'bots stuck '+n);r.botStep(id);}
   assert.equal(r.phase,'over');assert.equal(r.result.winners.length,count);assert.ok(Object.values(r.result.points).every(v=>v>=100&&v%100===0));assert.equal(r.failed,false);}finally{r.dispose();}}
  const {r}=party('reaktor-notfall',3,{rounds:1},true);try{const shared=r.gameView(null).shared;assert.ok(shared.length>=3);assert.ok(shared.every(x=>r.order.includes(x.by)&&x.clue&&x.text.length===2));assert.ok(!('result'in r.gameView(null)));}finally{r.dispose();}
 });

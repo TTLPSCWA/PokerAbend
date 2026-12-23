@@ -7,6 +7,7 @@ import { loadPalette, PALETTES } from '../public/sound/engine.js';
 // Das Modul importiert /motion/motion.js mit absolutem Browserpfad; die reinen Helfer werden deshalb aus dem Quelltext geladen.
 const source = readFileSync(new URL('../public/games/poker/experience.js', import.meta.url), 'utf8');
 const pure = source.slice(source.indexOf('const seats'), source.indexOf('const host = globalThis')).replaceAll('export ', '');
+// eslint-disable-next-line no-new-func -- führt nur den eigenen Quelltext aus
 const { actions, boardNew, showdown, runout } = new Function(`${pure}; return { actions, boardNew, showdown, runout };`)();
 
 const seat = (id, extra = {}) => ({ id, bet: 0, stack: 1000, folded: false, allIn: false, lastAction: null, ...extra });

@@ -1,7 +1,6 @@
 // Spieleabend – gemeinsamer Teil im Browser: Startseite mit Spielauswahl, Lobby, Verbindung, Dialoge.
 // Die Spiele selbst liegen unter /games/<id>/<id>.js (+ .css) und melden sich mit registerGame() an.
 // Alles hier ist für die Spiele sichtbar ($, esc, store, prefs, socket, send, toast, ask, beep …).
-/* global io */
 'use strict';
 const $ = (sel, el = document) => el.querySelector(sel);
 // ADMIN-GAMES-01: eine Sortierung für alle Spielelisten (deutsch, Zahlen numerisch); Kategorien bleiben getrennt

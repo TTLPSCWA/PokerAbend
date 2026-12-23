@@ -97,7 +97,7 @@ for (const [game, { write, vote }] of Object.entries(writing)) {
     room.players.get(watcher).kicked = true; assert.equal(room.mayVote(watcher, step), false);
     const steps = room.steps.length, voters = room.waiting('vote'); assert.ok(voters.length && !voters.some((id) => mayNot.includes(id)));
     vote(room, voters[0]); if (room.step() === step) assert.equal(room.isReady(voters[0]), true);
-    for (let n = 0; n < 20 && room.stage === 'vote'; n++) for (const id of room.waiting('vote')) { vote(room, id); break; }
+    for (let n = 0; n < 20 && room.stage === 'vote'; n++) { const [id] = room.waiting('vote'); if (id) vote(room, id); }
     assert.equal(room.stage, 'reveal'); assert.equal(room.results.length, steps);
   });
 }

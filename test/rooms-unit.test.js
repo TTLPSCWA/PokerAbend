@@ -167,7 +167,7 @@ test('Zeichenräume: Speichern und Laden – Spieler, Plätze und Einstellungen 
   assert.equal(back.scores[ids[0]], 5);
   assert.equal(back.phase, 'lobby');
   assert.equal(back.hostId, ids[0]);
-  assert.doesNotThrow(() => { back.sit; back.start(ids[0]); });
+  assert.doesNotThrow(() => { back.start(ids[0]); });
   assert.equal(back.phase, 'playing');
 });
 test('Zeichenräume: Reconnect – wer offline ist, blockiert die Stufe nicht, und kehrt mit demselben Platz zurück', () => {

@@ -59,7 +59,6 @@ test('Solo five: all boards at six viewport sizes, three difficulties, local-onl
 
 test('Solo five touch: actual touch swipes and taps drive the snake, crates, pairs, flags and pixel marks',async({page,app},info)=>{
  test.skip(info.project.name!=='mobil','Actual touch emulation belongs to the phone project.');await login(page,app);
- const cdp=await page.context().newCDPSession(page);
  const swipeOn=async(selector,dx,dy)=>{const b=await page.locator(selector).boundingBox();await swipe(page,{x:b.x+b.width/2,y:b.y+b.height/2},{dx,dy,steps:1});};
  await route(page,'snake');await start(page);await swipeOn('.snake-field',0,-50);await expect.poll(async()=>{const s=await saved(page,'snake');return s.direction==='up'||s.queue.includes('up');}).toBe(true);await page.locator('.sp-common [data-action=pause]').tap();expect((await saved(page,'snake')).paused).toBe(true);
  await route(page,'sokoban');await start(page,'easy','first');await swipeOn('.warehouse-field',45,0);expect((await saved(page,'sokoban')).moves).toBe(1);await page.evaluate(()=>{window.touchAudit=[];for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>window.touchAudit.push({type,dir:e.target.closest('[data-dir]')?.dataset.dir,cell:e.target.closest('[data-cell]')?.dataset.cell}),true);});await page.locator('[data-dir=up]').tap();await expect(page.locator('.sp-result')).toBeVisible();

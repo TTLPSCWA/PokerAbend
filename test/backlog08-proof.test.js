@@ -1,7 +1,7 @@
 // BACKLOG-08 Nachweise: vier verifizierte Spiele, echter Feature-Commit, Screenshot- und Quellhashes.
 import test from 'node:test';import {evidenceSource} from './evidence-sources.js';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
 import {GAMES,PLANNED} from '../games/index.js';import {BOTS} from '../games/bots.js';import {resolvedRoadmap} from '../games/roadmap.js';
-const read=p=>readFileSync(new URL('../'+p,import.meta.url)),json=p=>JSON.parse(read(p)),hash=data=>createHash('sha256').update(data).digest('hex'),lf=p=>hash(read(p).toString('utf8').replaceAll('\r\n','\n'));
+const read=p=>readFileSync(new URL('../'+p,import.meta.url)),json=p=>JSON.parse(read(p)),hash=data=>createHash('sha256').update(data).digest('hex');
 const ids=['geschenkfaenger','rhythmus-rausch','stillgestanden','bomben-duell'];
 
 test('BACKLOG-08 proof: exactly four verified games, real feature commit and the original 41-item denominator',()=>{
