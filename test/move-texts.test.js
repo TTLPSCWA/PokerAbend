@@ -8,7 +8,7 @@ import { GAMES } from '../games/index.js';
 import { ownRoom, rolls } from './helpers/rooms.js';
 import { randomFleet } from '../games/schiffe/room.js';
 import { atTurn, pokerRoom } from './helpers/poker.js';
-import { seeded } from './helpers/seeded-random.js';
+import { seedAll, seeded } from './helpers/seeded-random.js';
 
 /** Regulärer Ausdruck aus der Client-Datei: der erste nach der angegebenen Stelle */
 function clientPattern(file, place) {
@@ -49,7 +49,8 @@ test('Mensch ärgere Dich nicht: gewürfelte Augen und das Ziel lösen Klang und
   assert.ok(readFileSync(new URL('../public/games/huetchen/experience.js', import.meta.url), 'utf8').includes("a.text === 'ins Ziel'"));
 });
 
-test('Schwimmen: die Liste zeigt jeden Tausch, aber kein Schieben oder Klopfen', () => {
+test('Schwimmen: die Liste zeigt jeden Tausch, aber kein Schieben oder Klopfen', (t) => {
+  seedAll(t, 1210); // Bekommt beim Geben jemand 31 oder drei Asse, wird sofort neu gegeben und ein anderer fängt an
   const pattern = clientPattern('schwimmen/schwimmen.js', 'filter: (m) => '), { room, start, texts } = table('schwimmen', { passing: true }, ['Anna', 'Ben', 'Cem']), [a, b, c] = start();
   room.hands = { [a]: ['7s', '8h', '9d'], [b]: ['7h', '8d', '9c'], [c]: ['7d', '8c', '9s'] };
   room.middle = ['Ts', 'Qh', '7c'];
