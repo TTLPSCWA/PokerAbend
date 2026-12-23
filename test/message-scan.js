@@ -17,7 +17,7 @@ const SINKS = { spoken: 'fixed', refusal: 'fixed', word: 'words' };
 const TEXT_MAKERS = new Set(['msg', 'word', 'number', 'joined', 'pair', 'filled']);
 const LETTER = /\p{L}/u;
 
-function parse(file, text) {
+export function parse(file, text) {
   const [fatal] = parser.verify(text, { languageOptions: { sourceType: 'module', ecmaVersion: 'latest' } }).filter((m) => m.fatal);
   if (fatal) throw new Error(`${file}: ${fatal.message}`);
   const { ast, visitorKeys, scopeManager } = parser.getSourceCode(), nodes = [];
@@ -34,7 +34,7 @@ const nameOf = (fn) => fn.id?.name ?? (['MethodDefinition', 'Property'].includes
 const functionOf = (node) => { let at = node.parent; while (at && !isFunction(at)) at = at.parent; return at; };
 const keyOf = (property) => (property.computed ? null : property.key?.name ?? String(property.key?.value));
 /** a ? b : c, a || b: jeder mögliche Ausgang */
-const outcomes = (node) => (node.type === 'ConditionalExpression' ? [...outcomes(node.consequent), ...outcomes(node.alternate)]
+export const outcomes = (node) => (node.type === 'ConditionalExpression' ? [...outcomes(node.consequent), ...outcomes(node.alternate)]
   : node.type === 'LogicalExpression' ? [...(node.operator === '&&' ? [] : outcomes(node.left)), ...outcomes(node.right)]
     : node.type === 'AssignmentPattern' ? outcomes(node.right) : [node]);
 /** Kurzname einer Textquelle: judge(this.dice[id]).name → judge().name */

@@ -136,8 +136,9 @@ export const consistency = {
       return from.mode === 'out' && to.mode === 'in' && from.region !== to.region && (!manifest || manifest.good === from.good && manifest.good === to.good);
     }),
   Forschung: (data, phase) => Object.keys(data.research).every((id) => phase >= research[id].phase && (!research[id].prior || Boolean(data.research[research[id].prior]))),
+  // Voll beliefert und noch aktiv ist erlaubt: Die Automatik kann einen zurückgelegten Auftrag wieder aufnehmen, abgerechnet wird er im nächsten Schritt
   Auftragsstand: (data, phase) => [...data.activeOrders, ...data.completeOrders].every((id) => phase >= orders[id].phase) &&
-    data.activeOrders.every((id) => !data.completeOrders.includes(id) && read(data, delivered(id)) < units(orders[id].amount)) &&
+    data.activeOrders.every((id) => !data.completeOrders.includes(id) && read(data, delivered(id)) <= units(orders[id].amount)) &&
     data.completeOrders.every((id) => read(data, delivered(id)) === units(orders[id].amount)),
   Dockbuchungen: (data) => data.manual.every(({ kind, region, good: item, amount: qty, order: id }) => {
     if (kind === 'sell') return Object.hasOwn(prices, item);

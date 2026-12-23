@@ -1,4 +1,5 @@
 import { test, expect, login, selectGame } from './helpers.js';
+import { hostRoom } from './table.js';
 import { expectRoomAction as command } from './room-action.js';
 
 // Replace only the UI timers under test. Socket.IO and the rest of the app keep their real clocks.
@@ -119,6 +120,22 @@ for (const game of ['poker', 'omaha']) {
     expect(await page.evaluate(() => lastState.code)).not.toBe(code);
     await expect(page.locator('#seb')).toBeHidden();
     expect(await active(page, 'joke')).toBe(0);
+  });
+}
+
+for (const [game, opener, dialog] of [['monopoly', '#kg-main [data-g="field"][data-field="1"]', '#mo-dialog'], ['monopoly-deal', '#kg-dock [data-g="card"]:enabled', '#md-dialog']]) {
+  test(`${game}: „Zurück“ schließt einen offenen Dialog, statt ihn mit toten Knöpfen über der Startseite stehen zu lassen`, async ({ page, app }) => {
+    await hostRoom(page, app, game, { bots: 1, settings: { turnTime: 0 }, start: true });
+    await page.locator(opener).first().click();
+    await expect(page.locator(dialog)).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#hub')).toBeVisible();
+    await expect(page.locator(dialog)).toBeHidden();
+    await page.goForward();
+    await page.locator(opener).first().click();
+    await expect(page.locator(dialog)).toBeVisible();
+    await page.locator(`${dialog} .panel-head .icon-btn`).click();
+    await expect(page.locator(dialog)).toBeHidden();
   });
 }
 

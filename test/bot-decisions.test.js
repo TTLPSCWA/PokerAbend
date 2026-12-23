@@ -41,7 +41,11 @@ test('stürzt ein Prozess ab, endet nur sein Auftrag mit einem erlaubten Zug; de
 });
 
 test('läuft die Zeit ab, gilt der beste bis dahin gemeldete Zug', async (t) => {
-  const { decide } = setup(t, `reply({ best: { method: 'drop', args: [2] } }); reply({ best: { method: 'drop', args: [5] } }); for (;;);`, { wallMs: 400 });
+  const { decide } = setup(t, `
+    if (job.level === 'easy') return reply({ done: true, action: { method: 'drop', args: [1] } });
+    reply({ best: { method: 'drop', args: [2] } }); reply({ best: { method: 'drop', args: [5] } }); for (;;);`, { wallMs: 400 });
+  // Auch das Starten zählt zur Frist und dauert auf einer ausgelasteten Maschine länger als sie: erst messen, wenn der Prozess bereitsteht
+  for (let i = 0; (await decide('easy')).args[0] !== 1; i++) assert.ok(i < 25, 'der Rechenprozess startet nicht');
   assert.deepEqual(await decide('hard'), drop(5));
 });
 

@@ -203,14 +203,16 @@ export class Room extends TurnRoom {
   }
 
   // ---------- Zeit und Bots ----------
+  // Zeit abgelaufen: Der Zug wird zu Ende gespielt, auch was andere dafür noch abwerfen müssen
+  expireTurn() { this.onTimeout(null); }
+  // Für einen einzelnen Platz: Wer nicht am Zug ist, trifft nur seine eine fällige Entscheidung; fremde bleiben offen
   onTimeout(id) {
     const s = this.s, round = this.roundNo;
     if (!s) return;
-    const start = this.currentId, setupAt = s.stage === 'setup' ? s.setup.i : -1;
+    const start = this.currentId, setupAt = s.stage === 'setup' ? s.setup.i : -1, single = !!id && id !== s.cur;
     for (let i = 0; i < 80 && this.phase === 'playing' && this.roundNo === round && this.s === s; i++) {
-      let actor = s.cur, single = false;
-      if (s.stage === 'discard') actor = Object.keys(s.discard)[0];
-      else if (s.stage === 'main' && s.offer && id !== s.cur && s.offer.res[id] === null) { actor = id; single = true; }
+      let actor = single ? id : s.cur;
+      if (s.stage === 'discard') actor = !id ? Object.keys(s.discard)[0] : s.discard[id] ? id : null;
       if (!actor) break;
       this.apply(actor, fallback({ game: 'staedtehandel', id: actor, g: this.gameView(actor) }));
       if (single || this.currentId !== start || (setupAt >= 0 && (s.stage !== 'setup' || s.setup.i !== setupAt))) break; // im Aufbau genau ein Platz, sonst bis der Zug weitergeht

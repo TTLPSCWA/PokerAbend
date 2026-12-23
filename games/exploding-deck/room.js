@@ -54,7 +54,8 @@ export class Room extends TurnRoom {
   // Nach einer Aktion läuft die gemeinsame Einspruchsfrist, sonst die Bedenkzeit; jeder Einspruch startet die Uhr neu.
   turnMs(){return this.pending?Math.max(1,this.pending.deadline-this.clock.now()):super.turnMs();}
   turnKey(){return `${this.roundNo}:${this.revision}:${this.stage}:${this.pending?.nopeCount||0}`;}
-  onTimeout(id){if(this.pending)return this.resolveAction();const d={key:this.key,revision:this.revision};if(this.stage==='insert')return this.insertBomb(id,{...d,index:this.randomInt(this.deck.length+1)});if(this.stage==='gift')return this.giveCard(id,{...d,card:this.hands[id][0].id});return this.drawCard(id,d);}
+  expireTurn(){this.onTimeout(this.pending?null:this.currentId);}
+  onTimeout(id){const p=this.pending;if(p)return id?this.passReaction(id,{key:this.key,actionId:p.id,chain:p.nopeCount}):this.resolveAction();const d={key:this.key,revision:this.revision};if(this.stage==='insert')return this.insertBomb(id,{...d,index:this.randomInt(this.deck.length+1)});if(this.stage==='gift')return this.giveCard(id,{...d,card:this.hands[id][0].id});return this.drawCard(id,d);}
   botDue(){if(this.phase!=='playing')return null;if(this.pending)return [...this.alive].find(id=>this.players.get(id)?.bot&&!this.pending.passed.has(id))||null;return this.players.get(this.currentId)?.bot?this.currentId:null;}
   botStep(id,rng=Math.random){const action=decide(this.gameView(id),id,'medium',rng);return this[action.method](id,...action.args);}
   publicPlayer(p){return {cards:this.hands[p.id]?.length||0,eliminated:this.phase!=='lobby'&&this.order.includes(p.id)&&!this.alive.has(p.id)};}

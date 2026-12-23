@@ -77,3 +77,19 @@ test('Hold’em: Folden trotz möglichem Check fragt nach und gilt erst mit der 
   await dialog.getByRole('button', { name: 'Trotzdem folden', exact: true }).click();
   await expect.poll(() => page.evaluate(() => lastState.hand.done)).toBe(true);
 });
+
+test('Hold’em: Die eigene Restzeit läuft weiter, wenn man einen Einsatz auswählt', async ({ page, app }) => {
+  await hostRoom(page, app, 'poker', { sit: false });
+  await page.locator('[data-sit]').first().click();
+  await command(page, 'addBot');
+  await command(page, 'settings', { turnTime: 60, autoNext: false });
+  await command(page, 'start');
+  await expect(page.locator('#dock [data-preset]').first()).toBeVisible({ timeout: 15000 });
+  const seconds = async () => Number(await page.locator('#dock [data-myclock] b').textContent());
+  for (const choose of [() => page.locator('#dock [data-preset]').first().click(), () => page.locator('#raise-num').fill('100').then(() => page.locator('#raise-num').blur())]) {
+    await choose();
+    await expect(page.locator('#dock [data-myclock] b')).toHaveText(/^\d+$/); // die Leiste ist neu, die Uhr darin auch
+    const now = await seconds();
+    await expect.poll(seconds).toBeLessThan(now);
+  }
+});

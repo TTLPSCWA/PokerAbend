@@ -2,6 +2,16 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.35.1 – 23. Dezember 2026
+
+- Schwimmen und Würfelpoker: Nach einer Runde mit Verlierer legte sich eine rötliche Fläche über den ganzen Tisch und verdeckte die Knöpfe zum Würfeln, Tauschen und Schieben. Jetzt ist nur noch die Zeile in der Liste rot.
+- Poker und Omaha: Deine Restzeit läuft weiter, wenn du „½ Pot“, „Pot“ oder einen eigenen Einsatz auswählst. Bisher stand dort bis zu deinem Zug nur ein Strich.
+- Monopoly und Monopoly Deal: „Zurück“ schließt einen offenen Dialog. Bisher blieb er mit toten Knöpfen über der Startseite stehen, am Handy half nur Neuladen.
+- Dreifach-Kniffel: Steht jemand während der Partie auf, sehen die anderen weiter den aktuellen Stand.
+- Scheitert ein Computerzug, entscheidet der Ersatz nur noch für diesen Bot. Bei Hearts, Schatzinsel, 6 nimmt!, Exploding-Deck und Städtehandel nahm er bisher auch den Mitspielern die Wahl ab. In Spielen ohne Ersatzzug bekommt der Host jetzt eine Meldung, statt dass der Bot es endlos weiter versucht.
+- Fabrik: Ein voll belieferter Auftrag, den die Automatik wieder aufnimmt, verhindert das Speichern nicht mehr.
+- Tickendes Paket auf Englisch: In der Spielerleiste steht wieder, wer das Paket hat.
+
 ## 3.35.0 – 23. Dezember 2026
 
 - Englisch: Am Tisch steht jetzt alles auf Englisch da, was die anderen tun: Züge, Verlauf, Ergebnis am Rundenende, Ereigniskarten, Abrechnungen und der Grund, wenn etwas nicht geht. Bisher stand dort meist der deutsche Satz. Wer Deutsch spielt, sieht am selben Tisch weiter Deutsch.

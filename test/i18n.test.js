@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameList } from '../games/index.js';
 import { i18nContext } from './i18n-harness.js';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { outcomes, parse } from './message-scan.js';
 import { PARTY_ENGLISH, bilingual } from '../games/party-english.js';
 import { GAMES } from '../games/index.js';
 import { parseNumber } from '../games/schaetzmeister/room.js';
@@ -143,4 +144,21 @@ test('Language: text and accessibility originals on the same element survive swi
   const root = { querySelectorAll: (selector) => ['[data-i18n]', '[data-i18n-attrs]'].includes(selector) ? [el] : [] };
   c.I18n.staticText(root); assert.equal(el.textContent, 'Games'); assert.equal(attributes.title, 'Games');
   c.I18n.select('de'); c.I18n.staticText(root); assert.equal(el.textContent, 'Spiele'); assert.equal(attributes.title, 'Spiele');
+});
+test('Language: Every value of a page text also appears in the English version', () => {
+  const { I18n: i } = i18nContext({}, 'en'), lost = [];
+  i.configureGames(Object.values(GAMES).map((g) => ({ ...g })));
+  let templates = 0;
+  for (const file of readdirSync('public', { recursive: true }).map((f) => `public/${f}`.replaceAll('\\', '/')).filter((f) => f.endsWith('.js') && !/\/vendor\/|-en\.js$/.test(f))) {
+    const { nodes, code } = parse(file, readFileSync(file, 'utf8'));
+    for (const { type, tag, quasi, loc } of nodes) {
+      if (type !== 'TaggedTemplateExpression' || tag.object?.name !== 'I18n' || !quasi.expressions.length) continue;
+      const marks = quasi.expressions.map((_, k) => `⟦${k}⟧`), english = i[tag.property.name](quasi.quasis.map((q) => q.value.cooked), ...marks);
+      templates++;
+      // „Karte${n === 1 ? '' : 'n'}“: Eine deutsche Wortform darf wegfallen, alles andere nicht
+      quasi.expressions.forEach((e, k) => { if (!english.includes(marks[k]) && !outcomes(e).every((o) => o.type === 'Literal' && /^\p{L}*$/u.test(o.value))) lost.push(`${file}:${loc.start.line} \${${code(e)}}`); });
+    }
+  }
+  assert.ok(templates > 700, `${templates} Vorlagen gefunden`);
+  assert.deepEqual(lost, []);
 });

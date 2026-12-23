@@ -89,8 +89,8 @@ export class Room extends TurnRoom {
   // Verdeckt gewählt wird gleichzeitig, das Aufdecken läuft von allein weiter
   turnMs() { return this.stage === 'reveal' ? 650 : super.turnMs(); }
   turnKey() { return `${this.roundNo}:${this.deal}:${this.trick}:${this.stage}:${this.index}`; }
-  onTimeout() {
-    if (this.stage === 'pick') for (const id of this.order) { if (this.chosen[id] === undefined) this.choose(id, this.hands[id][randomInt(this.hands[id].length)]); }
+  onTimeout(only) {
+    if (this.stage === 'pick') for (const id of only ? [only] : this.order) { if (this.chosen[id] === undefined) this.choose(id, this.hands[id][randomInt(this.hands[id].length)]); }
     else if (this.stage === 'row') this.takeRow(this.currentId, cheapestRow(this.rows, this.allowed(this.queue[this.index].card)));
     else if (this.stage === 'reveal') this.resolve();
   }

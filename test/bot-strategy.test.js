@@ -5,7 +5,7 @@ import { fakeClock, settle } from './helpers/clock.js';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
 import { botColumn, COLS, ROWS } from '../games/viergewinnt/room.js';
-import { addBot, brokeBot, createBotRunner } from '../server/bots.js';
+import { addBot, brokeBot, createBotRunner, nextBot } from '../server/bots.js';
 import { seedAll } from './helpers/seeded-random.js';
 
 function room2(t, game, settings = {}) {
@@ -150,4 +150,80 @@ test('Bot-Zug schlägt fehl: Ersatzzug wie bei abgelaufener Zeit, die Runde hän
     assert.deepEqual(boardCounts, attempts.map((_, index) => index + 1), 'Jeder Ersatzzug belegt genau ein Feld');
     assert.equal(room.busy, false, 'Runde wurde trotz Fehler zu Ende gespielt');
   } finally { BOTS.viergewinnt = original; console.error = errors; runner.close(); room.dispose(); }
+});
+
+/** Tisch, an dem jeder Computerzug scheitert: tick() lässt den nächsten versuchen. Erst sitzen die Menschen, dann die Bots. */
+function brokenBots(t, game, { people = 1, bots = 2 } = {}) {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 100000 });
+  const r = GAMES[game].create('STRAT', { turnTime: 0 }, () => {}); r.game = game;
+  const humans = Array.from({ length: people }, (_, i) => r.addPlayer(['Anna', 'Ben'][i], null));
+  for (const p of humans) { p.connected = true; r.sit(p.id); }
+  const helpers = Array.from({ length: bots }, () => addBot(r, humans[0].id));
+  const original = BOTS[game], errors = console.error, seen = { tries: 0 };
+  const fail = () => { seen.tries++; throw new Error('kaputt'); };
+  BOTS[game] = fail; console.error = () => {};
+  const runner = createBotRunner({ isCurrent: () => true, notify: () => {}, delay: 1, decisions: { decide: async () => fail(), close() {} } });
+  t.after(() => { BOTS[game] = original; console.error = errors; runner.close(); r.dispose(); });
+  r.start(humans[0].id);
+  const tick = async () => { runner.sync(r); t.mock.timers.tick(1); await settle(); };
+  return { r, humans, helpers, seen, tick, warned: () => r.log.filter((l) => l.text.startsWith('Computerzug fehlgeschlagen')).length };
+}
+
+const SHARED = { // gemeinsame Entscheidung zu Beginn der Partie → woran man sieht, dass jemand sie getroffen hat
+  hearts: { stage: 'pass', done: (r, id) => !!r.passes[id] },
+  schatzinsel: { stage: 'hide', done: (r, id) => !!r.hidden[id] },
+  'sechs-nimmt': { stage: 'pick', done: (r, id) => r.chosen[id] !== undefined },
+};
+for (const [game, { stage, done }] of Object.entries(SHARED)) {
+  test(`${game}: Scheitert ein Computerzug in der gemeinsamen Entscheidung, bleibt die der Menschen offen`, async (t) => {
+    const { r, humans, helpers, tick } = brokenBots(t, game, { people: 2 });
+    assert.equal(r.stage, stage);
+    for (let i = 0; i < 4; i++) await tick();
+    for (const p of humans) assert.equal(done(r, p.id), false, `${p.name} hat noch nichts entschieden`);
+    for (const p of helpers) assert.equal(done(r, p.id), true, `${p.name} bekommt den Ersatzzug`);
+    assert.equal(r.stage, stage);
+    r.onTimeout(null); // die Uhr entscheidet weiterhin für alle, die noch fehlen
+    assert.notEqual(r.stage, stage);
+  });
+}
+test('Exploding-Deck: Scheitert ein Computerzug im Einspruchsfenster, setzt nur er aus – die Frist der anderen läuft weiter', async (t) => {
+  const { r, humans: [anna, ben], helpers: [bot], tick } = brokenBots(t, 'exploding-deck', { people: 2, bots: 1 });
+  const play = () => { r.turn = r.order.indexOf(anna.id); r.stage = 'turn'; r.hands[anna.id].push({ id: `mix-${r.revision}`, kind: 'shuffle' }); r.playCard(anna.id, { key: r.key, revision: r.revision, cards: [`mix-${r.revision}`] }); };
+  play();
+  await tick();
+  assert.equal(r.stage, 'react'); assert.deepEqual([...r.pending.passed], [bot.id]);
+  r.passReaction(anna.id, { key: r.key, actionId: r.pending.id, chain: 0 }); assert.equal(r.stage, 'react', 'Ben darf noch Einspruch erheben');
+  r.passReaction(ben.id, { key: r.key, actionId: r.pending.id, chain: 0 }); assert.equal(r.stage, 'turn');
+  play(); r.expireTurn(); assert.equal(r.stage, 'turn', 'die abgelaufene Frist löst die Aktion auf');
+});
+test('Städtehandel: Scheitert ein Computerzug beim Abwerfen, wirft nur er ab', async (t) => {
+  const { r, humans: [anna, ben], helpers: [bot], tick } = brokenBots(t, 'staedtehandel', { people: 2, bots: 1 });
+  for (let i = 0; i < 100 && r.s.stage === 'setup'; i++) r.onTimeout(r.s.cur);
+  const cards = (id) => Object.values(r.s.res[id]).reduce((a, b) => a + b, 0), rich = () => ({ holz: 5, ton: 5, wolle: 0, korn: 0, kupfer: 0 });
+  for (const roller of [anna, bot]) { // der Bot ist einmal nur mit betroffen, einmal selbst am Zug
+    while (r.s.cur !== roller.id || r.s.stage !== 'roll') { r.diceQueue = [[1, 2]]; r.expireTurn(); }
+    for (const p of [anna, ben, bot]) r.s.res[p.id] = rich();
+    r.diceQueue = [[3, 4]]; r.ssRoll(roller.id); assert.equal(r.s.stage, 'discard');
+    for (let i = 0; i < 3; i++) await tick();
+    assert.deepEqual([anna, ben, bot].map((p) => cards(p.id)), [10, 10, 5], `${roller.name} hat gewürfelt`);
+    assert.equal(r.s.stage, 'discard'); assert.equal(r.s.cur, roller.id);
+    r.expireTurn(); assert.ok(cards(anna.id) <= 7 && cards(ben.id) <= 7, 'abgelaufene Zeit wirft für alle ab'); assert.notEqual(r.s.stage, 'discard');
+  }
+});
+test('Schiffe versenken: Auch beim Setzen gibt es einen Ersatz', async (t) => {
+  const { r, humans: [anna], helpers: [bot], tick } = brokenBots(t, 'schiffe', { bots: 1 });
+  await tick();
+  assert.equal(r.ready.has(bot.id), true); assert.equal(r.ready.has(anna.id), false); assert.equal(r.step, 'place');
+});
+test('Spiele ohne Ersatzzug melden den gescheiterten Computerzug einmal, statt ihn endlos zu wiederholen', async (t) => {
+  const games = Object.keys(BOTS).filter((id) => { const r = GAMES[id].create('STRAT', {}, () => {}); r.dispose(); return !r.table && !r.onTimeout; });
+  let checked = 0;
+  for (const game of games) await t.test(game, async (t) => {
+    const { r, humans: [anna], seen, tick, warned } = brokenBots(t, game, { bots: Math.max(2, GAMES[game].minPlayers - 1) });
+    r.addPlayer('Zuschauer', null).connected = true; anna.bot = true; // alle am Tisch sind jetzt Bots, ein Mensch schaut zu
+    if (!nextBot(r)) return; // Echtzeitspiele: Bots laufen im Spieltakt mit
+    for (let i = 0; i < 6; i++) await tick();
+    assert.equal(seen.tries, 1); assert.equal(warned(), 1); checked++;
+  });
+  assert.ok(checked >= 19, `${checked} Spiele geprüft`);
 });

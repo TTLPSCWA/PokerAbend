@@ -731,7 +731,7 @@ let clockFrame = null;
 function pokerTableVisible() {
   return !!session && !parked && $('#game-root')?.hidden === false && $('#game')?.hidden === false;
 }
-// Elemente mit laufender Zeit. render() baut sie neu auf, deshalb müssen sie nicht in jedem Bild gesucht werden.
+// Elemente mit laufender Zeit. Nur render() und redrawDock() bauen sie neu auf, deshalb müssen sie nicht in jedem Bild gesucht werden.
 const clocks = { seat: null, ring: null, blind: null, mine: null, next: null };
 function findClocks() {
   clocks.seat = $('.seat.turn'); clocks.ring = clocks.seat?.querySelector('.ring-fg');
@@ -741,6 +741,8 @@ function startClocks() {
   findClocks();
   clockFrame ??= requestAnimationFrame(tick);
 }
+/** Nur die Aktionsleiste neu zeichnen, etwa nach der Wahl eines Einsatzes. Ihre Uhr ist danach ein neues Element. */
+function redrawDock() { renderDock(); startClocks(); }
 // Restzeit des laufenden Zugs in ms: angehalten steht sie, ohne Zeitlimit gibt es keine
 const turnLeft = () => (S.frozen && S.hand.frozenLeft != null ? S.hand.frozenLeft : S.hand.deadline ? S.hand.deadline - gameNow(S) : null);
 function tick() {
@@ -1388,7 +1390,7 @@ document.addEventListener('click', async (e) => {
       const pot = h.pots.reduce((a, b) => a + b, 0) + h.bets + L.toCall;
       raiseValue = Math.round(h.currentBet + pot * Number(t.dataset.preset));
     }
-    renderDock();
+    redrawDock();
   } else if (t.dataset.react) socket.emit('react', { text: t.dataset.react });
   else if (t.dataset.panelOpen) { openPanel(t.dataset.panelOpen); $('#panel-body tr.now')?.scrollIntoView({ block: 'center' }); }
   else if (t.dataset.sebToggle !== undefined) { sebSmall = !sebSmall; renderSeb(); }
@@ -1453,7 +1455,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.id === 'raise-num') { const L = S.legal; raiseValue = Math.min(L.maxTo, Math.max(L.minTo, Number(t.value) || L.minTo)); renderDock(); }
+  if (t.id === 'raise-num') { const L = S.legal; raiseValue = Math.min(L.maxTo, Math.max(L.minTo, Number(t.value) || L.minTo)); redrawDock(); }
   if (t.dataset.pref) {
     prefs[t.dataset.pref] = t.type === 'checkbox' ? t.checked : t.value;
     if (t.dataset.pref === 'notify' && t.checked) askNotify();
@@ -1537,7 +1539,7 @@ function padPress(i) {
   else if ((i === 4 || i === 5) && L.canRaise) {
     const step = S.settings.bigBlind;
     raiseValue = Math.min(L.maxTo, Math.max(L.minTo, (raiseValue ?? L.minTo) + (i === 5 ? step : -step)));
-    renderDock();
+    redrawDock();
   }
 }
 // B24: gemeinsamer, pro Bildschirmbild gedrosselter Größentakt statt Neuzeichnen bei jedem resize-Ereignis

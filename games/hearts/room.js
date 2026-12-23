@@ -23,7 +23,7 @@ export class Room extends TurnRoom {
   onDropOut(p){this.order=this.order.filter(id=>id!==p.id);this.hands={};this.passes={};this.stage='match-over';this.finishRound([],'Partie wegen Aussteigen abgebrochen – keine Wertung');}
   botDue(){if(this.phase!=='playing')return null;if(this.stage==='pass')return this.order.find(id=>this.players.get(id)?.bot&&!this.passes[id])||null;return this.players.get(this.currentId)?.bot?this.currentId:null;}
   botStep(id){const view=this.gameView(id);if(view.stage==='pass'&&!view.passed)return this.pass(id,choosePass(view.hand),view.dealKey);if(view.stage==='play'&&this.currentId===id)return this.play(id,chooseCard(view),view.revision,view.dealKey);}
-  onTimeout(id){if(this.stage==='pass'){for(const p of this.order)if(!this.passes[p])this.botStep(p);}else if(id)this.botStep(id);}
+  onTimeout(id){if(this.stage==='pass'){for(const p of id?[id]:this.order)if(!this.passes[p])this.botStep(p);}else if(id)this.botStep(id);}
   timerActive(){return this.stage==='play';}
   // Simultaneous passing has no currentId; give it one pause-aware shared timer.
   afterChange() {

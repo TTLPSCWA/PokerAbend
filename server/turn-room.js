@@ -82,8 +82,8 @@ export class TurnRoom extends BaseRoom {
   timerActive() { return true; }   // Haken: läuft die Uhr gerade? (z. B. nicht beim Schiffe-Setzen)
   turnMs() { return (Number(this.settings.turnTime) || 0) * 1000; } // Haken: Frist der laufenden Entscheidung, 0 = ohne Uhr
   turnKey() { return this.currentId ? `${this.roundNo}:${this.currentId}:${this.moveNo}` : null; } // Haken: Ein neuer Schlüssel startet die Uhr neu
-  onTimeout() {}                   // Haken: Zeit abgelaufen – das Spiel entscheidet für den, der dran ist
-  expireTurn() { this.onTimeout(this.currentId); } // Haken: Die Uhr selbst ist abgelaufen (Schach: Bedenkzeit statt Ersatzzug)
+  // Haken ohne Vorgabe: onTimeout(id) entscheidet für genau diesen Platz – Zeit abgelaufen oder Computerzug gescheitert (server/bots.js). Ohne id: für alle, die noch fehlen
+  expireTurn() { this.onTimeout?.(this.currentId); } // Haken: Die Uhr selbst ist abgelaufen (Schach: Bedenkzeit statt Ersatzzug)
   // Nach jedem Ereignis (Plattform ruft afterChange): Uhr starten, neu starten oder stoppen
   afterChange() { if (!this.gamePaused) this.syncTimer(); }
   syncTimer() {

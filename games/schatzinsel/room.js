@@ -16,7 +16,7 @@ export class Room extends TurnRoom{
  }
  botDue(){if(this.phase!=='playing')return null;if(this.stage==='hide')return this.order.find(id=>this.players.get(id)?.bot&&!this.hidden[id])||null;return this.players.get(this.currentId)?.bot?this.currentId:null;}
  botStep(id,rng=Math.random){const a=decide(this.gameView(id),id,this.players.get(id)?.botDifficulty||'medium',rng);return this[a.method](id,...a.args);}
- onTimeout(id){if(this.stage==='hide'){for(const p of this.order)if(!this.hidden[p])this.placeTreasures(p,{key:this.key,cells:shuffle(Array.from({length:64},(_,i)=>i)).slice(0,this.settings.treasures)});}else if(id){const a=fallback({g:this.gameView(id),id});this[a.method](id,...a.args);}}
+ onTimeout(id){if(this.stage==='hide'){for(const p of id?[id]:this.order)if(!this.hidden[p])this.placeTreasures(p,{key:this.key,cells:shuffle(Array.from({length:64},(_,i)=>i)).slice(0,this.settings.treasures)});}else if(id){const a=fallback({g:this.gameView(id),id});this[a.method](id,...a.args);}}
  timerActive(){return this.stage==='dig';}
  afterChange() {
    if (this.gamePaused) return;

@@ -9,6 +9,9 @@ const cases = [
   ['zehnetappen', 'classic'], ['zehnetappen', 'short'], ['zehnetappen', 'team'],
 ];
 
+// Die echte Startkarte ist zufällig und kann eine Farbwahl verlangen: Gestellte Lagen beginnen ohne offene Entscheidung
+const CALM = { colorChoice: null, challenge: null, pending: 0, wish: null, drawn: null, forgot: null };
+
 for (const [game, variant] of cases) test(`Card worlds ${game}/${variant}: states, sizes, privacy and reconnect`, async ({ page, browser, app }, info) => {
   test.setTimeout(120000);
   const contexts = [], errors = [], teamPlayers=[];
@@ -127,16 +130,16 @@ for (const [game, variant] of cases) test(`Card worlds ${game}/${variant}: state
       await expect.poll(() => page.evaluate(() => lastState?.gamePaused)).toBe(true);
       await expect(watcher.locator('#game-pause-banner')).toBeVisible();
       await holdStates(page);
-      await page.evaluate((variant) => {
-        const S = structuredClone(lastState); S.turnId = S.you.id; S.gamePaused = false;
+      await page.evaluate(({ variant, calm }) => {
+        const S = structuredClone(lastState); S.turnId = S.you.id; S.gamePaused = false; Object.assign(S.g, calm);
         if (variant === 'flip') {
-          Object.assign(S.g, { side: 1, colors: ['p','t','o','v'], top: '7p', hand: ['7p','Ww'], playable: ['7p','Ww'], drawBack: '7r', pending: 0, wish: null });
+          Object.assign(S.g, { side: 1, colors: ['p','t','o','v'], top: '7p', hand: ['7p','Ww'], playable: ['7p','Ww'], drawBack: '7r' });
           S.g.inactiveHands = Object.fromEntries(S.players.filter((p) => p.inRound && p.id !== S.you.id).map((p) => [p.id, ['7r','Lb']]));
         } else if (variant === 'no-mercy') {
           Object.assign(S.g, { pending: 10, challenge: { from: S.players[1].id }, challengeHand: ['3r','Zw'] });
         } else Object.assign(S.g, { hand: ['Xw','Ww'], playable: ['Xw','Ww'] });
         current.onState(S);
-      }, variant);
+      }, { variant, calm: CALM });
       if (variant === 'flip') {
         await expect(page.locator('.fc-side-state')).toHaveText('◐ Dunkle Seite');
         await page.locator('.kg-hand [data-card="Ww"]').click();

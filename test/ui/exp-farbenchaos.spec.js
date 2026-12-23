@@ -21,8 +21,10 @@ async function turn(pages) {
   const r = await forEveryone(pages, () => send(p, 'draw')); return { p, kind: r.ok ? 'draw' : 'none' };
 }
 // Darstellung auf dem bestätigten Tisch: eine erfundene, öffentliche Änderung zeigen (nur Anzeige).
+// Der echte Verlauf davor ist zufällig: Eine laufende Ziehkette, ein Wunsch oder ein „UNO“ gehört nicht in die Ausgangslage, sonst ändert sich nichts mehr.
 const scene = (page, kind) => page.evaluate((kind) => {
-  const prev = JSON.parse(JSON.stringify(lastState)), view = JSON.parse(JSON.stringify(lastState)), other = view.players.find((p) => p.inRound && p.id !== view.you.id), actor = view.players.find((p) => p.id === view.turnId);
+  const calm = structuredClone(lastState); Object.assign(calm.g, { pending: 0, wish: null, top: '9r' }); for (const p of calm.players) { p.last = false; p.cards = Math.max(p.cards, 3); }
+  const prev = structuredClone(calm), view = structuredClone(calm), other = view.players.find((p) => p.inRound && p.id !== view.you.id), actor = view.players.find((p) => p.id === view.turnId);
   const ids = view.players.filter((p) => p.inRound).map((p) => p.id), i = ids.indexOf(view.turnId), at = (k) => ids[(((i + view.dir * k) % ids.length) + ids.length) % ids.length];
   if (kind === 'reverse') { actor.cards -= 1; view.g.top = 'Rr'; view.dir = -view.dir; view.turnId = at(-1); }
   if (kind === 'skip') { actor.cards -= 1; view.g.top = 'Sr'; view.turnId = at(2); }

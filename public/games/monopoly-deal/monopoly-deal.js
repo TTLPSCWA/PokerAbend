@@ -88,6 +88,7 @@
       if (t.dataset.g === 'pending') pendingDialog(S);
     },
     afterRender(S) { if (rules && S.phase === 'playing') pendingDialog(S); else close(); },
+    onHide: close, // Seine Knöpfe gehören zur Ansicht: Auf der Startseite ließe er sich nicht mehr schließen
   });
   kit.on(document, 'click', (e) => {
     if (session?.game !== 'monopoly-deal' || !rules) return;

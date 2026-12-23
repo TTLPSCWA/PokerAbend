@@ -19,8 +19,10 @@ async function turn(pages) {
   const r = await forEveryone(pages, () => send(p, 'draw')); return { p, kind: r.ok ? 'draw' : 'none' };
 }
 // Darstellung auf dem bestätigten Tisch: eine erfundene, öffentliche Änderung zeigen (nur Anzeige).
+// Der echte Verlauf davor ist zufällig: Eine laufende 7er-Kette, ein Wunsch oder ein „Mau“ gehört nicht in die Ausgangslage, sonst ändert sich nichts mehr.
 const scene = (page, kind) => page.evaluate((kind) => {
-  const prev = JSON.parse(JSON.stringify(lastState)), view = JSON.parse(JSON.stringify(lastState)), actor = view.players.find((p) => p.id === view.turnId);
+  const calm = structuredClone(lastState); Object.assign(calm.g, { pending: 0, wish: null, top: '9c' }); for (const p of calm.players) { p.last = false; p.cards = Math.max(p.cards, 3); }
+  const prev = structuredClone(calm), view = structuredClone(calm), actor = view.players.find((p) => p.id === view.turnId);
   const ids = view.players.filter((p) => p.inRound).map((p) => p.id), i = ids.indexOf(view.turnId), at = (k) => ids[(((i + view.dir * k) % ids.length) + ids.length) % ids.length];
   if (kind === 'seven') { actor.cards -= 1; view.g.top = '7h'; view.g.pending = 2; view.turnId = at(1); }
   if (kind === 'seven2') { prev.g.pending = 2; prev.g.top = '7h'; actor.cards -= 1; view.g.top = '7s'; view.g.pending = 4; view.turnId = at(1); }

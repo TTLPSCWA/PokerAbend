@@ -192,6 +192,7 @@
     },
     afterRender,
     onHide() {
+      close(); // Seine Knöpfe gehören zur Ansicht: Auf der Startseite ließe er sich nicht mehr schließen
       stopObserving?.();
       stopObserving = viewport = null;
     },

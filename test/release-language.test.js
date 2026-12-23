@@ -6,9 +6,11 @@ import {i18nContext} from './i18n-harness.js';
 import {backlogKitFor,kitStub} from './helpers/client-helpers.js';
 import {copy} from '../public/games/release-rules.js';
 import {describe} from '../games/poker/engine/cards.js';
+import {GAMES} from '../games/index.js';
+import {ownRoom} from './helpers/rooms.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-function client(id){
- let def;const context=i18nContext({esc,frenchCard:()=>'',backCard:()=>'',setInterval(){},PARTY_IDS:new Set(),matchMedia:()=>({addEventListener(){}}),kitGame:d=>{def=d;return kitStub();},kitShedding:d=>{def=d;},soloGame:d=>{def=d;},WorldKit:{t:(de,en)=>en,head:({title})=>title,chip:()=>''},colorMark:()=>'',isGermanDeck:()=>false,deckCard:()=>'',deckTranslate:s=>s,deckSuitName:s=>s,deckSuitSign:s=>s,deckSuit:s=>s,deckPrefHTML:()=>''},'en');
+function client(id,globals={}){
+ let def;const context=i18nContext({esc,frenchCard:()=>'',backCard:()=>'',setInterval(){},PARTY_IDS:new Set(),matchMedia:()=>({addEventListener(){}}),kitGame:d=>{def=d;return kitStub();},kitShedding:d=>{def=d;},soloGame:d=>{def=d;},WorldKit:{t:(de,en)=>en,head:({title})=>title,chip:()=>''},colorMark:()=>'',isGermanDeck:()=>false,deckCard:()=>'',deckTranslate:s=>s,deckSuitName:s=>s,deckSuitSign:s=>s,deckSuit:s=>s,deckPrefHTML:()=>'',...globals},'en');
  for(const [key,value]of Object.entries(copy))if(!Object.hasOwn(context.EN,key))context.EN[key]=value;
  context.BacklogKit=backlogKitFor(context);vm.runInContext(readFileSync(new URL(`../public/games/${id}/${id}.js`,import.meta.url),'utf8'),context);return {def,context};
 }
@@ -60,6 +62,20 @@ test('Kniffel score-sheet sections follow the current language in both variants'
   context.I18n.select('de');
   assert.equal(def.look(classic)[0].title, 'Punkteblätter aller');
   assert.equal(def.look(triple)[0].title, 'Alle drei Spalten');
+});
+test('Kniffel: Steht jemand während der Partie auf, zeichnen beide Blätter mit seinen Punkten weiter', () => {
+  const { def } = client('kniffel', { dieHTML: () => '', nameOf: (S, id) => S.players.find((p) => p.id === id)?.name });
+  for (const variant of ['classic', 'triple']) {
+    const r = ownRoom(GAMES.kniffel.create('BLATT', { variant, turnTime: 0 }, () => {})), people = ['Rot', 'Blau', 'Grün'].map((name) => r.addPlayer(name, null));
+    for (const p of people) r.sit(p.id);
+    r.start(people[0].id); r.dice = [6, 6, 6, 6, 6]; r.rolls = 1; r.score(people[0].id, 'kniffel');
+    r.stand(people[0].id); // sein Blatt bleibt sichtbar, auch wenn er nicht mehr mitspielt
+    for (const p of people) {
+      const S = r.view(p.id);
+      assert.equal(def.main(S).match(/scope="col"/g).length, 3, `${variant}: drei Spalten`);
+      assert.match(def.look(S)[0].html, /<b>50<\/b>|>50</, `${variant}: Punkte von Rot`);
+    }
+  }
 });
 test('Gedächtnisküche: Zutaten heißen auf Englisch englisch, in der Reihenfolge der Spiellogik',async()=>{
  const L=await import('../public/games/gedaechtnis-kueche/logic.js'),names=['Carrot','Onion','Tomato','Cheese','Egg','Mushroom','Chilli','Potato'];assert.deepEqual(L.INGREDIENTS.map(i=>i.icon),['🥕','🧅','🍅','🧀','🥚','🍄','🌶️','🥔']);

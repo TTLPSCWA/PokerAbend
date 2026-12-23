@@ -47,3 +47,21 @@ test('Zwei Spiele teilen höchstens einzelne gleiche Regeln, größere Gemeinsam
   const pairs = {}; for (const files of by.values()) { const list = [...files].sort(); list.forEach((a, i) => list.slice(i + 1).forEach((b) => { const k = a + ' und ' + b; pairs[k] = (pairs[k] || 0) + 1; })); }
   assert.deepEqual(Object.entries(pairs).filter(([, n]) => n > 6), []);
 });
+
+// Bauteile der Seite, die ein Spiel anpasst. Jede andere Klasse eines Spiels bekäme die Lage des gleichnamigen Bauteils:
+// „lost“ (verlorene Zeile) lag bei Schwimmen und Würfelpoker als „Verbindung verloren“ über dem ganzen Tisch (QC-F-1093).
+const SHARED = ['panel', 'kg-over', 'rank-chip', 'help-btn', 'scene-backdrop', 'menu', 'sr-only'];
+test('Eine Klasse mit eigener Lage aus einem allgemeinen Stylesheet benutzt kein Spiel für etwas anderes', () => {
+  const page = new Set([...readFileSync('public/index.html', 'utf8').matchAll(/<link[^>]+href="\/([^"]+\.css)"/g)].map((m) => 'public/' + m[1]));
+  const placed = new Set(sheets.filter(({ file }) => page.has(file)).flatMap(({ rules }) => rules.filter((r) => r.decls.some(([k, v]) => k === 'position' && /^(fixed|absolute|sticky)/.test(v)))
+    .flatMap((r) => splitSelectors(r.selector).map((s) => /^\.([\w-]+)$/.exec(s)?.[1]).filter(Boolean))));
+  assert.ok(placed.has('help-btn') && placed.size > 10, 'Seite und Regeln gefunden');
+  const used = new Map(), note = (name, file) => { if (placed.has(name)) used.set(name, (used.get(name) || new Set()).add(file)); };
+  for (const { file, rules } of sheets) if (file.startsWith('public/games/') && !page.has(file)) for (const r of rules) for (const [, name] of r.selector.matchAll(/\.([A-Za-z_][\w-]*)/g)) note(name, file);
+  for (const file of readdirSync('public/games', { recursive: true }).filter((f) => /[\\/].*\.js$/.test(f)).map((f) => 'public/games/' + f)) { // Spielordner, nicht die gemeinsamen Kits
+    for (const [, list] of readFileSync(file, 'utf8').matchAll(/class="((?:[^"$]|\$\{[^}]*\})*)"/g)) for (const [name] of list.matchAll(/[A-Za-z_][\w-]*/g)) note(name, file);
+  }
+  const foreign = [...used].filter(([name]) => !SHARED.includes(name)).map(([name, files]) => `.${name}: ${[...files].join(', ')}`);
+  assert.deepEqual(foreign, [], 'im Spiel anders nennen oder das Bauteil über seine ID gestalten');
+  assert.deepEqual(SHARED.filter((name) => !used.has(name)), [], 'Ausnahme nicht mehr nötig');
+});

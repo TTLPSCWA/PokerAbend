@@ -244,10 +244,10 @@ button.roadmap-point:hover { background: rgba(201,154,69,.12); }
 }
 
 /* Statt eines schwarzen Bildschirms: Hinweis „Verbindung verloren“ mit „Neu laden“ */
-.lost { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; background: rgba(11,21,19,.94); text-align: center; }
-.lost[hidden] { display: none; }
-.lost p { margin: 0; font-size: 22px; font-weight: 700; }
-.lost .btn { min-height: 48px; min-width: 160px; }
+#lost { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; background: rgba(11,21,19,.94); text-align: center; }
+#lost[hidden] { display: none; }
+#lost p { margin: 0; font-size: 22px; font-weight: 700; }
+#lost .btn { min-height: 48px; min-width: 160px; }
 
 /* ---------- Öffentliche Roadmap (ROADMAP-02): sechs Abschnitte, vorhandene Glasflächen und Tokens ---------- */
 .pubroad-filters { margin-block: 24px; }

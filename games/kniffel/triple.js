@@ -31,7 +31,7 @@ export class TripleRoom extends Room {
   publicPlayer(p) { return this.columns?.[p.id] ? { total: this.total(p.id), filled: this.filled(p.id) } : { total: null, filled: 0 }; }
   gameView(id) {
     const g = super.gameView(id);
-    return { ...g, columnSheets: this.columns, columnTotals: Object.fromEntries(this.order.map((p) => [p, this.columns[p].map((sheet, i) => totals(sheet, this.columnExtra[p][i]))])), optionsByColumn: id === this.currentId && this.rolls > 0 ? [0, 1, 2].map((i) => this.optionsFor(id, i)) : null };
+    return { ...g, columnSheets: this.columns, columnTotals: Object.fromEntries(Object.entries(this.columns).map(([p, columns]) => [p, columns.map((sheet, i) => totals(sheet, this.columnExtra[p][i]))])), optionsByColumn: id === this.currentId && this.rolls > 0 ? [0, 1, 2].map((i) => this.optionsFor(id, i)) : null };
   }
   botMove(id) {
     if (!this.rolls) return this.throwDice(id);

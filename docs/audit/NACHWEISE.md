@@ -485,3 +485,36 @@ Darin enthalten sind Karten, Farben, Würfe, Punkte, Einsätze, Gewinner, Runden
 - **Weiter deutsch:** Namen und Beschreibungen der Abzeichen und die in [languages.md](../languages.md#weiterhin-offen) genannten Texte.
 - **CI von RF-11:** [Lauf 51330256995](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51330256995) auf `db4297a`, 3.34.46. Alle 21 Jobs im ersten Durchgang grün, 1.983 Browser-Tests (Desktop 925, Handy 854, Firefox 97, WebKit 107), kein Test brauchte einen zweiten Versuch. Das Image 3.34.46 ist veröffentlicht.
 - **CI von RF-12, erster Stand:** [Lauf 51353897574](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51353897574) auf `a0c7fdb`, 3.35.0, 1.998 Browser-Tests (Desktop 930, Handy 858, Firefox 100, WebKit 110). 19 von 21 Jobs waren grün, darunter Schnelltest, Image, Node-Teile, Firefox und WebKit. Browser-Teil 4 und damit die Zusammenfassung scheiterten, in beiden Versuchen am neuen Browser-Test zum deutschen Blatt: Er verlangte, dass die zufällige erste Karte dort anders heißt, „Herz 9“ heißt aber in beiden Blättern gleich. Die Korrektur ist ein eigener Commit und ändert nur diesen Test.
+
+## Lauf 30 – Gegenprüfung der Änderungen aus RF-01 bis RF-12 (RF-13)
+
+Geprüft wurde, was sich zwischen `312a2f6` (3.34.33) und `e86453f` (3.35.0) tatsächlich geändert hat, nicht die Berichte darüber. Ein zweiter Agent las und verglich unabhängig in eigenen Kopien, ohne etwas zu ändern. Seine Befunde sind einzeln nachgestellt, bevor sie hier stehen. Daneben liefen eigene Suchläufe.
+
+**Behoben in 3.35.1**
+
+| Befund | Was man davon merkte | Seit | Nachweis: mit altem Code rot, jetzt grün |
+| --- | --- | --- | --- |
+| QC-F-1093 | Schwimmen und Würfelpoker: Nach der ersten Runde mit Verlierer liegt eine rötliche Fläche über dem Tisch und verdeckt die Knöpfe zum Würfeln, Tauschen und Schieben | mindestens 3.14.0 | `test/ui/lost-round.spec.js`, Wächter in `test/css-architecture.test.js` |
+| QC-F-1098 | Poker und Omaha: Die eigene Restzeit wird zu „–“, sobald man einen Einsatz auswählt | 3.34.37 (RF-03) | `test/ui/poker-layout.spec.js` |
+| QC-F-1099 | Monopoly und Monopoly Deal: Ein offener Dialog bleibt nach „Zurück“ mit toten Knöpfen über der Startseite stehen | 3.34.37 (RF-03) | `test/ui/view-lifecycle.spec.js` |
+| QC-F-1100 | Dreifach-Kniffel: Steht jemand auf, zeichnet das Punkteblatt bei niemandem mehr weiter | vor der Reihe | `test/release-language.test.js` |
+| QC-F-1094 | Scheitert ein Computerzug in einer gemeinsamen Phase, entscheidet der Ersatz auch für die Menschen (Hearts, Schatzinsel, 6 nimmt!, Exploding-Deck, Städtehandel) | vor der Reihe | `test/bot-strategy.test.js` |
+| QC-F-1095 | 19 Spiele ohne Ersatzzug wiederholen einen gescheiterten Computerzug endlos, statt es dem Host zu sagen | vor der Reihe | `test/bot-strategy.test.js` |
+| QC-F-1101 | Fabrik: Ein gültiger Stand wird abgelehnt, solange ein voll belieferter Auftrag wieder aktiv ist | 3.34.45 (RF-10) | `test/idle-validation.test.js` |
+| QC-F-1102 | Tickendes Paket auf Englisch: Es fehlt, wer das Paket hat | 3.34.34 (RF-01) | `test/i18n.test.js`, prüft alle 770 Textvorlagen der Seite |
+| QC-F-1092, 1096, 1097 | Fünf Tests waren nur manchmal rot: Sie hingen am zufälligen Blatt, an der laufenden Partie oder an der Startzeit eines Prozesses | – | je mit absichtlich ungünstigem Zustand bzw. unter Last wiederholt |
+
+Vier dieser Fehler stammen aus der Reihe selbst (QC-F-1098, 1099, 1101, 1102).
+
+**Woher die Sicherheit kommt**
+
+| Prüfung | Umfang | Ergebnis |
+| --- | --- | --- |
+| Frühere Fehler wieder eingebaut, darunter QC-F-1055, 1056, 1059, 1060, 1073 und 1074, Fold beim Poker, Monopoly Deal nach einem Abgang, liegen gebliebene Zuhörer, Zeichenschleife und Wintereffekte, fünf Idle-Fehler | 16 | alle von dauerhaften Tests bemerkt |
+| CSS-Prüfung ohne gebaute 3D-Engine (QC-F-1076) | 1 | besteht auch in frischer Kopie |
+| Zufällige Störungen in allen Spielen und Varianten: doppelte und veraltete Züge, Abgänge, Aufstehen, offline, Hostwechsel, Pause, Abbruch, abgelaufene Zeit, kaputte Eingaben | 237.485 Schritte | kein interner Fehler, kein halb ausgeführter Zug, keine kaputte Ansicht |
+| Statische Suche nach Tests ohne Wirkung: ohne Prüfung, Prüfung ohne `await` oder ohne Vergleich, Vergleich mit sich selbst, `assert.rejects` ohne `await` | alle Testdateien | keine Fundstelle |
+| Verschluckte Ausnahmen in Tests | alle Testdateien | jede Stelle ist begründet oder wird danach geprüft; Browser-Fehler nehmen nur zwei Tests gezielt aus |
+
+- **Ein Test bleibt ungeklärt:** Der Kniffel-Test für 13 Bildschirmgrößen brauchte in Lauf 51116807248 90 statt 9 Sekunden (QC-F-1103). In 16 anderen vollständigen Läufen waren es 6 bis 9. Lokal bestand er 34-mal ohne Ausreißer, 20-mal davon auf dem damaligen Stand. Ohne nachgestellte Ursache gibt es keine Korrektur.
+- **CI von RF-12:** [Lauf 51361106075](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51361106075) auf `e86453f`, 3.35.0. Alle 21 Jobs grün, 1.995 Browser-Tests, kein Test brauchte einen zweiten Versuch.

@@ -878,7 +878,7 @@ Object.assign(window.EN, {
   "Stapel {0}{1} · {2} Handkarten": "Stock {0}{1} · {2} hand cards", "Stapel {0}": "Stock {0}", "{0} Handkarten": "{0} hand cards",
   "Offene Partnerstapel sind mitspielbar. Beide Spielstapel müssen leer werden.": "You may play your partner’s open piles. Both stock piles must be emptied.", "Baureihe {0}, braucht {1}": "Building pile {0}, needs {1}",
   "leere Ablage {0}": "empty discard pile {0}", "Ablagen von {0} ansehen": "View {0}’s discard piles", "Handkarte auf eine Ablage = Zug beenden": "Hand card onto a discard pile = end turn",
-  "Alle Ablagen ansehen": "View all discard piles", "Dein Stapel:": "Your stock:", "Ohne Handkarte weiter": "Continue without a hand card", "hat das Paket": "has the parcel", "{0} Minus{1}": "Penalties: {0}", "Paket": "Parcel",
+  "Alle Ablagen ansehen": "View all discard piles", "Dein Stapel:": "Your stock:", "Ohne Handkarte weiter": "Continue without a hand card", "hat das Paket": "has the parcel", "{0} Minus{1}": "Penalties: {0}{1}", "Paket": "Parcel",
   "{0} Minuspunkt{1}": "Penalty points: {0}", "{0} hat das Paket": "{0} has the parcel", "Schnell: {0} mit {1}!": "Quick: {0} starting with {1}!", "Dein Wort": "Your word", "Dein Wort mit {0} …": "Your word with {0} …",
   "Weitergeben": "Pass on", "Spalte {0}": "Column {0}", "{0} in einer Reihe: {1}!": "{0} in a row: {1}!", "Spielfeld, {0} von {1} Feldern belegt": "Board, {0} of {1} spaces filled",
   "Spalte {0} unten herausziehen": "Pop out the bottom of column {0}", "(per Voice)": "(by voice)", "Geraten: {0}": "Guessed: {0}", "Tipp": "Hint",

@@ -159,9 +159,10 @@ export class Room extends TurnRoom {
     }
     if (!this.settings.again) this.next(1);
   }
-  // Zeit abgelaufen: zufällig auf ein freies Feld
+  // Zeit abgelaufen: zufällig auf ein freies Feld (beim Setzen läuft keine Uhr, dort nur für einen gescheiterten Computerzug)
   onTimeout(id) {
-    if (this.step !== 'shoot' || !id) return;
+    if (!id) return;
+    if (this.step === 'place') return this.place(id, randomFleet(this.fleet(), this.settings.touch));
     if (this.variant === 'salvo') return this.salvo(id, this.salvoTargets(id));
     const free = [...Array(SIZE * SIZE).keys()].filter((c) => !this.shots[id][c]);
     this.say(msg`${this.name(id)} war zu langsam – es wird zufällig geschossen`, 'warn');

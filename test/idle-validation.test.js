@@ -244,6 +244,18 @@ for (const [id, { engine, state, valid, breaks }] of Object.entries(GAMES)) {
   });
 }
 
+test('Fabrik: Ein voll belieferter Auftrag, der zurückgelegt war, bleibt speicherbar, wenn die Automatik ihn wieder aufnimmt', () => {
+  const returned = structuredClone(late); // F5-01 ist voll beliefert, aber nicht abgerechnet: zurückgelegt, während die letzte Lieferung unterwegs war
+  returned.data.completeOrders = returned.data.completeOrders.filter((id) => id !== 'F5-01');
+  factoryEngine.check(returned);
+  const resumed = factoryEngine.command(returned, returned.at, { type: 'auto-order', good: 'controlModule' });
+  assert.deepEqual(resumed.data.activeOrders, ['F5-01'], 'abgerechnet wird erst im nächsten Schritt');
+  factoryEngine.check(resumed);
+  const settled = factoryEngine.advance(resumed, resumed.at + 1000).snapshot;
+  assert.ok(settled.data.completeOrders.includes('F5-01')); factoryEngine.check(settled);
+  resumed.data.amounts['order:F5-01'] = '1000001';
+  assert.throws(() => factoryEngine.check(resumed), { code: 'invalid-game-state' }, 'mehr als bestellt wird nie geliefert');
+});
 test('Fabrik 3.25: Stände der ersten Fassung gehen auf, die Datei ändert erst das nächste Speichern', (t) => {
   assert.ok(firstFactory.some((s) => s.data.tracks.some((track) => track.manifest)), 'mit fahrendem Zug');
   for (const old of firstFactory) {
