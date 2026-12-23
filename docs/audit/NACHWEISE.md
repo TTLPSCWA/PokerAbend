@@ -333,3 +333,34 @@ Aus `server/index.js` herausgelöst (1.287 → 1.033 Zeilen):
 - **Korrektur 3.34.43 (QC-F-1073):** Das Image von 3.34.42 ließ sich nicht bauen. `verify-3d-assets.mjs` band `scripts/lib/image-info.mjs` ein, die 3D-Stufe im Dockerfile kopiert aber nur zwei einzelne Skripte und `graphics/3d`. Die lokalen Tests und die Rauchprobe laufen im vollständigen Repository und konnten das nicht sehen. Der Bau scheiterte erst im letzten CI-Schritt, ein Image 3.34.42 gibt es nicht. Die gemeinsame Datei liegt jetzt in `graphics/3d/image-info.js`, das Dockerfile ist unverändert. [`image-build.test.js`](../../test/image-build.test.js) prüft für jede Stufe, dass alle eingebundenen Dateien mitkopiert werden, und meldet den Stand 3.34.42 als fehlerhaft. Beide Stufen wurden zusätzlich ohne Docker nachgestellt, mit genau den kopierten Dateien und frisch installierten Paketen: 3.34.42 bricht mit derselben Meldung ab wie die CI, 3.34.43 baut, und der Server startet daraus.
 - **Übrige CI von 3.34.42:** Bis auf den Image-Bau ist alles grün, darunter alle 1.981 Browser-Tests. Einer davon brauchte in WebKit einen zweiten Versuch: Bricht ein Neuladen das Laden der 3D-Dateien ab, meldet WebKit das manchmal als Seitenfehler statt in der Konsole. Die Ausnahme aus QC-F-1066 galt nur für die Konsole und gilt jetzt für beides.
 - **Endlose Durak-Runde (QC-F-1074):** Beim Messen des Ausgangsstands scheiterte der Massentest einmal, eine Partie war nach 4.001 Zügen nicht zu Ende. Ist der Stapel leer, spielte der Bot immer seine niedrigste Karte aus. Kann sie niemand schlagen, geben die letzten drei Spieler dieselben Karten endlos weiter. In 433.600 Partien passierte das fünfmal, immer zu sechst. Jetzt spielt der Bot dann in einem von zehn Fällen eine andere Karte aus. Mit denselben Startwerten bleibt in 433.600 Partien keine mehr hängen. Alle 24 Spiele des Massentests kamen danach in 367.500 Runden immer zum Ende. Der Test spielt alle fünf Endstände von jedem Platz aus durch. Die Spielstärke ändert sich zu zweit und zu viert nicht messbar, zu sechst verliert der Bot 17 statt 16 % der Runden.
+
+## Lauf 25 – Gesamtprüfung von RF-01 bis RF-08
+
+Geprüft ist 3.34.43 (`677cf9f`) gegen den Ausgangsstand 3.34.33 (`312a2f6`). Geändert sind hier nur ein Test, das Register und die Nachweise, deshalb bleibt die Version.
+
+| Kennzahl | Vorher | Nachher |
+| --- | ---: | ---: |
+| Registrierte Befunde | 1.048 | 1.076 |
+| Vollständig behoben | 194 | 898 |
+| Begründet nicht sinnvoll | 15 | 172 |
+| Teilweise behoben | 7 | 1 |
+| Offen | 832 | 5 |
+| Offen oder teilweise behoben: hoch / mittel / niedrig | 46 / 317 / 476 | 1 / 2 / 3 |
+| Dateien mit offenem Punkt | 368 | 7 |
+| Doppelte Blöcke / betroffene Dateien / Zeilen | 22 / 19 / 313 | 15 / 13 / 261 |
+| Node-Tests in der CI | 2.654, davon 4 übersprungen | 2.837, keiner übersprungen |
+| Browser-Tests in der CI | 1.910 | 1.981 |
+| Zeilenabdeckung `server/` und `games/` | 98,77 % | 99,14 % |
+| Zweigabdeckung `server/` und `games/` | 93,2 % | 93,41 % |
+
+- **Unterschied zum Ausgangsstand:** 659 Dateien. Jede Datei gehört zu einem Paket oder zu seinen Tests. Dockerfile, Workflows, Abhängigkeiten und Umgebungsvorlagen sind unverändert. Entfernt sind drei Dateien: `games/singleplayer/english.js` und `games/singleplayer/planned.js`, beide ungenutzt, und die Prüfkonfiguration `test/ui/b24-browsers.config.js`.
+- **Reservierungen:** nur eigene, keine fremden.
+- **CI:** [Lauf 51277766928](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51277766928) auf `677cf9f`, alle 21 Jobs grün: 2.837 Node-Tests, keiner übersprungen. 1.981 Browser-Tests, keiner brauchte einen zweiten Versuch. Das Image 3.34.43 ist veröffentlicht. 587 Browser-Fälle sind wie im Ausgangsstand nur für ein Gerät gedacht und auf dem anderen übersprungen.
+- **Nachgezogene Dateien:** 35 Dateien hatten sich in früheren Aufträgen nach ihrer letzten Prüfung geändert. Bei 23 ist jede Änderung gelesen, 12 waren inhaltlich gleich. Zwei weitere sind neu gelesen. Neue Befunde ergab das nicht. Bei 44 Dateien stand noch „Refactoring erforderlich“, obwohl alle ihre Befunde einzeln abgeschlossen sind. Der Stand der Datei folgt jetzt ihren Befunden.
+- **Duplikate:** Sieben der 15 Blöcke sind Spielbeschreibungen, die Server und statischer Client je selbst brauchen. [`content-parity.test.js`](../../test/content-parity.test.js) hält sie gleich.
+- **Kein Test weggefallen:** Von den Browser-Tests des Ausgangsstands heißen 14 jetzt anders oder sind aufgeteilt, alle übrigen laufen unverändert unter ihrem Namen. Bei den Node-Tests haben vier einen neuen Namen oder stehen in einer anderen Datei. Vier Tests zur leeren Liste geplanter Spiele sind durch drei ersetzt, die ihre Regeln an einem Beispiel prüfen.
+- **Laufzeit der Browser-Tests:** kaum verändert. Vorher 213 Minuten Rechenzeit für Desktop und Handy, in den drei Läufen seit RF-07 zwischen 198 und 212. Die kürzeren Partien sparen etwa 15 Minuten, den größten Teil davon verbrauchen 71 zusätzliche Tests und strengere Prüfungen auf Lecks und Browserfehler.
+- **Neu und behoben (QC-F-1076):** Der Test gegen tote Selektoren aus RF-06 scheiterte in einer frischen Kopie, in der `npm run build:3d` noch nicht gelaufen war. Er durchsuchte auch die gebaute 3D-Engine, in deren verkürztem Code Namen wie `r1` zufällig vorkommen. In der CI und in der Arbeitskopie fiel das nicht auf, weil die Engine dort immer gebaut ist. Jetzt zählen erzeugte Dateien nicht mehr. Der Test besteht mit und ohne Engine und meldet zwei erfundene Klassen.
+- **Neu und offen (QC-F-1075):** Nach jeder Runde berechnet der Server die Abzeichen jeder Person aus allen gespeicherten Runden neu. Das kostet 2 bis 3 ms je Person bei 2.000 Runden und 23 ms bei 10.000. Beim Poker zählt jede Hand als Runde. Nötig wäre ein fortgeschriebener Stand je Konto.
+- **Weiter offen:** Prüfung gespeicherter Idle-Stände (QC-F-716, 725, 731), englische Zugmeldungen mit Karten oder Namen (QC-F-1052) und eine ungenutzte Variable in der Discord-Anmeldung (QC-F-1053).
+- **Produktiv bereitgestellt** ist davon noch nichts, das macht der Betreiber.
