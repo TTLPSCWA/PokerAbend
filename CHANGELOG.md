@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.34.45 – 23. Dezember 2026
+
+- Idle-Spiele: Gespeicherte Stände werden gründlicher geprüft, beim Öffnen und vor jedem Speichern. Deine bisherigen Stände gehen weiter auf.
+- Lässt sich ein Stand nicht öffnen, sagt die Seite jetzt klar, was los ist: Er liegt unverändert auf dem Server, und der Betreiber kann helfen. In der Spielhalle stand dort bisher nur „Spiel starten“.
+- Fabrik: Stände aus den ersten Versionen (3.25 und 3.26) lassen sich wieder öffnen. Fahrende Züge kommen an wie geplant.
+
 ## 3.34.44 – 23. Dezember 2026
 
 - Eine neue automatische Prüfung findet fehlende Verweise im Code, bevor eine Version entsteht. Fehler wie der wirkungslose „Fold“-Knopf beim Poker oder der leere UNO-Tisch bei Strafkarten fallen damit sofort auf.

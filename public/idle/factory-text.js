@@ -1,3 +1,5 @@
+import { saveErrors } from './save-errors.js';
+
 export const words = {
   'FE-P1': ['Werkbank', 'Workbench'], 'FE-P2': ['Produktionslinie', 'Production line'],
   'FE-P3': ['Automatisiertes Werk', 'Automated plant'], 'FE-P4': ['Industrieregion', 'Industrial region'],
@@ -35,6 +37,7 @@ export const words = {
   modules: ['Steuerungsmodule', 'Control modules'], regions: ['Regionen', 'Regions'], orders: ['Aufträge', 'Orders'],
 };
 export const problems = {
+  ...saveErrors,
   locked: ['Diese Funktion ist noch gesperrt.', 'This feature is still locked.'],
   'factory-budget': ['Für diese Aktion fehlen Credits.', 'This action needs more credits.'],
   'factory-placement': ['Die Fläche ist belegt oder ragt aus der Karte.', 'The plot is occupied or outside the grid.'],

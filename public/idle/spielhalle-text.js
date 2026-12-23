@@ -1,3 +1,5 @@
+import { saveErrors } from './save-errors.js';
+
 export const names = {
   cards: ['Kartentisch', 'Card table'], dice: ['Würfelbar', 'Dice bar'], chess: ['Schachbereich', 'Chess area'],
   poker: ['Pokertisch', 'Poker table'], arcade: ['Spielautomaten', 'Arcade machines'],
@@ -33,6 +35,7 @@ export const names = {
 };
 
 export const errors = {
+  ...saveErrors,
   locked: ['In dieser Phase oder Forschungsstufe gesperrt.', 'Locked at this phase or research level.'],
   'not-enough-coins': ['Es fehlen Münzen.', 'You need more coins.'],
   'not-enough-knowledge': ['Es fehlt Know-how.', 'You need more know-how.'],
@@ -53,7 +56,6 @@ export const errors = {
   'wrong-game': ['Das Spiel oder diese Datei gehört zu einem anderen Spiel.', 'The game or file is not available for this game.'],
   'unknown-key': ['Der Signaturschlüssel wird nicht mehr akzeptiert.', 'The signing key is no longer accepted.'],
   'loss-warning': ['Der Wiederanlauf würde die laufenden Kosten erhöhen.', 'Reopening would put the hall into a loss.'],
-  'corrupt-save': ['Der bestätigte Stand ist beschädigt und wurde beibehalten.', 'The confirmed save is damaged and was preserved.'],
   'work-budget': ['Die Rückkehr konnte nicht sicher berechnet werden. Dein letzter Save bleibt erhalten.', 'The offline period could not be settled safely. Your last save was preserved.'],
   'invalid-account': ['Öffne Spieleabend mit deinem Konto.', 'Open Spieleabend with your account.'],
   'site-access-required': ['Bitte melde dich erneut an.', 'Please sign in again.'],

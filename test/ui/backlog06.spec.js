@@ -46,8 +46,10 @@ for (const id of ids)
       await expect(page.locator('.si-cell.chosen')).toHaveCount(3);
       await shot(page, info, id, 'private-setup');
       await press('[data-g=si-hide]');
-      await expect.poll(() => page.evaluate(() => lastState.g.stage)).toBe('dig');
-      expect(await page.evaluate(() => lastState.g.own)).toEqual([1, 22, 63]);
+      // Erst die eigene Bestätigung, dann die Bots. Scheitert es, zeigt die Meldung, ob das Tippen oder der Server der Grund war.
+      const hiding = () => page.evaluate(() => ({ own: lastState.g.own, error: document.querySelector('.bg-error')?.textContent ?? '', chosen: document.querySelectorAll('.si-cell.chosen').length }));
+      await expect.poll(hiding).toEqual({ own: [1, 22, 63], error: '', chosen: 0 });
+      await expect.poll(() => page.evaluate(() => ({ stage: lastState.g.stage, waiting: lastState.g.islands.filter((i) => !i.ready).length }))).toEqual({ stage: 'dig', waiting: 0 });
     }
     await emit(page, 'gamePause', { paused: true });
     await expect.poll(() => page.evaluate(() => lastState.gamePaused)).toBe(true);

@@ -20,6 +20,7 @@ Vor dem Schreiben neuer Logik prüfen, ob eine der folgenden Komponenten den Fal
 | Ereignisnamen der Plattform | `PLATFORM_EVENTS` (`server/socket-actions.js`); ein Spiel darf keinen davon belegen | `test/socket-actions.test.js` |
 | Computer-Mitspieler: was der Rechenprozess wissen und tun darf | ein Eintrag je Spiel in `server/bot-observation.js` | `test/bot-decisions.test.js`, `test/bot-difficulty-privacy.test.js` |
 | Idle-Spiele: Meilensteine, Prestige, Wertebereiche | `server/idle/shared.js` | `test/idle-shared.test.js` |
+| Idle-Spielstände prüfen | Bausteine `record`, `list`, `table`, `amount`, `brokenRule` in `server/idle/shared.js`, Aufbau und Regeln je Spiel in `server/idle/<spiel>-state.js`, volle Prüfung mit `engine.check` ([Ablauf](../idle-engine.md#prüfung-eines-spielstands-rf-10)) | `test/idle-validation.test.js` verlangt zu jeder Regel einen Fall |
 | Module zusammensetzen | nur `server/index.js`; andere Module binden sich nicht im Kreis ein | `test/server-architecture.test.js` |
 | Spielpause: was erlaubt ist | `server/pause-policy.js`, aufgeschobene Abgänge in `BaseRoom` | `test/pause-policy.test.js`, `test/pause-server.test.js` |
 | Timer, die die Pause beachten | `this.clock` (`server/room-clock.js`), nie direkt `setTimeout` im Raum | `test/game-pause.test.js` |

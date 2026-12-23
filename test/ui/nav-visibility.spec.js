@@ -160,10 +160,8 @@ test('N04: Einstellungen bleiben nach dem Neuladen und in einer zweiten Browseri
   await toggle(page, 'hub.hiddenCategories', 'party').uncheck();
   await toggle(page, 'hub.hiddenBlocks', 'tables').uncheck();
   await toggle(page, 'hub.hiddenBlocks', 'favorites').uncheck();
-  await expect.poll(async () => JSON.stringify(await stored(page))).toContain('"tables"');
-  const saved = await stored(page);
-  expect(saved.hiddenCategories).toEqual(['party']);
-  expect(saved.hiddenBlocks.sort()).toEqual(['favorites', 'tables']);
+  // Gespeichert wird gebündelt, unter Last auch in zwei Schritten: auf den letzten Schalter warten, nicht auf den vorletzten
+  await expect.poll(async () => { const { hiddenCategories, hiddenBlocks } = await stored(page); return [hiddenCategories, hiddenBlocks.sort()]; }).toEqual([['party'], ['favorites', 'tables']]);
   await page.reload();
   await expect(page.locator('#hub')).toBeVisible();
   for (const nav of NAVS) { const h = await hrefs(page, nav); expect(h).not.toContain('#tische'); expect(h).not.toContain('#favoriten'); expect(h).not.toContain('#spiele/party'); expect(h).toContain('#spiele/brett'); }

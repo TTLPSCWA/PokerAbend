@@ -1,18 +1,17 @@
-import { createIdleEngine, quantity, requireIdle, sameFields, timestamp } from '../../public/idle/engine.js';
+import { createIdleEngine, quantity, requireIdle, timestamp } from '../../public/idle/engine.js';
 import { phasesFor } from '../../public/idle/progression.js';
-import { confirmMilestones, distinct, has as known, integer, openMilestones, phaseNumber, validPrestige } from './shared.js';
-import {
-  audiences, depth, genres, licensees, platforms, publishers, research, roles, sizes, starters, studioCosts, topics, trophies,
-} from './studio-config.js';
+import { confirmMilestones, has as known, integer, openMilestones, phaseNumber } from './shared.js';
+import { depth, genres, licensees, publishers, platforms, research, roles, sizes, studioCosts, topics, trophies } from './studio-config.js';
 import {
   archiveKeep, booking, coins, cumulative, leaseWork, marketEnd, marketPotential, maxOpenMarkets,
   platform, prestigeRate, rating, receipts, researchCap, steps, trendAt,
 } from './studio-economy.js';
+import {
+  allowedPair, allPlans, contract, create, franchise, inspect, labCost, labTime, licenseFee, licenseMargin, licenseMarket, occupants, planOpen, platformOpen,
+  roleOpen, score, sideJobPay, staffLimit, studioLimit, team, teamLimit, titleOpen, validate, validPlan, workplaces,
+} from './studio-state.js';
 
 const pointsBySize = { mini: 1, small: 4, medium: 7, large: 12, epic: 18 };
-const moneyKeys = ['budget', 'spent', 'salesRevenue', 'licenseRevenue', 'advances', 'runSales', 'fanTicks'];
-const plainTitle = (value) => typeof value === 'string' && value.length > 0 && value.length <= 48 &&
-  !/[\p{C}<>]/u.test(value);
 const credit = (data, key, value) => { data[key] = (quantity(data[key]) + value).toString(); };
 const paid = (data, value) => {
   requireIdle(quantity(data.budget) >= value, 'studio-budget');
@@ -21,67 +20,7 @@ const paid = (data, value) => {
 };
 const nextAt = (now, ms) => timestamp(now + ms);
 
-function create(prestige = { points: 0, claimed: [] }) {
-  return {
-    budget: coins(800).toString(), spent: '0', salesRevenue: '0', licenseRevenue: '0', advances: '0',
-    runSales: '0', fanTicks: '0', researchPoints: 0, reputation: 0, numReleases: 0, hits: 0,
-    best: 0, bestGenres: {}, studiosWithReleases: [], studios: [1], staff: [],
-    teams: [{ id: 1, studio: 1 }], research: prestige.points >= 15 ? { editor: true } : {},
-    projects: [], queue: [], releases: [], recentGenres: [], franchises: [], licenses: [],
-    contracts: [], order: null, lab: null, nextProject: 1, nextStaff: 1, prestige,
-  };
-}
-
-const validTime = (value) => integer(value, 0, 8_640_000_000_000_000);
-const validMarket = (m) => m && validTime(m.at) &&
-  integer(m.half, 1, 604800000) && integer(m.cap, 0, 2_000_000) && integer(m.sold, 0, m.cap);
-const validPlan = (plan) => plan && plainTitle(plan.name) && known(sizes, plan.size) && known(depth, plan.depth) &&
-  genres.includes(plan.genre) && topics.includes(plan.topic) && audiences.includes(plan.audience) &&
-  (plan.platform === 'own' || known(platforms, plan.platform)) && integer(plan.team, 1, 4) &&
-  integer(plan.marketing, 0, 20) && integer(plan.limit, 1, 1_000_000_000) &&
-  integer(plan.autoScore, 0, 100) && integer(plan.qaLimit, 0, 1_000_000_000) &&
-  integer(plan.ref, 0, Number.MAX_SAFE_INTEGER) && ['title', 'sequel', 'patch'].includes(plan.kind) &&
-  typeof plan.contract === 'string' && (plan.contract === '' || publishers.some(({ id }) => id === plan.contract));
-
-function validate(data) {
-  if (!sameFields(data, create())) return false;
-  if (!data || !moneyKeys.every((key) => quantity(data[key]) >= 0n)) return false;
-  const lists = [data.studios, data.teams, data.staff, data.projects, data.queue, data.releases, data.licenses,
-    data.franchises, data.contracts, data.studiosWithReleases, data.recentGenres, data.prestige?.claimed];
-  if (!lists.every(Array.isArray)) return false;
-  return data.studios.length >= 1 && data.studios.length <= 4 && distinct(data.studios) &&
-    data.studios.every((id, index) => id === index + 1) && data.teams.length >= 1 &&
-    data.teams.length <= 4 && distinct(data.teams, (t) => t.id) &&
-    data.teams.every((t) => integer(t.id, 1, 4) && data.studios.includes(t.studio)) &&
-    data.staff.length <= 24 && distinct(data.staff, (s) => s.id) &&
-    data.staff.every((s) => data.teams.some((t) => t.id === s.team) && roles.includes(s.role) && integer(s.skill, 1, 3)) &&
-    data.projects.length <= data.teams.length && distinct(data.projects, (row) => row.plan.team) &&
-    data.projects.every((p) => validPlan(p.plan) && team(data, p.plan.team) && [...steps, 'polish', 'gate'].includes(p.stage) &&
-      (quantity(p.spent) >= 0n) && (!p.slot || (quantity(p.slot.total) >= quantity(p.slot.tools) &&
-        quantity(p.slot.tools) >= 0n && integer(p.slot.start, 0, p.slot.end) &&
-        integer(p.slot.end, p.slot.start, 8_640_000_000_000_000)))) &&
-    data.queue.length <= data.teams.length && data.queue.every((p) => validPlan(p.plan) && team(data, p.plan.team)) &&
-    data.releases.length <= maxOpenMarkets + 2 * archiveKeep &&
-    data.releases.every((row) => plainTitle(row.name) && integer(row.rating, 0, 100) &&
-      integer(row.margin, 0, 10000) && row.markets.length <= 2 && row.markets.every(validMarket)) &&
-    data.franchises.length <= archiveKeep && data.contracts.length <= publishers.length &&
-    data.licenses.length <= licensees.length && distinct(data.licenses, (l) => l.id) &&
-    data.licenses.every((row) => licensees.includes(row.id) && validMarket(row.market)) &&
-    (!data.order || validTime(data.order.end)) &&
-    (!data.lab || (team(data, data.lab.team) && validTime(data.lab.end) && quantity(data.lab.cost) === coins(216))) &&
-    integer(data.researchPoints, 0, researchCap) && Object.entries(data.research).every(([id, met]) => known(research, id) && met === true) &&
-    validPrestige(data.prestige, trophies);
-}
-
 const fans = (data) => quantity(data.fanTicks) / 800n;
-const team = (data, id) => data.teams.find((row) => row.id === id);
-const occupants = (data, id) => data.staff.filter((row) => row.team === id);
-const staffLimit = (phase) => [0, 3, 6, 12, 24][phase - 1];
-const teamLimit = (phase) => phase < 4 ? 1 : phase < 5 ? 2 : 4;
-const score = (data, id) => data.releases.find((row) => row.id === id);
-const contract = (data, id) => data.contracts.find((row) => row.id === id);
-const franchise = (data, title) => data.franchises.find((row) => row.id === (title.franchise || title.id));
-const titleOpen = (row) => row.markets.some((market) => market.sold < market.cap);
 const portfolioFull = (data) => data.releases.filter(titleOpen).length >= maxOpenMarkets;
 
 function facts(data) {
@@ -105,18 +44,7 @@ function claims(data, phase) {
   return openMilestones(trophies, counts, data.prestige.claimed);
 }
 
-function allowedPair(data, phase, genre, topic) {
-  if (phase === 1) return starters.slice(0, data.prestige.points >= 5 ? 3 : 2).some(([g, t]) => g === genre && t === topic);
-  if (phase === 2) {
-    return genres.slice(0, 4).includes(genre) &&
-      (['fantasy', 'animals', 'space', 'pirates'].includes(topic) ||
-        data.prestige.points >= 5 && genre === 'puzzle' && topic === 'cooking');
-  }
-  return genres.includes(genre) && topics.includes(topic);
-}
-
 const activeProject = (data, id) => data.projects.find((p) => p.id === id);
-const allPlans = (data) => [...data.projects, ...data.queue];
 const teamBusy = (data, id) => data.projects.some((p) => p.plan.team === id) || data.lab?.team === id;
 
 function createProject(data, action, phase, queued) {
@@ -127,9 +55,7 @@ function createProject(data, action, phase, queued) {
     team: teamId, depth: testing, marketing, limit, autoScore, qaLimit, kind, ref, contract: publisherId };
   requireIdle(validPlan(plan), 'invalid-request');
   requireIdle(team(data, teamId) && (teamId === 1 || occupants(data, teamId).length > 0), 'studio-team');
-  requireIdle(sizes[size].phase <= phase && (platformId === 'pc' || data.research[platformId === 'own' ? 'distribution' : platformId]) &&
-    (phase >= 3 || (audience === 'casual' && marketing === 0)) && (marketing <= 10 || data.research.campaigns) &&
-    (!autoScore || data.research.releaseRules) && (!qaLimit || data.research.pipeline), 'locked');
+  requireIdle(planOpen(data, phase, plan) && (!qaLimit || data.research.pipeline), 'locked');
 
   if (kind === 'title') {
     requireIdle(ref === 0 && allowedPair(data, phase, genre, topic), 'locked');
@@ -339,7 +265,7 @@ function advance(data, { from, to, phase: phaseView }) {
     }
   }
   settleSales(data, until);
-  if (data.order?.end === until) { credit(data, 'budget', coins(150)); data.order = null; }
+  if (data.order?.end === until) { credit(data, 'budget', sideJobPay); data.order = null; }
   if (data.lab?.end === until) {
     data.researchPoints = Math.min(researchCap, data.researchPoints + 8);
     credit(data, 'spent', quantity(data.lab.cost));
@@ -368,8 +294,8 @@ function manageStaff(data, action, phase) {
   const worker = data.staff.find(({ id }) => id === action.staff);
   const from = worker && worker.team;
   if (action.type === 'hire') {
-    requireIdle(phase >= 2 && roles.slice(0, phase === 2 ? 3 : 5).includes(action.role), 'locked');
-    requireIdle(team(data, action.team) && data.staff.length < staffLimit(phase) && occupants(data, action.team).length < 6,
+    requireIdle(roleOpen(phase, action.role), 'locked');
+    requireIdle(team(data, action.team) && data.staff.length < staffLimit(phase) && occupants(data, action.team).length < workplaces,
       'studio-team');
     paid(data, coins(phase >= 4 ? 2400 : 420));
     data.staff.push({ id: data.nextStaff++, team: action.team, role: action.role, skill: 1 });
@@ -382,7 +308,7 @@ function manageStaff(data, action, phase) {
     worker.skill++;
   } else if (action.type === 'fire') data.staff = data.staff.filter((s) => s !== worker);
   else {
-    requireIdle(team(data, action.team) && !teamBusy(data, action.team) && occupants(data, action.team).length < 6, 'studio-team');
+    requireIdle(team(data, action.team) && !teamBusy(data, action.team) && occupants(data, action.team).length < workplaces, 'studio-team');
     worker.team = action.team;
   }
 }
@@ -400,7 +326,7 @@ function doResearch(data, key, phase) {
 function business(data, action, phase, at) {
   switch (action.type) {
     case 'studio':
-      requireIdle(phase >= 4 && data.studios.length < (phase === 4 ? 2 : 4), 'locked');
+      requireIdle(data.studios.length < studioLimit(phase), 'locked');
       paid(data, coins(studioCosts[data.studios.length]));
       data.studios.push(data.studios.length + 1);
       break;
@@ -426,10 +352,9 @@ function business(data, action, phase, at) {
     case 'license': {
       const index = licensees.indexOf(action.id);
       requireIdle(phase >= 5 && index !== -1 && !data.licenses.some(({ id }) => id === action.id), 'studio-contract');
-      const market = { at, half: 172800000, cap: 1500, sold: 0 };
-      data.licenses.push({ id: action.id, margin: 200, market });
-      credit(data, 'budget', coins(600));
-      credit(data, 'licenseRevenue', coins(600));
+      data.licenses.push({ id: action.id, margin: licenseMargin, market: { at, ...licenseMarket, sold: 0 } });
+      credit(data, 'budget', licenseFee);
+      credit(data, 'licenseRevenue', licenseFee);
       break;
     }
     default: requireIdle(false, 'invalid-request');
@@ -475,10 +400,9 @@ function command(data, action, phaseView, at) {
     case 'lab': {
       requireIdle(phase >= 3 && data.researchPoints < researchCap && !data.lab && !teamBusy(data, action.team) &&
         occupants(data, action.team).some(({ role }) => role === 'research') && (action.team !== 1 || !data.order), 'studio-team');
-      const cost = coins(216);
-      requireIdle(quantity(data.budget) >= cost, 'studio-budget');
-      credit(data, 'budget', -cost);
-      data.lab = { team: action.team, end: nextAt(at, 1800000), cost: String(cost) };
+      requireIdle(quantity(data.budget) >= labCost, 'studio-budget');
+      credit(data, 'budget', -labCost);
+      data.lab = { team: action.team, end: nextAt(at, labTime), cost: String(labCost) };
       break;
     }
     default: business(data, action, phase, at);
@@ -502,9 +426,9 @@ function deriveView(data, id, at) {
     availableTopics: topics.filter((topic) => genres.some((genre) => allowedPair(data, phase, genre, topic))),
     pairs: Object.fromEntries(genres.map((genre) => [genre, topics.filter((topic) => allowedPair(data, phase, genre, topic))])),
     sizes: availableSizes, quotes,
-    platforms: [...Object.keys(platforms), 'own'].filter((key) => key === 'pc' || data.research[key === 'own' ? 'distribution' : key]),
+    platforms: [...Object.keys(platforms), 'own'].filter((key) => platformOpen(data, key)),
     platformFees: Object.fromEntries([...Object.keys(platforms), 'own'].map((key) => [key, platform(key).fee])),
-    roleList: phase > 1 ? roles.slice(0, phase === 2 ? 3 : 5) : [], staffLimit: staffLimit(phase),
+    roleList: roles.filter((role) => roleOpen(phase, role)), staffLimit: staffLimit(phase),
     projections: data.projects.map((p) => ({
       id: p.id, releaseBlock: mayRelease(data, p), required: p.stage !== 'gate' && !p.slot ? booking(data, p).total.toString() : '0',
       locked: !p.slot && p.stage !== 'gate' && !requiredBooking(data, p),
@@ -522,7 +446,8 @@ function deriveView(data, id, at) {
 }
 
 const module = {
-  id: 'studio', stateVersion: 1, rulesVersion: 1, create, validate, facts, advance, command, deriveView,
+  id: 'studio', stateVersion: 1, rulesVersion: 1, create, validate, inspect, facts, advance, command, deriveView,
+  steady: ['releases', 'fans', 'bestReleaseRating', 'marketingIResearched', 'runSalesRevenue', 'engineIIIResearched', 'studiosWithReleases'],
   reset(data, id, _at, requested) {
     const eligible = confirmMilestones(claims(data, phaseNumber(id)), requested);
     return create({ points: data.prestige.points + eligible.length, claimed: [...data.prestige.claimed, ...eligible] });

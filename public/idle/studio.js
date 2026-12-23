@@ -376,7 +376,7 @@ export function mountStudio(root, { english, esc, played }) {
         status = interval > 0 ? tr('Offline fortgeführt · ', 'Continued offline · ') +
           span(interval) + (interval >= day ? tr(' · Prüfe Releases und Projektstopps.', ' · Review sales and paused projects.') : '') : '';
       }); break;
-      case 'refresh': perform(refresh); break;
+      case 'refresh': status = ''; perform(refresh); break;
       case 'save': case 'export': perform(() => send('/' + button.dataset.gsLocal, fields())); break;
       case 'download': perform(async () => download((await request('/export')).file)); break;
       case 'retry': { const old = retry; perform(() => send(old.path, old.body)); break; }

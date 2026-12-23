@@ -90,7 +90,7 @@ export function createIdleFileStore(directory) {
 
 // The caller supplies a canonical server account and allowed module registry.
 // No HTTP routes, browser storage, account merge, or production flags live here.
-export function createIdleSaveService({ engines, store, codec, migrations = {},
+export function createIdleSaveService({ engines, store, codec, migrations = {}, // zusätzliche Übernahmen, sonst gelten die des Spiels
   now = Date.now, leaseClock = () => performance.now(), beforeSave = () => {}, leaseMs = 300_000, maxSessions = 1024 }) {
   const registry = new Map(engines.map((engine) => [engine.gameId, engine]));
   requireIdle(registry.size === engines.length && Number.isSafeInteger(leaseMs) && leaseMs > 0 &&
@@ -121,15 +121,26 @@ export function createIdleSaveService({ engines, store, codec, migrations = {},
     return store.read(ctx.accountId, ctx.gameId);
   }
 
+  // Vier getrennte Schritte: Konto und Signatur sind geprüft, bevor ein Stand hier ankommt. Dann folgen Aufbau und Zusammenhänge
+  // (engine.check). Einen Stand einer früheren Fassung übernimmt nur eine registrierte Migration, auf einer Kopie und mit derselben Prüfung.
+  // Geschrieben wird allein in save(). Scheitert ein Schritt, bleibt die gespeicherte Fassung, wie sie ist.
   function load(ctx, snapshot) {
-    try { return ctx.engine.validate(snapshot); }
-    catch (error) {
-      if (error.code !== 'unsupported-version') throw error;
+    try {
+      try { return ctx.engine.check(snapshot); }
+      catch (error) { if (error.code !== 'unsupported-version') throw error; }
       const version = snapshot.stateVersion + '/' + snapshot.rulesVersion;
-      const migration = migrations[ctx.gameId]?.[version];
-      requireIdle(typeof migration?.validate === 'function' && migration.validate(structuredClone(snapshot)) === true, 'unsupported-version');
+      const migration = migrations[ctx.gameId]?.[version] ?? ctx.engine.migrations[version];
+      requireIdle(typeof migration?.validate === 'function' && migration.validate(structuredClone(snapshot)) === true, 'unsupported-version', version);
       return ctx.engine.migrate(snapshot, migration.upgrade);
+    } catch (error) {
+      if (error instanceof IdleError) error.detail = `${error.detail} (Stand vom ${new Date(snapshot.at).toISOString()})`.trim();
+      throw error;
     }
+  }
+  /** Rechnen mit dem Stand der Sitzung. Ein Widerspruch dort ist ein Programmfehler: Der gespeicherte Stand ist in Ordnung und bleibt. */
+  function inSession(run) {
+    try { return run(); }
+    catch (error) { throw error.code === 'invalid-game-state' ? new IdleError('unsaved-state', error.detail) : error; }
   }
 
   /** Gespeicherten Stand (oder ein neues Spiel) bis zur Zeit at fortschreiben */
@@ -155,7 +166,7 @@ export function createIdleSaveService({ engines, store, codec, migrations = {},
   function liveView(ctx, active, readOnly) {
     const base = active.snapshot, at = timestamp(now());
     const shown = active.shown?.base === base && active.shown.snapshot.at <= at ? active.shown.snapshot : base;
-    const { snapshot } = ctx.engine.advance(shown, at);
+    const { snapshot } = inSession(() => ctx.engine.advance(shown, at));
     active.shown = { base, snapshot };
     return { ...snapshotView(ctx, { ...active, snapshot, dirty: active.dirty || at > base.at }, readOnly), previewUntil: at };
   }
@@ -195,8 +206,11 @@ export function createIdleSaveService({ engines, store, codec, migrations = {},
     const active = writer(ctx, token);
     requireIdle(active.version === sessionVersion && active.base === revision &&
       revision === (previous?.revision ?? 0) && revisionOK(revision + 1), 'revision-conflict');
-    const { snapshot: advanced } = ctx.engine.advance(active.snapshot, timestamp(now()));
-    const snapshot = claims ? ctx.engine.reset(advanced, claims) : advanced;
+    const at = timestamp(now());
+    const snapshot = inSession(() => {
+      const { snapshot: advanced } = ctx.engine.advance(active.snapshot, at);
+      return ctx.engine.check(claims ? ctx.engine.reset(advanced, claims) : advanced); // nur ein stimmiger Stand ersetzt den letzten
+    });
     const next = { format: 1, revision: revision + 1, runId: claims ? randomUUID() : active.runId, snapshot,
       operation: { id, digest, keyId: codec.activeKeyId } };
     const file = codec.encode(ctx.accountId, next);
@@ -277,7 +291,7 @@ export function createIdleSaveService({ engines, store, codec, migrations = {},
         return { ...known.result };
       }
       requireIdle(active.base === revision && active.version === sessionVersion && revisionOK(sessionVersion + 1), 'session-conflict');
-      const snapshot = ctx.engine.command(active.snapshot, timestamp(now()), action);
+      const at = timestamp(now()), snapshot = inSession(() => ctx.engine.command(active.snapshot, at, action));
       const result = { sessionVersion: ++active.version, at: snapshot.at };
       active.snapshot = snapshot;
       active.dirty = true;

@@ -1,4 +1,4 @@
-import { cap, dockRate, fields, fundingTargets, gateScope, goods, machines, orders, prices, recipes, research, scopes, units } from './factory-config.js';
+import { cap, dockRate, fields, fundingTargets, gateScope, goods, laneLimits, machines, orders, prices, recipes, research, scopes, units } from './factory-config.js';
 import { materialGraph, powerGrid, rate } from './factory-graph.js';
 
 export const min = (a, b) => a < b ? a : b;
@@ -23,11 +23,6 @@ export const isStore = (node) => ['warehouse', 'station', 'lab'].includes(node.t
 export const hasPower = (node, power) => !machines[node.type].power || power.served.has(node.id);
 export const maximum = (data, node) => node.type === 'warehouse' && data.research.warehouse ? cap * 2n : cap;
 
-const limits = {
-  line: { ironIngot: 100, gear: 50 },
-  pilot: { ironIngot: 140, gear: 140, copperIngot: 100, wire: 200, motor: 100 },
-  rail: { ironIngot: 335, gear: 235, copperIngot: 115, wire: 230, motor: 115 },
-};
 const known = (map, key) => Object.hasOwn(map, key);
 const intake = units(90);
 const state = (data) => ({ data, delta: new Map(), used: new Map(), edges: new Map(), bounds: new Map(), undo: [], trials: 0 });
@@ -233,7 +228,7 @@ export function planTick(data, phase, { graph = materialGraph(data.buildings), p
     const batch = BigInt(recipe.batch);
     let wantedBatches = want / batch;
     if (scope !== 'free') {
-      const ceiling = units(limits[scope]?.[good] ?? 0);
+      const ceiling = units(laneLimits[scope]?.[good] ?? 0);
       wantedBatches = room(c, made(scope, good), ceiling, wantedBatches * batch) / batch;
     }
     if (!wantedBatches) return 0n;

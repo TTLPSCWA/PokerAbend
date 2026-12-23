@@ -22,11 +22,11 @@ Eine Kennung löst genau einen Zieltyp auf. Die Muster überschneiden sich nicht
 | --- | --- | --- | --- | --- |
 | Die Spielhalle | `spielhalle` | 1 | 1 | keine |
 | Game Studio Tycoon | `studio` | 1 | 1 | keine |
-| Factory Empire | `factory` | 2 | 2 | keine (1/1 wird abgelehnt) |
+| Factory Empire | `factory` | 2 | 2 | 1/1 → 2/2 (RF-10) |
 
 - **Feldvertrag:** Ein Spielzustand enthält genau die Felder seiner aktuellen Version (`sameFields` in [engine.js](../public/idle/engine.js)). Ein zusätzliches oder umbenanntes Altfeld führt zu `invalid-game-state`. Eine fremde Zustands- oder Regelversion ohne registrierte Migration führt zu `unsupported-version`. Der gespeicherte Datensatz bleibt in beiden Fällen bytegleich.
 - **Keine Altbestände:** Es gibt keine gültigen Spielstände vor den oben genannten Versionen. Die v1- und v1.2-Entwürfe waren reine Designquellen. Produktiv lief vor 3.23.0 kein Idle-Spiel, und die Spiele sind standardmäßig abgeschaltet. **Die Bestätigung des Betreibers steht aus.** Bis dahin bleibt das zugehörige Abnahmekriterium offen.
-- **Falls doch Altbestände auftauchen:** Je Quellversion ist ein fachlicher Vertrag nötig: welches Feld autorisiert ist, wie Konflikte behandelt werden, wie Lebenszeit- und verfügbare Werte getrennt werden. Dazu kommen eine registrierte Migration mit Prüfung in [runtime.js](../server/idle/runtime.js) und Testdaten. Für Factory 1/1 → 2/2 genügte eine Ergänzung von `skipped: '0'` an laufenden Manifesten. Die bereits geladene Fracht kommt dann wie unter Regelversion 1 an.
+- **Falls doch Altbestände auftauchen:** Je Quellversion ist ein fachlicher Vertrag nötig: welches Feld autorisiert ist, wie Konflikte behandelt werden, wie Lebenszeit- und verfügbare Werte getrennt werden. Dazu kommen eine registrierte Migration mit Prüfung in [runtime.js](../server/idle/runtime.js) und Testdaten. Für Factory 1/1 → 2/2 ist das umgesetzt: Laufende Manifeste bekommen `skipped: '0'`, die geladene Fracht kommt an wie unter Regelversion 1. Alles andere bleibt gleich. Zusammenhänge prüft jede Übernahme wie bei einem heutigen Stand.
 
 ## Ressourcen
 

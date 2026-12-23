@@ -161,7 +161,7 @@ export function mountFactory(root, { english, esc, played }) {
         const elapsed = Math.floor((snapshot.settlement.to - snapshot.settlement.from) / 1000);
         message = elapsed ? tr('Offline abgerechnet · ', 'Offline settlement · ') + elapsed.toLocaleString(tr('de-DE', 'en-GB')) + ' s' : '';
       }); break;
-      case 'refresh': perform(refresh); break;
+      case 'refresh': message = ''; perform(refresh); break;
       case 'save': case 'export': perform(() => send('/' + local, fields())); break;
       case 'download': perform(async () => download((await request('/export')).file)); break;
       case 'retry': { const retry = retries; perform(() => send(retry.path, retry.body)); break; }

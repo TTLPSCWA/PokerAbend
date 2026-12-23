@@ -4,15 +4,17 @@ const keyPattern = /^[a-z][a-zA-Z0-9-]{0,63}$/;
 const reservedKeys = new Set(['constructor', 'prototype', '__proto__']);
 
 export class IdleError extends Error {
-  constructor(code) {
+  /** detail: Feld oder Regel für das Serverprotokoll, nie für den Spieler */
+  constructor(code, detail = '') {
     super(code);
     this.name = 'IdleError';
     this.code = code;
+    this.detail = detail;
   }
 }
 
-export function requireIdle(condition, code) {
-  if (!condition) throw new IdleError(code);
+export function requireIdle(condition, code, detail) {
+  if (!condition) throw new IdleError(code, detail);
 }
 
 export function quantity(value) {
@@ -169,13 +171,29 @@ export function createIdleEngine(module, phases, { maxSegments = 10_000 } = {}) 
     requireIdle(Object.keys(snapshot).length === 6 && progression.some((p) => p.id === snapshot.phase) &&
       Object.hasOwn(snapshot, 'data'), 'invalid-snapshot');
     timestamp(snapshot.at);
-    let valid;
-    try { valid = module.validate(snapshot.data); }
+    examine(() => module.validate(snapshot.data), true);
+    return snapshot;
+  }
+
+  // Eine Prüfung meldet, was nicht stimmt (Feld oder Regel). Auch ein Abbruch heißt: Der Stand ist ungültig.
+  function examine(run, passed) {
+    let result;
+    try { result = run(); }
     catch (error) {
       if (error instanceof IdleError) throw error;
-      throw new IdleError('invalid-game-state');
+      throw new IdleError('invalid-game-state', error.message);
     }
-    requireIdle(valid === true, 'invalid-game-state');
+    requireIdle(result === passed, 'invalid-game-state', typeof result === 'string' ? result : '');
+  }
+
+  // Volle Prüfung an der Grenze zum Speicher: beim Laden, beim Import und vor dem Schreiben. Zum Aufbau, den auch jeder Rechenschritt
+  // prüft, kommen die Zusammenhänge des Spiels und die Bedingungen aller erreichten Phasen. steady: Werte, die nicht wieder sinken.
+  function check(snapshot) {
+    validate(snapshot);
+    const { data, phase, at } = snapshot, reached = progression.slice(1, progression.findIndex((step) => step.id === phase) + 1);
+    if (module.inspect) examine(() => module.inspect(data, phase, at), '');
+    if (module.steady) examine(() => { const facts = module.facts(data, phase, at);
+      return reached.find((step) => !step.enter.every((rule) => !module.steady.includes(rule[0]) || gateMet(rule, facts)))?.id ?? ''; }, '');
     return snapshot;
   }
 
@@ -224,7 +242,7 @@ export function createIdleEngine(module, phases, { maxSegments = 10_000 } = {}) 
   }
 
   return Object.freeze({
-    gameId, validate, advance,
+    gameId, migrations: module.migrations ?? {}, validate, check, advance,
     create(at) {
       return validate({ gameId, stateVersion, rulesVersion, at: timestamp(at), phase: progression[0].id, data: module.create() });
     },
@@ -250,7 +268,7 @@ export function createIdleEngine(module, phases, { maxSegments = 10_000 } = {}) 
     migrate(snapshot, migrate) {
       plainData(snapshot);
       requireIdle(snapshot?.gameId === gameId && typeof migrate === 'function', 'unsupported-version');
-      const upgraded = validate(migrate(structuredClone(snapshot)));
+      const upgraded = check(migrate(structuredClone(snapshot)));
       requireIdle(upgraded.at === snapshot.at, 'migration-changed-time');
       return upgraded;
     },

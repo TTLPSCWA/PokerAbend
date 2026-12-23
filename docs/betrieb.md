@@ -1,6 +1,6 @@
 # Betrieb: Spieleabend aufsetzen, aktualisieren, sichern, reparieren
 
-Stand: Version **3.34.44** (23. Dezember 2026). Eine eigene Build-Stufe erzeugt die [lokalen 3D-Dateien](design/THREE_D_ASSETS.md#betrieb-und-verwendung) für Hold’em und Kniffel. Meme-Duell verwaltet redaktionelle Beiträge im Admin-Bereich und optionale Chart-Metadaten in `meme-packs.json`. Die Datei liegt im Datenverzeichnis, zusammen mit den vorhandenen Sicherungsdaten. [Moderation und Quellen](meme-duell.md#externe-vorlagen). Die technische Monopoly-Anbindung enthält keine privaten Theme-Inhalte. Diese Datei ist die vollständige Betriebsanleitung. Das README beschreibt die Spiele und die Entwicklung, hier steht alles für den Server.
+Stand: Version **3.34.45** (23. Dezember 2026). Eine eigene Build-Stufe erzeugt die [lokalen 3D-Dateien](design/THREE_D_ASSETS.md#betrieb-und-verwendung) für Hold’em und Kniffel. Meme-Duell verwaltet redaktionelle Beiträge im Admin-Bereich und optionale Chart-Metadaten in `meme-packs.json`. Die Datei liegt im Datenverzeichnis, zusammen mit den vorhandenen Sicherungsdaten. [Moderation und Quellen](meme-duell.md#externe-vorlagen). Die technische Monopoly-Anbindung enthält keine privaten Theme-Inhalte. Diese Datei ist die vollständige Betriebsanleitung. Das README beschreibt die Spiele und die Entwicklung, hier steht alles für den Server.
 
 Für einen autorisierten, isolierten Testserver können Betreiber [Die Spielhalle](spielhalle.md), [Game Studio Tycoon](studio.md) und [Factory Empire](factory.md) über ihre getrennten Spielschalter und einen gültigen serverseitigen [Idle-Schlüsselring](idle-engine.md#schlüsselring-und-rotation) verfügbar machen. Die drei Einstellungen sind standardmäßig aus. Der einzelne schreibende Prozess braucht ein eigenes, beschreibbares Datenverzeichnis.
 
@@ -359,9 +359,23 @@ scripts/release-check.sh                                         # prüft .env, 
 | Ein Spiel fehlt in der Liste | Es ist ausgeschaltet. | `/admin` → Funktionen & Spiele, oder `DISABLED_GAMES` prüfen. |
 | Runden zählen nicht für Ranked | Ranked aus, oder Gäste/Bots/zu wenige registrierte Menschen am Tisch. | Anzeige am Tisch („Nicht gewertet: …“), `/admin` → Funktionen. |
 | Tische nach dem Neustart weg | `rooms.json` fehlt/ist defekt, oder das Volume wurde neu angelegt. | Im Datenordner nach `rooms.json.unlesbar-*` suchen; ggf. Sicherung zurückspielen. |
+| Spieler meldet: „Dein gespeicherter Stand … wurde deshalb nicht geöffnet“ | Der Idle-Spielstand widerspricht den Regeln, ist beschädigt oder stammt aus einer anderen Version. Er liegt unverändert auf dem Server. | [Idle-Spielstand lässt sich nicht öffnen](#ein-idle-spielstand-lässt-sich-nicht-öffnen) |
 | Update-Banner hängt | Eine Runde läuft noch. | Läuft maximal `UPDATE_DRAIN_MAX_MIN` Minuten nach Fristende; sonst `/admin` → Raum schließen. |
 | Container „unhealthy“ | `/health` antwortet nicht in 3 s. | `logs poker`; `docker exec <container> wget -qO- http://localhost:3000/health`. |
 | Datenträger voll | Alte Sicherungen, Verläufe. | `df -h`, `BACKUP_DIR` aufräumen (`KEEP_DAYS`), `/admin` → Datendateien zeigt die Größen. |
+
+### Ein Idle-Spielstand lässt sich nicht öffnen
+
+Der Server ersetzt oder repariert einen solchen Stand nie von selbst. Die Datei unter `/app/data/idle/<spiel>/` bleibt, wie sie ist. Nicht löschen und nicht von Hand ändern.
+
+1. **Grund ansehen:** `logs poker | grep "Idle-Spielstand"`. Die Zeile nennt Spiel, Fehlercode, verletzte Regel und Zeitpunkt des Stands, zum Beispiel `Idle-Spielstand factory: invalid-game-state, Auftragsstand (Stand vom 2026-12-20T18:04:11.000Z)`. Konto und Inhalt stehen nicht darin.
+2. **Nach dem Fehlercode vorgehen:**
+   - `unsupported-version`: Der Stand kommt aus einer anderen Version des Spiels, meist nach einem Zurückrollen. Mit dem Image, das ihn geschrieben hat, geht er wieder auf.
+   - `invalid-game-state` bei mehreren Spielern oder gleich nach einem Update: wahrscheinlich eine zu strenge Regel. Die Protokollzeile an die Entwicklung geben. Mit der Korrektur öffnen sich die Stände wieder.
+   - `invalid-game-state` bei einem einzelnen Stand oder `corrupt-save`: Die Daten sind beschädigt. Eine Sicherung von vor dem Schaden prüfen und zurückspielen, Ablauf unter [Sichern und Wiederherstellen](#7-sichern-und-wiederherstellen). Welche Fälle eine Entscheidung des Betreibers brauchen, steht in der [Entscheidungsvorlage](idle-engine.md#entscheidungsvorlage-zur-wiederherstellung).
+3. **Dem Spieler sagen**, dass sein Stand noch da ist. Den Rohinhalt bekommt er in den Einstellungen über „Meine Daten herunterladen“.
+
+`unsaved-state` heißt: Der laufende Stand einer Sitzung hat sich widersprochen und wurde nicht gespeichert. Das ist ein Programmfehler. Der letzte gespeicherte Stand ist in Ordnung, die Protokollzeile gehört an die Entwicklung.
 
 ## 9. Was Sebi für Traefik wissen muss
 

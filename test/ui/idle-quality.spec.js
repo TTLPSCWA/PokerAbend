@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { expect, login, test } from './helpers.js';
 
@@ -67,6 +67,49 @@ test('QA Idle: drei Spiele im selben Hub, Sprachwechsel, Schreibaktionen und Bed
       await expect(page.getByText(/^The outlet is disconnected\./)).toBeVisible();
     }
   }
+});
+
+test.describe('Stand mit Widerspruch', () => {
+  test.use({ expectedErrors: /status of 503/ }); // so meldet der Browser die abgelehnte Anfrage
+  const damage = { spielhalle: (data) => { data.guests = '1'; }, studio: (data) => { data.budget += '1'; }, factory: (data) => { data.nextId = 1; } };
+
+  test('RF-10: Ein gespeicherter Stand mit Widerspruch bleibt zu und unverändert, die Seite erklärt es und bietet kein neues Spiel an', async ({ page, app }, info) => {
+    await login(page, app, 'Idle Prüfung');
+    const notice = (text) => page.getByRole('status').filter({ hasText: text });
+    for (const game of games) {
+      await openGame(page, game);
+      await button(page, 'Speichern').click();
+      await expect(page.getByText('Gespeichert · Rev. 1', { exact: true })).toBeVisible();
+      const folder = join(app.dataDir, 'idle', game.id), file = join(folder, (await readdir(folder)).find((name) => name.endsWith('.json')));
+      const sound = await readFile(file, 'utf8'), record = JSON.parse(sound);
+      damage[game.id](record.snapshot.data);
+      const broken = JSON.stringify(record);
+      await writeFile(file, broken);
+      await page.evaluate(() => sessionStorage.clear()); // wie in einem neuen Tab: ohne die laufende Schreibsitzung
+      await page.reload();
+      await expect(notice('Er liegt unverändert auf dem Server')).toBeVisible();
+      for (const name of [game.start, 'Bestätigten Stand öffnen', 'Speichern']) await expect(button(page, name)).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width + 1);
+      await write(page, game.id, 'widerspruch', 'Idle Prüfung', info.project.name);
+      await button(page, 'Ansicht neu laden').click();
+      await expect(notice('Er liegt unverändert auf dem Server')).toBeVisible();
+      expect(await readFile(file, 'utf8')).toBe(broken);
+      if (game.id === 'factory') {
+        await page.evaluate(() => { I18n.select('en'); });
+        await page.reload();
+        await expect(notice('It is still on the server, unchanged.')).toBeVisible();
+        await expect(button(page, 'Start factory')).toHaveCount(0);
+        await page.evaluate(() => { I18n.select('de'); });
+        await page.reload();
+        await expect(button(page, 'Ansicht neu laden')).toBeVisible();
+      }
+      // Der Betreiber hat die Datei zurückgeholt: Es geht ohne Neuladen der Seite weiter
+      await writeFile(file, sound);
+      await button(page, 'Ansicht neu laden').click();
+      await expect(button(page, 'Bestätigten Stand öffnen')).toBeVisible();
+      await expect(notice('Er liegt unverändert')).toHaveCount(0);
+    }
+  });
 });
 
 async function openLaterStudio(page, app) {

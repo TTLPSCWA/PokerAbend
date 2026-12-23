@@ -48,10 +48,10 @@ export function mountHall(root, { english, esc, played }) {
   }
 
   function intro() {
-    const exists = snapshot?.revision > 0;
     return section(title, '<p>' + tr('Bediene Gäste und baue die Halle durch fünf Phasen aus.', 'Serve guests and grow through five phases.') +
       '</p><p>' + tr('Du speicherst von Hand. Offline läuft nur autorisierter Betrieb weiter.', 'Save manually. Only authorised operations continue offline.') +
-      '</p>' + localButton(exists ? tr('Bestätigten Stand öffnen', 'Open confirmed save') : tr('Spiel starten', 'Start game'), 'open', 'primary'), 'hall-intro');
+      '</p>' + (snapshot ? localButton(snapshot.revision ? tr('Bestätigten Stand öffnen', 'Open confirmed save') : tr('Spiel starten', 'Start game'), 'open', 'primary') :
+        localButton(tr('Ansicht neu laden', 'Reload view'), 'refresh')), 'hall-intro');
   }
 
   function header(data) {
@@ -310,6 +310,7 @@ export function mountHall(root, { english, esc, played }) {
     if (el.dataset.hallAction) { action(JSON.parse(el.dataset.hallAction)); return; }
     switch (el.dataset.hallLocal) {
       case 'open': open(); break;
+      case 'refresh': message = ''; perform(reload); break;
       case 'save': perform(() => send('/save', operationFields())); break;
       case 'export': perform(() => send('/export', operationFields())); break;
       case 'download': perform(async () => download((await request('/export')).file)); break;

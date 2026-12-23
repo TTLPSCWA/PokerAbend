@@ -49,8 +49,24 @@ Die Engine wertet die Übergänge der Reihe nach aus und zeigt am Ende die jewei
 - Ein weiterer Tab sieht den Stand lesend. Explizite Übernahme ab der bestätigten Revision tauscht den Schreib-Token aus und verwirft ungespeicherte Aktionen der alten Sitzung. Die Lease läuft regulär nach fünf Minuten ab und ist erneuerbar. Commands halten die jüngsten 128 Anfragebelege innerhalb der Sitzung. Der letzte erfolgreiche Save enthält die persistente Anfrage-ID und ihren Digest für einen verlorenen ACK. Ein alter Schreib-Token oder eine obsolet gewordene Revision darf nichts überschreiben.
 - Beide Save-Pfade prüfen die Exportierbarkeit vor dem Schreibvorgang. Der kanonische Nutzinhalt ist auf 256 KiB begrenzt. `saveAndExport` gibt den signierten Spielstand direkt zurück, `exportConfirmed` exportiert die aktuell bestätigte Revision. Der Export enthält Spiel-ID, Run-ID, Revision, Zeitanker, Zustands- und Regelversion und eine HMAC-Kontobindung. Er enthält weder den Schreib-Token noch die rohe Konto-ID. Die Signatur schützt die Integrität. Das Format ist lesbar und enthält Spielstandsdaten. Die HMAC-Schlüssel gehören in eine spätere serverseitige Konfiguration mit definierter Rotation.
 - `previewImport` prüft Signatur, Schlüssel, Konto, Spiel, Version, Zeit und den bestätigten Datensatz. Eine kurzlebige Bestätigung bindet die Vorschau an den Inhalt des Datensatzes und die flüchtige Sitzungsrevision. Der bekannte aktuelle Stand kann die Sitzung neu aufbauen. Die Bestätigung ist idempotent und verbucht nichts dauerhaft. Ältere Revisionen oder eine Datei ohne bestätigten Datensatz werden abgelehnt. Neuaufsetzen und Wiederherstellung ohne vorhandenen Datensatz brauchen eine gesonderte Regel.
-- Historische Schemen brauchen eine registrierte Prüfung und eine explizite Migration. Die Migration arbeitet auf einer Kopie und behält den Zeitanker. Erst ein manueller Save schreibt den migrierten Zustand. Unbekannte oder beschädigte Formate bleiben unangetastet.
+- Historische Schemen brauchen eine registrierte Prüfung und eine explizite Migration. Die Migration arbeitet auf einer Kopie und behält den Zeitanker. Erst ein manueller Save schreibt den migrierten Zustand. Unbekannte oder beschädigte Formate bleiben unangetastet. Registriert ist eine: Factory Empire 1/1 → 2/2.
 - Ein Spielzustand hat genau die Felder seiner aktuellen Version (`sameFields`). Ein altes Aliasfeld neben oder statt des aktuellen Feldes, zum Beispiel `credits` neben `coins`, führt zu `invalid-game-state`. Der Wert wird nicht geraten (CORE-015). Namensräume und Ressourcen stehen im [Idle-Wörterbuch](idle-woerterbuch.md).
+
+### Prüfung eines Spielstands (RF-10)
+
+Ein Stand durchläuft vier getrennte Schritte. Scheitert einer, bleibt die gespeicherte Datei Byte für Byte gleich, und kein neues Spiel tritt an ihre Stelle.
+
+| Schritt | Wo | Was |
+| --- | --- | --- |
+| 1. Zugang | `exports.js`, `savepoints.js` | Konto, Signatur, Schlüssel, Kontobindung, Schreibsitzung und Revision. Unverändert, und immer vor allem anderen |
+| 2. Aufbau | `structure` und `invariants` in `factory-state.js`, `spielhalle-state.js`, `studio-state.js` | Jedes Feld mit Art und Wertebereich. Ein fehlendes oder unbekanntes Feld ist ein Fehler. Läuft auch bei jedem Rechenschritt |
+| 3. Zusammenhänge | `consistency` in denselben Dateien, dazu die Bedingungen aller erreichten Phasen (`engine.check`) | Verweise, Freischaltungen, Flächen, Auftragsstand, Zähler und Kasse. Läuft beim Laden, beim Import und vor jedem Schreiben |
+| 4. Übernahme | `migrations` in `factory-state.js` | Nur für registrierte frühere Fassungen, auf einer Kopie, danach wieder Schritt 2 und 3 |
+
+- **Geschrieben** wird allein in `save()`. Widerspricht sich der Stand der laufenden Sitzung, wird er nicht gespeichert (`unsaved-state`), und der letzte bestätigte bleibt.
+- **Ergänzt** wird ein Feld nur, wenn eine frühere Fassung es noch nicht kannte und sein Wert feststeht. Das trifft auf `skipped` der Fabrik zu. Spielhalle und Studio hatten nie einen anderen Aufbau. Fehlt dort ein Feld, ist der Stand beschädigt, auch wenn sich der Wert ausrechnen ließe.
+- **Neue Regel:** Sie muss für jeden Stand gelten, den eine veröffentlichte Fassung erzeugen konnte. `test/idle-validation.test.js` verlangt zu jeder Regel einen Fall, der nur sie verletzt, und prüft alle Stände aus `test/fixtures/idle-saves`.
+- **Geänderte Preise, Mengen oder Raten** machen alte Stände ungültig, weil Bezahltes und Verkauftes nachgerechnet wird. Sie brauchen eine neue `rulesVersion` und eine Migration.
 
 Vor der Umsetzung der Speicheroberfläche ist zu klären, wann sie für die bereits aktive Revision einen Hinweis zeigt und wann sie das erneute Laden zur Rücknahme ungespeicherter Aktionen anbietet. Der Service unterstützt das in der technischen Planung vorgesehene erneute Laden eines bekannten aktuellen Stands.
 
@@ -70,7 +86,7 @@ Es gelten der vorhandene Seitenzugang und ein gültiges Gast-Cookie für ein ber
 | `POST /:gameId/import/preview`, `POST /:gameId/import/confirm` | Datei serverseitig prüfen und nur nach `confirm: true` neu laden. Die Datei muss zum aktuellen bestätigten Datensatz passen. |
 | `POST /:gameId/prestige` | Spielabhängiger, freiwilliger Neustart. Schreibt nach Bestätigung der aktuellen Rekordliste einen neuen Lauf und eine neue Revision in einer Transaktion. |
 
-Fehler enthalten `code` und eine verständliche Meldung. Wichtige Zustände sind `401 invalid-account`, `404 wrong-game`, `409 lease-conflict`, `409 session-conflict`, `409 revision-conflict`, `409 no-ledger`, `413 payload-too-large` und `503 idle-unavailable`. Eine ältere Datei liefert einen Revisionskonflikt mit dem Hinweis, dass nur der aktuell bestätigte Stand importiert werden kann.
+Fehler enthalten `code` und eine verständliche Meldung. Einen Stand, der sich nicht öffnen lässt, melden `503 invalid-game-state`, `503 corrupt-save` und `409 unsupported-version`, einen nicht gespeicherten `503 unsaved-state`. Weitere wichtige Zustände sind `401 invalid-account`, `404 wrong-game`, `409 lease-conflict`, `409 session-conflict`, `409 revision-conflict`, `409 no-ledger`, `413 payload-too-large` und `503 idle-unavailable`. Eine ältere Datei liefert einen Revisionskonflikt mit dem Hinweis, dass nur der aktuell bestätigte Stand importiert werden kann.
 
 Der gemeinsame Konto-Store prüft Gerätecode, Discord und Administration vor einer Zusammenführung. Falls beide Konten für dasselbe Spiel einen Stand besitzen, antwortet die Operation mit Konflikt und erhält beide Datensätze. Ungespeicherte Aktionen blockieren die Zusammenführung bis zur Speicherung, zum ausdrücklich bestätigten Verwerfen oder Lease-Ablauf. Gibt es pro Spiel nur einen Stand, bleibt er an seinem Speicherpfad. Die vor Bestätigung persistent geschriebene Konto-Aliasbeziehung macht ihn für das verbundene Konto zugänglich. Alte Schreibsitzungen verfallen. Ein neuer Export bindet sich an das kanonische Konto.
 
@@ -112,7 +128,7 @@ X-Requested-With: spieleabend
 
 Auf einen bestätigten Save folgt beispielsweise `{"revision":4,"savedAt":1790000000000}`. Dieselbe noch gespeicherte Anfragen-ID mit exakt denselben Parametern liefert denselben Beleg. Eine veraltete Revision ohne gültigen Replay-Beleg ergibt `409 revision-conflict`. Eine freigegebene Spiel-ID ohne verwendbaren Schlüsselring ergibt `503 idle-unavailable`. Eine übergroße Datei ergibt `413 payload-too-large`, eine ungültige Signatur `400 invalid-signature`.
 
-Die [Exportprüfung](../server/idle/exports.js) lehnt eine andere Hüllenversion mit `unsupported-envelope` ab. Eine gültig signierte Datei mit unbekannter Zustands- oder Regelversion bleibt ohne registrierte Migration bei `unsupported-version`. Der [Migrationstest](../test/idle-savepoints.test.js) verwendet ein Testmodul mit einem ausdrücklich konfigurierten Übergang von Zustand 1 zu 2 bei Regelversion 1. Er belegt den Mechanismus für Kopie, Zeitanker und manuelle Bestätigung. Für historische Ressourcen-Aliase der drei tatsächlichen Spiele braucht es je Quellversion einen eigenen fachlichen Vertrag und Testdaten.
+Die [Exportprüfung](../server/idle/exports.js) lehnt eine andere Hüllenversion mit `unsupported-envelope` ab. Eine gültig signierte Datei mit unbekannter Zustands- oder Regelversion bleibt ohne registrierte Migration bei `unsupported-version`. Der [Migrationstest](../test/idle-savepoints.test.js) verwendet ein Testmodul mit einem ausdrücklich konfigurierten Übergang von Zustand 1 zu 2 bei Regelversion 1. Er belegt den Mechanismus für Kopie, Zeitanker und manuelle Bestätigung. Für historische Ressourcen-Aliase der drei tatsächlichen Spiele braucht es je Quellversion einen eigenen fachlichen Vertrag und Testdaten. Für Factory 1/1 gibt es beides seit RF-10.
 
 ## Schlüsselring und Rotation
 

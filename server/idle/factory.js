@@ -1,6 +1,6 @@
-import { createIdleEngine, quantity, requireIdle, sameFields } from '../../public/idle/engine.js';
+import { createIdleEngine, quantity, requireIdle } from '../../public/idle/engine.js';
 import { phasesFor } from '../../public/idle/progression.js';
-import { confirmMilestones, distinct, has, integer, openMilestones, phaseNumber, validPrestige } from './shared.js';
+import { confirmMilestones, distinct, has, integer, openMilestones, phaseNumber } from './shared.js';
 import {
   beltTypes, cap, dockRate, fields, fundingTargets, gateScope, goods, machines, orders, prices, regions, research, scopes,
   tripSeconds, trophyLadders, units,
@@ -10,66 +10,14 @@ import {
   accelerateRemainders, add, apply, counter, delivered, deposit, duration, effective, hasPower, isStore, max, maximum, min, money,
   orderReceipt, planTick, read, stored,
 } from './factory-flow.js';
+import {
+  buildUnlocked, canUseScope, create, fieldUnlocked, inspect, label, load, maximumActive, maximumBuildings, maximumTracks, migrations, priceOf, recipeUnlocked, seekDock,
+  setupFits, validate, warehouseKey, yardLimit,
+} from './factory-state.js';
 
 const whole = (value) => value / 1000n;
-const label = (value) => typeof value === 'string' && value.trim().length > 0 && value.length <= 36 && !/[\p{C}<>]/u.test(value);
-const load = (data, id) => data.buildings.find((node) => node.id === id);
 const account = (data, id) => data.tracks.find((track) => track.id === id);
-const warehouseKey = (region, scope, good) => 'yard:' + region + ':' + scope + ':' + good;
-const seekDock = (r) => ({ id: r.id, type: 'dock', region: r.id, x: r.dock[0], y: r.dock[1],
-  rotation: 0, enabled: true, good: '', scope: 'free', paidScope: 'free', critical: false, paid: '0', level: 1, mode: '', field: '', target: '' });
 
-function create(preserved = { prestige: { points: 0, claimed: [] }, blueprints: [] }) {
-  const data = {
-    amounts: {}, buildings: [seekDock(regions[0])], tracks: [], regions: [1], activeOrders: [],
-    completeOrders: [], research: {}, closed: [], nextId: 5, nextTrack: 1, lastBuild: 0,
-    lastMine: null, freeAuto: '', manual: [], blueprints: preserved.blueprints, prestige: preserved.prestige,
-  };
-  add(data, money('free'), units(40)); add(data, money('line'), units(60)); add(data, 'funded:line', units(60));
-  for (const field of Object.values(fields)) {
-    let total = 0;
-    for (const [scope, qty] of Object.entries(field.reserved)) {
-      add(data, deposit(field.id, scope), units(qty)); total += qty;
-    }
-    add(data, deposit(field.id, 'free'), units(field.amount - total));
-  }
-  return data;
-}
-
-function validate(data) {
-  if (!sameFields(data, create())) return false;
-  if (!data || !data.amounts || !Object.entries(data.amounts).every(([id, value]) =>
-    /^[a-z0-9:-]+$/i.test(id) && quantity(value) >= 0n)) return false;
-  const arrays = ['buildings', 'tracks', 'regions', 'closed', 'activeOrders', 'completeOrders', 'blueprints', 'manual'];
-  if (!arrays.every((id) => Array.isArray(data[id])) || !Array.isArray(data.prestige?.claimed)) return false;
-  return data.regions.length >= 1 && data.regions.length <= 4 && data.regions.every((id, i) => id === i + 1) &&
-    data.buildings.length <= 640 && distinct(data.buildings, (n) => n.id) &&
-    data.buildings.every((n) => has(machines, n.type) && data.regions.includes(n.region) && integer(n.id, 1, Number.MAX_SAFE_INTEGER) &&
-      integer(n.x, 0, 23) && integer(n.y, 0, 23) && integer(n.rotation, 0, 3) && typeof n.enabled === 'boolean' &&
-      typeof n.critical === 'boolean' && scopes.includes(n.scope) && integer(n.level, 1, 3) &&
-      scopes.includes(n.paidScope) && (n.good === '' || goods.includes(n.good)) && quantity(n.paid) >= 0n &&
-      (!machines[n.type].field || fieldAt(n)?.id === n.field) &&
-      (!machines[n.type].recipes || machines[n.type].recipes.includes(n.good)) &&
-      (!isStore(n) || read(data, stored(n.id)) <= maximum(data, n))) &&
-    Boolean(occupancy(data.buildings)) &&
-    data.tracks.length <= 12 && distinct(data.tracks, (n) => n.id) &&
-    data.tracks.every((t) => load(data, t.source)?.type === 'station' && load(data, t.destination)?.type === 'station' &&
-      integer(t.wagons, 1, 3) && typeof t.auto === 'boolean' &&
-      (!t.manifest || goods.includes(t.manifest.good) && scopes.includes(t.manifest.scope) &&
-        integer(t.manifest.elapsed, 0, 100000) && quantity(t.manifest.amount) <= cap &&
-        quantity(t.manifest.unloaded) <= quantity(t.manifest.amount) && quantity(t.manifest.skipped) >= 0n)) &&
-    data.activeOrders.length <= 3 && distinct(data.activeOrders) && distinct(data.completeOrders) &&
-    distinct(data.manual, (item) => item.region) && data.manual.every((item) => data.regions.includes(item.region) &&
-      goods.includes(item.good) && quantity(item.amount) > 0n && quantity(item.amount) <= dockRate &&
-      (item.kind === 'deliver' ? has(orders, item.order) : ['rescue', 'sell'].includes(item.kind))) &&
-    [...data.activeOrders, ...data.completeOrders].every((id) => has(orders, id)) &&
-    Object.entries(data.research).every(([id, done]) => has(research, id) && done === true) &&
-    data.closed.every((scope) => scopes.slice(1).includes(scope)) && distinct(data.closed) &&
-    validPrestige(data.prestige, trophyLadders) &&
-    data.blueprints.length <= 6 && data.blueprints.every((item) => label(item.name) && Array.isArray(item.build) && item.build.length <= 80);
-}
-
-function canUseScope(phase, scope) { return scope === 'free' || gateScope[phase] === scope; }
 function spend(data, scope, credits, part = false) {
   const amount = units(credits);
   const balance = money(scope);
@@ -120,26 +68,20 @@ function placement(data, raw, phase, region, scope) {
   const rotation = raw.rotation ?? 0;
   requireIdle(integer(raw.x, 0, 23) && integer(raw.y, 0, 23) && integer(rotation, 0, 3) &&
     integer(level, 1, 3) && data.regions.includes(region) && canUseScope(phase, scope), 'factory-placement');
-  const earlyTool = raw.type === 'generator' && data.prestige.points >= 15 ||
-    raw.type === 'belt' && level === 2 && data.prestige.points >= 5;
-  const band = raw.type === 'belt' ? beltTypes[level] : null;
-  requireIdle(earlyTool || phase >= (band?.phase ?? def.phase) &&
-    (!(band?.research ?? def.research) || data.research[band?.research ?? def.research]), 'locked');
+  requireIdle(buildUnlocked(data, phase, { type: raw.type, level }), 'locked');
   const good = raw.good ?? def.recipes?.[0] ?? '';
-  if (def.recipes) requireIdle(def.recipes.includes(good) && (good !== 'copperIngot' || data.research.copper), 'locked');
-  if (['lab', 'station', 'warehouse'].includes(raw.type)) requireIdle(goods.includes(good), 'invalid-request');
-  else if (!def.recipes) requireIdle(good === '', 'invalid-request');
+  if (def.recipes) requireIdle(def.recipes.includes(good) && recipeUnlocked(data, good), 'locked');
   const mode = raw.mode ?? (raw.type === 'station' ? 'out' : raw.type === 'splitter' ? 'equal' : '');
-  requireIdle(raw.type === 'station' ? ['out', 'in'].includes(mode) : raw.type === 'splitter' ?
-    ['equal', 'priority'].includes(mode) : mode === '', 'invalid-request');
+  requireIdle(setupFits({ type: raw.type, good, mode }), 'invalid-request');
+  const price = priceOf({ type: raw.type, level });
   const node = { id: data.nextId++, type: raw.type, region, scope, x: raw.x, y: raw.y, rotation, level, good, mode,
-    critical: false, enabled: true, field: '', target: '', paidScope: scope, paid: String(units(band?.cost ?? def.cost)) };
+    critical: false, enabled: true, field: '', target: '', paidScope: scope, paid: String(units(price)) };
   if (def.field) {
     const field = fieldAt(node);
-    requireIdle(field && field.phase <= phase && (!field.research || data.research[field.research]), 'factory-field');
+    requireIdle(field && fieldUnlocked(data, phase, field), 'factory-field');
     node.field = field.id;
   }
-  spend(data, scope, band?.cost ?? def.cost, true);
+  spend(data, scope, price, true);
   data.buildings.push(node);
   data.lastBuild = node.id;
 }
@@ -156,7 +98,7 @@ function retire(data, node) {
   const scope = effective(data, node.scope), stock = read(data, stored(node.id));
   if (stock) {
     const yard = sendYard(data, node, stored(node.id), scope);
-    requireIdle(read(data, yard) + stock <= cap * 4n, 'factory-stock');
+    requireIdle(read(data, yard) + stock <= yardLimit, 'factory-stock');
     add(data, yard, stock); add(data, stored(node.id), -stock);
   }
   const treasury = effective(data, node.paidScope);
@@ -176,12 +118,11 @@ function mine(data, phase, action, at) {
     requireIdle(scope === 'free' && rescueAvailable(data, phase), 'factory-field');
     amount = units(1);
   } else {
-    requireIdle(f && data.regions.includes(f.region) && f.phase <= phase &&
-      (!f.research || data.research[f.research]), 'factory-field');
+    requireIdle(f && data.regions.includes(f.region) && fieldUnlocked(data, phase, f), 'factory-field');
     good = f.good;
     const lanes = scope === 'free' ? scopes.filter((key) => effective(data, key) === 'free') : [scope];
     const yard = warehouseKey(f.region, scope, good);
-    amount = min(amount, cap * 4n - read(data, yard));
+    amount = min(amount, yardLimit - read(data, yard));
     let taken = 0n;
     for (const lane of lanes) {
       const ledger = deposit(f.id, lane), qty = min(read(data, ledger), amount - taken);
@@ -190,7 +131,7 @@ function mine(data, phase, action, at) {
     amount = taken;
   }
   const key = action.field === 'rescue' ? 'rescueOre' : warehouseKey(f.region, scope, good);
-  requireIdle(amount > 0n && read(data, key) + amount <= cap * 4n, 'factory-stock');
+  requireIdle(amount > 0n && read(data, key) + amount <= yardLimit, 'factory-stock');
   add(data, key, amount);
   add(data, counter('finite'), amount);
   data.lastMine = at;
@@ -257,7 +198,7 @@ function inventoryAction(data, action, phase) {
   requireIdle((!to || to !== from && isStore(to) && to.region === region && to.good === good &&
     effective(data, to.scope) === scope) && (from || to), 'factory-stock');
   requireIdle(!to || to.type !== 'station' || to.mode === 'out', 'factory-stock');
-  const limit = to ? (to.type === 'lab' ? units(research[to.target]?.amount ?? 0) : maximum(data, to)) : cap * 4n;
+  const limit = to ? (to.type === 'lab' ? units(research[to.target]?.amount ?? 0) : maximum(data, to)) : yardLimit;
   const dest = to ? stored(to.id) : warehouseKey(region, scope, good);
   const want = min(cap, limit - read(data, dest));
   const qty = from ? min(want, read(data, stored(from.id))) : yardTake(data, region, scope, good, want);
@@ -277,7 +218,7 @@ function ordersAndCredit(data, phase) {
       add(data, 'funded:rail', units(spec.reward));
     } else collectCredits(data, phase, units(spec.reward));
   }
-  if (phase >= 4 && data.freeAuto && data.activeOrders.length < 3) {
+  if (phase >= 4 && data.freeAuto && data.activeOrders.length < maximumActive) {
     const next = Object.entries(orders).find(([id, spec]) => spec.phase <= phase && spec.good === data.freeAuto &&
       !data.completeOrders.includes(id) && !data.activeOrders.includes(id));
     if (next) data.activeOrders.push(next[0]);
@@ -458,7 +399,7 @@ function configure(data, phase, action, node) {
   }
   if (action.good !== undefined) {
     requireIdle(goods.includes(action.good) && (isStore(node) || machines[node.type].recipes?.includes(action.good)), 'invalid-request');
-    requireIdle(action.good !== 'copperIngot' || data.research.copper, 'locked');
+    requireIdle(recipeUnlocked(data, action.good), 'locked');
     node.good = action.good;
   }
   if (action.target !== undefined) {
@@ -525,7 +466,7 @@ function graphOperation(data, phase, action, built) {
   switch (action.type) {
     case 'layout': {
       const { region, scope = 'free', build } = action;
-      requireIdle(Array.isArray(build) && build.length > 0 && build.length <= 128 && data.buildings.length + build.length <= 640, 'factory-placement');
+      requireIdle(Array.isArray(build) && build.length > 0 && build.length <= 128 && data.buildings.length + build.length <= maximumBuildings, 'factory-placement');
       for (const raw of build) placement(data, raw, phase, region, raw.scope ?? scope);
       assertTopology(data);
       return;
@@ -544,7 +485,7 @@ function graphOperation(data, phase, action, built) {
       return;
     }
     case 'blueprint': {
-      requireIdle(phase === 5 && data.research.blueprint && label(action.name) && data.blueprints.length < 6 &&
+      requireIdle(phase === 5 && data.research.blueprint && !label(action.name, 'name') && data.blueprints.length < 6 &&
         Array.isArray(action.ids) && action.ids.length > 0 && action.ids.length <= 80 && distinct(action.ids), 'locked');
       const nodes = action.ids.map((id) => load(data, id));
       requireIdle(nodes.every((n) => n && n.type !== 'dock' && n.region === nodes[0].region), 'factory-placement');
@@ -579,7 +520,7 @@ function regionAction(data, phase, action) {
   if (action.type === 'track') {
     const src = load(data, action.source), dest = load(data, action.destination);
     requireIdle(phase >= 4 && src?.type === 'station' && dest?.type === 'station' && src.mode === 'out' &&
-      dest.mode === 'in' && src.region !== dest.region && data.tracks.length < 12 &&
+      dest.mode === 'in' && src.region !== dest.region && data.tracks.length < maximumTracks &&
       !data.tracks.some((track) => track.source === src.id || track.destination === dest.id) &&
       integer(action.wagons, 1, 3) && typeof action.auto === 'boolean', 'factory-rail');
     spend(data, effective(data, src.scope), 460 + (action.wagons - 1) * 150, true);
@@ -642,7 +583,7 @@ function command(data, action, phaseView, at) {
     }
     case 'research': doResearch(data, phase, action); break;
     case 'accept': {
-      requireIdle(has(orders, action.id) && phase >= orders[action.id].phase && data.activeOrders.length < 3 &&
+      requireIdle(has(orders, action.id) && phase >= orders[action.id].phase && data.activeOrders.length < maximumActive &&
         !data.activeOrders.includes(action.id) && !data.completeOrders.includes(action.id), 'factory-order');
       data.activeOrders.push(action.id); break;
     }
@@ -703,7 +644,7 @@ function deriveView(data, id, at) {
   const scope = gateScope[phase];
   return {
     phase, regions: data.regions.map((r) => ({ id: r, size: regions[r - 1].size })),
-    fields: Object.values(fields).filter((f) => data.regions.includes(f.region) && phase >= f.phase && (!f.research || data.research[f.research]))
+    fields: Object.values(fields).filter((f) => data.regions.includes(f.region) && fieldUnlocked(data, phase, f))
       .map(({ id, good, region, areas }) => ({ id, good, region, areas, stocks: Object.fromEntries(scopes
         .filter((scope) => effective(data, scope) === scope).map((scope) => [scope, String(scopes.filter((lane) =>
           effective(data, lane) === scope).reduce((sum, lane) => sum + read(data, deposit(id, lane)), 0n))])) })),
@@ -743,7 +684,9 @@ function deriveView(data, id, at) {
 }
 
 export const factoryEngine = createIdleEngine({
-  id: 'factory', stateVersion: 2, rulesVersion: 2, create, validate, facts: (data) => facts(data), command, advance, deriveView,
+  id: 'factory', stateVersion: 2, rulesVersion: 2, migrations, create, validate, inspect, facts: (data) => facts(data), command, advance, deriveView,
+  steady: ['ironOreSold', 'ironIngotsDeliveredByBelt', 'gearsDeliveredByBelt', 'beltBottleneckShown', 'motorPilotOrderComplete', 'powerGridIResearched',
+    'interregionalOrders', 'industrialPlanningIIIResearched'],
   reset(data, phase, _at, requested) {
     const eligible = confirmMilestones(claims(data, phaseNumber(phase)), requested);
     return create({ blueprints: data.blueprints, prestige: { points: data.prestige.points + eligible.length,

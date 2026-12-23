@@ -1,5 +1,6 @@
 import express from 'express';
 import { IdleError, requireIdle } from '../../public/idle/engine.js';
+import { saveErrors } from '../../public/idle/save-errors.js';
 import { clientIp, limiter, sameOrigin } from '../security.js';
 import { revisionOK } from './exports.js';
 
@@ -27,11 +28,8 @@ const errors = {
   'invalid-signature': [400, 'Die Signatur der Sicherungsdatei ist ungültig.'],
   'unknown-key': [400, 'Der Signaturschlüssel dieser Sicherung wird nicht akzeptiert.'],
   'unsupported-envelope': [400, 'Das Dateiformat der Sicherung wird nicht unterstützt.'],
-  'unsupported-version': [409, 'Diese Spielstandsversion wird nicht unterstützt.'],
   'invalid-request': [400, 'Die Anfrage enthält fehlende oder ungültige Felder.'],
   'payload-too-large': [413, 'Die Anfrage oder der Spielstand ist zu groß.'],
-  'corrupt-save': [503, 'Der bestätigte Spielstand ist beschädigt und wurde beibehalten.'],
-  'invalid-game-state': [503, 'Der bestätigte Spielstand ist ungültig und wurde beibehalten.'],
   'storage-unavailable': [503, 'Der Spielstandspeicher ist vorübergehend nicht verfügbar.'],
   'session-capacity': [503, 'Der Server kann derzeit keine weitere Schreibsitzung öffnen.'],
   'work-budget': [503, 'Die Rückkehr konnte nicht vollständig berechnet werden.'],
@@ -139,6 +137,10 @@ export function createIdleAPI({ service, games, accounts, trustProxy = false }) 
     if (failure instanceof IdleError) {
       if (failure.code === 'unknown-key' && req.method === 'POST' && /\/export\/?$/i.test(req.path)) {
         return error(res, 409, 'export-key-retired', 'Der frühere Schlüssel wurde entfernt. Lade die aktuelle Sicherung erneut herunter.');
+      }
+      if (Object.hasOwn(saveErrors, failure.code)) {
+        console.error(`Idle-Spielstand ${req.path.split('/')[1]}: ${failure.code}, ${failure.detail || 'Datei nicht lesbar'}`);
+        return error(res, failure.code === 'unsupported-version' ? 409 : 503, failure.code, saveErrors[failure.code][0]);
       }
       const known = Object.hasOwn(errors, failure.code);
       const [status, message] = known ? errors[failure.code] : [400, 'Die Idle-Aktion ist in diesem Zustand nicht möglich.'];

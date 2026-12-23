@@ -88,6 +88,12 @@ export const orders = {
   'F5-02': { phase: 5, good: 'wire', amount: 500, reward: 3800, region: 4, scope: 'free', rail: true },
 };
 export const fundingTargets = { line: 180, pilot: 615, rail: 5300 };
+/** So viel darf aus zweckgebundenem Material entstehen */
+export const laneLimits = {
+  line: { ironIngot: 100, gear: 50 },
+  pilot: { ironIngot: 140, gear: 140, copperIngot: 100, wire: 200, motor: 100 },
+  rail: { ironIngot: 335, gear: 235, copperIngot: 115, wire: 230, motor: 115 },
+};
 export const trophyLadders = {
   motor: [1000, 10000, 100000, 1000000], modules: [100, 1000, 10000, 100000, 1000000],
   regions: [2, 3, 4], grid: [32, 64, 128, 256], orders: [1, 3, 6],

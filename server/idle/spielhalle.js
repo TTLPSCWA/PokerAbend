@@ -1,115 +1,43 @@
-import { createIdleEngine, quantity, requireIdle, sameFields } from '../../public/idle/engine.js';
+import { createIdleEngine, quantity, requireIdle } from '../../public/idle/engine.js';
 import { phasesFor } from '../../public/idle/progression.js';
 import { confirmMilestones, distinct, has, integer as limited, phaseNumber } from './shared.js';
 import {
   COMFORT_COST, EVENTS, LOCATION_COST, MARKETING_RATE, PROFILES, REPUTATION, RESEARCH, RESEARCH_COST,
-  ROLES, ROOM_AREA, ROOM_COST, ROOM_PHASE, STATIONS,
+  ROLES, ROOM_AREA, ROOM_COST, STATIONS,
 } from './spielhalle-config.js';
 import { integer, locationRates, min, rate, sum, tierOf, UNIT, worldRates } from './spielhalle-rates.js';
+import {
+  area, availableKnowledge, inspect, manualInterval, maximumBudget, maximumLocations, maximumStaff, newLocation, newWorld, profiles, protectedCount,
+  research, roles, roomOpen, roomUnlocked, staffUnlocked, stationUnlocked, strategies, types, unlockPhase, usedArea, validate,
+} from './spielhalle-state.js';
 
 const phases = phasesFor('spielhalle');
-const types = Object.keys(STATIONS), profiles = Object.keys(PROFILES), roles = Object.keys(ROLES);
-const research = Object.keys(RESEARCH);
-const repeat = (keys, create) => Object.fromEntries(keys.map((key) => [key, create()]));
 const add = (amount, delta) => (BigInt(amount) + delta).toString();
 const whole = (amount) => (BigInt(amount) / UNIT).toString();
 const counters = ['coins', 'guests', 'revenue', 'casino', 'knowledge'];
-const locationCounters = ['guests', 'reputation'];
 const good = (condition, code = 'invalid-action') => requireIdle(condition, code);
 const cost = (data, coins) => {
   good(BigInt(data.coins) >= integer(coins), 'not-enough-coins');
   data.coins = add(data.coins, -integer(coins));
 };
 const boundedList = (list, max) => Array.isArray(list) && list.length <= max && list.every((id) => has(STATIONS, id));
-const strategies = ['guests', 'margin', 'service'];
-const maximumStaff = 100;
-const manualInterval = 20_000;
 const marketingSpend = rate(MARKETING_RATE);
-const validClaim = /^(?:guests-(?:[4-9]|[1-5][0-9]|6[0-7])|casino-(?:[6-9]|[1-5][0-9]|6[0-7])|locations-[2-5]|reputation-[45])$/;
-
-function newLocation(profile) {
-  return {
-    profile, guests: '0', reputation: '0', rooms: [true, false, false, false, false],
-    stations: Object.fromEntries(types.map((id) => [id, { owned: Number(id === 'cards'), paused: 0, price: 3 }])),
-    staff: repeat(roles, () => 0), comfort: false, event: null, cooldown: {}, marketing: '0',
-    priority: [], pauseLosses: false, manager: null, controller: null,
-  };
-}
-
-function newWorld({ claims = [], stars = 0 } = {}) {
-  return { coins: integer(25).toString(), guests: '0', revenue: '0', casino: '0', knowledge: '0', spentKnowledge: 0,
-    auto: false, manualAt: 0, foundBottleneck: false, diagnosis: null,
-    research: repeat(research, () => 0), locations: [newLocation('altstadt')], claims, stars };
-}
-
-function roomOpen(loc, index, phase, stars) {
-  return loc.rooms[index] || (loc.profile === 'altstadt' &&
-    ((index === 1 && (phase >= 2 || stars >= 15)) || (index === 2 && phase >= 3)));
-}
-const area = (loc, phase, stars) => ROOM_AREA.reduce((total, size, index) =>
-  total + (roomOpen(loc, index, phase, stars) ? size : 0), 0);
-const usedArea = (loc) => types.reduce((total, id) => total + loc.stations[id].owned * STATIONS[id].area, 0);
-const availableKnowledge = (data) => (BigInt(data.knowledge) / integer(200)) - BigInt(data.spentKnowledge);
 const active = (entry) => entry.owned - entry.paused;
-const protectedCount = (loc, id) => Number(loc.profile === 'altstadt' && id === 'cards');
-const unlockPhase = (id, data) => id === 'dice' && data.stars >= 5 ? 1 : STATIONS[id].phase;
-
-function validate(data) {
-  good(sameFields(data, newWorld()), 'invalid-game-state');
-  good(data && data.locations?.length >= 1 && data.locations.length <= 5, 'invalid-game-state');
-  for (const field of counters) quantity(data[field]);
-  good(typeof data.auto === 'boolean' && typeof data.foundBottleneck === 'boolean' && limited(data.manualAt, 0, Number.MAX_SAFE_INTEGER) &&
-    limited(data.spentKnowledge, 0, 90) && availableKnowledge(data) >= 0n &&
-    Array.isArray(data.claims) && data.claims.every((claim) => validClaim.test(claim)) &&
-    distinct(data.claims) && data.stars === data.claims.length &&
-    research.every((id) => limited(data.research[id], 0, 4)), 'invalid-game-state');
-  good(data.locations[0].profile === 'altstadt' && distinct(data.locations, (loc) => loc.profile),
-    'invalid-game-state');
-  for (const loc of data.locations) {
-    good(has(PROFILES, loc.profile) && loc.rooms.length === ROOM_AREA.length && loc.rooms.every((room) => typeof room === 'boolean') &&
-      loc.rooms[0] && typeof loc.comfort === 'boolean' && typeof loc.pauseLosses === 'boolean' &&
-      roles.every((role) => limited(loc.staff[role], 0, maximumStaff)) &&
-      boundedList(loc.priority, types.length) && distinct(loc.priority) &&
-      (!loc.event || (has(EVENTS, loc.event.id) && limited(loc.event.until, 0, Number.MAX_SAFE_INTEGER))) &&
-      Object.entries(loc.cooldown).every(([id, until]) => has(EVENTS, id) && limited(until, 0, Number.MAX_SAFE_INTEGER)),
-    'invalid-game-state');
-    for (const field of [...locationCounters, 'marketing']) quantity(loc[field]);
-    if (loc.manager) {
-      good(strategies.includes(loc.manager.strategy), 'invalid-game-state');
-      quantity(loc.manager.budget);
-    }
-    if (loc.controller) {
-      good(typeof loc.controller.restart === 'boolean' && boundedList(loc.controller.queue, 8), 'invalid-game-state');
-      quantity(loc.controller.budget);
-    }
-    for (const id of types) {
-      const entry = loc.stations[id];
-      good(limited(entry.owned, protectedCount(loc, id), 100) && limited(entry.price, 1, 5) &&
-        limited(entry.paused, 0, entry.owned - protectedCount(loc, id)), 'invalid-game-state');
-    }
-    good(usedArea(loc) <= sumRoomArea(), 'invalid-game-state');
-  }
-  return true;
-}
-const sumRoomArea = () => ROOM_AREA.reduce((total, size) => total + size, 0);
-
 function stationProblem(data, loc, id, phase, budget = data.coins) {
-  if (phase < unlockPhase(id, data) || (id === 'blackjack' && data.research.personnel < 2) ||
-    (['roulette', 'vipLounge'].includes(id) && data.research.personnel < 3)) return 'locked';
+  if (!stationUnlocked(data, id, phase)) return 'locked';
   if (usedArea(loc) + STATIONS[id].area > area(loc, phase, data.stars)) return 'no-space';
   return BigInt(budget) < integer(STATIONS[id].cost) ? 'not-enough-coins' : '';
 }
 
 function staffProblem(data, loc, role, phase, budget = data.coins) {
-  if (phase < ROLES[role].phase || (role === 'security' && data.research.personnel < 3)) return 'locked';
+  if (!staffUnlocked(data, role, phase)) return 'locked';
   if (loc.staff[role] === maximumStaff) return 'staff-limit';
   return BigInt(budget) < integer(ROLES[role].cost) ? 'not-enough-coins' : '';
 }
 
 function roomProblem(data, loc, room, phase) {
   if (roomOpen(loc, room, phase, data.stars)) return 'already-open';
-  if (phase < ROOM_PHASE[room] || !roomOpen(loc, room - 1, phase, data.stars) ||
-    (room === 4 && data.research.personnel < 4)) return 'locked';
+  if (!roomUnlocked(data, loc, room, phase)) return 'locked';
   return BigInt(data.coins) < integer(ROOM_COST[room]) ? 'not-enough-coins' : '';
 }
 
@@ -312,7 +240,7 @@ function command(data, action, view, at) {
   const previous = data.diagnosis;
   const budget = (value) => {
     const units = quantity(value);
-    good(units <= 1_000_000_000n, 'invalid-budget');
+    good(units <= maximumBudget, 'invalid-budget');
     return integer(units).toString();
   };
   switch (action.type) {
@@ -393,7 +321,7 @@ function command(data, action, view, at) {
       loc.cooldown[action.event] = loc.event.until + EVENTS[action.event].cooldown;
       break;
     case 'location':
-      good(phase >= 4 && data.locations.length < (phase === 4 ? 2 : 5) &&
+      good(phase >= 4 && data.locations.length < maximumLocations(phase) &&
         has(PROFILES, action.profile) && !data.locations.some(({ profile }) => profile === action.profile) &&
         tierOf(data.locations[0]) >= 3, 'locked');
       cost(data, LOCATION_COST); data.locations.push(newLocation(action.profile)); break;
@@ -465,5 +393,6 @@ function reset(data, phase, at, expected) {
 }
 
 export const spielhalleEngine = createIdleEngine({
-  id: 'spielhalle', stateVersion: 1, rulesVersion: 1, create: newWorld, validate, facts, command, advance, deriveView, reset,
+  id: 'spielhalle', stateVersion: 1, rulesVersion: 1, create: newWorld, validate, inspect, facts, command, advance, deriveView, reset,
+  steady: ['autoDealerOwned', 'servedGuests', 'runRevenue', 'firstBottleneckResolved', 'casinoRevenue', 'reputationTier', 'branchManagementResearched'],
 }, phases);

@@ -79,7 +79,7 @@ export const test = base.extend({
         },
       });
       const setIdleTime = idle ? async (idleNow) => { expect((await server.ask({ idleNow })).idleNow).toBe(idleNow); } : undefined;
-      await use({ url: server.url, password, ticketAdminPassword, adminPassword, provider, setIdleTime });
+      await use({ url: server.url, password, ticketAdminPassword, adminPassword, provider, setIdleTime, dataDir });
     } finally {
       await server?.stop({ keepData: false });
       if (provider) await new Promise((resolve) => provider.server.close(resolve));

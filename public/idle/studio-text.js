@@ -1,3 +1,5 @@
+import { saveErrors } from './save-errors.js';
+
 export const vocabulary = {
   'GS-P1': ['Hobbyentwicklung', 'Solo development'], 'GS-P2': ['Indie-Studio', 'Indie studio'],
   'GS-P3': ['Wachstum', 'Growth'], 'GS-P4': ['Publishing', 'Publishing'], 'GS-P5': ['Medienhaus', 'Media company'],
@@ -32,6 +34,7 @@ export const vocabulary = {
   licenses: ['Lizenzen', 'Licences'],
 };
 export const notices = {
+  ...saveErrors,
   'locked': ['Diese Funktion ist noch gesperrt.', 'This feature is locked.'],
   'studio-budget': ['Das freie Budget reicht nicht. Prüfe Umfang oder Auftragsarbeit.', 'Insufficient available budget. Try a smaller project or contract work.'],
   'studio-team': ['Das Team ist beschäftigt oder hat keinen freien Platz.', 'The team is busy or has no free seat.'],

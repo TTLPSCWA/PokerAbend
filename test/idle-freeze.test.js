@@ -1,6 +1,6 @@
 // IDLE-FREEZE-01: Zugumlauf (rulesVersion 2), offene Testkennungen und Worst-Case-Rechenbudget.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { phasesFor } from '../public/idle/progression.js';
@@ -236,10 +236,9 @@ test('IDLE-FREEZE-01 Zug: Speichern während der Fahrt, Serverneustart und Offli
   splitEqual(factory, base, [1, 120 * second, 239_999, 240 * second, 300 * second, 359_999, 360 * second, 7 * day]);
 });
 
-test('IDLE-FREEZE-01: ältere Factory-Stände (Regelversion 1) werden kontrolliert und unverändert abgelehnt', async (t) => {
+test('IDLE-FREEZE-01: ältere Factory-Stände (Regelversion 1) gehen seit RF-10 auf, unbekannte Fassungen nicht; die Datei bleibt unverändert', async (t) => {
   const old = structuredClone(await beforeF403());
   old.stateVersion = 1; old.rulesVersion = 1;
-  delete old.data.tracks[0].skipped;
   assert.throws(() => factory.validate(old), { code: 'unsupported-version' });
   const folder = testDirectory(t, 'idle-freeze-v1-');
 
@@ -250,9 +249,13 @@ test('IDLE-FREEZE-01: ältere Factory-Stände (Regelversion 1) werden kontrollie
   const bytes = readFileSync(file);
   const codec = createIdleExportCodec({ keys: { test: Buffer.alloc(32, 8) }, current: 'test' });
   const service = createIdleSaveService({ engines: [factory], store: disk, codec, now: () => old.at + day });
-  assert.throws(() => service.open(user, 'factory'), { code: 'unsupported-version' });
-  assert.throws(() => service.preview(user, 'factory'), { code: 'unsupported-version' });
+  assert.equal(service.preview(user, 'factory').revision, 1);
+  assert.equal(service.open(user, 'factory').view.phase.id, old.phase);
   assert.deepEqual(readFileSync(file), bytes);
+  const unknown = JSON.stringify({ ...JSON.parse(bytes), snapshot: { ...old, stateVersion: 3 } });
+  writeFileSync(file, unknown);
+  for (const read of ['open', 'preview']) assert.throws(() => createIdleSaveService({ engines: [factory], store: disk, codec, now: () => old.at + day })[read](user, 'factory'), { code: 'unsupported-version' });
+  assert.equal(readFileSync(file, 'utf8'), unknown);
 });
 
 // ---------- FE-015 ----------
