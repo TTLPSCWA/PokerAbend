@@ -89,6 +89,26 @@ test('Karten heißen wie das gewählte Blatt, und eine abgelehnte Aktion nennt i
   } finally { await table.close(); }
 });
 
+// Die Absage steht nicht nur kurz als Hinweis da, sondern bleibt in der Leiste stehen: eigene Kartenbedienung (UNO) und Bedienleiste der übrigen Spiele
+for (const [game, notice, act] of [
+  ['farbenchaos', '.cix-error', async (page) => { await page.locator('.kg-hand [data-card="5r"]').click(); await page.locator('.kg-acts [data-g=play-selected]').click(); }],
+  ['risiko-wuerfeln', '.bg-error', (page) => page.locator('[data-g=risk-roll]').click()],
+]) test(`${game}: Die Begründung in der Leiste steht in der Sprache der Seite, auch nach dem Umschalten`, async ({ page, app, browser }) => {
+  const table = await openTable(page, app, browser, game, { guests: ['Ben'] });
+  try {
+    await emit(page, 'start');
+    const states = await Promise.all(table.pages.map(roomState)), waiting = table.pages[states.findIndex((s) => s.turn !== s.me)];
+    await speak(waiting, 'en');
+    await holdStates(waiting);
+    // Veraltete Seite: Sie hält sich noch für am Zug, der Server lehnt ab
+    await waiting.evaluate(() => current.onState({ ...lastState, turnId: lastState.you.id, g: { ...lastState.g, hand: ['5r'], playable: ['5r'] } }));
+    await act(waiting);
+    await expect(waiting.locator(notice)).toHaveText('It is not your turn');
+    await speak(waiting, 'de');
+    await expect(waiting.locator(notice)).toHaveText('Du bist nicht dran');
+  } finally { await table.close(); }
+});
+
 test('Alte, unbekannte und unlesbare Meldungen bleiben lesbar: kein Absturz, kein HTML, notfalls der deutsche Satz', async ({ page, app, browser }) => {
   const table = await openTable(page, app, browser, 'viergewinnt', { guests: ['Ben'] }), [guest] = table.others;
   try {

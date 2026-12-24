@@ -64,4 +64,4 @@ Stand 25.11.2026, Version 3.28.1. Untersucht wurden alle 22 Spiele der Kategorie
 - **Monopoly Deal:** Die Ein-Klick-Aktionen im Dialog haben keine Revision. Der Dialog schließt vor dem Senden, die Besitzprüfung greift. Ein falscher Ablauf ist nicht nachweisbar.
 - **UNO und Mau-Mau:** Gleiche Kartenwerte werden nicht unterschieden. Weil sie dieselbe Wirkung haben, ist das kein Fehler.
 - **Echte Geräte:** Zwei Geräte wurden durch zwei Browserkontexte bzw. zwei Ansichten im Servertest nachgebildet; echte Mobilgeräte mit Netzunterbrechung bleiben manuell zu prüfen.
-- **Doppelklick-Schutz:** Er wirkt im Browser über `event.detail` und betrifft Maus und Touch. Tastatureingaben (Enter) lösen keinen Doppelklick aus.
+- **Doppelklick-Schutz:** Er wirkt im Browser über `repeatedClick` (`public/core.js`) und betrifft Maus und Touch. Ein zweiter Klick zählt nur dann nicht, wenn die Seite den ersten an derselben Stelle gesehen hat (QC-F-1084). Tastatureingaben (Enter) lösen keinen Doppelklick aus.

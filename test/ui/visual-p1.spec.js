@@ -212,7 +212,8 @@ Object.assign(GAMES, {
   muehle: { bots: 1, settings: { turnTime: 0 }, scene: '.mu-stage', async act(page) { await lastTurn(page); await acted(page, () => clickIf(page, '.mu-pt.can')); } },
   huetchen: { bots: 1, settings: { turnTime: 0 }, scene: '.hb-stage', async act(page) { await lastTurn(page); await acted(page, () => clickIf(page, '[data-g=roll]')); await acted(page, () => clickIf(page, '[data-g=pick]')); } },
   schiffe: { bots: 1, settings: { turnTime: 0 }, scene: '.sv-stage', async act(page) { await clickIf(page, '[data-g=random]'); await acted(page, () => clickIf(page, '[data-g=ready]')); } }, // Zufallsaufstellung bleibt bis „Bereit“ auf dem Gerät
-  werwolf: { bots: 5, settings: { turnTime: 0 }, scene: '.ww-village', act: noAction },
+  // ohne Hexe, Amor und Jäger: Mit ihnen kann die erste Nacht das Spiel schon beenden, bevor der Zuschauer da ist
+  werwolf: { bots: 5, settings: { turnTime: 0, hexe: false, amor: false, jaeger: false }, scene: '.ww-village', act: noAction },
   // fester Startwert: Mit einem Blackjack des Dealers oder der eigenen Hand wäre die Runde vorbei, bevor der Test sie anhalten kann
   blackjack: { seed: 1, bots: 2, settings: { turnTime: 0 }, scene: '.bj-table', async act(page) { await acted(page, () => clickIf(page, '[data-g=bet]')); } },
   'monopoly-deal': { bots: 2, settings: { turnTime: 0 }, scene: '.md-table', async act(page) { await lastTurn(page); await clickIf(page, '[data-g=card]'); } }, // die Karte öffnet zuerst die Auswahl auf dem Gerät

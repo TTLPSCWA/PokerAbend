@@ -6,6 +6,7 @@ import {independentPlayer} from './independent-player.js';
 import { fitsWidth } from './screens.js';
 import { expectRoomAction as emit } from './room-action.js';
 import { hostRoom } from './table.js';
+import { untranslated } from './text-checks.js';
 
 test('Englische Anmeldung: Sprachwahl vor dem Login und übersetzter Passwortfehler', async ({ browser, app }, info) => {
   // A wrong password deliberately produces HTTP 401. Verify that response explicitly;
@@ -142,8 +143,14 @@ for (let offset = 0; offset < Object.keys(GAMES).length; offset += 5) test(`Engl
     const started=await page.evaluate(()=>send('start'));
     expect(started.ok, id + ': ' + started.error).toBe(true);
     await expect(page.locator(poker ? '#dock' : '#kg-dock')).toBeVisible();
-    await page.locator(poker ? '[data-panel="me"]' : '[data-kit-panel="me"]').click();
+    // Was eine englische Fassung hat, steht auch englisch da: am Tisch und in jeder Leiste
+    const german = await untranslated(page);
+    for (const panel of ['log', 'stand', 'host', 'me']) {
+      await page.locator(poker ? `[data-panel="${panel}"]` : `.nav-btn[data-kit-panel="${panel}"]`).click();
+      german.push(...await untranslated(page, poker ? '#panel' : '#kg-panel'));
+    }
     await expect(page.locator(poker ? '#panel [data-language]' : '#kg-panel [data-language]')).toHaveValue('en');
+    expect([...new Set(german)], `${id}: trotz Übersetzung deutsch`).toEqual([]);
     expect(await fitsWidth(page), id).toBe(true);
     const closed = await page.evaluate(() => send('closeTable'));
     expect(closed.ok, id).toBe(true);

@@ -2,7 +2,8 @@
 // dann Pfeiltasten und Leertaste. Erwartet: Eingaben gehen an den Server, die Seite scrollt nicht mit.
 import { test, expect, login, selectGame } from './helpers.js';
 import { expectRoomAction } from './room-action.js';
-import { hostRoom } from './table.js';
+import { hostRoom, openTable } from './table.js';
+import { roomState } from './room-state.js';
 
 const KEYBOARD_GAMES = ['bomben-duell', 'broeckelboden', 'geschenkdiebe', 'geschenkfaenger', 'gummiband-challenge', 'kistenchaos',
   'kronenjagd', 'labyrinth-chaos', 'laser-huepfer', 'minenlauf', 'puzzle-panik', 'rhythmus-rausch', 'schatzgraeber',
@@ -100,6 +101,23 @@ for (const id of ['kronenjagd', 'bomben-duell']) {
     expect(result.plain).toBe(true);
   });
 }
+
+// Eine Auswahl zeichnet nur die eigene Seite neu. Der Knopf ist danach ein anderer, die Tastatur bleibt trotzdem dort und beginnt nicht wieder oben.
+test('Tastatur Backgammon: Nach dem Auswählen und Abwählen eines Felds bleibt der Fokus darauf', async ({ page, app, browser }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Tastatur nur am PC');
+  const table = await openTable(page, app, browser, 'backgammon', { guests: ['Ben'] });
+  try {
+    await expectRoomAction(page, 'start');
+    const states = await Promise.all(table.pages.map(roomState)), actor = table.pages[states.findIndex((s) => s.turn === s.me)];
+    const from = await actor.evaluate(() => lastState.g.legal[0].from), point = actor.locator(`[data-g=bgm-point][data-point="${from}"]`);
+    await point.focus();
+    for (const [key, chosen] of [['Enter', 'true'], ['Space', 'false']]) {
+      await actor.keyboard.press(key);
+      await expect(point).toHaveAttribute('aria-pressed', chosen);
+      await expect(point).toBeFocused();
+    }
+  } finally { await table.close(); }
+});
 
 for (const game of ['bomben-duell', 'kronenjagd']) {
   test(`Arena resources ${game}: park stops input and resize work, returning resumes the same round`, async ({ page, app }) => {

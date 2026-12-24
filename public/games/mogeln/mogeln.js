@@ -30,7 +30,7 @@
     },
     hint(S, myTurn) {
       const g = S.g;
-      if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} ist dran – angesagt: <b>${rn(g.need)}</b>${g.canCall ? ' · glaubst du es nicht? „Mogeln!“' : ''}`;
+      if (!myTurn) return I18n.html`${nameOf(S, S.turnId)} ist dran – angesagt: <b>${rn(g.need)}</b>${g.canCall ? I18n.t(' · glaubst du es nicht? „Mogeln!“') : ''}`;
       return I18n.html`Du bist dran: leg Karten verdeckt ab und sag „${rn(g.need)}“ – egal, was es wirklich ist`;
     },
     main(S) {

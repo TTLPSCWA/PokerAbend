@@ -125,7 +125,7 @@
       else if (g === 'maxBet') { amount = max; kit.render(); }
       else if (g === 'bet') send('bet', { amount });
       else if (['hit', 'stay', 'double', 'split'].includes(g)) {
-        if (e?.detail > 1) return; // zweiter Klick eines Doppelklicks: keine zweite Karte, kein Stehen auf der nächsten Hand
+        if (repeatedClick(e)) return; // zweiter Klick eines Doppelklicks: keine zweite Karte, kein Stehen auf der nächsten Hand
         // CARD-ACTION-02: angezeigte Hand und Kartenzahl mitsenden; der Server lehnt Doppelklicks und veraltete Stände ab.
         const hand = S.g.hands?.[S.you?.id]?.[S.g.handIdx];
         if (hand) send(g, { hand: S.g.handIdx, cards: hand.cards.length });

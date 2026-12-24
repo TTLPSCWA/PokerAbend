@@ -3,10 +3,12 @@
   let rules = null, dialogKey = '', discarded = new Set();
   const { tx, name } = BacklogKit;
   const meta = (id) => rules.CARDS[id];
-  const colorName = (c) => rules.COLORS[c].name;
+  const colorName = (c) => messageText({ text: rules.COLORS[c].name });
+  const cardName = (c) => c.kind === 'property' && c.colors.length > 1 ? tx('Grundstücks-Joker', 'Property wild card') : messageText({ text: c.name });
+  const cardText = (c) => c.kind === 'property' && c.colors.length === 1 ? I18n.html`${colorName(c.colors[0])}: ${rules.COLORS[c.colors[0]].size} Grundstücke für einen Satz.` : uiText(c.text);
   const card = (id, attrs = '', cls = '') => {
     const c = meta(id), colors = c.colors?.map((color) => rules.COLORS[color].hex) || ['#dfc58c'];
-    return I18n.html`<button type="button" class="kc md-card ${cls}" style="--md-color:${colors[0]}" ${attrs} aria-label="${esc(c.name)}, ${c.value} M"><small>${c.value} M</small><b>${esc(c.name)}</b><span>${c.colors?.map(colorName).join(' / ') || (c.kind === 'money' ? tx('Bank', 'Bank') : tx('Aktion', 'Action'))}</span></button>`;
+    return I18n.html`<button type="button" class="kc md-card ${cls}" style="--md-color:${colors[0]}" ${attrs} aria-label="${esc(cardName(c))}, ${c.value} M"><small>${c.value} M</small><b>${esc(cardName(c))}</b><span>${c.colors?.map(colorName).join(' / ') || (c.kind === 'money' ? tx('Bank', 'Bank') : tx('Aktion', 'Action'))}</span></button>`;
   };
   const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
   const field = (label, id, options) => `<label class="field"><span>${label}</span><select class="input" id="${id}">${options}</select></label>`;
@@ -20,24 +22,24 @@
   async function perform(event, data) { close(); const r = await send(event, data); if (!r?.ok) kit.render(); }
   function openCard(S, id, wild = false) {
     const g = S.g, me = S.you.id, c = meta(id), groups = g.sets[me];
-    let html = I18n.html`<p>${esc(c.text)}</p><p><b>${c.value} M</b> · ${g.actions}/3 Karten gespielt</p>`, type = c.action;
+    let html = I18n.html`<p>${cardText(c)}</p><p><b>${c.value} M</b> · ${g.actions}/3 Karten gespielt</p>`, type = c.action;
     if (c.kind === 'property') html += field(I18n.t('Farbe'), 'md-color', c.colors.map((color) => option(color, colorName(color))).join('')) + field(tx('Satz', 'Set'), 'md-group', '');
     if (['debt', 'sly', 'forced', 'breaker'].includes(type) || c.kind === 'rent' && c.colors.length === 10) html += field(I18n.t('Mitspieler'), 'md-target', S.players.filter((p) => p.inRound && p.id !== me).map((p) => option(p.id, p.name)).join(''));
     if (['house', 'hotel'].includes(type) || c.kind === 'rent') html += field(tx('Dein Satz', 'Your set'), 'md-group', groups.filter((group) => c.kind === 'rent' ? c.colors.includes(group.color) && rules.rent(group) > 0 : rules.complete(group) && !['rail', 'utility'].includes(group.color) && !group[type] && (type !== 'hotel' || group.house)).map((group) => option(group.id, `${colorName(group.color)} (${group.cards.length}/${rules.COLORS[group.color].size}), ${tx('Miete', 'rent')} ${rules.rent(group)} M`)).join(''));
     if (c.kind === 'rent') html += `<div class="md-boosts">${g.hand.filter((h) => meta(h).action === 'double').map((h) => I18n.html`<label class="toggle"><span>Miete verdoppeln (eine weitere Aktion)</span><input type="checkbox" data-md-boost value="${h}"></label>`).join('')}</div>`;
     if (['sly', 'forced'].includes(type)) html += field(tx('Grundstück nehmen', 'Property to take'), 'md-take', '');
-    if (type === 'forced') html += field(tx('Eigenes Grundstück geben', 'Your property to give'), 'md-give', groups.filter((group) => !rules.complete(group)).flatMap((group) => group.cards.map((h) => option(h, `${meta(h).name} (${colorName(group.color)})`))).join(''));
+    if (type === 'forced') html += field(tx('Eigenes Grundstück geben', 'Your property to give'), 'md-give', groups.filter((group) => !rules.complete(group)).flatMap((group) => group.cards.map((h) => option(h, `${cardName(meta(h))} (${colorName(group.color)})`))).join(''));
     if (type === 'breaker') html += field(tx('Vollen Satz nehmen', 'Full set to take'), 'md-enemy-group', '');
     const canPlay = wild || g.actions < 3 && !['no', 'double'].includes(type);
     html += `<div class="md-dialog-actions">${c.kind !== 'property' && !wild && g.actions < 3 ? I18n.html`<button class="btn" data-md="bank" data-card="${id}">Als ${c.value} M auf die Bank</button>` : ''}${c.kind !== 'money' && canPlay ? `<button class="btn btn-brass" data-md="use" data-card="${id}" data-wild="${wild}">${wild ? tx('Joker umordnen', 'Move the wild card') : c.kind === 'property' ? tx('Grundstück auslegen', 'Play the property') : tx('Aktion spielen', 'Play the action')}</button>` : ''}</div>`;
-    const d = dialog(c.name, html, 'card:' + id);
+    const d = dialog(cardName(c), html, 'card:' + id);
     const update = () => {
       if (c.kind === 'property') {
         const color = d.querySelector('#md-color').value, from = wild ? groups.find((g) => g.cards.includes(id))?.id : null;
         d.querySelector('#md-group').innerHTML = option('', tx('Automatisch / neuen Satz beginnen', 'Automatic / start a new set')) + groups.filter((group) => group.id !== from && group.color === color && group.cards.length < rules.COLORS[color].size).map((group) => option(group.id, `${colorName(color)} (${group.cards.length}/${rules.COLORS[color].size})`)).join('');
       }
       const target = d.querySelector('#md-target')?.value;
-      if (d.querySelector('#md-take')) d.querySelector('#md-take').innerHTML = (g.sets[target] || []).filter((group) => !rules.complete(group)).flatMap((group) => group.cards.map((h) => option(h, `${meta(h).name} (${colorName(group.color)})`))).join('');
+      if (d.querySelector('#md-take')) d.querySelector('#md-take').innerHTML = (g.sets[target] || []).filter((group) => !rules.complete(group)).flatMap((group) => group.cards.map((h) => option(h, `${cardName(meta(h))} (${colorName(group.color)})`))).join('');
       if (d.querySelector('#md-enemy-group')) d.querySelector('#md-enemy-group').innerHTML = (g.sets[target] || []).filter(rules.complete).map((group) => option(group.id, colorName(group.color))).join('');
       const use = d.querySelector('[data-md=use]');
       if (use) use.disabled = [...d.querySelectorAll('select')].some((select) => !select.options.length);
@@ -52,7 +54,7 @@
     if (p.stage === 'react') {
       dialog(p.blocked ? tx('Widerspruch beantworten', 'Answer the objection') : tx('Aktion gegen dich', 'Action against you'), I18n.html`<p>${name(S, p.actor)}: ${p.kind === 'payment' ? I18n.html`Forderung über <b>${p.amount} M</b>` : tx('Grundstücke übernehmen', 'taking over properties')}. Du kannst widersprechen; danach kann erneut widersprochen werden.</p><p>${p.chain.length} Widersprüche · ${S.settings.responseTime} Sekunden pro Antwort</p><div class="md-dialog-actions"><button class="btn btn-brass" data-md="respond" data-no="false">${p.blocked ? tx('Widerspruch akzeptieren', 'Accept the objection') : tx('Aktion zulassen', 'Allow the action')}</button><button class="btn" data-md="respond" data-no="true" ${g.hand.some((h) => meta(h).action === 'no') ? '' : 'disabled'}>Just Say No</button></div>`, key);
     } else {
-      const d = dialog(I18n.html`${p.amount} M bezahlen`, I18n.html`<p>Empfänger: ${name(S, p.actor)}. Tippe Bankwerte oder Grundstücke an. Es gibt kein Wechselgeld; bei zu wenig Vermögen zahlst du alles, was einen Geldwert hat.</p><div class="md-payment">${g.assets.map((a) => I18n.html`<label><input type="checkbox" data-md-pay value="${a.card}" data-value="${a.value}"><span>${esc(meta(a.card).name)}${a.color ? ` · ${colorName(a.color)}` : tx(' · Bankwert', ' · bank value')}<b>${a.value} M</b></span></label>`).join('')}</div><p id="md-pay-total" aria-live="polite">Ausgewählt: 0 M / ${p.amount} M</p><button class="btn btn-brass" data-md="pay">Bezahlen</button>`, key);
+      const d = dialog(I18n.html`${p.amount} M bezahlen`, I18n.html`<p>Empfänger: ${name(S, p.actor)}. Tippe Bankwerte oder Grundstücke an. Es gibt kein Wechselgeld; bei zu wenig Vermögen zahlst du alles, was einen Geldwert hat.</p><div class="md-payment">${g.assets.map((a) => I18n.html`<label><input type="checkbox" data-md-pay value="${a.card}" data-value="${a.value}"><span>${esc(cardName(meta(a.card)))}${a.color ? ` · ${colorName(a.color)}` : tx(' · Bankwert', ' · bank value')}<b>${a.value} M</b></span></label>`).join('')}</div><p id="md-pay-total" aria-live="polite">Ausgewählt: 0 M / ${p.amount} M</p><button class="btn btn-brass" data-md="pay">Bezahlen</button>`, key);
       const update = () => {
         const boxes = [...d.querySelectorAll('[data-md-pay]')], selected = boxes.filter((b) => b.checked), total = selected.reduce((s, b) => s + Number(b.dataset.value), 0);
         d.querySelector('#md-pay-total').textContent = I18n.html`Ausgewählt: ${total} M / ${p.amount} M${total > p.amount ? tx(' · kein Wechselgeld', ' · no change given') : ''}`;

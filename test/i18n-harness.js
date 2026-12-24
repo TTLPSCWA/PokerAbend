@@ -16,5 +16,8 @@ export function i18nContext(globals = {}, initial = 'de') {
   context.window = context;
   for (const file of ['i18n-en.js', 'i18n-messages-en.js', 'i18n.js']) vm.runInContext(readFileSync(new URL('../public/' + file, import.meta.url), 'utf8'), context);
   context.messageText ??= (entry, fallback) => context.I18n.message(entry, { fallback }); // in core.js mit Spiel und Kartenblatt des offenen Tisches
+  // Die echten Zeilen aus core.js, soweit ein Test sie nicht ersetzt. serverText braucht dazu esc aus globals
+  const core = readFileSync(new URL('../public/core.js', import.meta.url), 'utf8');
+  for (const name of ['serverText', 'refusalText']) if (!context[name]) vm.runInContext(core.match(new RegExp(`const ${name} = .*;`))[0].replace('const ', 'window.'), context);
   return context;
 }

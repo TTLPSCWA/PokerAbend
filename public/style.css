@@ -543,9 +543,10 @@ button.die { cursor: pointer; }
 .lb-badge-stats { border-style: dashed; border-color: #b9893a; }
 .lb-empty { padding: 14px 0; }
 /* Overlay in der Ecke des Spielfelds: nimmt dem Brett keinen Platz weg */
-.rank-chip { position: absolute; top: 6px; left: 8px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 64px); padding: 2px 10px; border-radius: 999px; border: 1px solid #8886; background: #000a; color: #fff; font-size: 11px; line-height: 1.4; margin: 0; pointer-events: none; }
+.rank-chip { position: absolute; top: 6px; left: 8px; z-index: 3; max-width: calc(100% - 64px); padding: 2px 10px; border-radius: 999px; border: 1px solid #8886; background: #000a; color: #fff; font-size: 11px; line-height: 1.4; margin: 0; pointer-events: none; }
 .rank-chip.on { border-color: #3f8f5f; }
 .rank-chip.off { border-style: dashed; border-color: #b9893a; }
+@media (max-width: 600px), (max-height: 480px) { .rank-chip > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 @media (max-width: 520px) { .lb-filters { grid-template-columns: 1fr; } .lb-table th, .lb-table td { padding: 6px 4px; font-size: 14px; } .lb-table small { display: block; font-size: 12px; } .lb-table th { font-size: 13px; letter-spacing: 0; } }
 
 /* ---------- Kurzregeln: „?“ am Tisch ---------- */

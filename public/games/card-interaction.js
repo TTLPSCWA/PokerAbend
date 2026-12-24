@@ -19,15 +19,16 @@ window.CardInteraction=(()=>{
     },get records(){return records;},find(key){return records.find((r)=>r.key===key);}};
   }
   function gate(transport,changed,allowed,timeoutMs=12000){
-    let busy=false,uncertain=false,error='',generation=0;
-    return {get busy(){return busy||uncertain;},get uncertain(){return uncertain;},get error(){return error;},clear(){error='';},invalidate(){generation++;busy=false;uncertain=false;error='';},
+    let busy=false,uncertain=false,failure=null,generation=0; // failure liefert den Grund erst beim Anzeigen, damit er zur gewählten Sprache passt
+    const unanswered=()=>tx('Keine Bestätigung erhalten. Lade den aktuellen Spielstand, bevor du erneut handelst.','No confirmation received. Refresh the current game state before acting again.');
+    return {get busy(){return busy||uncertain;},get uncertain(){return uncertain;},get error(){return failure?.()||'';},clear(){failure=null;},invalidate(){generation++;busy=false;uncertain=false;failure=null;},
       async run(event,data){
-        if(busy||uncertain||!allowed())return {ok:false,blocked:true};const ticket=++generation;busy=true;error='';changed();let timer;
+        if(busy||uncertain||!allowed())return {ok:false,blocked:true};const ticket=++generation;busy=true;failure=null;changed();let timer;
         try {
-          const result=await Promise.race([transport(event,data),new Promise((resolve)=>{timer=setTimeout(()=>resolve({ok:false,uncertain:true,error:tx('Keine Bestätigung erhalten. Lade den aktuellen Spielstand, bevor du erneut handelst.','No confirmation received. Refresh the current game state before acting again.')}),timeoutMs);})]);
+          const result=await Promise.race([transport(event,data),new Promise((resolve)=>{timer=setTimeout(()=>resolve({ok:false,uncertain:true,error:unanswered()}),timeoutMs);})]);
           if(ticket!==generation)return {ok:false,stale:true};
-          if(result?.uncertain)uncertain=true;if(!result?.ok)error=result?.error||tx('Die Aktion wurde nicht bestätigt.','The action was not confirmed.');return result;
-        }catch{if(ticket===generation)error=tx('Verbindung unterbrochen. Dein Spielstand wird erneut geladen.','Connection interrupted. Your game state will reload.');return {ok:false};}
+          if(result?.uncertain)uncertain=true;if(!result?.ok)failure=uncertain?unanswered:()=>refusalText(result,tx('Die Aktion wurde nicht bestätigt.','The action was not confirmed.'));return result;
+        }catch{if(ticket===generation)failure=()=>tx('Verbindung unterbrochen. Dein Spielstand wird erneut geladen.','Connection interrupted. Your game state will reload.');return {ok:false};}
         finally{clearTimeout(timer);if(ticket===generation){busy=false;changed();}}
       }};
   }

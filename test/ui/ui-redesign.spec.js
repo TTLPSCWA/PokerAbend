@@ -5,6 +5,7 @@ import { GAMES } from '../../games/index.js';
 import {independentPlayer} from './independent-player.js';
 import { expectRoomAction as emit } from './room-action.js';
 import { fitsWidth, SCREENS } from './screens.js';
+import { faintText } from './text-checks.js';
 
 test.use({ createLimit: '100' });
 
@@ -124,6 +125,7 @@ for (let offset = 0; offset < Object.keys(GAMES).length; offset += 5) test(`Alle
     await expect(page.locator(poker ? '#table' : '#kg-main')).toBeVisible();
     expect(await fitsWidth(page), id).toBe(true);
     await page.screenshot({ path: resolve(output, `${id}.png`) });
+    const faint = await faintText(page);
     if (info.project.name === 'desktop' && ['poker', 'omaha', 'kniffel', 'huetchen', 'schiffe', 'reversi', 'dame', 'muehle', 'viergewinnt', 'zehnetappen', 'monopoly', 'monopoly-deal', 'spiel-des-lebens', 'malen-raten', 'broeckelboden'].includes(id)) {
       for (const [width, height] of [[1920, 1080], [768, 1024], [360, 800], [900, 450]]) {
         await page.setViewportSize({ width, height });
@@ -142,9 +144,11 @@ for (let offset = 0; offset < Object.keys(GAMES).length; offset += 5) test(`Alle
     for (const panel of ['log', 'stand', 'me', 'host']) {
       await nav(panel).click();
       await expect(page.locator(poker ? '#panel' : '#kg-panel')).toBeVisible();
+      faint.push(...await faintText(page, poker ? '#panel' : '#kg-panel'));
       await page.locator(poker ? '#panel-close' : '.panel-head [data-kit="close"]').click();
     }
     await hold(false);
+    expect([...new Set(faint)], `${id}: kaum vom Hintergrund zu unterscheiden`).toEqual([]);
     await page.getByRole('button', { name: 'Kurzregeln und Hausregeln', exact: true }).click();
     if (!poker) {
       await page.getByRole('button', { name: 'Alle Regeln', exact: true }).click();

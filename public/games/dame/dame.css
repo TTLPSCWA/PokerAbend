@@ -2,7 +2,7 @@
 /* Dame: Holzbrett, helle und dunkle Steine, Dame mit Krone */
 .kg-dame .kg-main { background: radial-gradient(120% 90% at 50% 25%, #5A4028, #22170B); }
 .dm-wrap { display: grid; justify-items: center; width: 100%; }
-.dm-board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, 520px, 70vh); aspect-ratio: 1; border: 6px solid #3B2614; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.dm-board { display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); width: min(100%, 520px, 70vh); aspect-ratio: 1; border: 6px solid #3B2614; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
 .dm-cell { position: relative; display: grid; place-items: center; border: 0; padding: 0; }
 .dm-cell.light { background: #E8D5AE; }
 .dm-cell.dark { background: #8B5A2B; }
@@ -26,6 +26,7 @@ body.marks .dm-1:not(.king) .cm { fill: #fff; stroke: rgba(0,0,0,.6); }
 .dm-stage { --wk-bg: linear-gradient(170deg, #4a3220, #1d140b); --wk-edge:#e8d2a866; --wk-accent:#f0d28a; --wk-max:640px; justify-items: center; }
 .dm-stage .wk-head { justify-self: stretch; }
 .dm-stage .dm-board { border-width: 8px; border-color: #2e1c0e; box-shadow: 0 10px 26px #0007, inset 0 0 0 2px #e8d5ae33; }
+.dm-stage .dm-cell { min-height: 0; } /* world-kit.css macht jeden Knopf 44 px hoch. Am Handy sind die Felder kleiner, Reihen mit spielbaren Steinen würden sonst höher */
 .dm-stage .dm-piece.sel { outline: 4px solid #fff; }
 .dm-stage .dm-hint { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #00000066; }
 .dm-stage .dm-cell.last::after { content: ''; position: absolute; inset: 3px; border: 2px dashed #ffe9a8; pointer-events: none; }

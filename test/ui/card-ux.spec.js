@@ -45,5 +45,8 @@ for(const game of ['farbenchaos','stapelrennen','zehnetappen'])test(`Card intera
       await page.locator('.st-mine [data-g=drop]').first().click();await expect.poll(()=>page.evaluate(()=>lastState.turnId)).not.toBe(await page.evaluate(()=>lastState.you.id));
     }else{await page.locator('[data-g=draw-deck]').click();await expect.poll(()=>page.evaluate(()=>lastState.g.step)).toBe('play');await page.locator('[data-g=mode-discard]').click();await page.locator('.kg-hand [data-card-key]').first().click();await page.locator('[data-g=discard]').click();await expect.poll(()=>page.evaluate(()=>lastState.turnId)).not.toBe(await page.evaluate(()=>lastState.you.id));}
     await expect.poll(()=>guest.locator('.cix-turn strong').textContent()).toBe('DU BIST DRAN');
+    // Nach der Runde ist niemand mehr dran
+    await guest.evaluate(()=>{const {result:_,...rest}=lastState;current.onState({...rest,phase:'over',turnId:null});});
+    await expect(guest.locator('.cix-turn strong')).toHaveText('Runde beendet');await expect(guest.locator('.cix-turn small')).toHaveText('Der Host startet, sobald alle bereit sind.');
   }finally{await context.close();}
 });

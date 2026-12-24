@@ -22,7 +22,7 @@
       'Die schlechteste Hand bekommt einen Strich. Wer genug Striche hat, scheidet aus.',
     ],
     house: () => [],
-    playerInfo: (p, S) => (p.out ? 'raus' : `${'✗'.repeat(p.strikes || 0)}${'·'.repeat(Math.max(0, (S?.g?.strikesMax || 0) - (p.strikes || 0)))}`),
+    playerInfo: (p, S) => (p.out ? I18n.t('raus') : `${'✗'.repeat(p.strikes || 0)}${'·'.repeat(Math.max(0, (S?.g?.strikesMax || 0) - (p.strikes || 0)))}`),
     seat: (p, S) => (p.out ? I18n.html('<span>raus</span>') : I18n.html`<span>${p.strikes || 0} von ${S.g?.strikesMax ?? '?'} Strichen</span>${S.g?.results?.[p.id] ? `<span>${esc(messageText({ text: S.g.results[p.id].name }))}</span>` : ''}`),
     sounds(S, prev) { return S.g && prev.g && S.g.throws > prev.g.throws ? 'dice' : null; },
     onState(S) {

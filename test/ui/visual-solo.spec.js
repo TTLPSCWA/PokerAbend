@@ -4,6 +4,7 @@ import { test, expect, login } from './helpers.js';
 import { resize } from './responsive-measure.js';
 import { settled } from './exp-helpers.js';
 import { SCREENS, takeShot, fitsWidth } from './screens.js';
+import { faintText } from './text-checks.js';
 
 const GAMES = { snake: '.snake-field', memory: '.memory-field', minesweeper: '.mine-field', nonogramm: '.ng-field', sokoban: '.warehouse-field', 'block-puzzle': '.bp-board', solitaire: '.sol-board', 'mahjong-solitaire': '.mj-board', 'match-3': '.m3-board' };
 const only = process.env.VIS_P1_ONLY ? process.env.VIS_P1_ONLY.split(',') : Object.keys(GAMES);
@@ -16,10 +17,13 @@ for (const id of only) {
     await page.evaluate((game) => { location.hash = '#solo/' + game; }, id);
     await expect(page.locator(`[data-solo="${id}"]`)).toBeVisible();
     await shot('start');
+    const readable = async (state) => expect(await faintText(page, `[data-solo="${id}"]`), `${state}: kaum vom Hintergrund zu unterscheiden`).toEqual([]);
+    await readable('Start');
     await page.locator('[data-setup] button[type=submit]').click();
     await expect(page.locator(GAMES[id]).first()).toBeVisible();
     await settled(page); // Aufbau-Übergänge sind beendet
     await shot('playing');
+    await readable('Spiel');
     expect(await fitsWidth(page), 'kein seitliches Überlaufen').toBe(true);
     await page.locator('.sp-common [data-action=pause]').click(); await expect(page.locator('.sp-paused')).toBeVisible(); await settled(page); await shot('paused');
     await page.reload(); await expect(page.locator(`[data-solo="${id}"]`)).toBeVisible(); await shot('reconnect');

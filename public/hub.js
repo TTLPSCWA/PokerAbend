@@ -85,11 +85,11 @@ function joinTable(code) {
 async function joinAndEnter(code, mode = '') {
   if (!profile.name) { openProfile(true); return false; }
   const r = await joinTable(code);
-  if (!r?.ok) { toast(r?.error || 'Verbindung fehlgeschlagen', true); return false; }
+  if (!r?.ok) { toastFailure(r, 'Verbindung fehlgeschlagen'); return false; }
   if (mode === 'sit') {
     // Poker braucht einen bestimmten Platz – den sucht man am Tisch aus
     if (r.game === 'poker' || r.game === 'omaha') toast(I18n.t('Such dir am Tisch einen freien Platz aus'));
-    else socket.emit('sit', {}, (s) => { if (!s?.ok) toast(s?.error || 'Der Platz ist leider schon weg – du schaust zu', true); });
+    else socket.emit('sit', {}, (s) => { if (!s?.ok) toastFailure(s, 'Der Platz ist leider schon weg – du schaust zu'); });
   }
   enterGame(r);
   return true;
@@ -328,7 +328,7 @@ $('#host-dlg').addEventListener('submit', (e) => {
   const settings = { ...Object.fromEntries($$('[data-cf]:not(:disabled)', d).map((el) => [el.dataset.cf, el.value])), ...createChoiceSettings(d) };
   if (d.dataset.game === 'kniffel') for (const input of $$('[data-kniffel-rule]',d)) settings[input.dataset.kniffelRule] = input.checked;
   socket.emit('create', { game: d.dataset.game, name: profile.name, avatar: profile.avatar, settings, variant: $('#host-variant')?.value }, (r) => {
-    if (!r?.ok) { $('#host-error').textContent = r?.error || I18n.t('Verbindung fehlgeschlagen'); return; }
+    if (!r?.ok) { $('#host-error').textContent = refusalText(r, 'Verbindung fehlgeschlagen'); return; }
     d.close();
     enterGame(r);
   });

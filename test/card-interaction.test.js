@@ -4,9 +4,9 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {GAMES} from '../games/index.js';
 import {evidenceSource} from './evidence-sources.js';
-import {i18nFor} from './helpers/client-helpers.js';
+import {i18nContext} from './i18n-harness.js';
 const source=readFileSync(new URL('../public/games/card-interaction.js',import.meta.url),'utf8');
-function api(){const context=vm.createContext({window:{},I18n:i18nFor(),setTimeout,clearTimeout});vm.runInContext(source,context);return context.window.CardInteraction;}
+function api({I18n,refusalText}=i18nContext()){const context=vm.createContext({window:{},I18n,refusalText,setTimeout,clearTimeout});vm.runInContext(source,context);return context.window.CardInteraction;}
 const state=(hand)=>({code:'ABCDE',game:'farbenchaos',variant:'classic',roundNo:1,phase:'playing',turnId:'a',you:{id:'a'},players:[{id:'a',inRound:true}],g:{hand,playable:hand}});
 test('Card references distinguish equal values and expire primitive indices when the authoritative hand changes',()=>{
   const c=api(),tracker=c.tracker(),s=state(['7r','7r','Ww']);const old=tracker.update(s).map((r)=>r.key);assert.equal(new Set(old).size,3);assert.notEqual(old[0],old[1]);
@@ -26,6 +26,13 @@ test('Action gate emits once, waits for actual acknowledgement, retains rejectio
   const pending=gate.run('play',{});assert.equal(gate.busy,true);assert.equal((await gate.run('play',{})).blocked,true);assert.equal(calls,1);
   resolve({ok:false,error:'Rejected by server'});assert.equal((await pending).ok,false);assert.equal(gate.busy,false);assert.equal(gate.error,'Rejected by server');
   const retry=gate.run('play',{});resolve({ok:true});assert.equal((await retry).ok,true);assert.equal(gate.error,'');assert.equal(calls,2);
+});
+test('Action gate gives the reason in the language selected right now, for fixed sentences, sentences with values and a missing reason',async()=>{
+  const page=i18nContext({},'en'),answers=[{ok:false,error:'Du bist nicht dran'},{ok:false,error:'Es müssen mindestens 2 mitspielen',m:['Es müssen mindestens {0} mitspielen',2]},{ok:false}];
+  const gate=api(page).gate(async()=>answers.shift(),()=>{},()=>true);
+  for(const expected of [['It is not your turn','Du bist nicht dran'],['At least 2 players are needed','Es müssen mindestens 2 mitspielen'],['The action was not confirmed.','Die Aktion wurde nicht bestätigt.']]){
+    await gate.run('play',{});assert.deepEqual(['en','de'].map((language)=>{page.I18n.select(language);return gate.error;}),expected);
+  }
 });
 test('Action gate blocks offline/paused input and ignores acknowledgements from invalidated connections',async()=>{
   let resolve,allowed=false,calls=0;const gate=api().gate(()=>{calls++;return new Promise((r)=>{resolve=r;});},()=>{},()=>allowed);

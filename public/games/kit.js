@@ -129,7 +129,7 @@ const DECK = (() => {
   // Deutsches Blatt: Wert in der Ecke, große Farbe in der Mitte
   function germanCard(c, { cls = '', attrs = '' } = {}) {
     const r = DE_RANK[c[0]] || c[0];
-    return `<button type="button" class="kc kc-de ${cls}"${faceAttr(c)} ${attrs} aria-label="${esc(`${NAME.de[c[1]]} ${DE_RANK_NAME[c[0]] || c[0]}`)}"><span class="r">${r}</span>${deSuit(c[1], 'big-suit')}</button>`;
+    return `<button type="button" class="kc kc-de ${cls}"${faceAttr(c)} ${attrs} aria-label="${serverText(`${NAME.de[c[1]]} ${DE_RANK_NAME[c[0]] || c[0]}`)}"><span class="r">${r}</span>${deSuit(c[1], 'big-suit')}</button>`;
   }
   const card = (c, o) => (german() ? germanCard(c, o) : frenchCard(c, o));
 
@@ -142,7 +142,7 @@ const isGermanDeck = () => DECK.german();
 const deckCard = (c, o) => DECK.card(c, o);
 const deckTranslate = (t) => DECK.translate(t);
 const deckSuit = (s, cls) => DECK.deSuit(s, cls);
-const deckSuitName = (s) => DECK.suitName(s);
+const deckSuitName = (s) => messageText({ text: DECK.suitName(s) });
 const deckSuitSign = (s) => DECK.suitSign(s);
 const deckPrefHTML = () => I18n.html`<label class="toggle"><span>Kartenblatt<small>Französisch: Kreuz, Pik, Herz, Karo. Deutsch: Eichel, Grün, Herz, Schellen (Unter, Ober). Gilt für alle Spiele mit 32 Karten.</small></span>
       <select data-pref="deck" class="input" style="max-width:150px">
@@ -485,7 +485,7 @@ function kitGame(def) {
       <h2 id="kg-over-title">${eveningDone ? I18n.t('Spieleabend beendet') : resultTitle}</h2>
       <section data-result-stage></section>
       ${eveningDone ? programStandHTML(S) : ''}
-      ${rows ? I18n.html`<table class="standings"><thead><tr><th>Name</th><th class="num">Runde</th><th class="num">Abend (${uiText(S.scoreLabel)})</th></tr></thead><tbody>${rows}</tbody></table>
+      ${rows ? I18n.html`<table class="standings"><thead><tr><th>Name</th><th class="num">Runde</th><th class="num">Abend (${serverText(S.scoreLabel)})</th></tr></thead><tbody>${rows}</tbody></table>
         <p class="hint" style="margin:0">${S.lowWins ? I18n.t('Wenig Punkte sind gut.') : I18n.t('Viel ist gut.')}</p>` : ''}
       ${def.resultExtra ? def.resultExtra(S) : ''}
       ${S.partyProgram?.status === 'done' && !eveningDone ? programStandHTML(S) : ''}
@@ -505,7 +505,7 @@ function kitGame(def) {
     if(def.cardUX){
       const tx=CardInteraction.tx,own=S.phase==='playing'&&myTurn;
       const title=reconnecting||!socket.connected?tx('Verbindung wird wiederhergestellt','Reconnecting'):S.gamePaused?tx('Spiel pausiert','Game paused'):actionGate.busy?tx('Warte auf Bestätigung','Waiting for confirmation'):S.phase==='over'?tx('Runde beendet','Round complete'):S.phase==='lobby'?tx('Warte auf Mitspieler','Waiting for players'):!S.you?.inRound?tx('Du schaust zu','You are watching'):own?tx('DU BIST DRAN','YOUR TURN'):esc(nameOf(S.turnId))+' '+tx('ist dran','is on turn');
-      const hint=actionGate.busy?tx('Die Aktion wird vom Server geprüft.','The server is checking your action.'):reconnecting||!socket.connected?tx('Warte auf den aktuellen Spielstand.','Waiting for the current game state.'):S.gamePaused?tx('Für alle angehalten. Der Host setzt das Spiel fort.','Paused for everyone. The host resumes the game.'):S.phase==='lobby'?tx('Der Host startet, sobald alle bereit sind.','The host starts when everyone is ready.'):!S.you?.inRound?tx('Verfolge die offenen Züge und Kartenzahlen.','Follow public moves and card counts.'):text;
+      const hint=actionGate.busy?tx('Die Aktion wird vom Server geprüft.','The server is checking your action.'):reconnecting||!socket.connected?tx('Warte auf den aktuellen Spielstand.','Waiting for the current game state.'):S.gamePaused?tx('Für alle angehalten. Der Host setzt das Spiel fort.','Paused for everyone. The host resumes the game.'):S.phase!=='playing'?tx('Der Host startet, sobald alle bereit sind.','The host starts when everyone is ready.'):!S.you?.inRound?tx('Verfolge die offenen Züge und Kartenzahlen.','Follow public moves and card counts.'):text;
       return `<div class="cix-turn ${own&&!S.gamePaused&&!reconnecting?'is-mine':''}" data-turn-state="${reconnecting?'reconnecting':S.gamePaused?'paused':own?'mine':'waiting'}"><div role="status" aria-live="polite" aria-atomic="true"><strong>${title}</strong><small>${hint}</small></div>${S.deadline?'<span class="cix-clock" data-cix-clock aria-live="off"></span>':''}${sort}</div>${actionGate.error?`<div class="cix-error" role="alert">${esc(actionGate.error)}${actionGate.uncertain?` <button type="button" class="btn" data-kit="resync">${tx('Spielstand neu laden','Refresh game state')}</button>`:''}</div>`:''}`;
     }
     return `<div class="kg-hint-row"><p class="kg-hint ${myTurn ? 'mine' : ''}" aria-live="polite">${text}</p>${sort}</div>`;
@@ -564,11 +564,11 @@ function kitGame(def) {
       if (atBottom || force) body.scrollTop = body.scrollHeight;
     } else if (panel === 'stand') {
       const winsCol = S.scoreLabel !== 'Siege'; // zählt das Spiel ohnehin Siege, nicht zweimal zeigen
-      body.innerHTML = I18n.html`${programStandHTML(S)}<table class="standings"><thead><tr><th></th><th>Name</th><th class="num">${uiText(S.scoreLabel)}</th>${winsCol ? I18n.html('<th class="num">Siege</th>') : ''}</tr></thead><tbody>
+      body.innerHTML = I18n.html`${programStandHTML(S)}<table class="standings"><thead><tr><th></th><th>Name</th><th class="num">${serverText(S.scoreLabel)}</th>${winsCol ? I18n.html('<th class="num">Siege</th>') : ''}</tr></thead><tbody>
         ${S.standings.map((p, k) => I18n.html`<tr><td><span class="rank ${k < 3 ? 'r' + (k + 1) : ''}" aria-label="Platz ${k + 1}">${k + 1}</span></td>
           <td><span class="mini-av">${avatarHTML(p)}</span> ${esc(p.name)}</td><td class="num">${p.score}</td>${winsCol ? `<td class="num">${p.wins}</td>` : ''}</tr>`).join('')}
         </tbody></table>
-        <p class="hint">${S.lowWins ? I18n.t('Wenig Punkte sind gut.') : I18n.t('Viel ist gut.')}</p>
+        <p class="hint">${S.lowWins ? I18n.t('Wenig Punkte sind gut.') : I18n.t('Viel ist gut.')}</p>${GameDesign.rankedHint()}
         ${def.standExtra ? def.standExtra(S) : ''}
         <button class="btn btn-sm btn-ghost" data-leaderboard="${def.id}${S.variant && S.variant !== 'classic' ? '~' + S.variant : ''}">Bestenliste aller Abende</button>`;
     } else if (panel === 'rules') {
@@ -673,7 +673,10 @@ function kitGame(def) {
     } else if (k === 'copy') copyLink(`${location.origin}/?t=${S.code}`);
     else if (t.dataset.g !== undefined) {
       if(def.cardUX&&(actionGate.busy||reconnecting||!socket.connected||S.gamePaused))return;
+      const typed=!e.detail&&document.activeElement===t; // mit Enter oder Leertaste ausgelöst
       def.onClick?.(t,S,e);
+      // Zeichnet eine Auswahl nur die eigene Seite neu, bleibt die Tastatur auf demselben Knopf und beginnt nicht wieder oben
+      if(typed&&!t.isConnected&&document.activeElement===document.body)$$('#kg [data-g]').find((el)=>JSON.stringify(el.dataset)===JSON.stringify(t.dataset))?.focus({preventScroll:true});
     }
   });
   // Karte auf ein Ziel ziehen (nur mit Maus): Quelle trägt data-drag, Ziel data-drop
@@ -869,7 +872,7 @@ function kitShedding(opts) {
     onClick(t, S, e) {
       const g = t.dataset.g;
       // CARD-ACTION-02: Der zweite Klick eines Doppelklicks träfe nach dem Neuzeichnen die nächste Karte – ignorieren.
-      if (e?.detail > 1 && (g === 'card' || g === 'wish')) return;
+      if ((g === 'card' || g === 'wish') && repeatedClick(e)) return;
       if (g === 'card') prepare(t.dataset.card, S);
       else if (g === 'wish') { send('play', { card: wishFor, wish: t.dataset.wish, call: callArmed, seq: S.g.seq }); wishFor = null; callArmed = false; }
       else if (g === 'call') { callArmed = !callArmed; kit.render(); }

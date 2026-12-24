@@ -45,7 +45,7 @@ function drawingGame({ id, name, short, intro }) {
     if (meter) meter.textContent = I18n.html`${strokes.length}/60 Striche · ${strokes.reduce((n, s) => n + s.points.length, 0)}/800 Punkte`;
   };
   const toolsHTML = () => I18n.html`<div class="draw-tools" role="group" aria-label="Zeichenwerkzeuge">
-    ${DRAW_COLORS.map((c, i) => `<button type="button" class="draw-color" data-color="${c}" style="--ink:${c}" aria-label="${['Schwarz', 'Rot', 'Gelb', 'Grün', 'Blau', 'Violett', 'Radierer'][i]}" aria-pressed="${color === c}"></button>`).join('')}
+    ${DRAW_COLORS.map((c, i) => `<button type="button" class="draw-color" data-color="${c}" style="--ink:${c}" aria-label="${serverText(['Schwarz', 'Rot', 'Gelb', 'Grün', 'Blau', 'Violett', 'Radierer'][i])}" aria-pressed="${color === c}"></button>`).join('')}
     <label>Stiftstärke<select class="input" data-size aria-label="Stiftstärke">${[3, 8, 18, 36].map((n) => `<option value="${n}" ${size === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <button type="button" class="btn" data-undo>Rückgängig</button><button type="button" class="btn btn-ghost" data-clear>Leeren</button></div>`;
   const editorHTML = () => I18n.html`<section class="draw-editor" aria-label="Dein Zeichenbereich">${toolsHTML()}<canvas width="1000" height="650" aria-label="Zeichenfläche: mit Maus, Stift oder Finger zeichnen"></canvas><small class="draw-meter"></small><small>Mit Finger, Stift oder Maus zeichnen. Der Radierer malt weiß; Rückgängig entfernt den letzten Strich.</small></section>`;

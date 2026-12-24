@@ -523,6 +523,38 @@ Vier dieser Fehler stammen aus der Reihe selbst (QC-F-1098, 1099, 1101, 1102).
 | QC-F-1114 | Die Prüfung vor dem Aufspielen meldet manchmal fälschlich, in der Sicherung fehlten Spieldaten oder `secret.key` (5 von 300 bei 66 Dateien). Der Test dazu war unter Last ab und zu rot | `test/release-check.test.js` verbietet die Ursache „\| grep -q“ in allen Skripten |
 | QC-F-1115 | Der Browser-Test zu Malen & Raten scheiterte unter Last ab und zu, weil die Seite beim Spielwechsel vor der Bestätigung neu lädt | `switchGame` in `test/ui/table.js`, jetzt in allen fünf Fällen |
 
+**Behoben in 3.35.3**
+
+| Befund | Was man davon merkte | Nachweis: mit altem Code rot, jetzt grün |
+| --- | --- | --- |
+| QC-F-1084 | In 18 Spielen blieb ein Klick wirkungslos, wenn direkt davor einer auf den noch gesperrten Knopf ging. Daran scheiterte in der CI zweimal der Handy-Test der Schatzinsel | `test/ui/view-lifecycle.spec.js`, `test/client-shared-helpers.test.js` |
+| QC-F-1117 | Auf Englisch blieb die Begründung einer Absage deutsch, wo sie stehen bleibt: in der Leiste unter dem Tisch, beim Eröffnen und beim Beitreten. Übersetzt war bisher nur der kurze Hinweis | `test/ui/messages.spec.js`, `test/card-interaction.test.js`, Wächter in `test/client-shared-helpers.test.js` |
+| QC-F-264, 1118 | Tastatur: In 21 Spielen war nach der Auswahl eines Würfels, Felds oder Einsatzes der Fokus weg, und man begann wieder oben auf der Seite | `test/ui/keyboard-controls.spec.js` |
+| QC-F-1120 | Reversi und Dame: Am Handy waren alle Reihen höher, in denen man etwas antippen konnte. Felder und Steine waren dort länglich (39×61 statt 45×45 Pixel), bei Dame auch am Rechner. Das gab es schon in 3.34.33 | `test/ui/board-cells.spec.js` |
+| QC-F-1121 | Kaum lesbar, schon in 3.34.33: der Kasten mit der Aufgabe in Würfeljagd, Würfel-Auktion und Bildunterschrift (dunkle Schrift auf dunklem Grund), bei Nonogramm der Link zurück und die Einstellungen, beim Schach die Buchstaben und Zahlen am Brettrand auf dunklen Feldern | `faintText` in `test/ui/text-checks.js` misst jetzt den Kontrast in jedem Spiel und in den neun Einzelspielen der Sammlung, Wächter in `test/css-architecture.test.js` |
+| QC-F-1124 | Am Handy verdeckte das Schild „Nicht gewertet …“ bei Poker und Omaha den obersten Mitspieler mit Bild und Namen und beim Schach eine Uhr, die andere lag unter dem Hilfe-Knopf. Auch das gab es schon vor der Reihe. Am Handy steht jetzt nur noch „Nicht gewertet“ da, der ganze Satz unter „Stand“ | `test/ui/ranked-note.spec.js` |
+| QC-F-1122 | UNO, Skip-Bo und Phase 10: Nach dem Ende einer Runde stand „? ist dran“ über der Hand | `test/ui/card-ux.spec.js` |
+| QC-F-1123 | Auf Englisch standen einzelne Wörter deutsch da, obwohl es die Übersetzung gibt: Punktename und Farben, Karten bei Monopoly Deal, Felder beim Spiel des Lebens, Einstellungen, Chancen und Verlauf beim Poker, Malfarben und einiges im Host-Menü | `untranslated` in `test/ui/text-checks.js` prüft jetzt jedes Spiel am Tisch und in allen vier Leisten |
+| QC-F-1116 | Nur der Test: Beim Szenentest von Werwolf war die Runde ab und zu vorbei, bevor der Zuschauer da war | Mit den neuen Einstellungen 0 von 7.000 Partien, vorher 131 von 5.500 |
+| QC-F-1119 | Nur der Test: Die lange Freigabeprüfung aller Spiele, die nicht in der CI läuft, erwartete bei Meme-Duell Computerspieler | Alle 96 Spiele und 12 Einzelspiele laufen im Browser bis zum Ende, siehe unten |
+
+**Wie es zu QC-F-1084 kam.** In der CI von 3.35.1 scheiterte der Test erneut, und seine neue Meldung zeigte: Die drei Felder waren gewählt, das Bestätigen kam nie an, und es gab keinen Fehler. Damit ließ sich die Ursache nachstellen:
+
+1. Genau beim Tippen kommt ein neuer Stand, weil ein Bot fertig ist, und der Knopf wird ausgetauscht.
+2. Playwright verwirft diesen Tipp und tippt sofort noch einmal.
+3. Der Browser zählt beide zusammen und meldet einen Doppeltipp. Das Spiel ignorierte jeden zweiten Klick eines Doppelklicks, also auch diesen.
+
+`repeatedClick` in `core.js` verlangt jetzt, dass die Seite den ersten Klick an derselben Stelle wirklich gesehen hat. Ein echter Doppelklick zieht weiter nur einmal.
+
+**Belassene Befunde.** Alle 172 Begründungen sind noch einmal gelesen, gezielt dort, wo die Priorität hoch war, sie auf einer Annahme beruhten oder sich die Dateien geändert hatten.
+
+- **Wieder geöffnet:** QC-F-264. Die Begründung, Backgammon setze den Fokus eben nicht zurück, beschrieb den Fehler und nicht seine Harmlosigkeit.
+- **Nachgemessen (QC-F-122, 205, 724, 732):** Eine Ansicht kostet 0,17 ms (Spielhalle), 0,34 ms (Studio), 0,07 ms (Monopoly) und 0,15 ms (Städtehandel). Die Begründungen gelten weiter.
+- **Nachvollzogen (QC-F-231):** In der letzten Runde von Zehntausend sind die Offenen immer die nächsten in der Reihe. Ein Ausstieg kann deshalb niemandem einen zweiten Zug geben.
+- **Bestätigt (QC-F-715):** Ansehen verändert keinen Idle-Spielstand, siehe unten.
+- **Ohne Sicherheitsbefund (QC-F-400, 438, 587):** Ein Name, der wie HTML aussieht, bleibt in allen 96 Spielen Text, am Tisch und in jeder Leiste, auf Deutsch und Englisch.
+- **Grenzwerte für die Bildrate (QC-F-906, 935, 967):** Auch in acht weiteren vollen CI-Läufen nicht gerissen.
+
 **Woher die Sicherheit kommt**
 
 | Prüfung | Umfang | Ergebnis |
@@ -536,11 +568,32 @@ Vier dieser Fehler stammen aus der Reihe selbst (QC-F-1098, 1099, 1101, 1102).
 | Ansehen verändert keinen Idle-Spielstand (QC-F-715, abgelehnter Befund) | 399 eingefrorene Stände der drei Durchläufe | bestätigt |
 | Ungetestete Varianten: aufgezeichnet, welche Runden die Tests starten und beenden | 113 Varianten außer Poker und Omaha, die eigene Tests haben | jede wird beendet. Phase 10 kurz und Monopoly Deal kurz bisher nur mit gestelltem Ende, der Störungstest spielt sie ganz |
 | Wettläufe nach dem Warten auf eine Antwort (`require-atomic-updates`) | 28 Treffer gelesen | alle geschützt. Der echte Fall QC-F-1108 fiel beim Lesen auf |
+| Dauerlauf des Servers: je Durchgang 96 Tische geöffnet, 70 davon angespielt, verlassen und geschlossen | 9 Durchgänge | Speicher nach dem Aufräumen 75,9 bis 77,7 MB, zuletzt unter 0,2 MB Zuwachs je Durchgang, kein Timer übrig, gleich viele Zuhörer |
 | Statische Suche nach Tests ohne Wirkung: ohne Prüfung, Prüfung ohne `await` oder ohne Vergleich, Vergleich mit sich selbst, `assert.rejects` ohne `await` | alle Testdateien | keine Fundstelle |
 | Verschluckte Ausnahmen in Tests | alle Testdateien | jede Stelle ist begründet oder wird danach geprüft; Browser-Fehler nehmen nur zwei Tests gezielt aus |
+
+**Was der zweite Agent verglich**, alter gegen neuen Stand mit gleichem Zufall, gleicher Uhr und gleichen Eingaben. Abweichungen gab es nur bei den Fehlern oben und bei gewollten Änderungen.
+
+- Alle 96 Spiele: 571 Partien mit 76.470 Schritten, dazu 238 gespeicherte Räume des alten Stands weitergespielt
+- Poker: 266.240 Vergleiche. Bestenliste, Ränge und Abzeichen: 113.549 Vergleiche
+- Idle-Spiele: 134.050 Stände, keiner fälschlich abgelehnt, 8.135 Übernahmen alter Fabrikstände
+- Seite: rund 22.500 Ansichten, Sprachwechsel und Verbindungsabbrüche. Beim Parken eines Tisches bleiben 34 Zuhörer und kein Takt, vor der Reihe waren es 925 und 97
+- 13 absichtlich eingebaute Fehler hat er alle gefunden
+
+Nicht geprüft hat er das Aussehen nach den Stiländerungen, 3D, hörbaren Ton, die Qualität der Übersetzungen, Discord und den Container. 204 alte Testdateien gegen den neuen Code laufen zu lassen, hat eine automatische Sicherheitsprüfung angehalten. Das blieb deshalb offen.
+
+**Die lange Freigabeprüfung** (`RELEASE_AUDIT=1`) spielt jedes Spiel bis zum Ende, liest dabei die Regeln, wechselt die Sprache, pausiert, verbindet neu und misst am Handy jeden Knopf. Sie läuft nur auf Wunsch und lief für 3.35.3 zum ersten Mal seit der Reihe.
+
+- Rechner: 107 von 108 im ersten Lauf, Handy: 105 von 108. Am Rechner fehlte Meme-Duell (QC-F-1119), am Handy fielen Reversi und Dame durch die länglichen Felder auf (QC-F-1120). Nach den Korrekturen liefen diese drei, Poker, Omaha, Schach, Monopoly Deal und Spiel des Lebens noch einmal.
+- Am Handy verlangt die Prüfung für jeden Knopf 44 Pixel. Darunter bleiben drei Bretter: Reversi (39), Dame (41) und Schiffe (31), weil acht oder zehn Felder nebeneinander passen müssen. Diese drei gelten in dieser Prüfung deshalb weiter als nicht bestanden.
+- Beim Durchsehen der Bilder fielen QC-F-1121 und QC-F-1124 auf. Danach liefen drei Suchen über alle 96 Spiele: schwacher Kontrast, ungleiche Felder und was das Schild verdeckt.
+- Verdeckt bleiben je nach Fenster Überschriften, die nur schmücken, etwa bei Monopoly, Spiel des Lebens und einigen Echtzeitspielen, und auf dem Plan von Scotland Yard die Nummern zweier Stationen. Antippen kann man sie trotzdem.
 
 - **Ein Test bleibt ungeklärt:** Der Kniffel-Test für 13 Bildschirmgrößen brauchte in Lauf 51116807248 90 statt 9 Sekunden (QC-F-1103). In 16 anderen vollständigen Läufen waren es 6 bis 9. Lokal bestand er 34-mal ohne Ausreißer, 20-mal davon auf dem damaligen Stand. Ohne nachgestellte Ursache gibt es keine Korrektur.
 - **Beobachtung ohne Korrektur:** Steigt beim Mogeln zu dritt jemand aus, kommen zwei Computer oft nicht zum Ende (26 von 40 Partien nach 30.000 Zügen). Beide kennen dann alle Karten. Das Spiel ist ab drei Personen gedacht, der Host kann abbrechen.
 - **Störungstest:** `test/room-disturbances.test.js` spielt jede Variante mit 160 Störungen und danach zu Ende. Er gehört zu den Langläufern (`SLOW` in `scripts/test-fast.mjs`) und läuft in jeder vollen CI.
-- **CI von 3.35.1:** [Lauf 51442675456](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51442675456) auf `d006699`. Alle 21 Jobs im ersten Durchgang grün, 2.958 Node-Tests, 2.006 Browser-Tests, kein Test brauchte einen zweiten Versuch.
-- **CI von RF-12:** [Lauf 51361106075](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51361106075) auf `e86453f`, 3.35.0. Alle 21 Jobs grün, 1.995 Browser-Tests, kein Test brauchte einen zweiten Versuch.
+- **CI von 3.35.1:** [Lauf 51442675456](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51442675456) auf `d006699`. Alle 21 Jobs im ersten Durchgang grün, 2.958 Node-Tests, 1.999 Browser-Tests (Desktop 930, Handy 859, Firefox 100, WebKit 110). Der Schatzinsel-Test am Handy brauchte einen zweiten Versuch (QC-F-1084).
+- **CI von 3.35.2:** [Lauf 51461538364](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51461538364) auf `3c75856`. Alle 21 Jobs im ersten Durchgang grün, 3.058 Node-Tests, 2.009 Browser-Tests (Desktop 935, Handy 864, Firefox 100, WebKit 110). Nur der Szenentest von Werwolf brauchte einen zweiten Versuch (QC-F-1116).
+- **Berichtigung der Browser-Zahlen:** Die Angaben in den Läufen 28 und 29 und bisher auch hier zählten die sechs Rauchtests aus dem Bau-Job doppelt und wiederholte Versuche mit. Der Eintrag zu 3.35.1 nannte 2.006 Tests ohne zweiten Versuch, das war falsch. Verschiedene Tests waren es 1.975 (Ausgangsstand und RF-09), 1.977 (RF-10 und RF-11), 1.989 (RF-12), 1.999 (3.35.1) und 2.009 (3.35.2).
+- **Rot im ersten Versuch:** In den sieben vollen Läufen von RF-09 bis 3.35.2 geschah das zehnmal in Browser-Tests, zweimal davon auch im zweiten Versuch. Jeder Fall ist geklärt und behoben (QC-F-1084, 1087, 1092, 1093, 1096, 1116).
+- **CI von RF-12:** [Lauf 51361106075](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51361106075) auf `e86453f`, 3.35.0. Alle 21 Jobs grün, 1.989 Browser-Tests, kein Test brauchte einen zweiten Versuch.

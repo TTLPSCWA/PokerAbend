@@ -10,7 +10,7 @@ test.describe.configure({mode:'parallel'});
 test.skip(process.env.RELEASE_AUDIT !== '1','Long full-round release audit; enable explicitly with RELEASE_AUDIT=1.');
 const selected = process.env.RELEASE_GAMES?.split(',');
 const ids = Object.keys(GAMES).filter((id) => !selected || selected.includes(id));
-const humanOnly = new Set(['wer-bin-ich','kritzelpost','bildunterschrift','malen-raten']);
+const humanOnly = new Set(['wer-bin-ich','kritzelpost','bildunterschrift','malen-raten','meme-duell']);
 const state = (p) => p.evaluate(() => lastState);
 // Takt der Fahr-Schleifen: nächster Zustand (Bot, Timer, eigene Aktion) oder spätestens nach `ms` erneut prüfen.
 const finished = (s) => s.hand ? s.hand.done : s.phase === 'over' || (['hearts','skat','doppelkopf'].includes(s.game) && s.g?.stage === 'deal-over') || (s.game === 'backgammon' && s.g?.stage === 'between');
@@ -32,6 +32,11 @@ async function humanRound(id, peers) {
     else{
       for(const p of peers){
         const v=await state(p),g=v.g;if(v.phase!=='playing')continue;
+        if(id==='meme-duell'){
+          if(g.canSubmit)await emit(p,'meme-submit',{stamp:g.stamp,card:0});
+          else if(g.canVote)await emit(p,'meme-vote',{stamp:g.stamp,choice:g.choices.findIndex((choice)=>!choice.mine)});
+          continue;
+        }
         if(g.stage==='vote'&&g.canVote&&g.myVote===null){const a=g.answers.find(a=>!a.mine);if(a)await emit(p,'vote',{key:g.key,choice:a.i});}
         else if(g.stage==='write'&&g.draw&&!g.ready){
           await emit(p,'drawing',{key:g.key,strokes:[{color:'#172b25',size:8,points:[[100,100],[800,800],[100,800]]}],done:id!=='malen-raten'});

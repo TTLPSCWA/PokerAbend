@@ -2,6 +2,17 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.35.3 – 24. Dezember 2026
+
+- Ein Knopf reagiert jetzt auch dann, wenn ein Klick direkt davor ins Leere ging, etwa weil er noch gesperrt war. In 18 Spielen, darunter Skat, Blackjack und Risiko-Würfeln, galt der zweite Klick bisher als Doppelklick und blieb ohne Wirkung. Ein echter Doppelklick zieht weiter nur einmal.
+- Englisch: Auch die Begründung, die nach einer abgelehnten Aktion unter dem Tisch stehen bleibt, ist jetzt übersetzt. Dasselbe gilt beim Eröffnen und Beitreten.
+- Tastatur: Wer mit Enter oder Leertaste einen Würfel, ein Feld oder einen Einsatz auswählt, bleibt dort und beginnt nicht mehr oben auf der Seite.
+- Reversi und Dame: Alle Felder sind am Handy gleich groß. Bisher waren die Reihen höher, in denen man ziehen konnte, und die Steine darin länglich.
+- Besser lesbar: die Aufgabe bei Würfeljagd, Würfel-Auktion und Bildunterschrift, die Einstellungen bei Nonogramm und die Buchstaben und Zahlen am Schachbrett.
+- UNO, Skip-Bo und Phase 10: Nach einer Runde steht nicht mehr „? ist dran“ da.
+- Englisch: Farben, Kartennamen bei Monopoly Deal, Punktenamen und viele Einstellungen beim Poker waren noch deutsch.
+- Poker, Omaha und Schach am Handy: Das Schild „Nicht gewertet“ verdeckt keinen Mitspieler und keine Uhr mehr. Warum nicht gewertet wird, steht jetzt unter „Stand“.
+
 ## 3.35.2 – 24. Dezember 2026
 
 - Englisch: Auch feste Begründungen sind jetzt übersetzt, etwa „Gerade läuft keine Runde“ oder „Du bist nicht dran“. 3.35.0 hatte das schon angekündigt, es galt aber nur für Sätze mit Namen oder Zahlen.

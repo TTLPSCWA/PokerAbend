@@ -171,10 +171,10 @@ function partyGame(def) {
       if (!def.custom) return '';
       const off = S.phase === 'playing';
       const saved = S.custom || [];
-      return I18n.html`<section class="pk-custom" aria-label="Eigene ${esc(PLURAL)}"><h3>${esc(def.custom.title || I18n.t('Eigene Fragen für diesen Abend'))}</h3>
-        <p class="hint" style="margin:0">${def.custom.help}</p>
+      return I18n.html`<section class="pk-custom" aria-label="Eigene ${esc(PLURAL)}"><h3>${uiText(def.custom.title || 'Eigene Fragen für diesen Abend')}</h3>
+        <p class="hint" style="margin:0">${I18n.html(def.custom.help)}</p>
         <label class="field"><span class="sr-only">Eigene ${esc(PLURAL)}, eine pro Zeile</span>
-          <textarea id="pk-custom" class="pk-text" rows="6" maxlength="20000" placeholder="${esc(def.custom.example)}" ${off ? 'disabled' : ''}>${esc(customDraft ?? saved.join('\n'))}</textarea></label>
+          <textarea id="pk-custom" class="pk-text" rows="6" maxlength="20000" placeholder="${uiText(def.custom.example)}" ${off ? 'disabled' : ''}>${esc(customDraft ?? saved.join('\n'))}</textarea></label>
         <button type="button" class="btn" data-g="pk-save" ${off ? 'disabled' : ''}>${esc(PLURAL)} speichern</button>
         <p class="hint" style="margin:0">${saved.length ? I18n.html`${saved.length} ${saved.length === 1 ? I18n.html`eigene ${NOUN}` : I18n.html`eigene ${PLURAL}`} gespeichert` : I18n.html`Noch keine eigenen ${PLURAL}`} – sie gelten nur in diesem Raum${off ? ' und lassen sich zwischen den Partien ändern' : ''}.</p></section>`;
     },

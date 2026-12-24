@@ -65,3 +65,9 @@ test('Eine Klasse mit eigener Lage aus einem allgemeinen Stylesheet benutzt kein
   assert.deepEqual(foreign, [], 'im Spiel anders nennen oder das Bauteil über seine ID gestalten');
   assert.deepEqual(SHARED.filter((name) => !used.has(name)), [], 'Ausnahme nicht mehr nötig');
 });
+
+test('Wer dem gemeinsamen Aufgabenkasten einen eigenen Hintergrund gibt, setzt auch die Schriftfarbe, sonst steht dunkle Schrift auf dunklem Grund', () => {
+  const own = sheets.flatMap(({ file, rules }) => rules.filter((r) => file !== 'public/games/party-kit.css' && /\.pk-q$/.test(r.selector) && r.decls.some(([k]) => /^background(-color|-image)?$/.test(k))).map((r) => ({ at: where(file, r), color: r.decls.some(([k]) => k === 'color') })));
+  assert.ok(own.length >= 4);
+  assert.deepEqual(own.filter(({ color }) => !color).map(({ at }) => at), []);
+});

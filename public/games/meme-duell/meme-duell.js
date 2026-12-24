@@ -159,7 +159,7 @@
   async function gameAction(event, payload) {
     try {
       const answer = await socket.timeout(5000).emitWithAck(event, payload);
-      if (!answer?.ok) toast(answer?.error || t('Aktion abgelehnt.', 'Action was rejected.'), true);
+      if (!answer?.ok) toastFailure(answer, t('Aktion abgelehnt.', 'Action was rejected.'));
       return answer;
     } catch {
       toast(t('Keine Entscheidung bestätigt. Warte auf den aktuellen Spielstand.', 'No action was confirmed. Wait for the current game state.'), true);

@@ -146,7 +146,7 @@
         if (g.stage === 'discard') { if (selected.has(c)) selected.delete(c); else if (selected.size < 2) selected.add(c); } else selected = new Set([c]);
         kit.renderAndFocus(`[data-g=sk-card][data-card="${c}"]`); return;
       }
-      if (e?.detail > 1) return;
+      if (repeatedClick(e)) return;
       const data = { key: g.key, revision: g.revision };
       if (a === 'sk-bid') commands.run('bid', { ...data, action: 'bid', value: Number(document.getElementById('sk-bid')?.value || t.dataset.v) });
       else if (a === 'sk-hold') commands.run('bid', { ...data, action: 'hold' });

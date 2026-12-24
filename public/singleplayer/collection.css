@@ -23,8 +23,8 @@
 .mine-cell.open[data-number="2"] { color:#28613e; }.mine-cell.open[data-number="3"] { color:#963a2c; }.mine-cell.open[data-number="4"] { color:#563b86; }
 .mine-cell.hit { background:#953c31; color:#ffe1b6; }
 .mine-field.zoom { --cell:44px; }
-.singleplayer.solo-nonogramm { background:#e4dcc5; --sp-ink:#263e39; --sp-muted:#405b51; --sp-edge:#54706555; }
-.singleplayer.solo-nonogramm a { color:#3f6252; }.singleplayer.solo-nonogramm .btn-ghost { color:#263e39; border-color:#70867b; background:#f1ead7; }
+.singleplayer.solo-nonogramm { background:#e4dcc5; --sp-ink:#263e39; --sp-muted:#405b51; --sp-edge:#54706555; --text-2:#405b51; }
+#hub-main .solo-nonogramm a { color:#3f6252; }.singleplayer.solo-nonogramm .btn-ghost { color:#263e39; border-color:#70867b; background:#f1ead7; }
 .singleplayer.solo-nonogramm .sp-setup select { background:#f5eedc; color:#263e39; }
 .singleplayer.solo-nonogramm [aria-pressed=true] { background:#c5d1b0; }.solo-nonogramm .sp-paused { color:#f5efdf; }
 .ng-field { --cell:32px; display:grid; grid-template-columns:70px repeat(var(--columns),var(--cell)); width:max-content; background:#faf5e6; border:2px solid #60766a; border-radius:4px; overflow:hidden; margin:auto; }

@@ -12,7 +12,7 @@ window.BacklogKit=(()=>{
     return {get busy(){return gate.busy;},run:(event,data)=>gate.run(event,data),
       refresh(){socket.disconnect();socket.connect();},
       blocked(S){return !fresh||!socket.connected||S.gamePaused||gate.busy;},
-      notice(){return `<div class="bg-feedback" role="status" aria-live="polite">${!fresh||!socket.connected?tx('Verbindung wird wiederhergestellt …','Reconnecting …'):gate.busy?tx('Warte auf Serverbestätigung …','Waiting for server confirmation …'):''}</div>${gate.error?`<p class="bg-error" role="alert">${esc(I18n.t(gate.error))}${gate.uncertain?` <button type="button" class="btn" data-g="refresh-state">${tx('Spielstand neu laden','Refresh game state')}</button>`:''}</p>`:''}`;}};
+      notice(){return `<div class="bg-feedback" role="status" aria-live="polite">${!fresh||!socket.connected?tx('Verbindung wird wiederhergestellt …','Reconnecting …'):gate.busy?tx('Warte auf Serverbestätigung …','Waiting for server confirmation …'):''}</div>${gate.error?`<p class="bg-error" role="alert">${esc(gate.error)}${gate.uncertain?` <button type="button" class="btn" data-g="refresh-state">${tx('Spielstand neu laden','Refresh game state')}</button>`:''}</p>`:''}`;}};
   }
   const playerName = (S, id) => S.players.find((player) => player.id === id)?.name;
   // Für HTML, immer escapt: name ersetzt auch einen leeren Namen durch „?“, nameOf nur einen fehlenden Spieler.

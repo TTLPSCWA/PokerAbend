@@ -104,7 +104,7 @@ function pokerHandEnglish(value) {
 }
 // Kleiner Balken: Name, Balken, Prozent – die Zahl steht immer dabei (nicht nur die Länge)
 const oddsBar = (name, p) => `<span class="odds-bar"><span class="ob-name">${esc(name)}</span><span class="ob-track"><i style="width:${Math.max(2, Math.min(100, p))}%"></i></span><b>${pct(p)}</b></span>`;
-function pct(p) { return p >= 99.95 ? 'sicher' : p < 1 ? '< 1 %' : Math.round(p) + ' %'; }
+function pct(p) { return p >= 99.95 ? I18n.t('sicher') : p < 1 ? '< 1 %' : Math.round(p) + ' %'; }
 
 // ---------- Persönliche Einstellungen (nur in diesem Browser) ----------
 const PREF_DEFAULTS = {
@@ -592,7 +592,7 @@ function renderTable() {
     if (h && !h.done && !s.folded && !s.allIn && ['Check', 'Call', 'Bet', 'Raise'].includes(s.lastAction)) {
       act = `<span class="plaque act ${['Bet', 'Raise'].includes(s.lastAction) ? 'gold' : ''} ${fx('lastAction')}">${esc(s.lastAction)}</span>`;
     }
-    const handName = h?.done && h.result?.hands?.[i] ? `<div class="p-hand">${esc(h.result.hands[i])}</div>` : '';
+    const handName = h?.done && h.result?.hands?.[i] ? `<div class="p-hand">${esc(I18n.language === 'en' ? pokerHandEnglish(h.result.hands[i]) : h.result.hands[i])}</div>` : '';
     seatsHTML += `<div class="${cls}" style="${style}" data-seat="${i}">
       <div class="seat-cards">${cards}</div>
       <div class="plate">
@@ -644,7 +644,7 @@ function renderDock() {
   let chances = '';
   if (prefs.odds && S.odds && S.strengthCat !== null && h && !h.done && h.street !== 'river') {
     const better = HANDS.filter(([cat]) => cat > S.strengthCat && S.odds[cat] >= 1).sort((a, b) => S.odds[b[0]] - S.odds[a[0]]).slice(0, 2);
-    if (better.length) chances = I18n.html`<span class="odds-bars" aria-label="Chancen bis zum River">${better.map(([cat, name]) => oddsBar(name, S.odds[cat])).join('')}</span>`;
+    if (better.length) chances = I18n.html`<span class="odds-bars" aria-label="Chancen bis zum River">${better.map(([cat, name, en]) => oddsBar(I18n.content(name, en), S.odds[cat])).join('')}</span>`;
   }
   const showName = prefs.strength && S.strength;
   const strength = myCards && !foldedMine && (showName || chances) ? I18n.html`<button class="strength" data-panel-open="hands" title="Alle Pokerhände und deine Chancen"><span>${showName ? esc(I18n.language === 'en' ? pokerHandEnglish(S.strength) : S.strength) : I18n.t('Deine Chancen')}</span><small>${I18n.language === 'en' && h.street === 'done' ? 'Hand complete' : STREET[h.street]}</small>${chances}</button>` : '';
@@ -723,7 +723,7 @@ function preActionsHTML(me) {
 function raiseInner(v) {
   const L = S.legal;
   const val = Math.min(L.maxTo, Math.max(L.minTo, v));
-  return `<small>${L.isBet ? 'Bet' : 'Raise auf'}${val === L.maxTo ? (L.potLimit && L.maxTo < L.stackTo ? ' · Pot-Limit' : ' · All-in') : ''} ${prefs.keys ? I18n.html('<kbd>R</kbd>') : ''}</small><span class="amt">${amt(val)}</span>`;
+  return `<small>${L.isBet ? 'Bet' : I18n.t('Raise auf')}${val === L.maxTo ? (L.potLimit && L.maxTo < L.stackTo ? ' · Pot-Limit' : ' · All-in') : ''} ${prefs.keys ? I18n.html('<kbd>R</kbd>') : ''}</small><span class="amt">${amt(val)}</span>`;
 }
 
 // Timer und Countdown laufen ohne komplettes Neuzeichnen
@@ -1118,7 +1118,7 @@ function renderLog(force = false) {
   if (force || !$('#log-groups', body)) {
     body.innerHTML = I18n.html`<div class="reacts">${REACTIONS.map((r) => `<button class="btn btn-sm" data-react="${esc(r)}">${esc(r)}</button>`).join('')}</div>
       <div class="log-tools">
-        <div class="log-filters" role="group" aria-label="Verlauf filtern">${LOG_FILTERS.map(([k, l]) => `<button class="chip-btn" data-logcat="${k}" aria-pressed="${hist.cats.has(k)}">${l}</button>`).join('')}</div>
+        <div class="log-filters" role="group" aria-label="Verlauf filtern">${LOG_FILTERS.map(([k, l]) => `<button class="chip-btn" data-logcat="${k}" aria-pressed="${hist.cats.has(k)}">${I18n.t(l)}</button>`).join('')}</div>
         <input type="search" id="log-search" class="input" placeholder="Spieler suchen" aria-label="Im Verlauf nach Spielername suchen" value="${esc(hist.q)}">
       </div>
       <div id="log-groups" aria-live="off"></div>`;
@@ -1141,12 +1141,12 @@ function renderLog(force = false) {
     const open = hist.q ? true : hist.toggled.has(h) ? hist.toggled.get(h) : h === newest;
     const win = list.find((e) => e.cat === 'win' && / (gewinnt|teilen sich) /.test(e.text));
     html += `<details class="lg" data-hand="${h}" ${open ? 'open' : ''}>
-      <summary><b>${h ? I18n.html`Hand #${h}` : 'Vor der ersten Hand'}</b>${win ? `<small>${miniCards(esc(messageText(win)))}</small>` : ''}<span class="lg-n">${shown.length}</span></summary>
+      <summary><b>${h ? I18n.html`Hand #${h}` : I18n.t('Vor der ersten Hand')}</b>${win ? `<small>${miniCards(esc(messageText(win)))}</small>` : ''}<span class="lg-n">${shown.length}</span></summary>
       <ul class="log">${open ? logItems(list) : ''}</ul>
     </details>`;
   }
   const top = box.scrollTop;
-  box.innerHTML = html || `<p class="hint">${hist.loaded ? 'Nichts gefunden – Filter oder Suche ändern.' : 'Lade den Verlauf …'}</p>`;
+  box.innerHTML = html || `<p class="hint">${I18n.t(hist.loaded ? 'Nichts gefunden – Filter oder Suche ändern.' : 'Lade den Verlauf …')}</p>`;
   box.scrollTop = top;
 }
 
@@ -1174,7 +1174,7 @@ function renderPanel(force = false) {
         <td class="num">${amt(p.chips)}</td>
         <td class="num ${p.net > 0 ? 'pos' : p.net < 0 ? 'neg' : ''}">${p.net > 0 ? '+' : p.net < 0 ? '−' : '±'}${amt(Math.abs(p.net))}</td>
         <td class="gift-cell">${canGift && p.id !== S.you?.id ? I18n.html`<button class="icon-btn" data-gift="${p.id}" title="${esc(p.name)} Chips schenken" aria-label="${esc(p.name)} Chips schenken">🎁</button>` : ''}</td></tr>`).join('')}</tbody></table>
-      ${canGift ? I18n.html('<p class="hint">🎁 = Chips verschenken. Geht nur zwischen zwei Händen, der andere muss zustimmen. Am Plus/Minus ändert das nichts.</p>') : ''}
+      ${canGift ? I18n.html('<p class="hint">🎁 = Chips verschenken. Geht nur zwischen zwei Händen, der andere muss zustimmen. Am Plus/Minus ändert das nichts.</p>') : ''}${GameDesign.rankedHint()}
       <div class="facts">
         <div class="fact"><small>Gespielte Hände</small>${st.hands}</div>
         ${st.biggestPot ? I18n.html`<div class="fact"><small>Größter Pot</small>${amt(st.biggestPot.amount)} – ${esc(st.biggestPot.name)}${st.biggestPot.hand ? I18n.html` mit ${esc(st.biggestPot.hand)}` : ''}</div>` : ''}
@@ -1182,17 +1182,17 @@ function renderPanel(force = false) {
       </div>
       <button class="btn btn-sm btn-ghost" data-leaderboard="poker">Bestenliste aller Abende</button>`;
   } else if (panel === 'me') {
-    const t = (k, label, sub = '') => `<label class="toggle"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" role="switch" data-pref="${k}" ${prefs[k] ? 'checked' : ''}></label>`;
+    const t = (k, label, sub = '') => `<label class="toggle"><span>${I18n.t(label)}${sub ? `<small>${I18n.t(sub)}</small>` : ''}</span><input type="checkbox" role="switch" data-pref="${k}" ${prefs[k] ? 'checked' : ''}></label>`;
     body.innerHTML = I18n.html`<div>
       ${t('fourColor', 'Vier-Farben-Deck', 'Karo blau, Kreuz grün')}
       ${t('strength', 'Meine Hand anzeigen', S.settings.handStrength ? 'z. B. „Zwei Paare“ neben deinen Karten' : 'Der Host hat das an diesem Tisch ausgeschaltet')}
       ${t('odds', 'Gewinnchancen anzeigen', { off: 'Der Host hat die Chancen an diesem Tisch ausgeschaltet', own: 'Wie wahrscheinlich deine Hand bis zum River besser wird', after: 'An diesem Tisch erst nach dem Showdown, für alle gezeigten Hände' }[S.settings.oddsMode])}
       ${t('bb', 'Beträge in Big Blinds')}
-      ${t('sound', I18n.t('Töne'), 'Mischen, Karten, Chips und ein Signal, wenn du dran bist')}
+      ${t('sound', 'Töne', 'Mischen, Karten, Chips und ein Signal, wenn du dran bist')}
       ${GameDesign.soundPreference()}
-      ${t('intros', I18n.t('Erste Schritte zeigen'), I18n.t('Kurze Einführung beim ersten Spiel jeder Art. Einschalten zeigt sie wieder.'))}
+      ${t('intros', 'Erste Schritte zeigen', 'Kurze Einführung beim ersten Spiel jeder Art. Einschalten zeigt sie wieder.')}
       ${t('keys', 'Tastenkürzel', 'F = Fold, C = Check/Call, R = Raise')}
-      ${t('calm', I18n.t('Animationen aus'))}
+      ${t('calm', 'Animationen aus')}
       ${I18n.selector()}${UITheme.glassPreference()}
       ${t('notify', 'Benachrichtigung, wenn ich dran bin', 'Nur wenn der Tab im Hintergrund ist. Der Browser fragt einmal nach Erlaubnis.')}
       ${t('foldJokes', 'Freche Sprüche beim Folden', 'Wenn du foldest, obwohl du checken könntest')}
@@ -1210,14 +1210,14 @@ function renderPanel(force = false) {
     const num = (k, label, min, step = 1) => `<label class="field"><span>${label}</span><input type="number" data-set="${k}" min="${min}" step="${step}" value="${s[k]}"></label>`;
     const sw = (k, label, sub = '') => `<label class="toggle"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" role="switch" data-set="${k}" ${s[k] ? 'checked' : ''}></label>`;
     const group = (id, title, inner) => `<details class="group" data-group="${id}" ${openGroups.has(id) ? 'open' : ''}><summary>${title}</summary><div class="group-body">${inner}</div></details>`;
-    const tabs = [['spiel', I18n.t('Spiel')], ['regeln', I18n.t('Regeln')], ['spieler', I18n.t('Spieler')], ['sprueche', 'Sprüche']]
+    const tabs = [['spiel', I18n.t('Spiel')], ['regeln', I18n.t('Regeln')], ['spieler', I18n.t('Spieler')], ['sprueche', I18n.t('Sprüche')]]
       .map(([id, l]) => `<button role="tab" aria-selected="${hostTab === id}" data-host-tab="${id}">${l}</button>`).join('');
     let inner = '';
     if (hostTab === 'spiel') {
       inner = I18n.html`<div class="big-actions">
         ${!S.started || !S.hand ? I18n.html`<button class="btn btn-brass" data-do="start">${ICON.play} Spiel starten</button>` : `
           <button class="btn ${S.frozen ? 'btn-brass' : ''}" data-do="freeze">${S.frozen ? I18n.html`${ICON.play} Weiterspielen` : I18n.html`${ICON.pause} Sofort für alle anhalten`}</button>
-          <button class="btn" data-do="pause">${S.paused ? I18n.html`${ICON.play} Weiterspielen` : 'Pause nach dieser Hand'}</button>`}
+          <button class="btn" data-do="pause">${S.paused ? I18n.html`${ICON.play} Weiterspielen` : I18n.t('Pause nach dieser Hand')}</button>`}
         ${S.hand?.done && (!S.partyProgram || S.partyProgram.status === 'stopped') ? I18n.html('<button class="btn" data-do="nextHand">Nächste Hand</button>') : ''}
       </div>
       <div class="danger-zone">

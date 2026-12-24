@@ -4,7 +4,7 @@
 {
   const MAEXCHEN = 21;
   const { tx } = BacklogKit;
-  const vName = (v) => (v === MAEXCHEN ? 'Mäxchen' : v % 11 === 0 ? I18n.html`Pasch ${v / 11}` : String(v));
+  const vName = (v) => (v === MAEXCHEN ? messageText({ text: 'Mäxchen' }) : v % 11 === 0 ? I18n.html`Pasch ${v / 11}` : String(v));
   const digits = (v) => (v === MAEXCHEN ? [2, 1] : [Math.floor(v / 10), v % 10]);
   const valueOf = ([a, b]) => { const hi = Math.max(a, b), lo = Math.min(a, b); return hi === 2 && lo === 1 ? MAEXCHEN : hi * 10 + lo; };
   const special = (v) => (v === MAEXCHEN ? 'mx-max' : v % 11 === 0 ? 'mx-pasch' : '');

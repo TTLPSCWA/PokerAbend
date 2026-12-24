@@ -122,8 +122,12 @@ function toast(text, bad = false) {
   t.textContent = I18n.t(text); t.classList.toggle('bad', bad); t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
+// Ein Wort oder fester Satz vom Server (Punktename, Farbe, Phase) in der Sprache der Seite, fertig für HTML
+const serverText = (text) => esc(messageText({ text }));
+// Grund einer abgelehnten Aktion in der Sprache der Seite, ohne Antwort des Servers der Ersatztext. Nie r.error direkt zeigen, das ist immer Deutsch.
+const refusalText = (r, fallback = 'Das hat nicht geklappt') => (r?.error ? messageText({ text: r.error, m: r.m }) : I18n.t(fallback));
 // Abgelehnte Aktion melden. send() ruft das selbst auf – danach keine zweite Meldung ausgeben.
-const toastFailure = (r) => toast(r?.error ? messageText({ text: r.error, m: r.m }) : 'Das hat nicht geklappt', true);
+const toastFailure = (r, fallback) => toast(refusalText(r, fallback), true);
 function send(event, data = {}) {
   return new Promise((res) => socket.emit(event, data, (r) => { if (!r?.ok) toastFailure(r); res(r); }));
 }
@@ -310,6 +314,14 @@ const mousePress = (() => {
   document.addEventListener('pointerup', () => { if (pressed) setTimeout(release); }, true); // der Klick kommt noch vor diesem Aufruf
   return { hold(view, show) { if (pressed) waiting.set(view, show); else show(); } };
 })();
+// Zweiter Klick eines Doppelklicks: Er träfe nach dem Neuzeichnen oft schon den nächsten Knopf und soll dort nichts auslösen. detail allein
+// genügt nicht: Der Browser zählt auch einen ersten Klick mit, der die Seite nie erreicht hat, weil der Knopf gesperrt war oder gerade
+// ausgetauscht wurde. Deshalb muss die Seite den ersten an derselben Stelle wirklich gesehen haben.
+const repeatedClick = (() => {
+  let seen = null, before = null;
+  document.addEventListener('click', (e) => { before = seen; seen = e; }, true);
+  return (e) => e?.detail > 1 && !!before && e.timeStamp - before.timeStamp < 1000 && Math.hypot(e.clientX - before.clientX, e.clientY - before.clientY) < 40;
+})();
 function applyRoomView(view) {
   roomViewAudit?.beforeRender(view, socket);
   let applied = false;
@@ -389,7 +401,7 @@ function showRoom() {
 function endGameHTML(running, noun = I18n.t('Runde')) {
   return I18n.html`<h3>Spiel beenden</h3>
     <div class="danger-zone">
-      <button class="btn btn-outline-red" data-end="abort" ${running ? '' : 'disabled title="Gerade läuft keine ' + noun + '"'}>Aktive ${noun} abbrechen</button>
+      <button class="btn btn-outline-red" data-end="abort" ${running ? '' : I18n.html`disabled title="Gerade läuft keine ${noun}"`}>Aktive ${noun} abbrechen</button>
       <p class="hint" style="margin:0">Die ${noun} endet sofort ohne Wertung. Karten, Einsätze und Chips gehen zurück auf den Stand davor.</p>
       <button class="btn btn-outline-red" data-end="close">Tisch schließen</button>
       <p class="hint" style="margin:0">Alle landen auf der Startseite, der Tisch und sein Code sind danach weg. Schon eingetragene Ergebnisse bleiben in der Bestenliste.</p>
@@ -713,7 +725,7 @@ function leaderboardInner(r, pre = 'lb') {
     const why = Object.entries(s.reasons).map(([k, n]) => `${n}× ${rankedReasonText(k)}`).join(', ');
     return I18n.html`${filters}
       <p class="lb-badge lb-badge-ranked">${I18n.t('Gewertet: beendete Partien mit mindestens zwei verschiedenen Konten und durchgehend aktiver Discord-Sitzung je Teilnehmer. Computer spielen ungewertet.')}</p>
-      ${rows ? I18n.html`<div class="lb-scroll"><table class="standings lb-table"><thead><tr><th></th><th>Name</th><th class="num">${isPoker ? I18n.t('Hände') : 'Partien'}</th><th class="num">Siege</th><th class="num" title="${I18n.t('Durchschnittliche Platzierung')}">Ø Platz</th>${r.game === 'all' ? '' : `<th class="num">${esc(info?.scoreLabel || I18n.t('Punkte'))}</th>`}</tr></thead><tbody>${rows}</tbody></table></div>`
+      ${rows ? I18n.html`<div class="lb-scroll"><table class="standings lb-table"><thead><tr><th></th><th>Name</th><th class="num">${isPoker ? I18n.t('Hände') : 'Partien'}</th><th class="num">Siege</th><th class="num" title="${I18n.t('Durchschnittliche Platzierung')}">Ø Platz</th>${r.game === 'all' ? '' : `<th class="num">${serverText(info?.scoreLabel || 'Punkte')}</th>`}</tr></thead><tbody>${rows}</tbody></table></div>`
         : I18n.html`<p class="hint lb-empty">${I18n.t('In diesem Zeitraum gibt es noch keine gewerteten Partien. Jede Person braucht eine aktive Discord-Sitzung und ein eigenes Konto.')}</p>`}
       <p class="hint" style="margin:0">${I18n.t('Gewertet')}: ${s.ranked} · ${I18n.t('nicht gewertet')}: ${s.notRanked}${why ? ` (${esc(why)})` : ''}. ${I18n.t('Nicht gewertete Partien zählen weiter in der Statistik.')} ${I18n.t('Sortiert nach Siegen.')}</p>`;
   }
@@ -723,7 +735,7 @@ function leaderboardInner(r, pre = 'lb') {
     <td class="num ${isPoker ? (x.points > 0 ? 'pos' : x.points < 0 ? 'neg' : '') : ''}">${fmtPoints(x.points)}</td></tr>`).join('');
   return I18n.html`${filters}
     <p class="lb-badge lb-badge-stats">${I18n.t('Unbestätigt: Statistik aller Partien, auch mit Computern, Gästen und nach altem Namen. Sie bestimmt keine gewertete Rangliste.')}</p>
-    ${rows ? I18n.html`<div class="lb-scroll"><table class="standings lb-table"><thead><tr><th></th><th>Name</th><th class="num">${isPoker ? I18n.t('Hände') : 'Partien'}</th><th class="num">Siege</th><th class="num">${esc(info?.scoreLabel || I18n.t('Punkte'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    ${rows ? I18n.html`<div class="lb-scroll"><table class="standings lb-table"><thead><tr><th></th><th>Name</th><th class="num">${isPoker ? I18n.t('Hände') : 'Partien'}</th><th class="num">Siege</th><th class="num">${serverText(info?.scoreLabel || 'Punkte')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
       : I18n.html('<p class="hint">In diesem Zeitraum wurde das noch nicht gespielt.</p>')}
     <p class="hint" style="margin:0">Sortiert nach Siegen. ${isPoker ? I18n.t('Eine Partie ist eine Hand, gezählt werden gewonnene und verlorene Chips.') : I18n.html`Eine Partie ist eine Runde. ${info?.lowWins ? I18n.t('Punkte: wenig ist gut.') : ''}`} Wiedererkannt wird man am Namen.</p>`;
 }

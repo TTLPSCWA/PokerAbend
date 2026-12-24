@@ -106,7 +106,7 @@
       if (a === 'dk-card') {
         const c = t.dataset.card; selected = new Set([c]); kit.renderAndFocus(`[data-g=dk-card][data-card="${c}"]`); return;
       }
-      if (e?.detail > 1) return;
+      if (repeatedClick(e)) return;
       const data = { key: g.key, revision: g.revision };
       if (a === 'dk-reserve') commands.run('reserve', { ...data, choice: t.dataset.choice === 'solo' ? document.getElementById('dk-solo')?.value || solo : t.dataset.choice });
       else if (a === 'dk-announce') commands.run('announce', { ...data, level: Number(t.dataset.level) });

@@ -370,3 +370,20 @@ test('Bedienleiste: Der erste Stand nach einer Wiederverbindung gibt sie frei, w
   socket.connected = true; fire('state', S); assert.equal(commands.blocked(S), false); assert.equal(renders, before + 1);
   fire('state', S); assert.equal(renders, before + 1);
 });
+
+test('Doppelklick: Der zweite Klick zählt nur dann nicht, wenn die Seite den ersten an derselben Stelle gesehen hat', () => {
+  let seen;
+  const repeatedClick = vm.runInNewContext(`${part('const repeatedClick', 'function applyRoomView')}; repeatedClick`, { document: { addEventListener: (type, run) => { assert.equal(type, 'click'); seen = run; } } });
+  const click = (timeStamp, detail, clientX = 100, clientY = 100) => { const e = { timeStamp, detail, clientX, clientY }; seen(e); return repeatedClick(e); };
+  assert.deepEqual([click(1000, 1), click(1200, 2), click(1400, 3)], [false, true, true], 'Doppel- und Dreifachklick');
+  assert.equal(click(9000, 2), false, 'Der erste traf einen gesperrten Knopf und kam nie an');
+  assert.deepEqual([click(20_000, 1, 300, 500), click(20_200, 2, 100, 100)], [false, false], 'Der letzte gesehene Klick galt einem anderen Knopf');
+  assert.deepEqual([click(30_000, 0), click(30_100, 0)], [false, false], 'Enter und Leertaste');
+  assert.equal(repeatedClick(undefined), false);
+  assert.deepEqual(clients.filter((file) => file !== 'core.js' && /\bdetail\s*(?:[<>]|[!=]==?)\s*\d/.test(read('public/' + file))), [], 'eigene Prüfung statt repeatedClick');
+});
+
+test('Absagen des Servers: Die Seite zeigt den Grund nur über refusalText, sonst bliebe er in der englischen Oberfläche deutsch', () => {
+  const direct = clients.flatMap((file) => [...read('public/' + file).matchAll(/\b\w+\?\.error\b/g)].map(([use]) => `${file}: ${use}`));
+  assert.deepEqual(direct, ['core.js: r?.error', 'games/kniffel/tray-3d.js: reply?.error']); // refusalText selbst und die Meldung des Physik-Rechners
+});

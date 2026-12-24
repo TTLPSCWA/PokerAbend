@@ -2,7 +2,7 @@
 /* Reversi: grünes Brett, schwarze und weiße Steine */
 .kg-reversi .kg-main { background: radial-gradient(120% 90% at 50% 25%, #1F5A3A, #0C2A1B); }
 .rv-wrap { display: grid; justify-items: center; width: 100%; }
-.rv-board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, 520px, 70vh); aspect-ratio: 1; gap: 2px; padding: 6px; border-radius: var(--r-m); background: #0A2E1C; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.rv-board { display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); width: min(100%, 520px, 70vh); aspect-ratio: 1; gap: 2px; padding: 6px; border-radius: var(--r-m); background: #0A2E1C; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
 .rv-cell { position: relative; display: grid; place-items: center; background: #2E8B57; border: 0; padding: 0; border-radius: 3px; }
 .rv-cell.can { cursor: pointer; background: #37A267; }
 .rv-cell.can:hover, .rv-cell.can:focus-visible { background: #45BB7A; }
@@ -23,6 +23,7 @@ body.marks .rv-1 .cm { fill: #333; stroke: rgba(255,255,255,.6); }
 .rv-stage { --wk-bg: linear-gradient(170deg, #1d5a3b, #0b2a1b); --wk-edge:#bfe8cf55; --wk-accent:#d8ecc4; --wk-max:640px; justify-items: center; }
 .rv-stage .wk-head { justify-self: stretch; }
 .rv-stage .rv-board { border: 3px solid #0a1f14; box-shadow: 0 10px 26px #0006; }
+.rv-stage .rv-cell { min-height: 0; } /* world-kit.css macht jeden Knopf 44 px hoch. Am Handy sind die Felder kleiner, Reihen mit spielbaren Feldern würden sonst höher */
 .rv-disc.last::after { content: ''; position: absolute; width: 22%; height: 22%; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px #00000066; }
 .rv-disc.flip { outline: 2px dashed #ffe9a8; outline-offset: -3px; }
 

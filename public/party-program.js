@@ -48,8 +48,8 @@ function programControlsHTML(S) {
   if (!programPlanAllowed()) return '';
   const p = S.partyProgram, active = programRunning(S);
   return I18n.html`<section class="program-controls" aria-label="Abendprogramm"><h3>Gemeinsamer Spieleabend</h3>
-    <p class="hint">${p ? `${esc(p.config.name)} · ${uiText(PROGRAM_LABELS[p.config.mode])}` : 'Karten, Würfel, Brett und Partyspiele verbinden – mit gemeinsamer Abendwertung.'}</p>
-    <button type="button" class="btn" data-program="plan" ${programBusy(S) || active ? 'disabled' : ''}>${p ? 'Programm neu planen' : 'Abendprogramm planen'}</button>
+    <p class="hint">${p ? `${esc(p.config.name)} · ${uiText(PROGRAM_LABELS[p.config.mode])}` : I18n.t('Karten, Würfel, Brett und Partyspiele verbinden – mit gemeinsamer Abendwertung.')}</p>
+    <button type="button" class="btn" data-program="plan" ${programBusy(S) || active ? 'disabled' : ''}>${I18n.t(p ? 'Programm neu planen' : 'Abendprogramm planen')}</button>
     ${p?.status === 'ready' ? I18n.html('<button type="button" class="btn btn-brass" data-program="start">Programm starten</button>') : ''}
     ${programHasReview(p) ? I18n.html`<button type="button" class="btn" data-review-open="${esc(p.id)}">Abend-Rückblick öffnen</button>` : ''}
     ${active && !programBusy(S) ? `<button type="button" class="btn btn-brass" data-program="next">${p.awaitingRule ? I18n.content('Mit angekündigter Regel starten', 'Start with announced rule') : p.status === 'between' ? I18n.t('Nächstes Programm-Spiel') : I18n.t('Partie wiederholen')}</button>` : ''}
@@ -139,10 +139,10 @@ document.addEventListener('change', (e) => {
 document.addEventListener('submit', async (e) => {
   if (e.target.id !== 'program-form') return;
   e.preventDefault();
-  if (!programPlanAllowed()) { $('#program-error').textContent = 'Dafür ist eine aktive Discord-Anmeldung erforderlich'; return; }
+  if (!programPlanAllowed()) { $('#program-error').textContent = I18n.t('Dafür ist eine aktive Discord-Anmeldung erforderlich'); return; }
   const r = await send('programSave', programDraft);
   if (r?.ok) { programDialog().close(); $('.kg-over [data-kit="closeResult"]')?.click(); toast('Programm vorbereitet – jetzt kann der Host starten'); }
-  else $('#program-error').textContent = r?.error || 'Programm konnte nicht gespeichert werden';
+  else $('#program-error').textContent = refusalText(r, 'Programm konnte nicht gespeichert werden');
 });
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-program], [data-program-add], [data-program-remove], [data-program-up], [data-program-down], [data-program-preset-save], [data-program-preset-load]');

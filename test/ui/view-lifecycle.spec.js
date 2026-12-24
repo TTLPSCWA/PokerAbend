@@ -1,6 +1,7 @@
 import { test, expect, login, selectGame } from './helpers.js';
 import { hostRoom } from './table.js';
 import { expectRoomAction as command } from './room-action.js';
+import { touchElement } from './arena-input.js';
 
 // Replace only the UI timers under test. Socket.IO and the rest of the app keep their real clocks.
 async function installViewTimers(page) {
@@ -349,44 +350,86 @@ test('all Idle renders release their root, window and document listeners when re
     Array.from({ length: 3 }, () => [[id, 'mounted', listeners, 1], [id, 'closed', 0, 0]]).flat()));
 });
 
-/** Drückt die linke Maustaste auf dem Knopf; liefert, ob er danach noch derselbe ist. */
-async function press(page, button) {
-  await button.scrollIntoViewIfNeeded();
-  const box = await button.boundingBox(), element = await button.elementHandle();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  return () => element.evaluate((el) => el.isConnected);
+/**
+ * Beim nächsten Drücken kommt im selben Augenblick eine Meldung des Servers an: state mit einem neuen Tischcode oder die Tischliste. Das
+ * geschieht in der Seite selbst, damit kein echter Stand und kein langsamer Test dazwischenkommt. Liefert danach, ob der gedrückte Knopf
+ * noch steht (same) und der neue Code schon zu sehen ist (shown).
+ */
+async function receiveOnPress(page, event, code) {
+  await page.evaluate(([event, code]) => {
+    document.addEventListener('pointerdown', ({ target }) => {
+      const data = event === 'state' ? { ...lastState, code } : hubTables;
+      for (const listener of socket.listeners(event)) listener(data);
+      window.onPress = { same: target.isConnected, shown: document.getElementById('kg-code')?.textContent === code };
+    }, { capture: true, once: true });
+  }, [event, code]);
+  return () => page.evaluate(() => window.onPress);
 }
-/** Meldung des Servers so annehmen, als käme sie genau jetzt an */
-const receive = (page, event, data) => page.evaluate(([event, data]) => { for (const listener of socket.listeners(event)) listener(data); }, [event, data]);
 
-test('a new state between pressing and releasing the mouse does not swallow the click', async ({ page, app }) => {
+test('a new state between pressing and releasing the mouse or finger does not swallow the click', async ({ page, app }, info) => {
   await hostRoom(page, app, 'maumau', { bots: 1 });
   const start = page.getByRole('button', { name: 'Runde starten', exact: true }), code = page.locator('#kg-code');
-  const renamed = async (code) => receive(page, 'state', { ...await page.evaluate(() => lastState), code });
+  const phase = (message) => expect.poll(() => page.evaluate(() => lastState.phase), { message });
   await expect(start).toBeEnabled();
-  const same = await press(page, start), before = await code.textContent();
-  await renamed('NEU1');
-  expect(await same(), 'Der Knopf bleibt stehen, solange die Taste unten ist').toBe(true);
-  expect(await code.textContent()).toBe(before);
-  await page.mouse.up();
-  await expect.poll(() => page.evaluate(() => lastState.phase), { message: 'Der Klick kam an' }).toBe('playing');
 
-  // Beim Halten erscheint der neue Stand trotzdem, noch vor dem Loslassen
-  await press(page, page.locator('#kg-meta'));
-  await renamed('NEU2');
-  await expect(code).toHaveText('NEU2');
+  // Beim Halten erscheint der neue Stand noch vor dem Loslassen
+  await page.locator('#kg-meta').hover();
+  await receiveOnPress(page, 'state', 'NEU1');
+  await page.mouse.down();
+  await expect(code).toHaveText('NEU1');
   await page.mouse.up();
+
+  await start.hover();
+  let pressed = await receiveOnPress(page, 'state', 'NEU2');
+  await page.mouse.down(); await page.mouse.up();
+  expect(await pressed(), 'Beim Drücken bleibt die Seite stehen').toEqual({ same: true, shown: false });
+  await phase('Der Klick kam an').toBe('playing');
+
+  // Ein Finger braucht den Schutz nicht: Er trifft beim Loslassen den neuen Knopf an derselben Stelle
+  if (!info.project.use.hasTouch) return;
+  await command(page, 'abortRound');
+  await expect(start).toBeEnabled();
+  pressed = await receiveOnPress(page, 'state', 'NEU3');
+  await touchElement(page, '#kg-dock [data-kit=start]');
+  expect(await pressed()).toEqual({ same: false, shown: true });
+  await phase('Der Tipp kam an').toBe('playing');
 });
 
 test('a changed table list between pressing and releasing the mouse does not swallow the click', async ({ page, app }) => {
   await hostRoom(page, app, 'maumau');
   await page.goBack();
   await page.evaluate(() => { location.hash = '#tische'; });
-  const join = page.getByRole('button', { name: 'Zurück an den Tisch' });
-  const same = await press(page, join);
-  await receive(page, 'lobby', await page.evaluate(() => hubTables));
-  expect(await same()).toBe(true);
-  await page.mouse.up();
+  await page.getByRole('button', { name: 'Zurück an den Tisch' }).hover();
+  const pressed = await receiveOnPress(page, 'lobby');
+  await page.mouse.down(); await page.mouse.up();
+  expect((await pressed()).same).toBe(true);
   await expect(page.locator('#kg')).toBeVisible();
+});
+
+test('a click right after one on a locked button counts, the second click of a double click does not', async ({ page, app }, info) => {
+  await hostRoom(page, app, 'schatzinsel', { bots: 1, settings: { turnTime: 0 }, start: true });
+  const touch = info.project.use.hasTouch, hide = page.locator('[data-g=si-hide]');
+  for (const cell of [1, 22, 63]) await page.locator(`[data-g=si-cell][data-cell="${cell}"]`).click();
+  await page.evaluate(() => { window.sent = []; const emit = socket.emit; socket.emit = function (event, ...args) { window.sent.push(event); return emit.call(this, event, ...args); }; });
+  const sent = (event) => page.evaluate((event) => window.sent.filter((e) => e === event).length, event);
+  /** Zwei schnelle Klicks an derselben Stelle, wie der Browser sie zählt; between() läuft dazwischen. */
+  const twice = async (button, between) => {
+    await button.scrollIntoViewIfNeeded();
+    const box = await button.boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+    await between?.();
+    if (touch) return page.touchscreen.tap(x, y);
+    await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 });
+  };
+  await expect.poll(() => page.evaluate(() => lastState.g.islands.filter((island) => !island.ready).length), { message: 'Der Bot ist fertig, es kommt kein neuer Stand dazwischen' }).toBe(1);
+  await hide.evaluate((button) => { button.disabled = true; });
+  await twice(hide, () => hide.evaluate((button) => { button.disabled = false; }));
+  await expect.poll(() => page.evaluate(() => lastState.g.own)).toEqual([1, 22, 63]);
+  expect(await sent('islandHide')).toBe(1);
+
+  await expect.poll(() => page.evaluate(() => lastState.g.stage === 'dig' && lastState.turnId === lastState.you.id), { timeout: 20_000 }).toBe(true);
+  await twice(page.locator('[data-g=si-cell]:not(:disabled)').first());
+  await expect.poll(() => sent('islandDig')).toBe(1);
+  await page.evaluate(() => new Promise((seen) => requestAnimationFrame(() => requestAnimationFrame(seen))));
+  expect(await sent('islandDig'), 'ein Doppelklick gräbt einmal').toBe(1);
 });
