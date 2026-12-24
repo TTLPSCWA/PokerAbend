@@ -123,9 +123,8 @@
    Bildschirmrand zu schieben. Niedrige Spezifität (:where): Spiele mit eigener
    Grenze (Kartenbedienung 48dvh, einzelne Spiele „none“) behalten ihre Regel. */
 :where(#game-root) .kg-dock { max-height: 62dvh; overflow-y: auto; overscroll-behavior: contain; }
-/* Ausnahme: Im bestehenden Querformat-Layout (game-design.css) ist das Dock eine
-   volle Seitenspalte und scrollt dort bereits selbst. Spiele mit Kartenbedienung
-   behalten dort ihre eigene 48dvh-Grenze. */
+/* Ausnahme: Im flachen Querformat (game-design.css) ist das Dock eine volle
+   Seitenspalte und scrollt dort selbst. Eine Grenze schnitte nur Knöpfe ab. */
 @media (max-height: 560px) and (min-width: 520px) and (orientation: landscape) {
-  :where(#game-root) .kg:not(.cix-game)[data-scene-layout='table'] > .kg-dock { max-height: none; }
+  :where(#game-root) .kg[data-scene-layout] > .kg-dock { max-height: none; }
 }

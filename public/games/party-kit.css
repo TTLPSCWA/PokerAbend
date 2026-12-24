@@ -44,7 +44,7 @@
 
 /* Handy: die Tastatur darf Eingabefeld und „Senden“ nicht verdecken (party-kit.js setzt --vvh = sichtbare Höhe) */
 body.pk-kb .kg { height: var(--vvh); transform: translateY(var(--vvt, 0px)); }
-body.pk-kb .kg-players { display: none; }
+body.pk-kb .kg > :is(.kg-players, .help-btn) { display: none; }
 body.pk-kb .kg-dock { padding-bottom: 8px; }
 @media (max-width: 640px) {
   .pk-q { padding: 14px 14px; }

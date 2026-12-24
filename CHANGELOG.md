@@ -2,6 +2,21 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.37.0 – 24. Dezember 2026
+
+- „Nicht gewertet“ steht jetzt oben neben dem Spielnamen und das „?“ in der Leiste mit den Mitspielern. Bisher lagen beide auf dem Spielfeld und verdeckten je nach Bildschirm Überschriften, Stationen oder die Restzeit.
+- Handy quer: Alle Spiele zeigen Spielfeld und Knöpfe nebeneinander. Fragen, Karten und Arenen sind dadurch zwei- bis viermal so groß. In Spielen für zwei Daumen steht das Steuerkreuz links und die Taste rechts neben dem Feld.
+- Poker am Handy: Die Namen der Computer sind wieder ganz zu lesen, und kein Schild liegt mehr über dem Pot, den Karten oder einem anderen Schild.
+- Poker nach jeder Hand: Wer gewonnen hat, steht in einer eigenen Zeile über den Knöpfen. Bisher lag dieser Kasten am Handy über „Nächste Hand“ und über dem Gewinner. „Nächste Hand“ steht dort jetzt unten bei den anderen Knöpfen.
+- Poker in der Pause: Die Mitspieler bleiben an ihren Plätzen. Bisher rutschten alle an den oberen Rand.
+- Reversi, Dame, Vier gewinnt, Mühle und Schiffe versenken nutzen am Handy die ganze Breite, die Felder sind leichter zu treffen. Schach und die anderen Bretter passen auf Laptop und Tablet ganz ins Bild, ohne zu scrollen.
+- Die Leiste mit den Mitspielern rückt am Handy zu dem, der gerade dran ist.
+- Lange Statuszeilen stehen oben zweizeilig statt abgeschnitten, die Restzeit bleibt also zu sehen. Lange Namen passen am großen Tisch ganz hin.
+- Mühle sieht auch dann richtig aus, wenn es das erste Spiel des Abends ist. Bisher fehlten Rahmen und Überschrift.
+- Winterwelten bei UNO, Skip-Bo und Phase 10: Die Knöpfe für Schnee und Musik liegen nicht mehr auf der ersten Handkarte. Bei Skip-Bo sind die Überschriften wieder zu lesen.
+- Kleinigkeiten: Beim Spiel des Lebens steht das Drehrad neben der Landschaft, und die Namen unter den Autos überdecken sich nicht mehr. Bei Schiffe versenken passt die Flotte am Handy in eine Zeile. Bei Sortierstation, Risiko-Würfeln, Werwolf, Mäxchen und Mau-Mau verdeckt kein Schmuck mehr Text.
+- Wer gleich nach dem Eröffnen auf „Zurück“ geht, findet seinen Tisch jetzt sofort unter „Weiterspielen“.
+
 ## 3.36.0 – 24. Dezember 2026
 
 - Für den Betrieb: Auf einer vollen Festplatte bleibt von einem gescheiterten Speicherversuch nichts mehr liegen. Bisher belegte der Rest den letzten Platz, und danach ließen sich auch Tische und Konten nicht mehr speichern, die noch gepasst hätten.

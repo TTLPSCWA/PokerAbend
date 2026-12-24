@@ -95,7 +95,8 @@ test('Hold’em: Die eigene Restzeit läuft weiter, wenn man einen Einsatz ausw�
 });
 
 test('Hold’em: Nach einem Sprachwechsel behält die Seitenleiste ihre eigene Überschrift', async ({ page, app }) => {
-  await hostRoom(page, app, 'poker', { sit: false });
+  const code = await hostRoom(page, app, 'poker', { sit: false });
+  await expect(page.locator('#room-code')).toHaveText(code); // der Tisch hat seinen ersten Stand gezeichnet
   await page.evaluate(() => openPanel('me'));
   const title = page.locator('#panel-title');
   await expect(title).toHaveText('Meine Einstellungen');

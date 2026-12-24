@@ -14,6 +14,7 @@ export function layoutProblems(measurements) {
     for (const [key, text] of [['clipped', 'abgeschnitten'], ['covered', 'verdeckt'], ['unreachable', 'nicht erreichbar'], ['empty', 'ohne Beschriftung']]) {
       if (m[`${key}Count`]) found.push(`${m.viewport}: ${text}: ${m[key].map((x) => x.label || x.el).join(', ')}`);
     }
+    if (m.hidden?.length) found.push(`${m.viewport}: Text verdeckt: ${m.hidden.slice(0, 5).join(', ')}`);
   }
   return found;
 }

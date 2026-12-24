@@ -50,12 +50,12 @@ test('Zwei Spiele teilen höchstens einzelne gleiche Regeln, größere Gemeinsam
 
 // Bauteile der Seite, die ein Spiel anpasst. Jede andere Klasse eines Spiels bekäme die Lage des gleichnamigen Bauteils:
 // „lost“ (verlorene Zeile) lag bei Schwimmen und Würfelpoker als „Verbindung verloren“ über dem ganzen Tisch (QC-F-1093).
-const SHARED = ['panel', 'kg-over', 'rank-chip', 'help-btn', 'scene-backdrop', 'menu', 'sr-only'];
+const SHARED = ['panel', 'kg-over', 'scene-backdrop', 'menu', 'sr-only'];
 test('Eine Klasse mit eigener Lage aus einem allgemeinen Stylesheet benutzt kein Spiel für etwas anderes', () => {
   const page = new Set([...readFileSync('public/index.html', 'utf8').matchAll(/<link[^>]+href="\/([^"]+\.css)"/g)].map((m) => 'public/' + m[1]));
   const placed = new Set(sheets.filter(({ file }) => page.has(file)).flatMap(({ rules }) => rules.filter((r) => r.decls.some(([k, v]) => k === 'position' && /^(fixed|absolute|sticky)/.test(v)))
     .flatMap((r) => splitSelectors(r.selector).map((s) => /^\.([\w-]+)$/.exec(s)?.[1]).filter(Boolean))));
-  assert.ok(placed.has('help-btn') && placed.size > 10, 'Seite und Regeln gefunden');
+  assert.ok(placed.has('panel') && placed.size > 10, 'Seite und Regeln gefunden');
   const used = new Map(), note = (name, file) => { if (placed.has(name)) used.set(name, (used.get(name) || new Set()).add(file)); };
   for (const { file, rules } of sheets) if (file.startsWith('public/games/') && !page.has(file)) for (const r of rules) for (const [, name] of r.selector.matchAll(/\.([A-Za-z_][\w-]*)/g)) note(name, file);
   for (const file of readdirSync('public/games', { recursive: true }).filter((f) => /[\\/].*\.js$/.test(f)).map((f) => 'public/games/' + f)) { // Spielordner, nicht die gemeinsamen Kits
@@ -70,4 +70,18 @@ test('Wer dem gemeinsamen Aufgabenkasten einen eigenen Hintergrund gibt, setzt a
   const own = sheets.flatMap(({ file, rules }) => rules.filter((r) => file !== 'public/games/party-kit.css' && /\.pk-q$/.test(r.selector) && r.decls.some(([k]) => /^background(-color|-image)?$/.test(k))).map((r) => ({ at: where(file, r), color: r.decls.some(([k]) => k === 'color') })));
   assert.ok(own.length >= 4);
   assert.deepEqual(own.filter(({ color }) => !color).map(({ at }) => at), []);
+});
+
+test('Wer die gemeinsame Bühne benutzt, lädt auch ihr Stylesheet, sonst fehlt sie, solange kein anderes Spiel es geladen hat', () => {
+  // Mühle zeichnete Kopf, Chips und Rahmen aus world-kit.js, ohne world-kit.css zu laden (QC-F-1154).
+  const games = readdirSync('public/games', { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+  const uses = games.filter((id) => readdirSync(join('public/games', id)).some((file) => file.endsWith('.js') && /\bWorldKit\b|wk-stage/.test(readFileSync(join('public/games', id, file), 'utf8'))));
+  const loads = (file, seen = new Set()) => {
+    if (seen.has(file)) return seen;
+    seen.add(file);
+    for (const [, next] of readFileSync(file, 'utf8').matchAll(/@import url\(['"]?\/([^'")]+)['"]?\)/g)) loads('public/' + next, seen);
+    return seen;
+  };
+  assert.ok(uses.length > 25, `${uses.length} Spiele mit gemeinsamer Bühne gefunden`);
+  assert.deepEqual(uses.filter((id) => !loads(`public/games/${id}/${id}.css`).has('public/games/world-kit.css')), []);
 });

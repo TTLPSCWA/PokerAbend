@@ -7,7 +7,7 @@
 .zt-row.turn { box-shadow: inset 0 0 0 2px var(--gold); }
 .zt-row.me .zt-name { color: var(--gold-text); }
 .zt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zt-name small { color: #E6C9C9; font-weight: 400; }
+.zt-name small { display: block; overflow: hidden; text-overflow: ellipsis; color: #E6C9C9; font-weight: 400; }
 .zt-bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.12); overflow: hidden; }
 .zt-bar i { display: block; height: 100%; background: linear-gradient(90deg, #C99A45, #F2D58F); }
 .zt-row b { text-align: right; font-variant-numeric: tabular-nums; }

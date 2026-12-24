@@ -1,0 +1,95 @@
+// Der Rahmen am Spieltisch: Kopfleiste mit Name, Schild und Stand, Spielerleiste mit „?“. Bis 3.36.0 lagen Schild und „?“ über dem Spielfeld
+// und verdeckten je nach Fenstergröße Überschriften (Monopoly, Spiel des Lebens), Stationsnummern (Scotland Yard) und Restzeiten (Echtzeitspiele).
+// Dieselbe Messung läuft einmal pro Woche über alle Spiele und 16 Größen (b24-responsive-audit.spec.js).
+import { test, expect } from './helpers.js';
+import { drawn, hostRoom } from './table.js';
+import { VIEWPORTS, measureText, resize } from './responsive-measure.js';
+import { roomState } from './room-state.js';
+import { sendRoomAction as emit } from './room-action.js';
+
+const sizes = (...keys) => VIEWPORTS.filter(({ key }) => keys.includes(key));
+const ROOM = sizes('320x568', '390x844', '641x720', '900x450', '1024x768', '1280x720', 'zoom200-640x360');
+/** Was am Rahmen nicht stimmt, als lesbare Liste */
+const frameProblems = () => {
+  const box = (sel) => { const e = document.querySelector('#game-root ' + sel); return e?.getClientRects().length ? e.getBoundingClientRect() : null; };
+  const meets = (a, b) => a && b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const chip = box('.rank-chip'), bar = box('.topbar'), help = box('.help-btn'), name = document.querySelector('#game-root .blinds'), found = [];
+  if (!chip || !bar || chip.left < bar.left || chip.right > bar.right) found.push('Schild nicht in der Kopfleiste');
+  // Der große Tisch mit den Spielern rundherum hat freie Ecken; überall sonst steht das „?“ neben dem Spielfeld.
+  if (!document.querySelector('#kg-main.ring') && meets(help, box('#kg-main'))) found.push('„?“ über dem Spielfeld');
+  if (help.width < 44 || help.height < 44) found.push(`„?“ nur ${help.width} × ${help.height} px`);
+  if (name.scrollWidth > name.clientWidth) found.push(`Name abgeschnitten: ${name.textContent}`);
+  return found;
+};
+
+for (const [game, bots] of [['monopoly', 3], ['spiel-des-lebens', 3], ['scotland-yard', 3], ['kronenjagd', 2], ['bomben-duell', 2], ['zahlenzoo', 2], ['huetchen', 3], ['skat', 2]]) {
+  test(`${game}: Schild, „?“ und Leisten verdecken in keiner Fenstergröße einen Text`, async ({ page, app }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await hostRoom(page, app, game, { name: 'Wolfgang-Maximil', bots, start: true });
+    await drawn(page);
+    for (const size of ROOM) {
+      await resize(page, size);
+      await expect.poll(() => page.evaluate(frameProblems), { message: size.key }).toEqual([]);
+      await expect.poll(() => page.evaluate(measureText), { message: size.key }).toEqual([]);
+    }
+  });
+}
+
+test('Ob die Runde zählt, steht in der Kopfleiste und mit Grund zum Vorlesen am Tisch, in beiden Sprachen', async ({ page, app }) => {
+  await hostRoom(page, app, 'maumau', { bots: 1 });
+  const chip = page.locator('#kg-meta .rank-chip'), note = page.locator('#kg-main > [data-ranked]');
+  await expect(chip).toHaveText('Nicht gewertet');
+  await expect(note).toHaveText('Nicht gewertet · Computer-Mitspieler dabei · zählt nur für die Statistik');
+  // Die Kopfleiste meldet jede Änderung vorlesenden Hilfen. Das Schild bleibt dabei stumm, sonst käme der Satz bei jedem Zug.
+  await expect(chip).toHaveAttribute('aria-hidden', 'true');
+  await expect(chip).toHaveAttribute('title', /Computer-Mitspieler dabei/);
+  await page.evaluate(() => I18n.select('en'));
+  await expect(chip).toHaveText('Not ranked');
+  await expect(note).toContainText('computer players present');
+});
+
+test('Lange Statuszeilen nehmen am Handy eine zweite Zeile, die Restzeit bleibt zu sehen und die Leiste gleich hoch', async ({ page, app }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await hostRoom(page, app, 'zahlenreihe', { bots: 1, settings: { turnTime: 60 }, start: true });
+  await expect(page.locator('#kg-clock')).toHaveText(/^noch \d+ s$/);
+  const view = () => page.evaluate(() => {
+    const bar = document.querySelector('.topbar').offsetHeight, sub = document.querySelector('#kg-meta .meta-sub').getBoundingClientRect(), clock = document.querySelector('#kg-clock').getBoundingClientRect();
+    return { bar, clock: clock.width > 0 && clock.left >= sub.left - 1 && clock.right <= sub.right + 1 && clock.bottom <= sub.bottom + 1 };
+  });
+  const long = await view();
+  expect(long.clock).toBe(true);
+  await page.evaluate(() => { document.querySelector('#kg-meta .meta-sub').textContent = 'Kurz'; });
+  expect(await page.evaluate(() => document.querySelector('.topbar').offsetHeight)).toBe(long.bar);
+});
+
+test('Die Spielerleiste rückt zu dem, der dran ist, und lässt sich dazwischen frei schieben', async ({ page, app }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await hostRoom(page, app, 'maumau', { bots: 3, settings: { turnTime: 0 }, start: true });
+  const turnInView = () => page.evaluate(() => {
+    const strip = document.querySelector('#kg-players'), chip = strip.querySelector('.kp.turn'), s = strip.getBoundingClientRect(), c = chip?.getBoundingClientRect();
+    return !!c && c.left >= s.left - 1 && c.right <= s.left + strip.clientWidth + 1;
+  });
+  const seen = new Set();
+  // Bots ziehen von selbst; bin ich dran, ziehe oder passe ich.
+  await expect.poll(async () => {
+    const { turn, me } = await roomState(page);
+    if (turn && await turnInView()) seen.add(turn);
+    if (turn === me) await emit(page, 'draw').then(() => emit(page, 'pass'));
+    return seen.size;
+  }, { timeout: 30_000, message: 'alle vier waren sichtbar an der Reihe' }).toBe(4);
+  await emit(page, 'gamePause', { paused: true });
+  await page.locator('#kg-players').evaluate((strip) => { strip.scrollLeft = strip.scrollWidth; });
+  const free = await page.locator('#kg-players').evaluate((strip) => strip.scrollLeft);
+  await page.evaluate(() => I18n.select('en')); // zeichnet neu, ohne dass der Zug wechselt
+  await expect(page.locator('#kg-players')).toContainText('Bot 3');
+  expect(Math.abs(await page.locator('#kg-players').evaluate((strip) => strip.scrollLeft) - free)).toBeLessThan(40);
+});
+
+test('Lange Namen stehen am großen Tisch ganz da, Bots mit ihrer Stärke', async ({ page, app }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await hostRoom(page, app, 'reversi', { name: 'Wolfgang-Maximil', bots: ['hard'], start: true });
+  await expect(page.locator('.kt-top .bot-difficulty-badge')).toHaveText('Bot · Schwer');
+  const cut = await page.locator('.ks .kp-name, .ks .bot-difficulty-badge').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > e.closest('.ks').getBoundingClientRect().right).map((e) => e.textContent));
+  expect(cut).toEqual([]);
+});

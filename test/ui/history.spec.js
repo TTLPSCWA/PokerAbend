@@ -41,6 +41,21 @@ test('Hub → hosten → URL ist ?t=CODE → Zurück: Hub, Tisch unter „Weiter
   await expect(page.locator('#kg-meta .blinds')).toHaveText('Mau-Mau');
 });
 
+test('Zurück, während der Tisch noch lädt: Er steht trotzdem unter „Weiterspielen“', async ({ page, app }) => {
+  await start(page, app);
+  let load; const held = new Promise((resolve) => { load = resolve; });
+  await page.route('**/games/maumau/maumau.js', async (route) => { await held; await route.continue(); });
+  await page.locator('[data-host="maumau"]').first().click();
+  await page.locator('#host-form button[type=submit]').click();
+  await expect.poll(() => isRoomUrl(page)).toBe(true);
+  const code = room(page);
+  await page.goBack();
+  await expect(page.locator('#hub')).toBeVisible();
+  load();
+  await expect(page.locator('.table-card.mine')).toContainText(code);
+  await expect(page.locator('#game-root')).toBeHidden();
+});
+
 test('Zurück und Vor: derselbe Raum, Zustand und Platz bleiben', async ({ page, app }) => {
   await start(page, app);
   const code = await hostGame(page, 'maumau', { nav: false });

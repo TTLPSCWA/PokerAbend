@@ -202,9 +202,14 @@ button { cursor: pointer; }
 /* Darf schrumpfen: lange Zeilen (z. B. nächstes Blind-Level) enden mit „…“ statt Code oder Menü zu überdecken */
 .meta { text-align: center; line-height: 1.15; white-space: nowrap; min-width: 0; overflow: hidden; }
 .meta > div { overflow: hidden; text-overflow: ellipsis; }
-.meta .blinds { font-size: var(--fs-value); font-weight: 700; color: var(--text); }
+.meta .title-row { font-size: var(--fs-value); font-weight: 700; color: var(--text); }
+/* Der Name geht vor: Passt das Schild nicht mehr daneben, rutscht es in eine zweite Zeile, und die ist abgeschnitten. */
+.meta .title-row { display: flex; flex-flow: row-reverse wrap; justify-content: center; align-items: center; gap: 0 8px; height: 1.3em; line-height: 1.3; }
+.meta .blinds { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .meta .blinds small { font-size: var(--fs-label); color: var(--text-2); font-weight: 500; margin-right: 6px; }
-.meta .meta-sub { font-size: 12px; color: var(--text-2); }
+/* Lange Zeilen nehmen eine zweite: Am Ende steht oft die Restzeit. Der Platz dafür kommt aus dem Rand der Leiste, sie wird dadurch nicht höher. */
+.meta .meta-sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: balance; line-height: 1.1; font-size: 12px; color: var(--text-2); }
+.meta { margin-block: -4px; }
 .meta .meta-sub b { color: var(--gold-text); font-weight: 600; }
 .topnav { display: flex; gap: 2px; }
 .nav-btn {
@@ -319,7 +324,7 @@ button { cursor: pointer; }
   body { font-size: 14px; }
   .topbar { grid-template-columns: auto 1fr auto; padding: 6px 8px; gap: 6px; }
   .meta { text-align: left; }
-  .meta .blinds { font-size: 15px; }
+  .meta .title-row { font-size: 15px; }
   .meta .meta-sub { font-size: 11px; }
   .nav-btn { padding: 6px 7px; font-size: 13px; }
   .nav-btn[aria-current='true']::after { left: 7px; right: 7px; }
@@ -364,7 +369,7 @@ details.lg .log { margin: 4px 0 4px 18px; }
 .kg { height: 100dvh; display: grid; grid-template-rows: auto auto 1fr auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
 .kg > * { min-width: 0; }
 /* Feste Zeilen – auch wenn die Leiste am großen Tisch ausgeblendet ist, bleibt der Tisch die wachsende Zeile */
-.kg > .topbar { grid-row: 1; } .kg > .kg-players { grid-row: 2; } .kg > .kg-main { grid-row: 3; } .kg > .kg-dock { grid-row: 4; }
+.kg > .topbar { grid-row: 1; } .kg > .kg-players { grid-area: 2 / 1; } .kg > .kg-main { grid-area: 3 / 1; } .kg > .kg-dock { grid-row: 4; }
 /* position: relative, damit unsichtbare Vorlesetexte (.sr-only) mit der Leiste scrollen statt die Seite zu verbreitern */
 .kg-players { position: relative; display: flex; gap: 8px; padding: 8px var(--s-4); overflow-x: auto; border-bottom: 1px solid var(--line); background: #0F1A17; }
 .kp { flex: none; display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 5px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
@@ -383,7 +388,7 @@ details.lg .log { margin: 4px 0 4px 18px; }
 .kg-dock { border-top: 1px solid var(--gold-line); background: linear-gradient(180deg, #13201C, #0E1815); padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom)); }
 body.kg-myturn .kg-dock { box-shadow: inset 0 3px 0 var(--gold); }
 .kg-dock-row, .kg-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; justify-content: center; }
-.kg-dock-in { display: grid; gap: var(--s-3); }
+.kg-dock-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); } /* breite Inhalte scrollen in ihrer Zeile statt die ganze Leiste */
 .kg-hand { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding-top: 8px; }
 .kg-table { display: grid; gap: var(--s-4); justify-items: center; width: min(100%, 940px); }
 .kg-lobby { text-align: center; padding: var(--s-5); border-radius: var(--r-l); background: rgba(0,0,0,.28); max-width: 540px; }
@@ -418,19 +423,22 @@ body.kg-myturn .kg-dock { box-shadow: inset 0 3px 0 var(--gold); }
 .kt-dir b { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%) rotate(180deg); font-size: 26px; line-height: 1; color: rgba(255,255,255,.55); font-weight: 400; }
 .kt-dir.ccw { transform: scaleX(-1); }
 /* Platz am Tisch */
-.ks { position: relative; display: grid; gap: 4px; justify-items: center; min-width: 124px; max-width: 170px; padding: 8px 10px;
+.ks { position: relative; display: grid; gap: 4px; justify-items: center; min-width: 124px; max-width: 186px; padding: 8px 10px;
   border-radius: 14px; background: rgba(8,14,12,.6); border: 1px solid rgba(255,255,255,.12); text-align: center; }
 .ks.turn { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(201,154,69,.35); }
 .ks.me .kp-txt b { color: var(--gold-text); }
 .ks.is-offline, .ks.out { opacity: .55; }
 .ks-head { display: flex; gap: 8px; align-items: center; text-align: left; min-width: 0; }
-.ks .kp-txt b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; display: block; }
+.ks .kp-txt b { display: flex; align-items: center; max-width: 126px; }
+.ks .kp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ks .kp-name ~ * { flex: none; margin-left: 4px; }
+.kt-bottom .kp-txt b { max-width: 220px; }
 .ks .kp-txt b small { color: var(--text-2); font-weight: 400; }
 .ks-info { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; font-size: 12px; color: var(--text-2); }
 .ks-info:empty { display: none; }
 .kt-bottom .ks { grid-auto-flow: column; max-width: none; align-items: center; gap: 12px; }
 /* Sprechblase: letzte Aktion. Die neueste ist kräftig, ältere etwas blasser. */
-.ks-bubble { position: absolute; z-index: 4; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); max-width: 200px; overflow: hidden; text-overflow: ellipsis;
+.ks-bubble { position: absolute; z-index: 4; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: 200px; overflow: hidden; text-overflow: ellipsis;
   padding: 4px 10px; border-radius: 12px; background: #F3EEE2; color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 8px rgba(0,0,0,.4); opacity: .78; }
 .ks-bubble::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -6px; border: 6px solid transparent; border-top-color: #F3EEE2; }
 .ks-bubble.fresh { opacity: 1; animation: bubble-in .22s ease-out; }
@@ -517,7 +525,7 @@ button.die { cursor: pointer; }
   .kc { --w: 44px; }
   .kc.big { --w: 64px; }
   .die.big { --d: 46px; }
-  .kg-main { padding: 60px var(--s-3) var(--s-3); } /* oben Platz für das „?“ */
+  .kg-main { padding: var(--s-3); }
   .kg-players { padding: 6px 8px; }
   .kg-dock { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
   .kp-txt small { white-space: normal; }
@@ -542,17 +550,21 @@ button.die { cursor: pointer; }
 .lb-badge-ranked { border-color: #3f8f5f; }
 .lb-badge-stats { border-style: dashed; border-color: #b9893a; }
 .lb-empty { padding: 14px 0; }
-/* Overlay in der Ecke des Spielfelds: nimmt dem Brett keinen Platz weg */
-.rank-chip { position: absolute; top: 6px; left: 8px; z-index: 3; max-width: calc(100% - 64px); padding: 2px 10px; border-radius: 999px; border: 1px solid #8886; background: #000a; color: #fff; font-size: 11px; line-height: 1.4; margin: 0; pointer-events: none; }
+/* Neben dem Spielnamen in der Kopfleiste */
+.rank-chip { flex: none; padding: 0 8px; border-radius: 999px; border: 1px solid #8886; background: #000a; color: #fff; font-size: 11px; font-weight: 500; line-height: 1.4; }
 .rank-chip.on { border-color: #3f8f5f; }
 .rank-chip.off { border-style: dashed; border-color: #b9893a; }
-@media (max-width: 600px), (max-height: 480px) { .rank-chip > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 @media (max-width: 520px) { .lb-filters { grid-template-columns: 1fr; } .lb-table th, .lb-table td { padding: 6px 4px; font-size: 14px; } .lb-table small { display: block; font-size: 12px; } .lb-table th { font-size: 13px; letter-spacing: 0; } }
 
 /* ---------- Kurzregeln: „?“ am Tisch ---------- */
-.help-btn { position: absolute; top: 12px; right: 12px; z-index: 5; width: 44px; height: 44px; border-radius: 50%;
+.help-btn { z-index: 5; width: 44px; height: 44px; border-radius: 50%;
   border: 2px solid var(--gold); background: rgba(10,16,14,.75); color: var(--gold-text); font-weight: 800; font-size: 20px; cursor: pointer; box-shadow: var(--shadow-1); }
 .help-btn:hover { background: var(--panel-2); }
+/* Es steht am Ende der Spielerleiste, deren durchsichtiger rechter Rand ihm Platz hält, und liegt so nie über dem Spielfeld.
+   Nur der große Tisch mit den Spielern rundherum hat keine Leiste, dafür freie Ecken. */
+.kg > .help-btn { grid-area: 2 / 1 / auto / -1; justify-self: end; align-self: center; margin-right: 8px; }
+#game-root .kg-players { border-right: 60px solid transparent; }
+.kg > .kg-players[hidden] + .help-btn { grid-area: 3 / 1; align-self: start; margin: 12px; }
 .kg-main { position: relative; }
 .help-dlg { width: min(480px, calc(100vw - 24px)); }
 .help-body { padding: var(--s-5); display: grid; gap: var(--s-3); }
@@ -658,11 +670,19 @@ button.die { cursor: pointer; }
 }
 @media (max-width: 420px) {
   .topbar { gap: 4px; padding: 6px 6px; }
+  .meta .title-row { font-size: 14px; }
   .nav-btn { padding: 6px 4px; font-size: 12px; }
   .top-left { gap: 4px; }
   .top-left .code-chip { padding: 6px 8px; }
   .top-left .code-chip b { letter-spacing: .06em; }
   .home-btn { min-width: 40px; min-height: 40px; }
+}
+/* Handy quer: Neben sieben Symbolen passt auch ein langer Spielname ganz in die Kopfleiste. */
+@media (max-width: 700px) and (max-height: 560px) {
+  .topbar { gap: 4px; padding-inline: 6px; }
+  .top-left { gap: 4px; }
+  .top-left .code-chip { padding-inline: 8px; }
+  .meta .title-row { font-size: 14px; }
 }
 /* Personal language setting, shared by login, hub and game preferences. */
 .language-choice { display: inline-flex; align-items: center; gap: .5rem; font-size: .85rem; }
@@ -672,3 +692,6 @@ button.die { cursor: pointer; }
 
 /* V2-16: optional host-only bot controls; no profile or login styling. */
 .bot-controls .bot-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bot-controls select{min-height:44px;max-width:100%;padding:7px;border:1px solid var(--brass,#bc985b);border-radius:7px;background:var(--paper,#f2ead9);color:var(--ink,#252820)}.bot-add-level{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.bot-difficulty-badge{display:inline-block;font:600 10px system-ui;padding:2px 5px;border-radius:5px;border:1px solid currentColor;margin-left:5px;white-space:nowrap;opacity:.9}
+/* Bots heißen „Bot 1“, „Bot 2“ …: Wo es eng ist, genügt die Stärke. Vorgelesen wird beides. */
+:is(.plate, .ks) .bot-difficulty-badge > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 640px) { .kp .bot-difficulty-badge > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

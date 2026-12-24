@@ -1,8 +1,5 @@
 /* Release correction: keep shared game chrome and actions touchable. Scope is
    the game root; hub/account layouts and logical board geometry are untouched. */
-#game-root :is(.kg-farbenchaos,.kg-stapelrennen,.kg-zehnetappen) .kg-main:has(>.rank-chip) {
-  padding-top:56px;
-}
 @media (max-width: 600px), (pointer: coarse) {
   #game-root :is(.btn,.nav-btn,.code-chip,.icon-btn,.home-btn,.help-btn,.kg-sort,.hands-btn) {
     min-height:44px;
@@ -10,7 +7,7 @@
     box-sizing:border-box;
   }
   #game-root :is(.toggle,.field:has(input[type=checkbox])) {min-height:44px;}
-  #game-root :is(.kc,.die,.mu-pt) {min-width:44px;min-height:44px;}
+  #game-root :is(.kc,.die) {min-width:44px;min-height:44px;}
   #game-root .ml-grid {min-width:414px;grid-template-columns:44px repeat(7,minmax(0,1fr)) 44px;}
   #game-root .ml-arrow {min-width:44px;min-height:44px;}
   #game-root .si-grid {min-width:394px;}

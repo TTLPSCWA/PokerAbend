@@ -27,5 +27,7 @@ body.marks .rv-1 .cm { fill: #333; stroke: rgba(255,255,255,.6); }
 .rv-disc.last::after { content: ''; position: absolute; width: 22%; height: 22%; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px #00000066; }
 .rv-disc.flip { outline: 2px dashed #ffe9a8; outline-offset: -3px; }
 
+@media (max-width: 640px) and (orientation: portrait) { .rv-stage .rv-board { gap: 1px; padding: 0; border: 0; border-radius: 0; box-shadow: 0 -4px 0 #0a1f14, 0 4px 0 #0a1f14; } }
+
 /* Kurzes Querformat: das Brett braucht die ganze Höhe – der Kopf mit den Chips entfällt (Status steht oben in der Leiste) */
 @media (max-height: 560px) { .rv-stage { padding: 6px; gap: 4px; } .rv-stage > .wk-head { display: none; } }

@@ -9,7 +9,7 @@
 .wb-card.turn { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(240, 195, 90, .25); }
 .wb-card.solved { background: rgba(46, 158, 79, .22); }
 .wb-who { display: flex; align-items: center; gap: 8px; max-width: 100%; }
-.wb-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-who b { min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
 .wb-av { display: inline-grid; place-items: center; width: 34px; height: 34px; }
 /* Stirn-Zettel */
 .wb-note { display: grid; place-items: center; min-width: 100px; max-width: 100%; min-height: 62px; padding: 8px 10px; background: #F6D84B; color: #3B2F00; font: 800 20px/1.15 "Segoe Print", "Comic Sans MS", system-ui, sans-serif; text-align: center; transform: rotate(var(--rot, 0deg)); box-shadow: 0 4px 8px rgba(0,0,0,.4), inset 0 -10px 12px rgba(0,0,0,.06); overflow-wrap: break-word; word-break: normal; hyphens: auto; border-radius: 2px; }

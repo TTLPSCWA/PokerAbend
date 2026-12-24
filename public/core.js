@@ -405,7 +405,7 @@ async function enterGame(r) {
   try { current = await loadGame(game); } catch (e) { session = null; showLobby(e.message); return; }
   if (!session) return; // inzwischen rausgeflogen
   mounted = game;
-  if (roomCodeFromUrl() !== r.code) { parked = true; socket.emit('park', {}); return; } // während des Ladens schon wieder zurück zur Startseite
+  if (roomCodeFromUrl() !== r.code) { parked = true; socket.emit('park', {}); resumeAt = 0; loadResume(); return; } // während des Ladens schon wieder zurück zur Startseite
   showRoom();
 }
 // Den geladenen Tisch zeigen: beim ersten Öffnen und bei jeder Rückkehr. Gegenstück zu onHide() – das Spiel gibt dort frei, was es hier wieder anmeldet.
@@ -804,7 +804,7 @@ let addBotDifficulty='medium',botDraftRoom='';
 function botBadgeHTML(state,id){
   const bot=(state.bots||[]).find(p=>p.id===id),player=(state.players||state.seats||[]).find(p=>p?.id===id);
   if(!bot&&!player?.bot)return '';
-  return '<small class="bot-difficulty-badge">Bot \u00b7 '+esc(botLevelName(bot?.difficulty||player?.botDifficulty||'medium'))+'</small>';
+  return '<small class="bot-difficulty-badge"><span>Bot \u00b7 </span>'+esc(botLevelName(bot?.difficulty||player?.botDifficulty||'medium'))+'</small>';
 }
 function botControlsHTML(state,busy){
   const bots=state.bots||[],levels=state.botLevels||['medium'],single=levels.length===1;

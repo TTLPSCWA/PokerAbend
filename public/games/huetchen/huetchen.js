@@ -9,7 +9,7 @@
   const GOALS = [[[1, 5], [2, 5], [3, 5], [4, 5]], [[5, 1], [5, 2], [5, 3], [5, 4]], [[9, 5], [8, 5], [7, 5], [6, 5]], [[5, 9], [5, 8], [5, 7], [5, 6]]];
   const HOUSES = [[[0, 0], [1, 0], [0, 1], [1, 1]], [[9, 0], [10, 0], [9, 1], [10, 1]], [[9, 9], [10, 9], [9, 10], [10, 10]], [[0, 9], [1, 9], [0, 10], [1, 10]]];
   // Freie 2 × 2-Ecke neben der Mitte, je Farbe – dort steht, wer gerade würfelt
-  const CORNER = ['3 / 3 / 5 / 5', '3 / 8 / 5 / 10', '8 / 8 / 10 / 10', '8 / 3 / 10 / 5'];
+  const CORNER = ['3 / 1 / 5 / 5', '3 / 8 / 5 / 12', '8 / 8 / 10 / 12', '8 / 1 / 10 / 5'];
   const { tx, nameOf } = BacklogKit;
   const NAMES = ['Rot', 'Blau', 'Grün', 'Gelb', 'Lila', 'Orange'];
   const MARK = ['r', 'b', 'g', 'y', 'b', 'r'];

@@ -42,11 +42,17 @@ test('ART-T6: Musik-Schalter in Winterwelten, Standard aus, spielt und bleibt ge
     } finally {
       await page.evaluate(() => delete document.hidden);
     }
-    // Knopf liegt neben dem Schneeknopf, ohne Überlappung, und ist groß genug
-    const [m, s] = await Promise.all([btn.boundingBox(), page.locator('#cw-snow-toggle').boundingBox()]);
-    expect(m.width).toBeGreaterThanOrEqual(34);
-    expect(m.x).toBeGreaterThanOrEqual(s.x + s.width);
-    expect(Math.abs(m.y - s.y)).toBeLessThan(2);
+    // Beide Knöpfe sind groß genug und stehen in der Spielerleiste zwischen den Mitspielern und dem „?“. Bis 3.36.0 lagen sie unten links über
+    // der ersten Handkarte und in flachen Fenstern über dem Spielfeld.
+    for (const [width, height] of [[360, 800], [844, 390], [1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.evaluate(() => {
+        const box = (sel) => document.querySelector(sel).getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        const music = box('#cw-music-toggle'), snow = box('#cw-snow-toggle'), help = box('#kg .help-btn'), strip = document.querySelector('#kg-players'), s = strip.getBoundingClientRect();
+        const chips = { left: s.left, right: s.left + strip.clientWidth, top: s.top, bottom: s.bottom }, others = [help, chips, box('#kg-main'), box('#kg-dock')];
+        return { groß: [music, snow].every((b) => b.width >= 44 && b.height >= 44), untereinander: hit(music, snow), verdeckt: others.filter((o) => hit(o, music) || hit(o, snow)).length };
+      }), { message: `${width} × ${height}` }).toEqual({ groß: true, untereinander: false, verdeckt: 0 });
+    }
 
     // Einschalten: Stück läuft, Quelle aus dem Musikordner, leise
     await btn.click();

@@ -16,7 +16,8 @@ async function plan(page, mode) {
 async function fit(page) { expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); }
 async function shot(page, info, name) { await fit(page); await takeShot(page, info, name, { keep: 'PARTY_CAPTURE', dir: 'artifacts/party-features-ui' }); }
 async function closePanel(page) { if (await page.locator('#kg-panel').isVisible()) await page.locator('#kg-panel .icon-btn[data-kit="close"]').click(); }
-async function closeResult(page) { if (await page.locator('.kg-over [data-kit="closeResult"]').isVisible()) await page.locator('.kg-over [data-kit="closeResult"]').click(); }
+// Nach dem Neuladen zeigt der Tisch das Ergebnis wieder, etwas später als der Stand vom Server eintrifft
+const closeResult = (page) => page.locator('.kg-over [data-kit="closeResult"]').click();
 
 test('Party Board: real minigame, own item controls, guest permissions, reconnect, six layouts and English rules', async ({ page, app, browser }, info) => {
   test.setTimeout(90000); // Two contexts and nine full-page screenshots at six sizes.

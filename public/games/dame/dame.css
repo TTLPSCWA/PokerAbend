@@ -31,5 +31,7 @@ body.marks .dm-1:not(.king) .cm { fill: #fff; stroke: rgba(0,0,0,.6); }
 .dm-stage .dm-hint { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #00000066; }
 .dm-stage .dm-cell.last::after { content: ''; position: absolute; inset: 3px; border: 2px dashed #ffe9a8; pointer-events: none; }
 
+@media (max-width: 640px) and (orientation: portrait) { .dm-stage .dm-board { border: 0; border-radius: 0; box-shadow: 0 -6px 0 #2e1c0e, 0 6px 0 #2e1c0e; } }
+
 /* Kurzes Querformat: das Brett braucht die ganze Höhe – der Kopf mit den Chips entfällt (Status steht oben in der Leiste) */
 @media (max-height: 560px) { .dm-stage { padding: 6px; gap: 4px; } .dm-stage > .wk-head { display: none; } }

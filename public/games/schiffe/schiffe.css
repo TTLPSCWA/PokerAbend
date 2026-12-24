@@ -40,10 +40,23 @@ button.sv-cell:hover, button.sv-cell:focus-visible { outline: 2px solid var(--go
   .sv-board { grid-template-columns: 14px repeat(10, minmax(0, 1fr)); padding: 4px; gap: 1px; }
 }
 
+/* Wenig Platz: Die Flotte passt in eine Zeile, wenn nur die Schiffsbilder stehen. Den Namen des gewählten Schiffs nennt der Hinweis darüber. */
+@media (max-width: 640px), (max-height: 560px) {
+  .sv-ships { gap: 4px; }
+  .sv-ship { position: relative; align-content: center; min-width: 44px; padding: 4px 6px; }
+  .sv-ship > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sv-ship.set::after { content: '✓'; position: absolute; right: 3px; top: 1px; font-size: 11px; color: var(--gold-text); }
+  .kg-schiffe .sv-ships .sv-ship .sv-hull-img { width: calc(var(--len) * 9px); height: calc(var(--wid) * 9px); }
+  .kg-schiffe .sv-ships .sv-ship .sv-hull-space { width: calc(var(--n) * 12px); height: calc(var(--n) * 12px * .26); }
+  .sv-ships ~ .kg-acts { gap: 4px; }
+  .sv-ships ~ .kg-acts .btn { padding-inline: 5px; font-size: 12px; }
+}
+
 /* VIS-013: Seekarten-Tisch – dunkles Wasser, Pergament-Brettrand; eigene Flotte beim Setzen groß, beide Meere nur zum Schießen/Aufdecken */
 .sv-stage { --wk-bg: linear-gradient(165deg, #174463, #0a1d2e); --wk-edge:#a8d2e866; --wk-accent:#bfe3f0; --wk-max:980px; justify-items: stretch; }
 .sv-stage .sv-two { align-items: start; }
 .sv-stage button { min-height: 44px; }
+@media (max-width: 640px) and (orientation: portrait) { .sv-stage :is(h3, .sv-tabs, .hint) { margin-inline: var(--s-3); } } /* das Meer selbst reicht bis an den Rand (game-design.css) */
 @media (max-height: 560px) { .sv-stage { padding: 6px; gap: 4px; } .sv-stage > .wk-head { display: none; } }
 
 /* ART-013 · Design „Klassisch“ (naval): Seekarte mit Schiffsmodellen von oben. Schiffe: Kenney Watercraft Pack (CC0), vorgerendert; Wasser und Marken eigene SVGs.
@@ -56,7 +69,7 @@ button.sv-cell:hover, button.sv-cell:focus-visible { outline: 2px solid var(--go
 /* Wasser: eine durchgehende Fläche unter dem Raster (Zeilen 2–11, Spalten 2–11), Wellen als Kachel */
 .kg-schiffe[data-sv-skin=naval] .sv-board::before { content: ''; position: absolute; inset: 0; grid-area: 2 / 2 / 12 / 12; pointer-events: none; border-radius: 4px; background: url('/games/schiffe/art/naval/water.svg') 0 0 / 64px 32px, linear-gradient(160deg, #17597c, #0f4361); box-shadow: inset 0 0 0 1px rgba(150,210,245,.25); }
 .kg-schiffe[data-sv-skin=naval] .sv-lab { color: #f0e2c0; font-size: 12px; font-weight: 800; }
-.kg-schiffe[data-sv-skin=naval] .sv-stage .sv-cell { min-height: 0; } /* quadratische Zellen wie im Entwurf (Handy 31–32 px); die Schiffsbilder sind für quadratische Zellen berechnet */
+.kg-schiffe[data-sv-skin=naval] .sv-stage .sv-cell { min-height: 0; } /* quadratische Zellen wie im Entwurf (Handy 35–36 px); die Schiffsbilder sind für quadratische Zellen berechnet */
 .kg-schiffe[data-sv-skin=naval] .sv-cell { background: transparent; border-radius: 0; box-shadow: inset 0 0 0 .5px rgba(160,215,245,.24); color: transparent; }
 .kg-schiffe[data-sv-skin=naval] button.sv-cell:hover, .kg-schiffe[data-sv-skin=naval] button.sv-cell:focus-visible { outline: 2px solid #ffd27a; outline-offset: -2px; background: rgba(255,210,122,.14); }
 .kg-schiffe[data-sv-skin=naval] .sv-cell.ship { background: transparent; box-shadow: inset 0 0 0 .5px rgba(160,215,245,.24); }
@@ -86,8 +99,6 @@ button.sv-cell:hover, button.sv-cell:focus-visible { outline: 2px solid var(--go
 .kg-schiffe[data-sv-skin=naval] .sv-hull-img img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .kg-schiffe[data-sv-skin=naval] .sv-ship.sel .sv-hull-img img { filter: drop-shadow(0 0 3px #ffd27a); }
 @media (max-width: 640px) { .kg-schiffe[data-sv-skin=naval] .sv-board { padding: 6px; gap: 1px; grid-template-columns: 12px repeat(10, minmax(0, 1fr)); border-radius: 10px; } .kg-schiffe[data-sv-skin=naval] .sv-lab { font-size: 10px; } }
-/* schmale Handys: mehr Breite fürs Meer, damit die Zellen groß genug bleiben (360 px Breite: etwa 29 px) */
-@media (max-width: 420px) { .kg-schiffe[data-sv-skin=naval] .sv-stage { padding-left: 8px; padding-right: 8px; } }
 
 /* ART-013 · Design „Taktik-Konsole“ (space): dunkle Weltraum-Konsole nach dem Vault-Entwurf. Eigene Zeichnungen (art/space/); nur das Aussehen.
    Gilt nur, wenn der Tisch das Design space hat (Einstellung skin). Schiffsebene (.sv-vessel), Zellen und Bedienung wie bei naval, nur anders gezeichnet. */
@@ -174,7 +185,6 @@ button.sv-cell:hover, button.sv-cell:focus-visible { outline: 2px solid var(--go
   .kg-schiffe[data-sv-skin=space] .sv-board { padding: 6px; gap: 1px; grid-template-columns: 12px repeat(10, minmax(0, 1fr)); }
   .kg-schiffe[data-sv-skin=space] .sv-lab { font-size: 10px; }
 }
-@media (max-width: 420px) { .kg-schiffe[data-sv-skin=space] .sv-stage { padding-left: 8px; padding-right: 8px; } }
 
 /* VIS-013 · Lobby: eigener Start- und Lobbybildschirm je Design (Plätze zeigt die Plattform selbst). Nur Aussehen; Schiffe und Kompass sind Schmuck. */
 .sv-lobby { width: min(100%, 1100px); display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.1fr); gap: 26px clamp(24px, 5vw, 56px); align-items: center; margin: auto 0; padding: clamp(4px, 2vw, 20px) 0; }

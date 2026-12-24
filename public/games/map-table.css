@@ -2,7 +2,7 @@
    Meer, Spielsteine und alles Eigene stehen beim jeweiligen Spiel. */
 .gk-wrap, .st-wrap { width: 100%; max-width: 1240px; min-width: 0; display: grid; gap: 10px; }
 .gk-strip, .st-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; border-radius: 12px; background: #0000004d; border: 1px solid #ffffff26; color: #f2ead6; }
-.gk-steps, .st-steps { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.gk-steps, .st-steps { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .gk-steps li, .st-steps li { padding: 4px 10px; border-radius: 99px; border: 1px solid #ffffff33; font-size: 13px; color: #cdd8d6; }
 .gk-steps li.on, .st-steps li.on { background: var(--gold, #c99a45); color: #2a1b08; border-color: transparent; font-weight: 700; }
 .gk-zoom, .st-zoom { margin-left: auto; display: inline-flex; gap: 4px; }

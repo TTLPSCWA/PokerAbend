@@ -2,13 +2,13 @@ import { sendRoomAction as emit } from './room-action.js';
 // B24 Responsive-Audit: misst jede Oberfläche in allen Ziel-Viewports und beim
 // Größenwechsel während einer laufenden Partie. Lang laufend, daher nur mit
 // B24_AUDIT=1 und einmal pro Woche (docs/langzeit-qa.md). Ergebnis: artifacts/b24/<lauf>/*.json plus Screenshots.
-// Ragt etwas über den Rand, ist etwas abgeschnitten, verdeckt oder unerreichbar, scheitert die Oberfläche.
+// Ragt etwas über den Rand, ist etwas abgeschnitten, verdeckt oder unerreichbar oder liegt etwas über einem Text am Spieltisch, scheitert die Oberfläche.
 // Die schnelle, dauerhaft laufende Regression steht in responsive.spec.js.
 import { test, expect, login, selectGame } from './release-helpers.js';
 import { test as idleTest, openRoomPeer } from './helpers.js';
 import { GAMES, SINGLEPLAYER_GAMES } from '../../games/index.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { VIEWPORTS, measureLayout, resize } from './responsive-measure.js';
+import { VIEWPORTS, measureLayout, measureText, resize } from './responsive-measure.js';
 import { settled } from './exp-helpers.js';
 import { hostRoom } from './table.js';
 import { layoutProblems, selection } from './long-audit.js';
@@ -33,7 +33,7 @@ async function sweep(page, name, { shots = true } = {}) {
   for (const vp of VIEWPORTS) {
     await resize(page, { width: vp.width, height: vp.height });
     const m = await page.evaluate(measureLayout);
-    results.push({ viewport: vp.key, ...m });
+    results.push({ viewport: vp.key, ...m, hidden: await page.evaluate(measureText) });
     if (shots && shotSizes.has(vp.key)) {
       mkdirSync(`${dir}/shots`, { recursive: true });
       await page.screenshot({ path: `${dir}/shots/${name}-${vp.key}.png` });

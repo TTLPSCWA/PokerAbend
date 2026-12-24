@@ -94,27 +94,33 @@ test('Bestenliste: Tabelle ist auch im Dialog am Tisch erreichbar', async ({ pag
 test('Tisch: Kennzeichnung gewertet / nicht gewertet im Spiel', async ({ page, app }) => {
   await hostRoom(page, app, 'maumau', { sit: false });
   await page.getByRole('button', { name: 'Mitspielen', exact: true }).click();
-  const chip = page.locator('[data-ranked]');
+  // Zu sehen ist das Schild neben dem Spielnamen, den ganzen Satz mit dem Grund lesen Hilfen am Tisch vor.
+  const chip = page.locator('.topbar .rank-chip'), note = page.locator('#kg-main [data-ranked]');
   await expect(chip).toBeVisible();
-  await expect(chip).toHaveAttribute('data-ranked', 'off');
-  await expect(chip).toContainText('Nicht gewertet');
-  await expect(chip).toContainText('zählt nur für die Statistik');
+  await expect(chip).toHaveText('Nicht gewertet');
+  await expect(note).toHaveCount(1);
+  await expect(note).toHaveAttribute('data-ranked', 'off');
+  await expect(note).toContainText('Nicht gewertet');
+  await expect(note).toContainText('zählt nur für die Statistik');
   await emit(page, 'addBot');
-  await expect(chip).toContainText('Computer-Mitspieler dabei');
+  await expect(note).toContainText('Computer-Mitspieler dabei');
+  await expect(chip).toHaveAttribute('title', /Computer-Mitspieler dabei/);
   expect(await fitsWidth(page)).toBe(true);
 });
 
 test('Pokertisch: Die Kennzeichnung folgt den Mitspielern und der Sprache', async ({ page, app }) => {
   await hostRoom(page, app, 'poker', { sit: false });
-  const chip = page.locator('[data-ranked]');
-  await expect(chip).toHaveCount(1);
-  await expect(chip).toContainText('zu wenige registrierte Menschen');
+  const chip = page.locator('.topbar .rank-chip'), note = page.locator('.table-wrap > [data-ranked]');
+  await expect(note).toHaveCount(1);
+  await expect(note).toContainText('zu wenige registrierte Menschen');
   await emit(page, 'addBot');
-  await expect(chip).toContainText('Computer-Mitspieler dabei');
-  await expect(chip).toHaveCount(1);
+  await expect(note).toContainText('Computer-Mitspieler dabei');
+  await expect(note).toHaveCount(1);
+  await expect(chip).toHaveText('Nicht gewertet');
   await page.evaluate(() => I18n.select('en'));
-  await expect(chip).toContainText('Not ranked');
-  await expect(chip).toContainText('computer players present');
+  await expect(note).toContainText('Not ranked');
+  await expect(note).toContainText('computer players present');
+  await expect(chip).toHaveText('Not ranked');
 });
 
 test('Bestenliste am Tisch: verspätete Antworten ändern nichts mehr', async ({ page, app }) => {

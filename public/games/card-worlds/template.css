@@ -118,13 +118,13 @@ body[data-card-world^="U-"] .kg-farbenchaos[data-art-uno] .kc-fc:is([data-action
 body[data-card-world^="X-"] .kg-farbenchaos .kc-fc:is([data-action=D],[data-action=F]) .v{font-size:calc(var(--w)*.26)}
 
 /* ---------- gemeinsam: lesbare Beschriftung, dunkles Zielfeld, Joker ---------- */
-body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-shared :is(.cw-eyebrow,.cw-section-head,.cw-section-head span){color:#f4efe6;text-shadow:0 1px 2px #000a}
-body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-shared .cw-eyebrow{color:var(--cwt-accent);font-weight:700}
-body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-build{position:relative;color:#f4efe6;gap:8px;overflow:visible}
-body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-build:disabled{color:#f4efe6;opacity:1}
+body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-shared :is(.cw-eyebrow,.cw-section-head,.cw-section-head span){color:#f4efe6;text-shadow:0 1px 2px #000a}
+body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-shared .cw-eyebrow{color:var(--cwt-accent);font-weight:700}
+body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-build{position:relative;color:#f4efe6;gap:8px;overflow:visible}
+body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-build:disabled{color:#f4efe6;opacity:1}
 body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-build-index{color:var(--cwt-accent);font-weight:700;letter-spacing:.14em}
-body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-build small{color:#e9e3d6}
-body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-need{color:var(--cwt-accent);font-weight:700}
+body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-build small{color:#e9e3d6}
+body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-need{color:var(--cwt-accent);font-weight:700}
 /* leerer Bauplatz: Weltmotiv als Schatten der ersten Karte, Zahl 1 darüber */
 body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-build>.kc-empty{background:linear-gradient(#000000a8,#000000a8),var(--cw-a0) center/cover no-repeat;border:2px dashed var(--cwt-accent);box-shadow:none}
 body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-seed{color:var(--cwt-accent);opacity:.95;font-family:var(--cw-font),system-ui,sans-serif;text-shadow:0 1px 3px #000}

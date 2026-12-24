@@ -11,7 +11,7 @@
 .arc-pad { min-height:84px; font-size:1.4rem; touch-action:none; user-select:none; -webkit-user-select:none; }
 .arc-big.is-down, .arc-run.is-down, .arc-pad.is-down, .rt-jump.is-down, .rt-dir.is-down { filter:brightness(1.35); transform:scale(.97); }
 @media (max-width:640px) {
-  :is(.kg-geschenkfaenger,.kg-rhythmus-rausch,.kg-stillgestanden,.kg-bomben-duell) .kg-main { padding:46px 10px 10px; align-content:start; }
+  :is(.kg-geschenkfaenger,.kg-rhythmus-rausch,.kg-stillgestanden,.kg-bomben-duell) .kg-main { padding:10px; align-content:start; }
   :is(.kg-geschenkfaenger,.kg-rhythmus-rausch,.kg-stillgestanden,.kg-bomben-duell) .kg-dock { padding:8px 10px calc(8px + env(safe-area-inset-bottom)); }
   :is(.kg-geschenkfaenger,.kg-rhythmus-rausch,.kg-stillgestanden,.kg-bomben-duell) .kg-hint { font-size:.8rem; }
   .arc-two .arc-big, .arc-pad, .arc-run { min-height:72px; }

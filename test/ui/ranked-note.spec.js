@@ -1,4 +1,4 @@
-// Das Schild „Gewertet / Nicht gewertet“ liegt über dem Tisch und darf am Handy nichts verdecken, was man zum Spielen braucht.
+// Das Schild „Gewertet / Nicht gewertet“ steht neben dem Spielnamen und darf auch am Handy nichts verdecken, was man zum Spielen braucht.
 import { test, expect } from './helpers.js';
 import { hostRoom } from './table.js';
 

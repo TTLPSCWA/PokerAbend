@@ -32,7 +32,7 @@
 .fcd-pot > b { font: 700 40px Georgia,serif; }
 .fcd-table-note { font-size: 13px; text-align: center; color: #d6d8c4; }
 .fcd-sidepots { display: flex; flex-wrap: wrap; justify-content: center; list-style: none; gap: 10px; padding: 0; font-size: 13px; color: #f4dba7; }
-.fcd-hand { display: flex; gap: 8px; justify-content: center; padding: 8px; width: 100%; overflow-x: auto; }
+.fcd-hand { display: flex; gap: 8px; justify-content: safe center; padding: 8px; width: 100%; overflow-x: auto; }
 .fcd-hand .kc { flex: 0 0 62px; width: 62px; height: 88px; min-width: 44px; font-size: 25px; }
 .fcd-hand .kc:disabled { opacity: 1; filter: none; }
 .fcd-hand .fcd-discard { transform: translateY(-5px); outline: 3px solid #e7b86c; outline-offset: -3px; }
@@ -40,6 +40,7 @@
   content: '↻'; position: absolute; right: 3px; bottom: 3px; color: #322416; background: #edc786; border-radius: 50%; width: 22px; height: 22px;
   font-size: 18px;
 }
+@media (max-height: 560px) and (min-width: 520px) and (orientation: landscape) { .fcd-hand { flex-wrap: wrap; gap: 5px; } .fcd-hand .kc { flex-basis: 53px; width: 53px; height: 76px; } }
 .fcd-hand .kc:focus-visible { outline: 3px solid #96dfde; outline-offset: 1px; }
 .fcd-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 8px; }
 .fcd-actions .btn { min-height: 44px; }

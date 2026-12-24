@@ -4,7 +4,7 @@
 /* VIS-055: ruhiger Zock-Würfeltisch – Risikoseite (ungesicherte Zugpunkte) klar von der Sicherungsseite (gesicherte Punkte) getrennt */
 .kg-risiko-wuerfeln .kg-main { background: radial-gradient(120% 90% at 50% 0, #20463f, #0d1f1c); }
 .risk-table .risk-pot { position: relative; border: 2px dashed #f0b86a; background: #00000040; }
-.risk-table .risk-pot::before { content: '⚠ Risiko – noch nicht gesichert'; position: absolute; top: -12px; left: 16px; padding: 0 10px; border-radius: 99px; background: #7a4d1c; color: #fff; font-size: 12px; font-weight: 700; }
+.risk-table .risk-pot::before { content: '⚠ Risiko – noch nicht gesichert'; position: absolute; top: -12px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 0 10px; border-radius: 99px; background: #7a4d1c; color: #fff; font-size: 12px; font-weight: 700; }
 .risk-table .risk-bust::before { content: '✕ '; }
 .risk-table .bg-score-list { border-top: 3px solid #8fd3a2; padding-top: 12px; }
 .risk-table .bg-score-list::before { content: '🔒 Gesichert'; display: block; margin-bottom: 6px; color: #8fd3a2; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }

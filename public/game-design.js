@@ -49,10 +49,14 @@ const GameDesign = (() => {
     const why = ({ bots: I18n.t('Computer-Mitspieler dabei'), gast: I18n.t('ohne durchgehend aktive Discord-Sitzung'), 'zu-wenige': I18n.t('zu wenige registrierte Menschen'), teilnehmer: I18n.t('Teilnehmerkreis änderte sich oder Konto mehrfach besetzt'), unbekannt: I18n.t('ohne gesicherte Wertung'), aus: I18n.t('Ranked-Wertung ausgeschaltet') })[r.reason] || '';
     return r.ranked ? { state: 'on', short: I18n.t('Gewertet'), why: I18n.t('zählt für die Bestenliste') } : { state: 'off', short: I18n.t('Nicht gewertet'), why: `${why ? `${why} · ` : ''}${I18n.t('zählt nur für die Statistik')}` };
   };
-  // Am Handy zeigt das Schild nur das Ergebnis (style.css), der ganze Satz läge dort über dem ersten Mitspieler. Vollständig steht er unter „Stand“.
-  const rankedChip = () => { const note = rankedNote(); return note ? `<p class="rank-chip ${note.state}" data-ranked="${note.state}">${note.short}<span> · ${note.why}</span></p>` : ''; };
-  const rankedHint = () => { const note = rankedNote(); return note ? `<p class="hint">${note.short} · ${note.why}</p>` : ''; };
-  const backdrop = (id) => `<div class="scene-backdrop" aria-hidden="true">${art(id)}</div>${rankedChip()}`;
+  // Titelzeile in der Kopfleiste jedes Tisches: der Name und links davon das Schild, ob die Runde zählt. Über dem Spielfeld läge es bei kleinen
+  // Fenstern immer über etwas. Der ganze Satz steht unter „Stand“ und zum Vorlesen am Tisch, die Leiste selbst wird bei jeder Änderung vorgelesen.
+  const titleRow = (name) => {
+    const note = rankedNote();
+    return `<div class="title-row"><div class="blinds">${name}</div>${note ? `<span class="rank-chip ${note.state}" aria-hidden="true" title="${note.short} · ${note.why}">${note.short}</span>` : ''}</div>`;
+  };
+  const rankedHint = (cls = 'hint') => { const note = rankedNote(); return note ? `<p class="${cls}" data-ranked="${note.state}">${note.short} · ${note.why}</p>` : ''; };
+  const backdrop = (id) => `<div class="scene-backdrop" aria-hidden="true">${art(id)}</div>${rankedHint('sr-only')}`;
   const hero = (id) => `<div class="scene-hero" aria-hidden="true">${art(id)}<span>${I18n.t(scene(id).label)}</span></div>`;
   const cardPreference = () => I18n.html`<label class="field scene-preference"><span>Kartengröße</span><select class="input" data-pref="cardSize" aria-label="Kartengröße">${[['normal', I18n.t('Normal')], ['large', I18n.t('Groß')], ['xl', I18n.t('Sehr groß')]].map(([v, label]) => `<option value="${v}" ${prefs.cardSize === v ? 'selected' : ''}>${label}</option>`).join('')}</select><small>Vergrößert deine Handkarten. Die Einstellung wird in diesem Browser für alle Kartenspiele gespeichert.</small></label>`;
   const soundPreference = () => I18n.html`<button type="button" class="btn btn-ghost" data-scene-sound ${prefs.sound ? '' : 'disabled'}>Ton ausprobieren</button>`;
@@ -71,13 +75,14 @@ const GameDesign = (() => {
     scaleCards(root);
     const main = root.querySelector('.kg-main');
     if (!main) return;
-    const board = main.querySelector('.rv-board,.dm-board,.mu-board,.hb-wrap,.vg-board');
+    const board = main.querySelector('.rv-board,.dm-board,.mu-board,.hb-wrap,.vg-board,.ch-board,.sv-sea:not(.small) .sv-board');
     if (!board) return;
-    const area = main.querySelector('.kt-content') || main, table = board.closest('.kg-table');
+    const area = main.querySelector('.kt-content') || main, table = board.closest('.wk-stage') || board.closest('.kg-table,.ch-table');
     const style = getComputedStyle(area);
     const other = table ? Math.max(0, table.getBoundingClientRect().height - board.getBoundingClientRect().height) : 0;
     const banner = area === main ? main.querySelector('.program-banner') : null;
-    const space = Math.max(120, Math.floor(area.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - other - (banner ? banner.offsetHeight + (parseFloat(style.rowGap) || 0) : 0) - 8));
+    // Unter 250 px wären die Felder nicht mehr sicher zu treffen. Fehlt dafür die Höhe, scrollt die Spielfläche.
+    const space = Math.max(250, Math.floor(area.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - other - (banner ? banner.offsetHeight + (parseFloat(style.rowGap) || 0) : 0) - 8));
     if (main.style.getPropertyValue('--board-space') !== space + 'px') main.style.setProperty('--board-space', space + 'px');
   }
   function watch(root, onResize) {
@@ -121,5 +126,5 @@ const GameDesign = (() => {
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-scene-sound]')) sound(session?.game, 'done');
   });
-  return { rankedChip, rankedHint, scenes, scene, apply, backdrop, hero, cardPreference, soundPreference, scaleCards, fit, watch, cue, sound, pulse };
+  return { titleRow, rankedHint, scenes, scene, apply, backdrop, hero, cardPreference, soundPreference, scaleCards, fit, watch, cue, sound, pulse };
 })();

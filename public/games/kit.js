@@ -174,6 +174,7 @@ function kitGame(def) {
   let S = null;
   let panel = null;
   let fullLog = null; // ganzer Verlauf, wenn geladen
+  let turnShown = null; // für wen die Spielerleiste zuletzt gerückt ist (showTurn)
   const isMine = () => current === mod && S;
   const cardTracker = def.cardUX ? CardInteraction.tracker() : null;
   let reconnecting = false;
@@ -216,6 +217,7 @@ function kitGame(def) {
         </div>
       </header>
       <section class="kg-players" id="kg-players" aria-label="Mitspieler"></section>
+      <button class="help-btn" data-kit="help" aria-label="Kurzregeln und Hausregeln" title="Kurzregeln">?</button>
       <main class="kg-main" id="kg-main"></main>
       <section class="kg-dock" id="kg-dock"></section>
       <aside class="panel" id="kg-panel" hidden aria-labelledby="kg-panel-title">
@@ -225,7 +227,7 @@ function kitGame(def) {
         <div class="panel-body" id="kg-panel-body"></div>
       </aside>
     </div>`;
-    fullLog = null;
+    fullLog = turnShown = null;
     if (panel) openPanel(panel, true);
   }
 
@@ -272,7 +274,7 @@ function kitGame(def) {
     const a = S.acts?.[p.id];
     return a ? `<span class="${cls} ${a.n === lastAct() ? 'fresh' : ''}">${esc(messageText(a))}</span>` : '';
   };
-  const nameHTML = (p) => `${esc(p.name)}${typeof botBadgeHTML==='function'?botBadgeHTML(S,p.id):''}${p.isHost ? I18n.html` ${ICON.crown}<span class="sr-only">(Host)</span>` : ''}`;
+  const nameHTML = (p) => `<span class="kp-name">${esc(p.name)}</span>${typeof botBadgeHTML==='function'?botBadgeHTML(S,p.id):''}${p.isHost ? I18n.html` ${ICON.crown}<span class="sr-only">(Host)</span>` : ''}`;
   const statusText = (p) => [p.id === S.turnId && I18n.html('<em>am Zug</em>'), !p.connected && I18n.html`${ICON.offline} offline`,
     S.phase === 'playing' && !p.inRound && I18n.t('ab nächster Runde')].filter(Boolean).join(' · ');
   const pClass = (p) => `${p.id === S.turnId ? 'turn' : ''} ${p.id === S.you?.id ? 'me' : ''} ${p.connected ? '' : 'is-offline'} ${S.phase === 'playing' && !p.inRound ? 'out' : ''} ${def.cardUX && p.eliminated ? 'eliminated' : ''}`;
@@ -334,6 +336,14 @@ function kitGame(def) {
       || I18n.html('<p class="hint" style="margin:0">Noch spielt niemand mit.</p>');
   }
 
+  // Passt die Leiste nicht ganz ins Bild, rückt sie bei jedem Zugwechsel zu dem, der dran ist. Dazwischen bleibt sie, wie man sie geschoben hat.
+  function showTurn() {
+    const strip = $('#kg-players'), chip = strip.querySelector('.kp.turn'), key = chip && `${S.code}:${S.turnId}:${innerWidth}`;
+    if (!chip || key === turnShown) return;
+    turnShown = key;
+    if (strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: chip.offsetLeft - Math.max(8, (strip.clientWidth - chip.offsetWidth) / 2), behavior: motionOff() ? 'auto' : 'smooth' });
+  }
+
   // Restzeit des Zug-Timers anzeigen (Serverzeit, an die eigene Uhr angeglichen)
   function tickClock() {
     const el = $('#kg-clock');
@@ -362,22 +372,21 @@ function kitGame(def) {
       : S.phase === 'over' ? I18n.html`${RW} #${S.roundNo} vorbei` : I18n.t('Noch nicht gestartet'));
     // Zug-Timer: Restzeit (läuft im Sekundentakt weiter, siehe tickClock)
     const clock = S.phase === 'playing' && S.deadline ? ` · <span id="kg-clock" class="${myTurn ? 'mine' : ''}"></span>` : '';
-    $('#kg-meta').innerHTML = `<div class="blinds">${uiText(def.name)}${S.variant && S.variant !== 'classic' ? ` <span class="variant-title">${uiText(S.variantName)}</span>` : ''}</div><div class="meta-sub">${status}${clock}</div>`;
+    $('#kg-meta').innerHTML = `${GameDesign.titleRow(uiText(def.name) + (S.variant && S.variant !== 'classic' ? ` <span class="variant-title">${uiText(S.variantName)}</span>` : ''))}<div class="meta-sub">${status}${clock}</div>`;
     tickClock();
     document.body.classList.toggle('kg-myturn', !!myTurn);
 
     const ring = WIDE.matches && def.ring !== false; // ring: false → immer die kompakte Spielerleiste (Partyspiele haben lange Auflösungen)
     $('#kg-players').hidden = ring;
-    if (!ring) $('#kg-players').innerHTML = stripHTML();
+    if (!ring) { $('#kg-players').innerHTML = stripHTML(); showTurn(); }
 
-    // Tisch – mit „?“ für die Kurzregeln oben rechts
+    // Tisch
     const main = $('#kg-main');
     main.classList.toggle('ring', ring);
-    const help = I18n.html('<button class="help-btn" data-kit="help" aria-label="Kurzregeln und Hausregeln" title="Kurzregeln">?</button>');
     const center = S.phase === 'lobby' ? (def.lobby?.(S) || lobbyHTML()) : def.main(S, { ring });
     main.classList.toggle('has-program', !!S.partyProgram);
     if (!def.keepMain?.(S)) {
-      const html=GameDesign.backdrop(def.id)+help+programBannerHTML(S)+(ring?ringHTML(center):center)+(S.phase==='over'&&S.result&&resultClosed!==S.roundNo?resultHTML():'');
+      const html=GameDesign.backdrop(def.id)+programBannerHTML(S)+(ring?ringHTML(center):center)+(S.phase==='over'&&S.result&&resultClosed!==S.roundNo?resultHTML():'');
       // steadyMain: Ändert eine Auswahl nur die Aktionsleiste, bleibt der große Tisch stehen, mit Fokus und Scrollstand
       if(!(def.steadyMain&&S.phase==='playing'&&html===mainSource&&main.firstChild)){if(def.cardUX)CardInteraction.patch(main,html);else main.innerHTML=html;}
       mainSource=html;

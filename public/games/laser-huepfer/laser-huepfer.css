@@ -6,4 +6,4 @@
 .kg-laser-huepfer .rt-jump { min-height: 84px; min-width: 110px; border: 2px solid #5fb7d6; }
 .kg-laser-huepfer .rt-pad .btn { min-width: 52px; min-height: 52px; border: 2px solid #5fb7d680; }
 @media (prefers-reduced-motion: reduce) { .kg-laser-huepfer #rt-canvas { box-shadow: none; } }
-@media (max-height: 560px) { .kg-laser-huepfer .rt-jump { min-height: 76px; } .kg-laser-huepfer .rt-pad .btn { min-width: 44px; min-height: 44px; } }
+@media (max-height: 560px) { .kg-laser-huepfer .rt-controls { max-width: none; } .kg-laser-huepfer .rt-jump { min-height: 76px; } .kg-laser-huepfer .rt-pad .btn { min-width: 44px; min-height: 44px; } }

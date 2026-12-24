@@ -43,6 +43,7 @@
 .sc-actions .btn, .sc-actions select { min-height: 44px; }
 .sc-preview { font-size: 13px; flex-basis: 100%; text-align: center; }
 .kg-scrabble #kg-dock { max-height: 49vh; overflow: auto; }
+.kg-scrabble .kg-dock-in { grid-template-columns: minmax(0, 1fr); }
 .sc-actions label { font-size: 13px; }
 .sc-actions select { border: 1px solid #bd945c; border-radius: 5px; background: #eee0c2; color: #29261d; padding: 6px; }
 @media (max-width: 600px) {
@@ -53,6 +54,12 @@
   .sc-tile { flex-basis: 44px; height: 51px; font-size: 24px; }
   .sc-actions { gap: 5px; }
   .sc-actions .btn { padding: 7px 9px; font-size: 12px; }
+}
+/* Flaches Querformat: Die Leiste steht neben dem Brett und nutzt dessen ganze Höhe, die Steine stehen in zwei Reihen. */
+@media (max-height: 560px) and (min-width: 520px) and (orientation: landscape) {
+  .kg-scrabble #kg-dock { max-height: none; }
+  .sc-rack { flex-wrap: wrap; justify-content: center; padding: 7px 4px 10px; }
+  .sc-tile { flex-basis: 44px; height: 48px; font-size: 22px; }
 }
 
 .sc-actions [data-g=sc-preview] { order: -4; }

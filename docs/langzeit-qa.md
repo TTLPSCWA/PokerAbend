@@ -6,9 +6,9 @@ Manche Prüfungen dauern für jeden Push zu lange. Früher liefen sie nur, wenn 
 
 | Prüfung | Quelle | Was sie verlangt |
 | --- | --- | --- |
-| Spiele bis zum Ende | `test/ui/release-games.spec.js` (`RELEASE_AUDIT=1`) | Jedes Spiel startet, hält an, verbindet neu, wechselt die Sprache, zeigt die Regeln und endet von selbst. Am Handy ist jeder Knopf mindestens 44 Pixel groß |
+| Spiele bis zum Ende | `test/ui/release-games.spec.js` (`RELEASE_AUDIT=1`) | Jedes Spiel startet, hält an, verbindet neu, wechselt die Sprache, zeigt die Regeln und endet von selbst. Am Handy ist jeder Knopf und jedes Spielfeld mindestens 44 Pixel groß. Einzige Ausnahme sind die Felder von Schiffe versenken mit mindestens 35 Pixeln ([Gründe](design/RESPONSIVE.md#felder-unter-44-pixeln)) |
 | Einzelspiele bis zum Ende | `test/ui/release-solo.spec.js` (`RELEASE_AUDIT=1`) | Dasselbe für die Einzelspiele, mit echten Zügen statt vorbereiteter Stände |
-| Oberflächen in 16 Fenstergrößen | `test/ui/b24-responsive-audit.spec.js` (`B24_AUDIT=1`) | Startseite, alle Spiele, Einzelspiele und Idle-Spiele von 320×568 bis 5120×1440 und bei 200 % Zoom: Nichts ragt über den Rand, nichts Bedienbares ist abgeschnitten, verdeckt oder unerreichbar |
+| Oberflächen in 16 Fenstergrößen | `test/ui/b24-responsive-audit.spec.js` (`B24_AUDIT=1`) | Startseite, alle Spiele, Einzelspiele und Idle-Spiele von 320×568 bis 5120×1440 und bei 200 % Zoom: Nichts ragt über den Rand, nichts Bedienbares ist abgeschnitten, verdeckt oder unerreichbar, und am Spieltisch liegt nichts über einem Text |
 | Spiele bei schlechter Verbindung | `test/ui/bad-connection.spec.js` (`RELEASE_AUDIT=1`) | In jedem Spiel klickt jemand neun Sekunden lang wild, während Nachrichten zu spät kommen und die Verbindung abreißt. Danach zeigt die Seite dasselbe wie frisch geladen |
 | Störungen am Tisch | `test/room-disturbances.test.js` (`DISTURB_RUNS`, `DISTURB_SEED`) | Jede Spielvariante übersteht 40 Abläufe mit doppelten, verspäteten und falschen Eingaben, Abgängen, Hostwechsel und Pause. Der Zufall ist jede Woche ein anderer |
 

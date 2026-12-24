@@ -674,6 +674,8 @@ Verworfen sind drei andere Wege: sichere Lügen zufällig laufen lassen (erst ab
 - **Erster Langzeitlauf:** [Lauf 51581167407](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51581167407) auf `ee499e0` (3.35.5), 18 Minuten. 540 Prüfungen, davon 444 im Browser, kein zweiter Versuch, nichts übersprungen. Rot waren Reversi, Dame und Schiffe am Handy (bekannt) und die Störungen bei UNO No Mercy (QC-F-1130). Der Start von Hand mit zwei ausgewählten Spielen ist ebenfalls geprüft ([Lauf 51584846427](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51584846427)).
 - **CI von 3.35.5:** [Lauf 51581167412](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51581167412) auf `ee499e0`. Alle 21 Jobs im ersten Durchgang grün, 3.070 Node-Tests, 2.031 Browser-Tests (Desktop 945, Handy 872, Firefox 102, WebKit 112), 591 übersprungen. Ein Poker-Test brauchte einen zweiten Versuch (QC-F-1139).
 
+- **CI von 3.35.7:** [Lauf 51618104204](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51618104204) auf `6b84050`. Alle 21 Jobs grün, 32 Minuten, 3.075 Node-Tests, 2.063 Browser-Tests (Desktop 961, Handy 888, Firefox 102, WebKit 112), 783 übersprungen, kein zweiter Versuch.
+
 ## Lauf 33 – Speichern der Bestenliste (RF-16)
 
 **Ausgangslage, gemessen mit 3.35.7.** Runden erfunden, im Schnitt vier Personen, zwei Kerne:
@@ -707,3 +709,36 @@ Die Datei wird nicht eigens auf die Festplatte gesichert (`fsync`), das entschei
 - **Befund nebenbei (QC-F-1144):** Auf einer vollen Festplatte blieb die halbe Zwischendatei liegen und nahm kleineren Dateien den Platz. Das betraf alle Datendateien, unabhängig vom Journal.
 - **Entscheidung:** Der bisherige Weg bleibt Standard (QC-F-1145 teilweise behoben). Bis etwa 10.000 Runden bringt das Journal am Tisch nichts Spürbares, darüber viel. Eingeschaltet wird es nur vom Betreiber.
 - **Grenze:** Einen Stromausfall kann hier niemand nachstellen. Jede Zeile wird gleich nach dem Schreiben im Hintergrund auf die Festplatte gesichert, das Rundenende wartet nicht darauf.
+- **CI von 3.36.0:** [Lauf 51620455970](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51620455970) auf `bbf708a`. Alle 21 Jobs grün, 32 Minuten, 3.096 Node-Tests, 2.063 Browser-Tests (Desktop 961, Handy 888, Firefox 102, WebKit 112), 783 übersprungen, kein zweiter Versuch.
+
+## Lauf 34 – Darstellung in kleinen und flachen Fenstern (RF-17)
+
+**Gemessen** wurde jedes der 96 Spiele in 16 Fenstergrößen, einmal mit Maus und einmal mit Touch, mit langen Namen und vier Plätzen: 3.072 Messungen vor und nach der Änderung. Dazu 576 auf Englisch in sechs Größen und 792 über alle 198 Themenwelten in vier Größen. Eine neue Messung findet Text, über dem etwas anderes liegt.
+
+| | 3.36.0 | 3.37.0 |
+| --- | --- | --- |
+| Spiele, in denen das Schild „Nicht gewertet“ Text verdeckt | rund 60 | 0 |
+| Spiele, in denen das „?“ über Angaben liegt | rund 40 | 0 |
+| Spielname bei 1024 × 768 abgeschnitten | 85 | 0 |
+| Partyspiele und Arenen mit weniger als 250 px Spielhöhe bei 640 × 360 | 43 | 0 |
+| Kleinstes Feld am Handy (390 × 844): Reversi, Dame, Schiffe versenken | 38, 40, 34 px | 47, 48, 35 px |
+| Kleinstes Feld bei 640 × 360: Reversi, Dame, Schiffe versenken | 15, 16, 14 px | 30, 32, 24 px |
+
+Was übrig bleibt, gehört so: Spielfiguren stehen auf „Los“, Schachfiguren über der Koordinate ihres Feldes, der Pfeil der Spielrichtung liegt am großen Tisch hinter dem Spielbrett.
+
+**Beim Durchsehen der Bilder** kamen Fehler dazu, die keine Messung gemeldet hatte:
+
+| Befund | Was man sah |
+| --- | --- |
+| QC-F-1154 | Mühle ohne Rahmen und Überschrift, wenn es das erste Spiel des Abends war |
+| QC-F-1155 | Poker: Die Wertung nach jeder Hand lag am Handy über „Nächste Hand“ und dem Gewinner |
+| QC-F-1156 | Poker: In der Pause rutschten alle Mitspieler an den oberen Rand |
+| QC-F-1157 | Winterwelten: Schnee- und Musikknopf lagen auf der ersten Handkarte |
+| QC-F-1158 | Skip-Bo im Winter: Überschriften dunkelgrün auf dunklem Grund |
+
+**Tests:** Die Regressionstests für diese Punkte liegen in `table-frame`, `poker-small` und `board-size` (je `test/ui/….spec.js`). Gegen 3.36.0 scheitern 25 von 26, auf beiden Geräteprofilen. Dazu liefen lokal alle 95 Spec-Dateien, die eine geänderte Stelle berühren: 790 bestandene Tests am Computer, 649 am Handy. Was dabei rot war:
+
+- **Name in der Kopfleiste (5 Tests):** Das Schild steckte im selben Element wie der Spielname. Es hat jetzt ein eigenes.
+- **Bildrate (3 Tests am Computer, 2 am Handy):** Auf dem voll ausgelasteten Rechner unter der Grenze, einzeln wiederholt darüber.
+- **Zwei Tests** griffen zu, bevor der Tisch gezeichnet war (`party-features`, `poker-layout`). Sie warten jetzt darauf.
+- **QC-F-1160:** ein echter Fehler außerhalb dieses Pakets. Wer während des Ladens zurückgeht, fand seinen Tisch nicht unter „Weiterspielen“. Behoben, mit Test in `history.spec.js`.

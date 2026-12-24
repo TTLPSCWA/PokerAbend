@@ -87,7 +87,7 @@
       } else if (g.last) {
         center = I18n.html`<div class="mx-said"><small>${name(g.last.by)} sagt</small><b class="${special(g.last.value)}">${vName(g.last.value)}</b>
           ${stage({ label: tx('Becher zu', 'Cup closed') })}<small>Becher zu – glaubst du es?</small></div>`;
-      } else center = I18n.html`<div class="mx-said"><small>Neue Runde</small><b>Würfeln und ansagen</b>${stage({ open: true, label: tx('Leerer Becher', 'Empty cup') })}</div>`;
+      } else center = I18n.html`<div class="mx-said"><small>Neue Runde</small><b class="mx-start">Würfeln und ansagen</b>${stage({ open: true, label: tx('Leerer Becher', 'Empty cup') })}</div>`;
       // Rangliste der Würfe zum Aufklappen, stärkster oben
       const last = g.last?.value;
       const ranks = I18n.html`<details class="mx-ranks"><summary>Rangliste der Würfe</summary>

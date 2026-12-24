@@ -12,6 +12,9 @@ test.skip(process.env.RELEASE_AUDIT !== '1','Long full-round release audit; enab
 const ids = Object.keys(GAMES).filter(selection('RELEASE_GAMES'));
 const humanOnly = new Set(['wer-bin-ich','kritzelpost','bildunterschrift','malen-raten','meme-duell']);
 const state = (p) => p.evaluate(() => lastState);
+// Zehn Felder samt Beschriftung passen am Handy nicht mit je 44 px nebeneinander. Nur für sie gilt eine kleinere Grenze (WCAG 2.5.8 verlangt 24 px),
+// dafür feuert ein Tipp nicht sofort: docs/design/RESPONSIVE.md, „Felder unter 44 Pixeln“. Alle anderen Bretter erreichen 44 px.
+const denseBoardCell = (id, { cls, width, height }) => id === 'schiffe' && /\bsv-cell\b/.test(cls) && width >= 35 && height >= 35;
 // Takt der Fahr-Schleifen: nächster Zustand (Bot, Timer, eigene Aktion) oder spätestens nach `ms` erneut prüfen.
 const finished = (s) => s.hand ? s.hand.done : s.phase === 'over' || (['hearts','skat','doppelkopf'].includes(s.game) && s.g?.stage === 'deal-over') || (s.game === 'backgammon' && s.g?.stage === 'between');
 async function humanRound(id, peers) {
@@ -139,7 +142,7 @@ for (const id of ids) test(`Release ${id}: legal full round, rules, English, tar
     await page.screenshot({path:dir+'/result.png',fullPage:true});
     expect(report.errors).toEqual([]);expect(report.checks.pause).toBe(true);expect(report.checks.reconnect).toBe(true);
     expect(report.samples.every(s=>!s.overflow),'No horizontal overflow').toBe(true);
-    if(info.project.name==='mobil')expect(report.samples.flatMap(s=>s.small),'All measured enabled phone controls are at least 44px').toEqual([]);
+    if(info.project.name==='mobil')expect(report.samples.flatMap(s=>s.small).filter(b=>!denseBoardCell(id,b)),'All measured enabled phone controls are at least 44px').toEqual([]);
   } catch(e){report.failure=e.message;throw e;}
   finally {await Promise.all(contexts.map(c=>c.close()));writeFileSync(dir+'/report.json',JSON.stringify(report,null,2));}
 });

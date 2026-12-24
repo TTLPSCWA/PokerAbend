@@ -12,7 +12,7 @@ Die Stufe folgt der bestätigten Ansicht: ein abgeschlossenes Abendprogramm ergi
 
 ## Einbindung und Weltvarianten
 
-`public/motion/celebrate.js` enthält die gemeinsame Komponente. `kit.js` ergänzt sie innerhalb der bestehenden Ergebnisansicht für alle darauf aufbauenden Spiele. Poker verwendet denselben Helfer am bestätigten Handende; der kleine Adapter übernimmt öffentliche Sitz-/Spieler-IDs und Pot-Ergebnisse. Sitzende Nichtteilnehmer bleiben Zuschauer dieser Hand. Das zusätzliche Poker-Ergebnisfenster lässt sich schließen und verändert das Tisch-/Dock-Layout nicht.
+`public/motion/celebrate.js` enthält die gemeinsame Komponente. `kit.js` ergänzt sie innerhalb der bestehenden Ergebnisansicht für alle darauf aufbauenden Spiele. Poker verwendet denselben Helfer am bestätigten Handende; der kleine Adapter übernimmt öffentliche Sitz-/Spieler-IDs und Pot-Ergebnisse. Sitzende Nichtteilnehmer bleiben Zuschauer dieser Hand. Das zusätzliche Poker-Ergebnis lässt sich schließen. Seit 3.37.0 ist es eine eigene Zeile zwischen Tisch und Aktionsleiste (`public/games/poker/poker.css`) und nennt nur, wer gewonnen hat. Als Fenster über dem Tisch verdeckte es am Handy Meldung, Gewinner und den Knopf „Nächste Hand“, bei acht oder neun Personen auch am Computer Mitspieler.
 
 ```js
 // In einer eigenen Weltdatei registrieren, nicht in einer zentralen Klang-Sammeldatei:

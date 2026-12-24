@@ -32,25 +32,47 @@
 .kg-laser-huepfer .kg-main { background:radial-gradient(ellipse at top,#243c50,#131c26); }
 :is(.kg-broeckelboden,.kg-kronenjagd,.kg-laser-huepfer) .kg-hint { font-size:.83rem; }
 @media(max-width:640px) {
-  :is(.kg-broeckelboden,.kg-kronenjagd,.kg-laser-huepfer) .kg-main { padding:46px 10px 10px; align-content:start; }
+  :is(.kg-broeckelboden,.kg-kronenjagd,.kg-laser-huepfer) .kg-main { padding:10px; align-content:start; }
   :is(.kg-broeckelboden,.kg-kronenjagd,.kg-laser-huepfer) .kg-dock { padding:8px 10px calc(8px + env(safe-area-inset-bottom)); }
   :is(.kg-broeckelboden,.kg-kronenjagd,.kg-laser-huepfer) .kg-dock-in { gap:6px; }
-  .rt-wrap { gap:8px; } .rt-head { font-size:.75rem; display:grid; grid-template-columns:1fr auto; padding-right:56px; }
+  .rt-wrap { gap:8px; } .rt-head { font-size:.75rem; display:grid; grid-template-columns:1fr auto; }
   .rt-head #rt-state { grid-row:2; grid-column:1/-1; }
   .rt-head #rt-time { grid-row:1; grid-column:2; }
   .rt-label { font-size:.65rem; }
   .rt-scores li { padding:6px 8px; flex-basis:100px; } .rt-controls { gap:18px; }
   .ch-lobby .game-art,.ws-lobby .game-art { max-height:160px; }
   .ch-dock .rt-keyhint,.ws-dock .rt-keyhint { display:none; }
+}
+@media(max-width:640px) and (orientation:portrait) {
   .ch-dock .rt-pad,.ws-dock .rt-pad { grid-template-columns:repeat(5,44px); grid-template-rows:44px; }
   .ch-dock .rt-pad>.btn,.ws-dock .rt-pad>.btn { grid-area:auto; }
 }
 @media(max-height:550px) and (orientation:landscape) {
-  .rt-head { padding-right:56px; }
   .rt-scores,.rt-keyhint { display:none; }
-  .rt-pad { grid-template-columns:repeat(5,44px); grid-template-rows:44px; }
-  .rt-pad > .btn { grid-area:auto; }
-  .rt-jump { min-height:44px; }
   :is(.kg-broeckelboden,.kg-kronenjagd,.kg-laser-huepfer) .kg-hint-row { display:none; }
   :is(.kg-broeckelboden,.kg-kronenjagd,.kg-laser-huepfer) .kg-main { padding:8px 12px; }
+}
+/* Handy quer und andere flache Fenster (wie in game-design.css): Das Steuerkreuz steht neben dem Spielfeld, der Hinweis darunter.
+   Wer zwei Daumen braucht, bekommt das Spielfeld in die Mitte wie bei einer Handkonsole: links steuern, rechts die Taste. */
+@media(max-height:560px) and (min-width:520px) and (orientation:landscape) {
+  .kg-dock-in:has(.rt-pad,.ws-stick,.ex-stick) .kg-hint-row { order:1; }
+  .kg-dock-in:has(.rt-pad,.ws-stick,.ex-stick) .kg-hint { font-size:12px; font-weight:500; }
+  .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) { grid-template-columns:minmax(0,1fr); }
+  .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) > .kg-main { grid-area:3/1; padding:8px 156px 8px 190px; }
+  .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) > .kg-dock { grid-area:3/1; position:relative; z-index:1; padding:0 12px; border:0; background:none; box-shadow:none; overflow:visible; pointer-events:none; }
+  .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) > .kg-dock :is(.kg-dock-in,.kg-acts,.rt-controls,.ws-dock,.ex-dock) { height:100%; }
+  .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) > .kg-dock :is(.kg-acts,.rt-controls,.ws-dock,.ex-dock) { width:100%; flex-wrap:nowrap; justify-content:space-between; }
+  .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) > .kg-dock :is(button,.ws-stick,.ex-stick) { pointer-events:auto; }
+  .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) > .kg-dock .kg-hint-row { display:none; }
+  .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) :is(.rt-jump,.ws-primary,[data-g=ex-push]) { width:132px; min-width:0; height:92px; white-space:normal; }
+  .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) :is(.ws-stick,.ex-stick) { width:136px; height:136px; }
+  .kg[data-scene-layout] :is(.ws-stick,.ex-stick) > span { inset:8px; line-height:40px; }
+  .ws-gifts-controls .rt-controls { display:none; }
+  .kg[data-scene-layout] .rt-controls:has(> .arc-run) { flex-direction:column; gap:8px; } /* Stillgestanden: eine große Taste über die ganze Leiste */
+  .kg[data-scene-layout] .arc-run { width:100%; min-width:0; }
+  .kg[data-scene-layout]:has(.arc-two) > .kg-main,.kg[data-scene-layout]:has(.arc-lanes) > .kg-main { padding-inline:172px; }
+  .kg[data-scene-layout] .arc-two .arc-big { flex:0 0 148px; height:60%; }
+  .kg[data-scene-layout] .arc-lanes { grid-template-columns:72px 72px minmax(0,1fr) 72px 72px; align-items:center; max-width:none; }
+  .kg[data-scene-layout] .arc-pad { height:60%; }
+  .arc-pad:nth-child(3) { grid-column:4; }
 }

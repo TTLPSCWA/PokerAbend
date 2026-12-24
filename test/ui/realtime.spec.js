@@ -71,10 +71,11 @@ test('Kronenjagd: zwei Browser, Tastatur/Touch, kompakte Frames, Stoppen und Wie
     await page.screenshot({ path: info.outputPath('kronenjagd.png'), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const checkField = async () => {
-      const field = await page.locator('#rt-canvas').boundingBox(), dock = await page.locator('#kg-dock').boundingBox();
-      const clock = await page.locator('#rt-time').boundingBox(), help = await page.locator('.help-btn').boundingBox();
-      const overlap = clock.x < help.x + help.width && clock.x + clock.width > help.x && clock.y < help.y + help.height && clock.y + clock.height > help.y;
-      return field.y + field.height <= dock.y + 1 && dock.y + dock.height <= await page.evaluate(() => innerHeight) + 1 && !overlap;
+      const [field, dock, clock, help] = await Promise.all(['#rt-canvas', '#kg-dock', '#rt-time', '.help-btn'].map((sel) => page.locator(sel).boundingBox()));
+      // Die Steuerung steht hochkant unter dem Feld und quer daneben. Verdecken darf sie es nie.
+      const overlap = (a, b) => a.x < b.x + b.width - 1 && a.x + a.width > b.x + 1 && a.y < b.y + b.height - 1 && a.y + a.height > b.y + 1;
+      const { width, height } = page.viewportSize(), inside = (b) => b.x >= -1 && b.y >= -1 && b.x + b.width <= width + 1 && b.y + b.height <= height + 1;
+      return inside(field) && inside(dock) && !overlap(field, dock) && !overlap(clock, help) && !overlap(field, help);
     };
     await expect.poll(checkField).toBe(true);
     await page.setViewportSize({ width: 900, height: 450 });

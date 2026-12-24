@@ -151,3 +151,53 @@ export function measureLayout() {
     empty: empty.slice(0, 10), emptyCount: empty.length,
   };
 }
+
+// Läuft im Browser (page.evaluate). Sichtbarer Text am Spieltisch, über dem etwas Fremdes liegt, als „Text unter Element“.
+// So lagen das Schild „Nicht gewertet“ und das „?“ über Überschriften, Stationsnummern und Restzeiten (QC-F-1146, QC-F-1147).
+// Figuren und Karten auf beschrifteten Feldern, Sprechblasen und der Richtungspfeil gehören zum Spiel und zählen nicht.
+export function measureText() {
+  const PLAY = '.ch-piece, .ch-cell svg, .mo-token, .mo-theme-token, .life-car, .kc, .card, .die, .fan, .ks-bubble, .kt-dir';
+  const CHROME = 'dialog, .toast, #toast, .scene-backdrop, .rank-chip, .sr-only, script, style';
+  const root = document.querySelector('#game-root'), found = new Set();
+  if (!root?.getClientRects().length) return [];
+  // Auch was keine Klicks annimmt, kann Text verdecken: elementsFromPoint sieht es nur so.
+  const reveal = document.createElement('style');
+  reveal.textContent = '#game-root * { pointer-events: auto !important }';
+  document.head.append(reveal);
+  const seen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true });
+  const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 2).map((c) => '.' + c).join('');
+  // Malt das Element an dieser Stelle etwas, oder ist es nur ein durchsichtiger Kasten?
+  const paints = (e) => {
+    const s = getComputedStyle(e);
+    if (+s.opacity < .35) return false;
+    if (e instanceof SVGElement) return !['svg', 'g'].includes(e.tagName) && (e.tagName === 'text' || (s.fill !== 'none' && !/, 0\)$/.test(s.fill) && +s.fillOpacity > .35));
+    if (['IMG', 'CANVAS'].includes(e.tagName)) return true;
+    const alpha = /rgba\(.*, ([\d.]+)\)/.exec(s.backgroundColor);
+    return (alpha ? +alpha[1] > .5 : s.backgroundColor !== 'transparent') || /gradient/.test(s.backgroundImage) || [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+  };
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const box = node.parentElement, text = node.data.trim();
+    if (!text || !seen(box) || box.closest(CHROME) || box.closest(PLAY)) continue;
+    // Was Scrollbereiche und abschneidende Kästen vom Text übrig lassen
+    const clip = { l: 0, t: 0, r: innerWidth, b: innerHeight };
+    for (let e = box; e && e !== document.body; e = e.parentElement) {
+      if (getComputedStyle(e).overflow === 'visible') continue;
+      const r = e.getBoundingClientRect(), l = r.left + e.clientLeft, t = r.top + e.clientTop;
+      clip.l = Math.max(clip.l, l); clip.t = Math.max(clip.t, t); clip.r = Math.min(clip.r, l + (e.clientWidth || r.width)); clip.b = Math.min(clip.b, t + (e.clientHeight || r.height));
+    }
+    const range = document.createRange(); range.selectNodeContents(node);
+    for (const r of range.getClientRects()) {
+      const l = Math.max(r.left, clip.l), t = Math.max(r.top, clip.t), right = Math.min(r.right, clip.r), b = Math.min(r.bottom, clip.b);
+      if (right - l < 3 || b - t < 5) continue;
+      for (const x of [l + 2, (l + right) / 2, right - 2]) {
+        const above = [];
+        for (const e of document.elementsFromPoint(x, (t + b) / 2)) { if (e === box || box.contains(e) || e.contains(box)) break; above.push(e); }
+        const cover = above.find((e) => !e.closest(CHROME) && !e.closest(PLAY) && paints(e));
+        if (cover) found.add(`„${text.slice(0, 30)}“ (${name(box)}) unter ${name(cover)}`);
+      }
+    }
+  }
+  reveal.remove();
+  return [...found];
+}

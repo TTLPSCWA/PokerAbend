@@ -17,7 +17,7 @@
 .lw-controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: center; padding-top: 6px; }
 .lw-n { display: flex; align-items: center; gap: 10px; font-size: 22px; }
 .lw-n .btn { min-width: 44px; min-height: 44px; }
-.lw-faces { display: flex; gap: 6px; }
+.lw-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .lw-faces .die { --d: 40px; }
 
 /* Spielwelt: geheimer Würfelclub – dunkles Leder, kupferne Gebotsplakette, persönlicher Becher abgesetzt */

@@ -55,10 +55,73 @@ Zusätzlich wirken Höhen- und Seitenverhältnis-Bedingungen: `max-height: 480�
 
 ### Integration (B24-C)
 
-- Querformat-Tischlayout ab 520 px in `game-design.css` und den abhängigen Spielregeln (Kartenwelten, Farbenchaos, Scotland Yard, Stapelrennen, Zehn Etappen); Navigationssymbole bleiben darin sichtbar.
+- Querformat-Tischlayout ab 520 px (seit 3.37.0 für alle Spiele) in `game-design.css` und den abhängigen Spielregeln (Kartenwelten, Farbenchaos, Scotland Yard, Stapelrennen, Zehn Etappen); Navigationssymbole bleiben darin sichtbar.
 - Spielwelt-Bühne (`world-kit.css`, 29 Spiele): schlanker Kopf auf niedrigen Handys, breitere Bühne auf großen Monitoren.
 - Monopoly und Spiel des Lebens: Spielfläche scrollt bei wenig Höhe, statt Werkzeugleiste und Landschaft abzuschneiden.
 - Karten (`.kc`) und Würfel (`.die`) skalieren ab 1800 × 1000 mit der kürzeren Bildschirmseite; der Dockinhalt bleibt höchstens 1800 px breit und mittig.
+
+## Rahmen, Querformat und Feldgrößen seit 3.37.0 (RF-17)
+
+Auslöser waren Schilder und Knöpfe, die über dem Spielfeld lagen: „Nicht gewertet“ verdeckte je nach Fenster in rund 60 von 96 Spielen Text, das „?“ in rund 40. Zwei Regeln verhindern das jetzt für alle Spiele:
+
+1. **Was zum Rahmen gehört, hat einen eigenen Platz** und liegt nie über der Spielfläche.
+2. **Wird der Platz knapp, wird zuerst das Unwichtige kleiner**, nicht das Spielfeld: Schmuck, doppelte Angaben, Überschriften, dann Bilder der Mitspieler. Name, Stand und Restzeit bleiben.
+
+### Was wo steht
+
+| Element | Platz | Wo es steht |
+| --- | --- | --- |
+| Schild „Gewertet / Nicht gewertet“ | Kopfleiste, links vom Spielnamen. Reicht die Breite nicht, geht der Name vor. Der ganze Satz steht unter „Stand“ und zum Vorlesen am Tisch | `titleRow`, `rankedHint` in `public/game-design.js` |
+| Status und Restzeit | Kopfleiste, bei Bedarf zweizeilig. Die Leiste wird dadurch nicht höher | `.meta-sub` in `public/style.css` |
+| „?“ | Am rechten Ende der Spielerleiste, deren durchsichtiger Rand ihm Platz hält. Nur der große Rundtisch hat keine Leiste, dafür freie Ecken | `.kg > .help-btn` in `public/style.css` |
+| Schnee und Musik der Winterwelten | Spielerleiste, links vom „?“ | `public/games/card-worlds/pilot-winter.css` |
+| Wertung nach einer Pokerhand | Eigene Zeile zwischen Tisch und Aktionsleiste, quer unter der Leiste | `public/games/poker/poker.css` |
+| Hinweis „Spiel pausiert“ | Liegt über Kopf und Spielerleiste. Bewusste Ausnahme: Das Spiel steht dabei still | `public/game-pause.css` |
+
+Die Spielerleiste rückt bei jedem Zugwechsel zu dem, der dran ist (`showTurn` in `public/games/kit.js`). Dazwischen bleibt sie, wie man sie geschoben hat.
+
+### Flache Fenster
+
+Unter 560 px Höhe und ab 520 px Breite, also Handy quer und 200 % Zoom, stehen Spielfläche und Aktionsleiste **in allen Spielen** nebeneinander (`public/game-design.css`). Vorher galt das nur für Spieltische; Partyspiele und Arenen hatten dort 29 bis 110 px Höhe, jetzt mindestens 250.
+
+- **Bretter** bekommen die ganze Höhe, die Spielerleiste wandert über die Aktionsleiste.
+- **Spiele für zwei Daumen** (Springen, Stoßen, Bombe, Rhythmus, Geschenke) sehen aus wie eine Handkonsole: links Steuerkreuz, rechts Taste, das Feld dazwischen (`public/games/realtime.css`).
+
+### Pokertisch
+
+`placeSeats` in `public/games/poker/poker.js` verteilt die Plätze nach jedem Stand und nach jeder Größenänderung. Ausgehend von einer Ellipse rückt jedes Schild so weit, bis es über keinem anderen, nicht über Pot, Karten, Meldung oder „?“ liegt und ganz im Tischbereich bleibt. Gerechnet wird mit der gezeichneten Größe. Passt es am Handy trotzdem nicht, werden die Schilder flach und verlieren das Bild. Die Stärke eines Bots steht klein an seinem Bild statt neben dem Namen.
+
+Der Tisch ist am Tablet immer gleich groß, egal wie hoch die Aktionsleiste gerade ist. Knöpfe wie „Nächste Hand“ stehen in kleinen Fenstern in der Aktionsleiste, weil sie auf dem Filz abgeschnitten wären.
+
+Grenze: Zu neunt auf 320 × 568 können sich zwei Schilder mit aufgedeckten Karten am Handende berühren. Namen und Chips bleiben lesbar.
+
+### Felder unter 44 Pixeln
+
+44 × 44 px sind das Ziel (WCAG 2.5.5, Stufe AAA), 24 × 24 px die Pflicht (WCAG 2.5.8, Stufe AA). Felder werden nie so vergrößert, dass sie übereinanderliegen: Ein Zug ist nicht rückgängig zu machen, ein Tipp auf die Grenze darf nicht beim Nachbarn landen. Kleinste Kante eines Feldes in Pixeln, abgerundet:
+
+| Brett | 320 × 568 | 360 × 800 | 390 × 844 | 640 × 360 | 844 × 390 | 1024 × 768 | 1280 × 720 | Grund |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Reversi | 30 | 44 | 47 | 30 | 33 | 45 | 39 | 8 Felder, ganzes Brett ohne Scrollen |
+| Dame | 31 | 45 | 48 | 32 | 35 | 47 | 41 | wie Reversi |
+| Schach | 39 | 44 | 47 | 32 | 34 | 40 | 40 | dazu Uhren und Mitschrift |
+| Mühle | 35 | 44 | 51 | 34 | 35 | 39 | 35 | Punkte liegen 1/7 der Brettbreite auseinander |
+| Vier gewinnt (Spalten) | 37 | 47 | 51 | 41 | 44 | 57 | 49 | 7 Spalten, dafür über 200 px hoch |
+| Schiffe versenken | 28 | 32 | 35 | 24 | 24 | 28 | 28 | 10 Felder und eine Spalte für die Zahlen |
+
+Bis 3.36.0 waren es am Handy zum Beispiel 19 px bei Reversi, 15 px bei Reversi quer und 14 px bei Schiffe versenken quer.
+
+- **Hochkant ab 360 px Breite** erreichen alle Bretter außer Schiffe versenken 44 px. Dafür reichen sie dort von Rand zu Rand.
+- **Quer** zählt die Höhe: 390 px geteilt durch acht Felder und Kopfleiste ergeben höchstens 42. Das Handy hochkant zu drehen, macht die Felder größer.
+- **Schiffe versenken** feuert erst mit einem zweiten Tipp auf „Feuer“. Wer danebentippt, wählt einfach ein anderes Feld.
+- **Gebietskampf und Städtehandel** zeigen am Handy zuerst einen vergrößerten Ausschnitt; die Zoomknöpfe sind 44 px groß.
+- **Zoom mit zwei Fingern** ist überall erlaubt.
+
+Geprüft und verworfen: das nächstgelegene Feld annehmen, wenn jemand auf die Linie tippt (bei unumkehrbaren Zügen zu riskant), und eine Lupe unter dem Finger (verdeckt genau die Felder, um die es geht).
+
+### So wird es geprüft
+
+- `test/ui/table-frame.spec.js`, `test/ui/poker-small.spec.js` und `test/ui/board-size.spec.js` bei jedem Browser-Lauf.
+- `measureText` in `test/ui/responsive-measure.js` findet Text, über dem etwas anderes liegt. Einmal pro Woche läuft das über alle Spiele und 16 Größen ([Langzeitprüfungen](../langzeit-qa.md)). Spielsteine, Karten und Sprechblasen zählen nicht als Hindernis: Eine Figur steht auf ihrem Feld.
 
 ## Unterstützte Viewports und Testmatrix
 
@@ -122,7 +185,7 @@ Schnelle Folgen von Größenereignissen werden zu einem Neuzeichnen pro Bild zus
 - **Zweizeilige Kopfleiste unter 1000 px** ist Teil des Redesigns und bleibt. Auf 320 × 568 bleibt die Spielfläche deshalb knapp; Poker gleicht das über das kompaktere Dock aus.
 - **Backgammon:** Liegen sechs oder mehr Steine auf einer Zunge, wird die Zungenreihe höher als ihre Brett-Hälfte; der überstehende Teil ist unsichtbare Trefferfläche (die Darstellung zeigt fünf Steine und „+1“). Zustandsabhängig, ohne sichtbare Auswirkung, unverändert gelassen.
 - **Monopoly am Handy** nutzt bewusst eine verschieb- und zoombare Brettansicht (keine Änderung).
-- **Unter 375 px** dürfen einzelne Ziele unter 44 px fallen, nie unter 24 px (WCAG 2.5.8 AA), z. B. die Spalten bei Vier gewinnt (dafür über 250 px hoch).
+- **Felder unter 44 px:** nie unter 24 px, mit Gründen je Brett unter [„Felder unter 44 Pixeln“](#felder-unter-44-pixeln).
 - **Vergrößerte Standardschrift des Browsers:** Mit 24 px statt 16 px (echte Firefox-Einstellung) bleiben Startseite und Mau-Mau ohne Überbreite oder Abschneiden. Der Text wächst aber kaum mit, weil die Oberflächen überwiegend Pixelwerte nutzen. Wirksam ist Browser-Zoom (bis 200 % geprüft, WCAG 1.4.4). Eine Umstellung auf `rem` wäre ein eigener Folgeauftrag.
 - **Firefox und WebKit** sind seit B07 automatisch geprüft (Playwright, Desktop und Touch). **iOS Safari auf echter Hardware** ist damit nicht abgenommen; die Playwright-WebKit-Engine ist nicht Safari auf einem iPhone.
 

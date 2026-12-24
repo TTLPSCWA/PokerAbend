@@ -306,9 +306,11 @@ socket.on('nudge', (n) => { if (session?.game === 'poker' || session?.game === '
 
 
 // ---------- Darstellung ----------
-// Hochformat (Handy, Tablet hochkant): hoher Tisch. Muss zu den Media-Queries in style.css passen.
+// Hochformat (Handy, Tablet hochkant): hoher Tisch. Kleine Schilder am Handy, hochkant und quer. Beides muss zu den Media-Queries in poker.css passen.
 const PORTRAIT = '(max-width: 1100px) and (orientation: portrait)';
-const COMPACT = '(max-width: 640px)';
+const COMPACT = '(max-width: 640px), (max-width: 1100px) and (max-height: 560px) and (orientation: landscape)';
+// In flachen Fenstern wäre ein Knopf auf dem Filz abgeschnitten, nach einer Hand auch in schmalen: Dann stehen dort schon Karten und eine lange Meldung.
+const FLAT = '(max-height: 560px)', SMALL = `(max-width: 900px), ${FLAT}`;
 // Punkte auf einer leicht eckigen Ellipse, gleichmäßig nach Bogenlänge verteilt (unten beginnend, im Uhrzeigersinn).
 // So liegen die Panels überall gleich weit auseinander statt sich oben und unten zu drängen.
 function ringPoints(n, aspect) {
@@ -329,41 +331,86 @@ function ringPoints(n, aspect) {
   }
   return out;
 }
-// Wer sitzt, sieht nur besetzte Plätze – man selbst unten. Zuschauer sehen alle 9 Plätze, um sich hinzusetzen.
-function seatLayout() {
-  const portrait = matchMedia(PORTRAIT).matches;
-  const mySeat = S.you?.seat;
-  const iAmSeated = mySeat !== null && mySeat !== undefined;
-  const seated = S.seats.filter(Boolean).length;
-  const showEmpty = !iAmSeated && seated < S.settings.maxPlayers;
-  const base = iAmSeated ? mySeat : 0;
-  const list = [];
-  for (let k = 0; k < 9; k++) { const i = (base + k) % 9; if (S.seats[i] || showEmpty) list.push(i); }
-  const t = $('#table');
-  const aspect = t.offsetHeight / Math.max(1, t.offsetWidth);
-  const rx = portrait ? 42 : 50, ry = portrait ? 47 : 51;
-  const pos = {};
-  ringPoints(list.length, aspect).forEach(([ux, uy], k) => { pos[list[k]] = { x: 50 + rx * ux, y: 50 + ry * uy }; });
-  return pos;
+const onTable = (r, T) => ({ l: r.left - T.left, t: r.top - T.top, r: r.right - T.left, b: r.bottom - T.top });
+/** Was in der Tischmitte zu lesen ist: Pot, Gemeinschaftskarten, „Du bist dran“ und, wenn message gesetzt ist, die Zeilen der Meldung.
+ *  Neben kurzen Zeilen ist am kleinen Tisch oft der einzige freie Platz. */
+function tableMiddle(T, message = true) {
+  const found = $$('#board, .pot-box, .turn-banner').map((e) => e.getBoundingClientRect());
+  if (message) for (const e of $$('#felt-msg > *')) { const lines = document.createRange(); lines.selectNodeContents(e); found.push(...lines.getClientRects()); }
+  return found.filter((r) => r.width && r.left < T.right && r.right > T.left).map((r) => onTable(r, T));
+}
+/** Die gezeigten Plätze im Uhrzeigersinn, man selbst zuerst (unten). Zuschauer sehen auch die freien, um sich hinzusetzen. */
+function seatList() {
+  const mySeat = S.you?.seat, iAmSeated = mySeat !== null && mySeat !== undefined;
+  const showEmpty = !iAmSeated && S.seats.filter(Boolean).length < S.settings.maxPlayers;
+  return Array.from({ length: 9 }, (_, k) => ((iAmSeated ? mySeat : 0) + k) % 9).filter((i) => S.seats[i] || showEmpty);
+}
+/** Plätze rund um den Tisch: auf einer Ellipse und von dort so weit verschoben, dass kein Schild über einem anderen, über dem „?“ oder über der Tischmitte liegt
+ *  und jedes ganz im Tischbereich bleibt. Es zählt die gezeichnete Größe: Wer Karten zeigt, braucht mehr Platz. Liefert false, wenn es nicht passt. */
+function spreadSeats(message) {
+  const t = $('#table'), T = t.getBoundingClientRect(), width = Math.max(1, t.offsetWidth), height = Math.max(1, t.offsetHeight), aspect = height / width;
+  const area = t.parentElement, room = { l: -t.offsetLeft, r: area.clientWidth - t.offsetLeft, t: -t.offsetTop, b: area.clientHeight - t.offsetTop - 10 }; // unten ragt noch „Fold“ oder „Gewinnt“ heraus
+  // Hochkant liegen die Schilder am Tablet auf dem Tisch. Je breiter er ist, desto weiter rücken sie an den Rand wie im Querformat.
+  const upright = matchMedia(PORTRAIT).matches && !matchMedia(COMPACT).matches;
+  const rx = width * (upright ? .42 + .08 * Math.min(1, Math.max(0, (1 - aspect) / .35)) : .5), ry = height * (upright ? .47 : .51);
+  const list = seatList(), points = ringPoints(list.length, aspect), middle = tableMiddle(T, message);
+  const all = list.map((i, k) => { const el = $(`#seats > [data-place="${i}"]`), [ux, uy] = points[k]; return { el, ux, uy, w: el.offsetWidth / 2 + 1, h: el.offsetHeight / 2, x: width / 2 + rx * ux, y: height / 2 + ry * uy }; });
+  const seats = all.filter((p) => p.el.offsetWidth), pairs = seats.flatMap((a, k) => seats.slice(k + 1).map((b) => [a, b]));
+  const put = (p, x, y) => {
+    p.x = Math.max(0, room.l + p.w, Math.min(width, room.r - p.w, x));
+    p.y = Math.max(room.t + p.h, Math.min(room.b - p.h, y));
+  };
+  const over = (p, m) => ({ x: Math.min(p.x + p.w, m.r) - Math.max(p.x - p.w, m.l), y: Math.min(p.y + p.h, m.b) - Math.max(p.y - p.h, m.t) });
+  const box = (p) => ({ l: p.x - p.w, r: p.x + p.w, t: p.y - p.h, b: p.y + p.h });
+  const mark = $('.table-wrap > .help-btn'), rim = mark.clientLeft > 2 ? mark.clientLeft : 0, m = onTable(mark.getBoundingClientRect(), T), help = { l: m.l + rim, r: m.r - rim, t: m.t + rim, b: m.b - rim };
+  for (const p of seats) put(p, p.x, p.y);
+  for (let round = 0; round < 10; round++) {
+    // Aus der Tischmitte: links und rechts nach außen, oben nach oben, unten nach unten
+    for (const p of seats) for (const m of middle) {
+      const { x, y } = over(p, m); if (x <= 0 || y <= 0) continue;
+      if (Math.abs(p.ux) > .3) put(p, p.ux < 0 ? m.l - p.w : m.r + p.w, p.y); else put(p, p.x, p.uy < 0 ? m.t - p.h : m.b + p.h);
+    }
+    // Nachbarn rücken auf dem kürzeren Weg auseinander.
+    for (const [a, b] of pairs) {
+      const { x, y } = over(a, box(b)); if (x <= 0 || y <= 0) continue;
+      const dx = x < y ? (x + 2) / 2 * (a.x < b.x ? 1 : -1) : 0, dy = x < y ? 0 : (y + 2) / 2 * (a.y < b.y ? 1 : -1);
+      put(a, a.x - dx, a.y - dy); put(b, b.x + dx, b.y + dy);
+    }
+    for (const p of seats) { const { x, y } = over(p, help); if (x > 0 && y > 0) put(p, x < y ? p.x - x : p.x, x < y ? p.y : p.y + y); }
+  }
+  for (const p of all) { p.el.style.left = `${p.x / width * 100}%`; p.el.style.top = `${p.y / height * 100}%`; }
+  const clash = (p, m) => { const { x, y } = over(p, m); return x > 4 && y > 4; };
+  return !pairs.some(([a, b]) => clash(a, box(b))) && !seats.some((p) => middle.some((m) => clash(p, m)));
 }
 
 // Einsätze, Blind-Chips und Dealer-Puck an den gemessenen Panels ausrichten – ohne Überlappung mit Board, Pot,
 // Text, Karten oder anderen Panels. Für jedes Teil gibt es mehrere Ausweichpositionen, die erste freie gewinnt.
 function placeExtras(h) {
   const T = $('#table').getBoundingClientRect();
-  const rel = (r) => ({ l: r.left - T.left, t: r.top - T.top, r: r.right - T.left, b: r.bottom - T.top });
-  const obstacles = [];
+  const rel = (r) => onTable(r, T);
+  const obstacles = tableMiddle(T);
   const addObs = (sel) => $$(sel).forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && getComputedStyle(e).display !== 'none') obstacles.push(rel(r)); });
-  addObs('#board'); addObs('.pot-box'); addObs('.felt-msg > *'); addObs('.seat .plate'); addObs('.seat-cards .card'); addObs('.empty-seat');
+  addObs('.seat .plate'); addObs('.seat-cards .card'); addObs('.empty-seat');
   const pad = 3;
-  const free = (c, w, hh) => {
+  // Wie viel eine Stelle verdecken würde: 0 = frei, unendlich = neben dem Tisch
+  const hidden = (c, w, hh) => {
     const b = { l: c.x - w / 2 - pad, r: c.x + w / 2 + pad, t: c.y - hh / 2 - pad, b: c.y + hh / 2 + pad };
-    if (b.l < 6 || b.t < 6 || b.r > T.width - 6 || b.b > T.height - 6) return false;
-    return !obstacles.some((o) => b.l < o.r && o.l < b.r && b.t < o.b && o.t < b.b);
+    if (b.l < 6 || b.t < 6 || b.r > T.width - 6 || b.b > T.height - 6) return Infinity;
+    return obstacles.reduce((sum, o) => sum + Math.max(0, Math.min(b.r, o.r) - Math.max(b.l, o.l)) * Math.max(0, Math.min(b.b, o.b) - Math.max(b.t, o.t)), 0);
   };
   const take = (c, w, hh) => obstacles.push({ l: c.x - w / 2, r: c.x + w / 2, t: c.y - hh / 2, b: c.y + hh / 2 });
-  const pick = (cands, w, hh) => cands.find((c) => free(c, w, hh)) || cands[0];
   const cx = T.width / 2, cy = T.height / 2;
+  // Die erste freie Stelle, sonst die nächste freie auf dem Filz, sonst die, an der am wenigsten verdeckt wird
+  const pick = (cands, w, hh) => {
+    const cost = cands.map((c) => hidden(c, w, hh)), least = Math.min(...cost), best = cands[Math.max(0, cost.indexOf(least))];
+    if (!least) return best;
+    let near = null;
+    for (let x = 20; x < T.width; x += 10) for (let y = 20; y < T.height; y += 10) {
+      const away = Math.hypot(x - cands[0].x, y - cands[0].y);
+      if (((x - cx) / (cx - 14)) ** 2 + ((y - cy) / (cy - 14)) ** 2 < 1 && (!near || away < near.away) && !hidden({ x, y }, w, hh)) near = { x, y, away };
+    }
+    return near || best;
+  };
   const anchors = {}; // Platz → { px, py, ux, uy, e, bet }
   for (const plate of $$('.seat .plate')) {
     const seatEl = plate.closest('[data-seat]');
@@ -389,6 +436,8 @@ function placeExtras(h) {
     { x: a.px, y: a.py - Math.sign(a.uy || 1) * (a.hh + hh / 2 + 8) },
     { x: a.px - Math.sign(a.ux || 1) * (a.hw + w / 2 + 8), y: a.py },
     { x: a.px + Math.sign(a.ux || 1) * 0, y: a.py + Math.sign(a.uy || 1) * (a.hh + hh / 2 + 8) },
+    // Neben der inneren Ecke des Schilds, falls darunter schon der Pot liegt
+    ...[1, -1].map((side) => ({ x: a.px + side * (a.hw + w / 2 + 8), y: a.py - Math.sign(a.uy || 1) * a.hh })),
   ];
   // 1. Einsätze
   for (const el of $$('#seats .bet')) {
@@ -403,7 +452,7 @@ function placeExtras(h) {
     const b = a.bet || inward(a, 60, 24, 0);
     const px = -a.uy, py = a.ux; // senkrecht zur Richtung zur Tischmitte
     const out = [];
-    for (const k of [1, -1]) for (const dist of [48, 66, 86]) out.push({ x: b.x + px * dist * k, y: b.y + py * dist * k });
+    for (const k of [1, -1]) for (const dist of [48, 66, 86, 110, 140]) out.push({ x: b.x + px * dist * k, y: b.y + py * dist * k });
     out.push(inward(a, s, s, 0), inward(a, s, s, 30), ...sideOf(a, s, s));
     return out;
   };
@@ -427,14 +476,12 @@ function blindMarker(hand, seat) {
 const RING = 138.2; // Umfang des Timer-Rings (r = 22)
 const ringSVG = '<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-bg" cx="24" cy="24" r="22"/><circle class="ring-fg" cx="24" cy="24" r="22" stroke-dasharray="138.2" stroke-dashoffset="0"/></svg>';
 
-// „Gewertet“ hängt von den Mitspielern ab und kann sich mit jedem Stand ändern, das Bild dahinter nicht.
+// Ob die Runde zählt, hängt von den Mitspielern ab und kann sich mit jedem Stand ändern, das Bild dahinter nicht.
 function renderRankNote() {
-  const html = GameDesign.rankedChip(), note = $('.table-wrap > .rank-chip');
-  if (note?.shownNote === html) return;
+  const html = GameDesign.rankedHint('sr-only'), note = $('.table-wrap > [data-ranked]');
+  if ((note?.outerHTML || '') === html) return;
   note?.remove();
-  if (!html) return;
   $('.table-wrap > .scene-backdrop').insertAdjacentHTML('afterend', html);
-  $('.table-wrap > .rank-chip').shownNote = html;
 }
 function render() {
   if (!S || S.code !== session?.code || !pokerTableVisible()) return;
@@ -451,7 +498,7 @@ function render() {
   const h = S.hand;
   const b = S.blinds;
   const levels = b.mode !== 'off';
-  $('#meta').innerHTML = I18n.html`<div class="blinds"><small>Blinds${levels ? I18n.html` · Level ${b.level}` : ''}</small>${amt(b.sb)} / ${amt(b.bb)}</div>
+  $('#meta').innerHTML = I18n.html`${GameDesign.titleRow(I18n.html`<small>Blinds${levels ? I18n.html` · Level ${b.level}` : ''}</small>${amt(b.sb)} / ${amt(b.bb)}`)}
     <div class="meta-sub">${h ? I18n.html`Hand #${h.no} · ${I18n.language === 'en' && h.street === 'done' ? 'Hand complete' : STREET[h.street]}` : I18n.t('Noch keine Hand')}${S.frozen ? I18n.html(' · <b>Angehalten</b>') : S.paused ? I18n.html(' · <b>Pause</b>') : ''}${levels ? blindNote(b) : ''}</div>`;
   const fb = $('#freeze-btn');
   fb.hidden = !S.you?.isHost || !S.started;
@@ -461,11 +508,11 @@ function render() {
   fb.setAttribute('aria-label', fb.title);
   document.body.classList.toggle('frozen', !!S.frozen);
   artPoker();
-  renderTable();
+  // Der Tisch füllt den Platz, den die Aktionsleiste lässt, und verteilt danach die Plätze.
   renderDock();
   document.documentElement.style.setProperty('--dock-h', $('#dock').offsetHeight + 'px');
-  // Erst jetzt steht die Tischgröße fest. Der Dealer-Puck bleibt dasselbe Element und gleitet deshalb.
-  placeExtras(h && S.seats[h.button] ? h : null);
+  renderTable();
+  placeSeats();
   if (panel) renderPanel();
   renderSeb();
   checkGifts();
@@ -492,9 +539,21 @@ function blindNote(b) {
   return I18n.html` · Nächstes Level ${when} – ${amt(n.sb)}/${amt(n.bb)}`;
 }
 
+/** Wie es zwischen den Händen weitergeht: als Text oder als Knopf. inDock: Der Knopf steht in der Aktionsleiste statt auf dem Filz. */
+function betweenHands() {
+  const h = S.hand, host = S.you?.isHost, inDock = matchMedia(h ? SMALL : FLAT).matches;
+  if (S.frozen || (h && !h.done)) return {};
+  if (!h) return host && S.seats.filter(Boolean).length >= 2 ? { inDock, button: I18n.html('<button class="btn btn-brass" data-do="start">Spiel starten</button>') } : {};
+  const next = S.nextAt ? Math.max(0, Math.ceil((S.nextAt - gameNow(S)) / 1000)) : null, small = inDock ? '' : ' btn-sm';
+  if (S.paused) return { text: 'Pause – der Host macht weiter' };
+  if (next !== null) return { text: I18n.html`Nächste Hand in <span data-countdown>${next}</span> s` };
+  if (S.partyProgram && S.partyProgram.status !== 'stopped') return { inDock, button: S.partyProgram.status === 'between' && host ? I18n.html`<button class="btn btn-brass${small}" data-program="next">Nächstes Programm-Spiel</button>` : I18n.html`<button class="btn${small}" data-program="stand">Abendwertung</button>` };
+  if (host) return { inDock, button: I18n.html`<button class="btn btn-brass${small}" data-do="nextHand">Nächste Hand</button>` };
+  return { text: S.settings.autoNext ? '' : 'Der Host startet die nächste Hand' };
+}
 function renderTable() {
   const h = S.hand;
-  const pos = seatLayout();
+  const compact = matchMedia(COMPACT).matches;
   const winning = new Set();
   const winners = new Map(); // Platz → gewonnener Betrag
   if (h?.done && h.result) {
@@ -526,23 +585,18 @@ function renderTable() {
   $('#board').innerHTML = html;
 
   // Nachricht auf dem Filz
+  const step = betweenHands();
   let msg = '';
   if (S.frozen) {
     msg = I18n.html`<div class="big">${ICON.pause} Angehalten</div><div class="sub">${S.you?.isHost ? I18n.html('Mit <b>Weiterspielen</b> oben geht es genau hier weiter.') : I18n.content('Der Host hat das Spiel angehalten. Gleich geht es weiter.', 'The host has paused the game. It will continue shortly.')}</div>`;
   } else if (!h || (!S.started && !h)) {
     const seated = S.seats.filter(Boolean).length;
     msg = S.you?.isHost
-      ? `<div class="big">${seated < 2 ? I18n.content('Warte auf Mitspieler', 'Waiting for players') : I18n.content('Alle da?', 'Everyone here?')}</div><div class="sub">${seated < 2 ? I18n.content('Teil den Link oben – sobald 2 sitzen, kannst du starten.', 'Share the link at the top – you can start once 2 are seated.') : I18n.html`<button class="btn btn-brass" data-do="start">Spiel starten</button>`}</div>`
+      ? `<div class="big">${seated < 2 ? I18n.content('Warte auf Mitspieler', 'Waiting for players') : I18n.content('Alle da?', 'Everyone here?')}</div><div class="sub">${seated < 2 ? I18n.content('Teil den Link oben – sobald 2 sitzen, kannst du starten.', 'Share the link at the top – you can start once 2 are seated.') : step.inDock ? '' : step.button}</div>`
       : I18n.html`<div class="big">Gleich geht’s los</div><div class="sub">Der Host startet das Spiel.</div>`;
   } else if (h.done && h.result) {
     const lines = h.result.pots.map((p, i) => `<div class="${i ? 'sub' : 'big'}">${esc(p.names.join(' & '))} ${I18n.language === 'en' ? (p.winners.length > 1 ? 'share' : 'wins') : (p.winners.length > 1 ? 'teilen sich' : 'gewinnt')} ${amt(p.amount)}${p.hand ? (I18n.language === 'en' ? ` with ${esc(pokerHandEnglish(p.hand))}` : I18n.html` mit ${esc(p.hand)}`) : ''}</div>`);
-    const next = S.nextAt ? Math.max(0, Math.ceil((S.nextAt - gameNow(S)) / 1000)) : null;
-    let sub = '';
-    if (S.paused) sub = 'Pause – der Host macht weiter';
-    else if (next !== null) sub = I18n.html`Nächste Hand in <span data-countdown>${next}</span> s`;
-    else if (S.partyProgram && S.partyProgram.status !== 'stopped') sub = S.partyProgram.status === 'between' && S.you?.isHost ? I18n.html('<button class="btn btn-brass btn-sm" data-program="next">Nächstes Programm-Spiel</button>') : I18n.html('<button class="btn btn-sm" data-program="stand">Abendwertung</button>');
-    else if (S.you?.isHost) sub = I18n.html('<button class="btn btn-brass btn-sm" data-do="nextHand">Nächste Hand</button>');
-    else if (!S.settings.autoNext) sub = 'Der Host startet die nächste Hand';
+    const sub = step.text || (step.inDock ? '' : step.button);
     msg = lines.join('') + afterOddsHTML(h) + (sub ? `<div class="sub" style="margin-top:6px">${sub}</div>` : '');
   } else if (!h.done && S.paused) {
     msg = I18n.html('<div class="sub">Pause nach dieser Hand</div>');
@@ -550,17 +604,14 @@ function renderTable() {
   $('#felt-msg').innerHTML = msg;
 
   // Plätze
-  const compact = matchMedia(COMPACT).matches;
   const mySeat = S.you?.seat;
   const iAmSeated = mySeat !== null && mySeat !== undefined;
   const seatedCount = S.seats.filter(Boolean).length;
   let seatsHTML = '';
-  for (const [key, p] of Object.entries(pos)) {
-    const i = Number(key);
+  for (const i of seatList().sort((a, b) => a - b)) {
     const s = S.seats[i];
-    const style = `left:${p.x}%;top:${p.y}%`;
     if (!s) {
-      seatsHTML += `<div class="empty-seat" style="${style}">${!iAmSeated && seatedCount < S.settings.maxPlayers ? I18n.html`<button class="sit-btn" data-sit="${i}" aria-label="Hier sitzen" ${S.you?.sitLocked ? 'disabled title="Du setzt noch eine Hand aus"' : ''}><span class="plus" aria-hidden="true">+</span><span class="long">Hier sitzen</span></button>` : '<div class="empty-dot"></div>'}</div>`;
+      seatsHTML += `<div class="empty-seat" data-place="${i}">${!iAmSeated && seatedCount < S.settings.maxPlayers ? I18n.html`<button class="sit-btn" data-sit="${i}" aria-label="Hier sitzen" ${S.you?.sitLocked ? 'disabled title="Du setzt noch eine Hand aus"' : ''}><span class="plus" aria-hidden="true">+</span><span class="long">Hier sitzen</span></button>` : '<div class="empty-dot"></div>'}</div>`;
       continue;
     }
     const turn = h && !h.done && h.toAct === i;
@@ -592,19 +643,20 @@ function renderTable() {
     if (h && !h.done && !s.folded && !s.allIn && ['Check', 'Call', 'Bet', 'Raise'].includes(s.lastAction)) {
       act = `<span class="plaque act ${['Bet', 'Raise'].includes(s.lastAction) ? 'gold' : ''} ${fx('lastAction')}">${esc(s.lastAction)}</span>`;
     }
+    const win = won ? `<span class="p-win ${justDone ? 'pop' : ''} ${big ? 'big' : ''}">+${amt(won)}</span>` : '', inPlate = compact || showing; // sonst groß über dem Schild; dort liegen aufgedeckte Karten, und am Handy ist kein Platz
     const handName = h?.done && h.result?.hands?.[i] ? `<div class="p-hand">${esc(I18n.language === 'en' ? pokerHandEnglish(h.result.hands[i]) : h.result.hands[i])}</div>` : '';
-    seatsHTML += `<div class="${cls}" style="${style}" data-seat="${i}">
+    seatsHTML += `<div class="${cls}" data-seat="${i}" data-place="${i}">
       <div class="seat-cards">${cards}</div>
       <div class="plate">
         <div class="av-wrap">${ringSVG}<div class="avatar">${avatarHTML(s)}</div></div>
         <div class="p-info">
           <div class="p-name"><span>${esc(s.name)}</span>${typeof botBadgeHTML==='function'?botBadgeHTML(S,s.id):''}${s.isHost ? I18n.html`${ICON.crown}<span class="sr-only">(Host)</span>` : ''}</div>
-          <div class="p-stack-line"><div class="p-stack"><span class="chip c5" aria-hidden="true"></span>${amt(s.stack)}</div>${blindMarker(h, i)}</div>
+          <div class="p-stack-line"><div class="p-stack"><span class="chip c5" aria-hidden="true"></span>${amt(s.stack)}</div>${inPlate ? win : ''}${blindMarker(h, i)}</div>
           ${compact && s.bet > 0 ? I18n.html`<div class="p-bet" aria-label="Einsatz ${amt(s.bet)}">↳ ${amt(s.bet)}</div>` : ''}
           ${handName}
         </div>
         ${act}${status}${nudge}
-        ${won ? `<span class="p-win ${justDone ? 'pop' : ''} ${big ? 'big' : ''}">+${amt(won)}</span>` : ''}
+        ${inPlate ? '' : win}
       </div>
     </div>`;
     // Am Handy steht der Einsatz im Namensschild – auf dem kleinen Tisch ist kein Platz für eigene Chips
@@ -613,10 +665,36 @@ function renderTable() {
   $('#seats').innerHTML = seatsHTML;
 }
 
+/** Die Meldung unter den Karten endet vor den Schildern und Karten links und rechts davon. */
+function fitMessage() {
+  const msg = $('#felt-msg'), T = $('#table').getBoundingClientRect(), center = T.left + T.width / 2;
+  if (!msg.firstElementChild) return;
+  const beside = $$('.seat .plate, .seat-cards .card, .empty-seat').map((e) => e.getBoundingClientRect()).filter((r) => r.width && (r.right < center || r.left > center));
+  // Schmaler heißt höher und damit vielleicht neben einem weiteren Schild
+  for (let round = 0; round < 3; round++) {
+    const m = msg.getBoundingClientRect(), room = 2 * Math.min(...beside.filter((r) => r.top < m.bottom && r.bottom > m.top).map((r) => (r.right < center ? center - r.right : r.left - center))) - 12;
+    if (m.width <= room) return;
+    msg.style.maxWidth = `${Math.max(120, Math.floor(room))}px`;
+  }
+}
+/** Plätze, Einsätze und Dealer-Puck verteilen, ohne sie neu zu zeichnen: nach jedem Stand und wenn nur der Tisch größer oder kleiner wird, etwa durch die Wertung am Handende */
+function placeSeats() {
+  if (!S || !pokerTableVisible() || !$('#seats').children.length) return;
+  const game = $('#game'), message = $('#felt-msg');
+  // Erst die Schilder, dann die Meldung dazwischen. Mit anderen Zeilen liegen auch Karten und Pot woanders, deshalb noch einmal.
+  const settle = () => { message.style.maxWidth = ''; spreadSeats(false); fitMessage(); return spreadSeats(true); };
+  message.style.maxWidth = ''; game.removeAttribute('data-crowded');
+  // Zu wenig Höhe für die Mitspieler am Handy: flache Schilder ohne Bild, damit Name und Chips von allen zu lesen sind
+  if (!game.classList.contains('poker-3d-live') && !settle() && matchMedia(COMPACT).matches) { game.setAttribute('data-crowded', ''); settle(); }
+  // Der Dealer-Puck bleibt dasselbe Element und gleitet deshalb.
+  placeExtras(S.hand && S.seats[S.hand.button] ? S.hand : null);
+}
+
 function renderDock() {
   const dock = $('#dock');
   const h = S.hand;
   const mySeat = S.you?.seat;
+  const step = betweenHands(), nextStep = step.inDock ? step.button : '';
   if (mySeat === null || mySeat === undefined) {
     const you = S.you;
     let right = '<div></div>';
@@ -630,6 +708,7 @@ function renderDock() {
         right = `<div class="actions"><div class="act-row"><button class="btn btn-brass" data-do="rejoin" ${you.sitLocked ? 'disabled aria-describedby="lock-note"' : ''}>${label}</button></div></div>`;
       }
     }
+    if (nextStep) right = right.includes('act-row') ? right.replace('<div class="act-row">', (row) => row + nextStep) : `<div class="actions"><div class="act-row">${nextStep}</div></div>`;
     dock.innerHTML = `<div class="mine">${handsBtn()}<div class="waiting" id="lock-note">${note}</div></div>${right}`;
     return;
   }
@@ -684,13 +763,13 @@ function renderDock() {
       </div>
     </div>`;
   } else {
-    const parts = [];
+    const parts = nextStep ? [nextStep] : [];
     if (S.frozen) parts.push(I18n.html`<span class="waiting"><b>${ICON.pause} Angehalten</b> – warte auf den Host</span>`);
     else if (me.sittingOut) parts.push(I18n.html`<span class="waiting break-note">${ICON.pause} Du machst Pause${h && !h.done && me.inHand && !me.folded ? ' ab der nächsten Hand' : ' und bekommst keine Karten'}</span>`);
     else if (h && !h.done && h.toAct >= 0) {
       const who = S.seats[h.toAct];
       parts.push(I18n.html`<span class="waiting">${me.folded ? 'Du bist raus. ' : ''}<b>${esc(who?.name)}</b> ist dran …</span>`);
-    } else if (h?.done) {
+    } else if (h?.done && !nextStep) {
       parts.push(I18n.html('<span class="waiting">Hand vorbei</span>'));
     }
     if (S.canShow) parts.push(I18n.html('<button class="btn btn-brass" data-do="show">Karten zeigen</button>'));
@@ -1543,7 +1622,7 @@ function padPress(i) {
   }
 }
 // B24: gemeinsamer, pro Bildschirmbild gedrosselter Größentakt statt Neuzeichnen bei jedem resize-Ereignis
-if (window.Responsive) Responsive.onResize(() => render()); else window.addEventListener('resize', () => render());
+if (window.Responsive) { Responsive.onResize(() => render()); Responsive.observe($('.table-wrap'), placeSeats); } else window.addEventListener('resize', () => render());
 
 $('#copy-link').addEventListener('click', () => copyLink(`${location.origin}/?t=${S?.code || ''}`));
 

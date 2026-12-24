@@ -53,6 +53,12 @@
   .bgm-bar .btn { padding: 4px; }
   .kg-backgammon .kg-table { padding: 8px; }
 }
+@media (max-height: 560px) and (min-width: 520px) and (orientation: landscape) {
+  .bgm-board { border-width: 7px; padding: 7px; grid-template-columns: minmax(240px,1fr) 46px minmax(240px,1fr); }
+  .bgm-half { gap: 0; }
+  .bgm-actions, .bgm-targets { max-height: none; }
+  .kg-backgammon .kg-table { padding: 8px; }
+}
 @media (max-height: 550px) and (min-width: 650px) {
   .bgm-heading { display: none; }
   .bgm-board { grid-template-rows: 110px 110px; }

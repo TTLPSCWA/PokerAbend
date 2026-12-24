@@ -8,8 +8,10 @@
 #poker-program { padding:6px 12px; }
 #poker-program .program-banner { width:100%; max-width:none; padding:8px 10px; font-size:12px; }
 #poker-program .program-banner .btn { min-height:36px; padding:6px 10px; }
-.table-wrap { position: relative; display: grid; place-items: center; padding: 64px 132px 72px; min-height: 0; }
-.table { position: relative; width: min(100%, 1100px, calc((100dvh - 340px - var(--program-h, 0px)) * 2.05)); aspect-ratio: 2.05 / 1; container-type: inline-size; }
+.table-wrap { position: relative; display: grid; place-items: center; padding: 56px 132px 52px; min-height: 0; container-type: size; }
+.table-wrap > .help-btn { position: absolute; top: 12px; right: 12px; }
+/* Die feste Reserve ist die höchste Aktionsleiste: So bleibt der Tisch gleich groß, egal wer dran ist. cqh ist der wirklich freie Platz. */
+.table { position: relative; width: min(100cqw, 1100px, 100cqh * 2.05, (100dvh - 346px - var(--program-h, 0px)) * 2.05); aspect-ratio: 2.05 / 1; container-type: inline-size; }
 .table::before { /* weicher Schatten unter dem Tisch */
   content: ''; position: absolute; left: 4%; right: 4%; bottom: -7%; height: 22%; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent); filter: blur(6px); z-index: -1;
@@ -93,16 +95,18 @@
 @keyframes winglow { from { box-shadow: 0 0 0 2px var(--gold), 0 0 26px rgba(224,188,116,.8); } }
 
 /* ---------- Plätze ---------- */
-.seat { position: absolute; width: var(--seat-w); transform: translate(-50%, -50%); z-index: 2; display: grid; justify-items: start; }
+.seat { position: absolute; width: var(--seat-w); transform: translate(-50%, -50%); z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; }
 .seat-cards { display: flex; gap: 2px; height: 40px; margin: 0 0 -14px 10px; --card-w: 38px; align-items: flex-start; }
 .seat.showing .seat-cards { --card-w: 44px; height: 54px; margin-bottom: -8px; }
 .seat-cards .card { transform-origin: bottom center; }
 .seat-cards .card:first-child { transform: rotate(-5deg); }
 .seat-cards .card:last-child { transform: rotate(5deg); }
 .seat-cards .card.win { transform: translateY(-4px); }
+/* Vier Karten bei Omaha sind so schmal, dass sie über das Schild passen. Bis 3.36.0 zogen sie es in die Breite. */
+@media (min-width: 641px) and (min-height: 561px), (min-width: 1101px) { .seat .seat-cards:has(.card:nth-child(4)) { --card-w: min(38px, (var(--seat-w) - 20px) / 4); } }
 .plate {
   position: relative; width: 100%; display: flex; align-items: center; gap: 10px;
-  padding: 7px 12px 9px 7px; min-height: 58px; border-radius: 16px;
+  padding: 7px 12px 9px var(--pad); min-height: 58px; border-radius: 16px;
   background: linear-gradient(180deg, #1A2A25, #121E1A); border: 1px solid var(--line);
   box-shadow: var(--shadow-2); transition: opacity .3s, filter .3s;
 }
@@ -119,6 +123,12 @@
 .p-info { min-width: 0; display: grid; line-height: 1.2; }
 .p-name { font-weight: 600; font-size: var(--fs-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
 .p-name > span { overflow: hidden; text-overflow: ellipsis; }
+/* Die Stärke eines Bots steht unten an seinem Bild. Neben dem Namen blieb dem oft nur ein Buchstabe. */
+.plate { --pad: 7px; }
+.plate .bot-difficulty-badge {
+  position: absolute; left: calc(var(--pad) + var(--av) / 2 + 4px); top: calc(50% + var(--av) / 2 + 4px); transform: translate(-50%, -75%);
+  margin: 0; padding: 1px 4px; background: #14211D; line-height: 1.2;
+}
 .p-name .crown { color: var(--gold-text); width: 14px; height: 14px; }
 .p-stack { display: flex; align-items: center; gap: 5px; font-size: var(--fs-text); color: var(--gold-text); font-weight: 600; }
 .p-stack .chip { width: 12px; height: 12px; }
@@ -130,6 +140,7 @@
 }
 #game .p-blind[data-blind="BB"] { background: #4b2f63; border-color: #b498cb; }
 .p-hand { font-size: 12px; color: var(--gold-text); font-weight: 600; line-height: 1.25; }
+.plate:has(.p-hand) { padding-bottom: 13px; } /* sonst liegt „Gewinnt“ auf der letzten Zeile */
 .p-win { position: absolute; right: 10px; top: -30px; font-weight: 800; font-size: 22px; color: var(--gold-text); text-shadow: 0 1px 3px rgba(0,0,0,.7); pointer-events: none; }
 .p-win.pop { animation: rise-win .4s ease-out both; }
 @keyframes rise-win { from { opacity: 0; transform: translateY(8px); } }
@@ -179,7 +190,7 @@
   transition: left .35s ease, top .35s ease;
 }
 
-.empty-seat { position: absolute; transform: translate(-50%, -50%); z-index: 2; }
+.empty-seat { position: absolute; width: max-content; transform: translate(-50%, -50%); z-index: 2; }
 .sit-btn {
   min-height: 44px; border: 1px dashed rgba(224,188,116,.35); background: rgba(10,20,17,.55); border-radius: 999px;
   padding: 8px 16px; color: var(--text-2); font-size: var(--fs-label); font-weight: 600;
@@ -233,6 +244,7 @@
 .presets .btn { flex: 1; min-height: 34px; padding: 4px 8px; font-size: var(--fs-label); box-shadow: none; background: var(--panel-2); border-color: var(--line); }
 .presets .btn:hover { border-color: var(--gold); }
 .raise-line { display: flex; gap: var(--s-2); align-items: center; }
+.raise-line input[type='range'] { width: 0; min-width: 60px; }
 .raise-line input[type='number'] { width: 110px; min-height: 40px; background: #0F1A17; border: 1px solid #2A3E37; border-radius: var(--r-s); padding: 6px 10px; text-align: right; font-weight: 700; }
 /* Slider mit goldenem Griff */
 input[type='range'] { flex: 1; appearance: none; height: 28px; background: transparent; margin: 0; }
@@ -247,8 +259,11 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 
 /* ---------- Anhalten (Host) und persönliche Pause ---------- */
 .frozen .felt::before { content: ''; position: absolute; inset: 0; background: rgba(8,14,12,.35); z-index: 0; }
-.frozen #seats, .frozen .board, .frozen .pot { filter: saturate(.5) brightness(.75); }
+/* Der Filter liegt auf den Plätzen selbst: Auf #seats rechneten sie ihre Lage nicht mehr vom Tisch aus und rutschten in der Pause alle an den oberen Rand. */
+.frozen #seats > *, .frozen .board, .frozen .pot { filter: saturate(.5) brightness(.75); }
 .frozen .seat.turn .ring .ring-fg { stroke: var(--text-2); }
+/* Wie es weitergeht, steht schon im Pausenhinweis. Am kleinen Tisch schöbe der Satz den Pot unter das obere Schild. */
+@media (max-width: 900px), (max-height: 560px) { .frozen .felt-msg .sub { display: none; } }
 
 /* ---------- Hände-Knopf und Ausklapp-Liste ---------- */
 .hands-btn { align-self: stretch; min-width: 44px; writing-mode: vertical-rl; transform: rotate(180deg); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); padding: 8px 4px; font-weight: 700; font-size: var(--fs-label); letter-spacing: .06em; color: var(--text-2); }
@@ -329,15 +344,16 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 @keyframes seb-z { 0% { opacity: 0; transform: translate(0, 2px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(3px, -4px); } }
 
 @media (max-width: 1180px) {
-  :root { --seat-w: 150px; --av: 40px; }
-  .table-wrap { padding: 60px 104px 68px; }
+  :root { --seat-w: 172px; --av: 40px; }
+  .table-wrap { padding: 54px 104px 50px; }
   .freeze-btn .long { display: none; }
 }
 /* Hochformat (Tablet hochkant, Handy): hoher Tisch */
 @media (max-width: 1100px) and (orientation: portrait) {
-  :root { --seat-w: 132px; --av: 34px; }
+  :root { --seat-w: 156px; --av: 34px; }
   .table-wrap { padding: 52px 64px 56px; }
-  .table { width: min(100%, 560px, calc((100dvh - 340px - var(--program-h, 0px)) * .62)); aspect-ratio: .62 / 1; }
+  /* Füllt den freien Platz und wird dabei nie schmaler als nötig: Ein schmaler Tisch schiebt die Schilder über den Pot. */
+  .table { width: min(100cqw, 560px); height: min(100cqh, 100dvh - 462px - var(--program-h, 0px), 100cqw / .62, 560px / .62); aspect-ratio: auto; }
   .rail, .felt { border-radius: 240px; }
   .felt { grid-template-rows: 1fr auto auto 1fr; }
   .felt::after { left: 12%; right: 12%; top: 32%; bottom: 32%; border-radius: 60px; }
@@ -345,25 +361,50 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
   .felt-msg { max-width: 70%; }
 }
 @media (max-width: 900px) {
-  :root { --seat-w: 128px; --av: 34px; --card-w: 44px; }
+  :root { --seat-w: 136px; --av: 34px; --card-w: 44px; }
   .table-wrap { padding: 54px 70px 60px; }
-  .plate { gap: 8px; padding: 6px 10px 6px 6px; min-height: 50px; border-radius: 14px; }
+  .plate { --pad: 6px; gap: 8px; padding: 6px 10px 6px var(--pad); min-height: 50px; border-radius: 14px; }
   .p-name, .p-stack { font-size: 14px; }
+  .p-stack .chip { display: none; } /* dafür passt das Blind-Zeichen neben die Chips */
+  .p-stack-line { gap: 3px; }
   .seat-cards { --card-w: 32px; height: 34px; }
   .seat.showing .seat-cards { --card-w: 38px; height: 44px; }
   .board { --card-w: min(46px, 12cqw); }
   .mine .cards { --card-w: calc(58px * var(--cs, 1)); }
 }
-@media (max-width: 640px) {
+/* Tablet hochkant und halbe Fenster: Die Knöpfe bekommen mindestens die halbe Leiste und stehen dann in drei statt fünf Zeilen. */
+@media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
+  .dock { grid-template-columns: minmax(0, 1fr) minmax(300px, 52%); gap: 12px; }
+  .mine { flex-wrap: wrap; gap: 8px 12px; }
+  .actions { justify-items: stretch; }
+  .raise-box { width: 100%; }
+  .act-main { flex-wrap: nowrap; }
+  .act-main .btn { flex: 1; min-width: 0; padding-inline: 6px; }
+  .pre-row { justify-content: center; }
+  .pre-row > span { flex-basis: 100%; margin: 0; text-align: center; font-size: 12px; line-height: 1.2; }
+  .pre-row .btn { flex: 1 1 auto; padding-inline: 6px; }
+}
+@media (min-width: 740px) and (max-width: 900px) and (orientation: portrait) { :root { --seat-w: 156px; } }
+/* Handy, hochkant und quer (wie COMPACT in poker.js) */
+@media (max-width: 640px), (max-width: 1100px) and (max-height: 560px) and (orientation: landscape) {
   :root { --seat-w: 96px; --av: 26px; --card-w: 34px; }
-  .table-wrap { padding: 30px 34px 22px; }
-  .table { width: min(100%, calc((100dvh - var(--dock-h, 240px) - var(--topbar, 58px) - 52px - var(--program-h, 0px)) * .62)); }
+  .table-wrap { padding: 42px 36px 22px; }
+  .table { height: min(100cqh, 100cqw / .62); }
   .rail, .felt { border-radius: 200px; }
   .felt { inset: 12px; }
-  .board { gap: 4px; --card-w: min(34px, 15cqw); }
+  /* Die Karten passen zwischen die Schilder links und rechts. */
+  .board { gap: 4px; --card-w: clamp(24px, (100cqw - 2 * var(--seat-w) + 48px) / 5, 34px); }
   /* Eigenes Panel entfällt am Handy: Karten und Chips stehen unten */
   .seat.me { display: none; }
   .me-chips { display: inline-flex; }
+  /* Zu wenig Höhe für die Mitspieler (placeSeats in poker.js): flache Schilder. Wer Karten zeigt, braucht den Platz des Bildes. */
+  #game[data-crowded] .table-wrap { padding-top: 28px; }
+  #game[data-crowded] .seat:not(.showing) .av-wrap { display: none; }
+  #game[data-crowded] .plate .bot-difficulty-badge { width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  #game[data-crowded] .plate { padding-block: 3px 4px; }
+  #game[data-crowded] .plaque.status { bottom: -13px; }
+  /* Das „?“ ist hier nur kleiner gezeichnet, zu treffen ist es weiter auf 44 × 44 px. */
+  #game[data-crowded] .help-btn { top: 0; right: 0; border: 7px solid transparent; background-clip: padding-box; box-shadow: inset 0 0 0 2px var(--gold); font-size: 16px; }
   /* Verdeckte Karten der anderen weglassen, aufgedeckte liegen auf dem Avatar */
   .seat-cards .card.back { display: none; }
   .seat-cards { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); margin: 0; height: auto; z-index: 3; }
@@ -383,17 +424,17 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
   .hands-table .hr-cards { --card-w: 22px; gap: 2px; }
   .hands-table .odds-bar { min-width: 64px; }
   .hands-table .ob-track { min-width: 24px; }
-  .felt-msg { max-width: 66%; margin-top: 8px; }
+  .felt-msg { max-width: 66%; margin-top: 8px; line-height: 1.25; }
   .felt-msg .big { font-size: 15px; }
   .felt-msg .sub { font-size: 13px; }
   /* Mitspieler kompakt: Avatar, Name, Chips */
+  .plate .bot-difficulty-badge { left: 50%; top: calc(var(--av) + 13px); }
   .plate { flex-direction: column; gap: 2px; padding: 5px 6px 7px; min-height: 0; border-radius: 12px; text-align: center; }
   .p-info { justify-items: center; }
   .p-stack-line { justify-content: center; }
   .p-name { font-size: 12px; max-width: 84px; }
   .p-stack { font-size: 12px; }
   .p-stack .chip { display: none; }
-  .p-win { font-size: 15px; top: -22px; right: 4px; }
   .seat { justify-items: center; }
   .plaque { font-size: 10px; padding: 3px 6px; }
   .plaque.status { right: 50%; transform: translateX(50%); bottom: -10px; }
@@ -411,11 +452,13 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
   .mine { justify-content: center; }
   .mine-info { justify-items: stretch; }
   .mine .cards { --card-w: calc(52px * var(--cs, 1)); }
+  .mine .cards:has(.card:nth-child(3)) .card + .card { margin-left: -22px; } /* vier Karten bei Omaha */
   .mine .strength { padding: 6px 10px; font-size: 14px; }
   .mine .strength .chances { font-size: 12px; }
   .actions { justify-items: stretch; }
   .act-row { justify-content: stretch; }
   .act-row .btn { flex: 1; min-width: 0; padding: 8px 6px; font-size: 15px; }
+  .act-row:not(.act-main) .btn { flex: 1 1 auto; } /* vier Knöpfe am Handende passen nicht nebeneinander, dann lieber zwei Zeilen */
   .act-main .btn { min-height: 56px; min-width: 0; }
   .act-row .waiting { flex-basis: 100%; text-align: center; }
   .act-row .long, .freeze-btn .long { display: none; }
@@ -430,9 +473,9 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 }
 /* Niedrige Bildschirme (Handy quer, kleine Laptops): weniger Rand, damit der Tisch nicht zur Briefmarke wird */
 @media (max-height: 560px) and (min-width: 641px) {
-  .table-wrap { padding-top: 34px; padding-bottom: 38px; container-type: size; }
+  .table-wrap { padding-top: 34px; padding-bottom: 38px; }
   /* Die Aktionsleiste kann je nach Hand unterschiedlich hoch sein. Tatsächlichen freien Platz verwenden. */
-  .table { width: min(100%, 1100px, calc(100cqh * 2.05)); }
+  .table { width: min(100cqw, 1100px, 100cqh * 2.05); }
   .seat.me { display: none; }
   .me-chips { display: inline-flex; }
   .seat-cards .card.back { display: none; }
@@ -445,7 +488,7 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 /* Touch: Einsatz-Vorgaben und Betragsfeld groß genug (die Regeln oben machen sie sonst wieder kleiner) */
 @media (pointer: coarse) {
   .presets .btn { min-height: 44px; }
-  .raise-line input[type='number'] { min-height: 44px; }
+  .raise-line input[type] { min-height: 44px; }
 }
 
 /* ---------- Spielgefühl: Du bist dran, Restzeit, Vorab-Aktionen, Anstupsen, Gewinnmoment ---------- */
@@ -522,16 +565,21 @@ body.cards-xl { --cs: 1.5; }
   100% { opacity: 0; transform: translateY(0) rotate(320deg); }
 }
 .p-win.big { font-size: 30px; top: -40px; color: #FFE3A3; text-shadow: 0 0 12px rgba(224,188,116,.75), 0 1px 3px rgba(0,0,0,.85); }
+/* Neben den Chips statt über dem Schild, wenn dort Karten liegen oder kein Platz ist */
+.p-stack-line .p-win, .p-stack-line .p-win.big { position: static; font-size: inherit; }
 .seat.big-win .plate { box-shadow: 0 0 0 2px var(--gold), 0 0 36px rgba(224,188,116,.6), var(--shadow-2); }
 .seat.big-win.shine .plate { animation: big-glow .8s ease-in-out 3; }
 @keyframes big-glow { 50% { box-shadow: 0 0 0 3px var(--gold), 0 0 56px rgba(224,188,116,.9), var(--shadow-2); } }
 
 .field textarea { resize: vertical; min-height: 130px; font: inherit; line-height: 1.45; }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-width: 1100px) and (max-height: 560px) and (orientation: landscape) {
   /* Am Handy gibt es den eigenen Platz nicht – dann mittig */
-  .turn-banner { font-size: 16px; padding: 6px 18px; right: auto; left: 50%; transform: translate(-50%, -60%); }
+  .turn-banner { font-size: 16px; padding: 6px 18px; right: auto; left: 50%; transform: translate(-50%, -75%); }
   .pre-row { justify-content: center; }
+  /* Hinweis über den vier Knöpfen, die dann in eine Zeile passen: Die Leiste ist so nicht höher als im eigenen Zug */
+  .pre-row > span { flex-basis: 100%; margin: 0; text-align: center; font-size: 12px; line-height: 1.2; }
+  .pre-row .btn { flex: 1 1 auto; padding-inline: 6px; }
   .my-clock { min-height: 48px; min-width: 56px; }
   .my-clock b { font-size: 22px; }
 }
@@ -565,11 +613,13 @@ body.cards-xl { --cs: 1.5; }
   .mine .cards { --card-w: calc(44px * var(--cs, 1)); }
   .act-main .btn { min-height: 48px; }
 }
+@media (max-width: 340px) { :root { --seat-w: 88px; } .felt-msg .big { font-size: 13px; } }
+@media (max-width: 360px), (max-width: 1100px) and (max-height: 560px) and (orientation: landscape) { .pre-row { padding-inline: 4px; } .pre-row .btn { padding-inline: 3px; font-size: 12px; } }
 /* Unter 600 px Höhe entfallen die Schnelleinsätze (½ Pot …); jeder Betrag bleibt
    über Regler und Zahlenfeld einstellbar. */
 @media (max-width: 640px) and (max-height: 600px) { .presets { display: none; } }
 /* Schmale Geräte: Handstärke schrumpft mit, statt rechts abgeschnitten zu werden. */
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-width: 1100px) and (max-height: 560px) and (orientation: landscape) {
   .mine-info { flex: 1 1 auto; }
   .mine .strength { max-width: 100%; min-width: 0; }
   .mine .strength > span { overflow-wrap: anywhere; }
@@ -579,24 +629,63 @@ body.cards-xl { --cs: 1.5; }
 @media (min-width: 1800px) and (min-height: 1000px) {
   :root { --seat-w: 196px; --av: 50px; }
   .table-wrap { padding: 80px 170px 90px; }
-  .table { width: min(100%, 1700px, calc((100dvh - 400px - var(--program-h, 0px)) * 2.05)); }
+  .table { width: min(100cqw, 1700px, 100cqh * 2.05, (100dvh - 400px - var(--program-h, 0px)) * 2.05); }
   .board { --card-w: min(76px, 11cqw); }
   .mine .cards { --card-w: calc(84px * var(--cs, 1)); }
   .dock { padding-inline: max(var(--s-4), calc((100vw - 2200px) / 2)); }
 }
-/* Sehr flaches Querformat unter 641 px (iPhone SE quer, 200 % Zoom auf 1280×720):
-   Tisch links, Aktionsleiste rechts mit eigenem Scrollbereich. Ab 641 px gilt die
-   bestehende Regel für niedrige Bildschirme. */
-@media (max-width: 640px) and (max-height: 480px) and (orientation: landscape) {
-  .game, .game.has-program { grid-template-columns: minmax(0, 1fr) minmax(250px, 50%); }
+/* Flaches Querformat (Handy quer, 200 % Zoom): Tisch links, Aktionsleiste rechts mit eigenem Scrollbereich.
+   Darunter bliebe dem Tisch sonst nur ein Streifen, und die Schilder der Mitspieler lägen über dem Topf. */
+@media (max-width: 1100px) and (max-height: 560px) and (orientation: landscape) {
+  .game, .game.has-program { grid-template-columns: minmax(0, 1fr) clamp(260px, 38%, 360px); }
   .game { grid-template-rows: auto minmax(0, 1fr); }
   .game.has-program { grid-template-rows: auto auto minmax(0, 1fr); }
   .game > .topbar, #poker-program { grid-column: 1 / -1; }
-  .table-wrap { grid-column: 1; grid-row: -2 / -1; padding: 22px 26px 18px; container-type: size; }
-  .table { width: min(100%, calc(100cqh * 2.05)); }
-  .dock { grid-column: 2; grid-row: -2 / -1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start;
-    border-top: 0; border-left: 1px solid var(--gold-line); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .table-wrap { grid-column: 1; grid-row: -2 / -1; padding: 46px 50px 22px; }
+  /* Unter 215 px Höhe läge das obere Schild über dem Pot. Sehr kleine Tische werden deshalb runder. */
+  .table { --w: min(100cqw, 100cqh * 2.05); width: var(--w); height: max(var(--w) / 2.05, min(100cqh, 215px)); aspect-ratio: auto; }
+  /* Die Leiste scrollt in sich und würde den Hinweis an ihrer Oberkante abschneiden. */
+  .turn-banner { position: static; transform: none; justify-self: center; padding: 2px 16px; font-size: 15px; }
+  .act-row { gap: 4px; }
+  .act-main .btn { padding-inline: 2px; }
+  .act-main .btn small { font-size: 11px; }
+  .act-main kbd { display: none; }
+  .my-clock { min-width: 44px; padding-inline: 4px; }
+  .mine { gap: 8px; }
+  .mine .cards { flex: none; --card-w: calc(44px * var(--cs, 1)); }
+  .mine-info { flex: 1 1 0; }
+  .mine .cards:has(.card:nth-child(3)) + .mine-info .strength { padding: 5px 6px; font-size: 12px; }
+  .mine .cards:has(.card:nth-child(3)) + .mine-info .chip { display: none; }
+  .dock { grid-column: 2; grid-row: -2 / -1; grid-template-columns: minmax(0, 1fr); min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start;
+    border-top: 0; border-left: 1px solid var(--gold-line); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); }
   .mine .strength .odds-bars { display: none; }
+}
+
+/* ---------- Wertung am Handende (showWinnerStage in kit.js) ---------- */
+/* Eine eigene Zeile zwischen Tisch und Aktionsleiste, damit sie keinen Platz, keine Karte und keine Meldung verdeckt. Die Leiste ist am Handende
+   niedriger als im eigenen Zug, der Tisch bleibt also so groß wie im Spiel. Genannt wird nur, wer gewonnen hat; bei allen anderen stünde immer 0. */
+#game:has(> [data-result-stage]) { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+#game.has-program:has(> [data-result-stage]) { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+#game > .dock { order: 2; }
+#game > [data-result-stage] { order: 1; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 2px 16px; border-width: 1px 0 0; border-radius: 0; background: var(--panel, #19342a); font-size: 13px; }
+#game > [data-result-stage] .winner-stage-title { font-size: 14px; }
+#game > [data-result-stage] .winner-scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; min-width: 0; }
+#game > [data-result-stage] .winner-place { gap: 8px; min-width: 0; }
+#game > [data-result-stage] .winner-place:not(.is-winner) { display: none; }
+#game > [data-result-stage] .winner-score { min-width: 0; font-size: 16px; }
+@media (max-width: 900px), (max-height: 560px) {
+  #game > [data-result-stage] { justify-content: space-between; gap: 12px; padding: 2px 8px 2px 14px; }
+  #game > [data-result-stage] .winner-stage-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #game > [data-result-stage] .winner-scores { justify-content: flex-start; }
+  #game > [data-result-stage] .btn { flex: none; width: 44px; padding: 0; font-size: 0; }
+  #game > [data-result-stage] .btn::before { content: '×'; content: '×' / ''; font-size: 24px; }
+}
+@media (max-width: 1100px) and (max-height: 560px) and (orientation: landscape) {
+  #game:has(> [data-result-stage]) { grid-template-rows: auto minmax(0, 1fr) auto; }
+  #game.has-program:has(> [data-result-stage]) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  #game:has(> [data-result-stage]) > .table-wrap { grid-row: -3 / -1; }
+  #game:has(> [data-result-stage]) > .dock { grid-row: -3 / -2; }
+  #game > [data-result-stage] { grid-column: 2; grid-row: -2 / -1; border-left-width: 1px; }
 }
 
 /* Retain the original controls in a compact readout below the 3D canvas. */
@@ -611,7 +700,7 @@ body.cards-xl { --cs: 1.5; }
 #game .poker-3d-inspect label, #game .poker-3d-inspect output { display:block; margin-block:.35rem; overflow-wrap:anywhere; }
 #game .poker-3d-inspect select { max-width:100%; }
 #game.poker-3d-live .table-wrap { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:8px clamp(6px,3vw,32px); overflow:auto; gap:8px; }
-#game.poker-3d-live .table { flex:none; width:min(100%,1280px); aspect-ratio:auto; min-width:0; display:grid; gap:8px; }
+#game.poker-3d-live .table { flex:none; width:min(100%,1280px); height:auto; aspect-ratio:auto; min-width:0; display:grid; gap:8px; }
 #game.poker-3d-live .table::before,
 #game.poker-3d-live .felt::after,
 #game.poker-3d-live :is(.rail,.table .dealer,.table .bet) { display:none; }
