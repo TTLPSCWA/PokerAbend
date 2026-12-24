@@ -21,11 +21,16 @@ export const VIEWPORTS = [
 
 // Größe setzen und auf das neue Layout warten statt einer festen Pause: Fenster hat die Größe, die
 // Responsive-Schicht (public/responsive.js, rechnet im nächsten Bild) hat sie übernommen, zwei Bilder sind gezeichnet.
+// Zwischen Handy- und Rechner-Anordnung fährt ein Dialog neu ein. Solche Bewegungen enden vor der Messung, höchstens eine Sekunde lang.
 export async function resize(page, size) {
   await page.setViewportSize(size);
   await page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height
     && (!window.Responsive || (Responsive.width === width && Responsive.height === height)), { width: size.width, height: size.height });
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.evaluate(async () => {
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const moving = document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime <= 1000);
+    if (moving.length) await Promise.race([Promise.allSettled(moving.map((a) => a.finished)), new Promise((r) => setTimeout(r, 1000))]);
+  });
 }
 
 // Läuft im Browser (page.evaluate). Muss in sich geschlossen bleiben.

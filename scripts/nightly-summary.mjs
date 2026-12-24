@@ -1,25 +1,14 @@
 // Fasst die Teilberichte des nächtlichen Volllaufs zusammen (Markdown für die GitHub-Zusammenfassung).
 // Jeder Teil hat `npm run test:all -- --only=… --shard=…` mit eigenem Berichtsordner ausgeführt und dort eine summary.json hinterlassen.
 // Aufruf: node scripts/nightly-summary.mjs <Ordner mit den heruntergeladenen Teilberichten> [Zahl erwarteter Node-Teile] [Zahl erwarteter Browser-Teile]
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { findReports } from './lib/find-reports.mjs';
+import { readCases } from './lib/playwright-cases.mjs';
 
 const dir = process.argv[2] || 'berichte';
 const expectNode = Number(process.argv[3]) || 4;
 const expectUi = Number(process.argv[4]) || 12;
 
-function find(root, name, out = []) {
-  let entries = [];
-  try { entries = readdirSync(root); } catch { return out; }
-  for (const entry of entries) {
-    const path = join(root, entry);
-    let stat; try { stat = statSync(path); } catch { continue; }
-    if (stat.isDirectory()) find(path, name, out); else if (entry === name) out.push(path);
-  }
-  return out;
-}
-
-const sums = find(dir, 'summary.json').map((file) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } }).filter(Boolean);
+const sums = findReports(dir, 'summary.json').map(({ data }) => data);
 const node = sums.filter((s) => s.parts?.node), ui = sums.filter((s) => s.parts?.ui);
 const total = (list, part, key) => list.reduce((n, s) => n + (s.parts[part][key] || 0), 0);
 const longest = (list) => Math.max(0, ...list.map((s) => s.totalSeconds || 0));
@@ -41,20 +30,16 @@ if (badNode.length) console.log(`\n### Rote Node-Teile\n${list(badNode)}`);
 if (node.length < expectNode || ui.length < expectUi) console.log(`\n**Achtung:** Es fehlen Teilberichte (Node ${node.length}/${expectNode}, Browser ${ui.length}/${expectUi}) – ein Teil ist abgestürzt oder wurde abgebrochen.`);
 
 // QA-CROSSBROWSER-01: gezielte Firefox- und WebKit-Prüfungen (Playwright-JSON-Bericht je Browser)
-const cross = find(dir, 'crossbrowser.json').map((file) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } }).filter(Boolean);
-const crossTitles = (suites, out = [], path = []) => {
-  for (const s of suites || []) {
-    for (const spec of s.specs || []) for (const tc of spec.tests || []) if (tc.status === 'unexpected' || tc.status === 'flaky') out.push({ status: tc.status, title: `[${tc.projectName}] ${[...path, s.title, spec.title].filter(Boolean).join(' › ')}` });
-    crossTitles(s.suites, out, [...path, s.title]);
-  }
-  return out;
-};
+const cross = findReports(dir, 'crossbrowser.json').map(({ data }) => data);
+const crossCases = cross.flatMap(readCases);
 const crossNames = (r) => [...new Set((r.config?.projects || []).map((p) => p.name))].join(', ');
 console.log('\n### Firefox und WebKit (gezielt)\n');
 if (!cross.length) console.log('- kein Bericht gefunden');
 else {
   console.log('| Projekte | bestanden | fehlgeschlagen | wackelig | übersprungen |\n| --- | ---: | ---: | ---: | ---: |');
   for (const r of cross) console.log(`| ${crossNames(r)} | ${r.stats?.expected ?? 0} | ${r.stats?.unexpected ?? 0} | ${r.stats?.flaky ?? 0} | ${r.stats?.skipped ?? 0} |`);
-  const bad = cross.flatMap((r) => crossTitles(r.suites));
-  console.log(`\n${list(bad.map((b) => `${b.status === 'flaky' ? 'wackelig' : 'fehlgeschlagen'}: ${b.title}`))}`);
+  console.log(`\n${list(crossCases.filter((c) => c.status === 'failed' || c.status === 'retried').map((c) => `${c.status === 'retried' ? 'wackelig' : 'fehlgeschlagen'}: ${c.label}`))}`);
 }
+
+// Tests, die ihrer Zeitgrenze nahe kamen, mit den Messwerten des Rechners (test/ui/machine-watch.js)
+console.log(`\n### Nahe an der Zeitgrenze\n${list([...ui.flatMap((s) => s.parts.ui.slowTests || []), ...crossCases.flatMap((c) => c.slow)])}`);

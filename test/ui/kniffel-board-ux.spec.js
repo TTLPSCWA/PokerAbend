@@ -3,7 +3,7 @@ import { test, expect, login, selectGame } from './release-helpers.js';
 const sizes = [[320,568],[360,800],[390,844],[641,720],[768,1024],[900,450],[1280,720],
   [1440,900],[1682,864],[1920,1080],[2560,1440],[3440,1440],[5120,1440]];
 
-test('Kniffel keeps its controls, scores and compact player strip reachable across sizes', async ({page, app}, info) => {
+test('Kniffel keeps its controls, scores and compact player strip reachable across sizes', async ({page, app, machine}, info) => {
   test.setTimeout(90000);
   await login(page, app);
   await expect.poll(() => page.evaluate(() => Boolean(socket?.connected))).toBe(true);
@@ -18,6 +18,7 @@ test('Kniffel keeps its controls, scores and compact player strip reachable acro
   await expect(page.locator('.kn-sheet')).toBeVisible();
   await expect(page.locator('#kg-players')).toBeVisible();
   await expect(page.locator('#kg-main')).not.toHaveClass(/\bring\b/);
+  machine.mark('Tisch'); // QC-F-1103: Wird der Test noch einmal langsam, steht hier, wo
   const original = await page.evaluate(() => [lastState.you.id, lastState.code, lastState.g.rolls]);
   const roll = page.locator('.kn-tray [data-g=roll]');
   const total = page.locator('.kn-sheet tr.total');
@@ -46,6 +47,7 @@ test('Kniffel keeps its controls, scores and compact player strip reachable acro
     });
     expect(rects[0]).toBeGreaterThanOrEqual(rects[1] - 2);
     if ([360, 3440].includes(width)) await page.screenshot({path: info.outputPath('kniffel-' + width + 'x' + height + '.png')});
+    machine.mark(width + '×' + height);
   }
   expect(await page.evaluate(() => [lastState.you.id, lastState.code, lastState.g.rolls])).toEqual(original);
   await page.setViewportSize({width: 390, height: 844});

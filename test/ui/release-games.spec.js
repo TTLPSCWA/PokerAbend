@@ -6,10 +6,10 @@ import { rules as correctedRules } from '../../public/games/release-rules.js';
 import { tick } from './room-state.js';
 import { openRoomPeer } from './helpers.js';
 import { hostRoom } from './table.js';
+import { selection } from './long-audit.js';
 test.describe.configure({mode:'parallel'});
 test.skip(process.env.RELEASE_AUDIT !== '1','Long full-round release audit; enable explicitly with RELEASE_AUDIT=1.');
-const selected = process.env.RELEASE_GAMES?.split(',');
-const ids = Object.keys(GAMES).filter((id) => !selected || selected.includes(id));
+const ids = Object.keys(GAMES).filter(selection('RELEASE_GAMES'));
 const humanOnly = new Set(['wer-bin-ich','kritzelpost','bildunterschrift','malen-raten','meme-duell']);
 const state = (p) => p.evaluate(() => lastState);
 // Takt der Fahr-Schleifen: nächster Zustand (Bot, Timer, eigene Aktion) oder spätestens nach `ms` erneut prüfen.
@@ -70,7 +70,7 @@ async function measure(page) {
 for (const id of ids) test(`Release ${id}: legal full round, rules, English, targets, pause and reconnect`,async({page,app,browser},info)=>{
   test.setTimeout(240000);
   const report={id,project:info.project.name,checks:{},notes:[],errors:[],samples:[]},contexts=[],peers=[page];
-  const dir=`artifacts/release-2026-11-08/${info.project.name}/${id}`;mkdirSync(dir,{recursive:true});
+  const dir=`artifacts/release/${info.project.name}/${id}`;mkdirSync(dir,{recursive:true});
   page.on('pageerror',e=>report.errors.push(e.message));page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());});
   try {
     await hostRoom(page, app, id, { sit: false });

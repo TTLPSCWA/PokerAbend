@@ -1,7 +1,8 @@
 import { sendRoomAction as emit } from './room-action.js';
 // B24 Responsive-Audit: misst jede Oberfläche in allen Ziel-Viewports und beim
 // Größenwechsel während einer laufenden Partie. Lang laufend, daher nur mit
-// B24_AUDIT=1. Ergebnis: artifacts/b24/<lauf>/audit.json plus Screenshots.
+// B24_AUDIT=1 und einmal pro Woche (docs/langzeit-qa.md). Ergebnis: artifacts/b24/<lauf>/*.json plus Screenshots.
+// Ragt etwas über den Rand, ist etwas abgeschnitten, verdeckt oder unerreichbar, scheitert die Oberfläche.
 // Die schnelle, dauerhaft laufende Regression steht in responsive.spec.js.
 import { test, expect, login, selectGame } from './release-helpers.js';
 import { test as idleTest, openRoomPeer } from './helpers.js';
@@ -10,6 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { VIEWPORTS, measureLayout, resize } from './responsive-measure.js';
 import { settled } from './exp-helpers.js';
 import { hostRoom } from './table.js';
+import { layoutProblems, selection } from './long-audit.js';
 
 test.skip(process.env.B24_AUDIT !== '1', 'Langer Responsive-Audit; mit B24_AUDIT=1 aktivieren.');
 idleTest.skip(process.env.B24_AUDIT !== '1', 'Langer Responsive-Audit; mit B24_AUDIT=1 aktivieren.');
@@ -18,8 +20,7 @@ test.describe.configure({ mode: 'parallel' });
 const run = process.env.B24_RUN || 'nachher';
 const dir = `artifacts/b24/${run}`;
 const shotSizes = new Set((process.env.B24_SHOTS || '320x568,390x844,1280x720,3440x1440').split(','));
-const selected = process.env.B24_GAMES?.split(',');
-const only = (id) => !selected || selected.includes(id);
+const only = selection('B24_GAMES');
 
 function record(name, entry) {
   mkdirSync(dir, { recursive: true });
@@ -63,6 +64,7 @@ test('Hub, Navigation und Dialoge', async ({ page, app }) => {
   await selectGame(page, 'poker');
   out['host-dlg'] = await sweep(page, 'host-dlg');
   record('hub', out);
+  expect(Object.entries(out).flatMap(([surface, sizes]) => layoutProblems(sizes).map((text) => `${surface} ${text}`))).toEqual([]);
 });
 
 for (const id of Object.keys(GAMES).filter(only)) {
@@ -98,6 +100,7 @@ for (const id of Object.keys(GAMES).filter(only)) {
     expect(entry.started, entry.startError || `${id}: actually started`).toBe(true);
     expect(entry.stateKept, `${id}: resize kept room and player identity`).toBe(true);
     expect(entry.errors, `${id}: browser errors`).toEqual([]);
+    expect(layoutProblems([...entry.lobby, ...entry.playing]), `${id}: layout`).toEqual([]);
   });
 }
 
@@ -121,6 +124,7 @@ for (const id of Object.keys(SINGLEPLAYER_GAMES).filter(only)) {
     record('solo-' + id, entry);
     expect(entry.failure, `${id}: audit reached the game`).toBeUndefined();
     expect(entry.errors, `${id}: browser errors`).toEqual([]);
+    expect(layoutProblems([...entry.setup, ...entry.playing]), `${id}: layout`).toEqual([]);
   });
 }
 
@@ -145,6 +149,7 @@ for (const [id, flag, start] of [['spielhalle', 'idleHall', 'Spiel starten'], ['
       record('idle-' + id, entry);
       expect(entry.failure, `${id}: audit reached the idle game`).toBeUndefined();
       expect(entry.errors, `${id}: browser errors`).toEqual([]);
+      expect(layoutProblems(entry.playing), `${id}: layout`).toEqual([]);
     });
   });
 }

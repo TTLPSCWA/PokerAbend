@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.35.5 – 24. Dezember 2026
+
+- UNO No Mercy: Geht jemand, nachdem andere mit 25 Karten ausgeschieden sind, gewinnt der letzte Verbliebene. Bisher spielte er allein weiter, oder ein Ausgeschiedener war dran und die Runde blieb stehen.
+
 ## 3.35.4 – 24. Dezember 2026
 
 - Karten ziehen mit der Maus: Das Ergebnis erscheint wieder sofort. Seit 3.35.2 konnte es nach einem schnellen Zug bis zu einer halben Sekunde dauern.

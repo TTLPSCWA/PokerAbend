@@ -1,6 +1,7 @@
 // Fresh games only: no save injection, altered RNG or fabricated end screens.
 import {test,expect,login} from './release-helpers.js';
 import {mkdirSync,writeFileSync} from 'node:fs';
+import {selection} from './long-audit.js';
 import * as nonogram from '../../public/singleplayer/nonogramm-logic.js';
 import * as block from '../../public/singleplayer/blockpuzzle-logic.js';
 import * as sol from '../../public/singleplayer/solitaire-logic.js';
@@ -8,7 +9,7 @@ import * as mahjong from '../../public/singleplayer/mahjong-logic.js';
 import * as match from '../../public/singleplayer/match3-logic.js';
 test.describe.configure({mode:'parallel'});
 test.skip(process.env.RELEASE_AUDIT !== '1','Long fresh-game release audit; enable explicitly with RELEASE_AUDIT=1.');
-const ids=['sudoku','2048','wellenwacht','snake','memory','minesweeper','nonogramm','sokoban','block-puzzle','solitaire','mahjong-solitaire','match-3'].filter(id=>!process.env.RELEASE_GAMES||process.env.RELEASE_GAMES.split(',').includes(id));
+const ids=['sudoku','2048','wellenwacht','snake','memory','minesweeper','nonogramm','sokoban','block-puzzle','solitaire','mahjong-solitaire','match-3'].filter(selection('RELEASE_GAMES'));
 const saved=(p,id)=>p.evaluate(id=>JSON.parse(localStorage.getItem('poker:singleplayer:'+id))?.state,id);
 async function measure(p){return p.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,small:[...document.querySelectorAll('[data-solo] button:not(:disabled),[data-solo] summary,[data-solo] select')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>{const b=e.getBoundingClientRect();return {label:e.getAttribute('aria-label')||e.textContent.trim().slice(0,60),width:Math.round(b.width),height:Math.round(b.height),cls:e.className};}).filter(b=>b.width<44||b.height<44)}));}
 const tap=async(p,selector,options)=>{const target=p.locator(selector).first();await (p._releaseTouch?target.tap(options):target.click(options));};
@@ -73,7 +74,7 @@ async function finish(p,id){
  }
 }
 for(const id of ids)test(`Release solo ${id}: fresh game to natural end, pause, reload, English and phone layout`,async({page,app},info)=>{
- test.setTimeout(300000);const dir=`artifacts/release-2026-11-08/${info.project.name}/${id}`;mkdirSync(dir,{recursive:true});
+ test.setTimeout(300000);const dir=`artifacts/release/${info.project.name}/${id}`;mkdirSync(dir,{recursive:true});
  page._releaseTouch=info.project.name==='mobil';
  const r={id,project:info.project.name,checks:{},errors:[],samples:[]};page.on('pageerror',e=>r.errors.push(e.message));page.on('console',m=>{if(m.type()==='error')r.errors.push(m.text());});
  try{

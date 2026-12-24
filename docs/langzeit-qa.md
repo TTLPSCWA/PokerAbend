@@ -1,0 +1,55 @@
+# Langzeitprüfungen
+
+Manche Prüfungen dauern für jeden Push zu lange. Früher liefen sie nur, wenn jemand daran dachte. Nach der Reihe RF-01 bis RF-13 kamen so in einer einzigen Nacht drei Anzeigefehler und ein veralteter Test heraus. Seit RF-14 laufen sie einmal pro Woche von selbst.
+
+## Was läuft
+
+| Prüfung | Quelle | Was sie verlangt |
+| --- | --- | --- |
+| Spiele bis zum Ende | `test/ui/release-games.spec.js` (`RELEASE_AUDIT=1`) | Jedes Spiel startet, hält an, verbindet neu, wechselt die Sprache, zeigt die Regeln und endet von selbst. Am Handy ist jeder Knopf mindestens 44 Pixel groß |
+| Einzelspiele bis zum Ende | `test/ui/release-solo.spec.js` (`RELEASE_AUDIT=1`) | Dasselbe für die Einzelspiele, mit echten Zügen statt vorbereiteter Stände |
+| Oberflächen in 16 Fenstergrößen | `test/ui/b24-responsive-audit.spec.js` (`B24_AUDIT=1`) | Startseite, alle Spiele, Einzelspiele und Idle-Spiele von 320×568 bis 5120×1440 und bei 200 % Zoom: Nichts ragt über den Rand, nichts Bedienbares ist abgeschnitten, verdeckt oder unerreichbar |
+| Störungen am Tisch | `test/room-disturbances.test.js` (`DISTURB_RUNS`, `DISTURB_SEED`) | Jede Spielvariante übersteht 40 Abläufe mit doppelten, verspäteten und falschen Eingaben, Abgängen, Hostwechsel und Pause. Der Zufall ist jede Woche ein anderer |
+
+Der Störungstest gehört auch zum normalen Volllauf, dort mit einem festen Startwert und einem Ablauf je Variante.
+
+## Wann und wo
+
+- **Von selbst:** sonntags gegen 13:41 Uhr UTC, `.github/workflows/langzeit-qa.yml`. GitHub startet geplante Läufe oft einige Stunden später.
+- **Von Hand:** GitHub → Actions → Langzeit-QA → Run workflow. Das Feld „Spiele“ grenzt die Browser-Prüfungen ein, zum Beispiel `poker,schach`.
+- **Wenn sich der Ablauf selbst ändert:** Ein Push, der `langzeit-qa.yml` ändert, startet ihn einmal. Alle anderen Pushes bleiben so kurz wie vorher.
+- **Lokal:** `npm run test:long`, mit `-- --only=ui` oder `-- --only=node` nur ein Teil. `RELEASE_GAMES=poker,schach` und `B24_GAMES=poker` grenzen ein. Die Bilder liegen danach in `artifacts/release` und `artifacts/b24`.
+
+Der Ablauf darf das Repository nur lesen, kennt keine Zugangsdaten, baut kein Image und stellt nichts bereit.
+
+## Auswerten
+
+Die Zusammenfassung des Laufs nennt den geprüften Commit und zählt getrennt: ausgeführt, im ersten Versuch bestanden, im zweiten Versuch bestanden, gescheitert, übersprungen. Sie steht auch im Protokoll des Jobs „Zusammenfassung“. Der Lauf ist rot, sobald etwas scheitert, ein Teil fehlt oder ein Teil einen anderen Commit geprüft hat.
+
+| Artefakt | Inhalt | Aufbewahrung |
+| --- | --- | --- |
+| `langzeit-bericht-…` | HTML- und JSON-Bericht, bei Fehlern mit Aufzeichnung (trace) | 30 Tage |
+| `langzeit-fehler-…` | Bildschirmfotos und Aufzeichnungen gescheiterter Prüfungen | 30 Tage |
+| `langzeit-bilder-…` | Bilder aller Oberflächen, auch der bestandenen | 14 Tage |
+
+- **Bilder durchsehen:** Nach größeren Änderungen an der Oberfläche die Bilder ansehen. Ein Kasten mit unlesbarer Schrift und ein Schild über dem Namen eines Mitspielers fielen nur so auf.
+- **Störung nachstellen:** Die Meldung nennt Spiel, Variante, Startwert und die letzten Schritte. Mit derselben Nummer läuft derselbe Ablauf: `DISTURB_SEED=<Nummer des Laufs> DISTURB_RUNS=40 node --test --test-name-pattern="UNO" test/room-disturbances.test.js`.
+
+## Wenn ein Test einmal sehr langsam ist
+
+Jeder Browser-Test misst nebenher, was der Rechner tut (`test/ui/machine-watch.js`). Kommt er auf mehr als 60 % seiner Zeitgrenze, steht im Protokoll eine Zeile `[langsam] …` und in der Zusammenfassung ein Eintrag unter „Nahe an der Zeitgrenze“:
+
+- **an fremde Maschinen abgegeben:** Der Rechner bei GitHub teilt sich die Hardware. Ein hoher Anteil heißt, er bekam keine Rechenzeit. Dann ist der Test nicht schuld.
+- **Prozessor belegt:** Ein hoher Anteil ohne fremde Maschinen spricht für die Seite, den Server oder den Browser.
+- **längste Pause des Testprozesses:** Mehrere Sekunden heißen, dass der ganze Rechner stand.
+- **Abschnitte:** Mit `machine.mark('Name')` nennt ein Test seine Abschnitte. Der Kniffel-Test aus QC-F-1103 tut das für jede Fenstergröße.
+
+Mit `WATCH_NEAR=0` meldet sich jeder Test. So lassen sich Zeiten lokal vergleichen, auch unter künstlicher Last.
+
+## Kosten
+
+Das Repository ist öffentlich, die Rechenzeit bei GitHub kostet deshalb nichts. Begrenzt ist die Zahl gleichzeitiger Jobs. Der Lauf teilt sich in sechs Teile mit je zwei gleichzeitigen Browsern und einen für die Störungen, der nächtliche Volllauf braucht 18. Der Sonntagnachmittag liegt deshalb abseits der Nacht.
+
+## Eine neue lange Prüfung
+
+Wer eine Prüfung nur auf Wunsch laufen lässt, trägt sie in `scripts/lib/long-qa.mjs` ein. `test/long-qa.test.js` scheitert sonst.

@@ -86,7 +86,7 @@ Zusätzlich wirken Höhen- und Seitenverhältnis-Bedingungen: `max-height: 480�
 | Regression (Pilotspiele Poker, Mau-Mau, UNO, Vier gewinnt, Schach, Kniffel, Schätzmeister; Hub, Dialoge, Navigation, lange Namen/Englisch, Solo 2048, Spielhalle, Studio, Factory, Tastatur und Touch, Spielerzahlen 2–4) | `test/ui/responsive.spec.js` | jeder Browser-Lauf (nachts in der CI, Chrome) |
 | Barrierefreiheit (Tastaturfokus, Touchziele, Safe Areas, Bildschirmtastatur und dynamische Höhe, vergrößerte Standardschrift) | `test/ui/b24-a11y.spec.js` | jeder Browser-Lauf (Chrome); Schrift nur im Firefox-Projekt |
 | Browserübergreifend: Regression und Barrierefreiheit in Firefox, WebKit, WebKit mit Touch, Firefox mit 24-px-Standardschrift | `playwright.crossbrowser.config.js` | nachts in der CI; einzeln: `npx playwright test -c playwright.crossbrowser.config.js responsive b24-a11y` |
-| Gesamt-Audit aller Oberflächen mit Screenshots | `test/ui/b24-responsive-audit.spec.js` | manuell: `B24_AUDIT=1 B24_RUN=<name> npx playwright test test/ui/b24-responsive-audit.spec.js --project=desktop --workers=4` → `artifacts/b24/<name>/` |
+| Gesamt-Audit aller Oberflächen mit Screenshots. Scheitert, wenn etwas über den Rand ragt oder etwas Bedienbares abgeschnitten, verdeckt oder unerreichbar ist | `test/ui/b24-responsive-audit.spec.js` | einmal pro Woche ([Langzeitprüfungen](../langzeit-qa.md)); von Hand: `B24_AUDIT=1 B24_RUN=<name> npx playwright test test/ui/b24-responsive-audit.spec.js --project=desktop --workers=4` → `artifacts/b24/<name>/` |
 
 Optionen des Audits: `B24_GAMES=id1,id2` (Auswahl), `B24_SHOTS=320x568,…` (Screenshot-Größen).
 

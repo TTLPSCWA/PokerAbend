@@ -88,6 +88,18 @@ test('No Mercy: 7 tauscht verpflichtend, 0 gibt Hände in der aktuellen Richtung
   }
 });
 
+test('No Mercy: Geht jemand, gewinnt der letzte Verbliebene, und ein Ausgeschiedener ist nie dran', () => {
+  for (const leave of ['stand', 'remove']) {
+    const { r, ids: [a, b, c, d] } = setup('no-mercy', 4);
+    r.discard = [card('3r')]; setHand(r, a, '7g', '7r', '1g'); setHand(r, b, '2r'); setHand(r, c, '4b', '5b'); setHand(r, d, '6b', '8y');
+    r.eliminated[b] = true; r.hands[b] = [];
+    r[leave](a); // a war dran, danach käme b
+    assert.equal(r.phase, 'playing'); assert.equal(r.currentId, c, 'der Zug geht am Ausgeschiedenen vorbei');
+    r[leave](d);
+    assert.equal(r.phase, 'over'); assert.deepEqual(r.result.winners, [c]);
+  }
+});
+
 for (const value of ['7', '0']) test(`No Mercy: letzte ${value} gewinnt sofort ohne Handtausch`, (t) => {
   for (const count of [2, 4]) for (const dir of [-1, 1]) {
     const { r, ids: [a, ...others] } = setup('no-mercy', count);

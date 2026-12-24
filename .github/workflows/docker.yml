@@ -278,12 +278,12 @@ jobs:
       - name: Lokale 3D-Ressourcen bauen
         run: npm run build:3d
 
+      # Ohne merge-multiple: Die Node-Teile haben gleichnamige Dateien und überschrieben sich sonst gegenseitig
       - name: Berichte aller Teile laden
         uses: actions/download-artifact@v7
         with:
           pattern: nacht-*
           path: berichte
-          merge-multiple: true
 
       - name: Coverage der vier Node-Teile zusammenführen
         if: always()
@@ -306,7 +306,7 @@ jobs:
           retention-days: 14
 
       - name: Fehler und wackelige Tests ausweisen
-        run: node scripts/nightly-summary.mjs berichte 4 12 >> "$GITHUB_STEP_SUMMARY"
+        run: node scripts/nightly-summary.mjs berichte 4 12 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Ergebnis prüfen
         if: needs.nightly-node.result != 'success' || needs.nightly-ui.result != 'success' || needs.nightly-crossbrowser.result != 'success'

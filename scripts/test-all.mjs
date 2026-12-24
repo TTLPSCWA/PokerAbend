@@ -7,14 +7,17 @@
 // Optionen (alle optional):
 //   --only=node | --only=ui    nur einen Teil laufen lassen (z. B. für die Teile der Nacht-CI)
 //   --shard=2/12               nur ein Teil der Dateien/Tests (Node: --test-shard, Playwright: --shard)
+//   --long                     statt der Suite die langen Prüfungen, die sonst nur auf Wunsch laufen (docs/langzeit-qa.md); kürzer: npm run test:long
 //   --no-coverage              Node-Tests ohne Coverage (schneller)
 //   --reports=<Ordner>         Berichtsordner (Standard: reports)
 //   -- <Argumente>             alles danach geht an Playwright (z. B. -- -g "Blackjack" --project=desktop)
 //   Umgebung: PLAYWRIGHT_CHANNEL (Standard: chrome; unter Linux chromium), TEST_ALL_NODE_GLOB (Standard: test/*.test.js)
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LONG_SPECS, LONG_SWITCHES } from './lib/long-qa.mjs';
+import { readCases } from './lib/playwright-cases.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -25,7 +28,8 @@ const flag = (name) => own.find((a) => a === `--${name}` || a.startsWith(`--${na
 const value = (name) => { const f = flag(name); return f?.includes('=') ? f.slice(f.indexOf('=') + 1) : null; };
 const only = value('only');
 const shard = value('shard');
-const withCoverage = !flag('no-coverage');
+const long = !!flag('long');
+const withCoverage = !flag('no-coverage') && !long;
 const reports = resolve(root, value('reports') || 'reports');
 const rel = (p) => relative(root, p).split(/[\\/]/).join('/');
 
@@ -34,6 +38,7 @@ if (shard && !/^\d+\/\d+$/.test(shard)) { console.error('--shard erwartet die Fo
 
 const env = { ...process.env };
 if (!env.PLAYWRIGHT_CHANNEL && process.platform === 'linux') env.PLAYWRIGHT_CHANNEL = 'chromium'; // auf Linux gibt es meist kein installiertes Chrome
+if (long) { Object.assign(env, LONG_SWITCHES); env.TEST_ALL_NODE_GLOB ||= 'test/room-disturbances.test.js'; }
 
 const run = (command, argv, extraEnv = {}) => new Promise((done) => {
   const started = Date.now();
@@ -45,7 +50,9 @@ const readJson = (file) => { try { return JSON.parse(readFileSync(file, 'utf8'))
 const fmt = (seconds) => (seconds >= 120 ? `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s` : `${seconds} s`);
 
 mkdirSync(reports, { recursive: true });
-const summary = { startedAt: new Date().toISOString(), shard: shard || null, parts: {}, coverage: null, paths: {} };
+/** Der geprüfte Commit. In der CI kommt er vom Ablauf, lokal aus Git; ein Archiv ohne Git hat keinen. */
+const commit = () => { try { return env.GITHUB_SHA || execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; } };
+const summary = { startedAt: new Date().toISOString(), commit: commit(), shard: shard || null, parts: {}, coverage: null, paths: {} };
 
 // ---------- 1. Node-Tests mit Coverage ----------
 async function nodeTests() {
@@ -85,7 +92,7 @@ async function uiTests() {
   const cli = join(root, 'node_modules', '@playwright', 'test', 'cli.js');
   console.log(`\n=== Playwright-Suite (Desktop und Handy)${shard ? ` (Teil ${shard})` : ''} ===\n`);
   rmSync(html, { recursive: true, force: true });
-  const result = await run(process.execPath, [cli, 'test', ...(shard ? [`--shard=${shard}`] : []), '--reporter=list,html,json', ...passthrough], {
+  const result = await run(process.execPath, [cli, 'test', ...(long ? LONG_SPECS : []), ...(shard ? [`--shard=${shard}`] : []), '--reporter=list,html,json', ...passthrough], {
     PLAYWRIGHT_HTML_REPORT: html, PLAYWRIGHT_HTML_OPEN: 'never', PLAYWRIGHT_JSON_OUTPUT_NAME: json,
   });
   const report = readJson(json);
@@ -95,9 +102,8 @@ async function uiTests() {
   summary.paths.ui = rel(html) + '/index.html';
   summary.paths.uiJson = rel(json);
   if (report) {
-    const failedTests = [], flakyTests = [];
-    (function walk(suite) { for (const s of suite.suites || []) walk(s); for (const spec of suite.specs || []) for (const t of spec.tests || []) { const label = `${t.projectName} › ${spec.file}:${spec.line} › ${spec.title}`; if (t.status === 'unexpected') failedTests.push(label); else if (t.status === 'flaky') flakyTests.push(label); } })({ suites: report.suites });
-    summary.parts.ui.failedTests = failedTests; summary.parts.ui.flakyTests = flakyTests;
+    const cases = readCases(report), titles = (status) => cases.filter((c) => c.status === status).map((c) => c.label);
+    summary.parts.ui.failedTests = titles('failed'); summary.parts.ui.flakyTests = titles('retried'); summary.parts.ui.slowTests = cases.flatMap((c) => c.slow);
   }
 }
 
@@ -125,6 +131,8 @@ const failedTests = summary.parts.ui?.failedTests || [];
 if (failedTests.length) lines.push('', '### Fehlgeschlagene Browser-Prüfungen', ...failedTests.map((t) => `- ${t}`));
 const flakyTests = summary.parts.ui?.flakyTests || [];
 if (flakyTests.length) lines.push('', '### Wackelige Browser-Prüfungen (erst im Wiederholungsversuch grün)', ...flakyTests.map((t) => `- ${t}`));
+const slowTests = summary.parts.ui?.slowTests || [];
+if (slowTests.length) lines.push('', '### Nahe an der Zeitgrenze', ...slowTests.map((t) => `- ${t}`));
 if (summary.parts.node && summary.parts.node.failed === 0 && summary.parts.node.exitCode !== 0) lines.push('', '**Achtung:** Die Node-Tests endeten mit einem Fehlercode, obwohl keine Prüfung als fehlgeschlagen gezählt wurde (z. B. Abbruch oder Absturz) – Ausgabe oben lesen.');
 writeFileSync(join(reports, 'summary.md'), lines.join('\n') + '\n');
 writeFileSync(join(reports, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');

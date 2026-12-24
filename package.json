@@ -1,6 +1,6 @@
 {
   "name": "pokerabend",
-  "version": "3.35.4",
+  "version": "3.35.5",
   "description": "Spieleabend für die Freundesgruppe – Karten-, Würfel-, Brett- und Partyspiele im Browser, dazu lokale Einzelspieler",
   "type": "module",
   "main": "server/index.js",
@@ -20,6 +20,7 @@
     "coverage:worst": "node scripts/coverage-worst.mjs reports/coverage 20",
     "test:all": "node scripts/test-all.mjs",
     "test:all:docker": "node scripts/test-all-docker.mjs",
+    "test:long": "node scripts/test-all.mjs --long",
     "test:report": "playwright show-report reports/playwright-html",
     "export:design": "node scripts/export-design.mjs",
     "build:3d": "node scripts/build-3d.mjs"

@@ -605,3 +605,25 @@ Nicht geprüft hat er das Aussehen nach den Stiländerungen, 3D, hörbaren Ton, 
 - **Berichtigung der Browser-Zahlen:** Die Angaben in den Läufen 28 und 29 und bisher auch hier zählten die sechs Rauchtests aus dem Bau-Job doppelt und wiederholte Versuche mit. Der Eintrag zu 3.35.1 nannte 2.006 Tests ohne zweiten Versuch, das war falsch. Verschiedene Tests waren es 1.975 (Ausgangsstand und RF-09), 1.977 (RF-10 und RF-11), 1.989 (RF-12), 1.999 (3.35.1), 2.009 (3.35.2) und 2.030 (3.35.3).
 - **Rot im ersten Versuch:** In den acht vollen Läufen von RF-09 bis 3.35.3 geschah das elfmal in Browser-Tests, zweimal davon auch im zweiten Versuch. Jeder Fall ist geklärt und behoben (QC-F-1084, 1087, 1092, 1093, 1096, 1116, 1125).
 - **CI von RF-12:** [Lauf 51361106075](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51361106075) auf `e86453f`, 3.35.0. Alle 21 Jobs grün, 1.989 Browser-Tests, kein Test brauchte einen zweiten Versuch.
+
+## Lauf 31 – Lange Prüfungen einmal pro Woche (RF-14)
+
+Drei lange Prüfungen liefen nur, wenn jemand sie startete: jedes Spiel bis zum Ende, jedes Einzelspiel bis zum Ende, jede Oberfläche in 16 Fenstergrößen. In Lauf 30 kamen dabei drei Anzeigefehler und ein veralteter Test heraus. Jetzt laufen sie sonntags von selbst und jederzeit von Hand. Ablauf, Auswertung und Kosten: [langzeit-qa.md](../langzeit-qa.md).
+
+| Befund | Was man davon merkte | Nachweis |
+| --- | --- | --- |
+| QC-F-1126 | Die langen Prüfungen liefen nur auf Wunsch | `test/long-qa.test.js`: Wer eine weitere Prüfung nur auf Wunsch laufen lässt, muss sie dort eintragen |
+| QC-F-1127 | Der Bericht des nächtlichen Volllaufs war unvollständig: Die vier Node-Teile haben gleichnamige Dateien und überschrieben sich beim Zusammenführen. Übrig blieb eine | derselbe Test verbietet das Zusammenlegen in einen Ordner. Die Zusammenfassung steht jetzt auch im Protokoll |
+| QC-F-1128 | Die Prüfung der 16 Fenstergrößen maß nur und verlangte nichts. Abgeschnittenes oder Verdecktes stand in einer Datei, der Test war trotzdem grün | `layoutProblems` in `test/ui/long-audit.js`. Gilt auch für den Ausschnitt, der nachts in Firefox und WebKit läuft. Gemessen wird erst, wenn ein Dialog eingefahren ist (`resize`), sonst war der Test am Handy ab und zu rot |
+| QC-F-1129 | UNO No Mercy: Geht jemand, nachdem andere mit 25 Karten ausgeschieden sind, läuft die Runde mit einem einzigen Spieler weiter, oder ein Ausgeschiedener ist dran | `test/uno-variants.test.js`, mit altem Code rot |
+
+- **Wie QC-F-1129 auffiel:** Der Störungstest hat im Volllauf einen festen Startwert. Mit `DISTURB_RUNS` und `DISTURB_SEED` laufen jetzt mehr Abläufe mit anderem Zufall. Schon der erste Versuch mit 25 je Variante fand den Fehler. Nach der Korrektur blieben 60 je Variante mit neuen Startwerten ohne Befund, das sind 1,1 Millionen Schritte.
+- **Rechte:** Der Ablauf darf nur lesen, bekommt keine Zugangsdaten, baut kein Image. Der normale Push bleibt so lang wie vorher.
+- **Bekannt rot:** Reversi, Dame und Schiffe verfehlen am Handy die 44 Pixel je Feld, siehe Lauf 30. Darüber entscheidet RF-17.
+- **Kniffel-Test (QC-F-1103), weiter offen.** Neu ausgewertet ist das Protokoll des Jobs:
+  - Er lief auf dem langsamsten Rechner aller Vergleichsläufe. Von 158 Tests dieses Jobs brauchten 102 länger als in jedem von elf anderen Läufen, im Mittel dauerte jeder 22 % länger als üblich.
+  - Der Abbruch traf eine Abfrage, auf die der Browser nie antwortete. Der zweite Versuch brauchte 11,6 Sekunden, sonst sind es 6,0 bis 9,5.
+  - Lokal verlängert Last ihn nur gleichmäßig: 6 Sekunden ohne, 12 bis 14 mit sechs Dauerschleifen auf zwei Kernen. Kein Abschnitt fällt heraus.
+  - Das spricht für den Rechner, beweist es aber nicht. Beim nächsten Mal steht im Protokoll, wie viel Rechenzeit der Rechner an andere abgeben musste, wie lange er stand und welche Fenstergröße hing.
+- **Berichtigung zu Lauf 30:** Der geplante Nachtlauf [51549222533](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51549222533) auf `50f7992` (3.35.3) war rot. „UNO desktop drag submits“ scheiterte in beiden Versuchen (QC-F-1125), alles andere bestand. Behoben ist das seit 3.35.4, im Bericht zu Lauf 30 fehlte er.
+- **CI von 3.35.4:** [Lauf 51555579779](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51555579779) auf `84998e8`. Alle 21 Jobs im ersten Durchgang grün, 3.062 Node-Tests, 2.031 Browser-Tests (Desktop 945, Handy 872, Firefox 102, WebKit 112), 591 übersprungen, kein zweiter Versuch.

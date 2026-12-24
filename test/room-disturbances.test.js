@@ -2,7 +2,8 @@
 // verlieren die Verbindung oder kommen dazu, der Host wechselt, hält an, bricht ab oder startet neu, Uhren laufen ab.
 // Nach jedem Schritt gilt: Eine Absage hat einen Grund und verändert nichts, jede Ansicht lässt sich verschicken, der Tisch hat einen Host,
 // Uhren sammeln sich nicht an, und jemand kann weitermachen. Danach spielen Bots die Runde zu Ende.
-// Der Zufall hat einen festen Startwert, die Meldung nennt die letzten Schritte.
+// Der Zufall hat einen festen Startwert, die Meldung nennt ihn und die letzten Schritte. Die wöchentliche Langzeitprüfung (docs/langzeit-qa.md)
+// lässt mit DISTURB_RUNS mehr Abläufe je Variante laufen und wechselt mit DISTURB_SEED jedes Mal den Startwert.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../games/index.js';
@@ -15,6 +16,7 @@ import { seedAll } from './helpers/seeded-random.js';
 import { flush, hostContinues, isPlaying, playOut } from './helpers/play.js';
 
 const STEPS = 160, LIMIT = 6000, MAX_CLOCKS = 25;
+const RUNS = Number(process.env.DISTURB_RUNS) || 1, OFFSET = (Number(process.env.DISTURB_SEED) || 0) * 100_000;
 const PROGRAM_ERRORS = new Set(['TypeError', 'RangeError', 'ReferenceError', 'SyntaxError']); // alles andere ist eine Absage mit Begründung
 const NONSENSE = [undefined, null, '', '__proto__', 'toString', -1, 0.5, 1e9, NaN, true, [], [null], {}, { length: 3 }, 'x'.repeat(300)];
 const TABLE_EVENTS = new Set(['sit', 'stand', 'start', 'newGame']); // brauchen keine Angaben und kommen unten einzeln vor
@@ -187,15 +189,16 @@ class Table {
 for (const [index, id] of Object.keys(GAMES).entries()) test(`Störungen am Tisch: ${GAMES[id].name}`, (t) => {
   fakeClock(t); // Die Zeit steht. Uhren laufen nur ab, wenn der Test sie auslöst.
   const variants = new Set(['classic', ...(GAMES[id].variants || []).map((v) => v.id)]);
-  for (const variant of variants) {
-    const table = new Table(id, variant, seedAll(t, 4001 + index * 17 + variant.length), index % 2 ? 20 : 0);
+  for (const variant of variants) for (let run = 0; run < RUNS; run++) {
+    const seed = 4001 + index * 17 + variant.length + OFFSET + run * 7919;
+    const table = new Table(id, variant, seedAll(t, seed), (index + run) % 2 ? 20 : 0);
     try {
       table.room.start(table.room.hostId); table.room.afterChange(); table.check();
       for (let step = 0; step < STEPS; step++) table.step();
       if (BOTS[id]) assert.notEqual(table.finish(), 'waiting', 'Die Runde bleibt stehen');
       table.check();
     } catch (error) {
-      throw new Error(`${id} (${variant}) nach ${table.trail.slice(-12).join(' → ')}: ${error.message}`, { cause: error });
+      throw new Error(`${id} (${variant}, Startwert ${seed}) nach ${table.trail.slice(-12).join(' → ')}: ${error.message}`, { cause: error });
     }
   }
 });

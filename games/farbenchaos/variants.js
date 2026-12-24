@@ -207,6 +207,12 @@ export class VariantRoom extends TurnRoom {
     const target = this.variant === 'no-mercy' ? 1000 : 500; this.matchOver = this.matchScores[id] >= target;
     this.finishRound([id], this.matchOver ? msg`${this.name(id)} gewinnt die Runde · +${points} Punkte · Ziel ${target} erreicht, Partie gewonnen!` : msg`${this.name(id)} gewinnt die Runde · +${points} Punkte`, { [id]: points });
   }
+  // Wer mit 25 Karten ausgeschieden ist, sitzt noch in der Reihe. Geht jemand anderes, ist die Runde vielleicht entschieden oder ein Ausgeschiedener dran.
+  dropOut(p, message) {
+    if (!this.order.includes(p.id)) return;
+    super.dropOut(p, message);
+    if (this.phase === 'playing' && !this.finishIfWon() && this.eliminated[this.currentId]) this.next();
+  }
   onDropOut(p) { this.aside.push(...(this.hands[p.id] || [])); delete this.hands[p.id]; if (this.forgot === p.id) this.forgot = null; if (this.colorChoice?.id === p.id) this.colorChoice = null; if (this.challenge && [this.challenge.offender, this.challenge.victim].includes(p.id)) this.challenge = null; }
   publicPlayer(p) { return { cards: this.hands[p.id]?.length || 0, last: this.hands[p.id]?.length === 1, eliminated: !!this.eliminated[p.id], matchScore: this.matchScores[p.id] || 0 }; }
   gameView(id) {

@@ -1,0 +1,165 @@
+name: Langzeit-QA
+
+# Die Prüfungen, die für jeden Push zu lange dauern: jedes Spiel und jedes Einzelspiel bis zum Ende, jede Oberfläche in 16 Fenstergrößen
+# und Störungen am Tisch mit jedes Mal neuem Zufall. Baut kein Image, veröffentlicht nichts und braucht keine Zugangsdaten.
+# Von Hand: Actions → Langzeit-QA → Run workflow. Ablauf, Kosten und Auswertung: docs/langzeit-qa.md
+on:
+  schedule:
+    - cron: '41 13 * * 0' # sonntags, abseits des nächtlichen Volllaufs aus docker.yml
+  workflow_dispatch:
+    inputs:
+      spiele:
+        description: 'Nur diese Spiele, mit Komma getrennt (leer: alle)'
+        type: string
+        default: ''
+  push: # Wer diesen Ablauf ändert, prüft ihn damit. Alle anderen Pushes starten hier nichts.
+    branches: [main]
+    paths: ['.github/workflows/langzeit-qa.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: langzeit-qa
+  cancel-in-progress: false
+
+env:
+  # Eingaben kommen nur als Umgebungsvariablen an, nie als Teil eines Befehls
+  RELEASE_GAMES: ${{ inputs.spiele }}
+  B24_GAMES: ${{ inputs.spiele }}
+
+jobs:
+  oberflaeche:
+    name: Partien und Oberflächen (Teil ${{ matrix.teil }} von 6)
+    runs-on: ubuntu-24.04
+    container: &playwright_container
+      image: &playwright_image mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      options: --init --shm-size=1g
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4, 5, 6]
+    steps:
+      - name: Repository herunterladen
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Lokale 3D-Ressourcen bauen
+        run: npm run build:3d
+
+      - name: Vorinstallierten Browser prüfen
+        env:
+          PLAYWRIGHT_CI_IMAGE: *playwright_image
+        run: node scripts/check-ci-browser.mjs chromium
+
+      - name: Partien bis zum Ende und alle Fenstergrößen – ein Sechstel (Rechner und Handy)
+        run: npm run test:long -- --only=ui --shard=${{ matrix.teil }}/6 --reports=reports/langzeit-${{ matrix.teil }} -- --workers=2
+        env:
+          CI: 'true'
+          PLAYWRIGHT_CHANNEL: chromium
+          B24_SHOTS: '390x844,1280x720'
+          B24_RUN: teil-${{ matrix.teil }}
+
+      - name: Bericht sichern
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: langzeit-bericht-${{ matrix.teil }}
+          path: reports/langzeit-${{ matrix.teil }}
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Fehlerbilder, Aufzeichnungen und Protokolle sichern
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: langzeit-fehler-${{ matrix.teil }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # Zum Durchsehen von Hand: Ein Kasten mit unlesbarer Schrift oder ein verdeckter Name fällt keiner Messung auf.
+      - name: Bilder aller Oberflächen sichern
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: langzeit-bilder-${{ matrix.teil }}
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
+          compression-level: 0
+
+  stoerungen:
+    name: Störungen am Tisch mit neuem Zufall
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Repository herunterladen
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: 40 Abläufe je Spielvariante, Startwert aus der Nummer des Laufs
+        run: npm run test:long -- --only=node --reports=reports/langzeit-stoerungen
+        env:
+          DISTURB_RUNS: '40'
+          DISTURB_SEED: ${{ github.run_number }}
+
+      - name: Bericht sichern
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: langzeit-bericht-stoerungen
+          path: reports/langzeit-stoerungen
+          if-no-files-found: ignore
+          retention-days: 30
+
+  bericht:
+    name: Zusammenfassung
+    if: always()
+    needs: [oberflaeche, stoerungen]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Repository herunterladen
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Ohne merge-multiple: Jeder Teil hat eine summary.json und bekommt deshalb seinen eigenen Ordner
+      - name: Berichte aller Teile laden
+        uses: actions/download-artifact@v7
+        with:
+          pattern: langzeit-bericht-*
+          path: berichte
+
+      - name: Ergebnis ausweisen (rot, sobald etwas gescheitert ist oder fehlt)
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/long-qa-summary.mjs berichte 6 "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"

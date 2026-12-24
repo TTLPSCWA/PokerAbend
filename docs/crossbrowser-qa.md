@@ -12,7 +12,7 @@ Stand 25.11.2026. Die volle Browsermatrix läuft weiter nur in Chromium: `playwr
 | Kartenbedienung (Auswahl, Ziele, Doppelklick, Überlauf, 44-px-Karten, sichtbare Auswahl) | CARD-UX-01, `card-ux-audit.spec.js` | Desktop und schmal 390×844 | Desktop und iPhone |
 | Kartenaktionen (Tastatur, Touch, Ziehen, fehlende Bestätigung, Reconnect, Zuschauer) | `card-ux-actions.spec.js` | Desktop | iPhone mit Touch |
 | Zweites Fenster desselben Kontos | CARD-ACTION-01, `card-action.spec.js` | Desktop | iPhone mit Touch |
-| Startseite, Navigation und Dialoge | B24, „Hub, Navigation und Dialoge“ aus `b24-responsive-audit.spec.js` | Desktop | Desktop |
+| Startseite, Navigation und Dialoge in 16 Fenstergrößen | B24, „Hub, Navigation und Dialoge“ aus `b24-responsive-audit.spec.js` | Desktop | Desktop |
 | UNO Flip: Materialatlas mit Kontrastprüfung ≥ 4,5:1 | `uno-ultimate.spec.js` (nur Flip) | – | iPhone mit Touch |
 | Meldungen am Tisch in zwei Sprachen, Sprachwechsel und Neuladen mitten in der Partie | RF-12, `messages.spec.js` | Desktop | iPhone mit Touch |
 
@@ -51,7 +51,7 @@ Die gesamte Auswahl umfasst 167 Fälle (163 beim ersten Lauf, vor dem Fall aus C
 
 ## Verbleibende Abdeckungslücken
 
-- Die Spiel- und Solo-Matrix aus B24 („Lobby und laufende Partie in allen Viewports“, „Solo in allen Viewports“, Performance beim Größenwechsel) läuft nur in Chromium.
+- Die Spiel- und Solo-Matrix aus B24 („Lobby und laufende Partie in allen Viewports“, „Solo in allen Viewports“, Performance beim Größenwechsel) läuft nur in Chromium, dort [einmal pro Woche](langzeit-qa.md).
 - Die übrigen Browserspezifikationen laufen nur in Chromium, darunter Spiele, Erlebnis- und Grafikpakete sowie Brettspiele.
 - UNO Ultimate läuft in WebKit nur in der Variante Flip. Die anderen vier Varianten laufen in Chromium.
 - In Firefox überspringen sich die Mobilfälle, weil Firefox kein browserseitiges `isMobile` kennt. Touch wird in WebKit geprüft.

@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startDomPresentationCapture } from './dom-presentation-capture.js';
+import { watchTest } from './machine-watch.js';
 import { bindPresentation, installRoomViewAudit, isLivePeer, ServerViewLedger } from './server-view-audit.js';
 import { fakeDiscord, CLIENT, SECRET, GUILD } from '../discord-fake.js';
 import { freePort } from '../free-port.js';
@@ -54,6 +55,8 @@ export const test = base.extend({
   seed: [0, { option: true }],
   // Muster für Meldungen, die ein Test selbst hervorruft (etwa eine absichtlich fehlende Datei). Alle anderen lassen ihn scheitern.
   expectedErrors: [null, { option: true }],
+  // Meldet, was der Rechner tat, wenn ein Test seiner Zeitgrenze nahe kommt. machine.mark(name) benennt einen Abschnitt.
+  machine: [async ({}, use, info) => watchTest(use, info), { auto: true }],
   app: async ({ ticketAdminPassword, adminPassword, createLimit, seedFiles, discordOAuth, idleHall, idleStudio, idleFactory, botDelay, seed }, use) => {
     const dataDir = tempDir('spieleabend-ui-');
     const idle = idleHall || idleStudio || idleFactory;
