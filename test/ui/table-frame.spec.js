@@ -22,7 +22,7 @@ const frameProblems = () => {
   return found;
 };
 
-for (const [game, bots] of [['monopoly', 3], ['spiel-des-lebens', 3], ['scotland-yard', 3], ['kronenjagd', 2], ['bomben-duell', 2], ['zahlenzoo', 2], ['huetchen', 3], ['skat', 2]]) {
+for (const [game, bots] of [['monopoly', 3], ['spiel-des-lebens', 3], ['scotland-yard', 3], ['kronenjagd', 2], ['bomben-duell', 2], ['zahlenzoo', 2], ['huetchen', 3], ['skat', 2], ['geschenkdiebe', 2], ['schubsarena', 2]]) {
   test(`${game}: Schild, „?“ und Leisten verdecken in keiner Fenstergröße einen Text`, async ({ page, app }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -32,6 +32,24 @@ for (const [game, bots] of [['monopoly', 3], ['spiel-des-lebens', 3], ['scotland
       await resize(page, size);
       await expect.poll(() => page.evaluate(frameProblems), { message: size.key }).toEqual([]);
       await expect.poll(() => page.evaluate(measureText), { message: size.key }).toEqual([]);
+    }
+  });
+}
+
+// Vor dem Start steht viel Text auf wenig Fläche. Bis 3.37.0 lagen am Handy quer bei Phase 10 und Skip-Bo die Kartenbilder über Überschrift und
+// Erklärung, und am Pokertisch schnitt der Rand die letzte Zeile des Hinweises ab.
+for (const game of ['poker', 'omaha', 'farbenchaos', 'zehnetappen', 'stapelrennen']) {
+  test(`${game}: Vor dem Start verdeckt am Handy quer nichts einen Text`, async ({ page, app }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await hostRoom(page, app, game, { sit: false });
+    for (const seated of [false, true]) {
+      if (seated) await emit(page, 'sit', { seat: 0 });
+      await expect(page.getByRole('button', { name: /Zuschauen|Aufstehen/ })).toHaveCount(seated ? 1 : 0);
+      await drawn(page);
+      for (const [width, height] of [[568, 320], [640, 360], [667, 375], [844, 390], [960, 540]]) {
+        await resize(page, { width, height });
+        await expect.poll(() => page.evaluate(measureText), { message: `${width} × ${height}, ${seated ? 'am Platz' : 'zuschauend'}` }).toEqual([]);
+      }
     }
   });
 }

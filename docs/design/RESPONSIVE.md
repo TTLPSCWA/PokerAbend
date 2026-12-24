@@ -86,10 +86,12 @@ Unter 560 px Höhe und ab 520 px Breite, also Handy quer und 200 % Zoom, stehen 
 
 - **Bretter** bekommen die ganze Höhe, die Spielerleiste wandert über die Aktionsleiste.
 - **Spiele für zwei Daumen** (Springen, Stoßen, Bombe, Rhythmus, Geschenke) sehen aus wie eine Handkonsole: links Steuerkreuz, rechts Taste, das Feld dazwischen (`public/games/realtime.css`).
+- **Vor dem Start** entfällt der Schmuck: bei UNO, Skip-Bo und Phase 10 die Kartenbilder, am Pokertisch die leeren Kartenfelder. Der Hinweis, wie es losgeht, hat dadurch immer Platz.
+- **Die Kopfleiste** hat hier eine Zeile, das Menü nur Symbole (`public/game-pause.css`).
 
 ### Pokertisch
 
-`placeSeats` in `public/games/poker/poker.js` verteilt die Plätze nach jedem Stand und nach jeder Größenänderung. Ausgehend von einer Ellipse rückt jedes Schild so weit, bis es über keinem anderen, nicht über Pot, Karten, Meldung oder „?“ liegt und ganz im Tischbereich bleibt. Gerechnet wird mit der gezeichneten Größe. Passt es am Handy trotzdem nicht, werden die Schilder flach und verlieren das Bild. Die Stärke eines Bots steht klein an seinem Bild statt neben dem Namen.
+`placeSeats` in `public/games/poker/poker.js` verteilt die Plätze nach jedem Stand und nach jeder Größenänderung. Ausgehend von einer Ellipse rückt jedes Schild so weit, bis es über keinem anderen, nicht über Pot, Karten, Meldung oder „?“ liegt und ganz im Tischbereich bleibt. Gerechnet wird mit der gezeichneten Größe, und übereinander bleibt Platz für „Fold“ und „Call“ an den Rändern der Schilder. Passt es am Handy trotzdem nicht, werden die Schilder flach und verlieren das Bild. Die Stärke eines Bots steht klein an seinem Bild statt neben dem Namen.
 
 Der Tisch ist am Tablet immer gleich groß, egal wie hoch die Aktionsleiste gerade ist. Knöpfe wie „Nächste Hand“ stehen in kleinen Fenstern in der Aktionsleiste, weil sie auf dem Filz abgeschnitten wären.
 
@@ -103,7 +105,7 @@ Grenze: Zu neunt auf 320 × 568 können sich zwei Schilder mit aufgedeckten Kart
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Reversi | 30 | 44 | 47 | 30 | 33 | 45 | 39 | 8 Felder, ganzes Brett ohne Scrollen |
 | Dame | 31 | 45 | 48 | 32 | 35 | 47 | 41 | wie Reversi |
-| Schach | 39 | 44 | 47 | 32 | 34 | 40 | 40 | dazu Uhren und Mitschrift |
+| Schach | 39 | 44 | 47 | 32 | 34 | 40 | 40 | dazu Uhren und Mitschrift. Auf Laptops sind die Uhren schmaler, damit acht Felder mit Luft ins Bild passen |
 | Mühle | 35 | 44 | 51 | 34 | 35 | 39 | 35 | Punkte liegen 1/7 der Brettbreite auseinander |
 | Vier gewinnt (Spalten) | 37 | 47 | 51 | 41 | 44 | 57 | 49 | 7 Spalten, dafür über 200 px hoch |
 | Schiffe versenken | 28 | 32 | 35 | 24 | 24 | 28 | 28 | 10 Felder und eine Spalte für die Zahlen |

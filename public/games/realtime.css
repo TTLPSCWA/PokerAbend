@@ -52,6 +52,12 @@
   :is(.kg-broeckelboden,.kg-kronenjagd,.kg-laser-huepfer) .kg-hint-row { display:none; }
   :is(.kg-broeckelboden,.kg-kronenjagd,.kg-laser-huepfer) .kg-main { padding:8px 12px; }
 }
+/* Pfeile am Rand des Richtungssticks, damit der Knauf in der Mitte keinen verdeckt */
+.kg :is(.ws-stick,.ex-stick) > span { inset:4px; display:grid; grid-template:repeat(3,1fr) / repeat(3,1fr); place-items:center; line-height:1; }
+:is(.ws-stick,.ex-stick) b { grid-area:1/2; font-weight:400; }
+:is(.ws-stick,.ex-stick) b:nth-child(2) { grid-area:2/3; }
+:is(.ws-stick,.ex-stick) b:nth-child(3) { grid-area:3/2; }
+:is(.ws-stick,.ex-stick) b:nth-child(4) { grid-area:2/1; }
 /* Handy quer und andere flache Fenster (wie in game-design.css): Das Steuerkreuz steht neben dem Spielfeld, der Hinweis darunter.
    Wer zwei Daumen braucht, bekommt das Spielfeld in die Mitte wie bei einer Handkonsole: links steuern, rechts die Taste. */
 @media(max-height:560px) and (min-width:520px) and (orientation:landscape) {
@@ -66,7 +72,7 @@
   .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) > .kg-dock .kg-hint-row { display:none; }
   .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) :is(.rt-jump,.ws-primary,[data-g=ex-push]) { width:132px; min-width:0; height:92px; white-space:normal; }
   .kg[data-scene-layout]:has(.rt-jump,.arc-two,.arc-lanes,.ws-gifts-controls,[data-g=ex-push]) :is(.ws-stick,.ex-stick) { width:136px; height:136px; }
-  .kg[data-scene-layout] :is(.ws-stick,.ex-stick) > span { inset:8px; line-height:40px; }
+  .kg[data-scene-layout] :is(.ws-stick,.ex-stick) > span { inset:8px; }
   .ws-gifts-controls .rt-controls { display:none; }
   .kg[data-scene-layout] .rt-controls:has(> .arc-run) { flex-direction:column; gap:8px; } /* Stillgestanden: eine große Taste über die ganze Leiste */
   .kg[data-scene-layout] .arc-run { width:100%; min-width:0; }

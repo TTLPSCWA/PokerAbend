@@ -37,7 +37,7 @@ function virtualStick(name) {
     pad.addEventListener('pointermove', (e) => { if (pad.hasPointerCapture(e.pointerId)) move(e); });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(type, () => { reset(); changed(); });
   }
-  const html = () => `<div class="${name}-stick" data-${name}-stick role="group" aria-label="${I18n.content('Virtueller Richtungsstick', 'Virtual direction stick')}"><span aria-hidden="true">↑<br>← · →<br>↓</span><i></i></div>`;
+  const html = () => `<div class="${name}-stick" data-${name}-stick role="group" aria-label="${I18n.content('Virtueller Richtungsstick', 'Virtual direction stick')}"><span aria-hidden="true"><b>↑</b><b>→</b><b>↓</b><b>←</b></span><i></i></div>`;
   return { html, vector: () => direction, reset, bind };
 }
 // Zoom-Knopf über der Zeichenfläche: Beschriftung und Zustand gehören zusammen

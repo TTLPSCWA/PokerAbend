@@ -361,18 +361,18 @@ function spreadSeats(message) {
     p.y = Math.max(room.t + p.h, Math.min(room.b - p.h, y));
   };
   const over = (p, m) => ({ x: Math.min(p.x + p.w, m.r) - Math.max(p.x - p.w, m.l), y: Math.min(p.y + p.h, m.b) - Math.max(p.y - p.h, m.t) });
-  const box = (p) => ({ l: p.x - p.w, r: p.x + p.w, t: p.y - p.h, b: p.y + p.h });
+  const around = (p, gap) => ({ l: p.x - p.w, r: p.x + p.w, t: p.y - p.h - gap, b: p.y + p.h + gap });
   const mark = $('.table-wrap > .help-btn'), rim = mark.clientLeft > 2 ? mark.clientLeft : 0, m = onTable(mark.getBoundingClientRect(), T), help = { l: m.l + rim, r: m.r - rim, t: m.t + rim, b: m.b - rim };
   for (const p of seats) put(p, p.x, p.y);
   for (let round = 0; round < 10; round++) {
-    // Aus der Tischmitte: links und rechts nach außen, oben nach oben, unten nach unten
+    // Aus der Tischmitte: links und rechts nach außen, oben nach oben, unten nach unten, in den Ecken auf dem kürzeren Weg
     for (const p of seats) for (const m of middle) {
       const { x, y } = over(p, m); if (x <= 0 || y <= 0) continue;
-      if (Math.abs(p.ux) > .3) put(p, p.ux < 0 ? m.l - p.w : m.r + p.w, p.y); else put(p, p.x, p.uy < 0 ? m.t - p.h : m.b + p.h);
+      if (Math.abs(p.ux) > .3 && (x <= y || Math.abs(p.uy) <= .3)) put(p, p.ux < 0 ? m.l - p.w : m.r + p.w, p.y); else put(p, p.x, p.uy < 0 ? m.t - p.h : m.b + p.h);
     }
-    // Nachbarn rücken auf dem kürzeren Weg auseinander.
+    // Nachbarn rücken auf dem kürzeren Weg auseinander. Übereinander bleibt Platz für „Fold“ am unteren und „Call“ am oberen Rand der Schilder.
     for (const [a, b] of pairs) {
-      const { x, y } = over(a, box(b)); if (x <= 0 || y <= 0) continue;
+      const { x, y } = over(a, around(b, 18)); if (x <= 0 || y <= 0) continue;
       const dx = x < y ? (x + 2) / 2 * (a.x < b.x ? 1 : -1) : 0, dy = x < y ? 0 : (y + 2) / 2 * (a.y < b.y ? 1 : -1);
       put(a, a.x - dx, a.y - dy); put(b, b.x + dx, b.y + dy);
     }
@@ -380,7 +380,7 @@ function spreadSeats(message) {
   }
   for (const p of all) { p.el.style.left = `${p.x / width * 100}%`; p.el.style.top = `${p.y / height * 100}%`; }
   const clash = (p, m) => { const { x, y } = over(p, m); return x > 4 && y > 4; };
-  return !pairs.some(([a, b]) => clash(a, box(b))) && !seats.some((p) => middle.some((m) => clash(p, m)));
+  return !pairs.some(([a, b]) => clash(a, around(b, 12))) && !seats.some((p) => middle.some((m) => clash(p, m)));
 }
 
 // Einsätze, Blind-Chips und Dealer-Puck an den gemessenen Panels ausrichten – ohne Überlappung mit Board, Pot,
@@ -487,6 +487,7 @@ function render() {
   if (!S || S.code !== session?.code || !pokerTableVisible()) return;
   GameDesign.apply($('#game'), session.game);
   $('#game').classList.toggle('has-program', !!S.partyProgram);
+  $('#game').toggleAttribute('data-waiting', !S.hand); // vor der ersten Hand
   $('#poker-program').hidden = !S.partyProgram;
   $('#poker-program').innerHTML = programBannerHTML(S);
   document.documentElement.style.setProperty('--program-h', $('#poker-program').offsetHeight + 'px');

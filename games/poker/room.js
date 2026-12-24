@@ -379,7 +379,7 @@ export class Room extends BaseRoom {
     this.requireHost(id);
     this.requireUnpaused();
     if (this.handRunning) return;
-    if (this.table.eligibleSeats().length < 2) throw new Error('Es müssen mindestens 2 Spieler mit Chips sitzen');
+    this.requireTwo();
     this.paused = false;
     this.say('Das Spiel läuft');
     this.startNext(true);
@@ -409,7 +409,12 @@ export class Room extends BaseRoom {
     this.requireHost(id);
     if (this.frozen) throw new Error('Das Spiel ist angehalten');
     if (this.handRunning) throw new Error('Die Hand läuft noch');
+    this.requireTwo();
     this.startNext(true);
+  }
+
+  requireTwo() {
+    if (this.table.eligibleSeats().length < 2) throw new Error('Es müssen mindestens 2 Spieler mit Chips sitzen, die nicht gerade Pause machen');
   }
 
   // ---------- Spielablauf ----------

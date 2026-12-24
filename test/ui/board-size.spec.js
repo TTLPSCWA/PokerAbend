@@ -15,7 +15,7 @@ const measure = ({ cells, board }) => {
 const GAMES = {
   reversi: { cells: '.rv-cell', board: '.rv-board', sizes: [[320, 568, 30, true], [360, 800, 44, true], [390, 844, 44, true], [375, 553, 34, true], [640, 360, 30, true], [844, 390, 33, true], [768, 1024, 44, true], [1024, 768, 44, true], [1280, 720, 38, true]] },
   dame: { cells: '.dm-cell', board: '.dm-board', sizes: [[320, 568, 30, true], [360, 800, 44, true], [390, 844, 44, true], [375, 553, 34, true], [640, 360, 30, true], [844, 390, 33, true], [768, 1024, 44, true], [1024, 768, 44, true], [1280, 720, 38, true]] },
-  schach: { cells: '.ch-cell', board: '.ch-board', sizes: [[320, 568, 38, false], [360, 800, 44, true], [390, 844, 44, true], [640, 360, 30, true], [844, 390, 33, true], [768, 1024, 44, true], [1024, 768, 39, true], [1280, 720, 39, true], [1440, 900, 44, true]] },
+  schach: { cells: '.ch-cell', board: '.ch-board', sizes: [[320, 568, 38, false], [360, 800, 44, true], [390, 844, 44, true], [640, 360, 30, true], [844, 390, 33, true], [768, 1024, 44, true], [1024, 768, 39, true], [1280, 720, 39, true], [1280, 710, 39, true], [1440, 900, 44, true]] },
   muehle: { cells: '.mu-pt', board: '.mu-board', sizes: [[360, 800, 44, true], [390, 844, 44, true], [640, 360, 30, true], [844, 390, 30, true], [768, 1024, 44, true], [1024, 768, 30, true], [1280, 720, 30, true]] },
 };
 for (const [game, { cells, board, sizes }] of Object.entries(GAMES)) {

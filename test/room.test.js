@@ -23,6 +23,19 @@ test('Aufstehen mitten in der Hand: spielt zu Ende, steht erst danach auf', () =
   assert.ok(!r.table.hand.players[1], 'bekommt in der nächsten Hand keine Karten');
 });
 
+test('„Nächste Hand“ sagt, warum es nicht weitergeht, wenn alle anderen Pause machen', () => {
+  const { r, ids } = pokerRoom();
+  r.start(ids[0]);
+  foldOut(r);
+  for (const id of ids.slice(1)) r.setSittingOut(id, true);
+  const before = JSON.stringify(r.snapshot());
+  assert.throws(() => r.nextHand(ids[0]), /mindestens 2 Spieler mit Chips sitzen, die nicht gerade Pause machen/);
+  assert.equal(JSON.stringify(r.snapshot()), before, 'der abgelehnte Klick ändert nichts');
+  r.setSittingOut(ids[1], false);
+  r.nextHand(ids[0]);
+  assert.equal(r.handRunning, true);
+});
+
 test('Wiedereinstieg zu früh abgelehnt, nach einer ausgesetzten Hand erlaubt', () => {
   const { r, ids } = pokerRoom();
   r.start(ids[0]);

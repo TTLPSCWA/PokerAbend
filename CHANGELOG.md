@@ -2,6 +2,15 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.37.1 – 24. Dezember 2026
+
+- Poker am Handy: „Fold“ und „Call“ an den Mitspielern sind auch zu acht und zu neunt ganz zu sehen. Bisher lagen sie teilweise unter dem nächsten Schild, vor allem wenn oben „Heute noch?“ stand.
+- Poker: „Nächste Hand“ sagt jetzt, warum es nicht weitergeht, wenn alle anderen gerade Pause machen oder keine Chips mehr haben. Bisher tat der Knopf dann einfach nichts.
+- Handy quer vor dem Start: Bei Poker und Omaha ist der Hinweis wieder ganz zu lesen, bei Phase 10 und Skip-Bo liegen keine Kartenbilder mehr auf dem Text.
+- Labyrinth-Brett: Partien mit mehreren mittleren Computern kommen immer ans Ziel. Bisher schoben sie in seltenen Fällen dieselben Reihen endlos hin und her.
+- Geschenkdiebe, Schatzgräber, Schubsarena und Scheinwerfer-Flucht: Auf dem Richtungsstick sind alle vier Pfeile zu sehen.
+- Schach auf dem Laptop: Das ganze Brett passt jetzt mit etwas Luft ins Bild. Bisher war es auf manchen Geräten unten um einen Pixel abgeschnitten.
+
 ## 3.37.0 – 24. Dezember 2026
 
 - „Nicht gewertet“ steht jetzt oben neben dem Spielnamen und das „?“ in der Leiste mit den Mitspielern. Bisher lagen beide auf dem Spielfeld und verdeckten je nach Bildschirm Überschriften, Stationen oder die Restzeit.

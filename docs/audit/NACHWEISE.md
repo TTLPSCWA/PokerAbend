@@ -742,3 +742,28 @@ Was übrig bleibt, gehört so: Spielfiguren stehen auf „Los“, Schachfiguren 
 - **Bildrate (3 Tests am Computer, 2 am Handy):** Auf dem voll ausgelasteten Rechner unter der Grenze, einzeln wiederholt darüber.
 - **Zwei Tests** griffen zu, bevor der Tisch gezeichnet war (`party-features`, `poker-layout`). Sie warten jetzt darauf.
 - **QC-F-1160:** ein echter Fehler außerhalb dieses Pakets. Wer während des Ladens zurückgeht, fand seinen Tisch nicht unter „Weiterspielen“. Behoben, mit Test in `history.spec.js`.
+
+### Nachlauf 3.37.1
+
+3.37.0 war in der vollen CI (Lauf 51660180139) und in der Langzeitprüfung (Lauf 51660195572) rot. Die eigene Messung hatte nur laufende Runden erfasst und mit den Schriften dieses Rechners gerechnet.
+
+| Prüfung | Rot | Ursache |
+| --- | --- | --- |
+| Browser-Teile 2 und 8 | Schach bei 1280 × 720 | Das Brett passte hier auf den Pixel genau, auf den CI-Rechnern fehlte ein Pixel (QC-F-1161) |
+| Oberflächen-Audit | Poker, Omaha, Phase 10, Skip-Bo vor dem Start bei 640 × 360 | Rand und Kartenbilder über dem Hinweis (QC-F-1162, QC-F-1163) |
+| Oberflächen-Audit | Geschenkdiebe, Schatzgräber, Schubsarena, Scheinwerfer-Flucht | Die Pfeile links und rechts lagen schon immer hinter dem Knauf. Die Messung sieht das erst seit 3.37.0 (QC-F-1164) |
+| Störungen am Tisch, Startwert 3 | Poker, Omaha | Fehler der Prüfung: Ein Pokertisch ohne Hand galt als laufende Runde, und „Nächste Hand“ tat ohne zweiten Mitspieler wortlos nichts (QC-F-1167, QC-F-1168) |
+| Störungen am Tisch, Startwert 3 | Labyrinth-Brett | Zwei mittlere Bots schoben dieselben Reihen endlos hin und her (QC-F-1166) |
+
+**Labyrinth-Brett**, zwei Bots, drei Aufgaben, höchstens 1.000 Züge: Mit dem alten Bot endeten 11 von 200 Partien nie, mit dem neuen keine von 2.000. Alt gegen neu ist gleich stark: 741 zu 758 Siege zu zweit, 407 zu 393 zu viert.
+
+**Störungen** mit demselben Startwert und 40 Abläufen je Variante: jetzt 96 von 96.
+
+**Beim Nachprüfen** fiel ein weiterer Fehler auf: Zu acht und zu neunt lagen „Fold“ und „Call“ am Handy bis zu 17 Pixel unter dem nächsten Schild, vor allem sobald „Heute noch?“ dem Tisch Höhe nahm (QC-F-1165). Gemessen in 14 Fenstergrößen mit 4, 6, 8 und 9 Personen, mit und ohne Anstupser, als trüge jeder beide Plaketten:
+
+| | 3.37.0 | 3.37.1 |
+| --- | --- | --- |
+| Lagen mit verdeckter Plakette | 24 von 112 | 0 |
+| Verdeckte Plaketten insgesamt | 85 | 0 |
+
+**Tests:** Sieben von acht neuen oder erweiterten Layout-Tests scheitern mit 3.37.0, der achte (UNO vor dem Start) war dort schon in Ordnung. Rot mit altem Stand sind auch die Tests für Plaketten, Labyrinth-Bot und „Nächste Hand“.

@@ -78,6 +78,36 @@ test('Poker am Handy: Wer Karten zeigt, behält auch zwischen flachen Schildern 
   expect(view).toEqual([{ cards: 2, below: true }, { cards: 2, below: true }]);
 });
 
+/** Als hätte jeder gerade gefoldet und davor gecallt: welche der beiden Plaketten dann unter einem fremden Schild oder einer fremden Plakette läge */
+const coveredTags = () => {
+  const seats = [...document.querySelectorAll('.seat')].filter((e) => e.getClientRects().length), added = [];
+  for (const seat of seats) for (const [kind, text] of [['status', 'Fold'], ['act', 'Call']]) {
+    if (seat.querySelector(`.plaque.${kind}`)) continue;
+    const tag = document.createElement('span'); tag.className = `plaque ${kind}`; tag.textContent = text;
+    seat.querySelector('.plate').append(tag); added.push(tag);
+  }
+  const lap = (a, b) => Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  const found = seats.flatMap((seat) => [...seat.querySelectorAll('.plaque')].filter((tag) => seats.some((other) => other !== seat
+    && [...other.querySelectorAll('.plate, .plaque')].some((e) => lap(tag.getBoundingClientRect(), e.getBoundingClientRect()) > 2)))
+    .map((tag) => `${tag.textContent} an ${seat.querySelector('.p-name > span').textContent}`));
+  for (const tag of added) tag.remove();
+  return found;
+};
+// In 3.37.0 lagen „Fold“ und „Call“ zu acht und zu neunt bis zu 17 px unter dem nächsten Schild, vor allem sobald „Heute noch?“ dem Tisch Höhe nahm.
+test('Poker am Handy zu neunt: „Fold“ und „Call“ bleiben zwischen den Schildern frei, mit und ohne Anstupser', async ({ page, app }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await hostRoom(page, app, 'poker', { sit: { seat: 0 }, bots: 8, settings: { turnTime: 120, autoNext: false, nudge: false }, start: true });
+  await expect(page.locator('#dock [data-act=fold]')).toBeVisible({ timeout: 30_000 });
+  for (const nudge of [false, true]) {
+    await page.locator('.nudge-pop').evaluate((e, on) => { e.hidden = !on; }, nudge);
+    for (const [width, height] of [[360, 640], [360, 800], [390, 664], [412, 780], [667, 375], [844, 390]]) {
+      await resize(page, { width, height });
+      await expect.poll(() => page.evaluate(coveredTags), { message: `${width} × ${height}, ${nudge ? 'mit' : 'ohne'} Anstupser` }).toEqual([]);
+    }
+  }
+});
+
 test('Poker am Tablet: Der Tisch bleibt gleich groß, egal wie hoch die Aktionsleiste gerade ist', async ({ page, app }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await hostRoom(page, app, 'poker', { sit: { seat: 0 }, bots: 3, settings: { turnTime: 60, autoNext: false }, start: true });

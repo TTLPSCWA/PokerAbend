@@ -264,6 +264,12 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 .frozen .seat.turn .ring .ring-fg { stroke: var(--text-2); }
 /* Wie es weitergeht, steht schon im Pausenhinweis. Am kleinen Tisch schöbe der Satz den Pot unter das obere Schild. */
 @media (max-width: 900px), (max-height: 560px) { .frozen .felt-msg .sub { display: none; } }
+/* Vor der ersten Hand braucht in flachen Fenstern der Hinweis den Platz, nicht die fünf leeren Kartenfelder. */
+@media (max-height: 560px) {
+  #game[data-waiting] .board { display: none; }
+  #game[data-waiting] .felt > * { grid-column: 1; }
+  #game[data-waiting] .felt-msg { grid-row: 1 / -1; align-self: center; margin-top: 0; }
+}
 
 /* ---------- Hände-Knopf und Ausklapp-Liste ---------- */
 .hands-btn { align-self: stretch; min-width: 44px; writing-mode: vertical-rl; transform: rotate(180deg); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); padding: 8px 4px; font-weight: 700; font-size: var(--fs-label); letter-spacing: .06em; color: var(--text-2); }
@@ -438,7 +444,7 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
   .seat { justify-items: center; }
   .plaque { font-size: 10px; padding: 3px 6px; }
   .plaque.status { right: 50%; transform: translateX(50%); bottom: -10px; }
-  .plaque.act { right: -6px; top: -9px; }
+  .plaque.act { right: -2px; top: -9px; }
   .bet { font-size: 12px; padding: 2px 8px 2px 3px; }
   .bet .chip { width: 14px; height: 14px; }
   .stack .chip + .chip { margin-bottom: -11px; }

@@ -513,7 +513,7 @@ window.EN_MESSAGES = {
   'Bitte einen Betrag über 0 eingeben': 'Please enter an amount above 0', 'Du hast schon ein offenes Angebot – warte auf die Antwort': 'You already have an open offer – wait for the answer',
   'Dieses Angebot gibt es nicht mehr': 'This offer no longer exists', 'Annehmen geht erst, wenn die Hand vorbei ist': 'You can only accept once the hand is over',
   'Chips korrigieren geht nur zwischen zwei Händen': 'Chips can only be corrected between two hands', 'Spieler nicht gefunden': 'Player not found', 'Gerade läuft keine Hand': 'No hand is running right now',
-  'Es müssen mindestens 2 Spieler mit Chips sitzen': 'At least 2 players with chips must be seated', 'Die Hand läuft noch': 'The hand is still running', 'Das Spiel ist gerade angehalten': 'The game is paused right now',
+  'Es müssen mindestens 2 Spieler mit Chips sitzen, die nicht gerade Pause machen': 'At least 2 players with chips must be seated and not on a break', 'Die Hand läuft noch': 'The hand is still running', 'Das Spiel ist gerade angehalten': 'The game is paused right now',
   'Unbekannte Vorab-Aktion': 'Unknown advance action', 'Vorab-Aktionen gehen nur, solange du in der Hand bist': 'Advance actions only work while you are in the hand',
   'Check geht gerade nicht – es wurde gesetzt': 'You cannot check right now – there is a bet', 'Nur wer am Tisch sitzt, kann anstupsen': 'Only players at the table can nudge',
   // Präsident

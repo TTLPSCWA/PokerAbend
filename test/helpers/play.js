@@ -21,7 +21,7 @@ export function hostContinues(r, hostId) {
   return HOST_CLICKS.some((name) => { try { events[name](r, r.players.get(hostId), shown); return true; } catch { return false; } }); // gibt es hier nicht oder ist gerade nicht dran
 }
 /** Läuft gerade eine Runde (Poker: eine Hand)? */
-export const isPlaying = (r) => (r.table ? !r.table.hand?.done || r.phase === 'playing' : r.phase === 'playing');
+export const isPlaying = (r) => (r.table ? !!r.table.hand && !r.table.hand.done : r.phase === 'playing');
 
 const CLOCKS_AFTER = 40; // so viele Bot-Züge am Stück, dann laufen auch die Uhren ab: Manche Runden beendet nur die Zeit (Tickendes Paket)
 
