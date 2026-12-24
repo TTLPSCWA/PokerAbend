@@ -5,7 +5,7 @@ import { test, expect, openRoomPeer } from './helpers.js';
 import { BOARD_GAMES } from '../../public/games/theme-worlds/board-worlds.js';
 import { takeShot, fitsWidth } from './screens.js';
 import { expectRoomAction as emit } from './room-action.js';
-import { hostRoom, switchGame } from './table.js';
+import { drawn, hostRoom, switchGame } from './table.js';
 
 const DIR = 'docs/design/art/ART-W3';
 const WORLDS = ['TW-08', 'TW-09', 'TW-10'];
@@ -25,6 +25,12 @@ const probe = (p, game) => p.evaluate((sel) => {
     anim: [...document.querySelectorAll('#kg .kg-main, #kg .kg-main *')].filter((e) => getComputedStyle(e).animationName !== 'none' && !e.closest('.toast')).length,
   };
 }, SEL[game]);
+/** Der Standard zum Vergleich, erst gemessen, wenn jedes Teil des Bretts da ist */
+async function standardOf(page, game) {
+  await drawn(page);
+  await expect.poll(async () => (await probe(page, game)).parts).not.toContain('fehlt');
+  return probe(page, game);
+}
 async function guest(browser, info, app, code, name, mode = 'sit') {
   const { page: p, context: ctx } = await openRoomPeer(browser, app, { code, name, mode, contextOptions: { ...info.project.use } });return { ctx, p };
 }
@@ -66,7 +72,7 @@ test('ART-W3 Schach: Auswahl, Gäste, späte Zuschauerin, Neuladen, Markierungen
   try {
     await emit(page, 'start'); await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
     await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
-    const standard = await probe(page, 'schach'); expect(standard.links).toEqual([]);
+    const standard = await standardOf(page, 'schach'); expect(standard.links).toEqual([]);
     await expect(page.locator('#kg .tw-ornament')).toHaveCount(0);
     await shot(page, 'schach-standard', info);
     for (const id of WORLDS) {
@@ -96,7 +102,7 @@ test('ART-W3 Schach: Auswahl, Gäste, späte Zuschauerin, Neuladen, Markierungen
     const bp = await roomB.newPage(); await hostRoom(bp, app, 'schach', { name: 'Dora', bots: 1 });
     await emit(bp, 'start'); await expect.poll(() => bp.evaluate(() => lastState.phase)).toBe('playing');
     await bp.evaluate(() => ThemeWorlds.ready);
-    const bStandard = await probe(bp, 'schach'); expect(bStandard.world).toBeNull();
+    const bStandard = await standardOf(bp, 'schach'); expect(bStandard.world).toBeNull();
     await pick(page, 'TW-08'); await expectWorld(ben.p, 'schach', 'TW-08', standard);
     await bp.waitForTimeout(300); // bewusst: Negativnachweis – Raum B bleibt auch nach dem asynchronen Wechsel in Raum A unverändert
     expect(await probe(bp, 'schach')).toEqual(bStandard);
@@ -151,8 +157,7 @@ for (const game of BOARD_GAMES) {
     await emit(page, 'start');
     await expect.poll(() => page.evaluate(() => lastState.phase), { timeout: 15000 }).toBe('playing');
     await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
-    if (game === 'backgammon') await page.locator('#kg .bgm-board').waitFor();
-    const standard = await probe(page, game);
+    const standard = await standardOf(page, game);
     if (game !== 'schach') await shot(page, `${game}-standard`, info);
     for (const id of WORLDS) {
       expect((await page.evaluate((w) => send('setCardWorld', { world: w }), id)).ok).toBe(true);

@@ -25,6 +25,16 @@ export async function hostRoom(page, app, game, { name, variant, dialog, setting
   return (await roomState(page)).code;
 }
 
+/** Der Tisch sieht aus, wie er bleibt: Er ist gezeichnet, sein Erlebnis-Paket und alle Stildateien sind geladen. Vor jedem Vergleich des
+ *  Aussehens nötig: lastState kann der Anzeige kurz voraus sein, und ein Erlebnis-Paket kommt erst nach dem ersten Bild. */
+export async function drawn(page) {
+  await expect.poll(() => page.evaluate(async () => {
+    const { EXPERIENCES } = await import('/games/experience-index.js'), { game } = session;
+    return !!document.querySelector('#kg .kg-main > *, #game .table-wrap > *') && (!EXPERIENCES.includes(game) || !!window.__experiences?.[game])
+      && [...document.querySelectorAll('link[rel=stylesheet]')].every((link) => link.sheet);
+  }), { message: 'Tisch fertig gezeichnet' }).toBe(true);
+}
+
 /**
  * Der Host eröffnet den Tisch und setzt sich; guests kommen dazu und setzen sich. Eine schon angemeldete Seite beginnt wieder auf der Startseite.
  * Die Zuguhr ist aus, damit kein Automatikzug dazwischenkommt. Liefert { code, pages (Host und Gäste), others (Gäste), add(name, mode), close() };

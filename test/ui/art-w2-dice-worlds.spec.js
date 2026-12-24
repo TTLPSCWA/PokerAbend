@@ -7,7 +7,7 @@ import { DICE_GAMES, DICE_WORLDS } from '../../public/games/theme-worlds/dice-wo
 import { takeShot, fitsWidth } from './screens.js';
 import { contrast } from '../helpers/contrast.js';
 import { expectRoomAction as emit } from './room-action.js';
-import { hostRoom, switchGame } from './table.js';
+import { drawn, hostRoom, switchGame } from './table.js';
 
 const DIR = 'docs/design/art/ART-W2';
 const WORLDS = DICE_WORLDS.map((w) => w.id);
@@ -47,7 +47,7 @@ test('ART-W2 Kniffel: Auswahl, Synchronisierung, Halten, Wechsel, Standard, zwei
   try {
     await emit(page, 'start'); await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
     await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
-    const standard = await probe(page);
+    await drawn(page); const standard = await probe(page);
     await shot(page, 'kniffel-standard', info);
     // Würfeln und einen Würfel halten, damit gehaltene Würfel geprüft werden
     if (await page.evaluate(() => lastState.turnId === lastState.you.id)) { await emit(page, 'roll', { keep: [] }); await page.locator('[data-g="keep"]').first().click(); }
@@ -66,7 +66,7 @@ test('ART-W2 Kniffel: Auswahl, Synchronisierung, Halten, Wechsel, Standard, zwei
     const roomB = await browser.newContext({ ...info.project.use }); others.push(roomB);
     const bp = await roomB.newPage(); await hostRoom(bp, app, 'kniffel', { name: 'Dora' });
     await bp.evaluate(() => ThemeWorlds.ready);
-    const bStandard = await probe(bp); expect(bStandard.world).toBeNull();
+    await drawn(bp); const bStandard = await probe(bp); expect(bStandard.world).toBeNull();
     await pick(page, 'TW-09'); await expectWorld(ben.p, 'TW-09'); await bp.waitForTimeout(300); /* bewusst: Negativnachweis – der andere Raum bleibt unverändert */ expect(await probe(bp)).toEqual(bStandard);
     // Mehrfacher Wechsel, dann Standard: alles wie vorher
     for (const id of ['TW-14', '', 'TW-11', 'TW-13', '']) { await pick(page, id); if (id) await expectWorld(page, id); else await expectStandard(page, standard); }
@@ -116,7 +116,7 @@ for (const [i, game] of DICE_GAMES.entries()) {
     await emit(page, 'start');
     await expect.poll(() => page.evaluate(() => lastState.phase), { timeout: 15000 }).toBe('playing');
     await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
-    const standard = await probe(page);
+    await drawn(page); const standard = await probe(page);
     for (const id of WORLDS) {
       expect((await page.evaluate((w) => send('setCardWorld', { world: w }), id)).ok).toBe(true);
       await expectWorld(page, id);

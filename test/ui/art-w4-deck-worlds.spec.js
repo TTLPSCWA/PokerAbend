@@ -7,7 +7,7 @@ import { POKER_GAMES, CLASSIC_GAMES, DECK_WORLD_IDS } from '../../public/games/t
 import { settled } from './exp-helpers.js';
 import { takeShot, fitsWidth } from './screens.js';
 import { expectRoomAction as emit } from './room-action.js';
-import { hostRoom, switchGame } from './table.js';
+import { drawn, hostRoom, switchGame } from './table.js';
 
 const DIR = 'docs/design/art/ART-W4';
 const shot = (page, name, info) => takeShot(page, info, name, { keep: 'ART_W4_CAPTURE', dir: DIR, jpeg: 66, projectLast: true, fullPage: false, onlyKept: true });
@@ -93,7 +93,7 @@ test('ART-W4 Poker: Auswahl, Gast, Geheimhaltung, späte Zuschauerin, Neuladen, 
     await expect.poll(() => page.evaluate(() => !!lastState.hand && !lastState.hand.done)).toBe(true);
     await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
     await expect.poll(() => page.locator('#game .card.back').count()).toBeGreaterThan(0); // Karten des Gegners verdeckt (mobil im Platz ausgeblendet)
-    const standard = await probe(page);
+    await drawn(page); const standard = await probe(page);
     await shot(page, 'poker-standard', info);
     // Weltwechsel ohne Datenleck: kein Stand anderer Spieler taucht in DOM, Attributen oder Animationen auf
     await expectNoLeak(page, { action: async () => { for (const id of DECK_WORLD_IDS.poker) { await pickPoker(page, id); await expectWorld(page, id, standard); } } });
@@ -113,7 +113,7 @@ test('ART-W4 Poker: Auswahl, Gast, Geheimhaltung, späte Zuschauerin, Neuladen, 
     // Zweiter Raum bleibt Standard
     const roomB = await browser.newContext({ ...info.project.use }); others.push(roomB);
     const bp = await roomB.newPage(); await pokerHost(bp, app, 'poker', 'Dora'); await bp.evaluate(() => ThemeWorlds.ready);
-    const bStandard = await probe(bp); expect(bStandard.world).toBeNull();
+    await drawn(bp); const bStandard = await probe(bp); expect(bStandard.world).toBeNull();
     await pickPoker(page, 'TW-13'); await expectWorld(ben.p, 'TW-13', standard); await bp.waitForTimeout(300); /* bewusst: Negativnachweis – der andere Raum bleibt unverändert */ expect(await probe(bp)).toEqual(bStandard);
     // Mehrfacher Wechsel mit Standard
     for (const id of ['TW-03', '', 'TW-14', 'TW-01', '']) { await pickPoker(page, id); if (id) await expectWorld(page, id, standard); else await expectStandard(page, standard); }
@@ -127,7 +127,7 @@ test('ART-W4 Skat: Auswahl, Bots, Geheimhaltung, Tastatur, Wechsel, Standard; TW
   await emit(page, 'start'); await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('playing');
   await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
   await expect(page.locator('#kg .kc:not(.kc-back)').first()).toBeVisible();
-  const standard = await probe(page);
+  await drawn(page); const standard = await probe(page);
   await shot(page, 'skat-standard', info);
   // Aufzeichnung nur über Tisch und Handkarten (das Host-Menü würde die Stichprobe sprengen); Wechsel direkt über das Ereignis
   await expectNoLeak(page, { scope: '#kg-main, #kg-dock', requireSecrets: false, action: async () => { for (const id of DECK_WORLD_IDS.classic) { expect((await page.evaluate((w) => send('setCardWorld', { world: w }), id)).ok).toBe(true); await expectWorld(page, id, standard); } } });
@@ -194,7 +194,7 @@ for (const game of [...POKER_GAMES, ...CLASSIC_GAMES].filter((g) => !['poker', '
         await expect.poll(() => page.evaluate(() => lastState.phase), { timeout: 15000 }).toBe('playing');
       }
       await page.evaluate(() => Promise.all([CardWorlds.ready, ThemeWorlds.ready]));
-      await settled(page);
+      await drawn(page); await settled(page);
       const standard = await probe(page);
       for (const id of worldsOf(game)) {
         expect((await page.evaluate((w) => send('setCardWorld', { world: w }), id)).ok).toBe(true);

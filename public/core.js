@@ -565,9 +565,10 @@ $('#lost-reload').addEventListener('click', () => location.reload());
 // Beitreten, weil die Adresse es sagt. Geht die Antwort verloren, fragt die Seite mit der nächsten Verbindung noch einmal, sonst bliebe sie leer.
 // null: Die Adresse steht inzwischen woanders. Dann bleibt der Platz geparkt, und niemand wird an den Tisch zurückgeholt.
 async function joinByUrl(data) {
+  const address = roomCodeFromUrl();
   for (;;) {
     const r = await request('join', data);
-    if (roomCodeFromUrl() !== data.code) { if (r?.ok) socket.emit('park', {}); return null; }
+    if (roomCodeFromUrl() !== address) { if (r?.ok) socket.emit('park', {}); return null; }
     if (!r?.lost) return r;
   }
 }

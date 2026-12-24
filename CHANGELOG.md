@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.35.7 – 24. Dezember 2026
+
+- Nur intern: Die Rückkehr an einen Tisch, an dem dein Platz frei gehalten wird, vergleicht die Adresse im Browser jetzt mit der vom Anfang. Am Tisch merkst du davon nichts, 3.35.6 funktioniert genauso. Aber die automatischen Prüfungen dazu schlugen fehl.
+
 ## 3.35.6 – 24. Dezember 2026
 
 - Mogeln: Sitzen nach einem Abgang nur noch zwei am Tisch, kommt die Runde auch mit Computern zu einem Ende. Bisher deckten sie jede sichere Lüge sofort auf, und derselbe kleine Stapel wanderte oft endlos hin und her. Jetzt warten sie, bis sich das Aufdecken lohnt. Zu dritt und mehr spielen sie wie bisher.
