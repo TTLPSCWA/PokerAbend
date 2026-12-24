@@ -39,6 +39,65 @@ Wer eine neue Stelle schreibt, die gespeicherte Runden oder die Zuordnung von Ko
 
 ## Schreiben der Datei
 
-Nach jeder Runde wird die ganze Datei geschrieben, bevor neue Abzeichen gemeldet werden. Den Text einer gespeicherten Runde hält der Server bereit, statt ihn jedes Mal neu zu erzeugen. Deshalb sind gespeicherte Runden eingefroren: Wer eine ändert, legt sie mit neuem Inhalt an derselben Stelle neu an. Das Format der Datei ist unverändert.
+Nach jeder Runde wird die ganze Datei geschrieben, bevor neue Abzeichen gemeldet werden. Den Text einer gespeicherten Runde hält der Server bereit, statt ihn jedes Mal neu zu erzeugen. Deshalb sind gespeicherte Runden eingefroren: Wer eine ändert, legt sie mit neuem Inhalt an derselben Stelle neu an. Das ist der Standard, das Format ist unverändert.
 
-**Grenze:** Der Aufwand am Rundenende hängt nur noch an der Größe dieser Datei. Mit 50.000 Runden zu durchschnittlich vier Personen ist sie 28 MB groß, das Schreiben dauert dann rund 40 ms. Weniger ginge nur, wenn neue Runden an eine zweite Datei angehängt würden. Das ändert das Speicherformat und damit auch Sicherung, Wiederherstellung und die Rückkehr zu einer älteren Version.
+Der Aufwand am Rundenende hängt damit an der Größe der Datei. Mit 50.000 Runden zu durchschnittlich vier Personen ist sie 29 MB groß, das Schreiben dauert dann gut 30 ms. So lange stehen auch alle anderen Tische.
+
+## Journal: nur anhängen statt alles schreiben
+
+`LEADERBOARD_JOURNAL=on` schaltet einen zweiten Speicherweg ein ([`server/leaderboard-journal.js`](../server/leaderboard-journal.js)). **Standard ist aus.** Neue Runden kommen dann als Zeile an eine zweite Datei:
+
+| Datei | Inhalt |
+| --- | --- |
+| `leaderboard.json` | Der vollständige Stand vom letzten Zusammenfassen, im gewohnten Format. Dazu ein Feld `journal` mit der Kennung der zweiten Datei. |
+| `leaderboard.journal-<Kennung>` | Je Speicherung eine Zeile: Prüfsumme, laufende Nummer, Zähler und Ergebnis der neuen Runden. |
+
+| Wann | Was geschrieben wird |
+| --- | --- |
+| Runde zu Ende | Eine Zeile, rund 1 KB. Erst danach werden neue Abzeichen gemeldet, wie bisher. |
+| Nach 1.000 Zeilen | Die ganze Datei, dazu ein neues, leeres Journal |
+| Ausblenden, Zusammenführen, Übernehmen, Löschen | Die ganze Datei sofort. Der Abzeichenstand wird dabei verworfen wie immer. |
+| Server regulär beendet | Die ganze Datei ohne das Feld `journal`, Zeichen für Zeichen dieselbe wie ohne Journal |
+
+**Reihenfolge beim Zusammenfassen:** neues Journal anlegen, `leaderboard.json` atomar ersetzen, altes Journal liegen lassen. Bis zum Ersetzen gelten alte Datei und altes Journal. Das vorige Journal verschwindet erst beim nächsten Mal oder beim nächsten Start: Eine Sicherung im Betrieb liest die Dateien nacheinander und hat vielleicht gerade noch die alte `leaderboard.json` erwischt. Nur wenn jemand Konten oder Statistiken löscht, verschwinden alle alten Journale sofort.
+
+### Wenn etwas schiefgeht
+
+| Fall | Was passiert |
+| --- | --- |
+| Absturz | Der nächste Start liest beide Dateien und übernimmt jede Zeile genau einmal, mit und ohne Schalter. |
+| Absturz mitten in einer Zeile | Die Prüfsumme passt nicht. Die Zeile war noch niemandem bestätigt und zählt nicht. |
+| Festplatte voll, Schreibfehler | Der Server versucht die ganze Datei. Geht auch das nicht, bleiben die Runden im Speicher vorgemerkt und werden wie bisher alle zwei Sekunden neu versucht. |
+| Journal im Betrieb gelöscht oder gekürzt | Die nächste Runde schreibt die ganze Datei. |
+| Beschädigte Zeile mitten im Journal, Journal fehlt beim Start | Was lesbar ist, zählt. Der Server meldet es im Protokoll und hebt eine Kopie als `….unlesbar-<Zeit>` auf. |
+| Stromausfall | Jede Zeile wird gleich nach dem Schreiben im Hintergrund auf die Festplatte gesichert. Verloren gehen kann höchstens, was in diesem Augenblick geschrieben wurde. Ohne Journal entscheidet das Betriebssystem, wann die Datei wirklich auf der Festplatte liegt. |
+
+### Zurück zu einer älteren Version
+
+- **Regulär beendet:** nichts zu tun, `leaderboard.json` ist vollständig.
+- **Nach einem Absturz:** Versionen vor 3.36.0 kennen das Journal nicht. Vorher die neue Version einmal starten und regulär beenden. Startet sie nicht mehr, übernimmt das `node scripts/leaderboard-journal.mjs <Datenordner>` (auch im Image vorhanden).
+- **Vergessen?** Nichts ist verloren. Ältere Versionen lassen Feld und Journal unberührt. Sobald wieder eine neue Version startet, kommen die fehlenden Runden dazu, keine doppelt. Wurde in der Zwischenzeit ein Konto gelöscht, können seine Runden aus dem Journal wieder auftauchen und sind dann noch einmal zu löschen.
+- Liegen gebliebene Dateien `leaderboard.journal-…` kann man löschen, sobald `leaderboard.json` kein Feld `journal` mehr hat.
+
+### Messung und Entscheidung
+
+Gemessen am 24.12.2026 mit erfundenen Runden auf zwei Kernen. Vier Echtzeitspiele mit je sechs Personen laufen gleichzeitig, fünfmal in der Sekunde endet irgendwo eine Runde. Ein Bild soll alle 100 ms kommen.
+
+| Gespeicherte Runden | 100 | 1.000 | 10.000 | 50.000 |
+| --- | --- | --- | --- | --- |
+| Geschrieben je Runde, bisher | 0,4 MB¹ | 1,1 MB | 7,0 MB | 29,4 MB |
+| Geschrieben je Runde, Journal² | 2 KB | 3 KB | 9 KB | 31 KB |
+| Dauer am Rundenende, bisher (Median / 99 %) | 0,8 / 1,5 ms | 1,8 / 2,4 ms | 8,3 / 21 ms | 33 / 86 ms |
+| Dauer am Rundenende, Journal (Median / 99 %) | 0,01 / 0,05 ms | 0,01 / 0,11 ms | 0,01 / 0,06 ms | 0,01 / 0,06 ms |
+| Zusammenfassen, einmal je 1.000 Runden | 6 ms | 8 ms | 24 ms | 56 ms |
+| Längste Verzögerung im Server, bisher / Journal³ | 4 / 3 ms | 8 / 5 ms | 18 / 6 ms | 62 / 9 ms |
+| Abstand der Bilder, 99 %, bisher / Journal | 102 / 102 ms | 102 / 102 ms | 111 / 102 ms | 144 / 102 ms |
+| Start | 2 ms | 5 ms | 28 ms | 141 ms |
+| Start nach Absturz mit vollem Journal | 15 ms | 19 ms | 77 ms | 251 ms |
+| Speicherbedarf, bisher und Journal gleich | 0,3 MB | 1,8 MB | 14 MB | 49 MB |
+
+¹ Während der Messung kamen rund 400 Runden dazu. ² Eine Zeile und ein Tausendstel der ganzen Datei. ³ Ohne das Zusammenfassen, das im Messzeitraum nicht vorkam.
+
+**Entscheidung:** Der bisherige Weg bleibt Standard. Bis etwa 10.000 Runden (`leaderboard.json` rund 7 MB) merkt am Tisch niemand einen Unterschied, und eine einzelne Datei ist einfacher zu verstehen und zu sichern. Darüber lohnt sich das Journal. Ob und wann es im Betrieb eingeschaltet wird, entscheidet der Betreiber.
+
+**Nachweise:** [`test/leaderboard-journal.test.js`](../test/leaderboard-journal.test.js) vergleicht beide Wege nach zufälligen Abfolgen Zeichen für Zeichen, bricht jeden einzelnen Schreibschritt ab und lässt jeden einmal scheitern. Der Wechsel mit der echten Version 3.35.4 ist in [NACHWEISE.md](audit/NACHWEISE.md) dokumentiert.

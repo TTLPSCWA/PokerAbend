@@ -173,6 +173,18 @@ test('restore-test.sh: kaputtes Archiv, fehlendes Backup und beschädigte Daten 
   assert.deepEqual(readdirSync(temp), []);
 });
 
+test('restore-test.sh: Bestenliste mit Journal, im Betrieb gesichert; ein beschädigtes Journal fällt auf', { skip: !hasBash && 'bash nicht verfügbar' }, async (t) => {
+  const data = await realisticData(t), board = createLeaderboard(data, { journal: true });
+  for (let n = 0; n < 3; n++) { board.record('viergewinnt', [{ name: 'Anna', win: true, points: 1 }, { name: 'Ben', win: false, points: 0 }]); board.save(); }
+  const journal = join(data, readdirSync(data).find((name) => name.startsWith('leaderboard.journal-'))), rows = readFileSync(journal, 'utf8');
+  assert.equal(rows.split('\n').length, 4, 'zwei Runden stehen nur im Journal');
+  const good = bash(['scripts/restore-test.sh', slash(archiveOf(t, data).file)]);
+  assert.equal(good.status, 0, good.stdout + good.stderr);
+  writeFileSync(journal, rows.replace('"win":true', '"win":1234'));
+  const damaged = bash(['scripts/restore-test.sh', slash(archiveOf(t, data).file)]);
+  assert.notEqual(damaged.status, 0); assert.match(damaged.stderr, /Probleme mit den Daten/);
+});
+
 function acceptsTcp(host, port) {
   return new Promise((resolve) => {
     const client = createConnection({ host, port });

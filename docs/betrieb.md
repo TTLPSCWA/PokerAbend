@@ -1,6 +1,6 @@
 # Betrieb: Spieleabend aufsetzen, aktualisieren, sichern, reparieren
 
-Stand: Version **3.35.7** (24. Dezember 2026). Eine eigene Build-Stufe erzeugt die [lokalen 3D-Dateien](design/THREE_D_ASSETS.md#betrieb-und-verwendung) für Hold’em und Kniffel. Meme-Duell verwaltet redaktionelle Beiträge im Admin-Bereich und optionale Chart-Metadaten in `meme-packs.json`. Die Datei liegt im Datenverzeichnis, zusammen mit den vorhandenen Sicherungsdaten. [Moderation und Quellen](meme-duell.md#externe-vorlagen). Die technische Monopoly-Anbindung enthält keine privaten Theme-Inhalte. Diese Datei ist die vollständige Betriebsanleitung. Das README beschreibt die Spiele und die Entwicklung, hier steht alles für den Server.
+Stand: Version **3.36.0** (24. Dezember 2026). Eine eigene Build-Stufe erzeugt die [lokalen 3D-Dateien](design/THREE_D_ASSETS.md#betrieb-und-verwendung) für Hold’em und Kniffel. Meme-Duell verwaltet redaktionelle Beiträge im Admin-Bereich und optionale Chart-Metadaten in `meme-packs.json`. Die Datei liegt im Datenverzeichnis, zusammen mit den vorhandenen Sicherungsdaten. [Moderation und Quellen](meme-duell.md#externe-vorlagen). Die technische Monopoly-Anbindung enthält keine privaten Theme-Inhalte. Diese Datei ist die vollständige Betriebsanleitung. Das README beschreibt die Spiele und die Entwicklung, hier steht alles für den Server.
 
 Für einen autorisierten, isolierten Testserver können Betreiber [Die Spielhalle](spielhalle.md), [Game Studio Tycoon](studio.md) und [Factory Empire](factory.md) über ihre getrennten Spielschalter und einen gültigen serverseitigen [Idle-Schlüsselring](idle-engine.md#schlüsselring-und-rotation) verfügbar machen. Die drei Einstellungen sind standardmäßig aus. Der einzelne schreibende Prozess braucht ein eigenes, beschreibbares Datenverzeichnis.
 
@@ -151,6 +151,7 @@ Siehe [Abschnitt 4](#4-funktionen-und-spiele-ein--und-ausschalten).
 | `PLAYER_TIMEOUT_MIN` | `5` | 5 | So lange darf ein Spieler offline sein, bevor er den Platz verliert. |
 | `UPDATE_ANNOUNCE_MIN` | `5` | 5 | Vorlauf bei einer Update-Ankündigung per Signal (`SIGUSR2`). |
 | `UPDATE_DRAIN_MAX_MIN` | `15` | 15 | So lange dürfen laufende Runden nach Ablauf der Frist noch fertig werden. |
+| `LEADERBOARD_JOURNAL` | `on` | `off` | Hängt neue Runden an ein Journal an, statt nach jeder Runde die ganze Bestenliste zu schreiben. Lohnt sich erst bei sehr vielen Runden: [Bestenliste mit Journal](#bestenliste-mit-journal-optional-seit-3360). |
 
 Die Anschluss-Grenzen zählen pro IP-Adresse. In der Produktionsvariante aktiviert `docker-compose.prod.yml` die Weitergabe vom direkten Traefik-Proxy. Mit `TRUST_PROXY_PEERS` lässt sich dessen Vertrauensgrenze auf konkrete Adressen begrenzen. [Abschnitt 9](#9-was-sebi-für-traefik-wissen-muss)
 
@@ -331,6 +332,23 @@ Das Skript entpackt reguläre Dateien und Verzeichnisse in einen privaten tempor
 **Daten-Rollback:** Vor der Freigabe das Archiv mit `scripts/restore-test.sh` prüfen. Die Daten in ein neues, eindeutig benanntes Volume wiederherstellen und das bisherige Volume unverändert aufbewahren. Vor dem Umschalten den vorgesehenen Image-Digest mit dieser Kopie, dem richtigen Schlüsselstand und geeigneten isolierten Zugangsdaten prüfen. Ein reiner Image-Rollback kann dasselbe Volume nur verwenden, wenn die Rückwärtskompatibilität für den tatsächlichen Datenstand belegt ist. Nach Freigabe und Umschaltung den aktiven Mount und `scripts/release-check.sh nachher` kontrollieren.
 
 `secret.key`, ein separat gesetztes `SESSION_SECRET` und der Idle-Signaturschlüsselring haben getrennte Aufgaben. Die Volume-Sicherung erfasst die Datei im Volume. Separat gesetzte Geheimnisse müssen zum restaurierten Stand passen und getrennt gesichert sein. Ein abweichender Sitzungsschlüssel entwertet die damit signierten Zugangs- und Gast-Cookies. Idle-Dateien verwenden den eigenen Signaturschlüsselring.
+
+### Bestenliste mit Journal (optional, seit 3.36.0)
+
+Der Server schreibt nach jeder Runde die ganze `leaderboard.json`. Das ist einfach und reicht lange. Erst ab etwa 10.000 gespeicherten Runden (Datei größer als 7 MB) stockt es beim Schreiben spürbar. Dann hilft `LEADERBOARD_JOURNAL=on` in der `.env`: Neue Runden kommen als kurze Zeile in eine zweite Datei `leaderboard.journal-…`, und nur alle 1.000 Runden wird die ganze Datei geschrieben.
+
+* **Einschalten:** Sicherung anlegen und mit `scripts/restore-test.sh` prüfen, Schalter setzen, Container neu starten. Umgestellt wird mit der ersten neuen Runde. Eine Umrechnung der Daten gibt es nicht.
+* **Ausschalten:** Schalter auf `off`, Container neu starten. Der Server beendet sich dabei regulär und schreibt vorher alles in `leaderboard.json`.
+* **Sichern:** `scripts/backup.sh` läuft wie bisher, auch im Betrieb. Beide Dateien gehören zusammen. Wer Dateien einzeln kopiert, stoppt vorher den Server, dann reicht `leaderboard.json`.
+* **Ältere Version starten:** Nach regulärem Beenden ist nichts zu tun. Nach einem Absturz startet Docker den Server von selbst neu, danach genügt es ebenfalls, ihn regulär zu beenden. Nur wenn die neue Version gar nicht mehr startet, bei gestopptem Container einmal ausführen:
+
+  ```bash
+  docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm --no-deps poker node scripts/leaderboard-journal.mjs /app/data
+  ```
+
+  Das geht nur mit dem neuen Image, also bevor `IMAGE` auf den alten Tag zeigt. Wer es vergisst, verliert nichts: Die Runden kommen dazu, sobald wieder eine neue Version läuft.
+
+Ablauf, Fehlerfälle und Messwerte stehen in [bestenliste.md](bestenliste.md#journal-nur-anhängen-statt-alles-schreiben).
 
 ## 8. Fehlersuche
 

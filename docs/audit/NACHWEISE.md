@@ -673,3 +673,37 @@ Verworfen sind drei andere Wege: sichere Lügen zufällig laufen lassen (erst ab
 - **Die volle CI von 3.35.6 war rot:** [Lauf 51607760626](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51607760626) auf `3bbc518`. 13 Tests in 9 Dateien parken den Platz und holen ihn mit `returnToRoom()` zurück, ohne die Adresse zu ändern. Der neue Vergleich aus QC-F-1137 hielt das für „inzwischen woanders“ (QC-F-1142). Im Betrieb kommt dieser Fall nicht vor. 3.35.7 vergleicht mit der Adresse beim Aufruf, die Tests blieben unverändert. Dabei fielen drei Tests der Themenwelten auf, die unter Last zu früh messen (QC-F-1143). Lehre: Vor dem Push laufen jetzt alle Browser-Tests, die eine geänderte Funktion beim Namen nennen.
 - **Erster Langzeitlauf:** [Lauf 51581167407](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51581167407) auf `ee499e0` (3.35.5), 18 Minuten. 540 Prüfungen, davon 444 im Browser, kein zweiter Versuch, nichts übersprungen. Rot waren Reversi, Dame und Schiffe am Handy (bekannt) und die Störungen bei UNO No Mercy (QC-F-1130). Der Start von Hand mit zwei ausgewählten Spielen ist ebenfalls geprüft ([Lauf 51584846427](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51584846427)).
 - **CI von 3.35.5:** [Lauf 51581167412](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51581167412) auf `ee499e0`. Alle 21 Jobs im ersten Durchgang grün, 3.070 Node-Tests, 2.031 Browser-Tests (Desktop 945, Handy 872, Firefox 102, WebKit 112), 591 übersprungen. Ein Poker-Test brauchte einen zweiten Versuch (QC-F-1139).
+
+## Lauf 33 – Speichern der Bestenliste (RF-16)
+
+**Ausgangslage, gemessen mit 3.35.7.** Runden erfunden, im Schnitt vier Personen, zwei Kerne:
+
+| Gespeicherte Runden | 100 | 1.000 | 10.000 | 50.000 |
+| --- | --- | --- | --- | --- |
+| Datei | 0,1 MB | 0,8 MB | 6,8 MB | 29,4 MB |
+| Speichern am Rundenende | 0,4 ms | 2,5 ms | 10 ms | 35 ms |
+| davon Schreiben, der Rest ist Zusammensetzen | 0,2 ms | 0,7 ms | 3,7 ms | 16 ms |
+| Erstes Speichern nach dem Start | 1 ms | 5 ms | 34 ms | 138 ms |
+| Laden beim Start | 0,6 ms | 4 ms | 34 ms | 286 ms |
+
+Die Datei wird nicht eigens auf die Festplatte gesichert (`fsync`), das entscheidet das Betriebssystem. Sie wächst höchstens bis 50.000 Runden.
+
+**Umgesetzt** ist ein Journal, das nur mit `LEADERBOARD_JOURNAL=on` gilt. Aufbau, Fehlerfälle, Rückweg und der Vergleich beider Wege stehen in [bestenliste.md](../bestenliste.md#journal-nur-anhängen-statt-alles-schreiben).
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Zufällige Abfolgen von Runden, Ausblenden, Zusammenführen, Übernehmen, Löschen, Neustart, Absturz und Umschalten | Nach jedem von 1.500 Ereignissen dieselbe Datei wie beim bisherigen Weg, Zeichen für Zeichen |
+| Der Prozess stirbt bei jedem einzelnen Schreibschritt, der gar nicht, halb oder ganz wirkt | Alles Bestätigte ist da, die laufende Runde ganz oder gar nicht. Danach geht es zum selben Ende weiter |
+| Jeder Schreibschritt scheitert einmal oder dreimal (Platte voll, Lesefehler), der Server läuft weiter | Am Ende derselbe Stand, nichts doppelt |
+| Letzte Zeile an jeder möglichen Stelle abgeschnitten, Zeilen wiederholt, vertauscht, beschädigt | Es gelten genau die vollständigen Zeilen, Schäden werden gemeldet und aufgehoben |
+| Echte Prozesse, hart beendet | 400 Abbrüche, 10.578 Runden, keine bestätigte fehlt, keine doppelt |
+| Echte volle Festplatte (3 MB), fünfmal voll und wieder frei | 1.400 Runden, danach dieselbe Datei wie beim bisherigen Weg |
+| Sicherung mit `tar`, während alle 4 ms eine Runde endet | 300 von 300 Archiven ergeben einen Stand, den es gab |
+| Wechsel mit der echten Version 3.35.4, regulär beendet | 15.000 Ereignisse, 1.224 Wechsel in alle Richtungen, jede Datei Zeichen für Zeichen gleich |
+| Wechsel mit 3.35.4 nach einem Absturz, ohne Vorbereitung | 1.567 Abstürze, am Ende jede Runde genau einmal, Zähler und Abzeichenstand gleich |
+| Alle Node-Tests mit eingeschaltetem Journal | grün |
+| 22 absichtlich eingebaute Fehler im neuen Code | jeder macht mindestens einen Test rot. Zwei fielen erst durch, die Tests dazu sind ergänzt |
+
+- **Befund nebenbei (QC-F-1144):** Auf einer vollen Festplatte blieb die halbe Zwischendatei liegen und nahm kleineren Dateien den Platz. Das betraf alle Datendateien, unabhängig vom Journal.
+- **Entscheidung:** Der bisherige Weg bleibt Standard (QC-F-1145 teilweise behoben). Bis etwa 10.000 Runden bringt das Journal am Tisch nichts Spürbares, darüber viel. Eingeschaltet wird es nur vom Betreiber.
+- **Grenze:** Einen Stromausfall kann hier niemand nachstellen. Jede Zeile wird gleich nach dem Schreiben im Hintergrund auf die Festplatte gesichert, das Rundenende wartet nicht darauf.

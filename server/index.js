@@ -136,7 +136,8 @@ const features = createFeatures({ dir: DATA_DIR, knownGames: GAME_IDS, gameMeta 
 const discordOn = () => !!discord && features.enabled('discord');
 const discordExclusive = parseSwitch(process.env.DISCORD_EXCLUSIVE_MODULES) === true;
 const identity = createIdentity({ secret: SECRET });
-const leaderboard = createLeaderboard(DATA_DIR); // Bestenliste über alle Abende
+const leaderboard = createLeaderboard(DATA_DIR, { journal: parseSwitch(process.env.LEADERBOARD_JOURNAL) === true }); // Bestenliste über alle Abende
+if (leaderboard.recovered) console.log(`Bestenliste: ${leaderboard.recovered} Runden aus dem Journal des letzten Laufs übernommen`);
 const achievements = createAchievements({ leaderboard, games: Object.values(GAMES), accounts });
 // V2-07: Name, Avatar und öffentliche Game-ID eines Kontos für Tickets, Planungen und Rückblicke. Versteckte Konten zeigen keine Game-ID.
 function publicPersonOf(accountId) {
@@ -1018,6 +1019,8 @@ function shutdown(reason) {
   let exitCode = 0;
   try { saveNow(); }
   catch { exitCode = 1; }
+  try { leaderboard.close(); }
+  catch (error) { console.error('Bestenliste nicht vollständig geschrieben:', error.message); exitCode = 1; }
   io.emit('restarting', { text: 'Server startet neu – gleich wieder da' });
   setTimeout(() => process.exit(exitCode), 400);
 }

@@ -15,6 +15,7 @@ const OWN_SERVER_START = {
   'release-check.test.js': 'startet keinen Spieleserver, sondern einen eigenen Healthcheck-Prozess',
   'idle-quality.test.js': 'startet keinen Spieleserver (Worker für Spielstände)',
   'restore-integrity.test.js': 'startServer für den Spieleserver; separater Restore-Worker für echte Prozessabbrüche',
+  'leaderboard-journal.test.js': 'startServer für den Spieleserver; eigener Schreibprozess für echte Prozessabbrüche und das Offline-Skript',
   'test-helpers.test.js': 'prüft, dass Server und Testordner mit dem Testprozess enden, und braucht dafür einen eigenen Testprozess',
 };
 

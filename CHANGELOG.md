@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.36.0 – 24. Dezember 2026
+
+- Für den Betrieb: Auf einer vollen Festplatte bleibt von einem gescheiterten Speicherversuch nichts mehr liegen. Bisher belegte der Rest den letzten Platz, und danach ließen sich auch Tische und Konten nicht mehr speichern, die noch gepasst hätten.
+- Für den Betrieb: Die Bestenliste kann neue Runden anhängen, statt nach jeder Runde die ganze Datei zu schreiben (`LEADERBOARD_JOURNAL=on`). Das lohnt sich erst ab etwa 10.000 gespeicherten Runden und ist deshalb ausgeschaltet. Der Rückweg zu älteren Versionen steht in der Betriebsanleitung.
+
 ## 3.35.7 – 24. Dezember 2026
 
 - Nur intern: Die Rückkehr an einen Tisch, an dem dein Platz frei gehalten wird, vergleicht die Adresse im Browser jetzt mit der vom Anfang. Am Tisch merkst du davon nichts, 3.35.6 funktioniert genauso. Aber die automatischen Prüfungen dazu schlugen fehl.

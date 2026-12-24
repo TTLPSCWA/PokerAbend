@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { scoreKey } from '../games/variants.js';
 import { ACCOUNT_ID } from './account-store.js';
 import { ROUND_ID, createRoundIndex } from './round-index.js';
+import { createJournal } from './leaderboard-journal.js';
 
 export const LEADERBOARD_SCHEMA = 3;
 // V2-03: Ergebnisse je Runde (data.rounds) mit stabiler Runden-ID; Ranked-Wertung nur für eingefrorene, qualifizierte Runden.
@@ -19,13 +20,8 @@ const MAX_ROUNDS = 50000;
 export const nameKey = (name) => String(name ?? '').trim().toLowerCase();
 const monthOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 const empty = () => ({ played: 0, wins: 0, points: 0 });
-function add(t, e) {
-  t.played++;
-  if (e.win) t.wins++;
-  t.points += Number(e.points) || 0;
-}
 
-// Nach jeder Runde wird die ganze Datei geschrieben. Die Zeile einer Runde entsteht dafür nur einmal: Gespeicherte Runden sind eingefroren,
+// Ohne Journal wird nach jeder Runde die ganze Datei geschrieben. Die Zeile einer Runde entsteht dafür nur einmal: Gespeicherte Runden sind eingefroren,
 // und wer eine ändert, legt sie neu an.
 const savedRows = new WeakMap();
 function rowOf(id, round) {
@@ -53,7 +49,9 @@ function fileContent(data) {
 }
 const anonymous = (round, isGone, name) => ({ ...round, players: round.players.map((p) => (isGone(p) ? { ...p, a: null, n: name } : p)) });
 
-export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds = MAX_ROUNDS } = {}) {
+// journal: neue Runden an eine zweite Datei anhängen (leaderboard-journal.js), nach je compactAfter Runden die ganze Datei schreiben.
+// Alles andere, etwa Löschen, Ausblenden oder Zusammenführen, schreibt immer die ganze Datei.
+export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds = MAX_ROUNDS, journal: journaling = false, compactAfter = 1000 } = {}) {
   const file = join(dataDir, 'leaderboard.json');
   let data = { players: {} };
   let unreadable = null, migrated = false;
@@ -77,9 +75,76 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
   data.alias = Object.assign(Object.create(null), data.alias && typeof data.alias === 'object' && !Array.isArray(data.alias) ? data.alias : {});
   // Spielernamen dürfen auch „constructor“ oder „__proto__“ heißen – ebenso nach dem Laden.
   data.players = Object.assign(Object.create(null), data.players);
-  let dirty = migrated;
   const rankedOwner = (id) => { for (let hops = 0; hops < 5 && id; hops++) { const next = data.players[id]?.claimedBy || data.alias[id]; if (!next || next === id) break; id = next; } return id; };
   const index = createRoundIndex({ rounds: () => data.rounds, ownerOf: rankedOwner });
+
+  // ---------- Speichern ----------
+  const journal = createJournal(dataDir, { unsafe: () => { whole = true; } });
+  let whole = migrated;           // die ganze Datei ist zu schreiben
+  let fresh = [];                 // sonst nur diese Runden, je { count, round }: Zähler je Person und Ergebnis
+  const named = data.journal;
+  delete data.journal;
+  let active = ROUND_ID.test(named) ? named : null; // Kennung des Journals, das leaderboard.json auf der Festplatte fortsetzt
+  let appending = false;          // Hängen wir an dieses Journal an? Nach einem Neustart erst wieder, wenn die ganze Datei geschrieben ist.
+  let erased = false;             // Etwas ist endgültig gelöscht: Dann verschwindet auch das vorige Journal sofort.
+  let compactAt = compactAfter;
+  function count({ game, month, people }) {
+    for (const { key, name, account, win, points } of people) {
+      const p = (data.players[key] ||= account ? { name, games: {}, accountId: key } : { name, games: {} });
+      p.name = name; // zuletzt benutzte Schreibweise
+      const g = (p.games[game] ||= { ...empty(), months: {} });
+      for (const t of [g, (g.months[month] ||= empty())]) { t.played++; if (win) t.wins++; t.points += points; }
+    }
+  }
+  function keep(round) {
+    data.rounds.set(round.id, round); index.add(round.id);
+    while (index.size() > maxRounds) data.rounds.delete(index.dropOldest());
+  }
+  /** Eine Runde meldet erst ihre Zähler, dann ihr Ergebnis. Im Journal gehört beides zusammen. */
+  function played(news) {
+    const last = fresh.at(-1);
+    if (!appending) whole = true;
+    else if (news.round && last?.count?.game === news.round.game && !last.round) last.round = news.round;
+    else fresh.push(news);
+  }
+  /** Schreibt die ganze Datei. Mit Journal beginnt dabei ein neues, bis dahin gelten die alte Datei und ihr Journal weiter. */
+  function writeWhole(next) {
+    mkdirSync(dataDir, { recursive: true });
+    next.schemaVersion = LEADERBOARD_SCHEMA;
+    const id = journaling ? journal.create() : null;
+    try { writeFileAtomic(file, fileContent(id ? { ...next, journal: id } : next)); }
+    catch (error) { if (id) journal.discard(id); throw error; }
+    // Das vorige bleibt noch einmal liegen: Eine Sicherung im Betrieb hat vielleicht gerade die alte leaderboard.json gelesen.
+    if (id || erased) journal.remove(erased ? [id] : [id, active]);
+    active = id; appending = !!id; journal.use(id);
+    whole = erased = false; fresh = []; compactAt = compactAfter;
+  }
+  /** Hängt die neuen Runden an. Geht das nicht, hilft die ganze Datei, und mit ihr beginnt ein neues Journal. */
+  function append() {
+    try { journal.append(fresh); fresh = []; }
+    catch (error) { writeWhole(data); console.error('Journal der Bestenliste ersetzt:', error.message); return; }
+    if (journal.entries() < compactAt) return;
+    try { writeWhole(data); } // Die Runden stehen schon im Journal: Ein Fehler hier kostet nichts.
+    catch (error) { compactAt = journal.entries() + Math.ceil(compactAfter / 10); console.error('Bestenliste noch nicht zusammengefasst:', error.message); }
+  }
+  /** Der letzte Lauf endete ohne reguläres Beenden: Was nur im Journal steht, kommt jetzt dazu, genau einmal. */
+  function recover() {
+    const { entries, problem } = journal.read(active);
+    let rounds = 0;
+    for (const news of entries.flat()) {
+      if (news.round && data.rounds.has(news.round.id)) continue; // hat inzwischen eine ältere Version verbucht
+      if (news.count) count(news.count);
+      if (news.round) keep(news.round);
+      rounds++;
+    }
+    if (problem) { console.error('Journal der Bestenliste nicht lesbar:', problem); journal.setAside(active); }
+    whole = true;
+    return rounds;
+  }
+  if (unreadable || !existsSync(file) || named && !active) journal.setAside(); // Zu welchem Stand sie gehören, lässt sich nicht mehr sagen.
+  else journal.remove([active]); // Reste eines früheren Laufs
+  const recovered = active ? recover() : 0;
+
   const periodStart = (period) => (period === 'week' ? now().getTime() - WEEK_MS : period === 'month' ? new Date(now().getFullYear(), now().getMonth(), 1).getTime() : 0);
   const inRange = (r, period) => r.at >= periodStart(period);
   // Wem gehört ein Eintrag? Einem Konto zugeordnete oder zusammengeführte Einträge zählen zu diesem Konto.
@@ -165,7 +230,7 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
       if (p.claimedBy) return { ok: false, error: 'Dieser alte Name wurde schon übernommen' };
       p.claimedBy = accountId; p.claimedAt = now().getTime(); p.claimKind = 'legacy';
       data.players[accountId] ||= { name: String(accountName || p.name).trim(), games: {}, accountId };
-      dirty = true; index.forget();
+      whole = true; index.forget();
       return { ok: true, name: p.name };
     },
     claims() {
@@ -177,7 +242,7 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
       const p = data.players[key];
       if (!p || p.claimKind !== 'legacy' || !p.claimedBy) return null;
       const info = { name: p.name, claimedBy: p.claimedBy };
-      delete p.claimedBy; delete p.claimedAt; delete p.claimKind; dirty = true; index.forget();
+      delete p.claimedBy; delete p.claimedAt; delete p.claimKind; whole = true; index.forget();
       return info;
     },
     // Zweites Gerät: alles, was dem alten Konto gehörte, gehört danach dem Ziel
@@ -188,25 +253,17 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
       if (own) { own.claimedBy = to; own.claimKind = 'merge'; own.claimedAt = now().getTime(); }
       data.players[to] ||= { name: String(toName || own?.name || '').trim(), games: {}, accountId: to };
       data.alias[from] = to;
-      dirty = true; index.forget();
+      whole = true; index.forget();
       return true;
     },
-    // entries: [{ name, win, points }] – alle, die die Partie mitgespielt haben
+    // entries: [{ name, win, points }] – alle, die die Partie mitgespielt haben. Computer-Mitspieler sind nie Personen.
     record(game, entries, variant = 'classic') {
-      game = scoreKey(game, variant);
-      const m = monthOf(now());
-      for (const e of entries || []) {
-        if (e?.bot) continue; // Computer-Mitspieler sind nie Personen
-        const account = ACCOUNT_ID.test(e?.accountId) ? e.accountId : null;
-        const k = account || nameKey(e?.name);
-        if (!k || !nameKey(e?.name)) continue;
-        const p = (data.players[k] ||= account ? { name: e.name, games: {}, accountId: account } : { name: e.name, games: {} });
-        p.name = String(e.name).trim(); // zuletzt benutzte Schreibweise
-        const g = (p.games[game] ||= { ...empty(), months: {} });
-        add(g, e);
-        add((g.months[m] ||= empty()), e);
-      }
-      dirty = true;
+      const people = (entries || []).filter((e) => !e?.bot && nameKey(e?.name)).map((e) => {
+        const account = ACCOUNT_ID.test(e.accountId);
+        return { key: account ? e.accountId : nameKey(e.name), name: String(e.name).trim(), account, win: !!e.win, points: Number(e.points) || 0 };
+      });
+      const news = { count: { game: scoreKey(game, variant), month: monthOf(now()), people } };
+      count(news.count); played(news);
     },
 
     // V2-03: eine Runde mit Platzierungen. players: [{ accountId, name, bot, win, points }]. Doppelte Runden-IDs zählen nie zweimal.
@@ -222,9 +279,7 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
       if (program && /^[a-f0-9-]{36}$/.test(program.id) && program.mode === 'abend' && Number.isInteger(program.total) && program.total >= 1 && program.total <= 12 && Number.isInteger(program.index) && program.index >= 0 && program.index < program.total) {
         round.program = { id: program.id, mode: 'abend', index: program.index, total: program.total };
       }
-      data.rounds.set(id, round); index.add(id);
-      while (index.size() > maxRounds) data.rounds.delete(index.dropOldest());
-      dirty = true;
+      keep(round); played({ round });
       return true;
     },
     roundCount: () => data.rounds.size,
@@ -233,7 +288,7 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
       const r = ROUND_ID.test(String(id)) ? data.rounds.get(id) : null;
       if (!r) return null;
       const { hidden: was, ...shown } = r;
-      if (!!was !== !!hidden) { data.rounds.set(id, hidden ? { ...shown, hidden: true } : shown); dirty = true; index.forget(); }
+      if (!!was !== !!hidden) { data.rounds.set(id, hidden ? { ...shown, hidden: true } : shown); whole = true; index.forget(); }
       return { id: r.id, game: r.game, hidden: !!hidden };
     },
     adminRounds({ limit = 50, game = 'all', hiddenOnly = false } = {}) {
@@ -260,7 +315,7 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
       }
       for (const key of Object.keys(data.players)) if (owned(key)) { delete data.players[key]; removedPlayers++; }
       for (const key of Object.keys(data.alias)) if (gone.has(key) || gone.has(data.alias[key])) delete data.alias[key];
-      if (removedPlayers || anonymized) { dirty = true; index.forget(); }
+      if (removedPlayers || anonymized) { whole = erased = true; index.forget(); }
       return { removedPlayers, anonymized };
     },
     // ADMIN-GAMES-02: Statistik-Bereinigung. filter: { owners: Set<Konto-ID>|null (null = alle), game: 'all'|Spiel-ID (mit Varianten), month: null|'JJJJ-MM' }.
@@ -272,10 +327,10 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
       const draft = { ...data, rounds: new Map(data.rounds), players: Object.assign(Object.create(null), structuredClone(data.players)) };
       const r = statsRun(filter, true, draft);
       if (!(r.rounds || r.entries || r.counters)) return r;
-      mkdirSync(dataDir, { recursive: true });
-      draft.schemaVersion = LEADERBOARD_SCHEMA;
-      writeFileAtomic(file, fileContent(draft));
-      data.rounds = draft.rounds; data.players = draft.players; dirty = false; index.forget();
+      const before = erased;
+      erased = true;
+      try { writeWhole(draft); } catch (error) { erased = before; throw error; }
+      data.rounds = draft.rounds; data.players = draft.players; index.forget();
       return r;
     },
     accountSummary(accountId) {
@@ -325,11 +380,15 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
     currentMonth: () => monthOf(now()),
 
     save() {
-      if (!dirty) return;
-      mkdirSync(dataDir, { recursive: true });
-      data.schemaVersion = LEADERBOARD_SCHEMA;
-      writeFileAtomic(file, fileContent(data));
-      dirty = false;
+      if (whole) writeWhole(data);
+      else if (fresh.length) append();
     },
+    /** Beim Beenden: alles in einer Datei wie ohne Journal, damit auch eine ältere Version den ganzen Stand findet */
+    close() {
+      journaling = false;
+      if (whole || active) writeWhole(data);
+    },
+    /** So viele Runden kamen beim Start aus dem Journal eines abgebrochenen Laufs dazu */
+    recovered,
   };
 }
