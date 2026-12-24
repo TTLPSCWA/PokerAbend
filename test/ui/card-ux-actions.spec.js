@@ -159,6 +159,18 @@ test('UNO desktop drag submits the exact physical duplicate and asks for a wild 
   }finally{await room.close();}
 });
 
+test('UNO: Nach dem Ziehen einer Karte erscheint der neue Stand sofort und nicht erst eine halbe Sekunde nach dem Drücken', async ({ page, browser, app }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Gezogen wird nur mit der Maus.');
+  const room = await openTable(page, browser, app, info, 'farbenchaos');
+  try {
+    await configure(page, app, room.code, {});
+    // Die Frist für eine gehaltene Maustaste läuft hier nie ab: Der Stand erscheint nur, wenn das Loslassen ihn freigibt
+    await page.evaluate(() => { const real = window.setTimeout; window.setTimeout = (run, ms, ...rest) => (ms === 500 ? 0 : real(run, ms, ...rest)); });
+    await page.locator('.kg-hand [data-card="7r"]').first().dragTo(page.locator('[data-drop=discard]'));
+    await expect(page.locator('.kg-hand [data-card-key]')).toHaveCount(6);
+  } finally { await room.close(); }
+});
+
 test('missing acknowledgement stays locked until a deliberate reconnect without replaying the action',async({page,browser,app},info)=>{
   test.skip(info.project.name!=='desktop','Connection edge case is device independent.');test.setTimeout(50000);const room=await openTable(page,browser,app,info,'farbenchaos');
   try{

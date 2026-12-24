@@ -298,7 +298,7 @@ let current = null;   // laufendes Spielmodul
 let mounted = null;   // dessen Oberfläche gerade in #game-root steckt
 let lastState = null; // letzter Stand vom Server – kommt oft, bevor das Modul geladen ist
 // Zwischen Drücken und Loslassen der Maustaste bleibt die Seite stehen: Tauscht ein neuer Stand den Knopf gerade dann aus, meldet der
-// Browser keinen Klick. Der neueste Stand je Ansicht erscheint direkt nach dem Klick, beim Halten und Ziehen nach einer halben Sekunde.
+// Browser keinen Klick. Der neueste Stand je Ansicht erscheint direkt nach dem Loslassen, beim längeren Halten und Ziehen nach einer halben Sekunde.
 const mousePress = (() => {
   const waiting = new Map();
   let pressed = false, limit = 0;
@@ -311,7 +311,8 @@ const mousePress = (() => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return; // ein Fingertipp trifft den neuen Knopf an derselben Stelle
     pressed = true; clearTimeout(limit); limit = setTimeout(release, 500);
   }, true);
-  document.addEventListener('pointerup', () => { if (pressed) setTimeout(release); }, true); // der Klick kommt noch vor diesem Aufruf
+  // Der Klick kommt noch vor diesem Aufruf. Wird eine Karte gezogen, meldet der Browser statt pointerup nur dragend
+  for (const event of ['pointerup', 'dragend']) document.addEventListener(event, () => { if (pressed) setTimeout(release); }, true);
   return { hold(view, show) { if (pressed) waiting.set(view, show); else show(); } };
 })();
 // Zweiter Klick eines Doppelklicks: Er träfe nach dem Neuzeichnen oft schon den nächsten Knopf und soll dort nichts auslösen. detail allein

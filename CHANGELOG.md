@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.35.4 – 24. Dezember 2026
+
+- Karten ziehen mit der Maus: Das Ergebnis erscheint wieder sofort. Seit 3.35.2 konnte es nach einem schnellen Zug bis zu einer halben Sekunde dauern.
+
 ## 3.35.3 – 24. Dezember 2026
 
 - Ein Knopf reagiert jetzt auch dann, wenn ein Klick direkt davor ins Leere ging, etwa weil er noch gesperrt war. In 18 Spielen, darunter Skat, Blackjack und Risiko-Würfeln, galt der zweite Klick bisher als Doppelklick und blieb ohne Wirkung. Ein echter Doppelklick zieht weiter nur einmal.
