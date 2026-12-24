@@ -178,9 +178,9 @@ export class VariantRoom extends TurnRoom {
     if (this.colorChoice) throw new Error('Erst eine Farbe wählen');
     if (this.challenge) return this.challengeDraw(id, false);
     if (this.drawn) throw new Error('Du hast bereits gezogen');
+    if (this.variant === 'no-mercy' && !this.pending && this.hands[id].some((c) => this.canPlay(c))) throw new Error('Du musst eine passende Karte spielen');
     this.forgot = null; this.challengeHand = null;
     if (this.pending) { const n = this.pending; this.pending = 0; this.lastDraw = 0; this.take(id, n); if (!this.finishIfWon()) this.next(); return; }
-    if (this.variant === 'no-mercy' && this.hands[id].some((c) => this.canPlay(c))) throw new Error('Du musst eine passende Karte spielen');
     let card, count = 0;
     do { [card] = this.take(id, 1); count++; } while (this.variant === 'no-mercy' && card && !this.canPlay(card) && !this.eliminated[id] && count < 300);
     this.act(id, msg`zieht ${count}`);

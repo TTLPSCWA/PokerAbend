@@ -106,6 +106,8 @@ window.EN = {
   'Fertig': 'Done', 'Weiter': 'Next', 'Zurück': 'Back', 'Ja': 'Yes', 'Nein': 'No', 'Vielleicht': 'Maybe',
   'Verbindung fehlgeschlagen': 'Connection failed', 'Das hat nicht geklappt': 'That did not work',
   'Verbindung weg – verbinde neu …': 'Connection lost – reconnecting …', 'Verbindung verloren.': 'Connection lost.',
+  'Keine Verbindung. Versuch es gleich noch einmal.': 'No connection. Try again in a moment.',
+  'Verbindung war kurz weg. Schau nach, ob deine Aktion angekommen ist.': 'The connection dropped for a moment. Check whether your action went through.',
   'Neu laden': 'Reload', 'Passwort': 'Password', 'Reinkommen': 'Enter',
   'Suchen': 'Search', 'Sortieren': 'Sort', 'Name': 'Name', 'Spieler': 'Players',
   'Minuten': 'Minutes', 'Min.': 'min', '{0} Spiele': '{0} games', '{0} offen': '{0} open',

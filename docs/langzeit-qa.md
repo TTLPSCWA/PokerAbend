@@ -9,6 +9,7 @@ Manche Prüfungen dauern für jeden Push zu lange. Früher liefen sie nur, wenn 
 | Spiele bis zum Ende | `test/ui/release-games.spec.js` (`RELEASE_AUDIT=1`) | Jedes Spiel startet, hält an, verbindet neu, wechselt die Sprache, zeigt die Regeln und endet von selbst. Am Handy ist jeder Knopf mindestens 44 Pixel groß |
 | Einzelspiele bis zum Ende | `test/ui/release-solo.spec.js` (`RELEASE_AUDIT=1`) | Dasselbe für die Einzelspiele, mit echten Zügen statt vorbereiteter Stände |
 | Oberflächen in 16 Fenstergrößen | `test/ui/b24-responsive-audit.spec.js` (`B24_AUDIT=1`) | Startseite, alle Spiele, Einzelspiele und Idle-Spiele von 320×568 bis 5120×1440 und bei 200 % Zoom: Nichts ragt über den Rand, nichts Bedienbares ist abgeschnitten, verdeckt oder unerreichbar |
+| Spiele bei schlechter Verbindung | `test/ui/bad-connection.spec.js` (`RELEASE_AUDIT=1`) | In jedem Spiel klickt jemand neun Sekunden lang wild, während Nachrichten zu spät kommen und die Verbindung abreißt. Danach zeigt die Seite dasselbe wie frisch geladen |
 | Störungen am Tisch | `test/room-disturbances.test.js` (`DISTURB_RUNS`, `DISTURB_SEED`) | Jede Spielvariante übersteht 40 Abläufe mit doppelten, verspäteten und falschen Eingaben, Abgängen, Hostwechsel und Pause. Der Zufall ist jede Woche ein anderer |
 
 Der Störungstest gehört auch zum normalen Volllauf, dort mit einem festen Startwert und einem Ablauf je Variante.
@@ -48,7 +49,7 @@ Mit `WATCH_NEAR=0` meldet sich jeder Test. So lassen sich Zeiten lokal vergleich
 
 ## Kosten
 
-Das Repository ist öffentlich, die Rechenzeit bei GitHub kostet deshalb nichts. Begrenzt ist die Zahl gleichzeitiger Jobs. Der Lauf teilt sich in sechs Teile mit je zwei gleichzeitigen Browsern und einen für die Störungen, der nächtliche Volllauf braucht 18. Der Sonntagnachmittag liegt deshalb abseits der Nacht.
+Das Repository ist öffentlich, die Rechenzeit bei GitHub kostet deshalb nichts. Begrenzt ist die Zahl gleichzeitiger Jobs. Der Lauf teilt sich in sechs Teile mit je zwei gleichzeitigen Browsern und einen für die Störungen, der nächtliche Volllauf braucht 18. Der Sonntagnachmittag liegt deshalb abseits der Nacht. Der erste vollständige Lauf dauerte 18 Minuten und brauchte zusammen gut eine Stunde Rechenzeit.
 
 ## Eine neue lange Prüfung
 

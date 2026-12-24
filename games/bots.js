@@ -412,13 +412,17 @@ const partyBot = (room, id, rng) => room.botStep(id, rng);
 
 
 // Mogeln: ehrlich legen, wenn der Wert da ist, sonst eine Karte bluffen. Zweifeln, wenn es unmöglich ist oder der Vorgänger fast fertig ist.
+// Zu zweit weiß jeder, was der andere hat, und jede erzwungene Lüge fällt auf. Wer sie sofort aufdeckt, schiebt nur eine Handvoll Karten hinüber:
+// Beide sammeln volle Vierer, und der Stapel wandert endlos hin und her. Deshalb wartet der Computer dann, bis genug daliegt, dass es weh tut.
+const BIG_PILE = 20;
 function mogeln(room, id, rng) {
   const hand = room.hands[id];
   const L = room.last;
   if (L && L.by !== id) {
     const mine = hand.filter((c) => c[0] === L.rank).length;
     const nearlyOut = room.hands[L.by].length <= 2;
-    if (L.count + mine > 4 || rng() < (nearlyOut ? 0.5 : room.pile.length > 12 ? 0.03 : 0.07)) return room.call(id);
+    const patient = room.order.length === 2 && !nearlyOut && room.pile.length < BIG_PILE;
+    if (L.count + mine > 4 ? !patient : rng() < (nearlyOut ? 0.5 : room.pile.length > 12 ? 0.03 : 0.07)) return room.call(id);
   }
   const good = hand.filter((c) => c[0] === room.need);
   if (hand.length <= room.settings.maxCards && hand.length > 0 && rng() < 0.7) return room.play(id, [...hand]); // alles auf einmal loswerden (auch geblufft)

@@ -2,6 +2,17 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.35.6 – 24. Dezember 2026
+
+- Mogeln: Sitzen nach einem Abgang nur noch zwei am Tisch, kommt die Runde auch mit Computern zu einem Ende. Bisher deckten sie jede sichere Lüge sofort auf, und derselbe kleine Stapel wanderte oft endlos hin und her. Jetzt warten sie, bis sich das Aufdecken lohnt. Zu dritt und mehr spielen sie wie bisher.
+- Verbindung kurz weg: Wer währenddessen weiter tippt oder steuert, behält seinen Platz. Bisher kamen alle Eingaben beim Wiederverbinden auf einmal an, und der Server nahm einen vom Tisch. Die Seite sagt jetzt sofort, dass gerade keine Verbindung besteht.
+- Bricht die Verbindung genau beim Öffnen eines Links oder beim Zurückkehren an den Tisch ab, bleibt die Seite nicht mehr leer, sondern versucht es von selbst noch einmal.
+- Zahlenzoo, Gedächtnisküche, Pfeilfieber und Sortierstation: Ging deine Antwort unterwegs verloren, stand trotzdem „Abgegeben“ da. Jetzt kannst du sie noch einmal schicken.
+- Zwei schnelle Klicks auf „Tisch erstellen“ öffnen bei langsamer Verbindung nur noch einen Tisch. Wer während des Ladens zurück zur Startseite geht, wird nicht mehr an den Tisch geholt.
+- UNO No Mercy: Wer ziehen will, obwohl er legen muss, nimmt den anderen nicht mehr die Chance, ein vergessenes „UNO“ zu erwischen.
+- Echtzeitspiele: Wer während der Pause neu lädt, sieht über der Arena wieder den Spielstand und nicht nur „Arena bereit“.
+- Für den Betrieb: Die Adminseite zeigt bei mehreren schnellen Suchen immer die letzte. „Alle Treffer auswählen“ gilt für die angezeigte Liste, und beim Zusammenführen gelten die Konten aus dem Vergleich, auch wenn inzwischen jemand anderes ausgewählt ist.
+
 ## 3.35.5 – 24. Dezember 2026
 
 - UNO No Mercy: Geht jemand, nachdem andere mit 25 Karten ausgeschieden sind, gewinnt der letzte Verbliebene. Bisher spielte er allein weiter, oder ein Ausgeschiedener war dran und die Runde blieb stehen.

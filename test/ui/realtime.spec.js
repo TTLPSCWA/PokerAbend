@@ -116,6 +116,16 @@ test('Bröckelboden: Ein Sprachwechsel mitten in der Runde übersetzt auch die �
   await page.evaluate(() => I18n.select('de'));
   await expect(label).toHaveText(german);
 });
+test('Kistenchaos: Wer in der Pause neu lädt, sieht den Stand der Runde und nicht nur „Arena bereit“', async ({ page, app }) => {
+  await hostRoom(page, app, 'kistenchaos', { bots: 1, start: true });
+  const status = page.locator('#rt-state');
+  await expect(status).toHaveText(/^Kisten auf Ziel: \d\/\d$/, { timeout: 15_000 }); // nach dem Countdown
+  await emit(page, 'gamePause', { paused: true });
+  await page.reload();
+  await expect(page.locator('#game-pause-banner')).toBeVisible();
+  await expect(status).toHaveText(/^Kisten auf Ziel: \d\/\d$/);
+});
+
 test('Laser-Hüpfer: Hausregeln, Sprung, Vorwarnung und gemeinsame Wertung', async ({ page, app }, info) => {
   await create(page, app, 'laser-huepfer', { lives: 2, doubleLaser: true });
   await emit(page, 'addBot'); await start(page);

@@ -11,6 +11,7 @@
 
 function soloGame(def) {
   let L = null, loading = false, key = '', local = {}, round = null, submitted = false, raf = 0;
+  let unsure = null; // Stand, bei dem die Verbindung während des Abgebens abriss. Erst der nächste zeigt, ob es angekommen ist
   const ensureLogic = () => {
     if (L || loading) return;
     loading = true;
@@ -25,7 +26,7 @@ function soloGame(def) {
     if (!round && L && G?.seed) round = L.makeRound(G.seed, G.level, { ...G.options, playMs: G.playMs });
     const c = {
       S, G, L, round, local, t: G ? gameNow(S) - G.t0 : 0,
-      canPlay: !!(!S.gamePaused && G && G.stage === 'write' && G.canAnswer && G.mine === null && !submitted),
+      canPlay: !!(!S.gamePaused && G && G.stage === 'write' && G.canAnswer && G.mine === null && !submitted && S !== unsure),
       submitted: submitted || (G?.mine ?? null) !== null,
       submit,
       refresh: () => refresh(c),
@@ -37,8 +38,9 @@ function soloGame(def) {
     if (submitted) return;
     submitted = true;
     const r = await send('solo', { payload });
-    if (!r?.ok) submitted = false; // die Meldung zeigt send()
-    else sfx?.('chips');
+    if (r?.ok) { sfx?.('chips'); return; }
+    submitted = false; // die Meldung zeigt send()
+    if (r?.lost) unsure = kit.S;
   }
   function refresh(c) {
     const area = $('#so-area');
@@ -53,7 +55,7 @@ function soloGame(def) {
     const c = ctxOf(S);
     if (c.round && c.canPlay) {
       refresh(c);
-      if (def.timed && c.t >= c.G.playMs) submit(def.payload(c));
+      if (def.timed && c.t >= c.G.playMs && socket.connected) submit(def.payload(c));
     }
     raf = requestAnimationFrame(loop);
   }

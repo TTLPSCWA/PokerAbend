@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
-import { seeded } from './helpers/seeded-random.js';
+import { seedAll, seeded } from './helpers/seeded-random.js';
 
 function table(id, n, settings = {}) {
   const room = GAMES[id].create('P4', settings, () => {});
@@ -77,6 +77,30 @@ test('Mogeln: Wer als Erster keine Karten mehr hat, gewinnt – nur, wenn nieman
   u.room.play(q, ['2h']);
   assert.equal(u.room.phase, 'over');
   assert.deepEqual(u.room.result.winners, [p]);
+});
+
+test('Mogeln: Bleiben nach einem Abgang zwei Computer übrig, kommt die Runde zu einem Ende', (t) => {
+  for (const maxCards of [1, 2, 3, 4]) for (let seed = 1; seed <= 25; seed++) {
+    const rng = seedAll(t, seed), { room, ids } = table('mogeln', 3, { maxCards });
+    room.remove(ids[2]);
+    let moves = 0;
+    while (room.phase === 'playing' && moves < 6000) { BOTS.mogeln(room, room.currentId, rng); moves++; }
+    assert.equal(room.phase, 'over', `höchstens ${maxCards} Karten, Startwert ${seed}: nach ${moves} Zügen kein Ende`);
+  }
+});
+
+test('Mogeln: Zu zweit deckt der Computer eine sichere Lüge erst auf, wenn es sich lohnt oder eilt', () => {
+  const { room, ids: [a, b, c] } = table('mogeln', 3), never = () => 0.99;
+  const lie = (pile, left) => { // a hat gelogen, b hält alle vier Zweien
+    room.phase = 'playing'; room.hands[a] = Array.from({ length: left }, (_, i) => `${3 + i}h`); room.hands[b] = ['2c', '2d', '2h', '2s', 'Kh'];
+    room.pile = Array(pile).fill('9d'); room.last = { by: a, cards: ['9d'], count: 1, rank: '2' }; room.step = 2; room.reveal = null; room.turn = room.order.indexOf(b);
+    BOTS.mogeln(room, b, never); return !!room.reveal;
+  };
+  assert.equal(lie(5, 5), true, 'zu dritt sofort');
+  room.remove(c);
+  assert.equal(lie(5, 5), false, 'kleiner Stapel: abwarten');
+  assert.equal(lie(20, 5), true, 'großer Stapel');
+  assert.equal(lie(5, 2), true, 'der andere ist fast fertig');
 });
 
 test('Mogeln: verdeckte Karten stehen in keiner fremden Ansicht – auch nicht im Stapel', () => {

@@ -50,7 +50,7 @@ function arcadeGame(def) {
   }
   // ----- Eingaben -----
   const emitBase = () => ({ runId: stage.frame.runId, round: stage.frame.round, ack: stage.frame.tick });
-  const playing = () => stage.frame && stage.me()?.alive && kit.S.you?.inRound;
+  const playing = () => socket.connected && stage.frame && stage.me()?.alive && kit.S.you?.inRound; // ohne Verbindung sammeln sich keine Eingaben an
   function vector() {
     const v = stage.direction();
     if (stage.frame.kind === 'gift') v.y = 0;

@@ -29,3 +29,8 @@ test('EXP-F6 physical colored-card IDs remain distinct; real room epochs are req
  assert.equal(inspectPresentation(view,[{...peer,roundNo:2}],[]).compared,0);
  assert.throws(()=>inspectPresentation(null,[],[]),/authoritative/);
 });
+test('leak: die Beschriftung „3D“ ist keine Karo Drei, eine echte wird weiter gemeldet',()=>{
+ const own={...view},other={...peer,g:{...peer.g,hand:['3d','Kd']}};
+ assert.deepEqual(inspectPresentation(own,[other],[sample({'aria-label':'3D'}),sample({},'3D')]).problems,[]);
+ for(const found of [sample({},'3♦'),sample({},'3d'),sample({'data-card':'3d'}),sample({style:'background-image: url(/cards/3d.svg)'})])assert.ok(inspectPresentation(own,[other],[found]).problems.length,JSON.stringify(found));
+});

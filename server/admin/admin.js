@@ -3,9 +3,9 @@ const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let timer = null;
 
-async function call(path, method = 'GET', body = null) {
+async function call(path, method = 'GET', body = null, signal = null) {
   const res = await fetch('/admin/api' + path, {
-    method, credentials: 'same-origin',
+    method, signal, credentials: 'same-origin',
     headers: { 'X-Requested-With': 'spieleabend', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -13,6 +13,17 @@ async function call(path, method = 'GET', body = null) {
   if (res.status === 401 && path !== '/login') { showLogin(); throw new Error(data.error || 'Nicht angemeldet'); }
   if (!res.ok) throw new Error(data.error || 'Das hat nicht geklappt');
   return data;
+}
+// Von mehreren Abfragen derselben Ansicht zählt nur die letzte. Eine ältere wird abgebrochen und ändert nichts mehr, auch nicht durch einen Fehler.
+const loading = new Map();
+async function latest(view, fetchData, show) {
+  loading.get(view)?.abort();
+  const mine = new AbortController(), current = () => loading.get(view) === mine;
+  loading.set(view, mine);
+  try {
+    const data = await fetchData((path) => call(path, 'GET', null, mine.signal));
+    if (current()) show(data);
+  } catch (error) { if (current()) throw error; } finally { if (current()) loading.delete(view); }
 }
 function confirmDialog(title, text, ok = 'Bestätigen') {
   return new Promise((resolve) => {
@@ -63,22 +74,26 @@ function render(s) {
 const bad = (e) => say(e.message, true);
 const fmtDay = (at) => (at ? new Date(at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–');
 const tag = (gid) => (gid ? ` <span class="muted">${esc(gid)}</span>` : '');
-async function loadReviews() {
-  const { items } = await call('/reviews');
+const loadReviews = () => latest('reviews', (get) => get('/reviews'), ({ items }) => {
   $('#reviews').innerHTML = items.length ? `<table><thead><tr><th>Abend</th><th>Spieler</th><th>Stationen</th><th>Sieger</th><th>Stand</th><th></th></tr></thead><tbody>${items.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.private ? ' <span class="muted">(privat)</span>' : ''}${r.hidden ? ' <span class="bad">(ausgeblendet)</span>' : ''}<br><span class="muted">${esc(fmtDay(r.endedAt || r.updatedAt))}</span></td>
     <td>${r.players.map((p) => esc(p.name) + tag(p.gameId)).join(', ')}</td><td>${r.completed}/${r.planned}<br><span class="muted">${esc(r.games.join(', '))}</span></td><td>${esc(r.winners.join(', ') || '–')}</td><td>${esc(r.status)}</td>
     <td><button class="${r.hidden ? 'ghost' : 'danger'}" type="button" data-hide-review="${esc(r.id)}" data-hidden="${r.hidden ? 0 : 1}" data-label="${esc(r.name)}">${r.hidden ? 'Einblenden' : 'Ausblenden'}</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Noch keine Rückblicke.</p>';
-}
+});
 async function loadBoard() {
   const f = new FormData($('#board-form')), game = String(f.get('game') || '').trim() || 'all', period = String(f.get('period') || 'all'), hidden = f.get('hidden') ? '1' : '0';
-  const [b, r] = await Promise.all([call(`/leaderboard?game=${encodeURIComponent(game)}&period=${encodeURIComponent(period)}`), call(`/rounds?game=${encodeURIComponent(game)}&hidden=${hidden}&limit=50`)]);
+  await latest('board', (get) => Promise.all([get(`/leaderboard?game=${encodeURIComponent(game)}&period=${encodeURIComponent(period)}`), get(`/rounds?game=${encodeURIComponent(game)}&hidden=${hidden}&limit=50`)]), ([b, r]) => showBoard(b, r));
+}
+function showBoard(b, r) {
   $('#board').innerHTML = b.rows.length ? `<table><thead><tr><th>#</th><th>Spieler</th><th>Partien</th><th>Siege</th><th>Ø Platz</th><th>Punkte</th></tr></thead><tbody>${b.rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.name)}${tag(x.gameId)}</td><td>${x.played}</td><td>${x.wins}</td><td>${x.avgPlace}</td><td>${x.points ?? '–'}</td></tr>`).join('')}</tbody></table><p class="muted">Gewertet: ${b.summary.ranked} · nicht gewertet: ${b.summary.notRanked}</p>` : '<p class="muted">Keine gewerteten Partien.</p>';
   $('#rounds').innerHTML = r.items.length ? `<table><thead><tr><th>Wann</th><th>Spiel</th><th>Ergebnis</th><th>Wertung</th><th></th></tr></thead><tbody>${r.items.map((x) => `<tr><td class="muted">${esc(fmtDay(x.at))}</td><td>${esc(x.game)}</td>
     <td>${x.players.map((p) => `${p.place}. ${esc(p.name)}${p.bot ? ' (Bot)' : ''}${tag(p.gameId)}`).join('<br>')}</td><td>${x.hidden ? '<span class="bad">ausgeblendet</span>' : x.ranked ? 'gewertet' : '<span class="muted">nicht gewertet</span>'}</td>
     <td><button class="${x.hidden ? 'ghost' : 'danger'}" type="button" data-hide-round="${esc(x.id)}" data-hidden="${x.hidden ? 0 : 1}" data-label="${esc(x.game)}">${x.hidden ? 'Einblenden' : 'Ausblenden'}</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Keine Partien.</p>';
 }
 async function loadTickets() {
-  const f = new FormData($('#ticket-filter')), data = await call(`/tickets?q=${encodeURIComponent(String(f.get('q') || ''))}&status=${encodeURIComponent(String(f.get('status') || ''))}`);
+  const f = new FormData($('#ticket-filter'));
+  await latest('tickets', (get) => get(`/tickets?q=${encodeURIComponent(String(f.get('q') || ''))}&status=${encodeURIComponent(String(f.get('status') || ''))}`), showTickets);
+}
+function showTickets(data) {
   const sel = $('#ticket-filter [name=status]'); if (sel.options.length === 1) for (const [k, v] of Object.entries(data.statuses)) sel.add(new Option(v, k));
   $('#tickets').innerHTML = data.tickets.length ? `<table><thead><tr><th>#</th><th>Ticket</th><th>Von</th><th>Status</th><th></th></tr></thead><tbody>${data.tickets.map((t) => `<tr data-ticket="${t.id}" data-revision="${t.revision}"><td>${t.id}</td><td><b>${esc(t.title)}</b><br><span class="muted">${esc(t.excerpt)}</span><br><span class="muted">${t.votes} Stimmen · ${t.commentCount} Kommentare</span></td>
     <td>${esc(t.author.name)}${tag(t.author.gameId)}</td><td><select aria-label="Status #${t.id}">${Object.entries(data.statuses).map(([k, v]) => `<option value="${k}"${k === t.status ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></td>
@@ -113,7 +128,7 @@ function renderFeatures() {
   }).join('') : '<p class="muted">Keine Spiele gefunden.</p>';
   $('#feature-total').textContent = featureState.games.filter((g) => g.enabled).length + ' von ' + featureState.games.length + ' Spielen aktiv';
 }
-async function loadFeatures() { featureState = await call('/features'); renderFeatures(); }
+const loadFeatures = () => latest('features', (get) => get('/features'), (state) => { featureState = state; renderFeatures(); });
 for (const id of ['#feature-filter', '#feature-view', '#feature-cat']) $(id).addEventListener('input', renderFeatures);
 $('#mod-features').addEventListener('click', async (e) => {
   const bulk = e.target.closest('button[data-bulk]');
@@ -123,19 +138,20 @@ $('#mod-features').addEventListener('click', async (e) => {
     const ids = featureState.games.filter((g) => !cat || g.category === cat).map((g) => g.id);
     const label = cat ? 'Kategorie „' + CATEGORY_TITLES[cat] + '“' : 'Alle Spiele';
     if (!await confirmDialog(label + (on ? ' einblenden?' : ' ausblenden?'), ids.length + ' Spiele werden ' + (on ? 'wieder sichtbar' : 'aus den Listen genommen. Laufende Tische spielen weiter, neue lassen sich nicht anlegen') + '. Spielstände und Daten bleiben erhalten.', on ? 'Einblenden' : 'Ausblenden')) return;
-    try { featureState = await call('/features/games', 'POST', { ids, value: on }); renderFeatures(); say(label + ': ' + (on ? 'eingeblendet' : 'ausgeblendet')); } catch (err) { bad(err); }
+    try { await call('/features/games', 'POST', { ids, value: on }); await loadFeatures(); say(label + ': ' + (on ? 'eingeblendet' : 'ausgeblendet')); } catch (err) { bad(err); }
     return;
   }
   const b = e.target.closest('button[data-flag],button[data-game]'); if (!b) return;
   const value = b.dataset.value === 'reset' ? null : b.dataset.value === '1';
   const what = b.dataset.flag ? b.dataset.label : 'Spiel ' + b.dataset.game;
   if (value === false && b.dataset.flag && !await confirmDialog(what + ' ausschalten?', 'Die Funktion ist danach für alle sofort weg. Daten bleiben erhalten.', 'Ausschalten')) return;
-  try { featureState = await call(b.dataset.flag ? '/features/' + encodeURIComponent(b.dataset.flag) : '/features/games/' + encodeURIComponent(b.dataset.game), 'POST', { value }); renderFeatures(); say(what + ': ' + (value === null ? 'zurückgesetzt' : value ? 'eingeblendet' : 'ausgeblendet')); } catch (err) { bad(err); }
+  // Neu laden statt die Antwort zu zeigen: Bei zwei schnellen Änderungen kann die ältere Antwort als letzte ankommen.
+  try { await call(b.dataset.flag ? '/features/' + encodeURIComponent(b.dataset.flag) : '/features/games/' + encodeURIComponent(b.dataset.game), 'POST', { value }); await loadFeatures(); say(what + ': ' + (value === null ? 'zurückgesetzt' : value ? 'eingeblendet' : 'ausgeblendet')); } catch (err) { bad(err); }
 });
 
 // ---- Seiten & Endpunkte
 let catalog = null;
-async function loadEndpoints() { catalog = await call('/catalog'); renderEndpoints(); }
+const loadEndpoints = () => latest('endpoints', (get) => get('/catalog'), (data) => { catalog = data; renderEndpoints(); });
 function renderEndpoints() {
   if (!catalog) return;
   const q = $('#ep-search').value.trim().toLowerCase(), m = $('#ep-method').value, lv = $('#ep-level').value;
@@ -180,10 +196,20 @@ const fmtDate = fmtDay; // gleiche Darstellung wie oben (QC: früher doppelt def
 // ---- Spielerverwaltung
 const picked = new Set();
 let playerPage = 1, playerRows = [], mergeFrom = null, mergeTo = null;
-const playerOpts = (page = playerPage) => { const f = new FormData($('#player-search')); return '?' + new URLSearchParams({ q: String(f.get('q') || ''), filter: String(f.get('filter')), sort: String(f.get('sort')), pageSize: String(f.get('pageSize')), page: String(page) }); };
+// Blättern und „Alle Treffer auswählen“ gelten für die abgeschickte Suche, nicht für Eingaben, die noch niemand abgeschickt hat.
+let playerQuery = null;
+const playerForm = () => { const f = new FormData($('#player-search')); return { q: String(f.get('q') || ''), filter: String(f.get('filter')), sort: String(f.get('sort')), pageSize: String(f.get('pageSize')) }; };
+const playerOpts = (page = playerPage) => '?' + new URLSearchParams({ ...(playerQuery ??= playerForm()), page: String(page) });
 function updatePicked() { $('#player-selected').textContent = picked.size + ' ausgewählt'; $('#player-delete').disabled = !picked.size; }
 async function loadPlayers(page = playerPage) {
-  const data = await call('/players/list' + playerOpts(page));
+  try { await latest('players', (get) => get('/players/list' + playerOpts(page)), showPlayers); }
+  catch (error) { // Die alte Liste passt nicht zur neuen Suche
+    playerRows = []; $('#player-count').textContent = ''; $('#player-pager').innerHTML = '';
+    $('#players').innerHTML = '<p class="bad">Die Liste wurde nicht geladen. Bitte noch einmal suchen.</p>';
+    throw error;
+  }
+}
+function showPlayers(data) {
   playerPage = data.page; playerRows = data.items;
   $('#player-count').textContent = data.total + ' von ' + data.all + ' Konten';
   $('#players').innerHTML = data.items.length ? '<table><thead><tr><th></th><th>Spieler</th><th>Game-ID</th><th>Typ</th><th>Status</th><th>Erstellt</th><th>Zuletzt aktiv</th><th>Gewertet</th><th>Siege</th><th></th></tr></thead><tbody>' + data.items.map((p) =>
@@ -192,7 +218,7 @@ async function loadPlayers(page = playerPage) {
   $('#player-pager').innerHTML = data.pages > 1 ? '<button type="button" class="ghost mini" data-page="' + (data.page - 1) + '" ' + (data.page <= 1 ? 'disabled' : '') + '>← Zurück</button><span>Seite ' + data.page + ' von ' + data.pages + '</span><button type="button" class="ghost mini" data-page="' + (data.page + 1) + '" ' + (data.page >= data.pages ? 'disabled' : '') + '>Weiter →</button>' : '';
   updatePicked();
 }
-$('#player-search').addEventListener('submit', (e) => { e.preventDefault(); playerPage = 1; loadPlayers(1).catch(bad); });
+$('#player-search').addEventListener('submit', (e) => { e.preventDefault(); playerQuery = playerForm(); playerPage = 1; loadPlayers(1).catch(bad); });
 $('#player-pager').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) loadPlayers(Number(b.dataset.page)).catch(bad); });
 $('#player-select-page').addEventListener('click', () => { playerRows.forEach((p) => picked.add(p.gameId)); loadPlayers().catch(bad); });
 $('#player-select-none').addEventListener('click', () => { picked.clear(); loadPlayers().catch(bad); });
@@ -206,16 +232,17 @@ $('#players').addEventListener('click', async (e) => {
 $('#merge-clear').addEventListener('click', () => { mergeFrom = mergeTo = null; showMerge(); });
 const sideHTML = (s) => '<div><b>' + esc(s.avatar) + ' ' + esc(s.name || '–') + '</b> <code>' + esc(s.gameId) + '</code><br>' + (s.discord ? 'Discord verknüpft' : 'Gast') + '<br>Erstellt ' + esc(fmtDate(s.createdAt)) + '<br>Zuletzt aktiv ' + esc(fmtDate(s.lastSeen)) + '<br>' + s.played + ' gewertete Spiele, ' + s.wins + ' Siege<br>' + s.achievements + ' Erfolge · ' + s.idleSaves + ' Idle-Spielstände</div>';
 $('#merge-compare').addEventListener('click', async () => {
+  const from = mergeFrom, to = mergeTo; // zusammengeführt wird, was verglichen wurde, auch wenn inzwischen jemand anderes ausgewählt ist
   try {
-    const c = await call('/players/compare?from=' + encodeURIComponent(mergeFrom) + '&to=' + encodeURIComponent(mergeTo));
+    const c = await call('/players/compare?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to));
     const d = $('#danger');
     $('#danger-title').textContent = 'Spieler zusammenführen?';
     $('#danger-body').innerHTML = '<div class="cmp"><div><small class="muted">Quelle (wird aufgelöst)</small></div><div><small class="muted">Ziel (bleibt bestehen)</small></div>' + sideHTML(c.from) + sideHTML(c.to) + '</div><ul class="effects">' + c.effects.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
     $('#danger-phrase-field').hidden = true; $('#danger-pass-field').hidden = true; $('#danger-error').textContent = ''; $('#danger-ok').textContent = 'Zusammenführen';
     const go = await new Promise((resolve) => { $('#danger-cancel').onclick = () => { d.close(); resolve(false); }; d.oncancel = (ev) => { ev.preventDefault(); d.close(); resolve(false); }; $('#danger-form').onsubmit = (ev) => { ev.preventDefault(); d.close(); resolve(true); }; d.showModal(); });
     if (!go) return;
-    await call('/players/merge', 'POST', { from: mergeFrom, to: mergeTo });
-    say(mergeFrom + ' wurde mit ' + mergeTo + ' zusammengeführt'); picked.delete(mergeFrom); mergeFrom = mergeTo = null; showMerge(); await loadPlayers(); loadTools();
+    await call('/players/merge', 'POST', { from, to });
+    say(from + ' wurde mit ' + to + ' zusammengeführt'); picked.delete(from); mergeFrom = mergeTo = null; showMerge(); await loadPlayers(); loadTools();
   } catch (err) { bad(err); }
 });
 async function deletePlayers(ids) {
@@ -263,11 +290,10 @@ async function runStats(whole) {
 }
 $('#stats-delete').addEventListener('click', () => runStats(false));
 $('#stats-reset').addEventListener('click', () => runStats(true));
-async function loadMemePacks() {
-  const res = await call('/meme-packs').catch(error => {
-    if (/JSON|404|hat nicht geklappt/.test(error.message)) return null;
-    throw error;
-  });
+const loadMemePacks = () => latest('memes', (get) => get('/meme-packs').catch(error => {
+  if (/JSON|404|hat nicht geklappt/.test(error.message)) return null;
+  throw error;
+}), (res) => {
   if (!res) return;
   const panel = $('#mod-memes'), form = $('#meme-create'), motif = form.elements.template;
   panel.hidden = false;
@@ -283,7 +309,7 @@ async function loadMemePacks() {
   const reviewState = {pending:'Wartet auf Prüfung',approved:'Freigegeben',disabled:'Deaktiviert'};
   $('#meme-entries').innerHTML = res.entries.length ? `<table><thead><tr><th>Beitrag</th><th>Quelle und Rechte</th><th>Status</th><th>Aktion</th></tr></thead><tbody>${res.entries.map(row=>
     `<tr><td>${esc(row.title[0])} (${esc(row.type)})<br>${esc(row.situation[0])}<br>${esc(row.caption[0])}<br>${esc(row.situation[1])}<br>${esc(row.caption[1])}</td><td>${esc(row.source)}<br>${esc(row.license)}<br>${esc(row.extended ? 'Erweiterter Humor' : 'Standard')}</td><td>${esc(reviewState[row.status])}</td><td><button type="button" data-meme-review="${esc(row.id)}" data-status="${row.status==='approved'?'disabled':'approved'}">${row.status==='approved'?'Deaktivieren':'Freigeben'}</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Keine Community-Beiträge erfasst.</p>';
-}
+});
 $('#meme-create').addEventListener('submit', async e => {
   e.preventDefault();
   const form=e.currentTarget, content=Object.fromEntries(new FormData(form));
@@ -307,11 +333,15 @@ $('#mod-memes').addEventListener('click', async e => {
 });
 async function loadTools() { await Promise.all([loadReviews(), loadBoard(), loadPlayers(), loadTickets(), loadFeatures(), loadEndpoints()].map((p) => p.catch(bad))); }
 async function load() {
-  try { const s = await call('/status'); $('#login').hidden = true; $('#app').hidden = false; render(s); }
+  try { await latest('status', (get) => get('/status'), (s) => { $('#login').hidden = true; $('#app').hidden = false; render(s); }); }
   catch (e) { if (!$('#app').hidden) say(e.message, true); }
 }
-function showLogin() { $('#app').hidden = true; $('#login').hidden = false; clearInterval(timer); timer = null; }
-function start() { clearInterval(timer); timer = setInterval(load, 5000); load(); loadTools(); loadMemePacks().catch(bad); }
+function showLogin() {
+  for (const request of loading.values()) request.abort(); // sonst zeichnet eine späte Antwort noch oder meldet eine neue Anmeldung wieder ab
+  loading.clear();
+  $('#app').hidden = true; $('#login').hidden = false; clearInterval(timer); timer = null;
+}
+function start() { clearInterval(timer); timer = setInterval(() => { if (!loading.has('status')) load(); }, 5000); load(); loadTools(); loadMemePacks().catch(bad); }
 
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();

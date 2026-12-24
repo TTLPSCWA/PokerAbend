@@ -15,7 +15,8 @@ import { ownRoom } from './helpers/rooms.js';
 import { seedAll } from './helpers/seeded-random.js';
 import { flush, hostContinues, isPlaying, playOut } from './helpers/play.js';
 
-const STEPS = 160, LIMIT = 6000, MAX_CLOCKS = 25;
+const STEPS = 160, MAX_CLOCKS = 25;
+const LIMIT = 100_000; // so viele Züge braucht keine Runde. Gebietskampf kommt mit Computern ganz selten auf 17.000
 const RUNS = Number(process.env.DISTURB_RUNS) || 1, OFFSET = (Number(process.env.DISTURB_SEED) || 0) * 100_000;
 const PROGRAM_ERRORS = new Set(['TypeError', 'RangeError', 'ReferenceError', 'SyntaxError']); // alles andere ist eine Absage mit Begründung
 const NONSENSE = [undefined, null, '', '__proto__', 'toString', -1, 0.5, 1e9, NaN, true, [], [null], {}, { length: 3 }, 'x'.repeat(300)];
@@ -195,7 +196,7 @@ for (const [index, id] of Object.keys(GAMES).entries()) test(`Störungen am Tisc
     try {
       table.room.start(table.room.hostId); table.room.afterChange(); table.check();
       for (let step = 0; step < STEPS; step++) table.step();
-      if (BOTS[id]) assert.notEqual(table.finish(), 'waiting', 'Die Runde bleibt stehen');
+      if (BOTS[id]) assert.equal(table.finish(), 'over', 'Die Runde bleibt stehen (waiting) oder nimmt kein Ende (limit)');
       table.check();
     } catch (error) {
       throw new Error(`${id} (${variant}, Startwert ${seed}) nach ${table.trail.slice(-12).join(' → ')}: ${error.message}`, { cause: error });

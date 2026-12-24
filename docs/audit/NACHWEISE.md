@@ -627,3 +627,48 @@ Drei lange Prüfungen liefen nur, wenn jemand sie startete: jedes Spiel bis zum 
   - Das spricht für den Rechner, beweist es aber nicht. Beim nächsten Mal steht im Protokoll, wie viel Rechenzeit der Rechner an andere abgeben musste, wie lange er stand und welche Fenstergröße hing.
 - **Berichtigung zu Lauf 30:** Der geplante Nachtlauf [51549222533](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51549222533) auf `50f7992` (3.35.3) war rot. „UNO desktop drag submits“ scheiterte in beiden Versuchen (QC-F-1125), alles andere bestand. Behoben ist das seit 3.35.4, im Bericht zu Lauf 30 fehlte er.
 - **CI von 3.35.4:** [Lauf 51555579779](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51555579779) auf `84998e8`. Alle 21 Jobs im ersten Durchgang grün, 3.062 Node-Tests, 2.031 Browser-Tests (Desktop 945, Handy 872, Firefox 102, WebKit 112), 591 übersprungen, kein zweiter Versuch.
+
+## Lauf 32 – Spielstabilität, Bots und verspätete Antworten (RF-15)
+
+**Mogeln zu zweit (QC-F-1131).** Mit festem Startwert nachgestellt: Bleiben nach einem Abgang zwei Computer übrig, enden 12 von 40 Partien. Die anderen drehen sich im Kreis:
+
+1. Zu zweit weiß jeder, was der andere hat. Wer keine passende Karte hat, muss lügen, und der andere hält alle vier.
+2. Beide Computer deckten jede sichere Lüge sofort auf. Der Lügner nahm dabei die vier Karten auf, die der andere gerade ehrlich gelegt hatte, und war mit genau dem Wert dran, den er selbst vollständig hatte.
+3. So wechselten Vierer hin und her. In allen 28 endlosen Partien stand nach 91 oder 182 Ansagen genau dieselbe Lage wieder da. Zufälliges Zweifeln reichte nicht, um daraus auszubrechen.
+
+Zu zweit wartet der Computer jetzt mit dem Aufdecken, bis 20 Karten daliegen oder der andere höchstens zwei hat. Regeln, Siegbedingung und Ansichten sind unverändert, er benutzt nur, was sein Platz sehen darf.
+
+| Vergleich, je 2.000 Partien | vorher | nachher |
+| --- | --- | --- |
+| Zwei Computer, höchstens 4 / 3 / 2 / 1 Karten pro Zug: zu Ende gespielt (vorher je 100 Partien, Grenze 30.000 Züge) | 31 / 31 / 19 / 5 % | alle |
+| Züge im Median | – | 51 / 66 / 111 / 299 |
+| Siege des ersten Platzes | – | 50 / 53 / 50 / 49 % |
+| Gegen den alten Computer (Grenze 3.000 Züge) | 281 : 281, 1.438 offen | 1.089 : 891, 20 offen |
+| Gegen jemanden, der ehrlich spielt und nur sicher zweifelt | 41 : 310, 1.649 offen | 1.151 : 802, 47 offen |
+| Gegen jemanden, der oft zweifelt | 120 : 45, 1.835 offen | 1.836 : 152, 12 offen |
+| Gegen jemanden, der oft blufft | 19 : 49, 1.932 offen | 1.650 : 326, 24 offen |
+| Drei bis acht Plätze, jede Kartengrenze, gleicher Startwert | – | 2.400 von 2.400 Partien Zug für Zug gleich |
+
+Verworfen sind drei andere Wege: sichere Lügen zufällig laufen lassen (erst ab 30 % endet jede Partie, im Median nach 788 Zügen), echte Karten zurückhalten und andere unterschieben (endet immer, verliert aber fast jede Partie gegen ehrliche Spieler) und mehr Karten auf einmal lügen (endet seltener).
+
+**Adminseite (QC-F-1132 bis 1134).** Je Ansicht zählt nur noch die letzte Abfrage. Dabei fielen zwei ernstere Fehler auf: Beim Zusammenführen galt die Auswahl nach dem Vergleich, nicht die verglichene, und „Alle Treffer auswählen“ nahm Eingaben, die noch niemand abgeschickt hatte.
+
+**Verspätete, verlorene und doppelte Nachrichten.** Der Server ist mit dem Störungstest geprüft, die Seite mit einer Leitung, die der Test steuert (`test/ui/bad-line.js`): Er verzögert Nachrichten, lässt gezielt eine Anfrage oder nur ihre Antwort verloren gehen und reißt die Verbindung ab.
+
+| Befund | Was man davon merkte |
+| --- | --- |
+| QC-F-1135 | Antwort verloren: leere Seite nach dem Öffnen eines Links, „Abgegeben“ in vier Spielen, obwohl nichts ankam |
+| QC-F-1136 | Weiter gedrückt während eines Abrisses: Platz weg, nach etwa 140 Eingaben verbindet sich die Seite nie wieder |
+| QC-F-1137 | Schnell zurück: Die späte Antwort holt einen doch an den Tisch |
+| QC-F-1138 | Doppelklick auf „Tisch erstellen“: zwei Tische |
+| QC-F-1141 | Echtzeitspiele: Nach dem Neuladen in der Pause steht nur „Arena bereit“ da statt des Spielstands |
+| QC-F-1130 | UNO No Mercy: Ein abgelehntes Ziehen verändert trotzdem etwas. Fund des ersten Langzeitlaufs |
+
+- **Alle Tests dazu sind mit altem Code rot:** alle neun Verbindungstests, alle sechs Admin-Tests, beide Mogeln-Tests und der Arena-Test.
+- **Störungstest:** 150 Abläufe je Variante mit neuem Zufall, 2,8 Millionen Schritte, ohne weiteren Befund. Er verlangt jetzt auch, dass jede Runde endet (QC-F-1140).
+- **Endlose Runden in anderen Spielen:** gezielt gesucht in 108 Varianten mit je 20 und in 26 Spielen mit je 150 Abgängen. Am längsten braucht Gebietskampf, höchstens 17.399 Schritte in 1.500 Partien. Mogeln war der einzige Fall.
+- **Computerzüge nach dem Ende einer Runde:** `createBotRunner` prüft Raum, Pause und Reihenfolge erst beim Zug selbst. Antworten des Rechenprozesses gelten nur für genau den Stand, für den sie berechnet sind.
+- **Jedes Spiel bei schlechter Verbindung:** Ein neuer Langzeittest (`test/ui/bad-connection.spec.js`) lässt in allen 96 Spielen jemanden neun Sekunden lang wild klicken und tippen, die Sprache wechseln und zur Startseite und zurück gehen. Nachrichten kommen dabei bis zu 350 ms zu spät, und die Verbindung reißt ab. Danach muss die Seite dasselbe zeigen wie frisch geladen, am Computer und am Handy. Er fand QC-F-1141, sonst nichts. Er läuft ab jetzt jede Woche mit.
+- **Ein falscher Alarm (QC-F-1139):** Beim Poker hielt die Suche nach verratenen Karten die Beschriftung „3D“ für die Karo Drei.
+- **Erster Langzeitlauf:** [Lauf 51581167407](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51581167407) auf `ee499e0` (3.35.5), 18 Minuten. 540 Prüfungen, davon 444 im Browser, kein zweiter Versuch, nichts übersprungen. Rot waren Reversi, Dame und Schiffe am Handy (bekannt) und die Störungen bei UNO No Mercy (QC-F-1130). Der Start von Hand mit zwei ausgewählten Spielen ist ebenfalls geprüft ([Lauf 51584846427](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51584846427)).
+- **CI von 3.35.5:** [Lauf 51581167412](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51581167412) auf `ee499e0`. Alle 21 Jobs im ersten Durchgang grün, 3.070 Node-Tests, 2.031 Browser-Tests (Desktop 945, Handy 872, Firefox 102, WebKit 112), 591 übersprungen. Ein Poker-Test brauchte einen zweiten Versuch (QC-F-1139).

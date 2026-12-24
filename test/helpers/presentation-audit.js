@@ -1,6 +1,7 @@
 // EXP-F6: V2-09's differential view audit, restricted to presentation of cards/dice.
 import { leaves, PUBLIC_PATHS } from './leak-audit.js';
 const masks = new Set(['?', '??', '—', '-', '…', 'null', 'undefined', '']);
+const LABELS = new Set(['3D']); // Knopf und Bereich der 3D-Ansicht. Die Karo Drei heißt in jeder Ansicht „3d“ oder „3♦“
 const privatePath = path => /hand|cards?|dice|roll|cup|reveal|wuerfel|würfel|secret|future|tiles/i.test(path);
 const dicePath = path => /dice|roll|cup|reveal|wuerfel|würfel/i.test(path);
 export function cardCode(value) {
@@ -45,6 +46,7 @@ export function inspectPresentation(view, peers, samples) {
       if(!masks.has(String(actual).trim())&&normalized(actual)!==normalized(expected))problems.push(`${location}: value is not authorized at ${sample.path}`);
     }
     for(const value of values){
+      if(LABELS.has(value.trim()))continue;
       for(const secret of secrets){
         const code=cardCode(secret);
         if(code){

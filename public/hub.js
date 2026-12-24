@@ -69,22 +69,20 @@ $('#profile-avatar').addEventListener('click', () => openProfile(false));
 
 // ---------- Beitreten ----------
 // Ist der Name am Tisch schon vergeben, schlägt der Server einen freien vor („Tobi 2“) – wir nehmen ihn und sagen es.
-function joinTable(code) {
+// join: Wer über die Adresse kommt, fragt nach einem Verbindungsabriss noch einmal (joinByUrl), ein Klick meldet ihn nur.
+async function joinTable(code, join) {
   const c = String(code || '').trim().toUpperCase();
   const token = store.get('poker:session:' + c, null);
-  return new Promise((resolve) => {
-    socket.emit('join', { code: c, name: profile.name, avatar: profile.avatar, token }, (r) => {
-      if (r && r.ok === false && r.suggestion) {
-        toast(I18n.html`„${profile.name}“ ist an diesem Tisch schon vergeben – du spielst hier als „${r.suggestion}“`);
-        socket.emit('join', { code: c, name: r.suggestion, avatar: profile.avatar, token: null }, resolve);
-      } else resolve(r);
-    });
-  });
+  const r = await join({ code: c, name: profile.name, avatar: profile.avatar, token });
+  if (r?.ok !== false || !r.suggestion) return r;
+  toast(I18n.html`„${profile.name}“ ist an diesem Tisch schon vergeben – du spielst hier als „${r.suggestion}“`);
+  return join({ code: c, name: r.suggestion, avatar: profile.avatar, token: null });
 }
 // Beitritt per Klick oder Code: bei Erfolg an den Tisch, sonst eine Meldung
-async function joinAndEnter(code, mode = '') {
+async function joinAndEnter(code, mode = '', join = (data) => request('join', data)) {
   if (!profile.name) { openProfile(true); return false; }
-  const r = await joinTable(code);
+  const r = await joinTable(code, join);
+  if (r === null) return false; // inzwischen woanders
   if (!r?.ok) { toastFailure(r, 'Verbindung fehlgeschlagen'); return false; }
   if (mode === 'sit') {
     // Poker braucht einen bestimmten Platz – den sucht man am Tisch aus
@@ -261,7 +259,7 @@ const showLobby = (error = '') => showHub(error);
 let pendingJoin = '';
 async function joinFromLink(code) {
   if (!profile.name) { pendingJoin = code; showHub('', { keepUrl: true }); return; }
-  if (!(await joinAndEnter(code))) showHub(); // Tisch gibt es nicht (mehr): Meldung, Startseite, Adresse bereinigen
+  if (!(await joinAndEnter(code, '', joinByUrl))) showHub(); // Tisch gibt es nicht (mehr): Meldung, Startseite, Adresse bereinigen
 }
 
 // ---------- Hosten (Seitenpanel bzw. Leiste von unten) ----------
@@ -322,16 +320,19 @@ function openHost(id) {
   d.querySelector('input, button.btn-brass')?.focus();
 }
 $('#host-dlg').addEventListener('click', (e) => { if (e.target === $('#host-dlg') || e.target.closest('[data-host-close]')) $('#host-dlg').close(); });
-$('#host-dlg').addEventListener('submit', (e) => {
+let creating = false;
+$('#host-dlg').addEventListener('submit', async (e) => {
   e.preventDefault();
   const d = $('#host-dlg');
+  if (creating) return; // zweiter Klick, während der erste noch unterwegs ist: sonst stünden zwei Tische da
   const settings = { ...Object.fromEntries($$('[data-cf]:not(:disabled)', d).map((el) => [el.dataset.cf, el.value])), ...createChoiceSettings(d) };
   if (d.dataset.game === 'kniffel') for (const input of $$('[data-kniffel-rule]',d)) settings[input.dataset.kniffelRule] = input.checked;
-  socket.emit('create', { game: d.dataset.game, name: profile.name, avatar: profile.avatar, settings, variant: $('#host-variant')?.value }, (r) => {
-    if (!r?.ok) { $('#host-error').textContent = refusalText(r, 'Verbindung fehlgeschlagen'); return; }
-    d.close();
-    enterGame(r);
-  });
+  creating = true;
+  const r = await request('create', { game: d.dataset.game, name: profile.name, avatar: profile.avatar, settings, variant: $('#host-variant')?.value });
+  creating = false;
+  if (!r?.ok) { $('#host-error').textContent = refusalText(r, 'Verbindung fehlgeschlagen'); return; }
+  d.close();
+  enterGame(r);
 });
 
 // ---------- Spielauswahl und Seiten ----------
@@ -618,7 +619,7 @@ async function loadResume() {
   for (const code of codes.slice(0, 5)) {
     const token = store.get('poker:session:' + code, null);
     if (!token) continue;
-    const r = await new Promise((res) => socket.emit('peek', { code, token }, res));
+    const r = await request('peek', { code, token });
     if (r?.ok && r.found) found.push(r);
     else if (r?.ok) store.set('poker:session:' + code, null); // den Tisch gibt es nicht mehr
   }

@@ -88,6 +88,15 @@ test('No Mercy: 7 tauscht verpflichtend, 0 gibt Hände in der aktuellen Richtung
   }
 });
 
+test('No Mercy: Ein abgelehntes Ziehen lässt die Chance, jemanden ohne „UNO“ zu erwischen', () => {
+  const { r, ids: [a, b] } = setup('no-mercy');
+  r.discard = [card('3r')]; setHand(r, a, '5g'); setHand(r, b, '7r', '1g'); r.turn = r.order.indexOf(b); r.forgot = a;
+  assert.throws(() => r.draw(b), /Du musst eine passende Karte spielen/);
+  assert.equal(r.forgot, a);
+  r.catchForgot(b);
+  assert.equal(r.hands[a].length, 3);
+});
+
 test('No Mercy: Geht jemand, gewinnt der letzte Verbliebene, und ein Ausgeschiedener ist nie dran', () => {
   for (const leave of ['stand', 'remove']) {
     const { r, ids: [a, b, c, d] } = setup('no-mercy', 4);

@@ -228,7 +228,7 @@ function realtimeGame(def) {
   });
   function pump(force = false) {
     const { frame } = stage, S = kit.S;
-    if (!stage.mine() || S.gamePaused || !frame || !stage.me()?.alive || !S.you?.inRound) return;
+    if (!stage.mine() || !socket.connected || S.gamePaused || !frame || !stage.me()?.alive || !S.you?.inRound) return; // ohne Verbindung sammeln sich keine Eingaben an
     if (def.canInput && !def.canInput(frame, S)) return;
     const now = performance.now(), active = stage.active(), pressed = stage.direction();
     const v = !active ? { x: 0, y: 0 } : pressed.x || pressed.y ? pressed : def.vector?.(frame, S) || pressed, signature = `${v.x}:${v.y}`;
@@ -320,7 +320,7 @@ function realtimeGame(def) {
     keepMain: keepsArena,
     main(S) {
       const G = S.g;
-      return I18n.html`<section class="rt-wrap" aria-label="${uiText(def.name)} Arena"><div class="rt-head"><span class="rt-label">${uiText(def.tag)}</span><b id="rt-state">Arena bereit</b><span id="rt-time"></span></div><canvas id="rt-canvas" lang="${I18n.language}" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="Gemeinsames Spielfeld. Deine Figur hat einen weißen Rand. Status und Punkte stehen unter dem Feld."></canvas><ul class="rt-scores">${G.bodies.map((p, i) => `<li style="--player:${ARENA_COLORS[i % ARENA_COLORS.length]}"><b>${BacklogKit.name(S, p.id)}${p.id === S.you?.id ? ' '+I18n.t('(du)') : ''}</b><span data-rt-player="${p.id}"></span></li>`).join('')}</ul></section>`;
+      return I18n.html`<section class="rt-wrap" aria-label="${uiText(def.name)} Arena"><div class="rt-head"><span class="rt-label">${uiText(def.tag)}</span><b id="rt-state">${I18n.t('Arena bereit')}</b><span id="rt-time"></span></div><canvas id="rt-canvas" lang="${I18n.language}" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="Gemeinsames Spielfeld. Deine Figur hat einen weißen Rand. Status und Punkte stehen unter dem Feld."></canvas><ul class="rt-scores">${G.bodies.map((p, i) => `<li style="--player:${ARENA_COLORS[i % ARENA_COLORS.length]}"><b>${BacklogKit.name(S, p.id)}${p.id === S.you?.id ? ' '+I18n.t('(du)') : ''}</b><span data-rt-player="${p.id}"></span></li>`).join('')}</ul></section>`;
     },
     dock: (S) => def.dock ? def.dock(S,controls(S)) : controls(S),
     onClick: (el,S,e) => def.onClick?.(el,S,e),

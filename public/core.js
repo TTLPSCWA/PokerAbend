@@ -128,8 +128,26 @@ const serverText = (text) => esc(messageText({ text }));
 const refusalText = (r, fallback = 'Das hat nicht geklappt') => (r?.error ? messageText({ text: r.error, m: r.m }) : I18n.t(fallback));
 // Abgelehnte Aktion melden. send() ruft das selbst auf – danach keine zweite Meldung ausgeben.
 const toastFailure = (r, fallback) => toast(refusalText(r, fallback), true);
-function send(event, data = {}) {
-  return new Promise((res) => socket.emit(event, data, (r) => { if (!r?.ok) toastFailure(r); res(r); }));
+// Anfrage an den Server. Reißt die Verbindung vor der Antwort ab, kommt diese nie mehr: dann { ok: false, lost: true }, und ob die Anfrage
+// noch angekommen ist, zeigt erst der nächste Stand. Eine Anfrage ohne Verbindung geht mit der nächsten Verbindung hinaus.
+const unanswered = new Map(); // abbrechen → ist die Anfrage schon unterwegs?
+socket.on('connect', () => { for (const lose of unanswered.keys()) unanswered.set(lose, true); });
+socket.on('disconnect', () => { for (const [lose, sent] of unanswered) if (sent) lose(); });
+function request(event, data = {}) {
+  return new Promise((resolve) => {
+    const finish = (r) => { unanswered.delete(lose); resolve(r); }, lose = () => finish({ ok: false, lost: true });
+    unanswered.set(lose, socket.connected);
+    socket.emit(event, data, finish);
+  });
+}
+// Aktion am Tisch, jede Absage wird gemeldet. Ohne Verbindung gleich ablehnen: Gesammelte Aktionen kämen beim Wiederverbinden alle auf einmal
+// und vor der Rückkehr an den Tisch an. Ab 40 bremst der Server, und man verlöre den Platz.
+async function send(event, data = {}) {
+  if (session && !parked && !socket.connected) { toast('Keine Verbindung. Versuch es gleich noch einmal.', true); return { ok: false }; }
+  const r = await request(event, data);
+  if (r?.lost) socket.once('connect', () => toast('Verbindung war kurz weg. Schau nach, ob deine Aktion angekommen ist.', true));
+  else if (!r?.ok) toastFailure(r);
+  return r;
 }
 
 // Kleine Symbole als Inline-SVG – nur wo sie Bedeutung tragen
@@ -387,10 +405,12 @@ async function enterGame(r) {
   try { current = await loadGame(game); } catch (e) { session = null; showLobby(e.message); return; }
   if (!session) return; // inzwischen rausgeflogen
   mounted = game;
+  if (roomCodeFromUrl() !== r.code) { parked = true; socket.emit('park', {}); return; } // während des Ladens schon wieder zurück zur Startseite
   showRoom();
 }
 // Den geladenen Tisch zeigen: beim ersten Öffnen und bei jeder Rückkehr. Gegenstück zu onHide() – das Spiel gibt dort frei, was es hier wieder anmeldet.
 function showRoom() {
+  if (!parked && !$('#game-root').hidden) return; // schon da, etwa nach zwei schnellen Klicks auf denselben Tisch
   parked = false;
   $('#hub').hidden = true;
   $('#game-root').hidden = false;
@@ -411,11 +431,11 @@ function endGameHTML(running, noun = I18n.t('Runde')) {
 async function endGameClick(kind, noun = I18n.t('Runde')) {
   if (kind === 'abort') {
     if (await ask({ title: I18n.html`Aktive ${noun} abbrechen?`, text: I18n.html`Die ${noun} endet sofort ohne Wertung. Einsätze und Chips gehen zurück, danach wartet der Tisch auf den Start.`, ok: I18n.html`${noun} abbrechen`, danger: true })) {
-      socket.emit('abortRound', {}, (r) => { if (r && !r.ok) toastFailure(r); else toast(I18n.html`${noun} abgebrochen`); });
+      if ((await send('abortRound')).ok) toast(I18n.html`${noun} abgebrochen`);
     }
   } else if (kind === 'close') {
     if (await ask({ title: I18n.t('Tisch schließen?'), text: I18n.t('Alle gehen zur Startseite, der Tisch wird gelöscht und der Code wird frei. Ergebnisse bleiben in der Bestenliste.'), ok: I18n.t('Tisch schließen'), danger: true })) {
-      socket.emit('closeTable', {}, (r) => { if (r && !r.ok) toastFailure(r); });
+      send('closeTable');
     }
   }
 }
@@ -499,13 +519,13 @@ document.addEventListener('click', (e) => {
   }
 });
 // Vor/Zurück im Browser: Startseite ↔ Raum
-function returnToRoom() {
+async function returnToRoom() {
   if (mounted !== session.game) { parked = false; location.reload(); return; } // der Host hat das Spiel gewechselt, während wir auf der Startseite waren
   // Zurück an den Tisch: mit dem Token wieder anmelden, der Server schickt den frischen Stand
-  socket.emit('join', { code: session.code, token: session.token }, (r) => {
-    if (!r?.ok) { store.set('poker:session:' + session.code, null); toastFailure(r); leaveGame(); showHub(); return; }
-    showRoom();
-  });
+  const { code, token } = session, r = await joinByUrl({ code, token });
+  if (!r || session?.code !== code) return;
+  if (!r.ok) { store.set('poker:session:' + code, null); toastFailure(r); leaveGame(); showHub(); return; }
+  showRoom();
 }
 window.addEventListener('popstate', () => {
   const code = roomCodeFromUrl();
@@ -542,16 +562,24 @@ $('#lost-reload').addEventListener('click', () => location.reload());
 // ---------- Startseite ----------
 // Die Startseite (Hub) liegt in hub.js: Profil, Seitenleiste, Tische, Spiele, Hosten, Bestenliste.
 
+// Beitreten, weil die Adresse es sagt. Geht die Antwort verloren, fragt die Seite mit der nächsten Verbindung noch einmal, sonst bliebe sie leer.
+// null: Die Adresse steht inzwischen woanders. Dann bleibt der Platz geparkt, und niemand wird an den Tisch zurückgeholt.
+async function joinByUrl(data) {
+  for (;;) {
+    const r = await request('join', data);
+    if (roomCodeFromUrl() !== data.code) { if (r?.ok) socket.emit('park', {}); return null; }
+    if (!r?.lost) return r;
+  }
+}
 // Adresse mit ?t=CODE (Neuladen, Link, „Vor“): mit Token wieder an den Tisch, sonst mit dem Profil beitreten (ohne Profil erst der Profil-Dialog)
-function openRoomByUrl() {
+async function openRoomByUrl() {
   const code = roomCodeFromUrl();
   if (!code) { showLobby(); return; }
   const token = store.get('poker:session:' + code, null);
   if (!token) { joinFromLink(code); return; }
-  socket.emit('join', { code, token }, (r) => {
-    if (r?.ok) enterGame(r);
-    else { store.set('poker:session:' + code, null); joinFromLink(code); }
-  });
+  const r = await joinByUrl({ code, token });
+  if (r?.ok) enterGame(r);
+  else if (r) { store.set('poker:session:' + code, null); joinFromLink(code); }
 }
 
 // ---------- Verbindung ----------

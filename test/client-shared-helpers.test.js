@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { EventEmitter } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
 import { i18nContext } from './i18n-harness.js';
 import { backlogKitFor, i18nFor, kitStub } from './helpers/client-helpers.js';
@@ -26,12 +27,14 @@ test('Nach send() folgt keine zweite Fehlermeldung', () => {
 });
 
 function messages(language) {
-  const shown = [], calls = [];
-  const context = i18nContext({ $: () => toastBox, lastState: null, current: null, setTimeout() {}, clearTimeout() {}, socket: { emit: (event, data, reply) => { calls.push({ event, data }); reply(context.answer); } } }, language);
+  const shown = [], calls = [], line = new EventEmitter();
+  const socket = Object.assign(line, { connected: true, emit: (event, data, reply) => { calls.push({ event, data }); if (context.answer !== 'keine') reply(context.answer); } });
+  const context = i18nContext({ $: () => toastBox, lastState: null, current: null, session: {}, parked: false, setTimeout() {}, clearTimeout() {}, socket }, language);
   const toastBox = { classList: { toggle() {}, add() {}, remove() {} }, set textContent(text) { shown.push(text); } };
   for (const [key, value] of Object.entries(copy)) if (!Object.hasOwn(context.EN, key)) context.EN[key] = value;
   vm.runInContext(part('let toastTimer;', '// Kleine Symbole als Inline-SVG'), context);
-  return { context, shown, calls };
+  const signal = (event) => { socket.connected = event === 'connect'; EventEmitter.prototype.emit.call(line, event); };
+  return { context, shown, calls, signal };
 }
 
 test('Eine abgelehnte Aktion ergibt genau eine Meldung in der Sprache der Seite', async () => {
@@ -44,6 +47,20 @@ test('Eine abgelehnte Aktion ergibt genau eine Meldung in der Sprache der Seite'
     context.answer = { ok: true }; await context.send('move');
     assert.deepEqual(shown, [rejected, unknown], language);
   }
+});
+
+test('Reißt die Verbindung vor der Antwort ab, endet die Anfrage, und ohne Verbindung geht nichts hinaus', async () => {
+  const { context, shown, calls, signal } = messages('de');
+  signal('connect'); context.answer = 'keine';
+  const open = context.send('move'); signal('disconnect');
+  assert.equal((await open).lost, true);
+  assert.deepEqual(shown, [], 'erst nach dem Wiederverbinden lässt sich nachsehen');
+  assert.equal((await context.send('move')).ok, false);
+  assert.equal(calls.length, 1, 'die zweite Aktion wartet nicht auf die Verbindung');
+  signal('connect');
+  assert.deepEqual(shown, ['Keine Verbindung. Versuch es gleich noch einmal.', 'Verbindung war kurz weg. Schau nach, ob deine Aktion angekommen ist.']);
+  context.answer = { ok: true };
+  assert.equal((await context.send('move')).ok, true);
 });
 
 test('Meldungen mit Namen oder fremdem Text bleiben unverändert', () => {
