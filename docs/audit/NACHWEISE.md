@@ -816,3 +816,17 @@ Der zweite Versuch in der CI von 3.37.1 hatte einen echten Grund: Auch zwei schw
 ### Tests
 
 `npm run test:fast`: 2.843 von 2.843. Mit altem Stand rot sind die neuen Tests für die Gedächtnisküche, die Poker-Wertung, die 3D-Fläche, die Farben der Kartenwelten und Brettwelten sowie der Labyrinth-Bot. Zwei vorhandene Tests hatten bei Phase 10 unlesbaren Text als lesbar bestätigt, weil sie nur eine dunkle Schriftfarbe verlangten (QC-F-1188). Sie messen jetzt den Kontrast.
+
+### Nachlauf 3.38.1
+
+**CI für 3.38.0** (Commit `e7144da`): volle CI [51726144192](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51726144192) mit 21 von 21 Aufträgen grün, 3.101 Node-Tests und 2.195 Browser-Tests (Computer 1.012, Handy 939, Firefox 117, WebKit 127), 1.281 übersprungen, ein zweiter Versuch (QC-F-1191). Übersprungen sind vor allem die Langzeitprüfungen, darunter 498 neue aus dem Audit der Barrierefreiheit.
+
+**Langzeitprüfung** [51726144161](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51726144161): rot. 1.133 von 1.134 Prüfungen grün, drei davon erst im zweiten Versuch. Alle vier Stellen sind geklärt:
+
+| Prüfung | Ursache |
+| --- | --- |
+| Block-Puzzle bis zum Ende, Handy | Fehler im Spiel: Eine ruhende Maus überstimmte Pfeiltasten und Tipps (QC-F-1190) |
+| Rundgang Blackjack und Monopoly Deal | Fehler der Prüfung: Während der Messung ging das Ergebnis oder ein Dialog auf (QC-F-1193) |
+| Fenstergrößen Werwolf | Fehler der Prüfung: Die Rollenkarte schwebt etwa drei Sekunden über dem Text (QC-F-1194) |
+
+Beim Nachstellen des zweiten Versuchs in der CI fielen zwei Fehler am Pokertisch auf (QC-F-1191, QC-F-1192). Der Test stellt den ungünstigsten Fall jetzt selbst her: Alle Karten gewinnen, und die Meldung ist lang.

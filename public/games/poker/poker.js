@@ -335,7 +335,8 @@ const onTable = (r, T) => ({ l: r.left - T.left, t: r.top - T.top, r: r.right - 
 /** Was in der Tischmitte zu lesen ist: Pot, Gemeinschaftskarten, „Du bist dran“ und, wenn message gesetzt ist, die Zeilen der Meldung.
  *  Neben kurzen Zeilen ist am kleinen Tisch oft der einzige freie Platz. */
 function tableMiddle(T, message = true) {
-  const found = $$('#board, .pot-box, .turn-banner').map((e) => e.getBoundingClientRect());
+  const lift = 5; // So weit rücken Gewinnkarten nach oben (.card.win in poker.css). Gemessen wären sie anfangs noch unterwegs.
+  const found = $$('#board, .pot-box, .turn-banner').map((e) => { const r = e.getBoundingClientRect(); return $('.card.win', e) ? new DOMRect(r.x, r.y - lift, r.width, r.height + lift) : r; });
   if (message) for (const e of $$('#felt-msg > *')) { const lines = document.createRange(); lines.selectNodeContents(e); found.push(...lines.getClientRects()); }
   return found.filter((r) => r.width && r.left < T.right && r.right > T.left).map((r) => onTable(r, T));
 }
@@ -391,6 +392,8 @@ function placeExtras(h) {
   const obstacles = tableMiddle(T);
   const addObs = (sel) => $$(sel).forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && getComputedStyle(e).display !== 'none') obstacles.push(rel(r)); });
   addObs('.seat .plate'); addObs('.seat-cards .card'); addObs('.empty-seat');
+  // Der Gewinn über dem Schild steigt gerade erst auf. Es zählt, wo er ankommt.
+  for (const e of $$('.seat .plate > .p-win')) { const p = e.offsetParent.getBoundingClientRect(); obstacles.push(rel(new DOMRect(p.x + e.offsetLeft, p.y + e.offsetTop, e.offsetWidth, e.offsetHeight))); }
   const pad = 3;
   // Wie viel eine Stelle verdecken würde: 0 = frei, unendlich = neben dem Tisch
   const hidden = (c, w, hh) => {

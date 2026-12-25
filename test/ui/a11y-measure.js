@@ -108,6 +108,8 @@ const keyboardProblems = async ({ rootSelector, FOCUSABLE }) => {
   const name = (e) => `${e.localName}${e.id ? '#' + e.id : ''}${[...e.classList].slice(0, 3).map((c) => '.' + c).join('')}`;
   const said = (e) => `${name(e)} „${(e.getAttribute('aria-label') || e.textContent || e.value || '').trim().slice(0, 24)}“`;
   const usable = (e) => seen(e) && !e.matches(':disabled') && !e.closest('[inert]');
+  // Mitspieler ziehen während der Messung weiter: Geht dabei ein Dialog oder das Ergebnis auf, gehört der Rest des Tisches nicht mehr dazu.
+  const behind = (e) => { const top = [...document.querySelectorAll('dialog:modal')].pop(); return !e.isConnected || !usable(e) || !!top && !top.contains(e); };
   const controls = [...root.querySelectorAll(FOCUSABLE)].filter((e) => usable(e) && e.tabIndex >= 0);
   // Nur mit der Maus zu bedienen (WCAG 2.1.1)
   const other = (e) => e.closest(FOCUSABLE) || e.closest('label') || e.querySelector(FOCUSABLE);
@@ -124,7 +126,7 @@ const keyboardProblems = async ({ rootSelector, FOCUSABLE }) => {
     if (!e.isConnected || !usable(e)) continue;
     document.activeElement?.blur?.();
     const before = look(e); e.focus();
-    if (document.activeElement !== e) { if (e.isConnected && usable(e)) found.add(`nimmt den Fokus nicht an: ${said(e)}`); continue; }
+    if (document.activeElement !== e) { if (!behind(e)) found.add(`nimmt den Fokus nicht an: ${said(e)}`); continue; }
     // Sichtbarer Rahmen (WCAG 2.4.7), einmal je Bauart
     const kind = name(e);
     if (!kinds.has(kind)) { kinds.add(kind); const after = look(e); if (!after.ring && after.other === before.other) found.add(`Fokus nicht zu sehen: ${said(e)}`); }
@@ -135,7 +137,7 @@ const keyboardProblems = async ({ rootSelector, FOCUSABLE }) => {
       points = [...e.getClientRects()].filter((r) => r.width > 1 && r.height > 1).flatMap((r) => [.1, .5, .9].flatMap((x) => [.15, .5, .85].map((y) => [r.left + r.width * x, r.top + r.height * y])));
       free = !points.length || points.some(([x, y]) => { const hit = document.elementFromPoint(x, y); return hit && (hit === e || e.contains(hit) || hit.contains(e) && hit !== document.body && hit !== document.documentElement || hit.closest('label')?.control === e); });
     }
-    if (!free && e.isConnected) found.add(`mit Fokus verdeckt oder außerhalb des Bildes: ${said(e)}`);
+    if (!free && !behind(e)) found.add(`mit Fokus verdeckt oder außerhalb des Bildes: ${said(e)}`);
   }
   document.activeElement?.blur?.(); scrollTo(...at); for (const [e, x, y] of scrolled) e.scrollTo(x, y);
   return [...found];

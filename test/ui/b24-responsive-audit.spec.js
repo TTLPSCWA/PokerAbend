@@ -33,7 +33,10 @@ async function sweep(page, name, { shots = true } = {}) {
   for (const vp of VIEWPORTS) {
     await resize(page, { width: vp.width, height: vp.height });
     const m = await page.evaluate(measureLayout);
-    results.push({ viewport: vp.key, ...m, hidden: await page.evaluate(measureText) });
+    // Ein Effekt darf Text kurz verdecken, etwa die Rollenkarte im Werwolf. Es zählt, was danach noch verdeckt ist.
+    let hidden = await page.evaluate(measureText);
+    for (const end = Date.now() + 4000; hidden.length && Date.now() < end; hidden = await page.evaluate(measureText)) await page.waitForTimeout(250); // bewusst: Takt der wiederholten Messung
+    results.push({ viewport: vp.key, ...m, hidden });
     if (shots && shotSizes.has(vp.key)) {
       mkdirSync(`${dir}/shots`, { recursive: true });
       await page.screenshot({ path: `${dir}/shots/${name}-${vp.key}.png` });

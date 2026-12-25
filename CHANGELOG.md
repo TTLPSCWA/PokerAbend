@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.38.1 – 25. Dezember 2026
+
+- **Blockpuzzle:** Liegt die Maus ruhig auf dem Raster, stört sie das Spielen mit Pfeiltasten und Finger nicht mehr. Bisher sprang die Vorschau nach jedem Schritt zu ihr zurück.
+- **Poker und Omaha:** In sehr kleinen Fenstern liegt am Handende kein Namensschild mehr auf den angehobenen Gewinnkarten, und der Dealer-Puck verdeckt den gewonnenen Betrag nicht mehr.
+
 ## 3.38.0 – 25. Dezember 2026
 
 - Tastatur: Der Fokus bleibt an jedem Tisch auf seinem Knopf, auch wenn gerade jemand anderes zieht, die Verbindung kurz weg war oder du die Sprache wechselst. Bisher sprang er bei mehr als jedem dritten Knopf an den Seitenanfang.

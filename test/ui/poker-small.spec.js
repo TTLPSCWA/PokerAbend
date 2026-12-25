@@ -55,6 +55,14 @@ for (const [game, players, sizes] of [
   await emit(page, 'action', { type: 'fold', id: 'klein-aus' });
   await expect(page.locator('#game > [data-result-stage]')).toBeVisible({ timeout: 40_000 });
   await check('Handende');
+  // Gewinnkarten rücken ein Stück nach oben, eine lange Meldung schiebt die Reihe noch höher. Wann beides zusammenkommt, entscheidet das Blatt; hier immer.
+  await page.evaluate(() => {
+    const { hand } = S, [pot] = hand.result.pots;
+    hand.board = [...hand.board, '2s', '7d', '3h', '2d', '9s'].slice(0, 5);
+    hand.result.pots = [{ ...pot, cards: hand.board, winners: [1], names: ['Bot 1'], amount: 200, hand: 'Zwei Paare, Dreien und Zweien' }];
+    render();
+  });
+  await check('Handende, alle Karten gewinnen');
   await page.locator('[data-do=nextHand]').click();
   await expect(page.locator('#game > [data-result-stage]')).toHaveCount(0);
 });

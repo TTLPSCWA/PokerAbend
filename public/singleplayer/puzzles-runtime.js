@@ -192,8 +192,11 @@ export function mount(root,id,remember,ctx){
  on(root,'submit',event=>{if(!event.target.matches('[data-setup]'))return;event.preventDefault();const form=new FormData(event.target);newGame({difficulty:form.get('difficulty'),level:form.get('level')});});
  on(root,'change',event=>{if(!event.target.closest('[data-setup]'))return;draft[event.target.name]=event.target.value;if(event.target.name==='difficulty'){draft.level=null;renderSetup();q('[name=difficulty]')?.focus();}});
  on(root,'click',event=>{if(event.detail&&performance.now()<ignoreClickUntil&&event.target.closest('[data-cell]'))return;activate(event.target.closest('[data-piece],[data-sol],[data-tile],[data-cell],[data-action]'));});
- on(root,'pointerover',event=>{ // Maus: Vorschau folgt dem Zeiger; Touch braucht zwei Tipps
-  if(id!=='block-puzzle'||event.pointerType!=='mouse'||piece===null||!state||setup||locked())return;
+ let mouseAt='';
+ on(root,'pointermove',event=>{ // Maus: Vorschau folgt dem bewegten Zeiger; Touch braucht zwei Tipps. Eine ruhende Maus meldet sich nach jedem Neuzeichnen und darf Pfeiltasten und Tipps nicht überstimmen.
+  if(id!=='block-puzzle'||event.pointerType!=='mouse')return;
+  const at=event.clientX+','+event.clientY;if(at===mouseAt)return;mouseAt=at;
+  if(piece===null||!state||setup||locked())return;
   const el=event.target.closest('[data-cell]');if(!el)return;const n=blockpuzzle.size(state),i=Number(el.dataset.cell),r=Math.floor(i/n),c=i%n;
   if(!preview||preview.r!==r||preview.c!==c){preview={r,c};cursor=i;render();}
  });

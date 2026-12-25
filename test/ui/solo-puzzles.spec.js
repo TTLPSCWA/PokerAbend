@@ -62,6 +62,18 @@ test('Block-Puzzle: Form wählen, Vorschau, Setzen, Rückgängig, Tipp, Pause, N
   await english(page,info,'block-puzzle','Choose one of the three shapes');
 });
 
+test('Block-Puzzle: Eine ruhende Maus überstimmt weder Pfeiltasten noch Tipps',async({page,app},info)=>{
+  await login(page,app);await route(page,'block-puzzle');await start(page,'normal');
+  const at=()=>page.locator('.bp-cell[tabindex="0"]').getAttribute('data-cell'),cell=i=>page.locator(`.bp-cell[data-cell="${i}"]`);
+  const redrawn=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))); // erst dann meldet der Browser die ruhende Maus erneut
+  if(await page.locator('.bp-piece.selected').count()===0)await page.locator('.bp-piece[data-piece="0"]').click();
+  await cell(55).hover();await expect.poll(at).toBe('55'); // die bewegte Maus führt die Vorschau
+  await cell(55).focus();
+  for(const [key,to] of [['ArrowUp','45'],['ArrowUp','35'],['ArrowLeft','34'],['ArrowDown','44']]){await page.keyboard.press(key);await expect.poll(at).toBe(to);await redrawn();expect(await at(),`nach ${key}`).toBe(to);}
+  await page.keyboard.press('h');await expect(page.locator('.bp-cell.hint').first()).toBeVisible();const hint=await at();await redrawn();expect(await at(),'der Tipp bleibt stehen').toBe(hint);
+  if(info.project.name==='mobil'){await cell(hint).tap();if((await saved(page,'block-puzzle')).placed===0)await cell(hint).tap();await expect.poll(async()=>(await saved(page,'block-puzzle')).placed).toBe(1);}
+});
+
 test('Solitär: ziehen, Zug 3, Tipp, Doppelklick auf das Fundament, Rückgängig, automatisches Ablegen, Neuladen und Englisch',async({page,app},info)=>{
   test.setTimeout(90000);await login(page,app);await route(page,'solitaire');
   await start(page,'normal');await expect(page.locator('.sol-cols .sol-col')).toHaveCount(7);await expect(page.locator('.sol-col [data-sol=tab]')).toHaveCount(7);
