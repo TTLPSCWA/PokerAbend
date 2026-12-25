@@ -81,6 +81,27 @@ test('Monopoly: Versteigerungs- und Zahlungsdialog mit Gebotsgrenzen und Liquida
   expect(await page.evaluate(() => document.querySelector('#mo-dialog').getBoundingClientRect().width <= innerWidth)).toBe(true);
 });
 
+test('Monopoly: Ein neues Fenster löst das offene ab. Getipptes und Angekreuztes bleiben, wenn andere bieten und wenn die Sprache wechselt', async ({ page, app }) => {
+  await host(page, app, 'monopoly', 2, { quick: true });
+  await holdStates(page);
+  const dialog = page.locator('#mo-dialog'), bid = page.locator('#mo-bid'), target = page.locator('#mo-trade-target');
+  const language = (to) => page.evaluate((to) => I18n.select(to), to), settled = () => page.evaluate(() => new Promise((done) => setTimeout(done)));
+  const auction = (highest) => page.evaluate((highest) => { const S = structuredClone(lastState); if (highest) S.g.auction = { field: 1, bid: highest, leader: null, passed: [], participants: [S.you.id] }; current.onState(S); }, highest);
+  await page.locator('.mo-field[data-field="1"]').click(); await expect(dialog).toContainText('Besitzer');
+  await language('en'); await expect(dialog).toContainText('Owner'); await language('de'); await expect(dialog).toContainText('Besitzer');
+  await auction(10); await expect(dialog).toContainText('Versteigerung'); await settled(); // jetzt meldet der Browser, dass das vorige Fenster zu ist
+  await bid.fill('21'); await auction(12);
+  await expect(page.locator('#mo-auction-live')).toContainText('12'); await expect(bid).toHaveValue('21');
+  await language('en'); await expect(dialog).toContainText('Your bid'); await expect(bid).toHaveValue('21'); await expect(page.locator('#mo-auction-live')).toContainText('12');
+  await auction(0); await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: 'Offer a trade', exact: true }).click();
+  await target.selectOption({ index: 1 });
+  const partner = await target.inputValue(), wanted = page.locator('[data-mo-trade="take"]').last(), field = await wanted.getAttribute('value');
+  await wanted.check(); await page.locator('#mo-give-money').fill('70');
+  await language('de'); await expect(dialog).toContainText('Handel anbieten');
+  await expect(target).toHaveValue(partner); await expect(page.locator(`[data-mo-trade="take"][value="${field}"]`)).toBeChecked(); await expect(page.locator('#mo-give-money')).toHaveValue('70');
+});
+
 test('Monopoly: eigenes Brett sicher speichern, auswählen, starten und nach Neuladen behalten', async ({ page, app }) => {
   await hostRoom(page, app, 'monopoly', { sit: false });
   await page.locator('[data-kit-panel=host]').click();
@@ -119,6 +140,7 @@ test('Monopoly Deal: Zahlungsdialog zeigt Summe, verhindert zu wenig und bleibt 
   await host(page, app, 'monopoly-deal');
   // Eine öffentliche Forderungsansicht gezielt anzeigen; Zahlungsregeln laufen zusätzlich gegen den echten Raum in node:test.
   await holdStates(page);
+  await page.locator('.md-hand .md-card').first().click(); await expect(page.locator('#md-dialog')).toBeVisible(); // die Forderung löst das offene Fenster ab
   await page.evaluate(async () => {
     const { CARDS } = await import('/games/monopoly-deal/cards.js');
     const S = structuredClone(lastState), me = S.you.id, actor = S.players.find((p) => p.id !== me).id;
@@ -126,12 +148,16 @@ test('Monopoly Deal: Zahlungsdialog zeigt Summe, verhindert zu wenig und bleibt 
     const one = cash.find((c) => c.value === 1), five = cash.find((c) => c.value === 5);
     S.g.assets = [{ card: one.id, kind: 'bank', value: 1 }, { card: five.id, kind: 'bank', value: 5 }];
     S.g.pending = { actor, target: me, targets: [me], index: 0, responder: me, stage: 'pay', kind: 'payment', amount: 3, chain: [] };
-    S.turnId = me; current.onState(S);
+    S.turnId = me; window.demand = S; current.onState(S);
   });
   await expect(page.locator('#md-dialog')).toBeVisible();
   await expect(page.locator('[data-md=pay]')).toBeDisabled();
   await page.locator('[data-md-pay]').first().check();
   await expect(page.locator('#md-pay-total')).toContainText('1 M / 3 M');
+  await page.evaluate(() => current.onState(structuredClone(window.demand))); // ein weiterer Stand, dieselbe Forderung
+  await expect(page.locator('[data-md-pay]').first()).toBeChecked();
+  await page.evaluate(() => I18n.select('en')); await expect(page.locator('#md-pay-total')).toHaveText('Selected: 1 M / 3 M'); await expect(page.locator('[data-md-pay]').first()).toBeChecked();
+  await page.evaluate(() => I18n.select('de'));
   await expect(page.locator('[data-md=pay]')).toBeDisabled();
   await page.locator('[data-md-pay]').last().check();
   await expect(page.locator('#md-pay-total')).toContainText('kein Wechselgeld');

@@ -250,7 +250,7 @@ function kitGame(def) {
   const WIDE = matchMedia('(min-width: 900px) and (min-height: 620px)');
   on(WIDE, 'change', () => { if (isMine()) render(); });
   const FINE = matchMedia('(pointer: fine)');
-  let dockKeyPrev = null; // Schlüssel der zuletzt gezeichneten Aktionsleiste (dockKey)
+  let dockKeyPrev = null, ownKeyPrev = null; // Schlüssel der zuletzt gezeichneten Aktionsleiste: ganz und nur der Teil des Spiels (dockKey)
   let mainSource = null; // zuletzt gezeichneter Tisch (steadyMain)
   let pickedPrev = new Set(); // CARD-UX-01: zuletzt gezeichnete Auswahl (Kartenschlüssel)
   let resultFresh = false;
@@ -413,7 +413,13 @@ function kitGame(def) {
     const baseDockKey = def.dockKey ? def.dockKey(S, myTurn) : null;
     // Platz nehmen, starten und zuschauen zeichnet der Baukasten für alle Spiele selbst (dockHTML): Was dort vorkommt, gehört immer zum Schlüssel
     const dkey = baseDockKey === null ? null : [baseDockKey, S.phase, S.roundNo, S.you?.playing, S.you?.inRound, S.you?.isHost, seatedCount(), S.minPlayers, S.maxPlayers, S.partyProgram?.status, S.partyProgram?.index].join('|');
-    if (dkey === null || dkey !== dockKeyPrev || !$('#kg-dock').firstChild) { const html=dockHTML(myTurn);if(def.cardUX)CardInteraction.patch($('#kg-dock'),html);else $('#kg-dock').innerHTML=html;dockKeyPrev=dkey; }
+    if (dkey === null || dkey !== dockKeyPrev || !$('#kg-dock').firstChild) {
+      // Setzt sich jemand dazu oder wechselt die Sprache, fragt das Spiel noch dasselbe: Halb getippter Text zieht dann ins neue Feld um
+      const typed = baseDockKey !== null && baseDockKey === ownKeyPrev ? $$('#kg-dock :is(input, textarea)[id]').filter((el) => !/checkbox|radio|range/.test(el.type) && el.value !== el.defaultValue) : [];
+      const html=dockHTML(myTurn);if(def.cardUX)CardInteraction.patch($('#kg-dock'),html);else $('#kg-dock').innerHTML=html;dockKeyPrev=dkey;
+      for (const was of typed) { const el = document.getElementById(was.id); if (el && el !== was && el.defaultValue === was.defaultValue) el.value = was.value; }
+    }
+    ownKeyPrev = baseDockKey;
     if(def.cardUX){
       const blocked=actionGate.busy||reconnecting||!socket.connected||S.gamePaused;
       $('#kg').classList.toggle('cix-pending',actionGate.busy);$('#kg-dock').setAttribute('aria-busy',String(actionGate.busy));
@@ -654,16 +660,16 @@ function kitGame(def) {
     if (!isMine()) return;
     const t = e.target.closest('[data-kit], [data-end], [data-kit-panel], [data-kit-kick], [data-kit-host], [data-g]');
     if (!t || t.disabled) return;
-    if (t.dataset.end) return endGameClick(t.dataset.end, RW);
+    if (t.dataset.end) return endGameClick(t.dataset.end, def.roundWord);
     if (t.dataset.kitPanel) return openPanel(t.dataset.kitPanel);
     if (t.dataset.kitKick) {
       const name = nameOf(t.dataset.kitKick);
-      if (await ask({ title: I18n.html`${name} entfernen?`, text: I18n.html`${name} fliegt aus dem Raum. Läuft gerade eine Runde, steigt ${name} aus.`, ok: I18n.t('Entfernen'), danger: true })) send('kick', { id: t.dataset.kitKick });
+      if (await ask(() => ({ title: I18n.html`${name} entfernen?`, text: I18n.html`${name} fliegt aus dem Raum. Läuft gerade eine Runde, steigt ${name} aus.`, ok: I18n.t('Entfernen'), danger: true }))) send('kick', { id: t.dataset.kitKick });
       return;
     }
     if (t.dataset.kitHost) {
       const name = nameOf(t.dataset.kitHost);
-      if (await ask({ title: I18n.t('Host weitergeben?'), text: I18n.html`${name} wird Host und startet die Runden.`, ok: 'Weitergeben' })) send('makeHost', { id: t.dataset.kitHost });
+      if (await ask(() => ({ title: I18n.t('Host weitergeben?'), text: I18n.html`${name} wird Host und startet die Runden.`, ok: 'Weitergeben' }))) send('makeHost', { id: t.dataset.kitHost });
       return;
     }
     // Überlappende Hand auf dem Handy: erstes Tippen vergrößert die Karte, zweites spielt sie
@@ -686,14 +692,14 @@ function kitGame(def) {
     }
     else if (k === 'sit') send('sit');
     else if (k === 'stand') {
-      if (S.phase === 'playing' && S.you?.inRound && !(await ask({ title: I18n.t('Aus der Runde aussteigen?'), text: I18n.t('Deine Karten bzw. dein Spielstand in dieser Runde sind dann weg.'), ok: I18n.t('Aussteigen'), danger: true }))) return;
+      if (S.phase === 'playing' && S.you?.inRound && !(await ask(() => ({ title: I18n.t('Aus der Runde aussteigen?'), text: I18n.t('Deine Karten bzw. dein Spielstand in dieser Runde sind dann weg.'), ok: I18n.t('Aussteigen'), danger: true })))) return;
       send('stand');
     } else if (k === 'help') {
       showHelp(() => ({ title: I18n.html`${I18n.t(def.name)} – kurz erklärt`, short: variantRuleLines(S)?.slice(1) || def.short || [], house: [...optionLines(), ...(def.house?.(S) || [])], more: () => openPanel('rules', true) }));
     } else if (k === 'look') openLook(() => lookSheet(S));
     else if (k === 'start') send('start');
     else if (k === 'newGame') {
-      if (await ask({ title: I18n.t('Neues Spiel starten?'), text: I18n.t('Alle Punkte und Siege gehen auf null. Der alte Stand kommt in den Verlauf.'), ok: I18n.t('Neues Spiel'), danger: true })) send('newGame');
+      if (await ask(() => ({ title: I18n.t('Neues Spiel starten?'), text: I18n.t('Alle Punkte und Siege gehen auf null. Der alte Stand kommt in den Verlauf.'), ok: I18n.t('Neues Spiel'), danger: true }))) send('newGame');
     } else if (k === 'history') {
       socket.emit('history', { after: 0 }, (r) => { if (r?.ok) { fullLog = r.entries; renderPanel(true); } });
     } else if (k === 'copy') copyLink(`${location.origin}/?t=${S.code}`);

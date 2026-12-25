@@ -944,8 +944,28 @@ Dazu vier Fälle im Journal der Bestenliste, das im Auslieferungszustand aus ist
 ### Abschluss
 
 - Schnelltest: 2.890 von 2.890. Die neuen Tests sind mit 3.39.0 rot.
-- Volle CI und Langzeitlauf laufen mit dem Commit von 3.40.0 und sind bei GitHub unter ihm zu finden.
 - Offen bleiben QC-F-1103 (Ursache unbekannt), QC-F-1145 (das Journal schaltet der Betreiber ein), QC-F-1053 und QC-F-1247 (Discord-Anmeldung, brauchen eine Freigabe).
+
+### Nachlauf 3.40.1
+
+3.40.0 war in der vollen CI und im Langzeitlauf rot. Alles, was dabei auffiel, war schon vorher falsch, die neuen Prüfungen sehen es nur zum ersten Mal.
+
+- **Volle CI:** [Lauf 51828865036](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51828865036) auf `afbee63`. 3.148 Node-Tests und 2.259 Browser-Tests grün, 2 rot, 1.501 übersprungen, kein zweiter Versuch. Rot war derselbe neue Test in Firefox und in WebKit.
+- **Langzeitlauf:** [Lauf 51828881586](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51828881586). Der Störungstest beendet zum ersten Mal alle 96 Spiele. Von 1.354 Browser-Prüfungen sind 1.349 sofort grün, 2 im zweiten Versuch, 3 rot.
+
+| Prüfung | Ursache |
+| --- | --- |
+| Blackjack in Firefox und WebKit | Setzt jemand anderes, während man tippt, ist die getippte Zahl weg. Beide Browser melden sie nicht, wenn das Feld verschwindet. In Chrome wurde aus einer angefangenen 1 sofort der Mindesteinsatz 10 (QC-F-1250) |
+| Sprach-Rundgang Doppelagent und Monopoly | Offene Rückfragen und die Fenster von Monopoly bleiben in der alten Sprache (QC-F-1253) |
+| Sprach-Rundgang Kniffel | „1 points“ (QC-F-1254) |
+| Solitaire bis zum Ende, Handy | Fehler der Prüfung: Sie las nach dem Austeilen noch die vorige Partie und tippte auf eine Karte, die es nicht mehr gab (QC-F-1255) |
+
+Beim Nachsehen kamen zwei Fehler dazu, die jeder am Tisch bemerken konnte:
+
+- **Partyspiele und Wortjagd (QC-F-1251):** Setzt sich während der Runde jemand dazu, verschwindet die halb geschriebene Antwort. Geprüft in vier Spielen, in allen vier.
+- **Monopoly und Monopoly Deal (QC-F-1252):** Löst ein Fenster ein anderes ab, fängt es mit jedem weiteren Stand von vorn an. Bei einer Versteigerung war das eigene Gebot nach jedem fremden weg.
+
+Alle neuen Tests dazu sind mit 3.40.0 rot. Der Solitaire-Test spielt jetzt ein zufälliges Blatt, das aufgeht, statt bis zu zwölf auf gut Glück. Knapp jedes dritte geht auf, in 1,6 % der Läufe war keins dabei. 16 von 16 Wiederholungen sind grün, je unter 70 Sekunden.
 
 ### Nicht geprüft
 

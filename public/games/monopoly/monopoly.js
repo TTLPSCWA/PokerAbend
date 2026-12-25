@@ -16,19 +16,20 @@
   const field = (label, inner) => `<label class="field"><span>${label}</span>${inner}</label>`;
   const input = (id, value = 0, max = 1000000) => `<input class="input" type="number" id="${id}" min="0" max="${max}" step="1" value="${value}">`;
   function notes(money) { let rest = money; return I18n.html`<div class="mo-notes" aria-label="Dein Bargeld als Geldscheine">${[500, 100, 50, 20, 10, 5, 1].map((v, i) => { const n = Math.floor(rest / v); rest %= v; return n ? `<span class="mo-note" style="--note:${['#e7ba99', '#c2dfb1', '#b9cde9', '#e5d6a5', '#d9b9d9', '#e0c7ae', '#ddd8c5'][i]}">${v} ×${n}</span>` : ''; }).join('')}</div>`; }
-  function dialog(title, html, key) {
-    const d = dialogElement('mo-dialog', { className: 'dlg mo-dialog', labelledby: 'mo-title', setup: (el) => el.addEventListener('close', () => { dialogKey = ''; }) });
+  /** refill: füllt das Fenster nach einem Sprachwechsel neu */
+  function dialog(title, html, key, refill) {
+    const d = dialogElement('mo-dialog', { className: 'dlg mo-dialog', labelledby: 'mo-title', setup: (el) => el.addEventListener('close', () => { if (!el.open) dialogKey = ''; }) }); // kommt erst danach, da kann schon das nächste offen sein
     if (d.open) d.close();
     d.classList.toggle('mo-theme-dialog',!!themed?.active(kit.S));html=themed?.decorateDialog(kit.S,key,html)||html;
     d.innerHTML = I18n.html`<div class="mo-dialog-body"><div class="panel-head"><h2 id="mo-title">${esc(title)}</h2><button type="button" class="icon-btn" data-mo="close" aria-label="Schließen">×</button></div>${html}</div>`;
-    dialogKey = key; d.showModal(); return d;
+    dialogKey = key; filled.set(d, refill); d.showModal(); return d;
   }
   function close() { document.querySelector('#mo-dialog')?.close(); dialogKey = ''; }
   async function perform(event, payload = {}) { close(); const r = await send(event, payload); if (!r?.ok) kit.render(); }
   const manageButton = (field, action, label, enabled = true) => `<button type="button" class="btn" data-mo="manage" data-field="${field}" data-action="${action}" ${enabled ? '' : 'disabled'}>${label}</button>`;
   function propertyDialog(S, i) {
-    const f = data.BOARD[i], q = S.g.owned[i], possible = S.g.possible.find((p) => p.field === i);
-    if (S.variant === 'junior') { dialog(fieldName(S, i), `<div class="mo-deed" style="--deed:${f.color ? data.COLORS[f.color].hex : '#ddd'}"><h3>${esc(fieldName(S, i))}</h3><p>${q ? I18n.html`Preis ${f.price} · Miete ${f.price}, beide derselben Farbe: ${f.price * 2}.<br>Besitzer: ${q.owner ? name(S, q.owner) : tx('Bank', 'Bank')}<br>Freie Grundstücke werden beim Betreten gekauft.` : tx('Feldaktion beim Betreten.', 'Takes effect when you land here.')}</p></div>`, 'property:' + i); return; }
+    const again = () => propertyDialog(kit.S, i), f = data.BOARD[i], q = S.g.owned[i], possible = S.g.possible.find((p) => p.field === i);
+    if (S.variant === 'junior') { dialog(fieldName(S, i), `<div class="mo-deed" style="--deed:${f.color ? data.COLORS[f.color].hex : '#ddd'}"><h3>${esc(fieldName(S, i))}</h3><p>${q ? I18n.html`Preis ${f.price} · Miete ${f.price}, beide derselben Farbe: ${f.price * 2}.<br>Besitzer: ${q.owner ? name(S, q.owner) : tx('Bank', 'Bank')}<br>Freie Grundstücke werden beim Betreten gekauft.` : tx('Feldaktion beim Betreten.', 'Takes effect when you land here.')}</p></div>`, 'property:' + i, again); return; }
     const kind = f.type === 'street' ? esc(messageText({ text: data.COLORS[f.color].name })) : f.type === 'rail' ? tx('Bahnhof', 'Station') : f.type === 'utility' ? tx('Werk', 'Utility') : '';
     let html = kind && `<p>${kind}</p>`;
     if (q) {
@@ -36,17 +37,17 @@
       html += `<table class="mo-rents"><tbody>${f.rents ? f.rents.map((v, k) => `<tr><td>${k === 0 ? tx('Unbebaut (volle Gruppe doppelt)', 'Unimproved (double with the full group)') : k === 5 ? 'Hotel' : tx(k > 1 ? `${k} Häuser` : '1 Haus', k > 1 ? `${k} houses` : '1 house')}</td><td>${v}</td></tr>`).join('') : f.type === 'rail' ? I18n.html('<tr><td>1 / 2 / 3 / 4 Bahnhöfe</td><td>25 / 50 / 100 / 200</td></tr>') : I18n.html('<tr><td>1 / 2 Werke</td><td>4× / 10× Würfel</td></tr>')}</tbody></table>`;
       if (possible) html += `<div class="mo-dialog-actions">${f.color ? manageButton(i, 'build', I18n.html`Bauen (${f.build})`, possible.build) + manageButton(i, 'sell', I18n.html`Ein Gebäude verkaufen (+${f.build / 2})`, possible.sell) + manageButton(i, 'sellAll', tx('Gebäude der Farbe alle verkaufen', 'Sell all buildings of this colour'), possible.sellAll) : ''}${manageButton(i, 'mortgage', I18n.html`Hypothek (+${f.price / 2})`, possible.mortgage)}${manageButton(i, 'unmortgage', I18n.html`Auslösen (${data.redemption(i)})`, possible.unmortgage)}</div>`;
     } else html += I18n.html('<p>Auf diesem Feld wird beim Landen die entsprechende Aktion ausgeführt.</p>');
-    dialog(fieldName(S, i), `<div class="mo-deed" style="--deed:${f.color ? data.COLORS[f.color].hex : '#bac9ae'}"><h3>${esc(fieldName(S, i))}</h3>${html}</div>`, 'property:' + i);
+    dialog(fieldName(S, i), `<div class="mo-deed" style="--deed:${f.color ? data.COLORS[f.color].hex : '#bac9ae'}"><h3>${esc(fieldName(S, i))}</h3>${html}</div>`, 'property:' + i, again);
   }
   function offerDescription(S, side) { return I18n.html`<p>${side.money || 0} Geld · ${side.free || 0} Freikarten</p><ul>${side.properties.map((i) => `<li>${esc(fieldName(S, i))}${S.g.owned[i].mortgage ? tx(' (belastet, +10 % Übernahmezinsen)', ' (mortgaged, +10% transfer interest)') : ''}</li>`).join('') || I18n.html('<li>Keine Grundstücke</li>')}</ul>`; }
-  function tradeForm(S, counter = false) {
+  function tradeForm(S, counter = false, chosen = null) {
     const me = S.you.id, g = S.g, incoming = counter ? g.trade : null;
     const targets = S.players.filter((p) => p.inRound && !g.people[p.id].out && p.id !== me);
-    const target = incoming ? incoming.from : targets[0]?.id;
+    const target = chosen ?? (incoming ? incoming.from : targets[0]?.id);
     const give = incoming ? incoming.take : { money: 0, free: 0, properties: [] }, take = incoming ? incoming.give : { money: 0, free: 0, properties: [] };
     const selectable = (id) => data.PROPERTIES.filter((i) => g.owned[i].owner === id && !data.group(i).some((j) => g.owned[j].level));
     const checks = (id, side, selected) => selectable(id).map((i) => `<label><input type="checkbox" data-mo-trade="${side}" value="${i}" ${selected.includes(i) ? 'checked' : ''}><span>${esc(fieldName(S, i))}${g.owned[i].mortgage ? tx(' · Hypothek', ' · mortgaged') : ''}</span></label>`).join('') || I18n.html('<p class="hint">Keine unbebauten Grundstücke</p>');
-    const d = dialog(counter ? tx('Gegenangebot', 'Counter-offer') : tx('Handel anbieten', 'Offer a trade'), I18n.html`<p>Unbebaute Grundstücke, Geld und Freikarten tauschen. Empfänger belasteter Grundstücke zahlen sofort 10 % ihres Hypothekenwerts an die Bank.</p>${field(I18n.t('Mitspieler'), `<select class="input" id="mo-trade-target">${targets.map((p) => option(p.id, p.name, p.id === target)).join('')}</select>`)}<div class="mo-trade-sides"><section class="mo-trade-side"><h3>Du gibst</h3>${field(tx('Geld abgeben', 'Money to give'), input('mo-give-money', give.money, g.people[me].money))}${field(tx('Freikarten abgeben', 'Jail cards to give'), input('mo-give-free', give.free, g.people[me].free.length))}<div class="mo-trade-list">${checks(me, 'give', give.properties)}</div></section><section class="mo-trade-side"><h3>Du erhältst</h3>${field(tx('Geld erhalten', 'Money to receive'), input('mo-take-money', take.money, g.people[target]?.money || 0))}${field(tx('Freikarten erhalten', 'Jail cards to receive'), input('mo-take-free', take.free, g.people[target]?.free.length || 0))}<div class="mo-trade-list" id="mo-take-properties">${checks(target, 'take', take.properties)}</div></section></div><button type="button" class="btn btn-brass" data-mo="offer" ${targets.length ? '' : 'disabled'}>Angebot senden</button>`, 'trade-form');
+    const d = dialog(counter ? tx('Gegenangebot', 'Counter-offer') : tx('Handel anbieten', 'Offer a trade'), I18n.html`<p>Unbebaute Grundstücke, Geld und Freikarten tauschen. Empfänger belasteter Grundstücke zahlen sofort 10 % ihres Hypothekenwerts an die Bank.</p>${field(I18n.t('Mitspieler'), `<select class="input" id="mo-trade-target">${targets.map((p) => option(p.id, p.name, p.id === target)).join('')}</select>`)}<div class="mo-trade-sides"><section class="mo-trade-side"><h3>Du gibst</h3>${field(tx('Geld abgeben', 'Money to give'), input('mo-give-money', give.money, g.people[me].money))}${field(tx('Freikarten abgeben', 'Jail cards to give'), input('mo-give-free', give.free, g.people[me].free.length))}<div class="mo-trade-list">${checks(me, 'give', give.properties)}</div></section><section class="mo-trade-side"><h3>Du erhältst</h3>${field(tx('Geld erhalten', 'Money to receive'), input('mo-take-money', take.money, g.people[target]?.money || 0))}${field(tx('Freikarten erhalten', 'Jail cards to receive'), input('mo-take-free', take.free, g.people[target]?.free.length || 0))}<div class="mo-trade-list" id="mo-take-properties">${checks(target, 'take', take.properties)}</div></section></div><button type="button" class="btn btn-brass" data-mo="offer" ${targets.length ? '' : 'disabled'}>Angebot senden</button>`, 'trade-form', () => tradeForm(kit.S, counter, d.querySelector('#mo-trade-target').value));
     d.querySelector('#mo-trade-target').addEventListener('change', (e) => {
       d.querySelector('#mo-take-properties').innerHTML = checks(e.target.value, 'take', []);
       d.querySelector('#mo-take-money').max = g.people[e.target.value].money; d.querySelector('#mo-take-money').value = 0;
@@ -72,7 +73,7 @@
     const d = document.querySelector('#mo-dialog');
     if (!key) { if (dialogKey.startsWith('pending:')) close(); return; }
     if (dialogKey === 'trade-form' && g.trade?.to === me && !force) return;
-    if (key !== dialogKey || !d?.open || force) dialog(title, html, key);
+    if (key !== dialogKey || !d?.open || force) dialog(title, html, key, () => pending(kit.S, true));
     if (g.auction && dialogKey === key) {
       const a = g.auction, root = document.querySelector('#mo-dialog'), out = a.passed.includes(me) || a.leader === me;
       root.querySelector('#mo-auction-live').innerHTML = I18n.html`Höchstgebot: <b>${a.bid}</b> · ${a.leader ? name(S, a.leader) : tx('Noch niemand', 'nobody yet')} · ${S.settings.auctionTime} Sekunden nach der letzten Entscheidung`;
@@ -83,7 +84,7 @@
   }
   function boardEditor(S) {
     const board = S.monopolyBoards.find((b) => b.id === S.settings.board) || S.monopolyBoards[0];
-    dialog(I18n.t('Eigenes Stadtbrett'), I18n.html`<p>28 eigene Grundstücksnamen, unveränderte Regelwerte. Höchstens 20 eigene Bretter werden auf dem Server gespeichert.</p>${field(tx('Brettname', 'Board name'), `<input class="input" id="mo-board-title" maxlength="60" value="${uiText('Unser Spieleabend')}">`)}<div class="mo-board-editor">${data.PROPERTIES.map((i, at) => field(data.BOARD[i].name, `<input class="input" data-mo-name="${at}" maxlength="40" value="${esc(board.names[at])}">`)).join('')}</div><button class="btn btn-brass" data-mo="board-save">Brett speichern und auswählen</button>`, 'board-editor');
+    dialog(I18n.t('Eigenes Stadtbrett'), I18n.html`<p>28 eigene Grundstücksnamen, unveränderte Regelwerte. Höchstens 20 eigene Bretter werden auf dem Server gespeichert.</p>${field(tx('Brettname', 'Board name'), `<input class="input" id="mo-board-title" maxlength="60" value="${uiText('Unser Spieleabend')}">`)}<div class="mo-board-editor">${data.PROPERTIES.map((i, at) => field(data.BOARD[i].name, `<input class="input" data-mo-name="${at}" maxlength="40" value="${esc(board.names[at])}">`)).join('')}</div><button class="btn btn-brass" data-mo="board-save">Brett speichern und auswählen</button>`, 'board-editor', () => boardEditor(kit.S));
   }
   function fit() {
     if(themed?.active(kit.S)){themed.fit();return;}

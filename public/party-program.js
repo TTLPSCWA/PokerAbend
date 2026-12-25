@@ -154,7 +154,7 @@ document.addEventListener('click', async (e) => {
     d.innerHTML = programStandHTML(lastState) + I18n.html('<button type="button" class="btn btn-brass" data-program-close>Schließen</button>'); d.showModal(); return;
   }
   if (action) {
-    if (action === 'stop' && !await ask({ title: 'Abendprogramm beenden?', text: 'Die bisherigen Programmpunkte bleiben sichtbar. Ihr könnt danach frei weiterspielen oder neu planen.', ok: 'Beenden' })) return;
+    if (action === 'stop' && !await ask(() => ({ title: 'Abendprogramm beenden?', text: 'Die bisherigen Programmpunkte bleiben sichtbar. Ihr könnt danach frei weiterspielen oder neu planen.', ok: 'Beenden' }))) return;
     return send({ start: 'programStart', next: 'programNext', stop: 'programStop' }[action]);
   }
   if (b.hasAttribute('data-program-add')) programDraft.entries.push(programEntry(programChoices(programDraft.mode)[0].id));

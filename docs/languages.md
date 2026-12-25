@@ -63,13 +63,13 @@ this.say(msg`${this.name(id)} spielt ${word(this.cardName(card))}`);
 - **Englisch:** Die Übersetzung nennt beide Formen: `{0|card|cards}`.
 - **Ohne Vorlage:** `I18n.count(n, 'Karten', 'card|cards')`.
 
-`test/number-forms.test.js` setzt in jede Vorlage und jeden Aufruf eine 1 ein.
+`test/number-forms.test.js` setzt in jede Vorlage und jeden Aufruf eine 1 ein. Er findet auch eine englische Mehrzahl, die im Quelltext direkt hinter einer Zahl steht.
 
 ## Einen neuen Text schreiben
 
 1. **Auf der Seite:** in `I18n.html` oder `I18n.t` schreiben und die englische Fassung in `public/i18n-en.js` ergänzen. In Spielen geht auch das Paar `tx('Deutsch', 'English')`.
 2. **Vom Server:** am Tisch `msg` und `word`, bei einem Dienst `refused(status, msg…)`. Die englische Fassung kommt in `public/i18n-messages-en.js`. Eine Begründung ohne eingesetzte Werte bleibt `new Error('Gerade läuft keine Runde')`.
-3. **Fenster und Editoren, die offen bleiben können:** mit einer Funktion füllen statt mit fertigem HTML (`openFilled`, `showHelp`, `openLook`). Dann folgen sie dem Sprachwechsel.
+3. **Fenster und Editoren, die offen bleiben können:** mit einer Funktion füllen statt mit fertigem HTML (`openFilled`, `showHelp`, `openLook`, `ask(() => ({ … }))`). Dann folgen sie dem Sprachwechsel. Ein eigenes Fenster meldet mit `filled.set(dialog, neuFüllen)`, wie es sich neu füllt. Getipptes und Angekreuztes bleibt dabei stehen.
 4. `npm run test:fast` nennt jede Stelle, an der etwas fehlt: eine englische Fassung, ein Wert, eine Einzahl oder ein Satz, der an den Bausteinen vorbei zusammengesetzt ist. Steht ein Text erst zur Laufzeit fest, nennt der Test die Stelle; die möglichen Werte gehören dann in seine Tabelle `SOURCES`.
 
 Fehler, die niemand am Tisch sieht, stehen mit Grund in der Liste `INTERNAL` in `test/messages.test.js`.

@@ -12,15 +12,16 @@
   };
   const option = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
   const field = (label, id, options) => `<label class="field"><span>${label}</span><select class="input" id="${id}">${options}</select></label>`;
-  function dialog(title, content, key) {
-    const d = dialogElement('md-dialog', { className: 'dlg md-dialog', labelledby: 'md-title', setup: (el) => el.addEventListener('close', () => { dialogKey = ''; }) });
+  /** refill: füllt das Fenster nach einem Sprachwechsel neu */
+  function dialog(title, content, key, refill) {
+    const d = dialogElement('md-dialog', { className: 'dlg md-dialog', labelledby: 'md-title', setup: (el) => el.addEventListener('close', () => { if (!el.open) dialogKey = ''; }) }); // kommt erst danach, da kann schon das nächste offen sein
     if (d.open) d.close();
     d.innerHTML = I18n.html`<div class="md-dialog-body"><div class="panel-head"><h2 id="md-title">${esc(title)}</h2><button type="button" class="icon-btn" data-md="close" aria-label="Schließen">×</button></div>${content}</div>`;
-    dialogKey = key; d.showModal(); return d;
+    dialogKey = key; filled.set(d, refill); d.showModal(); return d;
   }
   function close() { document.querySelector('#md-dialog')?.close(); dialogKey = ''; }
   async function perform(event, data) { close(); const r = await send(event, data); if (!r?.ok) kit.render(); }
-  function openCard(S, id, wild = false) {
+  function openCard(S, id, wild = false, chosen = {}) {
     const g = S.g, me = S.you.id, c = meta(id), groups = g.sets[me];
     let html = I18n.html`<p>${cardText(c)}</p><p><b>${c.value} M</b> · ${g.actions}/3 Karten gespielt</p>`, type = c.action;
     if (c.kind === 'property') html += field(I18n.t('Farbe'), 'md-color', c.colors.map((color) => option(color, colorName(color))).join('')) + field(tx('Satz', 'Set'), 'md-group', '');
@@ -32,7 +33,8 @@
     if (type === 'breaker') html += field(tx('Vollen Satz nehmen', 'Full set to take'), 'md-enemy-group', '');
     const canPlay = wild || g.actions < 3 && !['no', 'double'].includes(type);
     html += `<div class="md-dialog-actions">${c.kind !== 'property' && !wild && g.actions < 3 ? I18n.html`<button class="btn" data-md="bank" data-card="${id}">Als ${c.value} M auf die Bank</button>` : ''}${c.kind !== 'money' && canPlay ? `<button class="btn btn-brass" data-md="use" data-card="${id}" data-wild="${wild}">${wild ? tx('Joker umordnen', 'Move the wild card') : c.kind === 'property' ? tx('Grundstück auslegen', 'Play the property') : tx('Aktion spielen', 'Play the action')}</button>` : ''}</div>`;
-    const d = dialog(cardName(c), html, 'card:' + id);
+    const d = dialog(cardName(c), html, 'card:' + id, () => openCard(kit.S, id, wild, { color: d.querySelector('#md-color')?.value, target: d.querySelector('#md-target')?.value }));
+    for (const [what, value] of Object.entries(chosen)) if (value) d.querySelector('#md-' + what).value = value; // danach richten sich die anderen Listen
     const update = () => {
       if (c.kind === 'property') {
         const color = d.querySelector('#md-color').value, from = wild ? groups.find((g) => g.cards.includes(id))?.id : null;
@@ -51,10 +53,11 @@
     if (!p || p.responder !== S.you?.id) { if (dialogKey.startsWith('pending:')) close(); return; }
     const key = `pending:${S.roundNo}:${p.actor}:${p.index}:${p.stage}:${p.chain.length}:${p.responder}`;
     if (dialogKey === key && document.querySelector('#md-dialog')?.open) return;
+    const again = () => { dialogKey = ''; pendingDialog(kit.S); };
     if (p.stage === 'react') {
-      dialog(p.blocked ? tx('Widerspruch beantworten', 'Answer the objection') : tx('Aktion gegen dich', 'Action against you'), I18n.html`<p>${name(S, p.actor)}: ${p.kind === 'payment' ? I18n.html`Forderung über <b>${p.amount} M</b>` : tx('Grundstücke übernehmen', 'taking over properties')}. Du kannst widersprechen; danach kann erneut widersprochen werden.</p><p>${p.chain.length} Widersprüche · ${S.settings.responseTime} Sekunden pro Antwort</p><div class="md-dialog-actions"><button class="btn btn-brass" data-md="respond" data-no="false">${p.blocked ? tx('Widerspruch akzeptieren', 'Accept the objection') : tx('Aktion zulassen', 'Allow the action')}</button><button class="btn" data-md="respond" data-no="true" ${g.hand.some((h) => meta(h).action === 'no') ? '' : 'disabled'}>Just Say No</button></div>`, key);
+      dialog(p.blocked ? tx('Widerspruch beantworten', 'Answer the objection') : tx('Aktion gegen dich', 'Action against you'), I18n.html`<p>${name(S, p.actor)}: ${p.kind === 'payment' ? I18n.html`Forderung über <b>${p.amount} M</b>` : tx('Grundstücke übernehmen', 'taking over properties')}. Du kannst widersprechen; danach kann erneut widersprochen werden.</p><p>${p.chain.length} Widersprüche · ${S.settings.responseTime} Sekunden pro Antwort</p><div class="md-dialog-actions"><button class="btn btn-brass" data-md="respond" data-no="false">${p.blocked ? tx('Widerspruch akzeptieren', 'Accept the objection') : tx('Aktion zulassen', 'Allow the action')}</button><button class="btn" data-md="respond" data-no="true" ${g.hand.some((h) => meta(h).action === 'no') ? '' : 'disabled'}>Just Say No</button></div>`, key, again);
     } else {
-      const d = dialog(I18n.html`${p.amount} M bezahlen`, I18n.html`<p>Empfänger: ${name(S, p.actor)}. Tippe Bankwerte oder Grundstücke an. Es gibt kein Wechselgeld; bei zu wenig Vermögen zahlst du alles, was einen Geldwert hat.</p><div class="md-payment">${g.assets.map((a) => I18n.html`<label><input type="checkbox" data-md-pay value="${a.card}" data-value="${a.value}"><span>${esc(cardName(meta(a.card)))}${a.color ? ` · ${colorName(a.color)}` : tx(' · Bankwert', ' · bank value')}<b>${a.value} M</b></span></label>`).join('')}</div><p id="md-pay-total" aria-live="polite">Ausgewählt: 0 M / ${p.amount} M</p><button class="btn btn-brass" data-md="pay">Bezahlen</button>`, key);
+      const d = dialog(I18n.html`${p.amount} M bezahlen`, I18n.html`<p>Empfänger: ${name(S, p.actor)}. Tippe Bankwerte oder Grundstücke an. Es gibt kein Wechselgeld; bei zu wenig Vermögen zahlst du alles, was einen Geldwert hat.</p><div class="md-payment">${g.assets.map((a) => I18n.html`<label><input type="checkbox" data-md-pay value="${a.card}" data-value="${a.value}"><span>${esc(cardName(meta(a.card)))}${a.color ? ` · ${colorName(a.color)}` : tx(' · Bankwert', ' · bank value')}<b>${a.value} M</b></span></label>`).join('')}</div><p id="md-pay-total" aria-live="polite">Ausgewählt: 0 M / ${p.amount} M</p><button class="btn btn-brass" data-md="pay">Bezahlen</button>`, key, again);
       const update = () => {
         const boxes = [...d.querySelectorAll('[data-md-pay]')], selected = boxes.filter((b) => b.checked), total = selected.reduce((s, b) => s + Number(b.dataset.value), 0);
         d.querySelector('#md-pay-total').textContent = I18n.html`Ausgewählt: ${total} M / ${p.amount} M${total > p.amount ? tx(' · kein Wechselgeld', ' · no change given') : ''}`;

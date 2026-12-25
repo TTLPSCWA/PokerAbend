@@ -918,15 +918,15 @@ function chipRain(seat, big) {
 const seenGifts = new Set();
 async function giftDialog(id) {
   const name = playerName(id);
-  const amount = await ask({
+  const amount = await ask(() => ({
     title: I18n.html`${name} Chips schenken`, text: I18n.html`Nur Spielgeld. ${name} muss zustimmen, das Angebot gilt 60 Sekunden.`, ok: I18n.t('Weiter'),
     input: { type: 'number', value: Math.min(1000, S.standings.find((p) => p.id === S.you?.id)?.chips || 0), label: I18n.content('Wie viele Chips?', 'How many chips?') },
-  });
+  }));
   if (amount === false) return;
-  const message = await ask({
+  const message = await ask(() => ({
     title: I18n.content('Nachricht dazu?', 'Add a message?'), text: I18n.content('Optional, höchstens 100 Zeichen.', 'Optional, up to 100 characters.'), ok: I18n.t('Senden'), cancel: I18n.content('Ohne Nachricht', 'No message'), cancelValue: '',
     input: { value: '', label: I18n.content('Nachricht', 'Message'), maxLength: 100, placeholder: I18n.content('z. B. Für die nächste Runde', 'e.g. For the next round') },
-  });
+  }));
   if (message === false) return;
   send('gift', { id, amount: Number(amount), message }).then((r) => r?.ok && toast(I18n.html`Angebot an ${name} geschickt`));
 }
@@ -935,10 +935,10 @@ async function checkGifts() {
   const g = (S.you?.giftsIn || []).find((x) => !seenGifts.has(x.id));
   if (!g || $('#dlg').open) return;
   seenGifts.add(g.id);
-  const r = await ask({
+  const r = await ask(() => ({
     title: I18n.html`${g.from} möchte dir ${amt(g.amount)} Chips schenken`, text: g.message ? `„${g.message}“` : I18n.content('Ohne Nachricht.', 'No message.'),
     ok: I18n.content('Annehmen', 'Accept'), cancel: I18n.content('Ablehnen', 'Decline'), cancelValue: 'no',
-  });
+  }));
   if (r === true) send('giftAnswer', { id: g.id, accept: true }).then((x) => x?.ok && toast('Angenommen 🎁'));
   else if (r === 'no') send('giftAnswer', { id: g.id, accept: false });
   else if (!panel) toast('Das Angebot findest du unter „Stand“');
@@ -1411,12 +1411,12 @@ function newId() { return Date.now().toString(36) + (actionSeq++).toString(36); 
 async function doAction(type) {
   const L = S?.legal; if (!L) return;
   if (type === 'fold' && L.canCheck) {
-    const lines = S.settings.foldLines || [];
-    const choice = await ask({
-      title: prefs.foldJokes && lines.length ? messageText({ text: lines[Math.floor(Math.random() * lines.length)] }) : I18n.content('Wirklich folden?', 'Really fold?'),
+    const lines = prefs.foldJokes && S.settings.foldLines || [], line = lines[Math.floor(Math.random() * lines.length)];
+    const choice = await ask(() => ({
+      title: line ? messageText({ text: line }) : I18n.content('Wirklich folden?', 'Really fold?'),
       text: I18n.content('Du könntest kostenlos checken und bleibst trotzdem in der Hand.', 'You could check for free and stay in the hand.'),
       ok: I18n.content('Trotzdem folden', 'Fold anyway'), danger: true, cancel: I18n.content('Doch checken', 'Check instead'), cancelValue: 'check',
-    });
+    }));
     if (!S?.legal || !choice) return;
     if (choice === 'check') type = 'check';
   }
@@ -1451,7 +1451,7 @@ document.addEventListener('click', async (e) => {
   else if (t.dataset.gift) giftDialog(t.dataset.gift);
   else if (t.dataset.giftAnswer) { seenGifts.add(t.dataset.giftAnswer); send('giftAnswer', { id: t.dataset.giftAnswer, accept: t.dataset.accept === '1' }); }
   else if (t.dataset.newGame !== undefined) {
-    if (await ask({ title: I18n.t('Neues Spiel starten?'), text: I18n.content('Alle bekommen wieder die Startchips, die Blinds gehen auf Level 1 und Nachkäufe auf 0. Der jetzige Abendstand wird im Verlauf gespeichert.', 'Everyone gets the starting chips again, blinds return to level 1 and rebuys to 0. The current evening standings are saved in the history.'), ok: I18n.t('Neues Spiel'), danger: true })) {
+    if (await ask(() => ({ title: I18n.t('Neues Spiel starten?'), text: I18n.content('Alle bekommen wieder die Startchips, die Blinds gehen auf Level 1 und Nachkäufe auf 0. Der jetzige Abendstand wird im Verlauf gespeichert.', 'Everyone gets the starting chips again, blinds return to level 1 and rebuys to 0. The current evening standings are saved in the history.'), ok: I18n.t('Neues Spiel'), danger: true }))) {
       send('newGame').then((r) => r?.ok && toast('Neues Spiel – viel Glück!'));
     }
   }
@@ -1476,16 +1476,16 @@ document.addEventListener('click', async (e) => {
   } else if (t.dataset.kickOpen) {
     const id = t.dataset.kickOpen; openMenu = null; renderPanel(true);
     const name = playerName(id);
-    if (await ask({ title: I18n.html`${name} entfernen?`, text: I18n.html`${name} verliert Platz und Chips an diesem Tisch. Läuft gerade eine Hand, foldet ${name} zuerst.`, ok: I18n.t('Entfernen'), danger: true })) send('kick', { id });
+    if (await ask(() => ({ title: I18n.html`${name} entfernen?`, text: I18n.html`${name} verliert Platz und Chips an diesem Tisch. Läuft gerade eine Hand, foldet ${name} zuerst.`, ok: I18n.t('Entfernen'), danger: true }))) send('kick', { id });
   } else if (t.dataset.adjustOpen) {
     const id = t.dataset.adjustOpen; openMenu = null; renderPanel(true);
     const p = S.standings.find((x) => x.id === id);
-    const v = await ask({ title: I18n.content('Chips korrigieren', 'Adjust chips'), text: I18n.html`Neuer Chipstand für ${p?.name || I18n.t('Spieler')}. Die Korrektur steht im Verlauf.`, ok: I18n.t('Speichern'), input: { type: 'number', value: p?.chips ?? 0, label: I18n.content('Neuer Chipstand', 'New chip count') } });
+    const v = await ask(() => ({ title: I18n.content('Chips korrigieren', 'Adjust chips'), text: I18n.html`Neuer Chipstand für ${p?.name || I18n.t('Spieler')}. Die Korrektur steht im Verlauf.`, ok: I18n.t('Speichern'), input: { type: 'number', value: p?.chips ?? 0, label: I18n.content('Neuer Chipstand', 'New chip count') } }));
     if (v !== false) send('adjust', { id, amount: v }).then((r) => r?.ok && toast('Chips korrigiert'));
   } else if (t.dataset.hostOpen) {
     const id = t.dataset.hostOpen; openMenu = null; renderPanel(true);
     const name = playerName(id);
-    if (await ask({ title: I18n.t('Host weitergeben?'), text: I18n.html`${name} wird Host und kann das Spiel steuern. Du bist danach normaler Spieler.`, ok: I18n.content('Weitergeben', 'Hand over') })) send('makeHost', { id });
+    if (await ask(() => ({ title: I18n.t('Host weitergeben?'), text: I18n.html`${name} wird Host und kann das Spiel steuern. Du bist danach normaler Spieler.`, ok: I18n.content('Weitergeben', 'Hand over') }))) send('makeHost', { id });
   } else if (t.dataset.do) {
     const map = { start: 'start', nextHand: 'nextHand', pause: 'pause', freeze: 'freeze', show: 'show', rebuy: 'rebuy', stand: 'stand' };
     if (t.dataset.do === 'sitout') send('sitOut', { value: true });

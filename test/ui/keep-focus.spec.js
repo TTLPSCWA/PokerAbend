@@ -2,7 +2,7 @@
 /* global draw */ // aus pages/focus/keep-focus-page.js
 import { test, expect, login, openRoomPeer, openTestPage } from './helpers.js';
 import { expectRoomAction as command } from './room-action.js';
-import { hostRoom, openTable, winFourInARow } from './table.js';
+import { hostRoom, openTable, watch, winFourInARow } from './table.js';
 import { mark, nextState, roomState } from './room-state.js';
 
 const active = (page) => page.evaluate(() => { const el = document.activeElement; return el === document.body ? null : el.dataset.card || el.id || el.dataset.kitPanel || el.dataset.kit || el.dataset.g || el.textContent.trim(); });
@@ -188,15 +188,29 @@ test.describe('Tisch', () => {
   test('Tastatur Blackjack: Setzt jemand anderes, während man seinen Einsatz tippt, stimmt die Zahl trotzdem', async ({ page, app, browser }) => {
     const table = await openTable(page, app, browser, 'blackjack', { guests: ['Ben'] }), [ben] = table.others, field = page.locator('[data-g="amount"]');
     await command(page, 'start');
-    await field.click(); await field.press('ControlOrMeta+a'); await page.keyboard.type('12');
+    await field.click(); await field.press('ControlOrMeta+a'); await page.keyboard.type('1'); // noch unter dem Mindesteinsatz
     await field.evaluate((el) => { window.__taken = el; });
     await ben.locator('[data-g="bet"]').click();
     await expect.poll(() => redrawn(page)).toBe(true);
-    await page.keyboard.type('5');
-    await expect(field).toHaveValue('125');
-    await page.keyboard.press('Tab'); await page.locator('[data-g="bet"]').click();
+    await page.keyboard.type('25');
+    await expect(field).toHaveValue('125'); await expect(page.locator('[data-g="bet"]')).toHaveText('Setzen: 125');
+    await page.locator('[data-g="bet"]').click(); // gleich aus dem Feld heraus
     await expect.poll(() => page.evaluate(() => lastState.g.bets[lastState.you.id])).toBe(125);
     await table.close();
+  });
+
+  for (const [game, id, settings] of [['schlagfertig', '#pk-in'], ['wer-bin-ich', '#wb-in', { mode: 'mutual' }], ['wortjagd', '#ch-word']]) test(`Tastatur ${game}: Setzt sich jemand dazu oder wechselt die Sprache, bleibt der halb getippte Text stehen`, async ({ page, app, browser }) => {
+    const table = await openTable(page, app, browser, game, { guests: ['Ben', 'Cem'], settings }), { watcher, close } = await watch(page, app, browser), field = page.locator(id);
+    const redraw = async (cause) => { await field.evaluate((el) => { window.__taken = el; }); await cause(); await expect.poll(() => redrawn(page)).toBe(true); };
+    await command(page, 'start');
+    await field.click(); await page.keyboard.type('Hal');
+    await redraw(() => watcher.locator('#kg-dock [data-kit="sit"]').click());
+    await page.keyboard.type('lo');
+    await expect(field).toHaveValue('Hallo');
+    await redraw(() => page.evaluate(() => I18n.select('en')));
+    await expect(field).toHaveValue('Hallo');
+    if (game === 'schlagfertig') await expect(page.locator('#pk-len')).toHaveText('5');
+    await close(); await table.close();
   });
 
   test('Tastatur Mau-Mau: Züge der anderen, die eigene gespielte Karte und eine gehaltene Taste', async ({ page, app, browser }) => {

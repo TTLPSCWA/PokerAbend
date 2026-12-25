@@ -162,7 +162,7 @@ const Identity = (() => {
     else if (code === 'denied') toast(I18n.t('Die Verknüpfung wurde abgebrochen.'), true);
     else if (code === 'failed') toast(I18n.t('Die Verknüpfung hat nicht geklappt.'), true);
     else if (code === 'conflict') {
-      const yes = await ask({ title: I18n.t('Dieses Discord-Konto gehört schon zu einem anderen Konto.'), text: I18n.t('Dieses Gerät mit deinem bestehenden Konto zusammenführen?'), ok: I18n.t('Zusammenführen') });
+      const yes = await ask(() => ({ title: I18n.t('Dieses Discord-Konto gehört schon zu einem anderen Konto.'), text: I18n.t('Dieses Gerät mit deinem bestehenden Konto zusammenführen?'), ok: I18n.t('Zusammenführen') }));
       try { const r = await discordPost('/merge', { confirm: yes === true }); if (r.merged) { toast(I18n.t('Zusammengeführt – die Seite lädt neu.')); setTimeout(() => location.reload(), 700); } }
       catch (error) { toast(errorText(error), true); }
     }

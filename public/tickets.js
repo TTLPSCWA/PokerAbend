@@ -125,11 +125,11 @@ document.addEventListener('click', async (e) => {
   else if (b.dataset.ticketEdit) ticketAction(b, async () => openTicketEditor((await profileRequest(`/api/tickets/${b.dataset.ticketEdit}`)).ticket));
   else if (b.dataset.ticketVote) ticketAction(b, async () => { await profileRequest(`/api/tickets/${b.dataset.ticketVote}/vote`, 'PUT', { active: b.dataset.active === 'true' }); await loadTickets(true); });
   else if (b.dataset.ticketDelete) ticketAction(b, async () => {
-    if (!await ask({ title: 'Ticket endgültig löschen?', text: 'Das Ticket, alle Kommentare und Stimmen werden entfernt.', ok: 'Ticket löschen', danger: true })) return;
+    if (!await ask(() => ({ title: 'Ticket endgültig löschen?', text: 'Das Ticket, alle Kommentare und Stimmen werden entfernt.', ok: 'Ticket löschen', danger: true }))) return;
     await profileRequest(`/api/tickets/${b.dataset.ticketDelete}`, 'DELETE', {}); location.hash = '#tickets'; await loadTickets(true);
   });
   else if (b.dataset.ticketCommentDelete) ticketAction(b, async () => {
-    if (!await ask({ title: 'Kommentar löschen?', text: 'Der Kommentar wird endgültig entfernt.', ok: 'Löschen', danger: true })) return;
+    if (!await ask(() => ({ title: 'Kommentar löschen?', text: 'Der Kommentar wird endgültig entfernt.', ok: 'Löschen', danger: true }))) return;
     await profileRequest(`/api/tickets/${b.dataset.id}/comments/${b.dataset.ticketCommentDelete}`, 'DELETE', {}); await loadTickets(true);
   });
 });

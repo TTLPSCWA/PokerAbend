@@ -191,7 +191,7 @@ const Settings = (() => {
   }
   async function erase() {
     const id = window.Identity?.gameId || '';
-    const typed = await ask({ title: tx('Daten endgültig löschen?', 'Delete your data for good?'), text: tx(`Das lässt sich nicht rückgängig machen. Zur Bestätigung gib deine Game-ID ein (${id}).`, `This cannot be undone. To confirm, enter your game ID (${id}).`), ok: tx('Endgültig löschen', 'Delete for good'), danger: true, input: { label: 'Game-ID', placeholder: id, maxLength: 8 } });
+    const typed = await ask(() => ({ title: tx('Daten endgültig löschen?', 'Delete your data for good?'), text: tx(`Das lässt sich nicht rückgängig machen. Zur Bestätigung gib deine Game-ID ein (${id}).`, `This cannot be undone. To confirm, enter your game ID (${id}).`), ok: tx('Endgültig löschen', 'Delete for good'), danger: true, input: { label: 'Game-ID', placeholder: id, maxLength: 8 } }));
     if (!typed) return;
     try {
       await call('/delete', 'POST', { confirm: typed });
@@ -235,7 +235,7 @@ const Settings = (() => {
   document.addEventListener('click', async (e) => {
     const t = e.target;
     if (t.closest?.('[data-set-reset]')) { reset(t.closest('[data-set-reset]').dataset.setReset); return; }
-    if (t.closest?.('[data-set-reset-all]')) { if (await ask({ title: tx('Alles zurücksetzen?', 'Reset everything?'), text: tx('Anzeige, Bedienung, Filter und Ton gehen auf die Standardwerte.', 'Display, controls, filters and sound go back to defaults.'), ok: tx('Zurücksetzen', 'Reset'), danger: true })) reset(); return; }
+    if (t.closest?.('[data-set-reset-all]')) { if (await ask(() => ({ title: tx('Alles zurücksetzen?', 'Reset everything?'), text: tx('Anzeige, Bedienung, Filter und Ton gehen auf die Standardwerte.', 'Display, controls, filters and sound go back to defaults.'), ok: tx('Zurücksetzen', 'Reset'), danger: true }))) reset(); return; }
     if (t.closest?.('[data-set-export]')) { download(); return; }
     if (t.closest?.('[data-set-delete]')) erase();
   });

@@ -70,7 +70,7 @@ function drawingGame({ id, name, short, intro }) {
     editor.querySelector('[data-undo]').addEventListener('click', () => { strokes.pop(); changed(); paint(); });
     editor.querySelector('[data-clear]').addEventListener('click', async () => {
       const key = draftKey;
-      if (!strokes.length || !await ask({ title: tx('Zeichnung leeren?', 'Clear the drawing?'), text: tx('Alle Striche dieser Zeichnung entfernen?', 'Remove every stroke of this drawing?'), ok: tx('Leeren', 'Clear'), danger: true })) return;
+      if (!strokes.length || !await ask(() => ({ title: tx('Zeichnung leeren?', 'Clear the drawing?'), text: tx('Alle Striche dieser Zeichnung entfernen?', 'Remove every stroke of this drawing?'), ok: tx('Leeren', 'Clear'), danger: true }))) return;
       if (key !== draftKey || !valid()) return;
       strokes = []; changed(); paint();
     });

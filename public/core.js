@@ -41,7 +41,7 @@ window.addEventListener('languagechange', () => {
     .map((el) => ({ id: el.id, value: el.inputMode === 'decimal' ? I18n.numberDraft(el.value, previousLanguage, renderedLanguage) : el.value, focus: el === active, start: el.selectionStart, end: el.selectionEnd }));
   if (typeof hubVisible === 'function' && hubVisible()) renderHub();
   if (session) current?.onPrefs?.();
-  for (const [dialog, refill] of filled) if (dialog.open) refill();
+  for (const [dialog, refill] of filled) if (dialog.open) keepChoices(dialog, refill);
   if (typeof renderProfileChip === 'function') renderProfileChip();
   if (typeof syncSideToggle === 'function') syncSideToggle();
   if ($('#profile-dlg')?.open) {
@@ -177,13 +177,13 @@ const ICON = {
 // Eigener Bestätigungsdialog (statt confirm/prompt): Titel, ein Satz, Abbrechen links, Aktion rechts.
 // <dialog> hält den Fokus im Dialog, Esc schließt. Ergebnis: false, true oder der eingegebene Wert.
 // cancel/cancelValue: eigener Text für den linken Knopf; wer ihn drückt, bekommt cancelValue (Esc bleibt „nichts tun“).
-function ask({ title, text = '', ok = 'OK', danger = false, input = null, cancel = I18n.t('Abbrechen'), cancelValue }) {
+// content() liefert alles, auch noch einmal nach einem Sprachwechsel bei offener Frage. Dann ändern sich nur die Texte.
+function ask(content) {
+  const first = content(), { danger = false, input = null, cancelValue } = first;
   if (!danger && !input && prefs.confirmations === false) return Promise.resolve(true); // V2-15: Alltagsbestätigungen abschaltbar; Gefährliches fragt immer
   const d = $('#dlg');
   if (d.open) d.close();
-  $('#dlg-title').textContent = title = I18n.t(title); // feste Texte; wer Werte einsetzt, übersetzt vorher
-  $('#dlg-text').textContent = I18n.t(text);
-  const extra = $('#dlg-extra');
+  const extra = $('#dlg-extra'), okBtn = $('#dlg-ok');
   extra.innerHTML = '';
   extra.hidden = !input;
   let field = null;
@@ -194,17 +194,17 @@ function ask({ title, text = '', ok = 'OK', danger = false, input = null, cancel
     field.value = input.value ?? '';
     field.readOnly = !!input.readOnly;
     if (input.maxLength) field.maxLength = input.maxLength;
-    if (input.placeholder) field.placeholder = input.placeholder;
-    field.setAttribute('aria-label', input.label || title);
     // Enter = Aktion (sonst würde das Formular den ersten Knopf, also „Abbrechen“, auslösen)
     field.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (!ev.repeat) d.close('ok'); } }); // gehalten hat Enter die Rückfrage erst geöffnet
     extra.append(field);
   }
-  const okBtn = $('#dlg-ok');
-  okBtn.textContent = I18n.t(ok);
   okBtn.className = 'btn ' + (danger ? 'btn-danger' : 'btn-brass');
   $('#dlg-cancel').hidden = !!input?.noCancel;
-  $('#dlg-cancel').textContent = cancel;
+  const fill = ({ title, text = '', ok = 'OK', cancel = I18n.t('Abbrechen'), input: words }) => { // feste Texte; wer Werte einsetzt, übersetzt vorher
+    $('#dlg-title').textContent = I18n.t(title); $('#dlg-text').textContent = I18n.t(text); okBtn.textContent = I18n.t(ok); $('#dlg-cancel').textContent = cancel;
+    if (field) { field.setAttribute('aria-label', words.label || I18n.t(title)); if (words.placeholder) field.placeholder = words.placeholder; }
+  };
+  fill(first); filled.set(d, () => fill(content()));
   return new Promise((res) => {
     d.returnValue = '';
     d.addEventListener('close', () => {
@@ -221,7 +221,7 @@ function ask({ title, text = '', ok = 'OK', danger = false, input = null, cancel
 // Link in die Zwischenablage. Wo der Browser das nicht erlaubt (ohne HTTPS, abgelehnt), steht er zum Selbstkopieren im Dialog.
 async function copyLink(link, { title = 'Einladungslink', done = 'Link kopiert – schick ihn in eure Gruppe' } = {}) {
   try { await navigator.clipboard.writeText(link); toast(done); }
-  catch { ask({ title: I18n.t(title), text: I18n.t('Kopieren hat nicht geklappt. Markier den Link und kopier ihn selbst.'), ok: I18n.t('Fertig'), input: { value: link, readOnly: true, noCancel: true, label: I18n.t(title) } }); }
+  catch { ask(() => ({ title: I18n.t(title), text: I18n.t('Kopieren hat nicht geklappt. Markier den Link und kopier ihn selbst.'), ok: I18n.t('Fertig'), input: { value: link, readOnly: true, noCancel: true, label: I18n.t(title) } })); }
 }
 
 /** Eine Datei speichern, die im Browser entstanden ist */
@@ -247,6 +247,16 @@ function dialogElement(id, { className = 'dlg', labelledby = '', closeOn = '', s
 // Fenster, deren Inhalt beim Öffnen aus dem Spielstand entsteht: „Kurz erklärt“ und „Ansehen“. Wechselt bei offenem Fenster die Sprache
 // (etwa in einem zweiten Tab), wird es neu gefüllt. fill() schreibt den Inhalt, focus nennt den Knopf, der den Fokus bekommt.
 const filled = new Map();
+/** Ein offenes Fenster neu füllen und behalten, was angekreuzt oder in Felder ohne id getippt ist (die mit id stellt languagechange wieder her) */
+function keepChoices(dialog, refill) {
+  const fields = () => [...dialog.querySelectorAll('input:not([id]), textarea:not([id])')], before = fields().map(({ checked, value }) => ({ checked, value }));
+  refill();
+  fields().forEach((el, i) => {
+    const { checked, value } = before[i] || el;
+    if (el.checked !== checked) { el.checked = checked; el.dispatchEvent(new Event('change', { bubbles: true })); }
+    else if (!/checkbox|radio/.test(el.type)) el.value = value;
+  });
+}
 function openFilled(d, fill, focus) {
   filled.set(d, () => { fill(); d.querySelector(focus).focus(); });
   fill();
@@ -461,13 +471,14 @@ function endGameHTML(running, noun = I18n.t('Runde')) {
       <p class="hint" style="margin:0">Alle landen auf der Startseite, der Tisch und sein Code sind danach weg. Schon eingetragene Ergebnisse bleiben in der Bestenliste.</p>
     </div>`;
 }
-async function endGameClick(kind, noun = I18n.t('Runde')) {
+async function endGameClick(kind, roundWord = 'Runde') {
+  const noun = () => I18n.t(roundWord);
   if (kind === 'abort') {
-    if (await ask({ title: I18n.html`Aktive ${noun} abbrechen?`, text: I18n.html`Die ${noun} endet sofort ohne Wertung. Einsätze und Chips gehen zurück, danach wartet der Tisch auf den Start.`, ok: I18n.html`${noun} abbrechen`, danger: true })) {
-      if ((await send('abortRound')).ok) toast(I18n.html`${noun} abgebrochen`);
+    if (await ask(() => ({ title: I18n.html`Aktive ${noun()} abbrechen?`, text: I18n.html`Die ${noun()} endet sofort ohne Wertung. Einsätze und Chips gehen zurück, danach wartet der Tisch auf den Start.`, ok: I18n.html`${noun()} abbrechen`, danger: true }))) {
+      if ((await send('abortRound')).ok) toast(I18n.html`${noun()} abgebrochen`);
     }
   } else if (kind === 'close') {
-    if (await ask({ title: I18n.t('Tisch schließen?'), text: I18n.t('Alle gehen zur Startseite, der Tisch wird gelöscht und der Code wird frei. Ergebnisse bleiben in der Bestenliste.'), ok: I18n.t('Tisch schließen'), danger: true })) {
+    if (await ask(() => ({ title: I18n.t('Tisch schließen?'), text: I18n.t('Alle gehen zur Startseite, der Tisch wird gelöscht und der Code wird frei. Ergebnisse bleiben in der Bestenliste.'), ok: I18n.t('Tisch schließen'), danger: true }))) {
       send('closeTable');
     }
   }
@@ -896,7 +907,7 @@ async function askSwitchGame() {
   const id = $('#switch-game')?.value;
   const g = account.games.find((x) => x.id === id);
   if (!g) return;
-  if (await ask({ title: I18n.html`Zu ${I18n.t(g.name)} wechseln?`, text: I18n.t('Die laufende Wertung dieses Spiels endet – sie steht danach im Verlauf. Alle bleiben im Raum.'), ok: I18n.t('Wechseln') })) send('switchGame', { game: id });
+  if (await ask(() => ({ title: I18n.html`Zu ${I18n.t(g.name)} wechseln?`, text: I18n.t('Die laufende Wertung dieses Spiels endet – sie steht danach im Verlauf. Alle bleiben im Raum.'), ok: I18n.t('Wechseln') }))) send('switchGame', { game: id });
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-switch-game]:not(:disabled)')) askSwitchGame(); });
 
@@ -905,7 +916,7 @@ document.addEventListener('submit', async (e) => {
   const form = e.target;
   if (!form.matches('form[action="/logout"]') || form.dataset.confirmed) return;
   e.preventDefault();
-  if (await ask({ title: 'Abmelden?', text: I18n.t('Du musst danach das Gruppenpasswort neu eingeben. Am Tisch bleibt dein Platz 5 Minuten frei.'), ok: 'Abmelden', danger: true })) {
+  if (await ask(() => ({ title: 'Abmelden?', text: I18n.t('Du musst danach das Gruppenpasswort neu eingeben. Am Tisch bleibt dein Platz 5 Minuten frei.'), ok: 'Abmelden', danger: true }))) {
     form.dataset.confirmed = '1';
     form.submit();
   }

@@ -78,6 +78,23 @@ test('Offene Fenster am Tisch folgen dem Sprachwechsel, auch wenn er aus einem a
   await other.close();
 });
 
+test('Offene Rückfragen wechseln die Sprache mit, Getipptes und die Antwort bleiben', async ({ page, app }) => {
+  await hostRoom(page, app, 'stapelrennen', { name: 'Wolfgang' });
+  const dialog = page.locator('#dlg'), field = dialog.locator('input'), choose = (language) => page.evaluate((language) => I18n.select(language), language);
+  await page.locator('[data-kit-panel="host"]').click(); await page.locator('[data-end="close"]').click();
+  await expect(dialog).toContainText('Der Tisch wird gelöscht', { ignoreCase: true });
+  await choose('en'); await expect(dialog).toContainText('Close table?');
+  expect(await germanTexts(page, '#dlg', own)).toEqual([]);
+  await choose('de'); await expect(dialog).toContainText('Tisch schließen?');
+  await page.keyboard.press('Escape'); await expect(dialog).toBeHidden();
+  // Mit Eingabefeld
+  await page.evaluate(() => { window.testAnswer = ask(() => ({ title: I18n.content('Chips korrigieren', 'Adjust chips'), ok: I18n.t('Speichern'), input: { value: '5', label: I18n.content('Neuer Chipstand', 'New chip count') } })); });
+  await field.fill('750'); await choose('en');
+  await expect(dialog).toContainText('Adjust chips'); await expect(field).toHaveAttribute('aria-label', 'New chip count'); await expect(field).toHaveValue('750');
+  await page.locator('#dlg-ok').click();
+  expect(await page.evaluate(() => window.testAnswer)).toBe('750');
+});
+
 test('Sprachwechsel am Zeichenbrett: Werkzeuge auf Englisch, die begonnene Zeichnung bleibt', async ({ page, app, browser }) => {
   const code = await hostRoom(page, app, 'kritzelpost', { name: 'Wolfgang' }), contexts = [];
   try {

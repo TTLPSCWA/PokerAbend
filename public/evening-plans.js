@@ -148,8 +148,8 @@ const EveningPlans = (() => {
         const result = await send('programSave', data.config); if (!result?.ok) { d.close(); return; }
         if (data.private) await send('unlisted', { value: true }); d.close(); toast('Abendprogramm vorbereitet – lade die Mitspieler an den Tisch ein'); return;
       }
-      if (b.hasAttribute('data-plan-delete')) { if (!await ask({ title: 'Planung löschen?', text: 'Die Planung mit allen Zusagen und Stimmen wird dauerhaft entfernt.', ok: 'Löschen', danger: true })) return; await request('/' + p.id, 'DELETE', { revision: p.revision }); drafts.delete(p.id); location.hash = '#planung'; return; }
-      if (b.dataset.planManage) { if (b.dataset.planManage === 'cancel' && !await ask({ title: 'Abend absagen?', text: 'Die Abstimmung wird geschlossen. Du kannst sie später wieder öffnen.', ok: 'Abend absagen' })) return; show((await request('/' + p.id, 'PATCH', { action: b.dataset.planManage, revision: p.revision })).plan); }
+      if (b.hasAttribute('data-plan-delete')) { if (!await ask(() => ({ title: 'Planung löschen?', text: 'Die Planung mit allen Zusagen und Stimmen wird dauerhaft entfernt.', ok: 'Löschen', danger: true }))) return; await request('/' + p.id, 'DELETE', { revision: p.revision }); drafts.delete(p.id); location.hash = '#planung'; return; }
+      if (b.dataset.planManage) { if (b.dataset.planManage === 'cancel' && !await ask(() => ({ title: 'Abend absagen?', text: 'Die Abstimmung wird geschlossen. Du kannst sie später wieder öffnen.', ok: 'Abend absagen' }))) return; show((await request('/' + p.id, 'PATCH', { action: b.dataset.planManage, revision: p.revision })).plan); }
     });
   });
   return { page, validId };

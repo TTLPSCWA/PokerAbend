@@ -153,7 +153,7 @@
       'Nach 13 Runden gewinnt die höchste Summe.',
     ],
     house: () => [],
-    playerInfo: (p, S) => { const n = S.variant === 'triple' ? 39 : 13; if (I18n.language === 'en' && p.total !== null && p.total !== undefined) return `${p.total} points · Round ${Math.min(n, (p.filled || 0) + 1)}/${n}`; return p.total === null || p.total === undefined ? '' : I18n.html`${p.total} Punkte · Runde ${Math.min(n, (p.filled || 0) + 1)}/${n}`; },
+    playerInfo: (p, S) => { const n = S.variant === 'triple' ? 39 : 13; return p.total === null || p.total === undefined ? '' : I18n.html`${p.total} Punkte · Runde ${Math.min(n, (p.filled || 0) + 1)}/${n}`; },
     onState(S) {
       const g = S.g;
       const key = g && S.turnId ? `${S.code}:${S.roundNo}:${S.turnId}:${g.rolls}` : '';
@@ -241,7 +241,7 @@
       else if (g === 'score') {
         const f = t.dataset.f;
         const v = S.variant === 'triple' ? S.g.optionsByColumn?.[column]?.[f] : S.g.options?.[f];
-        if (!v && !(await ask({ title: I18n.html`${label(f)} streichen?`, text: tx('Das Feld bekommt 0 Punkte und ist für dieses Spiel belegt.', 'The box scores 0 points and is used up for this game.'), ok: I18n.t('Streichen'), danger: true }))) return;
+        if (!v && !(await ask(() => ({ title: I18n.html`${label(f)} streichen?`, text: tx('Das Feld bekommt 0 Punkte und ist für dieses Spiel belegt.', 'The box scores 0 points and is used up for this game.'), ok: I18n.t('Streichen'), danger: true })))) return;
         send('score', { field: f, column });
       }
     },

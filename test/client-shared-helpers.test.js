@@ -204,12 +204,14 @@ test('Dialoge: einmal angelegt, danach wiederverwendet; schließen nur, wo der A
   click({ target: inside(false) }); assert.equal(dialog.closed, 0, 'Klick in den Text schließt nicht');
   click({ target: inside(true) }); click({ target: Object.assign(dialog, inside(false)) }); assert.equal(dialog.closed, 2);
   assert.deepEqual(context.dialogElement('intro-dlg', { className: 'dlg' }).listeners, {}, 'ohne closeOn kein Klick-Zuhörer');
+  // Eine offene Rückfrage wechselt die Sprache mit, dafür braucht ask() den Inhalt als Funktion
+  assert.deepEqual(clients.filter((file) => /(?<![\w.])ask\(\{/.test(read('public/' + file))), []);
 });
 
 test('Link kopieren: Meldung nach dem Kopieren, sonst der Link zum Selbstkopieren', async () => {
   for (const allowed of [true, false]) {
     const shown = [], asked = [], copied = [];
-    const context = i18nContext({ toast: (text) => shown.push(text), ask: (options) => { asked.push(options); }, navigator: { clipboard: { writeText: async (text) => { if (!allowed) throw new Error('nicht erlaubt'); copied.push(text); } } } }, 'en');
+    const context = i18nContext({ toast: (text) => shown.push(text), ask: (content) => { asked.push(content()); }, navigator: { clipboard: { writeText: async (text) => { if (!allowed) throw new Error('nicht erlaubt'); copied.push(text); } } } }, 'en');
     vm.runInContext(part('async function copyLink(', '// Dialog beim ersten Öffnen'), context);
     await context.copyLink('https://spiel.test/#planung/1', { title: 'Planungslink', done: 'Planungslink kopiert' });
     assert.deepEqual(copied, allowed ? ['https://spiel.test/#planung/1'] : []);
@@ -315,7 +317,7 @@ test('Hold’em: Folden trotz möglichem Check fragt nach, mit eigenem Spruch od
   for (const [language, standard] of [['de', 'Wirklich folden?'], ['en', 'Really fold?']]) {
     const sent = [], asked = [], answers = [true, 'check', false, true], state = (canCheck) => ({ legal: { canCheck }, settings: { foldLines: ['Angsthase?'] } });
     const context = i18nContext({ prefs: { foldJokes: true }, raiseValue: 40, newId: () => 'id', send: (event, data) => sent.push([event, { ...data }]),
-      ask: async (options) => { asked.push(options.title); return answers.shift(); } }, language);
+      ask: async (content) => { asked.push(content().title); return answers.shift(); } }, language);
     const doAction = vm.runInContext(`let S = null; ${source.slice(from, to)} (type, next, jokes = true) => { S = next; prefs.foldJokes = jokes; return doAction(type); }`, context);
     await doAction('fold', state(true)); await doAction('fold', state(true)); await doAction('fold', state(true)); await doAction('fold', state(true), false);
     assert.deepEqual(asked, ['Angsthase?', 'Angsthase?', 'Angsthase?', standard]);

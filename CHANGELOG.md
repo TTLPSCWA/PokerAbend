@@ -2,6 +2,14 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.40.1 – 25. Dezember 2026
+
+- **Blackjack:** Setzt jemand anderes, während du deinen Einsatz tippst, bleibt deine Zahl stehen. Bisher sprang sie in Firefox und Safari zurück auf den Vorschlag.
+- **Partyspiele und Wortjagd:** Setzt sich jemand während der Runde dazu, bleibt deine halb geschriebene Antwort stehen. Bisher war sie weg.
+- **Monopoly und Monopoly Deal:** Dein getipptes Gebot und deine angekreuzten Karten bleiben stehen, wenn die anderen weitermachen. Bisher konnten sie verschwinden.
+- **Sprache umschalten:** Offene Rückfragen und die Fenster von Monopoly wechseln jetzt mit.
+- **Kniffel auf Englisch:** Es heißt „1 point“ statt „1 points“.
+
 ## 3.40.0 – 25. Dezember 2026
 
 - **Runde starten:** In neun Spielen konnte der Knopf gesperrt bleiben, obwohl genug Leute am Tisch saßen, zum Beispiel bei Skat, Doppelkopf, Hearts, Scrabble und Omaha Hi-Lo.

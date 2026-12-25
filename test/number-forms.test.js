@@ -52,8 +52,21 @@ test('jede Vorlage mit einer Zahl kennt in beiden Sprachen die Einzahl', () => {
   assert.deepEqual([...new Set(missing)], []);
 });
 
+const files = readdirSync(join(ROOT, 'public'), { recursive: true }).map((file) => file.replaceAll('\\', '/')).filter((file) => file.endsWith('.js') && !/^(?:assets|vendor)\//.test(file));
+// Eine Mehrzahl, die direkt hinter einer Zahl im Quelltext steht, kennt keine Einzahl. Hier kommt nie eine 1 vor: Für eine Minute und ein Haus steht
+// daneben ein eigener Text, Startchips sind immer viele, eine Etappe verlangt mindestens zwei Karten je Gruppe.
+const ALWAYS_MANY = { 'games/monopoly/monopoly.js': 1, 'games/poker/poker.js': 1, 'games/zehnetappen/zehnetappen.js': 2, 'ops.js': 1 };
+test('Englische Texte im Quelltext der Seiten schreiben hinter eine Zahl nie einfach die Mehrzahl', () => {
+  const found = {};
+  for (const file of files) {
+    const hits = readFileSync(join(ROOT, 'public', file), 'utf8').match(/\$\{[^`{}]*\} (?:cards|points|pts|chips|games|votes|players|dice|tiles|pieces|tokens|lives|questions|minutes|seconds|loans|children|houses|properties|tricks|armies|entries|comments|rounds|turns)\b/g);
+    if (hits) found[file] = hits.length;
+  }
+  assert.deepEqual(found, ALWAYS_MANY);
+});
+
 test('I18n.count bekommt an jeder Stelle beide englischen Formen und ein Wort, dessen Einzahl bekannt ist', () => {
-  const files = readdirSync(join(ROOT, 'public'), { recursive: true }).filter((file) => file.endsWith('.js') && !/^(?:assets|vendor)\//.test(file)), wrong = [];
+  const wrong = [];
   let calls = 0;
   for (const file of files) for (const [, before, noun, forms] of readFileSync(join(ROOT, 'public', file), 'utf8').matchAll(/I18n\.count\(((?:[^'()]|\((?:[^()]|\([^()]*\))*\))*), ?(?:'([^']*)', ?'([^']*)'\))?/g)) {
     calls++;

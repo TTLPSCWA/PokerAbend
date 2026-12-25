@@ -76,6 +76,7 @@ function partyGame(def) {
   const named = (text) => (I18n.language === 'en' ? I18n.t(text).toLowerCase() : text), noun = () => named(def.custom?.noun || 'Frage'), nouns = () => named(def.custom?.plural || 'Fragen');
   const STAGE = { write: T.write, vote: T.vote, reveal: 'Auflösung' };
   let customDraft = null; // ungespeicherter Text im Feld „Eigene Fragen“
+  const count = () => { const n = $('#pk-len'), field = $('#pk-in'); if (n && field) n.textContent = [...field.value].length; }; // Zeichen neben dem Eingabefeld
   const mine = (S) => session?.game === def.id && S?.you;
   const inGame = (S) => S.phase === 'playing' && S.g?.stage;
 
@@ -158,6 +159,7 @@ function partyGame(def) {
       return null;
     },
     afterRender(S) {
+      count();
       kit.focusInput('#kg-dock .pk-input', inGame(S) ? `${S.roundNo}:${S.g.q}:${S.g.stage}:${S.g.sub}:${def.focusKey?.(S) ?? ''}` : null);
       def.afterRender?.(S);
     },
@@ -198,7 +200,7 @@ function partyGame(def) {
   kit.on(document, 'input', (e) => {
     if (!mine(kit.S)) return;
     if (e.target.id === 'pk-custom') customDraft = e.target.value;
-    else if (e.target.id === 'pk-in') { const n = $('#pk-len'); if (n) n.textContent = [...e.target.value].length; }
+    else if (e.target.id === 'pk-in') count();
   });
   return kit;
 }

@@ -2,10 +2,15 @@
 'use strict';
 {
   let amount = null;   // gewählter Einsatz
+  let typed = null;    // was gerade im Feld steht, auch halb getippt. Setzt jemand anderes, zeichnet sich die Leiste neu, und es bleibt stehen
   const fmt = I18n.formatNumber;
   const sign = (n) => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(-n)}` : '±0');
   const nameOf = BacklogKit.nameOf;
   const card = (c, cls = '') => (c ? frenchCard(c, { cls, attrs: 'disabled tabindex="-1"' }) : backCard());
+  const stake = ({ g }) => Math.min(g.maxBet, g.stack ?? 0, Math.max(g.minBet, typed === null ? amount : Math.floor(Number(typed)) || amount)); // immer erlaubt
+  const choose = (n) => { amount = n; typed = null; };
+  const betLabel = (S) => I18n.html`Setzen: ${fmt(stake(S))}`;
+  const showStake = () => { const button = document.querySelector('#kg-dock [data-g="bet"]'); if (button) button.innerHTML = betLabel(kit.S); };
   const handTotal = (h) => `${h.natural ? 'Blackjack' : h.total > 21 ? I18n.html`${h.total} – über 21` : `${h.soft && h.total < 21 ? 'Soft ' : ''}${h.total}`}`;
 
   const kit = kitGame({
@@ -37,7 +42,7 @@
         </tbody></table><p class="hint">Bank über den Abend: <b>${sign(S.chips?.bank || 0)}</b></p>`;
     },
     onState(S, prev) {
-      if (S.g?.step === 'bet' && prev?.g?.step !== 'bet') amount = null;
+      if (S.g?.step === 'bet' && prev?.g?.step !== 'bet') choose(null);
     },
     hint(S, myTurn) {
       const g = S.g;
@@ -93,15 +98,15 @@
         if (g.stack < g.minBet) return I18n.html`${g.canRebuy ? I18n.html('<button class="btn btn-brass" data-g="rebuy">Nachkaufen</button>') : ''}<button class="btn" data-g="sitOut">Aussetzen</button>${host}`;
         const max = Math.min(g.maxBet, g.stack);
         if (amount === null) amount = Math.min(max, Math.max(g.minBet, g.minBet * 5));
-        amount = Math.min(max, Math.max(g.minBet, amount));
+        if (typed === null) amount = stake(S);
         const chips = [g.minBet, 25, 50, 100, 500].filter((v, i, a) => v <= max && a.indexOf(v) === i);
         return I18n.html`<div class="bj-bet" role="group" aria-label="Einsatz">
             <span class="bj-stack">Deine Chips: <b>${fmt(g.stack)}</b></span>
             <div class="bj-chips">${chips.map((v) => `<button class="btn bj-c" data-g="add" data-v="${v}">+${fmt(v)}</button>`).join('')}
               <button class="btn btn-ghost" data-g="resetBet">Min</button><button class="btn btn-ghost" data-g="maxBet">Max</button></div>
-            <label class="bj-amount"><span class="sr-only">Einsatz</span><input type="number" class="input" data-g="amount" min="${g.minBet}" max="${max}" value="${amount}"></label>
+            <label class="bj-amount"><span class="sr-only">Einsatz</span><input type="number" class="input" data-g="amount" min="${g.minBet}" max="${max}" value="${esc(typed ?? amount)}"></label>
           </div>
-          <div class="kg-acts"><button class="btn btn-brass" data-g="bet">Setzen: ${fmt(amount)}</button><button class="btn" data-g="sitOut">Aussetzen</button>${host}</div>`;
+          <div class="kg-acts"><button class="btn btn-brass" data-g="bet">${betLabel(S)}</button><button class="btn" data-g="sitOut">Aussetzen</button>${host}</div>`;
       }
       if (g.step === 'insure') {
         if (meP?.decided) return I18n.html('<span class="waiting">Warte auf die anderen</span>');
@@ -116,14 +121,16 @@
       }
       return '';
     },
-    onChange(t) { if (t.dataset.g === 'amount') { amount = Math.floor(Number(t.value)) || amount; kit.render(); } },
+    // Wer das Feld verlässt, sieht den Einsatz in den erlaubten Grenzen. Manche Browser melden die Änderung auch, wenn die Leiste sich neu
+    // zeichnet. Dann ist das Feld gleich darauf weg, und das Getippte gilt weiter.
+    onChange(t) { if (t.dataset.g === 'amount') queueMicrotask(() => { if (!t.isConnected) return; choose(stake(kit.S)); t.value = amount; showStake(); }); },
     onClick(t, S, e) {
       const g = t.dataset.g;
       const max = Math.min(S.g.maxBet, S.g.stack ?? 0);
-      if (g === 'add') { amount = Math.min(max, amount + Number(t.dataset.v)); kit.render(); }
-      else if (g === 'resetBet') { amount = S.g.minBet; kit.render(); }
-      else if (g === 'maxBet') { amount = max; kit.render(); }
-      else if (g === 'bet') send('bet', { amount });
+      if (g === 'add') { choose(Math.min(max, stake(S) + Number(t.dataset.v))); kit.render(); }
+      else if (g === 'resetBet') { choose(S.g.minBet); kit.render(); }
+      else if (g === 'maxBet') { choose(max); kit.render(); }
+      else if (g === 'bet') send('bet', { amount: stake(S) });
       else if (['hit', 'stay', 'double', 'split'].includes(g)) {
         if (repeatedClick(e)) return; // zweiter Klick eines Doppelklicks: keine zweite Karte, kein Stehen auf der nächsten Hand
         // CARD-ACTION-02: angezeigte Hand und Kartenzahl mitsenden; der Server lehnt Doppelklicks und veraltete Stände ab.
@@ -146,4 +153,5 @@
         <li>Wer keine Chips mehr hat, kann nachkaufen (so oft, wie der Host erlaubt). Unter „Stand“ stehen alle Chips und das Ergebnis der Bank.</li>
       </ul>`,
   });
+  kit.on(document, 'input', (e) => { if (e.target.matches('#kg-dock [data-g="amount"]')) { typed = e.target.value; showStake(); } });
 }
