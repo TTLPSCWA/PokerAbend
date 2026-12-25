@@ -164,4 +164,12 @@ test('Monopoly Deal: Zahlungsdialog zeigt Summe, verhindert zu wenig und bleibt 
   await expect(page.locator('[data-md=pay]')).toBeEnabled();
   expect(await page.evaluate(() => document.querySelector('#md-dialog').getBoundingClientRect().width <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('monopoly-deal-zahlung.png') });
+  // Auf Englisch heißen auch die Karte auf der Ablage und das Haus auf einem Satz englisch
+  await page.evaluate(async () => {
+    const { CARDS } = await import('/games/monopoly-deal/cards.js'), S = structuredClone(lastState), all = Object.values(CARDS);
+    S.g.discard = [all.find((c) => c.name === 'Miete').id];
+    S.g.sets[S.you.id] = [{ id: 1, color: 'blue', cards: all.filter((c) => c.kind === 'property' && c.colors.join() === 'blue').map((c) => c.id), house: all.find((c) => c.action === 'house').id }];
+    current.onState(S); await I18n.select('en');
+  });
+  await expect(page.locator('.md-table')).toContainText('discard: Rent'); await expect(page.locator('.md-own')).toContainText('· House');
 });

@@ -10,7 +10,9 @@
   const stake = ({ g }) => Math.min(g.maxBet, g.stack ?? 0, Math.max(g.minBet, typed === null ? amount : Math.floor(Number(typed)) || amount)); // immer erlaubt
   const choose = (n) => { amount = n; typed = null; };
   const betLabel = (S) => I18n.html`Setzen: ${fmt(stake(S))}`;
-  const showStake = () => { const button = document.querySelector('#kg-dock [data-g="bet"]'); if (button) button.innerHTML = betLabel(kit.S); };
+  // Nur schreiben, wenn sich etwas ändert: Wer aus dem Feld heraus auf „Setzen“ drückt, verlässt es dabei. Safari verwirft den Klick, wenn der Text im
+  // Knopf zwischen Drücken und Loslassen ausgetauscht wird, auch gegen denselben.
+  const showStake = () => { const button = document.querySelector('#kg-dock [data-g="bet"]'), label = betLabel(kit.S); if (button && button.innerHTML !== label) button.innerHTML = label; };
   const handTotal = (h) => `${h.natural ? 'Blackjack' : h.total > 21 ? I18n.html`${h.total} – über 21` : `${h.soft && h.total < 21 ? 'Soft ' : ''}${h.total}`}`;
 
   const kit = kitGame({

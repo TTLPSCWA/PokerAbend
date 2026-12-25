@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.40.2 – 25. Dezember 2026
+
+- **Blackjack in Safari:** Tippst du deinen Einsatz und drückst gleich auf „Setzen“, gilt schon der erste Klick.
+- **Monopoly Deal auf Englisch:** Auch die Karte auf der Ablage und das Haus auf einem Satz heißen englisch.
+
 ## 3.40.1 – 25. Dezember 2026
 
 - **Blackjack:** Setzt jemand anderes, während du deinen Einsatz tippst, bleibt deine Zahl stehen. Bisher sprang sie in Firefox und Safari zurück auf den Vorschlag.

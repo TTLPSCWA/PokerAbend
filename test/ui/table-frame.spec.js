@@ -70,15 +70,16 @@ for (const game of ['skat', 'doppelkopf', 'hearts', 'scrabble', 'story-chaos', '
 // Bis 3.39.0 stand das Match still, wenn der Host nur zuschaute: „Der Host gibt als Nächstes neu“, aber den Knopf dafür hatten nur Mitspieler.
 test.describe('Host schaut zu', () => {
   test.use({ botDelay: 15 });
-  for (const [game, bots, between] of [['skat', 3, 'deal-over'], ['doppelkopf', 4, 'deal-over'], ['hearts', 4, 'deal-over'], ['stichmeister', 3, 'deal-over'], ['backgammon', 2, 'between']]) {
+  // Backgammon: Auf drei Punkte ist ein Match manchmal schon nach dem ersten Spiel entschieden, auf sieben ohne Würfel nie
+  for (const [game, bots, between, settings] of [['skat', 3, 'deal-over'], ['doppelkopf', 4, 'deal-over'], ['hearts', 4, 'deal-over'], ['stichmeister', 3, 'deal-over'], ['backgammon', 2, 'between', { matchTo: 7, doubling: false }]]) {
     test(`${game}: Auch ein Host, der nur zuschaut, bringt das Match weiter`, async ({ page, app }) => {
       test.setTimeout(90_000);
-      await hostRoom(page, app, game, { sit: false, bots: Array(bots).fill('easy'), start: true }); // leichte Computer ziehen ohne Bedenkzeit
-      const stage = () => page.evaluate(() => lastState.g.stage), log = () => page.evaluate(() => lastState.logSeq ?? lastState.log.length);
+      await hostRoom(page, app, game, { sit: false, settings, bots: Array(bots).fill('easy'), start: true }); // leichte Computer ziehen ohne Bedenkzeit
+      const stage = () => page.evaluate(() => lastState.g.stage), deal = () => page.evaluate(() => lastState.g.dealNo ?? lastState.g.gameNo);
       await expect.poll(stage, { timeout: 60_000 }).toBe(between);
-      const lines = await log();
+      const before = await deal(); expect(before).toBeGreaterThan(0);
       await page.locator('#kg-dock [data-g$="-next"]').click();
-      await expect.poll(async () => await stage() !== between || await log() > lines, { message: 'das nächste Spiel läuft' }).toBe(true);
+      await expect.poll(deal, { message: 'das nächste Spiel' }).toBeGreaterThan(before); // die Computer sind damit vielleicht schon wieder fertig
     });
   }
 });

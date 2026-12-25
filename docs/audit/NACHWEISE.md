@@ -967,6 +967,19 @@ Beim Nachsehen kamen zwei Fehler dazu, die jeder am Tisch bemerken konnte:
 
 Alle neuen Tests dazu sind mit 3.40.0 rot. Der Solitaire-Test spielt jetzt ein zufälliges Blatt, das aufgeht, statt bis zu zwölf auf gut Glück. Knapp jedes dritte geht auf, in 1,6 % der Läufe war keins dabei. 16 von 16 Wiederholungen sind grün, je unter 70 Sekunden.
 
+### Nachlauf 3.40.2
+
+- **Volle CI zu 3.40.1:** [Lauf 51843439530](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51843439530) auf `91897e6`, rot. 3.149 Node-Tests grün. Drei Dinge gingen schief:
+
+| Teil | Ursache |
+| --- | --- |
+| WebKit | Blackjack: Wer aus dem Feld heraus auf „Setzen“ drückt, setzt in Safari nicht (QC-F-1256). Hier in WebKitGTK 2.52 nachgestellt und behoben |
+| Browser-Teil 5 | Fehler in einem eigenen Test aus 3.40.0: Das Backgammon-Match war schon entschieden (QC-F-1258) |
+| Browser-Teil 1 | Abgebrochen nach 40 Minuten. Das Herunterladen des Repositorys dauerte auf diesem Rechner 25 Minuten statt 7 Sekunden. Die Tests danach waren so schnell wie sonst |
+
+- **Langzeitlauf zu 3.40.1:** [Lauf 51843454731](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51843454731), Störungen 96 von 96, Browser 1.353 von 1.354. Rot war der Sprach-Rundgang in Lügenbaron, ein Fehler der Messung (QC-F-1259). Im zweiten Versuch grün war Monopoly Deal, dort steckte ein echter Fehler (QC-F-1257).
+- **Vor dem Push:** 2.891 von 2.891 im schnellen Lauf, 122 von 122 in den betroffenen Browser-Dateien, dazu der Sprach-Rundgang mit dem Startwert des nächsten Langzeitlaufs auf beiden Geräteprofilen.
+
 ### Nicht geprüft
 
-Echtes iOS-Safari, Bildschirmtastatur und Screenreader. Der Weg über das echte Discord. Windows. Ein echter Stromausfall. Firefox und WebKit laufen nur in der CI.
+Echtes iOS-Safari, Bildschirmtastatur und Screenreader. Der Weg über das echte Discord. Windows. Ein echter Stromausfall. Firefox und WebKit laufen vollständig nur in der CI.

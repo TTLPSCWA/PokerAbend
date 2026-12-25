@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { TERRITORIES } from '../../games/gebietskampf/map.js';
 import { GAMES, SINGLEPLAYER_GAMES } from '../../games/index.js';
+import { decide } from '../../games/luegenbaron/bot.js';
 import { PLACEHOLDERS } from '../../games/party-room.js';
 import { foreign, germanWords, QUESTION_NAMES } from '../german.js';
 import { i18nContext } from '../i18n-harness.js';
@@ -19,7 +20,8 @@ export const STAYS_GERMAN = {
   schaetzmeister: [/^Source: .*/gu, ...QUESTION_NAMES], // Name der Quelle, Berge und Sender
   schlagfertig: [...PLACEHOLDERS, ...QUESTION_NAMES], werhatdasgesagt: PLACEHOLDERS, // Antworten der Computer: Eine mitgeschickte Übersetzung würde verraten, von wem sie sind
   gebietskampf: TERRITORIES.map((t) => t.name), // Orte der erfundenen Karte
-  luegenbaron: JSON.parse(readFileSync(new URL('../../games/luegenbaron/facts.json', import.meta.url), 'utf8')).flatMap(({ quelle, truth }) => [quelle.title, ...(truth.de === truth.en ? [truth.en] : [])]), // Quellen und Lösungen wie „Lavoisier“
+  luegenbaron: JSON.parse(readFileSync(new URL('../../games/luegenbaron/facts.json', import.meta.url), 'utf8')).flatMap(({ quelle, truth }) => [quelle.title, ...(truth.de === truth.en ? [truth.en] : [])]) // Quellen und Lösungen wie „Cassini“
+    .concat(['name', 'place', 'thing'].flatMap((type) => Array.from({ length: 30 }, (_, i) => decide({ stage: 'write', type }, 'bot', 'easy', () => 0, i).args[0])).filter(({ text, textEn }) => text === textEn).map(({ text }) => text)), // Lügen der Computer wie „Chile“
   'monopoly-deal': ['Deal Breaker', 'Just Say No', 'Sly Deal', 'Forced Deal', 'Debt Collector', 'It\'s My Birthday', 'Pass Go', 'Double the Rent'], // so heißen die Aktionskarten in jeder Sprache
   'omaha-hi-lo': ['8-or-better', 'High', 'Low'], // die beiden Pots
 };
@@ -38,7 +40,7 @@ export const read = (page, scope) => page.evaluate((scope) => {
 
 const CODES = /(?<![\p{L}\d])(?:[A-Z2-9]{5}|#[A-Z2-9]{4,6})(?![\p{L}\d])/gu; // Raumcode und Game-ID: zufällige Buchstaben, darunter auch einmal ein Wort
 /** Der Text ohne das, was in beiden Sprachen gleich dastehen soll. own: Namen, Eingaben und Wortspiele des Tests (Text oder regulärer Ausdruck) */
-const plain = (text, own) => own.reduce((rest, part) => rest.replaceAll(part, ' '), text).replace(STREETS, ' ').replace(CODES, ' ');
+const plain = (text, own) => own.reduce((rest, part) => rest.replaceAll(part, ' '), text.replace(CODES, ' ')).replace(STREETS, ' '); // zuerst die Codes: Eine Zahl aus own träfe sonst auch die Ziffer darin
 export async function germanTexts(page, scope, own = []) {
   const words = (text) => germanWords(plain(text, own));
   return (await read(page, scope)).filter(([text]) => words(text).some((word) => !NAMES.has(word.toLowerCase()))).map(([text, where]) => `„${text.slice(0, 160)}“ (${where}: ${words(text).slice(0, 4).join(', ')})`);
@@ -50,7 +52,8 @@ Fold|Check|Call|Raise|Bet|All-in|Pot|Blinds|Preflop|Flop|Turn|River|Showdown|3rd
 /** Was nach dem Umschalten auf Deutsch genauso dasteht wie vorher auf Englisch, obwohl kein Wort davon deutsch ist. before: read() der englischen Seite */
 export async function leftovers(page, scope, before, own = []) {
   const now = new Map(await read(page, scope));
-  return before.filter(([text]) => now.has(text) && !EVERYWHERE.has(text) && !/^[a-z]+-\d+$/.test(text) && foreign(plain(text, own))).map(([text, where]) => `„${text.slice(0, 160)}“ (${where}) bleibt auf Deutsch englisch`);
+  // Ein Anstupser verschwindet nach 3,5 Sekunden und behält bis dahin seine Sprache, wie jede kurze Einblendung (docs/languages.md)
+  return before.filter(([text, where]) => where !== 'nudge-message' && now.has(text) && !EVERYWHERE.has(text) && !/^[a-z]+-\d+$/.test(text) && foreign(plain(text, own))).map(([text, where]) => `„${text.slice(0, 160)}“ (${where}) bleibt auf Deutsch englisch`);
 }
 
 const PLURALS = ['Karten|Punkten?|Chips|Spielen?|Partien|Runden|Zügen?|Stichen?|Steinen?|Augen|Würfen?|Stimmen|Fragen|Antworten|Beiträge|Sätze|Feldern?|Schiffe|Grundstücke|Häuser|Kredite|Kinder|Truppen|Gebiete|Hornochsen|Siegen?|Plätze|Sekunden|Minuten',
