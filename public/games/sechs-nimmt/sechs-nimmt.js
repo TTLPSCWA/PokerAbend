@@ -23,7 +23,7 @@
     afterRender(S) {
       const r = S.g?.recent;
       if (!r || r.n === last) return; last = r.n;
-      if (motionOff()) return;
+      if (motionOff() || document.hidden) return; // im Hintergrund wird keine Animation fertig, die fliegenden Karten blieben liegen
       const el = document.querySelector(`[data-row="${r.row}"] .sn-card:last-of-type`);
       el?.animate([{ transform: 'translateY(-24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300 });
       if (r.taken.length) {

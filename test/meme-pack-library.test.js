@@ -20,7 +20,7 @@ const original = {
 
 test('The review gate persists challenged, approved and disabled entries independently of uploads', t=>{
   const dir = disk(t), store = createMemePackLibrary(dir);
-  assert.throws(()=>store.create({...original,source:'file:///fake'}), /HTTPS/);
+  for (const source of ['file:///fake','http://example.org/rights','https://name:geheim@example.org/','kein Link']) assert.throws(()=>store.create({...original,source}), /HTTPS/, source);
   assert.throws(()=>store.create({...original,template:'foreign-image'}), /Motiv/);
   const pending = store.create(original);
   assert.equal(pending.status,'pending');
@@ -91,4 +91,22 @@ test('A fixed provider collects deduplicated chart metadata at most daily withou
   assert.equal(store.list().listings[1].observation,'new-in-chart');
   assert.ok(!JSON.stringify(store.list()).includes('foreign.example'));
   assert.deepEqual(store.approved(),[]);
+  const before=store.list();
+  for (const value of ['true',1,undefined]) assert.throws(()=>store.configure(value), /Ausschaltwert/);
+  assert.deepEqual(store.list(),before);
+});
+
+test('An unusable provider answer is refused and keeps the last chart; rows without a number or name are left out', async t=>{
+  let clock=100000000, answer;
+  const store=createMemePackLibrary(disk(t), {now:()=>clock, fetchCatalog:async()=>({ok:true,json:async()=>answer})});
+  store.configure(true);
+  answer={success:true,data:{memes:[{id:'11',name:'First'},{id:7,name:'Number'},{id:'x1',name:'Letters'},{id:'33',name:' '},null,{id:'44',name:'Second'}]}};
+  assert.equal(await store.refresh(),true);
+  assert.deepEqual(store.list().listings.map(row=>row.name),['First','Second']);
+  const before=store.list().listings;
+  for (const bad of [null,{success:false,data:{memes:[]}},{success:true},{success:true,data:{memes:'x'}}]) {
+    answer=bad; clock+=10*86400000;
+    await assert.rejects(store.refresh(), {status:502});
+    assert.deepEqual(store.list().listings,before);
+  }
 });

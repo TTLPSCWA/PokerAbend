@@ -109,6 +109,17 @@ test('No Mercy: Geht jemand, gewinnt der letzte Verbliebene, und ein Ausgeschied
   }
 });
 
+test('No Mercy: Der letzte Verbliebene gewinnt auch, wenn er noch die Farbe des Farbroulettes wählen müsste', () => {
+  for (const cards of [5, 24]) { // mit 24 Karten wäre er beim Ziehen ausgeschieden, und niemand wäre mehr übrig
+    const { r, ids: [a, b, c] } = setup('no-mercy');
+    r.discard = [card('3r')]; setHand(r, a, 'Qw', '4r', '5r'); setHand(r, b, ...Array(cards).fill('1g')); r.deck = Array.from({ length: 60 }, () => card('9b'));
+    r.eliminated[c] = true; r.hands[c] = [];
+    r.play(a, r.token(r.hands[a][0])); assert.equal(r.colorChoice.id, b);
+    r.stand(a);
+    assert.equal(r.phase, 'over'); assert.deepEqual(r.result.winners, [b]); assert.equal(r.view(b).g.colorChoice, null);
+  }
+});
+
 for (const value of ['7', '0']) test(`No Mercy: letzte ${value} gewinnt sofort ohne Handtausch`, (t) => {
   for (const count of [2, 4]) for (const dir of [-1, 1]) {
     const { r, ids: [a, ...others] } = setup('no-mercy', count);

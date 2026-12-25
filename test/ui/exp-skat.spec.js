@@ -2,6 +2,8 @@
 import { test, expect, expectSound, expectNoLeak } from './helpers.js';
 import { openTable, watch, ok, send, soundLog, sounds, evidence, recordAnimations, animations, expectOnlyTransformOpacity, smoothReplay, fpsEvidence, settled } from './exp-helpers.js';
 
+test.use({ seed: 5 }); // fester Zufall: Passen alle, wird neu gegeben, und es dauert länger als die Frist
+
 const start = async (page, app, browser, options = {}) => {
   const table = await openTable(page, app, browser, 'skat', options);
   for (const d of ['easy', 'hard']) await ok(page, 'addBot', { difficulty: d });
@@ -19,6 +21,7 @@ async function playUntil(page, done, timeout = 60000) {
       if (S.g.stage === 'bid') await send(page, 'bid', { ...key, action: 'pass' });
       else if (S.g.stage === 'play' && S.g.legal?.length) await send(page, 'play', { ...key, card: S.g.legal[0] });
       else if (S.g.stage === 'pickup') await send(page, 'pickup', { ...key, take: false });
+      else if (S.g.stage === 'ramschChoice') await send(page, 'ramschChoice', { ...key, play: false }); // auch die beiden Computer haben gepasst
     }
     return false;
   }, { timeout, intervals: [300] }).toBe(true);

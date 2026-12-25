@@ -3,6 +3,7 @@
   const { tx, name } = BacklogKit;
   let selected = new Set(), key = '', stage = '', solo = 'queens';
   const commands = BacklogKit.commands('doppelkopf', () => kit, (S) => S.you?.inRound && (S.turnId === S.you.id || S.g?.announceLevels?.length > 0) || S.g?.stage === 'deal-over' && S.you?.isHost);
+  const nextGame = (S) => (S.g?.stage === 'deal-over' ? commands.next(S, 'dk-next', tx('Nächstes Spiel', 'Next game')) : '');
   const card = (c, attrs = '', cls = '') => deckCard(c, { attrs, cls });
   const SOLOS = () => [['queens', tx('Damensolo', 'Queens solo')], ['jacks', tx('Bubensolo', 'Jacks solo')], ['plain', tx('Fleischlos', 'Fleshless')], ['c', tx('Kreuzsolo', 'Clubs solo')], ['s', tx('Piksolo', 'Spades solo')], ['h', tx('Herzsolo', 'Hearts solo')], ['d', tx('Karosolo', 'Diamonds solo')]];
   const soloName = (s) => SOLOS().find(([k]) => k === s)?.[1] || s;
@@ -83,10 +84,11 @@
         <section class="dk-felt" aria-label="${tx('Tischmitte', 'Table centre')}">${felt}</section>
         <ol class="dk-ledger">${inRound.map((p) => `<li class="${p.party || ''}"><b>${name(S, p.id)}</b><span>${{ Vorhand: tx('Vorhand', 'Forehand'), Mittelhand: tx('Mittelhand', 'Second'), Rückhand: tx('Rückhand', 'Third'), Geber: tx('Geber', 'Dealer') }[p.seatName] || ''}${p.party ? ' · ' + partyName(p.party) : ''}</span><span>${I18n.count(p.tricks || 0, 'Stiche', 'trick|tricks')}</span><strong>${p.matchPoints || 0}</strong></li>`).join('')}</ol></div>`;
     },
-    dockKey: (S) => JSON.stringify([S.phase, S.g?.key, S.g?.stage, S.g?.revision, S.g?.hand, [...selected], solo, S.turnId, S.gamePaused, commands.blocked(S)]),
+    watchDock: nextGame,
+    dockKey: (S) => JSON.stringify([S.g?.key, S.g?.stage, S.g?.revision, S.g?.hand, [...selected], solo, S.turnId, S.gamePaused, commands.blocked(S)]),
     dock(S) {
       const g = S.g, off = commands.blocked(S), me = S.turnId === S.you.id, btn = (a, label, extra = '', cls = 'btn-brass') => `<button class="btn ${cls}" data-g="${a}" ${extra} ${off ? 'disabled' : ''}>${label}</button>`;
-      if (g.stage === 'deal-over') return S.you.isHost ? btn('dk-next', tx('Nächstes Spiel', 'Next game')) : '';
+      if (g.stage === 'deal-over') return nextGame(S);
       if (!g.hand) return '';
       let controls = '';
       if (me && g.stage === 'reserve') {

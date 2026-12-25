@@ -1,4 +1,5 @@
 // V2-04: Spielerprofile, Freigaben und Erfolge-Grundgerüst – Konto-Daten, Profilansicht, Schnittstelle, Datenschutz.
+// Ein Ablauf an einem Server: Die Tests bauen aufeinander auf und laufen nur in dieser Reihenfolge (node:test hält sie ein), nicht einzeln.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';

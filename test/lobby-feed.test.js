@@ -31,6 +31,14 @@ test('nur öffentliche Tische mit verbundenem Menschen, sortiert, ohne interne D
   assert.ok(!JSON.stringify(list).includes('accountId') && !JSON.stringify(list).includes('"p1"'));
 });
 
+test('die Game-ID steht nur bei der Person, der sie gehört, auch wenn jemand gleichen Namens entfernt wurde; gleiche Spiele stehen nach Code', () => {
+  const people = [human('p1', 'Ben', 'a1'), { ...human('p2', 'Anna', 'a1'), kicked: true }, human('p3', 'Anna', null), human('p4', 'Cem', 'a2')];
+  const rooms = new Map([['B', room('BBBBB', 'maumau', people)], ['A', room('AAAAA', 'maumau', [people[0], { ...people[1], accountId: null }, human('p5', 'Anna', 'a1')])]]);
+  const list = createLobbyFeed({ rooms, games, accounts, emit: () => {} }).list(), ids = (table) => Object.fromEntries(table.seats.map((seat) => [seat.name, seat.gameId]));
+  assert.deepEqual(list.map((table) => table.code), ['AAAAA', 'BBBBB']);
+  assert.deepEqual([ids(list[1]), ids(list[0])], [{ Ben: '#ABCD', Anna: undefined, Cem: undefined }, { Ben: '#ABCD', Anna: '#ABCD' }]);
+});
+
 test('„Weiterspielen“ zeigt dieselben Angaben wie die Liste, ohne Profil; ein Spiel ohne Angaben fehlt', () => {
   const table = room('AAAAA', 'kniffel', [human('p2', 'Anna', 'a1')]), feed = createLobbyFeed({ rooms: new Map([['A', table]]), games, accounts, emit: () => {} });
   const [{ seats: [{ gameId, ...seat }], ...listed }] = feed.list();

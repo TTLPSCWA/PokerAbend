@@ -10,8 +10,8 @@ import { settled } from './exp-helpers.js';
 import { selection } from './long-audit.js';
 import { resize } from './responsive-measure.js';
 import { roam } from './roam.js';
-import { expectRoomAction, sendRoomAction } from './room-action.js';
-import { drawn, fullTable, hostRoom } from './table.js';
+import { expectRoomAction } from './room-action.js';
+import { drawn, fullTable, hostRoom, startRound } from './table.js';
 
 test.skip(process.env.A11Y_AUDIT !== '1', 'Langer Barrierefreiheits-Audit; mit A11Y_AUDIT=1 aktivieren.');
 test.describe.configure({ mode: 'parallel' });
@@ -25,7 +25,7 @@ for (const id of Object.keys(GAMES).filter(only)) test(`Tisch ${id}: Tastatur, N
   try {
     await drawn(page); await settled(page);
     found.push(...await problems(page, '#game-root', 'vor dem Start'));
-    expect((await sendRoomAction(page, 'start'))?.ok, `${id}: gestartet`).toBe(true);
+    await startRound(page);
     await settled(page);
     // Wenn es Züge gibt: auf den eigenen warten, dann ist am meisten zu bedienen
     await expect.poll(() => page.evaluate((poker) => (poker ? !!lastState.legal : lastState.phase === 'over' || !lastState.turnId || lastState.turnId === lastState.you.id), poker), { timeout: 15_000 }).toBe(true).catch(() => {});
@@ -57,7 +57,7 @@ for (const id of Object.keys(GAMES).filter(only)) test(`Rundgang ${id}: Namen, T
   test.setTimeout(240_000);
   const found = [], table = await fullTable(page, app, browser, id, { contextOptions: { ...info.project.use } });
   try {
-    expect((await sendRoomAction(page, 'start'))?.ok, `${id}: gestartet`).toBe(true);
+    await startRound(page);
     await drawn(page); await settled(page);
     await roam(page, { seconds: 15, random: seeded(seed), others: table.others, onScreen: async (root) => { found.push(...await problems(page, root, 'Rundgang', { live: false, motion: false })); } });
   } finally { await table.close(); }

@@ -111,15 +111,50 @@ test.describe('Baustein', () => {
     expect(await active(page)).toBe(null);
   });
 
-  test('Fokus Textfeld: Nimmt die Seite ihn absichtlich weg, bleibt er weg; beim Neuzeichnen bleibt er im Feld', async ({ page }) => {
+  test('Fokus Textfeld: Nimmt die Seite ihn absichtlich weg, bleibt er weg; beim Neuzeichnen bleiben Feld, Text, Schreibmarke und Auswahl', async ({ page }) => {
     const more = '<input id="answer" aria-label="Antwort">';
+    // Wie am Tisch: Die Seite merkt sich jede Eingabe und zeichnet das Feld mit dem bisherigen Text neu
+    const field = (html) => page.evaluate((html) => {
+      window.typed = ''; window.redraw = () => { draw({ more: html }); document.getElementById('answer').value = window.typed; };
+      document.addEventListener('input', (e) => { window.typed = e.target.value; }); window.redraw();
+    }, html);
+    const redraw = () => page.evaluate(() => { const before = document.activeElement; window.redraw(); return before.isConnected; });
+    for (const html of [more, '<textarea id="answer" aria-label="Notiz"></textarea>']) {
+      await field(html); await page.locator('#answer').focus();
+      await page.keyboard.type('Tr'); expect(await redraw()).toBe(false); await page.keyboard.type('e');
+      expect(await active(page)).toBe('answer');
+      await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await redraw(); await page.keyboard.type('i');
+      await expect(page.locator('#answer')).toHaveValue('Tire');
+      await page.keyboard.press('Shift+ArrowRight'); await page.keyboard.press('Shift+ArrowRight'); await redraw(); await page.keyboard.type('er');
+      await expect(page.locator('#answer'), 'die Auswahl wird überschrieben').toHaveValue('Tier');
+    }
+    await field('<input id="answer" type="number" aria-label="Einsatz">'); await page.locator('#answer').focus();
+    await page.keyboard.type('12'); await redraw(); await page.keyboard.type('5');
+    await expect(page.locator('#answer')).toHaveValue('125');
     await page.evaluate((more) => draw({ more }), more);
-    await page.locator('#answer').focus(); await page.keyboard.type('Ti');
-    await page.evaluate((more) => draw({ more }), more);
-    expect(await active(page)).toBe('answer');
+    await page.locator('#answer').focus();
     await page.evaluate((more) => { document.activeElement.blur(); setTimeout(() => draw({ more }), 50); }, more);
     await page.clock.runFor(600);
     expect(await active(page)).toBe(null);
+  });
+
+  test('Fokus Ansicht: Sie folgt dem Fokus, außer man hat sie selbst mit Rad oder Finger woandershin geschoben', async ({ page }) => {
+    await page.evaluate(() => {
+      Object.assign(document.getElementById('dock').style, { display: 'block', height: '160px', overflow: 'auto' });
+      window.long = () => draw({ cards: Array.from({ length: 40 }, (_, i) => `K${i}`), more: '<style>#dock .hand { display: grid; } #dock button { height: 44px; }</style>' }); window.long();
+    });
+    const top = () => page.evaluate(() => document.getElementById('dock').scrollTop), scroll = (to) => page.evaluate((to) => { document.getElementById('dock').scrollTop = to; }, to);
+    await at(page, 'K2').focus(); await page.evaluate(() => window.long());
+    const home = await top();
+    await scroll(900); await expect.poll(top).toBe(900);
+    await page.clock.runFor(50); await page.evaluate(() => new Promise((done) => { document.getElementById('dock').addEventListener('scroll', done, { once: true }); document.getElementById('dock').scrollTop = 901; })); // das Ereignis kommt erst mit dem nächsten Bild
+    for (let i = 0; i < 3; i++) await page.evaluate(() => window.long());
+    expect([await active(page), await top()]).toEqual(['K2', 901]);
+    await page.keyboard.press('Tab'); // weiter mit der Tastatur: Die Ansicht kommt wieder mit
+    expect(await active(page)).toBe('K3');
+    expect(Math.abs(await top() - home)).toBeLessThan(200);
+    const seen = await top(); await page.evaluate(() => window.long());
+    expect(await top()).toBe(seen);
   });
 });
 
@@ -139,6 +174,30 @@ async function countSent(page) {
 
 test.describe('Tisch', () => {
   test.use({ seed: 11 });
+
+  test('Tastatur Handy: Nach „Senden“ auf der Bildschirmtastatur bleibt sie zu, am Computer bleibt der Fokus am Tisch', async ({ page, app }, info) => {
+    await hostRoom(page, app, 'schaetzmeister', { name: 'Anna', bots: 2, start: true });
+    const field = page.locator('#pk-in'), touch = info.project.name === 'mobil';
+    if (touch) await field.tap(); else await field.focus();
+    await page.keyboard.type('42'); await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => lastState.g.mine ?? null)).not.toBe(null);
+    await page.waitForTimeout(500); // bewusst: Negativnachweis, der Fokus darf auch nach dem nächsten Neuzeichnen nicht zurückkommen
+    expect(await page.evaluate(() => (document.activeElement === document.body ? 'nirgends' : document.activeElement.matches('input, textarea') ? 'Eingabefeld' : 'Tisch'))).toBe(touch ? 'nirgends' : 'Eingabefeld');
+  });
+
+  test('Tastatur Blackjack: Setzt jemand anderes, während man seinen Einsatz tippt, stimmt die Zahl trotzdem', async ({ page, app, browser }) => {
+    const table = await openTable(page, app, browser, 'blackjack', { guests: ['Ben'] }), [ben] = table.others, field = page.locator('[data-g="amount"]');
+    await command(page, 'start');
+    await field.click(); await field.press('ControlOrMeta+a'); await page.keyboard.type('12');
+    await field.evaluate((el) => { window.__taken = el; });
+    await ben.locator('[data-g="bet"]').click();
+    await expect.poll(() => redrawn(page)).toBe(true);
+    await page.keyboard.type('5');
+    await expect(field).toHaveValue('125');
+    await page.keyboard.press('Tab'); await page.locator('[data-g="bet"]').click();
+    await expect.poll(() => page.evaluate(() => lastState.g.bets[lastState.you.id])).toBe(125);
+    await table.close();
+  });
 
   test('Tastatur Mau-Mau: Züge der anderen, die eigene gespielte Karte und eine gehaltene Taste', async ({ page, app, browser }) => {
     const table = await openTable(page, app, browser, 'maumau', { guests: ['Ben'] });

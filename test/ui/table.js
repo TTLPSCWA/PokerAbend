@@ -11,8 +11,23 @@ export async function calm(page) {
   await page.locator('[data-set="display.calm"]').check();
 }
 
+// Platz nehmen und starten über die Knöpfe der Aktionsleiste, wie jemand am Tisch: So fällt auf, wenn einer gesperrt bleibt oder noch den alten
+// Stand zeigt. Poker und Omaha haben eine eigene Oberfläche, dort geht es über den Server.
+const OWN_TABLE = ['poker', 'omaha'];
+const ownTable = (page) => page.evaluate((own) => own.includes(lastState.game), OWN_TABLE);
+export async function takeSeat(page, data = {}) {
+  if (await ownTable(page)) { await expectRoomAction(page, 'sit', data); return; }
+  await page.locator('#kg-dock [data-kit="sit"]').click();
+  await expect.poll(() => page.evaluate(() => lastState.you.playing), { message: 'Platz genommen' }).toBe(true);
+}
+export async function startRound(page) {
+  if (await ownTable(page)) await expectRoomAction(page, 'start');
+  else await page.locator('#kg-dock [data-kit="start"]').click();
+  await expect.poll(async () => (await roomState(page)).phase, { message: 'gestartet' }).toBe('playing');
+}
+
 /** Anmelden (falls nötig), Spiel wählen und den Tisch eröffnen. Liefert den Raumcode.
- *  dialog(page) stellt vorher im Host-Dialog etwas ein; settings, sit, bots und start wirken danach über den Server. */
+ *  dialog(page) stellt vorher im Host-Dialog etwas ein; settings und bots wirken danach über den Server, sit und start über die Knöpfe. */
 export async function hostRoom(page, app, game, { name, variant, dialog, settings, sit = true, bots = 0, start = false } = {}) {
   if (page.url() === 'about:blank') await login(page, app, name);
   await selectGame(page, game);
@@ -20,18 +35,18 @@ export async function hostRoom(page, app, game, { name, variant, dialog, setting
   await dialog?.(page);
   await page.locator('#host-form button[type=submit]').click();
   await expect.poll(() => page.evaluate(() => lastState?.game)).toBe(game);
-  if (sit) await expectRoomAction(page, 'sit', typeof sit === 'object' ? sit : {});
+  if (sit) await takeSeat(page, typeof sit === 'object' ? sit : {});
   if (settings) await expectRoomAction(page, 'settings', settings);
   for (const difficulty of Array.isArray(bots) ? bots : Array(bots).fill()) await expectRoomAction(page, 'addBot', difficulty ? { difficulty } : {});
-  if (start) { await expectRoomAction(page, 'start'); await expect.poll(async () => (await roomState(page)).phase).toBe('playing'); }
+  if (start) await startRound(page);
   return (await roomState(page)).code;
 }
 
 /** Voller Tisch für die langen Prüfungen, ohne Zuguhr und noch nicht gestartet: Computer, wo das Spiel welche hat, sonst weitere Browser.
- *  Liefert { others (Seiten der Mitspieler), close() }. */
+ *  Danach beginnt startRound(page) die Partie. Liefert { others (Seiten der Mitspieler), close() }. */
 export async function fullTable(page, app, browser, id, { name = 'Wolfgang', contextOptions } = {}) {
   const game = GAMES[id], contexts = [], others = [], close = async () => { for (const context of contexts) await context.close(); };
-  const code = await hostRoom(page, app, id, { name, sit: ['poker', 'omaha'].includes(id) ? { seat: 0 } : true, settings: game.options?.some((o) => o.key === 'turnTime') ? { turnTime: 0 } : undefined });
+  const code = await hostRoom(page, app, id, { name, sit: OWN_TABLE.includes(id) ? { seat: 0 } : true, settings: game.options?.some((o) => o.key === 'turnTime') ? { turnTime: 0 } : undefined });
   try {
     for (let i = 1; i < Math.max(game.minPlayers, Math.min(4, game.maxPlayers || 4)); i++) {
       if (BOTS[id]) await expectRoomAction(page, 'addBot');
@@ -78,6 +93,10 @@ export async function openTable(page, app, browser, game, { guests = [], setting
 /** Der Host wechselt das Spiel. Die Seite lädt dabei neu, oft noch vor der Bestätigung; danach ist sie im neuen Spiel. */
 export async function switchGame(page, game) {
   await page.evaluate((game) => send('switchGame', { game }), game).catch(() => {});
+  await inGame(page, game);
+}
+/** Wartet, bis die Seite in diesem Spiel angekommen ist. Eine Abfrage, während sie neu lädt, scheitert und zählt nicht. */
+export async function inGame(page, game) {
   await expect.poll(() => page.evaluate(() => (typeof lastState === 'undefined' ? null : lastState?.game)).catch(() => null), { message: `Wechsel zu ${game}`, timeout: 20_000 }).toBe(game);
   await page.waitForLoadState('load');
 }

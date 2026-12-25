@@ -42,7 +42,7 @@ test('Teilberichte überschreiben sich beim Zusammenführen nicht', () => {
 
 const SHA = 'a'.repeat(40);
 /** Berichtsordner wie nach dem Lauf: je Teil summary.json und der JSON-Bericht von Playwright */
-function reports(t, { parts = 2, commit = SHA, node = { total: 96, passed: 96, failed: 0, skipped: 0, seconds: 700, exitCode: 0 } } = {}) {
+function reports(t, { parts = 2, commit = SHA, ui = { exitCode: 0, failed: 0 }, node = { total: 96, passed: 96, failed: 0, skipped: 0, seconds: 700, exitCode: 0 } } = {}) {
   const dir = tempDir('langzeit-');
   const result = (status, duration, extra = {}) => ({ status, duration, stdout: [], ...extra });
   const spec = (title, status, results, extra = {}) => ({ title, file: 'release-games.spec.js', line: 7, tests: [{ projectName: 'mobil', status, results, annotations: [], ...extra }] });
@@ -55,8 +55,8 @@ function reports(t, { parts = 2, commit = SHA, node = { total: 96, passed: 96, f
   ];
   for (let part = 1; part <= parts; part++) {
     const at = join(dir, `langzeit-bericht-${part}`); mkdirSync(at);
-    writeFileSync(join(at, 'summary.json'), JSON.stringify({ commit: part === 1 ? SHA : commit, totalSeconds: 60 * part, parts: { ui: { failed: 0 } } }));
-    writeFileSync(join(at, 'playwright.json'), JSON.stringify({ suites: [{ title: 'release-games.spec.js', file: 'release-games.spec.js', specs: part === 1 ? cases : [cases[0]] }] }));
+    writeFileSync(join(at, 'summary.json'), JSON.stringify({ commit: part === 1 ? SHA : commit, totalSeconds: 60 * part, parts: { ui } }));
+    if (!ui.noReport) writeFileSync(join(at, 'playwright.json'), JSON.stringify({ suites: [{ title: 'release-games.spec.js', file: 'release-games.spec.js', specs: part === 1 ? cases : [cases[0]] }] }));
   }
   if (node) { const at = join(dir, 'langzeit-bericht-stoerungen'); mkdirSync(at); writeFileSync(join(at, 'summary.json'), JSON.stringify({ commit: SHA, totalSeconds: 700, parts: { node } })); }
   return dir;
@@ -79,6 +79,10 @@ test('Die Zusammenfassung meldet fehlende Teile, einen anderen Commit und gesche
   const missing = summarize(reports(t, { node: null }), 6);
   assert.match(missing.stdout, /Es fehlen Teilberichte \(Browser 2\/6\)/); assert.match(missing.stdout, /Der Bericht zu den Störungen am Tisch fehlt/); assert.equal(missing.status, 1);
   assert.match(summarize(reports(t, { commit: 'b'.repeat(40) })).stdout, /Nicht alle Teile haben denselben Commit geprüft: b{40}/);
+  for (const ui of [{ exitCode: 1, failed: 0, noReport: true }, { exitCode: 1, failed: 0 }]) { // abgestürzt, bevor oder während der Bericht entstand
+    const crashed = summarize(reports(t, { ui }));
+    assert.match(crashed.stdout, /2 von 2 Browser-Teilen endeten mit einem Fehler/); assert.equal(crashed.status, 1);
+  }
   assert.match(summarize(reports(t, { node: { total: 96, passed: 95, failed: 1, skipped: 0, seconds: 1, exitCode: 1 } })).stdout, /Startwert steht im Protokoll/);
 });
 

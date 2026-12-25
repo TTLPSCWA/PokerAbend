@@ -2,7 +2,8 @@
 // und verdeckten je nach Fenstergröße Überschriften (Monopoly, Spiel des Lebens), Stationsnummern (Scotland Yard) und Restzeiten (Echtzeitspiele).
 // Dieselbe Messung läuft einmal pro Woche über alle Spiele und 16 Größen (b24-responsive-audit.spec.js).
 import { test, expect } from './helpers.js';
-import { drawn, hostRoom } from './table.js';
+import { GAMES } from '../../games/index.js';
+import { drawn, hostRoom, startRound } from './table.js';
 import { VIEWPORTS, measureText, resize } from './responsive-measure.js';
 import { roomState } from './room-state.js';
 import { sendRoomAction as emit } from './room-action.js';
@@ -53,6 +54,34 @@ for (const game of ['poker', 'omaha', 'farbenchaos', 'zehnetappen', 'stapelrenne
     }
   });
 }
+
+// Bis 3.39.0 stand in diesen neun Spielen nach dem Hinsetzen weiter „Du schaust zu“, und der Start blieb gesperrt. Alle Spiele prüft der
+// wöchentliche Langzeitlauf mit denselben Knöpfen (fullTable und startRound).
+for (const game of ['skat', 'doppelkopf', 'hearts', 'scrabble', 'story-chaos', 'five-card-draw', 'omaha-hi-lo', 'short-deck', 'seven-card-stud']) {
+  test(`${game}: Die Leiste zeigt gleich, dass man mitspielt, und der Start geht, sobald genug am Tisch sind`, async ({ page, app }) => {
+    await hostRoom(page, app, game);
+    const dock = page.locator('#kg-dock'), start = dock.locator('[data-kit="start"]');
+    await expect(dock).toContainText('Du spielst mit.'); await expect(start).toBeDisabled();
+    for (let seats = 1; seats < GAMES[game].minPlayers; seats++) expect((await emit(page, 'addBot')).ok).toBe(true);
+    await startRound(page);
+  });
+}
+
+// Bis 3.39.0 stand das Match still, wenn der Host nur zuschaute: „Der Host gibt als Nächstes neu“, aber den Knopf dafür hatten nur Mitspieler.
+test.describe('Host schaut zu', () => {
+  test.use({ botDelay: 15 });
+  for (const [game, bots, between] of [['skat', 3, 'deal-over'], ['doppelkopf', 4, 'deal-over'], ['hearts', 4, 'deal-over'], ['stichmeister', 3, 'deal-over'], ['backgammon', 2, 'between']]) {
+    test(`${game}: Auch ein Host, der nur zuschaut, bringt das Match weiter`, async ({ page, app }) => {
+      test.setTimeout(90_000);
+      await hostRoom(page, app, game, { sit: false, bots: Array(bots).fill('easy'), start: true }); // leichte Computer ziehen ohne Bedenkzeit
+      const stage = () => page.evaluate(() => lastState.g.stage), log = () => page.evaluate(() => lastState.logSeq ?? lastState.log.length);
+      await expect.poll(stage, { timeout: 60_000 }).toBe(between);
+      const lines = await log();
+      await page.locator('#kg-dock [data-g$="-next"]').click();
+      await expect.poll(async () => await stage() !== between || await log() > lines, { message: 'das nächste Spiel läuft' }).toBe(true);
+    });
+  }
+});
 
 test('Ob die Runde zählt, steht in der Kopfleiste und mit Grund zum Vorlesen am Tisch, in beiden Sprachen', async ({ page, app }) => {
   await hostRoom(page, app, 'maumau', { bots: 1 });

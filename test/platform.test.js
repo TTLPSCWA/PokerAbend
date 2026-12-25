@@ -1,4 +1,5 @@
 // Plattform für mehrere Spiele: Spielart beim Erstellen und Beitreten, Ereignisse nur an den Richtigen, Speichern mit Spielart.
+// Ein Ablauf an einem Server: Die Tests bauen aufeinander auf und laufen nur in dieser Reihenfolge (node:test hält sie ein), nicht einzeln.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';

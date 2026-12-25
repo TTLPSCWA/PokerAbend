@@ -4,7 +4,7 @@
 // Eine Zeile gilt ganz oder gar nicht (Prüfsumme, laufende Nummer, Inhalt). Bricht der Server mitten im Schreiben ab, bleibt höchstens eine
 // unfertige letzte Zeile, und die war noch niemandem bestätigt.
 import { createHash, randomBytes } from 'node:crypto';
-import { close, closeSync, copyFileSync, fdatasync, fstatSync, ftruncateSync, open, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, writeSync } from 'node:fs';
+import { close, closeSync, copyFileSync, fdatasync, fstatSync, fsync, ftruncateSync, open, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 
 const VERSION = 1;
@@ -18,23 +18,26 @@ const contentOf = (row) => (row[16] === ' ' && checksum(row.slice(17)) === row.s
 
 /** unsafe(): Die Festplatte hat eine schon angehängte Zeile vielleicht nicht angenommen. Dann gehört alles in eine neue Datei. */
 export function createJournal(dir, { unsafe = () => {} } = {}) {
-  const pathOf = (id) => join(dir, `leaderboard.journal-${id}`);
+  const pathOf = (id) => join(dir, `leaderboard.journal-${id}`), board = join(dir, 'leaderboard.json');
   let current = null; // { path, length, entries }: hier wird angehängt
 
-  // Das Rundenende wartet nicht auf die Festplatte: Gegen einen Stromausfall sichert der Server jede Zeile gleich danach nebenher.
-  let syncing = false, again = false;
-  function syncSoon() {
-    if (syncing) { again = true; return; }
-    syncing = true; again = false;
-    const journal = current;
+  // Das Rundenende wartet nicht auf die Festplatte: Gegen einen Stromausfall sichert der Server jede Datei gleich danach nebenher, eine nach der anderen.
+  const due = new Set();
+  let syncing = null;
+  function syncSoon(path) {
+    if (path) due.add(path);
+    if (syncing || !due.size) return;
+    [syncing] = due; due.delete(syncing);
     const done = (error) => {
-      syncing = false;
-      if (error && journal === current) {
+      const last = syncing; syncing = null;
+      if (error && last !== dir && (last === current?.path || last === board)) { // der Ordner selbst lässt sich nicht überall öffnen
         if (error.code !== 'ENOENT') console.error('Journal der Bestenliste nicht gesichert:', error.message);
         unsafe();
-      } else if (again && current) syncSoon();
+      }
+      syncSoon();
     };
-    open(journal.path, 'r+', (error, fd) => (error ? done(error) : fdatasync(fd, (failed) => close(fd, () => done(failed)))));
+    const folder = syncing === dir;
+    open(syncing, folder ? 'r' : 'r+', (error, fd) => (error ? done(error) : (folder ? fsync : fdatasync)(fd, (failed) => close(fd, () => done(failed)))));
   }
   /** Ein neues Journal wieder verwerfen, weil es oder leaderboard.json sich nicht schreiben ließ */
   const discard = (id) => { try { rmSync(pathOf(id), { force: true }); } catch { /* verwaist, der nächste Start räumt es weg */ } };
@@ -50,8 +53,9 @@ export function createJournal(dir, { unsafe = () => {} } = {}) {
       for (const row of rows) { const content = contentOf(row); if (content) found.set(...content); else damaged++; }
       if (unfinished) found.set(...unfinished); // nur das Zeilenende fehlt
       const head = found.get(0);
-      if (head?.version !== VERSION || head.id !== id) return { entries: [], problem: 'unbekanntes Format' };
-      const numbers = [...found.keys()].sort((a, b) => a - b).slice(1);
+      if (head && (head.version !== VERSION || head.id !== id)) return { entries: [], problem: 'unbekanntes Format' };
+      if (!head) damaged = Math.max(damaged, 1); // Zu welchem Stand sie gehört, sagt auch der Dateiname. Was lesbar ist, zählt
+      const numbers = [...found.keys()].sort((a, b) => a - b).filter(Boolean);
       damaged = Math.max(damaged, (numbers.at(-1) || 0) - numbers.length);
       return { entries: numbers.map((number) => found.get(number)), problem: damaged ? `${damaged} beschädigte Zeilen` : null };
     },
@@ -63,8 +67,11 @@ export function createJournal(dir, { unsafe = () => {} } = {}) {
       return id;
     },
     discard,
-    /** Ab jetzt an diese Datei anhängen (null: an keine) */
-    use(id) { current = id && { path: pathOf(id), length: rowOf(0, { version: VERSION, id }).length, entries: 0 }; },
+    /** Ab jetzt an diese Datei anhängen (null: an keine). leaderboard.json nennt sie seit eben */
+    use(id) {
+      current = id && { path: pathOf(id), length: rowOf(0, { version: VERSION, id }).length, entries: 0 };
+      if (id) { syncSoon(board); syncSoon(dir); }
+    },
     entries: () => current?.entries || 0,
     /** Hängt eine Zeile an. Nach einem Fehler gilt sie als nicht geschrieben, der nächste Versuch überschreibt den Rest. */
     append(content) {
@@ -76,7 +83,7 @@ export function createJournal(dir, { unsafe = () => {} } = {}) {
         for (let done = 0; done < row.length;) done += writeSync(fd, row, done, row.length - done, current.length + done);
       } finally { closeSync(fd); }
       current.length += row.length; current.entries++;
-      syncSoon();
+      syncSoon(current.path);
     },
     /** Löscht alle Journale bis auf die genannten. Was sich nicht löschen lässt, liest trotzdem niemand mehr. */
     remove(keep = []) {

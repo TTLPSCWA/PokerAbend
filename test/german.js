@@ -19,3 +19,5 @@ export const germanWords = (text) => (String(text).match(/\p{L}{3,}/gu) || []).f
 export const german = (text) => germanWords(text).length > 0;
 /** Kein einziges Wort des Textes ist deutsch */
 export const foreign = (text) => { const words = String(text).match(/\p{L}{3,}/gu) || []; return words.length > 0 && words.every((word) => !de.has(word.toUpperCase().replaceAll('ß', 'SS'))); };
+/** Eigennamen in den mitgelieferten Fragen und Aufgaben der Partyspiele, auf Englisch heißen sie genauso */
+export const QUESTION_NAMES = ['Zugspitze', 'Brocken', 'Harz', 'Feldberg', 'Matterhorn', 'Nürburgring', 'Nordschleife', 'Fürth', 'Bundesliga', 'Deutschmark', 'Google', 'Tagesschau', 'Tatort', 'Duckburg'];

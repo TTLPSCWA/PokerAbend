@@ -146,8 +146,9 @@ export class VariantRoom extends TurnRoom {
     return steps;
   }
   finishIfWon() {
-    if (this.challenge || this.colorChoice) return false;
-    const alive = this.alive(), winner = alive.length === 1 ? alive[0] : alive.find((id) => !this.hands[id].length);
+    const alive = this.alive();
+    if (alive.length > 1 && (this.challenge || this.colorChoice)) return false; // erst die offene Entscheidung. Ist nur noch einer da, hat er gewonnen
+    const winner = alive.length === 1 ? alive[0] : alive.find((id) => !this.hands[id].length);
     if (!winner) return false;
     this.win(winner); return true;
   }
@@ -202,6 +203,7 @@ export class VariantRoom extends TurnRoom {
     return c[1] === 'w' ? 50 : 20;
   }
   win(id) {
+    this.challenge = this.colorChoice = null;
     const points = this.alive().filter((p) => p !== id).reduce((n, p) => n + this.hands[p].reduce((s, c) => s + this.cardPoints(c), 0), 0) + Object.keys(this.eliminated).length * 250;
     this.matchScores[id] = (this.matchScores[id] || 0) + points;
     const target = this.variant === 'no-mercy' ? 1000 : 500; this.matchOver = this.matchScores[id] >= target;

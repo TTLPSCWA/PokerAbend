@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -18,6 +18,7 @@ import { brokenDisk } from './helpers/broken-disk.js';
 import { startServer } from './helpers/server.js';
 import { connected, socketClients, until } from './helpers/socket.js';
 
+const root = fileURLToPath(new URL('..', import.meta.url));
 const account = (n) => (n + 0xabc).toString(16).padStart(32, '0'), roundId = (n) => (n * 0x9e3779b1).toString(16).padStart(16, '0');
 const NAMES = ['Anna', 'Zoë', '🦉 „Uhu“', 'a\\b "c"', '<b>', '__proto__', '17', 'ß\u2028', 'Ben\n2'];
 const fullFile = (dir) => (existsSync(join(dir, 'leaderboard.json')) ? readFileSync(join(dir, 'leaderboard.json'), 'utf8') : null);
@@ -104,8 +105,10 @@ test('Im Betrieb wächst nur das Journal, zusammengefasst wird nach der festgele
   const sizes = [];
   for (let n = 1; n <= 32; n++) { round(n)(lb); lb.save(); sizes.push([JSON.parse(fullFile(dir)).journal, readFileSync(active(dir), 'utf8').split('\n').length - 2]); }
   assert.deepEqual([...new Set(sizes.map(([id]) => id))].map((id) => sizes.filter((row) => row[0] === id).map((row) => row[1])), [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [0, 1]]);
-  assert.equal(journals(dir).length, 2, 'das vorige bleibt für eine laufende Sicherung liegen');
+  assert.equal(journals(dir).length, 4, 'die vorigen bleiben für eine laufende Sicherung liegen');
   lb.save(); assert.equal(readFileSync(active(dir), 'utf8').split('\n').length, 3, 'ohne neue Runde keine neue Zeile');
+  clock.time += 11 * 6e4; lb.setRoundHidden(roundId(1), true); lb.save();
+  assert.equal(journals(dir).length, 2, 'nach zehn Minuten sind sie weg, bis auf das gerade ersetzte');
   lb.close();
   assert.equal('journal' in JSON.parse(fullFile(dir)), false, 'nach regulärem Beenden sieht die Datei aus wie ohne Journal');
   open(dir); assert.deepEqual(readdirSync(dir), ['leaderboard.json'], 'der nächste Start räumt auf');
@@ -201,8 +204,9 @@ test('Beschädigtes Journal: Was lesbar ist, bleibt; der Rest wird gemeldet und 
   const { dir, rows } = afterRounds(t, 6), file = active(dir), log = quiet(t);
   const ids = () => { const lb = open(dir, { journal: false }); return [1, 2, 3, 4, 5, 6].map((n) => (lb.round(roundId(n)) ? n : 0)).filter(Boolean); };
   const broken = rows.with(3, rows[3].replace('"win":true', '"win":false'));
+  const other = afterRounds(t, 2).rows[0]; // lesbarer Kopf eines anderen Journals
   for (const [content, kept, message] of [[broken, [1, 2, 3, 5, 6], '1 beschädigte Zeilen'], [rows.toSpliced(2, 2), [1, 2, 5, 6], '2 beschädigte Zeilen'],
-    [rows.with(0, 'x'), [1], 'unbekanntes Format'], [['', ...rows], [1, 2, 3, 4, 5, 6], '1 beschädigte Zeilen']]) {
+    [rows.with(0, 'x'), [1, 2, 3, 4, 5, 6], '1 beschädigte Zeilen'], [rows.with(0, other), [1], 'unbekanntes Format'], [['x'], [1], '1 beschädigte Zeilen'], [['', ...rows], [1, 2, 3, 4, 5, 6], '1 beschädigte Zeilen']]) {
     writeFileSync(file, content.join('\n') + '\n'); log.mock.resetCalls();
     assert.deepEqual(ids(), kept);
     assert.deepEqual(messages(log), [`Journal der Bestenliste nicht lesbar: ${message}`]);
@@ -249,6 +253,20 @@ test('Verschwindet das Journal im Betrieb oder wird es gekürzt, steht nach der 
   }
 });
 
+test('Wird leaderboard.json im Betrieb von außen gelöscht, gekürzt oder ersetzt, geht wie ohne Journal keine Runde verloren', (t) => {
+  const older = (file) => { const { journal, ...rest } = JSON.parse(readFileSync(file, 'utf8')); void journal; writeFileSync(file, JSON.stringify(rest)); };
+  const script = (file) => { assert.equal(spawnSync(process.execPath, ['scripts/leaderboard-journal.mjs', join(file, '..')], { cwd: root }).status, 0); };
+  const sameTime = (file) => { const { atime, mtime } = statSync(file); older(file); utimesSync(file, atime, mtime); };
+  for (const damage of [(file) => rmSync(file), (file) => writeFileSync(file, readFileSync(file).subarray(0, 100)), older, sameTime, script]) {
+    const { dir, lb } = afterRounds(t, 4), log = quiet(t);
+    damage(join(dir, 'leaderboard.json')); round(9)(lb); lb.save();
+    assert.deepEqual(messages(log), ['Journal der Bestenliste ersetzt: leaderboard.json wurde von außen verändert']);
+    round(8)(lb); lb.save(); assert.equal(messages(log).length, 1, 'danach geht es normal weiter');
+    assert.equal(open(dir).roundCount(), 6, 'auch nach einem Absturz'); // ohne lb.close()
+    log.mock.restore();
+  }
+});
+
 test('Von einer gescheiterten Zeile bleibt nichts übrig, auch wenn die nächste kürzer ist', (t) => {
   for (const share of [0.9, 1]) { // abgebrochen oder ganz geschrieben und trotzdem als Fehler gemeldet
     const dir = testDirectory(t, 'lb-journal-'), journal = createJournal(dir), id = journal.create();
@@ -264,10 +282,15 @@ test('Gelöschte Konten und Statistiken stehen danach in keiner Datei mehr', (t)
   const everything = (dir) => readdirSync(dir).map((name) => readFileSync(join(dir, name), 'utf8')).join('\n');
   for (const [erase, trace] of [[(lb) => { lb.forgetAccounts([account(1)]); lb.save(); }, account(1)], [(lb) => lb.statsDelete({ owners: null, game: 'poker' }), roundId(3)]]) {
     const { dir, lb } = afterRounds(t, 7, { compactAfter: 3 });
-    assert.equal(journals(dir).length, 2); assert.ok(everything(dir).includes(trace));
+    assert.ok(journals(dir).length >= 2); assert.ok(everything(dir).includes(trace));
     erase(lb);
     assert.ok(!everything(dir).includes(trace)); assert.equal(journals(dir).length, 1);
   }
+  // Auch nach einem Absturz und ohne Schalter: Das übernommene Journal nennt das Konto noch
+  const { dir } = afterRounds(t, 7), lb = open(dir, { journal: false });
+  assert.ok(lb.recovered && everything(dir).includes(account(1)));
+  lb.forgetAccounts([account(1)]); lb.save();
+  assert.ok(!everything(dir).includes(account(1))); assert.deepEqual(readdirSync(dir), ['leaderboard.json']);
 });
 
 test('Eine ältere Version schreibt zwischendurch weiter: Beim nächsten Start kommt aus dem Journal dazu, was ihr fehlte', (t) => {
@@ -291,7 +314,7 @@ test('Eine Sicherung im laufenden Betrieb ergibt immer einen Stand, den es gab, 
   const events = Array.from({ length: 14 }, (_, i) => ({ time: Date.UTC(2026, 9, 1) + i * 6e4, apply: round(i + 1) })), expected = expectedStates(t, events);
   const dir = testDirectory(t, 'lb-journal-'), lb = open(dir), seen = [new Map()], backup = testDirectory(t, 'lb-sicherung-');
   for (const { time, apply } of events) { clock.time = time; apply(lb); lb.save(); seen.push(new Map(readdirSync(dir).map((name) => [name, readFileSync(join(dir, name))]))); }
-  for (let from = 1; from < seen.length; from++) for (let to = from; to < seen.length && to <= from + 3; to++) for (const boardFirst of [true, false]) {
+  for (let from = 1; from < seen.length; from++) for (let to = from; to < seen.length && to <= from + 9; to++) for (const boardFirst of [true, false]) {
     for (const name of readdirSync(backup)) rmSync(join(backup, name));
     for (const name of seen[from].keys()) { // das Verzeichnis liest sie am Anfang, die Dateien nacheinander
       const content = seen[(name === 'leaderboard.json') === boardFirst ? from : to].get(name);
@@ -312,7 +335,6 @@ test('Sicherung der Adminseite: Zurückgespielt ist der Stand von damals wieder 
 });
 
 // ---------- Echte Prozesse ----------
-const root = fileURLToPath(new URL('..', import.meta.url));
 test('Vor dem Wechsel zu einer älteren Version nach einem Absturz: Das Skript bringt alles in eine Datei', (t) => {
   const { dir, expected } = afterRounds(t, 5);
   const run = (...args) => { const { status, stdout, stderr } = spawnSync(process.execPath, ['scripts/leaderboard-journal.mjs', ...args], { cwd: root, encoding: 'utf8' }); return [status, stdout + stderr]; };

@@ -59,7 +59,7 @@ Der Aufwand am Rundenende hängt damit an der Größe der Datei. Mit 50.000 Rund
 | Ausblenden, Zusammenführen, Übernehmen, Löschen | Die ganze Datei sofort. Der Abzeichenstand wird dabei verworfen wie immer. |
 | Server regulär beendet | Die ganze Datei ohne das Feld `journal`, Zeichen für Zeichen dieselbe wie ohne Journal |
 
-**Reihenfolge beim Zusammenfassen:** neues Journal anlegen, `leaderboard.json` atomar ersetzen, altes Journal liegen lassen. Bis zum Ersetzen gelten alte Datei und altes Journal. Das vorige Journal verschwindet erst beim nächsten Mal oder beim nächsten Start: Eine Sicherung im Betrieb liest die Dateien nacheinander und hat vielleicht gerade noch die alte `leaderboard.json` erwischt. Nur wenn jemand Konten oder Statistiken löscht, verschwinden alle alten Journale sofort.
+**Reihenfolge beim Zusammenfassen:** neues Journal anlegen, `leaderboard.json` atomar ersetzen, altes Journal liegen lassen. Bis zum Ersetzen gelten alte Datei und altes Journal. Ersetzte Journale bleiben noch zehn Minuten oder bis zum nächsten Start liegen: Eine Sicherung im Betrieb liest die Dateien nacheinander und hat vielleicht gerade noch eine alte `leaderboard.json` erwischt. Nur wenn jemand Konten oder Statistiken löscht, verschwinden alle alten Journale sofort.
 
 ### Wenn etwas schiefgeht
 
@@ -68,9 +68,9 @@ Der Aufwand am Rundenende hängt damit an der Größe der Datei. Mit 50.000 Rund
 | Absturz | Der nächste Start liest beide Dateien und übernimmt jede Zeile genau einmal, mit und ohne Schalter. |
 | Absturz mitten in einer Zeile | Die Prüfsumme passt nicht. Die Zeile war noch niemandem bestätigt und zählt nicht. |
 | Festplatte voll, Schreibfehler | Der Server versucht die ganze Datei. Geht auch das nicht, bleiben die Runden im Speicher vorgemerkt und werden wie bisher alle zwei Sekunden neu versucht. |
-| Journal im Betrieb gelöscht oder gekürzt | Die nächste Runde schreibt die ganze Datei. |
-| Beschädigte Zeile mitten im Journal, Journal fehlt beim Start | Was lesbar ist, zählt. Der Server meldet es im Protokoll und hebt eine Kopie als `….unlesbar-<Zeit>` auf. |
-| Stromausfall | Jede Zeile wird gleich nach dem Schreiben im Hintergrund auf die Festplatte gesichert. Verloren gehen kann höchstens, was in diesem Augenblick geschrieben wurde. Ohne Journal entscheidet das Betriebssystem, wann die Datei wirklich auf der Festplatte liegt. |
+| `leaderboard.json` oder Journal im Betrieb gelöscht, gekürzt oder ersetzt | Die nächste Runde schreibt die ganze Datei. Es gilt, was der Server im Speicher hat, wie ohne Journal. |
+| Beschädigte Zeile im Journal, auch die erste, oder Journal fehlt beim Start | Was lesbar ist, zählt. Der Server meldet es im Protokoll und hebt eine Kopie als `….unlesbar-<Zeit>` auf. |
+| Stromausfall | Jede Zeile und nach dem Zusammenfassen auch `leaderboard.json` werden gleich danach im Hintergrund auf die Festplatte gesichert. Verloren gehen kann höchstens, was in diesem Augenblick geschrieben wurde. Ohne Journal entscheidet das Betriebssystem, wann die Datei wirklich auf der Festplatte liegt. |
 
 ### Zurück zu einer älteren Version
 

@@ -88,8 +88,10 @@ test('Gegenseitig: vor der Vergabe sieht niemand Begriffe, der Schreiber kennt n
   assert.throws(() => r.word(ids[1], 'x'), /zu kurz/);
   assert.throws(() => r.word(ids[1], 'Spieler2'), /Mitspieler/);
   assert.throws(() => r.word(ids[1], 'der große Spieler3'), /Mitspieler/);
+  const target = r.targetOf[ids[0]];
   r.expire(); // Zeit um: der Rest wird aus der Kategorie ergänzt
   assert.equal(r.stage, 'play');
+  assert.equal(r.words[target], 'Geheimwort1', 'was schon geschrieben ist, bleibt');
   assert.ok(ids.every((id) => r.words[id]));
   r.dispose();
 });

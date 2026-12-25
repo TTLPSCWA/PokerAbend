@@ -8,7 +8,7 @@
   const WAIT = 250;  // So lange darf ein Knopf gesperrt sein, etwa bis der Server antwortet. Danach rückt der Fokus auf seinen Bereich.
   const GRACE = 350; // So lange nimmt ein Knopf keine Taste an, auf den der Fokus von selbst gerückt ist.
   const trails = new Map(); // Ansicht → zuletzt benutzte Bedienelemente, das neueste vorn
-  let keyboard = false, last = null, standing = null, quietUntil = 0, waiting = 0, again = 0, tried = 0;
+  let keyboard = false, typing = false, last = null, standing = null, quietUntil = 0, waiting = 0, again = 0, tried = 0, scrolledAway = false;
 
   const shown = (el) => (el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : el.getClientRects().length > 0);
   const usable = (el) => !!el && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]') && shown(el);
@@ -41,7 +41,7 @@
     if (!own) for (above = el.parentElement; above && above !== root && !above.id && !marks(above).length;) above = above.parentElement;
     const same = own ? selector(el) : `${above && above !== root ? selector(above) + ' ' : ''}${el.localName}`;
     const all = [...root.querySelectorAll(same)], text = own ? null : label(el), named = all.filter((x) => label(x) === text);
-    return { same, kind: own && !el.id ? kindOf(el) : null, text, areas, count: all.length, nth: all.indexOf(el), named: named.indexOf(el), at: middle(el) };
+    return { was: new WeakRef(el), same, kind: own && !el.id ? kindOf(el) : null, text, areas, count: all.length, nth: all.indexOf(el), named: named.indexOf(el), at: middle(el) };
   }
 
   // Der Bereich, in dem das Bedienelement lag. null: Er ist zugeklappt, etwa eine Seitenleiste.
@@ -68,14 +68,28 @@
     return near ? { el: near, exact: false } : null;
   }
 
-  function focus(el) {
-    el.focus({ preventScroll: true });
+  /** Ragt das Element aus einem scrollbaren Bereich heraus? */
+  function cutOff(el) {
     const r = el.getBoundingClientRect();
     for (let p = el.parentElement; p; p = p.parentElement) {
       if (getComputedStyle(p).overflow === 'visible') continue;
       const c = p.getBoundingClientRect();
-      if (r.top < c.top - 1 || r.left < c.left - 1 || r.bottom > c.bottom + 1 || r.right > c.right + 1) { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); break; }
+      if (r.top < c.top - 1 || r.left < c.left - 1 || r.bottom > c.bottom + 1 || r.right > c.right + 1) return true;
     }
+    return false;
+  }
+  function focus(el, was) {
+    const away = scrolledAway; // wer mit Rad oder Finger woanders hingeschoben hat, liest dort: nur den Fokus setzen, nicht die Ansicht zurückziehen
+    el.focus({ preventScroll: true });
+    if (was) caret(was, el);
+    if (!away && cutOff(el)) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    scrolledAway = away;
+  }
+  /** Schreibmarke und Auswahl des alten Felds übernehmen, sonst stünde das nächste Zeichen vor dem schon getippten Text */
+  function caret(was, el) {
+    if (was === el || !el.matches(TYPING) || el.matches('select')) return;
+    if (was.selectionStart !== null && el.selectionStart !== null) el.setSelectionRange(was.selectionStart, was.selectionEnd, was.selectionDirection);
+    else { const { value } = el; el.value = ''; el.value = value; } // Zahlenfelder verraten ihre Schreibmarke nicht: ans Ende
   }
   // Nichts Passendes da, etwa weil die anderen dran sind: Der Fokus wartet auf dem Bereich, damit die Tabulatortaste dort weitergeht
   function stand(area) {
@@ -98,7 +112,7 @@
         // Rückt der Fokus auf einen anderen Knopf oder erst nach einer Pause zurück, gilt eine Taste, die gerade gedrückt wird, noch nicht für ihn
         if (!next.exact || standing) quietUntil = performance.now() + GRACE;
         standing = null; clearTimeout(waiting); waiting = 0;
-        focus(next.el);
+        focus(next.el, next.exact && record.was.deref());
         return;
       }
       if (late && standing !== area) stand(area);
@@ -111,8 +125,15 @@
     const el = document.activeElement;
     return !el || el === document.body || el === standing || !el.isConnected || el.matches(':disabled') || !!el.closest('[hidden], [inert], dialog:not([open])');
   }
+  /** Am Handy: Zeichnet sich das Feld neu, in dem gerade getippt wird, bleibt es offen. Sonst ginge mitten im Wort die Bildschirmtastatur zu. */
+  function keepTyping() {
+    const root = view(), record = trails.get(root)?.[0], field = record && twin(record, root);
+    typing = usable(field) && field.matches(TYPING);
+    if (typing) focus(field, record.was.deref());
+  }
   function check() {
-    if (!keyboard || !lost()) return;
+    if (!keyboard && !typing || !lost()) return;
+    if (!keyboard) { keepTyping(); return; }
     // Läuft ein Echtzeitspiel, ändert sich die Seite laufend. Nach dem ersten Versuch genügt es, alle 100 ms nachzusehen.
     const next = tried + 100 - performance.now();
     if ((standing || waiting) && next > 0) { again ||= setTimeout(() => { again = 0; check(); }, next); return; }
@@ -123,6 +144,7 @@
   document.addEventListener('focusin', (e) => {
     const el = e.target, root = el.matches?.(CONTROL) && viewOf(el);
     if (!root || el === standing) return;
+    scrolledAway = false;
     standing = null; clearTimeout(waiting); waiting = 0; last = root;
     const record = describe(el), before = (trails.get(root) || []).filter((r) => r.same !== record.same || r.nth !== record.nth);
     trails.set(root, [record, ...before].slice(0, 6));
@@ -132,14 +154,22 @@
     if (!e.relatedTarget) queueMicrotask(() => {
       if (document.activeElement !== document.body || !document.hasFocus()) return;
       if (!usable(el)) check(); // ausgeblendet, ohne dass sich die Seite neu gezeichnet hat
-      else if (root) trails.set(root, []); // absichtlich verlassen, etwa damit am Handy die Tastatur zugeht: nichts zurückholen
+      else if (root) { trails.set(root, []); typing = false; } // absichtlich verlassen, etwa damit am Handy die Tastatur zugeht: nichts zurückholen
     });
   });
-  document.addEventListener('pointerdown', () => { keyboard = false; }, true);
-  // Hilfsmittel lösen einen Knopf ohne Taste und ohne Zeiger aus
-  document.addEventListener('click', (e) => { if (e.isTrusted && !e.detail) keyboard = true; }, true);
+  document.addEventListener('pointerdown', () => { keyboard = typing = false; }, true);
+  document.addEventListener('input', (e) => { typing = !!e.target.matches?.(TYPING); }, true);
+  document.addEventListener('submit', () => { typing = false; }, true);
+  // Hilfsmittel lösen einen Knopf ohne Taste und ohne Zeiger aus. Bleibt der Fokus dabei in einem Textfeld, hat nur die Eingabetaste der
+  // Bildschirmtastatur das Formular abgeschickt: Holte die Seite das Feld zurück, verdeckte die Tastatur gleich die nächste Frage.
+  document.addEventListener('click', (e) => { if (e.isTrusted && !e.detail && !document.activeElement?.matches(TYPING)) keyboard = true; }, true);
+  document.addEventListener('scroll', () => {
+    const el = document.activeElement;
+    if (keyboard && el?.matches(CONTROL)) scrolledAway = cutOff(el);
+  }, { capture: true, passive: true });
   document.addEventListener('keydown', (e) => {
     if (!e.target.matches?.(TYPING) || e.key === 'Tab' || matchMedia('(pointer: fine)').matches) keyboard = true; // sonst tippt da vielleicht nur die Bildschirmtastatur
+    if (e.key === 'Enter' && !e.target.matches?.('textarea')) typing = false; // abgeschickt
     if (e.key === 'Tab' && waiting && lost()) restore(true); // von dort geht es gleich weiter
     // Eine gehaltene Taste löst nur einmal aus. Sonst träfe die Wiederholung nach dem Neuzeichnen schon den nächsten Knopf.
     if (e.key !== 'Enter' && e.key !== ' ' || !e.target.matches?.(PRESSED) || e.key === ' ' && e.target.matches(TYPING)) return;

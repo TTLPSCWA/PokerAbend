@@ -2,6 +2,21 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.40.0 – 25. Dezember 2026
+
+- **Runde starten:** In neun Spielen konnte der Knopf gesperrt bleiben, obwohl genug Leute am Tisch saßen, zum Beispiel bei Skat, Doppelkopf, Hearts, Scrabble und Omaha Hi-Lo.
+- **Nur zuschauen:** Wer Skat, Doppelkopf, Hearts, Stichmeister oder Backgammon eröffnet und selbst nur zuschaut, hat jetzt den Knopf für das nächste Spiel. Bisher blieb der Tisch nach dem ersten stehen.
+- **Poker im Hintergrund:** Lag ein Pokertisch länger in einem Tab im Hintergrund, konnte der Browser stehen bleiben. Das passiert nicht mehr.
+- **Tippen:** Zeichnet sich der Tisch neu, während du schreibst, geht es an derselben Stelle weiter, und am Handy bleibt die Bildschirmtastatur offen. Nach dem Senden geht sie zu, damit du die nächste Frage siehst.
+- **Ansicht:** Hast du den Tisch mit dem Mausrad verschoben, springt er beim Zug der anderen nicht mehr zurück.
+- **Monopoly Junior:** Nach 300 Zügen gewinnt, wer das meiste Geld hat. Bisher konnte eine Partie endlos laufen.
+- **UNO No Mercy:** Verlässt jemand während einer Farbwahl den Tisch und nur einer bleibt übrig, hat der gewonnen. Bisher ging es dann nicht weiter.
+- **Wer bin ich?:** „Irland“ zählt nicht mehr als „Polen“. Seit 3.39.0 galt ein anderer Begriff als richtig, wenn er auf Englisch fast gleich aussieht. Und läuft beim Schreiben der Zettel die Zeit ab, bleiben die fertigen erhalten.
+- **Verbindung:** Trennt der Server die Verbindung, kommt die Seite von allein zurück. Wer ohne Verbindung einen Tisch eröffnet oder beitritt, erfährt es sofort.
+- **Einzelspiele auf Zeit:** Läuft die Zeit ab, während du auf der Startseite bist, zählt dein Stand. Bisher konnte dabei die Verbindung abreißen.
+- **Schlagfertig:** In Aufgaben mit Lücke steht kein „&nbsp;“ mehr.
+- **Weniger Stocken:** Rechnet der Computer bei Hex oder startet jemand die erste Runde Wortjagd, laufen die anderen Tische weiter.
+
 ## 3.39.0 – 25. Dezember 2026
 
 - **Englisch:** Jetzt sind auch Abzeichen, Regeln der Varianten, Tickets, Abendplanung, Rückblicke, Konto, Einstellungen, Roadmap und die Verwaltung übersetzt, samt Fehlermeldungen, Tooltips und Rückfragen. Namen und alles, was jemand selbst schreibt, bleiben, wie sie sind.

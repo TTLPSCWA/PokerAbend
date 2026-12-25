@@ -80,7 +80,7 @@ Fehler, die niemand am Tisch sieht, stehen mit Grund in der Liste `INTERNAL` in 
 | --- | --- |
 | Namen, Chat, Antworten, eigene Fragen und Begriffe, Tickets, Kommentare | Von Menschen geschrieben. Nichts davon wird nachgeschlagen |
 | Admin-Protokoll, Änderungsprotokoll, Verlauf und Spielstände aus älteren Versionen | Bleiben, wie sie geschrieben wurden |
-| Antworten der Computer in Schlagfertig und Wer hat das gesagt? | Eine mitgeschickte Übersetzung würde verraten, dass sie vom Computer sind |
+| Antworten der Computer in Schlagfertig und Wer hat das gesagt?, Zettel der Computer in Wer bin ich? („Gegenseitig“) | Eine mitgeschickte Übersetzung würde verraten, dass sie vom Computer sind |
 | Wörter in Scrabble und Wortjagd auf Deutsch | Das Spiel verwendet deutsche Wörter. Wortjagd lässt sich beim Eröffnen auf Englisch stellen |
 | Straßen, Orte und Gebiete auf den Spielbrettern, Quellen der Fakten in Lügenbaron und Schätzmeister | Eigennamen |
 | Kurze Einblendungen und Hinweise am Rand | Behalten die Sprache, in der sie erschienen, und verschwinden nach wenigen Sekunden |

@@ -124,7 +124,7 @@ function partyGame(def) {
   const kit = kitGame({
     id: def.id, get name(){return def.name;}, get rules(){return def.rules;}, get short(){return def.short;}, intro: def.intro,
     lobby: def.lobby,
-    keepMain: def.keepMain, noBots: def.noBots,
+    keepMain: def.keepMain, noBots: def.noBots, onHide: def.onHide,
     roundWord: 'Partie', direction: false, ring: false,
     look: (S) => (S.g?.past || []).length ? [{ title: I18n.t('Frühere Runden'), note: I18n.t('Die Auflösungen der Fragen davor.'), html: (S.g.past || []).slice().reverse().map((p) => I18n.html`<details><summary>Frage ${p.q}</summary>${def.reveal({ ...S, g: { ...S.g, ...p, stage: 'reveal' } })}</details>`).join('') }] : [],
     house: () => [],
@@ -150,7 +150,7 @@ function partyGame(def) {
     // Die Aktionsleiste wird nur neu gezeichnet, wenn sich daran etwas ändert – sonst ginge getippter Text verloren
     dockKey(S) {
       const G = S.g || {};
-      return [S.phase, S.roundNo, S.you?.inRound, S.you?.playing, S.you?.isHost, G.stage, G.sub, G.q, G.canAnswer, S.players.filter((p) => p.seated).length, def.dockState?.(S) ?? ''].join('|');
+      return [G.stage, G.sub, G.q, G.canAnswer, def.dockState?.(S) ?? ''].join('|');
     },
     sounds(S, prev) {
       if (S.g?.stage === 'reveal' && prev.g?.stage !== 'reveal') return 'drum';

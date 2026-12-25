@@ -25,7 +25,7 @@ function round(t) {
   ranked.freeze(room, ['a', 'b', 'c']);
   const won = { ids: ['a', 'b', 'c'], entries: [{ name: 'Anna', win: true, points: 0 }, { name: 'Ben', win: false, points: 12 }, { name: 'Bot 1', win: false, points: 30 }] };
   const table = () => leaderboard.table('maumau', 'all').map(({ name, played, wins, points }) => ({ name, played, wins, points })).sort((x, y) => x.name.localeCompare(y.name));
-  return { accounts, leaderboard, ranked, room, results, won, anna, table };
+  return { dir, accounts, leaderboard, ranked, room, results, won, anna, table };
 }
 const titles = (news) => news.map(({ name, accountId, badges }) => [name, accountId, badges.map((badge) => badge.id)]);
 
@@ -40,6 +40,15 @@ test('Menschen kommen in die Bestenliste, mit Konto oder über den Namen; neue A
   ranked.freeze(room, ['a', 'b', 'c']);
   assert.deepEqual(results.record(room, won), [], 'dieselben Abzeichen kommen nicht noch einmal');
   assert.equal(table()[0].played, 2);
+});
+
+test('Gemeldete Abzeichen und ihr Zeitpunkt sind gespeichert, bevor der Tisch sie sieht; ohne Variante gilt „Klassisch“', (t) => {
+  const { dir, room, results, won, anna, leaderboard } = round(t);
+  delete room.variant;
+  const shown = results.record(room, won).find(({ accountId }) => accountId === anna.id).badges.map((badge) => badge.id);
+  assert.deepEqual(Object.keys(createAccountStore(dir).get(anna.id).achievements).sort(), [...shown].sort(), 'ein Neustart in diesem Augenblick verliert nichts');
+  assert.equal(leaderboard.table('maumau', 'all').length, 2);
+  assert.equal(createLeaderboard(dir).table('maumau', 'all').length, 2);
 });
 
 test('Jede Runde zählt genau einmal: ohne laufende Runde und nach einer wiederholten Meldung wird nichts erwartet', (t) => {

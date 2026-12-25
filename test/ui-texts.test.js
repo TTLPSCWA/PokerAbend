@@ -34,7 +34,7 @@ const KEEPS = [
   ['public/datenschutz.js', /^Datenschutz · /, 'Seitentitel, der englische steht daneben'],
   ['server/admin/admin.js', /^BESTENLISTE ZURÜCKSETZEN$/, 'Bestätigungstext, den der Server genau so verlangt'],
   ['public/games/monopoly/themes.js', /./, 'Prüfung einer Design-Datei, steht nur in der Konsole'], ['public/games/monopoly/theme-manifest.js', /./, 'Prüfung einer Design-Datei, steht nur in der Konsole'],
-  ['public/games/theme-worlds/registry.js', /./, 'Prüfung einer Design-Datei, steht nur in der Konsole'], ['public/assets/', /./, 'mitgelieferte Physik-Bibliothek'], ['public/material/index.js', /./, 'Namen und Fehler der Materialbibliothek, nur im Code'],
+  ['public/games/theme-worlds/registry.js', /./, 'Prüfung einer Design-Datei, steht nur in der Konsole'], ['public/material/index.js', /./, 'Namen und Fehler der Materialbibliothek, nur im Code'],
 ];
 // Ein kleines Wort kann Kennung oder Text sein. Diese sind Kennungen: Seiten, Reiter, Klassen, Effekte, Klänge, Browserereignisse
 const IDS = new Set((`abend altstadt amor anklage anzeige auftauchen aussehen aussetzen auto bedienung bestenliste betrieb blindmode brett danach daten datenschutz eieruhr einstellungen einzelspieler erfindung erfolge favoriten fehler festnahme feuer

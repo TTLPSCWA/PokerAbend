@@ -48,7 +48,9 @@ test('Platzierungspunkte, Gleichstände, Zuschauer und doppelte Ergebnis-Meldung
   room.result = { players: ids, winners: [ids[2]], points: { [ids[0]]: 0, [ids[1]]: 20, [ids[2]]: 40, [ids[3]]: 10 } };
   recordProgramResult(room);
   const shown = publicProgram(room);
-  assert.equal(shown.status, 'done'); assert.deepEqual(shown.winners, ['Ben']);
+  assert.equal(shown.status, 'done'); assert.deepEqual(shown.winners, ['Ben']); assert.ok(shown.endedAt >= shown.startedAt);
+  assert.deepEqual(shown.standings.map(({ name, points }) => [name, points]), [['Ben', 7], ['Cara', 6], ['Anna', 5], ['David', 3]]);
+  assert.equal(room.log.at(-1).text, 'Abendprogramm „Unser Abend“ beendet: Anna 5 · Ben 7 · Cara 6 · David 3');
   assert.equal(shown.standings.find((p) => p.name === 'Ben').points, 7);
   assert.throws(() => nextProgramStep(room, host), /Programm/);
   room.dispose();
@@ -65,6 +67,74 @@ test('Team-Duell: feste Zuordnung, zwei Teams und gemeinsame Gesamtwertung', () 
   const shown = publicProgram(room);
   assert.deepEqual(shown.teams.map((t) => t.points), [6, 4]); assert.deepEqual(shown.winners, ['Team 1']);
   assert.throws(() => normalizeProgram({ ...config('team'), entries: [{ game: 'werwolf' }] }), /eignet/);
+  room.dispose();
+});
+
+// QC-F-1230: Verzweigungen, deren Ausfall bisher kein Test bemerkte
+test('Grenzen gelten einschließlich: Leben, Brett-Runden und Teams mit nur einer Seite', () => {
+  for (const [mode, key, min, max] of [['survival-abend', 'lives', 1, 5], ['party-brett', 'boardRounds', 2, 12]]) {
+    const at = (value) => normalizeProgram({ ...config(mode), [key]: value })[key];
+    assert.deepEqual([at(min), at(max)], [min, max]);
+    for (const bad of [min - 1, max + 1, 2.5, '3']) assert.throws(() => at(bad), /^Error: Wähle /, `${key} ${bad}`);
+  }
+  const { room, ids, host } = setup();
+  for (const side of ['a', 'b']) {
+    configureProgram(room, host, { ...config('team'), teams: Object.fromEntries(ids.map((id) => [id, side])) });
+    assert.throws(() => beginProgram(room, host), /Beide Teams brauchen/, `alle in Team ${side}`);
+  }
+  room.dispose();
+});
+
+test('Beginnen und Fortsetzen: nur ein vorbereitetes Programm, nie während einer Partie, nie mit zu wenigen; nur „Mix“ mischt', () => {
+  const { room, ids, host } = setup(2), three = [...config().entries, { game: 'zahlenreihe' }];
+  assert.throws(() => beginProgram(room, host), /Bereite zuerst/, 'ohne Programm');
+  assert.deepEqual(['abend', 'mix'].map((mode) => normalizeProgram({ ...config(mode), name: ' ' }).name), ['Unser Spieleabend', 'Unser Party-Abend']);
+  const orders = (mode) => { configureProgram(room, host, { ...config(mode), entries: three }); return new Set(Array.from({ length: 60 }, () => beginProgram(room, host).plan.map((entry) => entry.game).join())); };
+  assert.deepEqual([...orders('playlist')], ['schaetzmeister,zahlenzoo,zahlenreihe']);
+  assert.ok(orders('mix').size > 1);
+  assert.equal(publicProgram(room).startedAt, null);
+  assert.throws(() => beginProgram(room, ids[1]), /Host/);
+  room.partyProgram = beginProgram(room, host);
+  assert.equal(typeof publicProgram(room).startedAt, 'number');
+  assert.throws(() => nextProgramStep(room, ids[1]), /Host/);
+  assert.throws(() => beginProgram(room, host), /Bereite zuerst/, 'läuft schon');
+  room.seats = [ids[0]];
+  assert.throws(() => nextProgramStep(room, host), /braucht 2–\d+ Mitspieler; es sitzen 1 am Tisch/);
+  room.seats = [...ids]; room.partyProgram = { ...room.partyProgram, status: 'ready' };
+  room.start(host);
+  assert.throws(() => beginProgram(room, host), /Bereite zuerst/, 'eine Partie läuft');
+  assert.throws(() => nextProgramStep(room, host), /läuft noch/);
+  room.dispose();
+});
+
+test('Survival-Abend: ein Ergebnis von Ausgeschiedenen zählt nicht', () => {
+  const { room, ids, host } = setup(3);
+  configureProgram(room, host, { ...config('survival-abend'), lives: 2 }); room.partyProgram = beginProgram(room, host);
+  room.partyProgram.lives[ids[2]] = 0;
+  room.result = { players: ids, winners: [ids[2]], points: { [ids[0]]: 5, [ids[1]]: 1, [ids[2]]: 99 } };
+  assert.equal(recordProgramResult(room), true);
+  assert.deepEqual(room.partyProgram.results[0].raw, { [ids[0]]: 5, [ids[1]]: 1 });
+  assert.deepEqual(room.partyProgram.lives, { [ids[0]]: 2, [ids[1]]: 1, [ids[2]]: 0 });
+  room.dispose();
+});
+
+test('Gespeicherte Programme: jede unmögliche Angabe wird verworfen, ein vollständiger Stand kommt unverändert zurück', () => {
+  const { room, ids, host } = setup(2);
+  configureProgram(room, host, config()); room.partyProgram = beginProgram(room, host);
+  room.result = { players: ids, winners: [ids[0]], points: { [ids[0]]: 10, [ids[1]]: 5 } }; recordProgramResult(room);
+  room.partyProgram.ruleAnnouncement = { index: 0, game: 'schaetzmeister', rule: 'double' };
+  const good = JSON.parse(JSON.stringify(room.partyProgram)), restored = (change) => { const data = structuredClone(good); change(data); return restoreProgram(data); };
+  assert.deepEqual(restored(() => {}), good);
+  const wrong = {
+    'unbekannter Modus': (d) => { d.config.mode = 'x'; }, 'unbekannter Stand': (d) => { d.status = 'x'; }, 'Plan fehlt': (d) => { d.plan = null; }, 'Plan zu lang': (d) => { d.plan = Array.from({ length: 13 }, () => d.plan[0]); }, 'Plan leer': (d) => { d.plan = []; d.results = []; delete d.ruleAnnouncement; },
+    'unbekanntes Spiel im Plan': (d) => { d.plan[1] = { game: 'gibt-es-nicht', settings: {} }; }, 'Mitspieler fehlen': (d) => { d.roster = null; }, 'zu viele Mitspieler': (d) => { d.roster = Array.from({ length: 31 }, (_, i) => ({ id: String(i), name: 'Gast' })); }, 'Mitspieler doppelt': (d) => { d.roster[1].id = d.roster[0].id; }, 'Mitspieler ohne Namen': (d) => { delete d.roster[0].name; }, 'Mitspieler ohne Kennung': (d) => { d.roster[0].id = 7; }, 'leerer Mitspieler': (d) => { d.roster[0] = null; },
+    'Ergebnisse fehlen': (d) => { d.results = null; }, 'zu viele Ergebnisse': (d) => { d.results = Array.from({ length: 13 }, () => d.results[0]); }, 'Ergebnis doppelt': (d) => { d.results.push(d.results[0]); }, 'Ergebnis außerhalb des Plans': (d) => { d.results[0].index = 2; }, 'Ergebnis davor': (d) => { d.results[0].index = -1; }, 'Ergebnis ohne Punkte': (d) => { d.results[0].points = null; }, 'leeres Ergebnis': (d) => { d.results[0] = null; },
+    'Punktestand fehlt': (d) => { d.scores = null; }, 'Punktestand als Text': (d) => { d.scores[ids[0]] = '2'; }, 'gemerkte Einstellungen fehlen': (d) => { d.saved = null; }, 'Station als Text': (d) => { d.index = '0'; }, 'Station davor': (d) => { d.index = -1; }, 'Station danach': (d) => { d.index = 2; },
+    'Ansage ohne Station': (d) => { d.ruleAnnouncement.index = null; }, 'Ansage davor': (d) => { d.ruleAnnouncement.index = -1; }, 'Ansage danach': (d) => { d.ruleAnnouncement.index = 2; }, 'Ansage zu anderem Spiel': (d) => { d.ruleAnnouncement.game = 'zahlenzoo'; }, 'unbekannte Zusatzregel': (d) => { d.ruleAnnouncement.rule = 'x'; }, 'wartet auf andere Station': (d) => { d.awaitingRule = true; d.index = 1; },
+  };
+  for (const [name, change] of Object.entries(wrong)) assert.equal(restored(change), null, name);
+  const old = [(d) => { delete d.id; }, (d) => { d.id = 'alt'; }].map((change) => restored(change).id);
+  assert.match(old[0], /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/); assert.equal(old[0], old[1], 'ein alter Stand bekommt immer dieselbe Nummer');
   room.dispose();
 });
 

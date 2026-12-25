@@ -33,14 +33,15 @@ function soloGame(def) {
     };
     return c;
   }
-  async function submit(payload) {
+  /** auto: am Ende der Spielzeit von selbst. Lehnt der Server das ab, wartet es auf den nächsten Stand, statt es mit jedem Bild zu wiederholen. */
+  async function submit(payload, auto = false) {
     if (kit.S?.gamePaused) return;
     if (submitted) return;
     submitted = true;
-    const r = await send('solo', { payload });
-    if (r?.ok) { sfx?.('chips'); return; }
+    const r = await (parked ? attempt : send)('solo', { payload }); // auf der Startseite ohne Meldung
+    if (r?.ok) { if (!parked) sfx?.('chips'); return; }
     submitted = false; // die Meldung zeigt send()
-    if (r?.lost) unsure = kit.S;
+    if (r?.lost || auto) unsure = kit.S;
   }
   function refresh(c) {
     const area = $('#so-area');
@@ -48,18 +49,22 @@ function soloGame(def) {
     const sg = def.sig(c);
     if (area.dataset.sig !== sg) { area.dataset.sig = sg; area.innerHTML = def.render(c); }
   }
+  // Wer während der Spielzeit auf die Startseite geht, kann weiterspielen, wenn er rechtzeitig zurück ist. Sonst gibt ein Spiel mit Zeitfenster
+  // seinen Stand am Ende auch von dort ab, statt null Punkte zu zählen. So lange bleibt der Platz besetzt (parkRoom in core.js).
+  let handedIn = null;
+  const awaited = (S) => !!(S && !S.gamePaused && session?.game === def.id && S.g?.stage === 'write') && (!parked || def.timed && (submitted ? !!handedIn : ctxOf(S).canPlay));
   function loop() {
     raf = 0;
     const S = kit?.S;
-    if (!S || S.gamePaused || session?.game !== def.id || S.g?.stage !== 'write' || document.hidden) return;
+    if (document.hidden) return;
+    if (!awaited(S)) { handedIn?.(); handedIn = null; return; }
     const c = ctxOf(S);
     if (c.round && c.canPlay) {
       refresh(c);
-      if (def.timed && c.t >= c.G.playMs && socket.connected) submit(def.payload(c));
+      if (def.timed && c.t >= c.G.playMs && socket.connected) submit(def.payload(c), true).then(() => { handedIn?.(); handedIn = null; });
     }
     raf = requestAnimationFrame(loop);
   }
-  // Bleibt auch bei geparktem Tisch aktiv: Spiele mit Zeitfenster geben den Stand am Ende von selbst ab, sonst zählt die Runde null Punkte.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !raf) raf = requestAnimationFrame(loop); });
 
   const kit = partyGame({
@@ -91,6 +96,7 @@ function soloGame(def) {
     afterRender(S) {
       if (!S.gamePaused && S.g?.stage === 'write' && !raf) raf = requestAnimationFrame(loop);
     },
+    onHide: () => (def.timed && awaited(kit.S) && ctxOf(kit.S).canPlay ? new Promise((resolve) => { handedIn = resolve; }) : undefined),
   });
   kit.on(document, 'keydown', (e) => {
     const S = kit.S;

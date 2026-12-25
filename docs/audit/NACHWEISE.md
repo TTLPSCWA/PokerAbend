@@ -873,3 +873,80 @@ Handyprofil, Prozessor vierfach gebremst, 1,6 Mbit/s, Median aus 6 Ladevorgänge
 - **Falsch bestätigt:** Der Test für den Rückblick als Datei prüfte eine Antwort mit Status 500 (QC-F-1206).
 
 Offen bleibt die sprachliche Abnahme durch einen Menschen. Kein Test merkt, ob ein Satz holprig klingt oder ein Fachbegriff danebenliegt.
+
+### Nachlauf 3.39.0
+
+- **Volle CI:** [Lauf 51782803244](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51782803244) auf `611970e`. Alle 21 Jobs grün, 32 Minuten, 3.122 Node-Tests, 2.211 Browser-Tests (Desktop 1.020, Handy 947, Firefox 117, WebKit 127), 1.501 übersprungen, kein zweiter Versuch.
+- **Langzeitlauf:** [Lauf 51782803269](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51782803269), 45 Minuten. Alle 1.354 Browser-Prüfungen bestanden, 6 davon im zweiten Versuch. Der Störungstest beendete 95 von 96 Spielen, Monopoly Junior lief endlos (QC-F-1209).
+- Die sechs zweiten Versuche waren Fehler der Messung, kein einziger lag an der Seite (QC-F-1239): Der Kontrast wurde zwischen zwei Bildern gemessen, ein Ergebnis lag über dem Tisch, „Matterhorn“ galt als deutsches Wort.
+
+## Lauf 37 – Übergreifende Prüfung der Reihe (RF-20)
+
+Zwei unabhängige Prüfer bekamen je eine eigene Kopie von 3.39.0 und daneben 3.35.4. Der eine nahm sich den Server vor, der andere die Seite im Browser. Beide lasen die Änderungen und stellten jeden Verdacht nach. Sie fanden zusammen 15 Fehler und mehrere schwache Tests. Den Rest fanden eigene Messungen.
+
+### Gefundene Fehler
+
+„Neu“ heißt: durch RF-14 bis RF-19 entstanden.
+
+| Fehler | Seit | Vorher | Jetzt |
+| --- | --- | --- | --- |
+| Monopoly Junior zu zweit endet nie (QC-F-1209) | alt | 106 von 4.000 Partien nach 5.000 Zügen offen | 0 von 10.000, nach 300 Zügen ist Schluss |
+| UNO No Mercy steht, wenn der Vorletzte während einer Farbwahl geht (QC-F-1210) | alt | der Letzte bleibt allein am Zug | 6.000 Zufallsrunden enden |
+| Wer bin ich: Ein anderer, ähnlich klingender Begriff gilt als richtig (QC-F-1211) | neu, 3.39.0 | 36 verwechselbare Paare | 0 |
+| Poker: Fliegende Einsätze verdoppeln sich mit jeder Straße, im Hintergrund ohne Ende (QC-F-1225) | alt | 8.190 Elemente nach 12 Wechseln, dann steht der Tab | höchstens 24, im Hintergrund keines |
+| „Runde starten“ bleibt nach dem Hinsetzen gesperrt (QC-F-1223) | alt | in 9 Spielen | in keinem der 96 |
+| Schaut der Host nur zu, kommt das Match nach dem ersten Blatt nicht weiter (QC-F-1224) | alt | in 5 Spielen kein Knopf | Knopf in der Leiste |
+| Weitergetippte Zeichen landen vorn im Feld (QC-F-1226) | neu, 3.38.0 | aus 12 und 5 wird 512 | 125 |
+| Handy: Nach dem Senden springt der Fokus zurück ins Feld (QC-F-1227) | neu, 3.38.0 | Tastatur verdeckt die nächste Frage | bleibt zu |
+| Eine mit dem Rad verschobene Ansicht springt zurück (QC-F-1228) | neu, 3.38.0 | bei jedem Zug der anderen | bleibt |
+| „&nbsp;“ steht als Text in Schlagfertig (QC-F-1229) | neu, 3.39.0 | bei jeder Aufgabe mit Lücke | Lücke |
+| Zeitspiel läuft ab, während man auf der Startseite ist (QC-F-1231) | alt | 162 Anfragen, dann trennt der Server | eine Abgabe |
+| Trennt der Server, verbindet sich die Seite nicht neu (QC-F-1232) | alt | bis zum Neuladen tot | nach 2 s wieder da |
+| Ein Rechenprozess startet nicht (QC-F-1219) | alt | die Ausnahme beendet den Server | der Bot zieht ohne Rechnen |
+| Der Hex-Bot hält alle Tische an (QC-F-1221) | alt | bis 81 ms je Zug | bis 10 ms, dieselben Züge |
+| Wortjagd hält beim ersten Start alle Tische an (QC-F-1222) | alt | 343 bis 806 ms, 76 MB | 50 bis 71 ms, 11 MB |
+
+Dazu vier Fälle im Journal der Bestenliste, das im Auslieferungszustand aus ist (QC-F-1214 bis 1217), zwei beim Verteilen eigener Begriffe (QC-F-1212, 1213), und Kleineres (QC-F-1218, 1220, 1233 bis 1236).
+
+### Langzeit
+
+| Messung | Umfang | Ergebnis |
+| --- | --- | --- |
+| Server: Tische öffnen, spielen, schließen | 960 Tische aller 96 Spiele, 24 gleichzeitig | Speicher 75,7 → 77,2 MB, danach gleich. Kein Raum, kein Timer, keine Verbindung übrig |
+| Server: Verzögerung dabei | dieselben 960 | 99 % unter 5 ms |
+| Seite: am selben Tisch bleiben | 90 Spiele, 10 bis 60 s im Schnellgang, bis 39 Runden | Speicher höchstens +0,3 MB, Elemente, Zuhörer und Tonausgaben gleich |
+| Seite im Hintergrund: Der Browser zeichnet nicht, keine Animation wird fertig | 60 Spiele | vorher Poker ohne Grenze und 6 nimmt! mit jeder Reihe, jetzt kein Zuwachs |
+| Idle-Spiele: 8 Stunden offen, gestellte Uhr | alle drei | 3,5 → 4,4 MB nach 2.700 bis 4.600 Abfragen, Elemente und Zuhörer gleich |
+
+### Spielregeln und Zustände
+
+- **Alt gegen neu mit gleichem Zufall:** 281 von 281 Partien zwischen 3.35.4 und 3.40.0 Schritt für Schritt gleich. Danach 62 von 64, nur das Labyrinth weicht ab, dort ist der Bot seit 3.37.1 gewollt anders.
+- **Zuschauer:** In 94 Spielen bietet die Seite Zuschauern nur Ansicht (Zoom, Verlauf, Drehen). Keinen einzigen Knopf lehnt der Server ab.
+- **Die Prüfer versuchten vergeblich:** Punkte doppelt oder gar nicht zu verbuchen (16.000 Zufallsschritte, 400 Wechsel zwischen 3.35.4 und 3.39.0, volle Festplatte), fremde Namen als HTML auszugeben (alle 96 Spiele in beiden Sprachen), gespeicherte Spiele in der einen oder anderen Richtung zu verlieren (115 Varianten).
+
+### Tests
+
+- **Eingebaute Fehler:** Ein Werkzeug verdreht in 26 Modulen, fast alle vom Server, einzelne Bedingungen und schaut, ob ein Test es merkt. Vieles blieb unbemerkt, vor allem bei der Prüfung gespeicherter Dateien und beim Abendprogramm. Jede dieser Prüfungen hat jetzt einen eigenen Fall: 127 unmögliche Angaben in Planungen, Tickets, Programmen und Rückblicken (QC-F-1230). Was bleibt, ist gleichwertig, zum Beispiel eine Grenze, die nur den Zeitpunkt eines Aufräumens verschiebt.
+- **Zusicherungen gezählt:** 15 Untertests liefen durch, ohne etwas zu prüfen. Sechs weitere Tests waren auch mit dem Fehler grün, den sie finden sollten (QC-F-1241).
+- **Reihenfolge gewürfelt:** 16 Tests in 7 Dateien bauen aufeinander auf. Das ist Absicht, sie teilen sich einen Server. Es steht jetzt am Anfang der Datei (QC-F-1242).
+- **Übersprungen:** Von 1.501 gehören 1.356 zu den langen Prüfungen, die einmal pro Woche laufen. 139 laufen auf dem jeweils anderen Gerät. Sechs sind alte Aufnahmen vom Stand vor einem Umbau.
+- **Fliegende Teile:** Chips, Karten und Konfetti hängen lose auf der Seite. Eine Quelltextregel verlangt jetzt bei jedem Push, dass sie im Hintergrund gar nicht erst starten oder ein eigener Timer sie wegräumt. Ein wöchentlicher Rundgang durch alle Tische im Hintergrund war auch ausprobiert (91 Spiele, 8 Minuten). Er blieb mit dem alten, fehlerhaften Stand grün und kam deshalb nicht dazu.
+- **Echte Knöpfe:** `hostRoom` und `fullTable` nehmen Platz und starten jetzt über die Aktionsleiste statt über den Server. So laufen alle Browser-Tests und die langen Prüfungen durch dieselbe Tür wie ein Mensch.
+- **Die alten Testdateien:** Der Versuch aus RF-13, sie gegen den neuen Code laufen zu lassen, war an einer automatischen Sicherheitsprüfung gescheitert. Diesmal lief ein gewöhnlicher Aufruf in einer eigenen Kopie ohne Sperre durch. 228 Dateien von 3.34.33, dem Stand vor RF-01, mit 2.531 Tests: 2.458 grün, 4 übersprungen, 69 rot. Rot sind sie, weil ihr Gerüst Bausteine nicht lädt, die es damals nicht gab, weil eine Funktion heute anders heißt oder weil sich etwas mit Absicht geändert hat, etwa die Übernahme alter Fabrikstände. 54 davon gibt es heute unter demselben Namen, alle grün. Eine Regression war nicht dabei.
+
+### Architektur
+
+- 648 Module, kein Kreis in den Importen. 15 doppelte Blöcke mit 261 Zeilen wie vor der Reihe.
+- `public/i18n-en.js` wuchs von 205 auf 272 KB. Es lädt nur, wenn jemand Englisch liest.
+- Der Schlüssel, nach dem eine Aktionsleiste neu gezeichnet wird, stand in 14 Spielen und Baukästen mit denselben Angaben. Diese Angaben kennt jetzt der gemeinsame Baukasten.
+- Die zwei letzten Alteinträge ohne eigenen Befund sind zugeordnet (QC-F-1246 bis 1249). Was die Discord-Anmeldung betrifft, wartet auf eine Freigabe.
+
+### Abschluss
+
+- Schnelltest: 2.890 von 2.890. Die neuen Tests sind mit 3.39.0 rot.
+- Volle CI und Langzeitlauf laufen mit dem Commit von 3.40.0 und sind bei GitHub unter ihm zu finden.
+- Offen bleiben QC-F-1103 (Ursache unbekannt), QC-F-1145 (das Journal schaltet der Betreiber ein), QC-F-1053 und QC-F-1247 (Discord-Anmeldung, brauchen eine Freigabe).
+
+### Nicht geprüft
+
+Echtes iOS-Safari, Bildschirmtastatur und Screenreader. Der Weg über das echte Discord. Windows. Ein echter Stromausfall. Firefox und WebKit laufen nur in der CI.

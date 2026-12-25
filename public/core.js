@@ -143,8 +143,9 @@ const toastFailure = (r, fallback) => toast(refusalText(r, fallback), true);
 // Anfrage an den Server. Reißt die Verbindung vor der Antwort ab, kommt diese nie mehr: dann { ok: false, lost: true }, und ob die Anfrage
 // noch angekommen ist, zeigt erst der nächste Stand. Eine Anfrage ohne Verbindung geht mit der nächsten Verbindung hinaus.
 const unanswered = new Map(); // abbrechen → ist die Anfrage schon unterwegs?
-socket.on('connect', () => { for (const lose of unanswered.keys()) unanswered.set(lose, true); });
-socket.on('disconnect', () => { for (const [lose, sent] of unanswered) if (sent) lose(); });
+let offline = false; // Verbindung verloren. Gleich nach dem Laden der Seite steht sie auch noch nicht, dann geht eine Anfrage einfach mit ihr hinaus.
+socket.on('connect', () => { offline = false; for (const lose of unanswered.keys()) unanswered.set(lose, true); });
+socket.on('disconnect', () => { offline = true; for (const [lose, sent] of unanswered) if (sent) lose(); });
 function request(event, data = {}) {
   return new Promise((resolve) => {
     const finish = (r) => { unanswered.delete(lose); resolve(r); }, lose = () => finish({ ok: false, lost: true });
@@ -152,11 +153,12 @@ function request(event, data = {}) {
     socket.emit(event, data, finish);
   });
 }
-// Aktion am Tisch, jede Absage wird gemeldet. Ohne Verbindung gleich ablehnen: Gesammelte Aktionen kämen beim Wiederverbinden alle auf einmal
-// und vor der Rückkehr an den Tisch an. Ab 40 bremst der Server, und man verlöre den Platz.
+// Anfrage auf einen Klick hin. Ohne Verbindung gleich ablehnen: Gesammelte Klicks kämen beim Wiederverbinden alle auf einmal und vor der Rückkehr
+// an den Tisch an. Ab 40 bremst der Server, und man verlöre den Platz.
+const attempt = (event, data) => (offline ? Promise.resolve({ ok: false, error: 'Keine Verbindung. Versuch es gleich noch einmal.' }) : request(event, data));
+// Aktion am Tisch, jede Absage wird gemeldet
 async function send(event, data = {}) {
-  if (session && !parked && !socket.connected) { toast('Keine Verbindung. Versuch es gleich noch einmal.', true); return { ok: false }; }
-  const r = await request(event, data);
+  const r = await attempt(event, data);
   if (r?.lost) socket.once('connect', () => toast('Verbindung war kurz weg. Schau nach, ob deine Aktion angekommen ist.', true));
   else if (!r?.ok) toastFailure(r);
   return r;
@@ -517,12 +519,13 @@ function lookMoves(moves, { filter = null, n = 10, detail = null } = {}) {
 // Home-Knopf oben links in jedem Spiel: Startseite mit Platz behalten, oder den Tisch ganz verlassen
 const homeButtonHTML = () => I18n.html`<button class="home-btn" data-home="open" title="Zur Startseite" aria-label="Zur Startseite">${svg('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>')}<span>Start</span></button>`;
 // Platz behalten: der Server behandelt uns wie bei einem Verbindungsabbruch (Zug-Timer, Pause), der Tisch steht unter „Weiterspielen“
+// onHide() liefert ein Promise, wenn das Spiel erst noch etwas abgibt (Zeitspiele): So lange bleibt der Platz besetzt.
 function parkRoom() {
   if (!session || parked) return;
   parked = true;
-  current?.onHide?.();
+  const { code } = session, park = () => { if (parked && session?.code === code) socket.emit('park', {}); }, finished = current?.onHide?.();
   announce('');
-  socket.emit('park', {});
+  if (finished) finished.then(park); else park();
   showHub();
 }
 // Tisch endgültig verlassen: Token vergessen, Server räumt die Runde auf (und schließt den Raum, wenn niemand mehr da ist)
@@ -562,6 +565,7 @@ async function returnToRoom() {
   showRoom();
 }
 window.addEventListener('popstate', () => {
+  if (typeof showHub !== 'function') return; // die Seite lädt noch, hub.js liest die Adresse gleich selbst
   const code = roomCodeFromUrl();
   if (!code) {
     if (hubVisible()) return; // nur eine Seite der Startseite (Hash) – das zeichnet hub.js
@@ -623,8 +627,13 @@ socket.on('connect', () => {
   syncRoomNotice();
   if (session && !parked) socket.emit('join', { code: session.code, token: session.token }, (r) => { if (!r?.ok) { toastFailure(r); leaveGame(); showLobby(); } });
 });
-socket.on('disconnect', () => { roomViewAudit?.invalidate(); if (session) $('#offline').hidden = false; syncRoomNotice(); });
-const toLogin = () => { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); };
+let dismissed = false; // diese Seite soll getrennt bleiben: anderer Tab, abgelaufene Anmeldung
+socket.on('disconnect', (reason) => {
+  roomViewAudit?.invalidate(); if (session) $('#offline').hidden = false; syncRoomNotice();
+  // Trennt der Server von sich aus, etwa nach zu vielen Anfragen, verbindet Socket.IO nicht von allein neu
+  if (reason === 'io server disconnect') setTimeout(() => { if (!dismissed) socket.connect(); }, 2000);
+});
+const toLogin = () => { dismissed = true; location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); };
 // Verbindung abgelehnt? Dann ist meist das Passwort-Cookie abgelaufen → zur Passwort-Seite
 socket.on('connect_error', async () => {
   try {
@@ -636,7 +645,7 @@ socket.on('connect_error', async () => {
 // Zugang doch noch gültig (z. B. anderes Gerät), schickt /login sofort zurück. Der Platz-Token bleibt gespeichert, damit
 // „Weiterspielen“ nach der Neuanmeldung den Platz wiederfindet (innerhalb der Offline-Frist).
 socket.on('auth-expired', toLogin);
-socket.on('replaced', () => { session = null; if (typeof CardWorlds !== 'undefined') CardWorlds.clear(); current?.onHide?.(); roomViewAudit?.invalidate(); document.body.innerHTML = I18n.html('<main class="lobby"><div class="lobby-felt"><h1 class="wordmark">Spieleabend</h1><p class="lobby-sub">Du spielst gerade in einem anderen Tab weiter. Diesen Tab kannst du schließen.</p></div></main>'); syncRoomNotice(); });
+socket.on('replaced', () => { session = null; if (typeof CardWorlds !== 'undefined') CardWorlds.clear(); dismissed = true; current?.onHide?.(); roomViewAudit?.invalidate(); document.body.innerHTML = I18n.html('<main class="lobby"><div class="lobby-felt"><h1 class="wordmark">Spieleabend</h1><p class="lobby-sub">Du spielst gerade in einem anderen Tab weiter. Diesen Tab kannst du schließen.</p></div></main>'); syncRoomNotice(); });
 socket.on('kicked', () => { if (session) store.set('poker:session:' + session.code, null); leaveGame(); toast(I18n.t('Der Host hat dich vom Tisch genommen'), true); showLobby(); });
 socket.on('state', (st) => {
   roomViewAudit?.received(st, socket);

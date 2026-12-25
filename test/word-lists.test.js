@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAMES } from '../games/index.js';
 import { WORDS, wordKey } from '../games/drawing.js';
-import { CATALOG, ENGLISH, matches, normalize } from '../games/wer-bin-ich/room.js';
-import { german } from './german.js';
+import { CATALOG, ENGLISH, normalize } from '../games/wer-bin-ich/room.js';
+import { PARTY_ENGLISH } from '../games/party-english.js';
+import { german, germanWords, QUESTION_NAMES } from './german.js';
 
 const NAMES = /^(?:Pumuckl|Bibi Blocksberg|Heidi|Hägar the Horrible|Emil of Lönneberga|Leberkäse|Currywurst|Schnitzel|Türkiye|Bratwurst|The Sams|Asterix|Obelix)$/; // heißen im Englischen auch so
 function table(game, names, settings = {}) {
@@ -16,6 +17,12 @@ function table(game, names, settings = {}) {
   return { room, ids, watcher: watcher.id };
 }
 
+test('Fragen und Aufgaben der Partyspiele: Auf Englisch steht außer Eigennamen kein deutsches Wort darin', () => {
+  const texts = Object.values(PARTY_ENGLISH).flatMap((table) => Object.values(table)).flatMap(({ en, unitEn }) => [en, unitEn].filter(Boolean));
+  assert.ok(texts.length > 423);
+  assert.deepEqual([...new Set(texts.flatMap(germanWords))].filter((word) => !QUESTION_NAMES.includes(word)), []);
+});
+
 test('Begriffe: jeder mitgelieferte Begriff hat eine englische Fassung, und kein deutsches Wort bleibt darin stehen', () => {
   const lists = JSON.parse(readFileSync(new URL('../games/wer-bin-ich/begriffe-en.json', import.meta.url), 'utf8'));
   assert.deepEqual(Object.keys(lists), Object.keys(CATALOG));
@@ -23,8 +30,25 @@ test('Begriffe: jeder mitgelieferte Begriff hat eine englische Fassung, und kein
   const all = [...ENGLISH.values()].flat().concat(WORDS.flatMap(([, en]) => en.split('/')));
   assert.ok(all.length > 700);
   assert.deepEqual(all.filter((text) => !text.trim() || text !== text.trim() || german(text) && !NAMES.test(text)), []);
-  // Zwei Begriffe derselben Kategorie dürfen sich nicht verwechseln lassen
-  for (const { words } of Object.values(CATALOG)) for (const word of words) for (const other of words) if (word !== other) assert.ok(!ENGLISH.get(word).some((en) => normalize(en) === normalize(ENGLISH.get(other)[0])), `${word} / ${other}`);
+});
+
+test('Wer bin ich: Wer einen anderen Begriff nennt, liegt daneben, auch wenn er in einer Sprache fast gleich klingt; Tippfehler zählen weiter', () => {
+  const { room, ids: [a, b, c] } = table('wer-bin-ich', ['Anna', 'Ben', 'Cem'], { mode: 'category', cats: ['tiere'] }), wrong = [];
+  const guess = (note, text) => {
+    room.english = {}; for (const id of [a, b, c]) room.give(id, note);
+    room.solved = []; room.q = room.gv = null; room.sub = 'ask'; room.turn = room.order.indexOf(a);
+    room.guess(a, text); return room.solved.includes(a);
+  };
+  try {
+    room.start(a);
+    for (const { words } of Object.values(CATALOG)) for (const note of words) {
+      for (const name of [note, ...ENGLISH.get(note)]) assert.ok(guess(note, name), `${note}: „${name}“ gilt`);
+      for (const other of words) if (other !== note && !ENGLISH.get(note).some((en) => normalize(en) === normalize(other))) for (const name of [other, ENGLISH.get(other)[0]]) if (guess(note, name) && ![note, ...ENGLISH.get(note)].some((text) => normalize(text) === normalize(name))) wrong.push(`${note} ← ${name}`);
+    }
+    assert.deepEqual(wrong, [], 'gilt als erraten, obwohl es ein anderer Begriff ist');
+    assert.equal(guess('Polen', 'Irland'), false); assert.equal(guess('Banane', 'Ananas'), false);
+    for (const [note, typo] of [['Elefant', 'Elefannt'], ['Schmetterling', 'Schmeterling'], ['Polen', 'Polandd'], ['Schmetterling', 'buterfly']]) assert.ok(guess(note, typo), `${typo} für ${note}`);
+  } finally { room.dispose(); }
 });
 
 test('Wer bin ich: englischer Zettel für alle, die ihn sehen dürfen, und Raten in beiden Sprachen', () => {
@@ -56,10 +80,22 @@ test('Wer bin ich: selbst geschriebene Begriffe bekommen keine Übersetzung, auc
     for (const id of ids) room.word(id, 'Elefant');
     assert.deepEqual(room.view(watcher).g.wordsEn, {});
     assert.equal(room.view(watcher).g.words[ids[0]], 'Elefant');
-    room.turn = 0;
-    room.guess(room.order[0], 'Elephant'); // zwei Tippfehler sind ohnehin erlaubt
-    assert.equal(matches('Elephant', 'Elefant'), true);
   } finally { room.dispose(); }
+});
+
+test('Wer bin ich, „Gegenseitig“: Springt der Computer ein, bleiben die geschriebenen Begriffe, und niemand sieht, welcher Zettel von ihm ist', () => {
+  for (const how of ['Uhr', 'Host', 'geht']) {
+    const { room, ids, watcher } = table('wer-bin-ich', ['Anna', 'Ben', 'Cem', 'Dora'], { mode: 'mutual' }), slow = ids[2], wrote = {};
+    try {
+      room.start(ids[0]);
+      for (const id of ids) if (id !== slow) { wrote[room.targetOf[id]] = `Zettel ${ids.indexOf(id)}`; room.word(id, wrote[room.targetOf[id]]); }
+      if (how === 'geht') { delete wrote[slow]; room.remove(slow); } else if (how === 'Host') GAMES['wer-bin-ich'].events.next(room, room.players.get(ids[0]), {}); else room.expire();
+      assert.equal(room.stage, 'play', how);
+      for (const [target, text] of Object.entries(wrote)) assert.equal(room.words[target], text, how);
+      assert.equal(room.order.filter((id) => !wrote[id]).length, 1); assert.ok(room.order.every((id) => room.words[id]));
+      for (const id of [...room.order, watcher]) assert.deepEqual(room.view(id).g.wordsEn, {}, how);
+    } finally { room.dispose(); }
+  }
 });
 
 test('Malen & Raten: Begriff in beiden Sprachen nur für die zeichnende Person, jede Bezeichnung zählt, eigene Begriffe bleiben', () => {

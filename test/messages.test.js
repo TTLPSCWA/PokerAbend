@@ -63,7 +63,7 @@ const fields = [...notOwned(BOARD.map((f) => f.name)), ...worlds.flatMap((w) => 
 const monopolyCards = [...EVENTS, ...CHEST].map((card) => card.text).concat(worlds.flatMap((w) => Object.values(w.cards || {}).flat())).map((text) => { let n = 0; return text.replace(/\{field:\d+\}/g, () => `{${n++}}`); });
 const OWN = []; // steht schon an anderer Stelle fest oder ist kein deutsches Wort
 // Fehler im Programm oder beim Start des Servers: Sie stehen im Protokoll und erscheinen an keinem Tisch
-const INTERNAL = new Set(['Ungültige Konfiguration für den lokalen Restore-Test', 'rate', 'Unsolvable warehouse', 'Invalid warehouse certificate', 'Keine Aufgabe erzeugt', 'Ungültige Computeraktion', 'site-access-expired',
+const INTERNAL = new Set(['Ungültige Konfiguration für den lokalen Restore-Test', 'leaderboard.json wurde von außen verändert', 'rate', 'Unsolvable warehouse', 'Invalid warehouse certificate', 'Keine Aufgabe erzeugt', 'Ungültige Computeraktion', 'site-access-expired',
   'TRUST_PROXY_PEERS benötigt einzelne IPv4- oder IPv6-Adressen.', 'Keine freie Game-ID gefunden', 'Ungültige Konto-ID', 'Ungültige externe Identität', 'unerwartete Struktur', // Start, Konten, Antwort von Discord
   // Prüfung gespeicherter Dateien beim Start: Die Datei bleibt liegen, die Seite meldet nur „nicht lesbar“
   'Planungsdatei ist nicht lesbar; vorhandene Datei bleibt erhalten', 'Ungültige Planungsdatei', 'Ungültiger Plan', 'Ungültige Termine', 'Ungültige Spiele', 'Ungültiger Vorschlag', 'Ungültige Stimmen', 'Ungültige Festlegung',

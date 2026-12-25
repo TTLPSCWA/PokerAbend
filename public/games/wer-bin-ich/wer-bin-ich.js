@@ -152,7 +152,7 @@
       const wait = g.sub === 'ask' && S.settings.nudge && S.turnId !== me ? I18n.html`<button class="btn btn-sm" data-g="wb-nudge" data-id="${esc(S.turnId)}">${nm(S, S.turnId)} anstupsen 👉</button>` : '';
       return `<div class="kg-acts">${wait}${host}</div>`;
     },
-    dockKey: (S) => `${S.phase}|${S.roundNo}|${S.you?.playing}|${S.players.filter((p) => p.seated).length}|${S.you?.inRound}|${S.you?.isHost}|${S.g?.stage}|${S.g?.sub}|${S.turnId}|${S.g?.q?.by}|${S.g?.q?.mine}|${S.g?.gv?.by}|${S.g?.gv?.mine}|${S.g?.hintReq?.by}|${S.g?.canHint}|${guessMode}|${S.g?.myDraft ?? ''}|${S.g?.solved?.includes(S.you?.id)}`,
+    dockKey: (S) => `${S.g?.stage}|${S.g?.sub}|${S.turnId}|${S.g?.q?.by}|${S.g?.q?.mine}|${S.g?.gv?.by}|${S.g?.gv?.mine}|${S.g?.hintReq?.by}|${S.g?.canHint}|${guessMode}|${S.g?.myDraft ?? ''}|${S.g?.solved?.includes(S.you?.id)}`,
     afterRender(S) { const g = S.g || {}; kit.focusInput('#wb-in', `${S.roundNo}:${g.stage}:${g.sub}:${S.turnId}:${g.hintReq?.for}:${guessMode}`); },
     hostExtra(S) {
       const off = S.phase === 'playing';

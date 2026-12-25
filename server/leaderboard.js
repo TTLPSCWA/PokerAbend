@@ -3,7 +3,7 @@
 // eine Namensänderung behält die Statistik. Einträge ohne Konto (alter Bestand, Clients ohne Cookie) bleiben unter dem Namen liegen
 // (Groß/Klein egal, Leerzeichen am Rand egal) und lassen sich einmalig einem Konto zuordnen (claimedBy) – das ist umkehrbar.
 // Eine Partie ist beim Poker eine Hand (Punkte = gewonnene/verlorene Chips), sonst eine Runde (Punkte der Runde).
-import { readFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync, copyFileSync, statSync } from 'node:fs';
 import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 import { scoreKey } from '../games/variants.js';
@@ -16,6 +16,7 @@ export const LEADERBOARD_SCHEMA = 3;
 export const RANK_PERIODS = ['week', 'month', 'all'];
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 const MAX_ROUNDS = 50000;
+const BACKUP_MS = 10 * 60 * 1000; // so lange liest eine Sicherung höchstens an diesen Dateien
 
 export const nameKey = (name) => String(name ?? '').trim().toLowerCase();
 const monthOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -24,12 +25,14 @@ const empty = () => ({ played: 0, wins: 0, points: 0 });
 // Ohne Journal wird nach jeder Runde die ganze Datei geschrieben. Die Zeile einer Runde entsteht dafür nur einmal: Gespeicherte Runden sind eingefroren,
 // und wer eine ändert, legt sie neu an.
 const savedRows = new WeakMap();
+/** Buffer.from() teilt sich für kurze Texte Blöcke von 8 KB mit allem, was gerade sonst entsteht. Wer eine Zeile behält, behielte jedes Mal den ganzen Block */
+function ownBuffer(text) { const row = Buffer.allocUnsafeSlow(Buffer.byteLength(text)); row.write(text); return row; }
 function rowOf(id, round) {
   if (!round || typeof round !== 'object') return Buffer.from(`,${JSON.stringify(id)}:${JSON.stringify(round)}`); // beschädigte Datei
   let row = savedRows.get(round);
   if (!row) {
     for (const part of [round, round.program, round.players, ...(Array.isArray(round.players) ? round.players : [])]) Object.freeze(part);
-    savedRows.set(round, row = Buffer.from(`,${JSON.stringify(id)}:${JSON.stringify(round)}`));
+    savedRows.set(round, row = ownBuffer(`,${JSON.stringify(id)}:${JSON.stringify(round)}`));
   }
   return row;
 }
@@ -88,6 +91,9 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
   let appending = false;          // Hängen wir an dieses Journal an? Nach einem Neustart erst wieder, wenn die ganze Datei geschrieben ist.
   let erased = false;             // Etwas ist endgültig gelöscht: Dann verschwindet auch das vorige Journal sofort.
   let compactAt = compactAfter;
+  const replaced = new Map();     // vorige Journale und seit wann es sie nicht mehr braucht
+  let written = null;             // woran sich leaderboard.json wiedererkennen lässt
+  const fingerprint = () => { const s = statSync(file, { bigint: true, throwIfNoEntry: false }); return s && `${s.ino} ${s.size} ${s.mtimeNs}`; };
   function count({ game, month, people }) {
     for (const { key, name, account, win, points } of people) {
       const p = (data.players[key] ||= account ? { name, games: {}, accountId: key } : { name, games: {} });
@@ -114,14 +120,20 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
     const id = journaling ? journal.create() : null;
     try { writeFileAtomic(file, fileContent(id ? { ...next, journal: id } : next)); }
     catch (error) { if (id) journal.discard(id); throw error; }
-    // Das vorige bleibt noch einmal liegen: Eine Sicherung im Betrieb hat vielleicht gerade die alte leaderboard.json gelesen.
-    if (id || erased) journal.remove(erased ? [id] : [id, active]);
+    // Vorige bleiben noch zehn Minuten liegen: Eine Sicherung im Betrieb hat vielleicht gerade eine alte leaderboard.json gelesen.
+    if (erased) replaced.clear(); else if (active) replaced.set(active, now().getTime());
+    for (const [old, since] of replaced) if (now().getTime() - since > BACKUP_MS) replaced.delete(old);
+    if (id || erased) journal.remove([id, ...replaced.keys()]);
     active = id; appending = !!id; journal.use(id);
+    if (id) written = fingerprint();
     whole = erased = false; fresh = []; compactAt = compactAfter;
   }
   /** Hängt die neuen Runden an. Geht das nicht, hilft die ganze Datei, und mit ihr beginnt ein neues Journal. */
   function append() {
-    try { journal.append(fresh); fresh = []; }
+    try {
+      if (fingerprint() !== written) throw new Error('leaderboard.json wurde von außen verändert'); // Dann passt das Journal nicht mehr dazu
+      journal.append(fresh); fresh = [];
+    }
     catch (error) { writeWhole(data); console.error('Journal der Bestenliste ersetzt:', error.message); return; }
     if (journal.entries() < compactAt) return;
     try { writeWhole(data); } // Die Runden stehen schon im Journal: Ein Fehler hier kostet nichts.
@@ -146,7 +158,6 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
   const recovered = active ? recover() : 0;
 
   const periodStart = (period) => (period === 'week' ? now().getTime() - WEEK_MS : period === 'month' ? new Date(now().getFullYear(), now().getMonth(), 1).getTime() : 0);
-  const inRange = (r, period) => r.at >= periodStart(period);
   // Wem gehört ein Eintrag? Einem Konto zugeordnete oder zusammengeführte Einträge zählen zu diesem Konto.
   const ownerOf = (key) => data.players[key]?.claimedBy || key;
   const nameOfOwner = (key) => data.players[ownerOf(key)]?.name ?? data.players[key].name;
@@ -344,9 +355,9 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
       return rows.sort((a, b) => b.at - a.at).slice(0, limit);
     },
     rankedTable(game = 'all', period = 'all', lowWins = false, { withOwner = false } = {}) {
-      const rows = new Map();
+      const rows = new Map(), since = periodStart(period);
       for (const r of data.rounds.values()) {
-        if (!r.ranked || r.hidden || !inRange(r, period) || (game !== 'all' && r.game !== game)) continue;
+        if (!r.ranked || r.hidden || !(r.at >= since) || (game !== 'all' && r.game !== game)) continue;
         for (const p of r.players) {
           if (!p.a || p.bot) continue;
           const owner = rankedOwner(p.a), row = rows.get(owner) || { name: '', played: 0, wins: 0, points: 0, placeSum: 0, at: 0 };
@@ -359,9 +370,9 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
     },
     // Wie viele Runden im Zeitraum nicht gewertet wurden und warum (für die ehrliche Anzeige)
     rankedSummary(game = 'all', period = 'all') {
-      const out = { ranked: 0, notRanked: 0, reasons: {} };
+      const out = { ranked: 0, notRanked: 0, reasons: {} }, since = periodStart(period);
       for (const r of data.rounds.values()) {
-        if (r.hidden || !inRange(r, period) || (game !== 'all' && r.game !== game)) continue;
+        if (r.hidden || !(r.at >= since) || (game !== 'all' && r.game !== game)) continue;
         if (r.ranked) out.ranked++; else { const k = r.reason || 'unbekannt'; out.notRanked++; out.reasons[k] = (out.reasons[k] || 0) + 1; }
       }
       return out;

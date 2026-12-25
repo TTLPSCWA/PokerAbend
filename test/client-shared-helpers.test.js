@@ -355,7 +355,7 @@ test('Zuhörer und Takte eines Kit-Spiels laufen nur in der sichtbaren Ansicht',
   closeView(); press(); assert.equal(heard.length, 12);
 });
 
-test('Pokerchips: Stapel nach Werten; der Einsatz fliegt in den Pot, bei ruhiger Anzeige nicht', () => {
+test('Pokerchips: Stapel nach Werten; der Einsatz fliegt in den Pot, bei ruhiger Anzeige und im Hintergrund nicht', () => {
   const flights = [], node = () => ({ style: {}, classList: { add() {}, remove() {} }, remove() {}, getBoundingClientRect: () => ({ left: 10, top: 20, width: 30, height: 10 }) });
   const pot = node(), bet = { ...node(), cloneNode: node };
   const context = i18nContext({ window: {}, prefs: { calm: false }, matchMedia: () => ({ matches: false }), requestAnimationFrame: (run) => run(), setTimeout() {} });
@@ -367,9 +367,19 @@ test('Pokerchips: Stapel nach Werten; der Einsatz fliegt in den Pot, bei ruhiger
   street(); assert.equal(flights.length, 1); assert.match(flights[0].style.transform, /translate/);
   context.prefs.calm = true; street();
   context.prefs.calm = false; context.matchMedia = () => ({ matches: true }); street();
+  context.matchMedia = () => ({ matches: false }); context.document.hidden = true; street();
   assert.equal(flights.length, 1);
   assert.doesNotMatch(read('public/games/five-card-draw/poker-chips.css'), /\.board \{/);
   assert.doesNotMatch(read('public/games/poker/poker.js'), /function chipStack\(/);
+});
+
+// Im Hintergrund liefert der Browser keine Bilder, und keine Animation wird fertig. Was erst danach verschwindet, bleibt dort liegen (QC-F-1225).
+test('Fliegende Teile: Wer etwas lose auf die Seite setzt, lässt das im Hintergrund oder räumt es mit einem eigenen Timer weg', () => {
+  const ownTimer = ['games/party-kit.js', 'games/poker/poker.js', 'games/schocken/schocken.js'];
+  const waits = { 'games/five-card-draw/poker-chips.js': 'games/five-card-draw/poker-chips.js', 'games/sechs-nimmt/sechs-nimmt.js': 'games/sechs-nimmt/sechs-nimmt.js', 'motion/lobby-life.js': 'games/kit.js' }; // Datei: wo die Abfrage steht
+  const loose = clients.filter((file) => /^(games|motion)\//.test(file) && /\bbody\.append(Child)?\(/.test(read('public/' + file)));
+  assert.deepEqual(loose.sort(), [...ownTimer, ...Object.keys(waits)].sort(), 'Neue Stelle: eine der beiden Arten wählen und hier eintragen');
+  for (const file of Object.values(waits)) assert.match(read('public/' + file), /if \(document\.hidden \|\||motionOff\(\) \|\| document\.hidden/, file);
 });
 
 test('Bedienleiste: Der erste Stand nach einer Wiederverbindung gibt sie frei, weitere Stände zeichnen nicht neu', () => {

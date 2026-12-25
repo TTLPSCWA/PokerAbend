@@ -6,6 +6,7 @@ const FOCUSABLE = 'a[href], button, input:not([type=hidden]), select, textarea, 
 
 // ---------- Kontrast ----------
 const collectTexts = ({ rootSelector, skip }) => {
+  const measured = window.measuredTexts = []; // für unchangedTexts
   const root = document.querySelector(rootSelector), canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const rgba = (color) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
@@ -45,12 +46,19 @@ const collectTexts = ({ rootSelector, skip }) => {
       const scale = svg && box.getScreenCTM ? Math.abs(box.getScreenCTM().a) || 1 : 1;
       // Ein deutlicher Rand oder Schatten um die Zeichen zählt wie ihr Hintergrund
       const edge = svg ? (s.paintOrder.startsWith('stroke') && parseFloat(s.strokeWidth) >= 2 ? rgba(s.stroke) : null) : s.paintOrder.startsWith('stroke') && parseFloat(s.webkitTextStrokeWidth) >= 1 ? rgba(s.webkitTextStrokeColor) : ((shadow) => (shadow && +shadow[2] >= 1 ? rgba(shadow[1]) : null))(/^(rgba?\([^)]+\)) 0px 0px (\d+)px.*,.*,/.exec(s.textShadow));
+      measured.push({ node, data: node.data, at: `${Math.round(r.left)} ${Math.round(r.top)}`, index: [...range.getClientRects()].findIndex((x) => x.left === r.left && x.top === r.top) });
       texts.push({ text: text.slice(0, 30), where: `${name(box)} in ${name(box.parentElement)}`, rect: [l, t, right, b].map(Math.round), color, edge, opacity, large: parseFloat(s.fontSize) * scale >= (Number(s.fontWeight) >= 700 ? 18.66 : 24) });
     }
   }
   reveal.remove();
   return texts;
 };
+/** Welche Texte stehen nach der Aufnahme noch genauso da? Mitspieler ziehen weiter: Ist ein Schild inzwischen weg oder verrutscht, zeigt das Bild etwas anderes. */
+const unchangedTexts = () => window.measuredTexts.map(({ node, data, at, index }) => {
+  if (!node.isConnected || node.data !== data) return false;
+  const range = document.createRange(); range.selectNodeContents(node); const r = range.getClientRects()[index];
+  return !!r && `${Math.round(r.left)} ${Math.round(r.top)}` === at;
+});
 const judgeTexts = async ({ texts, image }) => {
   const img = new Image(); img.src = 'data:image/png;base64,' + image; await img.decode();
   const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
@@ -73,9 +81,10 @@ async function contrastOnce(page, rootSelector, skip) {
   const style = await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke-color:transparent!important;text-shadow:none!important}svg text,svg tspan{fill:transparent!important;stroke:transparent!important}#toast{visibility:hidden!important}' });
   const image = (await page.screenshot({ animations: 'disabled', scale: 'css' })).toString('base64');
   await style.evaluate((s) => s.remove());
+  const still = await page.evaluate(unchangedTexts);
   // Die Bildpunkte wertet eine leere Seite aus, damit die Seite unter Prüfung davon nichts merkt
   const judge = await page.context().newPage();
-  try { return await judge.evaluate(judgeTexts, { texts, image }); } finally { await judge.close(); }
+  try { return await judge.evaluate(judgeTexts, { texts: texts.filter((_, i) => still[i]), image }); } finally { await judge.close(); }
 }
 /** Text, der sich zu wenig vom gezeichneten Hintergrund abhebt (WCAG 1.4.3). Gemessen am Bild ohne Schrift, also auch auf Verläufen und Bildern. */
 export async function contrastProblems(page, rootSelector, { skip = '' } = {}) {
@@ -159,9 +168,13 @@ const chattyRegions = (rootSelector) => new Promise((done) => {
   setTimeout(() => { watch.disconnect(); done([...spoken].filter(([, n]) => n > 2).map(([e, n]) => `redet dazwischen (${n}-mal in 3 s): ${e.localName}#${e.id}.${[...e.classList].join('.')}`)); }, 3000);
 });
 
+/** HTML-Zeichen, die als Text dastehen („&nbsp;“): zweimal maskiert oder als reiner Text zurückgeschrieben */
+const literalEntities = (rootSelector) => (document.querySelector(rootSelector)?.innerText.match(/.{0,20}&(?:#\d+|[a-z]{2,8});.{0,20}/gi) || []).map((text) => `HTML-Zeichen als Text: „${text}“`);
+
 /** Alles, was an einer Oberfläche stört, als lesbare Liste */
 export async function a11yProblems(page, rootSelector, { skipContrast = '', live = true, motion = true } = {}) {
   return [
+    ...await page.evaluate(literalEntities, rootSelector),
     ...await nameProblems(page, rootSelector),
     ...await contrastProblems(page, rootSelector, { skip: skipContrast }),
     ...(live ? await page.evaluate(chattyRegions, rootSelector) : []),

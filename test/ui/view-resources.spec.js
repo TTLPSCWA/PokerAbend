@@ -1,6 +1,8 @@
 // RF-03: Was eine Spielansicht belegt (globale Zuhörer, Takte, Beobachter, Zeichenschleifen), gibt sie beim Verlassen wieder frei.
 import { test, expect, login, selectGame } from './helpers.js';
 import { expectRoomAction as command } from './room-action.js';
+import { holdStates } from './room-state.js';
+import { hostRoom } from './table.js';
 
 // Zählt nur, was über einzelne Ansichten hinaus wirkt: Zuhörer an Fenster, Dokument und Medienabfragen, Intervalle, Beobachter, Bildanforderungen,
 // offene Tonausgaben und lebende WebGL-Kontexte.
@@ -136,6 +138,26 @@ test('mehrere Spiele nacheinander: Jedes gehört nur seiner eigenen Ansicht', as
     expect(left.intervals, id).toBe(hub.intervals);
     expect(left.listeners - hub.listeners, `${id}: Zuhörer in der Übersicht`).toBeLessThanOrEqual(1); // solo-kit gibt Zeitspiele auch geparkt ab
   }
+});
+
+// Bis 3.39.0 kopierte jede neue Straße auch die Einsätze, die noch vom letzten Mal unterwegs waren. Im Hintergrund wird nie einer fertig:
+// Nach wenigen Händen lagen dort Millionen Elemente, und der Tab stand.
+test('Poker: Fliegende Einsätze vermehren sich nicht, wenn die Straßen schnell wechseln, und im Hintergrund fliegt keiner', async ({ page, app }) => {
+  await page.setViewportSize({ width: 1440, height: 900 }); // am schmalen Handy stehen die Einsätze als Zahl am Platz, dort fliegt nichts
+  await hostRoom(page, app, 'poker', { sit: { seat: 0 }, bots: 3, start: true });
+  const bets = page.locator('.bet:not(.flying)'), flying = page.locator('.flying');
+  await expect.poll(() => bets.count()).toBeGreaterThan(1);
+  await holdStates(page);
+  const change = (times) => page.evaluate((times) => {
+    let most = 0;
+    for (let i = 0; i < times; i++) { const next = structuredClone(lastState); next.hand.street = ['flop', 'turn', 'river'][i % 3]; applyRoomView(next); most = Math.max(most, document.querySelectorAll('.flying').length); }
+    return most;
+  }, times);
+  const once = await bets.count();
+  expect(await change(12)).toBeLessThanOrEqual(12 * once);
+  await expect(flying).toHaveCount(0);
+  await page.evaluate(() => Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }));
+  expect(await change(4)).toBe(0);
 });
 
 test('Controller: ein Knopfdruck in der Übersicht löst am geparkten Pokertisch nichts aus', async ({ page, app }) => {

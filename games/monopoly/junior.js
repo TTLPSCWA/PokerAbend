@@ -4,6 +4,10 @@ import { TOKENS } from '../../public/games/monopoly/tokens.js';
 import { JUNIOR_BOARD as BOARD, COLORS } from '../../public/games/monopoly/data.js';
 import { msg, spoken, word } from '../../public/message.js';
 
+// Über Los kommt ständig neues Geld herein. Bei ausgeglichenem Besitz geht deshalb nie jemand pleite: zu zweit in jeder 40. Partie auch nach 5.000 Zügen
+// nicht. 300 lässt sich durch 2, 3 und 4 teilen, alle sind also gleich oft dran.
+const LAST_TURN = 300, NOTICE = 20;
+
 export class JuniorRoom extends TurnRoom {
   static OPTIONS = [{ key: 'turnTime', label: 'Sekunden pro Zug', type: 'number', min: 5, max: 180 }];
   defaultSettings() { return { turnTime: 45, theme: 'classic' }; }
@@ -18,7 +22,7 @@ export class JuniorRoom extends TurnRoom {
     this.events = shuffle([...Object.keys(COLORS), ...Object.keys(COLORS), 'go', 'go', 'jail', 'free']); this.juniorChoice = null;
   }
   get actor() { return this.currentId; }
-  onTurnStart() { this.step = 'roll'; this.turnNo++; }
+  onTurnStart() { this.step = 'roll'; this.turnNo++; if (this.turnNo === LAST_TURN - NOTICE + 1) this.say(msg`Noch ${NOTICE} Züge, dann gewinnt das meiste Geld`); }
   properties(id) { return BOARD.filter((f) => this.owned[f.index]?.owner === id); }
   wealth(id) { return this.people[id]?.money || 0; }
   rent(field) { const f = BOARD[field], own = this.owned[field]; if (!own?.owner) return 0; return f.price * (BOARD.filter((p) => p.color === f.color).every((p) => this.owned[p.index].owner === own.owner) ? 2 : 1); }
@@ -67,13 +71,14 @@ export class JuniorRoom extends TurnRoom {
     this.card = spoken('Heute sind alle Farbgruppen geschützt – genieße eine Pause.');
   }
   juniorSelect(id, field) { this.requireTurn(id); if (!this.juniorChoice?.includes(field)) throw new Error('Wähle eines der angebotenen Grundstücke'); this.owned[field].owner = id; this.juniorChoice = null; this.step = 'end'; }
-  finishJunior(bankrupt) {
+  finishJunior(bankrupt = null) {
     let winners = this.order.filter((id) => id !== bankrupt), max = Math.max(...winners.map((id) => this.wealth(id)));
     winners = winners.filter((id) => this.wealth(id) === max);
     if (winners.length > 1) { const value = (id) => this.properties(id).reduce((n, f) => n + f.price, 0), best = Math.max(...winners.map(value)); winners = winners.filter((id) => value(id) === best); }
-    this.finishRound(winners, msg`${this.name(bankrupt)} kann nicht bezahlen. ${this.winLine(winners)} mit ${max} Geld`, Object.fromEntries(winners.map((id) => [id, 1])));
+    const line = this.winLine(winners);
+    this.finishRound(winners, bankrupt ? msg`${this.name(bankrupt)} kann nicht bezahlen. ${line} mit ${max} Geld` : msg`${LAST_TURN} Züge sind gespielt. ${line} mit ${max} Geld`, Object.fromEntries(winners.map((id) => [id, 1])));
   }
-  endTurn(id) { this.requireTurn(id); if (this.step !== 'end') throw new Error('Erst würfeln'); this.next(); }
+  endTurn(id) { this.requireTurn(id); if (this.step !== 'end') throw new Error('Erst würfeln'); if (this.turnNo >= LAST_TURN) this.finishJunior(); else this.next(); }
   manage() { throw new Error('Junior hat keine Gebäude oder Hypotheken'); }
   proposeTrade() { throw new Error('Junior hat keinen Handel'); }
   buy() { throw new Error('Junior kauft freie Grundstücke automatisch'); }

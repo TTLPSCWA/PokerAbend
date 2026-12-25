@@ -40,6 +40,20 @@ test('stürzt ein Prozess ab, endet nur sein Auftrag mit einem erlaubten Zug; de
   applyBotAction(room, room.currentId, broken); // wirft bei einem unerlaubten Zug
 });
 
+test('beendet sich ein Prozess von selbst, wartet niemand auf die Zeitgrenze; der nächste Auftrag bekommt einen neuen', async (t) => {
+  const { decide, substitute } = setup(t, `
+    if (job.level === 'hard') process.exit(0);
+    reply({ done: true, action: { method: 'drop', args: [3] } });`, { wallMs: 60_000 });
+  assert.deepEqual([await decide('hard'), await decide('easy'), await decide('hard'), await decide('easy')], [substitute, drop(3), substitute, drop(3)]);
+});
+
+test('lässt sich kein Prozess starten, ziehen alle Bots sofort mit einem erlaubten Zug weiter', async (t) => {
+  const log = t.mock.method(console, 'error', () => {}), { decide, substitute, room } = setup(t, '', { workerURL: new URL('https://spieleabend.invalid/bot.js'), wallMs: 60_000 });
+  assert.deepEqual(await Promise.all([decide('hard'), decide('easy'), decide('hard')]), [substitute, substitute, substitute]);
+  assert.equal(log.mock.callCount(), 3); assert.match(log.mock.calls[0].arguments.join(' '), /^Rechenprozess für Bots startet nicht: /);
+  applyBotAction(room, room.currentId, substitute);
+});
+
 test('läuft die Zeit ab, gilt der beste bis dahin gemeldete Zug', async (t) => {
   const { decide } = setup(t, `
     if (job.level === 'easy') return reply({ done: true, action: { method: 'drop', args: [1] } });
@@ -50,7 +64,7 @@ test('läuft die Zeit ab, gilt der beste bis dahin gemeldete Zug', async (t) => 
 });
 
 test('ein Abbruch gilt sofort, auch für einen wartenden Auftrag; nach dem Schließen wird nicht mehr gerechnet', async (t) => {
-  const { decide, service, substitute } = setup(t, `if (job.level === 'easy') reply({ done: true, action: { method: 'drop', args: [1] } });`);
+  const { decide, service, substitute } = setup(t, `if (job.level === 'easy') reply({ done: true, action: { method: 'drop', args: [1] } });`, { wallMs: 60_000 }); // die Zeitgrenze soll nicht helfen
   const running = new AbortController(), waiting = new AbortController();
   const answers = [decide('hard', { signal: running.signal }), decide('hard', { signal: waiting.signal }), decide('easy')];
   waiting.abort();

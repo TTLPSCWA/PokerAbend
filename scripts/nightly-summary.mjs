@@ -27,6 +27,8 @@ console.log(`\n### Fehlgeschlagene Browser-Prüfungen\n${list(failed)}\n`);
 console.log(`### Wackelige Browser-Prüfungen (erst im Wiederholungsversuch grün)\n${list(flaky)}`);
 const badNode = node.filter((s) => s.parts.node.failed > 0 || s.parts.node.exitCode !== 0).map((s) => `Node-Teil ${s.shard}`);
 if (badNode.length) console.log(`\n### Rote Node-Teile\n${list(badNode)}`);
+const cutUi = ui.filter(({ parts: { ui } }) => ui.noReport || ui.exitCode && !ui.failed).map((s) => `Browser-Teil ${s.shard}`);
+if (cutUi.length) console.log(`\n### Browser-Teile, die mit einem Fehler endeten, ohne eine Prüfung zu nennen\n${list(cutUi)}`);
 if (node.length < expectNode || ui.length < expectUi) console.log(`\n**Achtung:** Es fehlen Teilberichte (Node ${node.length}/${expectNode}, Browser ${ui.length}/${expectUi}) – ein Teil ist abgestürzt oder wurde abgebrochen.`);
 
 // QA-CROSSBROWSER-01: gezielte Firefox- und WebKit-Prüfungen (Playwright-JSON-Bericht je Browser)

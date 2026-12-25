@@ -79,7 +79,7 @@ async function joinTable(code, join) {
   return join({ code: c, name: r.suggestion, avatar: profile.avatar, token: null });
 }
 // Beitritt per Klick oder Code: bei Erfolg an den Tisch, sonst eine Meldung
-async function joinAndEnter(code, mode = '', join = (data) => request('join', data)) {
+async function joinAndEnter(code, mode = '', join = (data) => attempt('join', data)) {
   if (!profile.name) { openProfile(true); return false; }
   const r = await joinTable(code, join);
   if (r === null) return false; // inzwischen woanders
@@ -328,7 +328,7 @@ $('#host-dlg').addEventListener('submit', async (e) => {
   const settings = { ...Object.fromEntries($$('[data-cf]:not(:disabled)', d).map((el) => [el.dataset.cf, el.value])), ...createChoiceSettings(d) };
   if (d.dataset.game === 'kniffel') for (const input of $$('[data-kniffel-rule]',d)) settings[input.dataset.kniffelRule] = input.checked;
   creating = true;
-  const r = await request('create', { game: d.dataset.game, name: profile.name, avatar: profile.avatar, settings, variant: $('#host-variant')?.value });
+  const r = await attempt('create', { game: d.dataset.game, name: profile.name, avatar: profile.avatar, settings, variant: $('#host-variant')?.value });
   creating = false;
   if (!r?.ok) { $('#host-error').textContent = refusalText(r, 'Verbindung fehlgeschlagen'); return; }
   d.close();

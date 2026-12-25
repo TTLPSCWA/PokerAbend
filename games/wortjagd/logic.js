@@ -3,19 +3,40 @@ import { readFileSync } from 'node:fs';
 // Full notices and pinned upstream commits: LICENSE-*.txt and SOURCES.json.
 export const normalize = (word) => word.normalize('NFC').toUpperCase().replaceAll('ß', 'SS');
 
-// Loading another game must not allocate a million dictionary entries. Cache
-// only the language actually selected, once, before its round clock starts.
-const LANGUAGES = ['de', 'en'], lists = new Map(), sets = new Map(), candidates = new Map();
+// Die Listen sind sortiert, ein Wort je Zeile. Geladen wird nur die gewählte Sprache, und sie bleibt ein einziger Block, in dem binär gesucht wird:
+// Als einzelne Wörter brauchten beide Listen 75 MB, und ihr Aufbau hielt beim ersten Mal alle Tische eine Drittelsekunde an.
+const LANGUAGES = ['de', 'en'], LINE_END = 10, lists = new Map(), candidates = new Map();
 function wordList(lang) {
-  if (!lists.has(lang)) lists.set(lang, readFileSync(new URL(`words-${lang}.txt`, import.meta.url), 'utf8').trim().split('\n'));
+  if (!lists.has(lang)) lists.set(lang, readFileSync(new URL(`words-${lang}.txt`, import.meta.url)));
   return lists.get(lang);
 }
-export const WORDS = Object.defineProperties({}, Object.fromEntries(LANGUAGES.map((lang) => [lang, { enumerable: true, get: () => wordList(lang) }])));
-function wordSet(lang) {
-  if (!sets.has(lang)) sets.set(lang, new Set(WORDS[lang]));
-  return sets.get(lang);
+/** Wo steht das erste Wort, das so beginnt? -1: keins. Das Zeilenende zählt weniger als jeder Buchstabe, das kürzere Wort steht also zuerst. */
+function find(text, key) {
+  let from = 0, to = text.length;
+  const same = (start) => { let n = 0; while (n < key.length && text[start + n] === key[n]) n++; return n; };
+  while (from < to) {
+    let start = (from + to) >> 1;
+    while (start > from && text[start - 1] !== LINE_END) start--;
+    const n = same(start);
+    if (n < key.length && text[start + n] < key[n]) from = text.indexOf(LINE_END, start) + 1; else to = start;
+  }
+  return same(from) === key.length ? from : -1;
 }
-export const inDictionary = (lang, word) => LANGUAGES.includes(lang) && wordSet(lang).has(word);
+export function inDictionary(lang, word) {
+  if (!LANGUAGES.includes(lang) || !word || word.includes('\n')) return false;
+  const text = wordList(lang), key = Buffer.from(word), at = find(text, key);
+  return at >= 0 && text[at + key.length] === LINE_END;
+}
+/** Alle Wörter mit so vielen Buchstaben */
+function wordsOfLength(text, size) {
+  const words = [];
+  for (let at = 0, from = 0, letters = 0; at < text.length; at++) {
+    if (text[at] !== LINE_END) { if ((text[at] & 0xc0) !== 0x80) letters++; continue; } // ein Umlaut hat zwei Bytes und zählt einmal
+    if (letters === size) words.push(text.toString('utf8', from, at));
+    from = at + 1; letters = 0;
+  }
+  return words;
+}
 
 export const neighbours = (i, size) => Array.from({ length: size * size }, (_, n) => n)
   .filter((n) => n !== i && Math.abs(n % size - i % size) <= 1 && Math.abs(Math.floor(n / size) - Math.floor(i / size)) <= 1);
@@ -53,25 +74,17 @@ export function wordPath(board, size, word) {
   return null;
 }
 
-/** Beginnt ein Wort der sortierten Liste so? (binäre Suche) */
-function hasPrefix(list, prefix) {
-  let from = 0, to = list.length;
-  while (from < to) {
-    const middle = (from + to) >> 1;
-    if (list[middle] < prefix) from = middle + 1; else to = middle;
-  }
-  return list[from]?.startsWith(prefix) === true;
-}
 /** Wörter auf dem Feld mit ihrem Weg, begrenzt nach Schritten und Rechenzeit (für Computer-Mitspieler) */
 export function boardWords(board, size, lang, { nodes = 12000, ms = 8 } = {}) {
-  const found = new Map(), list = WORDS[lang], start = performance.now(), links = board.map((_, i) => neighbours(i, size));
+  const found = new Map(), list = wordList(lang), start = performance.now(), links = board.map((_, i) => neighbours(i, size));
   let count = 0;
   function extend(i, text, used, path) {
     if (++count > nodes || performance.now() - start > ms) return;
     const word = text + board[i];
-    if (!hasPrefix(list, word)) return;
+    const key = Buffer.from(word), at = find(list, key);
+    if (at < 0) return;
     const way = [...path, i], visited = used | 1n << BigInt(i);
-    if (word.length >= 3 && inDictionary(lang, word)) found.set(word, way);
+    if (word.length >= 3 && list[at + key.length] === LINE_END) found.set(word, way);
     if (word.length >= 16) return;
     for (const next of links[i]) if (!(visited & 1n << BigInt(next))) extend(next, word, visited, way);
   }
@@ -87,9 +100,8 @@ const LETTERS = {
 /** Buchstabenfeld, dessen oberste Zeile sicher ein Wort ist */
 export function letterfield(lang = 'de', size = 4, rng = Math.random) {
   const key = lang + size;
-  if (!candidates.has(key)) candidates.set(key, WORDS[lang].filter((word) => word.length === size));
+  if (!candidates.has(key)) candidates.set(key, wordsOfLength(wordList(lang), size));
   const list = candidates.get(key), word = list[Math.floor(rng() * list.length)];
-  wordSet(lang); // jetzt aufbauen: das dauert, und die Rundenuhr läuft noch nicht
   const letters = LETTERS[lang === 'de' ? 'de' : 'en'], board = Array.from({ length: size * size }, () => letters[Math.floor(rng() * letters.length)]);
   for (let i = 0; i < size; i++) board[i] = word[i];
   return { board, size, guaranteed: word };

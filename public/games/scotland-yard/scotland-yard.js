@@ -103,7 +103,6 @@
       const won = S.result.winners.includes(S.you?.id), xWon = S.result.winners.includes(S.g.xId);
       return `<div class="sy-result-seal ${won ? 'is-winner' : ''}">${icon(xWon ? 'black' : 'search')}<span class="sy-eyebrow">${tx('AKTE GESCHLOSSEN', 'CASE CLOSED')}</span><h3>${xWon ? tx('Mr. X ist entkommen.', 'Mr. X escaped.') : tx('Die Stadt ist sicher.', 'The city is safe.')}</h3><p>${S.you?.inRound ? won ? tx('Mission erfolgreich. Gut gespielt.', 'Mission accomplished. Well played.') : tx('Diese Fahndung geht an die Gegenseite.', 'The other side won this hunt.') : tx('Alle öffentlichen Spuren bleiben im Reiseverlauf sichtbar.', 'All public clues remain in the travel log.')}</p></div>`;
     },
-    dockKey: () => null,
     hostExtra(S) { return `<label class="field"><span>${tx('Mr. X für die nächste Partie', 'Mr. X for the next game')}</span><select data-sy-role ${S.phase === 'playing' ? 'disabled' : ''}><option value="">${tx('Automatisch wechseln', 'Rotate automatically')}</option>${S.players.filter((p) => p.seated).map((p) => `<option value="${p.id}" ${S.xChoice === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>`; },
     onClick(el) {
       if (el.dataset.g === 'sy-host') { $('#kg-nav-host')?.click(); document.querySelector('[data-sy-role]')?.focus(); }

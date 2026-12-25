@@ -46,7 +46,7 @@
         <input id="tp-in" class="pk-input" type="text" maxlength="30" enterkeyhint="send" placeholder="Dein Wort mit ${esc(S.g.prompt?.letter ?? '')} …" autocomplete="off" autocorrect="off" spellcheck="false">
         <button class="btn btn-brass pk-send" type="submit">Weitergeben</button></form>`;
     },
-    dockKey: (S) => `${S.turnId}|${S.g?.prompt?.letter}|${S.g?.prompt?.cat}|${S.phase}|${S.roundNo}|${S.you?.playing}|${S.you?.inRound}|${S.you?.isHost}|${S.players.filter((p) => p.seated).length}`,
+    dockKey: (S) => `${S.turnId}|${S.g?.prompt?.letter}|${S.g?.prompt?.cat}`,
     afterRender(S) { kit.focusInput('#tp-in', `${S.roundNo}:${S.g?.bomb}:${S.turnId}:${S.g?.prompt?.cat}:${S.g?.prompt?.letter}`); },
     onClick() {},
     rules: I18n.html`<p>Ein Paket tickt mit einer Zeit, die niemand kennt, und wandert von Hand zu Hand.</p>

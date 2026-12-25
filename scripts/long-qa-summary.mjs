@@ -25,6 +25,8 @@ const row = (name, group) => {
 
 const problems = [];
 if (ui.length < Number(expected)) problems.push(`Es fehlen Teilberichte (Browser ${ui.length}/${expected}). Ein Teil ist abgestürzt oder wurde abgebrochen.`);
+const cut = ui.filter(({ file, data: { parts: { ui } } }) => ui.noReport || ui.exitCode && !ui.failed || !existsSync(join(dirname(file), 'playwright.json')));
+if (cut.length) problems.push(`${cut.length} von ${ui.length} Browser-Teilen endeten mit einem Fehler, ohne eine gescheiterte Prüfung zu nennen. Hier kann etwas fehlen, die Ursache steht im Protokoll des Teils.`);
 if (!node.length) problems.push('Der Bericht zu den Störungen am Tisch fehlt.');
 const others = [...new Set(parts.map(({ data }) => data.commit))].filter((sha) => sha !== commit);
 if (commit && others.length) problems.push(`Nicht alle Teile haben denselben Commit geprüft: ${others.map((sha) => sha || 'unbekannt').join(', ')}`);

@@ -4,6 +4,7 @@
   let selected = new Set(), key = '', stage = '';
   let form = { type: 'suit', suit: 'c', ouvert: false, schneider: false, schwarz: false }, bidPick = 0;
   const commands = BacklogKit.commands('skat', () => kit, (S) => S.you?.inRound && S.turnId === S.you.id || S.g?.stage === 'deal-over' && S.you?.isHost);
+  const nextGame = (S) => (S.g?.stage === 'deal-over' ? commands.next(S, 'sk-next', tx('Nächstes Spiel', 'Next game')) : '');
   const card = (c, attrs = '', cls = '') => deckCard(c, { attrs, cls });
   const SUIT_KEYS = ['c', 's', 'h', 'd'], JACKS = ['Jc', 'Js', 'Jh', 'Jd'], RANK_ORDER = 'ATKQ987';
   const sortHand = (hand) => [...hand].sort((a, b) => {
@@ -99,10 +100,11 @@
         <section class="sk-felt" aria-label="${tx('Tischmitte', 'Table centre')}">${felt}</section>${open}
         <ol class="sk-ledger">${inRound.map((p) => `<li class="${p.declarer ? 'decl' : ''}"><b>${name(S, p.id)}</b><span>${seatLabel(p)}${p.declarer ? ' · ' + tx('Alleinspieler', 'declarer') : ''}</span><span>${I18n.count(p.tricks || 0, 'Stiche', 'trick|tricks')}</span><strong>${p.matchPoints || 0}</strong></li>`).join('')}</ol></div>`;
     },
-    dockKey: (S) => JSON.stringify([S.phase, S.g?.key, S.g?.stage, S.g?.revision, S.g?.hand, [...selected], form, bidPick, S.turnId, S.gamePaused, commands.blocked(S)]),
+    watchDock: nextGame,
+    dockKey: (S) => JSON.stringify([S.g?.key, S.g?.stage, S.g?.revision, S.g?.hand, [...selected], form, bidPick, S.turnId, S.gamePaused, commands.blocked(S)]),
     dock(S) {
       const g = S.g, off = commands.blocked(S), me = S.turnId === S.you.id, btn = (a, label, extra = '', cls = 'btn-brass') => `<button class="btn ${cls}" data-g="${a}" ${extra} ${off ? 'disabled' : ''}>${label}</button>`;
-      if (g.stage === 'deal-over') return S.you.isHost ? btn('sk-next', tx('Nächstes Spiel', 'Next game')) : '';
+      if (g.stage === 'deal-over') return nextGame(S);
       if (!g.hand) return '';
       let controls = '';
       if (me && g.stage === 'bid') {

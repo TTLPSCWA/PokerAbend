@@ -34,6 +34,8 @@ test('compatibility mode accepts only private direct peers and validates values'
   assert.equal(clientIp(ambiguous, trust), '172.20.0.5');
   assert.equal(requestSecure(ambiguous, trust), false);
   assert.equal(trust('203.0.113.6'), false);
+  assert.deepEqual(['127.0.0.1', '::1', '::ffff:10.1.2.3', '172.31.255.255', '192.168.1.1', 'fd12::1'].map(trust), Array(6).fill(true), 'jedes private Netz');
+  assert.deepEqual(['172.32.0.1', '192.169.0.1', '2001:db8::1', '::2', 'localhost', ''].map(trust), Array(6).fill(false));
   assert.throws(() => createProxyTrust(true, 'invalid'), /TRUST_PROXY_PEERS/);
 });
 

@@ -17,6 +17,7 @@ test('Update-Ankündigung: prüft Minuten, zählt herunter und sperrt neue Runde
   maintenance.cancel();
   assert.doesNotThrow(() => assertNewRoundAllowed());
   for (const bad of [0, -3, 181, NaN, 'abc', null, undefined]) assert.throws(() => maintenance.announce(bad), /Minuten/, String(bad));
+  assert.equal(maintenance.announce(180, 'test', 1000).leftMs, 180 * 60000, 'genau drei Stunden sind erlaubt');
   const state = maintenance.announce(5, 'test', 1000);
   assert.equal(state.leftMs, 5 * 60000);
   assert.equal(state.due, false);

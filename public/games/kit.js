@@ -18,7 +18,7 @@
 //   words(wort) → Wörter in Meldungen des Servers anders nennen (z. B. Karten beim deutschen Blatt), onClick(el, S) für Elemente mit data-g,
 //   ring: false → auch am großen Bildschirm die Spielerleiste oben statt Plätzen rund um den Tisch,
 //   lobby(S) → optionale eigene Lobby; ohne Haken bleibt die gemeinsame Lobby unverändert,
-//   roundWord → statt „Runde“ (Partyspiele: „Partie“), dockKey(S) → nur wenn sich der Schlüssel ändert, wird die Aktionsleiste neu gezeichnet
+//   roundWord → statt „Runde“ (Partyspiele: „Partie“), dockKey(S) → nur wenn sich der Schlüssel ändert (oder Phase, Plätze, Host), wird die Aktionsleiste neu gezeichnet
 //   (Eingabefelder behalten so ihren Text), watchDock(S) → Aktionen für Zuschauer, hostExtra(S) → zusätzlicher Teil im Host-Menü
 // Läuft nach /core.js ($, esc, send, toast, ask, beep, socket …).
 'use strict';
@@ -56,7 +56,7 @@ window.showWinnerStage = (host, state, options = {}) => {
 socket.on('disconnect', () => { winnerStageReconnecting = true; window.finishWinnerStages(); });
 // EXP-F5: Lobby-Leben (Hinsetzen/Aufstehen) für alle kit-Spiele.
 let lobbyLife = null;
-import('/motion/lobby-life.js').then((m) => { lobbyLife = m.createLobbyLife({ reduced: motionOff }); }).catch(() => {});
+import('/motion/lobby-life.js').then((m) => { lobbyLife = m.createLobbyLife({ reduced: () => motionOff() || document.hidden }); }).catch(() => {});
 socket.on('disconnect', () => lobbyLife?.reset());
 
 usePrefs({ marks: true });
@@ -358,7 +358,16 @@ function kitGame(def) {
   }
   every(1000, () => { if (isMine()) tickClock(); });
 
+  // Nimmt das Neuzeichnen ein Feld weg, in dem gerade getippt wurde, meldet der Browser dessen Änderung mittendrin. Will das Spiel darauf
+  // noch einmal zeichnen, wartet das, bis dieses Bild fertig ist.
+  let drawing = false, drawAgain = false;
   function render() {
+    if (drawing) { drawAgain = true; return; }
+    drawing = true; drawAgain = false;
+    try { draw(); } finally { drawing = false; }
+    if (drawAgain) render();
+  }
+  function draw() {
     RW = I18n.t(def.roundWord || 'Runde');
     if (!isMine() || !$('#kg')) return;
     const stageBefore = $('#kg [data-result-stage]'); // läuft dort schon die Feier zu diesem Ergebnis, bleibt sie beim Neuzeichnen erhalten
@@ -402,7 +411,8 @@ function kitGame(def) {
     // Aktionsleiste
     let reveal = null;
     const baseDockKey = def.dockKey ? def.dockKey(S, myTurn) : null;
-    const dkey = baseDockKey === null ? null : `${baseDockKey}|${S.partyProgram?.status || ''}|${S.partyProgram?.index ?? ''}`;
+    // Platz nehmen, starten und zuschauen zeichnet der Baukasten für alle Spiele selbst (dockHTML): Was dort vorkommt, gehört immer zum Schlüssel
+    const dkey = baseDockKey === null ? null : [baseDockKey, S.phase, S.roundNo, S.you?.playing, S.you?.inRound, S.you?.isHost, seatedCount(), S.minPlayers, S.maxPlayers, S.partyProgram?.status, S.partyProgram?.index].join('|');
     if (dkey === null || dkey !== dockKeyPrev || !$('#kg-dock').firstChild) { const html=dockHTML(myTurn);if(def.cardUX)CardInteraction.patch($('#kg-dock'),html);else $('#kg-dock').innerHTML=html;dockKeyPrev=dkey; }
     if(def.cardUX){
       const blocked=actionGate.busy||reconnecting||!socket.connected||S.gamePaused;
@@ -760,7 +770,7 @@ function kitGame(def) {
   }
 
   Object.assign(mod, {
-    onHide() { closeView(); xp?.leave?.(); def.onHide?.(); },
+    onHide() { closeView(); xp?.leave?.(); return def.onHide?.(); }, // ein Promise lässt den Platz bis dahin besetzt (parkRoom)
     show() {
       openView(); mount(); xp?.enter(); render();
       if (def.intro) setTimeout(() => { if (isMine() && !$('#dlg').open) showIntro(def.id, def.name, def.intro); }, 400);

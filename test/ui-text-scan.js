@@ -4,7 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse, ROOT } from './message-scan.js';
 
-const SKIP = /^public\/(?:i18n|vendor\/|audio-worklet)|\.min\.js$|^public\/games\/[^/]+\/assets\//;
+// public/assets/3d entsteht erst mit npm run build:3d
+const SKIP = /^public\/(?:i18n|vendor\/|audio-worklet|assets\/3d\/)|\.min\.js$|^public\/games\/[^/]+\/assets\//;
 const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith('.js') && !SKIP.test(`${dir}/${e.name}`) ? [`${dir}/${e.name}`] : []));
 export const uiFiles = () => [...walk('public'), 'server/admin/admin.js'];
 

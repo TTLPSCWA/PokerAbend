@@ -269,7 +269,6 @@ test('ART-013: das Design gilt nur in Schiffe versenken – Nachbarspiele bleibe
 });
 
 test('ART-013: Designauswahl beim Erstellen – nur Aussehen, getrennt von der Spielvariante', async ({ page, app }, info) => {
-  test.skip(SKIN_IDS.length < 2, 'erst mit zwei Designs gibt es eine Auswahl');
   await login(page, app); await selectGame(page, 'schiffe');
   const cards = page.locator('.create-choice-pick');
   await expect(cards).toHaveCount(SKIN_IDS.length);
@@ -289,7 +288,6 @@ test('ART-013: Designauswahl beim Erstellen – nur Aussehen, getrennt von der S
 });
 
 test('ART-013: zwei Räume mit verschiedenen Designs gleichzeitig, kein Zustand läuft über', async ({ page, app, browser }, info) => {
-  test.skip(SKIN_IDS.length < 2, 'erst mit zwei Designs möglich');
   test.setTimeout(90000);
   const codeA = await host(page, app, { skin: SKIN_IDS[0] });
   const context = await browser.newContext({ ...info.project.use, viewport: page.viewportSize() });
@@ -310,7 +308,6 @@ test('ART-013: zwei Räume mit verschiedenen Designs gleichzeitig, kein Zustand 
 
 // ---------- Taktik-Konsole (space): Flottenstatus, Gegnerflotte, Protokoll, Reiter, Zielerfassung ----------
 test.describe('Taktik-Konsole', () => {
-  test.skip(!SKIN_IDS.includes('space'), 'Design space nicht vorhanden');
   test('ART-013 space: Flottenstatus mit Rumpfintegrität, Gegnerflotte nur „unbekannt“ oder „vernichtet“, Protokoll – nichts Verdecktes', async ({ page, app }, info) => {
     test.setTimeout(90000);
     const code = await host(page, app, { skin: 'space' });

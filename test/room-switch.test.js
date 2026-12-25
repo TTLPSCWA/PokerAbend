@@ -48,9 +48,16 @@ test('Wechsel: Code, Personen, Tokens, Host, Verlauf und Sichtbarkeit bleiben; e
   assert.equal(next.players.get(s.people.Dora.id).offlineSince, 7);
   assert.deepEqual([next.hostId, next.unlisted, next.openedAt], [s.people.Ben.id, true, 123]);
   assert.deepEqual(s.named(next), ['Anna', 'Ben'], 'Dora schaut weiter zu');
-  assert.ok(next.log.length > 1 && next.log.some((entry) => /Anna/.test(entry.text)), 'alter Verlauf ist noch da');
+  assert.ok(s.room.log.length > 1);
+  assert.deepEqual(next.log.slice(0, s.room.log.length).map(({ text, kind, at, game }) => ({ text, kind, at, game })), s.room.log.map(({ text, kind, at }) => ({ text, kind, at, game: 'maumau' })), 'der alte Verlauf kommt Zeile für Zeile mit und weiß, zu welchem Spiel er gehört');
   assert.match(announcement(next), /^Jetzt: Kniffel \(vorher Mau-Mau/);
   assert.deepEqual(s.events.filter(([what]) => what === 'Bots gestoppt').map(([, r]) => r), [s.room]);
+});
+
+test('Wechsel: am alten Tisch läuft nichts weiter', (t) => {
+  const s = site('maumau', ['Anna', 'Ben']), dispose = t.mock.method(s.room, 'dispose');
+  s.switchTo('kniffel');
+  assert.equal(dispose.mock.callCount(), 1);
 });
 
 test('Wechsel: der Abendstand steht als eine Zeile im Verlauf, bei Poker mit Plus und Minus', () => {
@@ -60,10 +67,10 @@ test('Wechsel: der Abendstand steht als eine Zeile im Verlauf, bei Poker mit Plu
   const standings = dice.room.standingsList().map((s) => `${s.name} ${s.score} (${s.wins} gewonnen)`).join(', ');
   assert.match(standings, /Anna 120 \(1 gewonnen\)/);
   assert.equal(announcement(dice.switchTo('maumau')), `Jetzt: Mau-Mau (vorher Kniffel – ${standings})`);
-  const poker = site('poker', ['Anna', 'Ben']);
+  const poker = site('poker', ['Anna', 'Ben', 'Cem']);
   poker.room.table.seats[0].stack += 40;
   poker.room.table.seats[1].stack -= 40;
-  assert.match(announcement(poker.switchTo('maumau')), /\(vorher [^–]+ – Anna \+40, Ben -40\)$/);
+  assert.match(announcement(poker.switchTo('maumau')), /\(vorher [^–]+ – Anna \+40, Cem 0, Ben -40\)$/);
 });
 
 test('Wechsel: Menschen sitzen zuerst; Bots ohne Platz oder ohne Können verlassen den Raum', () => {
@@ -131,9 +138,10 @@ test('Programm: jede Station startet mit ihren Einstellungen, der Stand wird vor
   assert.deepEqual(first.lastSnapshot, { game: 'zahlenzoo', busy: false }, 'gesichert wird der Stand vor dem Start');
   assert.equal(s.events.at(-1)[0], 'gespeichert');
   finish(first, s.people.Ben.id);
+  first.roundNo = 7;
   const second = ownRoom(s.startProgramStep(first, first.hostId, nextProgramStep(first, first.hostId)));
   assert.deepEqual([second.game, second.settings.rounds, second.busy, second.partyProgram.index], ['schaetzmeister', 1, true, 1]);
-  assert.equal(second.roundNo, first.roundNo + 1, 'Rundennummern laufen über den ganzen Abend weiter');
+  assert.equal(second.roundNo, 8, 'Rundennummern laufen über den ganzen Abend weiter');
 });
 
 test('Programm: eigene Einstellungen und Karten eines Spiels kommen zurück, außer bei Abenden mit fester Auswahl', () => {
@@ -149,7 +157,8 @@ test('Programm: eigene Einstellungen und Karten eines Spiels kommen zurück, au�
 });
 
 test('Programm: Poker beginnt an jeder Station mit denselben Chips und ohne Nachkauf', () => {
-  const s = site('schaetzmeister', ['Anna', 'Ben']);
+  const s = site('poker', ['Anna', 'Ben'], { settings: { startStack: 5000, rebuy: 'on' } });
+  assert.equal(s.room.settings.startStack, 5000);
   const next = begin(s, program('abend', [{ game: 'poker', settings: { smallBlind: 5, bigBlind: 10 } }]));
   assert.deepEqual([next.settings.smallBlind, next.settings.bigBlind, next.settings.startStack], [5, 10, programDefaults().poker.startStack]);
   assert.deepEqual([next.settings.autoNext, next.settings.rebuy, next.settings.gifts], [false, 'off', false]);
@@ -161,6 +170,7 @@ test('Programm: Zusatzregeln stehen in der Lobby, bis der Host ein zweites Mal s
   const lobby = begin(s, program('playlist', [{ game: 'schaetzmeister', settings: { modifierRule: 'random', rounds: 1 } }]));
   const { rule } = lobby.partyProgram.ruleAnnouncement;
   assert.deepEqual([lobby.busy, lobby.partyProgram.awaitingRule, lobby.rulePreview], [false, true, rule]);
+  assert.equal(s.events.at(-1)[0], 'gespeichert', 'die Ansage übersteht einen Neustart');
   const started = s.startProgramStep(lobby, lobby.hostId, nextProgramStep(lobby, lobby.hostId));
   assert.equal(started, lobby, 'derselbe Raum läuft los');
   assert.deepEqual([started.busy, started.partyProgram.awaitingRule, started.activeRule], [true, false, rule]);
@@ -168,6 +178,9 @@ test('Programm: Zusatzregeln stehen in der Lobby, bis der Host ein zweites Mal s
   const again = ownRoom(s.startProgramStep(started, started.hostId, nextProgramStep(started, started.hostId)));
   assert.notEqual(again, started);
   assert.deepEqual([again.rulePreview, again.partyProgram.awaitingRule, again.busy], [rule, true, false]);
+  assert.deepEqual(again.lastSnapshot, { game: 'schaetzmeister', busy: false });
+  const plan = { ...again.partyProgram, awaitingRule: false };
+  for (let i = 0; i < 12; i++) assert.equal(ownRoom(s.startProgramStep(s.rooms.get(s.code), again.hostId, structuredClone(plan))).rulePreview, rule, 'ausgelost wäre sie nur zufällig dieselbe');
 });
 
 test('Programm: beim Survival-Abend schauen Ausgeschiedene zu; ein fertiges Programm wird nur archiviert', () => {
@@ -180,11 +193,30 @@ test('Programm: beim Survival-Abend schauen Ausgeschiedene zu; ein fertiges Prog
   assert.deepEqual(s.named(next), ['Anna', 'Ben']);
   assert.ok(next.players.has(s.people.Cem.id));
   next.abortRound(next.hostId);
+  next.leaveGame(next.players.get(s.people.Ben.id));
+  assert.deepEqual(next.partyProgram.lives, { [s.people.Anna.id]: 1, [s.people.Ben.id]: 0, [s.people.Cem.id]: 0 }, 'wer geht, scheidet auch an einem neuen Tisch aus');
   const done = { ...next.partyProgram, status: 'done' };
   assert.equal(s.startProgramStep(next, next.hostId, done), next);
   assert.equal(next.partyProgram, done);
   assert.equal(next.busy, false);
   assert.equal(s.events.at(-1)[0], 'Rückblick');
+});
+
+test('Programm: eine Station mit Variante hat eigene Einstellungen; am Pokertisch stehen Ausgeschiedene auf', () => {
+  const s = site('kniffel', ['Anna', 'Ben', 'Cem'], { settings: { variant: 'triple' } });
+  configureProgram(s.room, s.room.hostId, program('abend', [{ game: 'stapelrennen', variant: 'short' }, { game: 'stapelrennen' }]));
+  const first = ownRoom(s.startProgramStep(s.room, s.room.hostId, beginProgram(s.room, s.room.hostId)));
+  assert.deepEqual([first.variant, Object.keys(first.partyProgram.saved)], ['short', ['kniffel~triple']]);
+  assert.match(announcement(first), /^Jetzt: Skip-Bo Kurze Partie \(vorher Kniffel/);
+  first.abortRound(first.hostId);
+  first.partyProgram.status = 'between';
+  const second = ownRoom(s.startProgramStep(first, first.hostId, nextProgramStep(first, first.hostId)));
+  assert.deepEqual([second.variant || 'classic', Object.keys(second.partyProgram.saved)], ['classic', ['kniffel~triple', 'stapelrennen~short']]);
+  const p = site('zahlenzoo', ['Anna', 'Ben', 'Cem']);
+  configureProgram(p.room, p.room.hostId, program('survival-abend', [{ game: 'poker' }], { lives: 1 }));
+  const plan = beginProgram(p.room, p.room.hostId);
+  plan.lives[p.people.Ben.id] = 0;
+  assert.deepEqual(p.named(ownRoom(p.startProgramStep(p.room, p.room.hostId, plan))), ['Anna', 'Cem']);
 });
 
 test('Programm: passt eine Station nicht zu den Mitspielern, bleibt die letzte offen', () => {
@@ -195,4 +227,8 @@ test('Programm: passt eine Station nicht zu den Mitspielern, bleibt die letzte o
   assert.throws(() => s.startProgramStep(s.room, s.room.hostId, plan), /Werwolf braucht/);
   assert.equal(s.rooms.get(s.code), s.room);
   assert.equal(s.room.partyProgram.status, 'ready');
+  const alone = site('zahlenzoo', ['Anna']);
+  configureProgram(alone.room, alone.room.hostId, program('playlist', [{ game: 'zahlenzoo' }]));
+  assert.throws(() => alone.startProgramStep(alone.room, alone.room.hostId, { ...alone.room.partyProgram, plan: [{ game: 'poker', settings: {} }] }), /Hold'em braucht 2–9 Mitspieler/, 'auch vor einem Pokertisch');
+  assert.equal(alone.rooms.get(alone.code), alone.room);
 });

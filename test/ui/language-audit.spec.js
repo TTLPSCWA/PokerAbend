@@ -10,7 +10,7 @@ import { selection } from './long-audit.js';
 import { STAYS_GERMAN, germanTexts, leftovers, read, wrongNumbers } from './page-language.js';
 import { TYPED, roam } from './roam.js';
 import { sendRoomAction } from './room-action.js';
-import { drawn, fullTable } from './table.js';
+import { drawn, fullTable, startRound } from './table.js';
 
 test.skip(process.env.LANGUAGE_AUDIT !== '1', 'Langer Rundgang durch alle Spiele auf Englisch; mit LANGUAGE_AUDIT=1 aktivieren.');
 test.describe.configure({ mode: 'parallel' });
@@ -43,7 +43,7 @@ for (const id of Object.keys(GAMES).filter(only)) test(`Sprachen ${id}: Lobby, P
   const table = await fullTable(page, app, browser, id, { contextOptions: { ...info.project.use } });
   try {
     await drawn(page); await speak(page, 'en'); await look('Lobby', { german: true });
-    expect((await sendRoomAction(page, 'start'))?.ok, `${id}: gestartet`).toBe(true);
+    await startRound(page);
     await drawn(page); await settled(page); await look('Beginn', { german: true }); if (info.project.name !== 'mobil') await panels('Beginn');
     const help = page.locator('#game-root .help-btn').first();
     if (await help.isVisible()) { await help.click(); await settled(page); await look('Hilfe'); await page.keyboard.press('Escape'); }

@@ -27,8 +27,19 @@ test('Presence: normalisierter Name bündelt Tabs, aktivster Status gewinnt; Tre
   p.disconnect('b');
   assert.equal(p.snapshot().online.length, 0);
   assert.equal(p.snapshot().recent.length, 1);
-  advance(86400001);
-  assert.equal(p.snapshot().recent.length, 0);
+  advance(86399999);
+  assert.equal(p.snapshot().recent.length, 1);
+  advance(1);
+  assert.equal(p.snapshot().recent.length, 0, 'nach genau einem Tag');
+});
+
+test('Presence: „zuletzt online“ merkt sich 200 Personen; wer wiederkommt, rückt nach vorn und fällt nicht als Erster heraus', () => {
+  const { p, update, advance } = setup(), visit = (name) => { update('tab', { name }); p.disconnect('tab'); advance(1); };
+  for (let n = 0; n < 200; n++) visit(`Gast ${n}`);
+  assert.equal(p.snapshot().recent.length, 200);
+  visit('Gast 0'); visit('Neu');
+  const names = p.snapshot().recent.map((person) => person.name);
+  assert.deepEqual([names.length, names[0], names[1], names.includes('Gast 1'), names.includes('Gast 2')], [200, 'Neu', 'Gast 0', false, true]);
 });
 
 test('Presence: privater Tisch verrät weder Spiel noch Code, Bots fehlen vollständig', () => {

@@ -1,4 +1,5 @@
 // V2-05/V2-15: Einstellungen am Konto, Datenschutz-Durchsetzung, Export und Löschen mit Anonymisierung.
+// Ein Ablauf an einem Server: Die Tests bauen aufeinander auf und laufen nur in dieser Reihenfolge (node:test hält sie ein), nicht einzeln.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync, readFileSync } from 'node:fs';
@@ -48,6 +49,15 @@ test('Einstellungen: Standardwerte, Bereinigung und Zusammenführung kennen nur 
   assert.deepEqual(SETTINGS_DEFAULTS.hub.hiddenCategories, [], 'die Standardwerte werden nie verändert');
   assert.ok(Object.isFrozen(SETTINGS_DEFAULTS));
 });
+test('Einstellungen: die Grenzen selbst sind erlaubt, alles darüber nicht', () => {
+  const sound = (values) => sanitizeSettings({ sound: values }).sound;
+  assert.deepEqual([sound({ master: 0 }).master, sound({ atmosphere: 1 }).atmosphere, sound({ master: -0.01 }).master, sound({ atmosphere: 1.01 }).atmosphere], [0, 1, 1, 0]);
+  const muted = (length) => sound({ mutedGames: Array.from({ length }, (_, i) => `spiel-${i}`) }).mutedGames.length;
+  assert.deepEqual([muted(200), muted(201)], [200, 0]);
+  const filters = (length) => sanitizeSettings({ hub: { hiddenCategories: Array.from({ length }, () => 'brett') } }).hub.hiddenCategories;
+  assert.deepEqual([filters(CATEGORIES.length * 2), filters(CATEGORIES.length * 2 + 1)], [['brett'], []]);
+});
+
 test('Einstellungen: Schnittstellen-Patch lehnt Unbekanntes und Ungültiges ab statt es zu ignorieren', () => {
   assert.equal(patchProblem({ display: { theme: 'night' } }), '');
   assert.equal(patchProblem({ hub: { hiddenCategories: CATEGORIES, hiddenBlocks: BLOCKS } }), '');

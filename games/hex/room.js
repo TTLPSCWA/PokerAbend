@@ -14,16 +14,22 @@ export function connection(board, size, color) {
   }
   return [];
 }
-// 0/1-Dijkstra: eigene Steine kosten 0, freie Felder 1, gegnerische sind gesperrt.
+const around = new Map(); // Nachbarn aller Felder, je Brettgröße einmal
+// Billigster Weg zwischen den eigenen Rändern: Eigene Steine kosten 0, freie Felder 1, gegnerische sind gesperrt.
+// Der Computer rechnet das für jedes freie Feld zweimal, deshalb Runde für Runde nach Kosten statt mit einer Suche nach dem nächsten Feld.
 export function pathCost(board, size, color) {
-  const distance = Array(board.length).fill(Infinity), used = new Set();
-  for (let i = 0; i < size; i++) { const p = color === 0 ? i : i * size; if (board[p] !== 1 - color) distance[p] = board[p] === color ? 0 : 1; }
-  for (let k = 0; k < board.length; k++) {
-    let cell = -1; for (let i = 0; i < board.length; i++) if (!used.has(i) && (cell < 0 || distance[i] < distance[cell])) cell = i;
-    if (cell < 0 || !Number.isFinite(distance[cell])) break;
-    if (color === 0 ? Math.floor(cell / size) === size - 1 : cell % size === size - 1) return distance[cell];
-    used.add(cell);
-    for (const next of adjacent(cell, size)) if (board[next] !== 1 - color) distance[next] = Math.min(distance[next], distance[cell] + (board[next] === color ? 0 : 1));
+  if (!around.has(size)) around.set(size, board.map((_, cell) => adjacent(cell, size)));
+  const near = around.get(size), cost = Array(board.length).fill(Infinity), price = (cell) => (board[cell] === color ? 0 : 1);
+  let now = [], later = [];
+  const reach = (cell, total) => { if (board[cell] !== 1 - color && total + price(cell) < cost[cell]) { cost[cell] = total + price(cell); (price(cell) ? later : now).push(cell); } };
+  for (let i = 0; i < size; i++) reach(color === 0 ? i : i * size, 0);
+  for (let total = 0; now.length || later.length; total++) {
+    for (const cell of now) { // wächst beim Durchlaufen um Felder mit denselben Kosten
+      if (cost[cell] < total) continue;
+      if (color === 0 ? cell >= size * (size - 1) : cell % size === size - 1) return total;
+      for (const next of near[cell]) reach(next, total);
+    }
+    [now, later] = [later, []];
   }
   return size * size;
 }

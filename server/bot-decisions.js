@@ -63,7 +63,14 @@ export function createDecisionService({ size = 2, budgetMs = BOT_BUDGET_MS, wall
       let slot = slots.find((s) => !s.job);
       if (!slot && slots.length < size) { slot = { worker: null, ready: false, job: null }; slots.push(slot); }
       if (!slot) return;
-      if (!slot.worker) spawn(slot);
+      if (!slot.worker) {
+        try { spawn(slot); }
+        catch (error) { // zum Beispiel, wenn das System keinen weiteren Prozess erlaubt: Der Bot zieht ohne Rechnen weiter
+          console.error('Rechenprozess für Bots startet nicht:', error.message);
+          const job = queue.shift(); if (job.finished) continue;
+          return finish(job); // ruft pump() für den nächsten auf
+        }
+      }
       if (!slot.ready) return;
       const job = queue.shift();
       if (job.finished) continue;

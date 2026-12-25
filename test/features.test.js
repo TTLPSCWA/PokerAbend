@@ -42,6 +42,7 @@ test('.env gilt als Grundeinstellung; falsche Werte werden gemeldet und ignorier
   const d = f.describe();
   assert.equal(d.flags.find((x) => x.name === 'ranked').source, 'env');
   assert.equal(d.flags.find((x) => x.name === 'discord').source, 'standard');
+  assert.deepEqual(Object.fromEntries(d.flags.map((x) => [x.name, x.baseline])), { ...Object.fromEntries(d.flags.map((x) => [x.name, FLAGS[x.name].fallback])), ranked: false, camera: true }, '„Zurücksetzen“ führt auf .env, sonst auf den Standard');
   assert.equal(d.games.find((g) => g.id === 'blackjack').source, 'env');
   assert.equal(d.games.find((g) => g.id === 'poker').enabled, true);
 });

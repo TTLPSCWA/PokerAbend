@@ -53,6 +53,8 @@ export function matches(guess, word) {
   if (!g || !w) return false;
   return g === w || (w.length >= 6 && distance(g, w) <= 2);
 }
+// Alles, was im Katalog steht, in beiden Sprachen
+const KNOWN = new Set([...Object.values(CATALOG).flatMap(({ words }) => words), ...[...ENGLISH.values()].flat()].map(normalize));
 export const majority = (counts) => (counts.ja > counts.nein ? 'ja' : counts.nein > counts.ja ? 'nein' : 'unklar');
 
 export class Room extends TurnRoom {
@@ -100,8 +102,9 @@ export class Room extends TurnRoom {
     if (s.mode === 'custom') return [...this.custom];
     return s.cats.flatMap((c) => CATALOG[c]?.words || []);
   }
-  // Zettel aus dem Katalog oder der eigenen Liste des Hosts
-  give(id, text) { this.words[id] = text; if (this.settings.mode !== 'custom') this.english[id] = ENGLISH.get(text); }
+  // Zettel aus dem Katalog oder der eigenen Liste des Hosts. In „Gegenseitig“ füllt der Computer nur Lücken. Eine englische Fassung würde
+  // dort verraten, welcher Zettel von ihm ist und damit, wer für wen schreiben sollte.
+  give(id, text) { this.words[id] = text; if (this.settings.mode === 'category') this.english[id] = ENGLISH.get(text); }
   setupRound() {
     this.reset();
     this.order.forEach((id) => { this.qs[id] = 0; });
@@ -144,7 +147,7 @@ export class Room extends TurnRoom {
     if (this.order.every((p) => this.drafts[p])) this.assignWords();
   }
   assignWords() {
-    for (const [writer, target] of Object.entries(this.targetOf)) if (this.order.includes(target)) this.words[target] = this.drafts[writer];
+    for (const [writer, target] of Object.entries(this.targetOf)) if (this.order.includes(target) && this.drafts[writer]) this.words[target] = this.drafts[writer];
     this.fillMissing();
     this.drafts = {}; this.targetOf = {}; // wer für wen geschrieben hat, wird vergessen
     this.beginPlay();
@@ -208,11 +211,16 @@ export class Room extends TurnRoom {
   }
 
   // ---------- Raten ----------
+  /** Getroffen, vielleicht mit Tippfehler? Wer genau einen anderen Begriff nennt, hat sich nicht vertippt: „Irland“ ist kein falsch geschriebenes „Poland“ */
+  hits(id, guess) {
+    const names = [this.words[id], ...this.english[id] || []], g = normalize(guess), same = (text) => normalize(text) === g;
+    return names.some(same) || !KNOWN.has(g) && !this.custom.some(same) && names.some((name) => matches(guess, name));
+  }
   guess(id, text) {
     this.requireAsk(id);
     const g = cleanText(text, MAX_WORD);
     if (g.length < 2) throw new Error('Tipp deinen Begriff ein');
-    if ([this.words[id], ...this.english[id] || []].some((text) => matches(g, text))) { this.hist.push({ t: 'g', by: id, text: g, ok: true }); return this.solve(id, g); }
+    if (this.hits(id, g)) { this.hist.push({ t: 'g', by: id, text: g, ok: true }); return this.solve(id, g); }
     this.gv = { by: id, text: g, votes: {} };
     this.sub = 'gvote';
     this.moveNo++;
@@ -337,7 +345,7 @@ export class Room extends TurnRoom {
     return this.sub === 'ask' ? Number(this.settings.qSecs) || 0 : this.sub === 'vote' ? VOTE_SECS : GUESS_SECS;
   }
   expire() {
-    if (this.stage === 'words') { this.fillMissing(); this.drafts = {}; this.targetOf = {}; this.beginPlay(); }
+    if (this.stage === 'words') this.assignWords(); // wer nichts geschrieben hat, für den springt der Computer ein
     else if (this.stage === 'play' && this.sub === 'ask') { this.say(msg`${this.name(this.currentId)} war zu langsam – der Nächste ist dran`, 'warn'); this.nextAsker(); }
     else if (this.stage === 'play' && this.sub === 'vote') this.resolveQuestion();
     else if (this.stage === 'play' && this.sub === 'gvote') this.resolveGuess();

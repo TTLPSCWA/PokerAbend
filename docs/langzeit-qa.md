@@ -27,7 +27,7 @@ Der Ablauf darf das Repository nur lesen, kennt keine Zugangsdaten, baut kein Im
 
 ## Auswerten
 
-Die Zusammenfassung des Laufs nennt den geprüften Commit und zählt getrennt: ausgeführt, im ersten Versuch bestanden, im zweiten Versuch bestanden, gescheitert, übersprungen. Sie steht auch im Protokoll des Jobs „Zusammenfassung“. Der Lauf ist rot, sobald etwas scheitert, ein Teil fehlt oder ein Teil einen anderen Commit geprüft hat.
+Die Zusammenfassung des Laufs nennt den geprüften Commit und zählt getrennt: ausgeführt, im ersten Versuch bestanden, im zweiten Versuch bestanden, gescheitert, übersprungen. Sie steht auch im Protokoll des Jobs „Zusammenfassung“. Der Lauf ist rot, sobald etwas scheitert, ein Teil fehlt, abbricht oder einen anderen Commit geprüft hat.
 
 | Artefakt | Inhalt | Aufbewahrung |
 | --- | --- | --- |

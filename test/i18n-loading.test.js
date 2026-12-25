@@ -36,6 +36,9 @@ test('Eine deutsche Seite lädt kein Wörterbuch; Umschalten holt es einmal und 
   I18n.configureGames(games);
   assert.match(I18n.html('<b>Regeln</b>'), /data-i18n-source="Regeln"/, 'schon deutsch vorgemerkt');
   assert.doesNotMatch(I18n.html('<b>×</b><i>12</i>'), /data-i18n/, 'nur Text mit Buchstaben');
+  // Die Marke wird als reiner Text zurückgeschrieben: Ein HTML-Zeichen stünde dann als „&nbsp;“ auf der Seite
+  assert.equal(I18n.html('<span aria-label="Lücke">&nbsp;</span>'), '<span aria-label="Lücke" data-i18n-aria-label="Lücke">&nbsp;</span>');
+  assert.doesNotMatch(I18n.html('<b>Karten &amp; Würfel</b><i title="A &#38; B">1</i>'), /data-i18n/);
   assert.equal(await I18n.select('en'), true);
   assert.deepEqual(requested.sort(), [...FILES].sort());
   assert.equal(I18n.language, 'en'); assert.equal(I18n.t('Regeln'), 'Rules'); assert.ok(context.EN_RULES.maumau.length > 2);

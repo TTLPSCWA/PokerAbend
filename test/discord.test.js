@@ -1,4 +1,5 @@
 // V2-02 Discord-Anmeldung gegen einen nachgebauten Discord-Server (kein echtes Discord, keine echten Secrets).
+// Ein Ablauf an einem Server: Die Tests bauen aufeinander auf und laufen nur in dieser Reihenfolge (node:test hält sie ein), nicht einzeln.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

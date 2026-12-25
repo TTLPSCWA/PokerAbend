@@ -324,7 +324,7 @@ function realtimeGame(def) {
     },
     dock: (S) => def.dock ? def.dock(S,controls(S)) : controls(S),
     onClick: (el,S,e) => def.onClick?.(el,S,e),
-    dockKey: (S) => `${S.phase}:${S.g?.runId}:${S.you?.inRound}:${S.you?.playing}:${S.you?.isHost}:${S.players.filter((p) => p.seated).length}`,
+    dockKey: (S) => `${S.g?.runId}`,
     afterRender: bind,
     onHide() { stage.hide(); jump = false; def.release?.(); },
   });

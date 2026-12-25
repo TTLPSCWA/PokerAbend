@@ -16,7 +16,8 @@ function chipStack(n, max = 3) {
 
 
 function animateChips(a, b) {
-  if (prefs.calm || !a?.hand || !b?.hand || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Im Hintergrund zeichnet der Browser nicht: Die fliegenden Einsätze blieben alle liegen, bis die Seite wieder vorn ist
+  if (document.hidden || prefs.calm || !a?.hand || !b?.hand || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const sameHand = a.hand.no === b.hand.no;
   const streetChanged = sameHand && (a.hand.street !== b.hand.street);
   if (!streetChanged) return;
@@ -25,7 +26,8 @@ function animateChips(a, b) {
   const target = potEl.getBoundingClientRect();
   const tx = target.left + target.width / 2; const ty = target.top + target.height / 2;
   const flights = [];
-  $$('.bet').forEach((el) => {
+  // Ohne die, die noch vom letzten Mal unterwegs sind. Sie mitzunehmen, verdoppelte sie mit jeder Straße, bis die Seite stand.
+  $$('.bet:not(.flying)').forEach((el) => {
     const r = el.getBoundingClientRect();
     const f = el.cloneNode(true);
     f.classList.add('flying'); f.style.left = r.left + 'px'; f.style.top = r.top + 'px'; f.style.transform = 'none';

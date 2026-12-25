@@ -93,6 +93,9 @@ test('Rückblick: Führung, Aufholjagd, knapper Sieg und Punkteverlauf stammen a
   assert.equal(r.moments.find((m) => m.kind === 'comeback').gap, 2);
   const change = summarizeReview(reviewFromRoom(fixture([[1, 3], [3, 0]]), GAMES));
   assert.deepEqual(change.moments.find((m) => m.kind === 'lead'), { kind: 'lead', station: 2, players: ['p0'] });
+  assert.deepEqual(change.timeline.map((t) => t.station), [0, 1, 2]);
+  const ahead = summarizeReview(reviewFromRoom(fixture([[5, 1], [3, 1]]), GAMES)); // wer immer vorn lag, hat nichts aufgeholt und nicht knapp gewonnen
+  assert.deepEqual(ahead.moments.map((m) => m.kind), ['opening']);
 });
 
 test('Rückblick: geteilte Siege, korrekte Plätze und Teamwertung', () => {
@@ -101,6 +104,8 @@ test('Rückblick: geteilte Siege, korrekte Plätze und Teamwertung', () => {
   const team = fixture([[2, 1], [1, 2]], { config: { name: 'Teams', mode: 'team' } });
   const t = summarizeReview(reviewFromRoom(team, GAMES)); assert.deepEqual(t.teams.map((p) => p.points), [3, 3]); assert.deepEqual(t.winners, ['Team 1', 'Team 2']);
   assert.ok(t.moments.every((m) => m.kind === 'tie'));
+  const win = summarizeReview(reviewFromRoom(fixture([[1, 3], [3, 0]], { config: { name: 'Teams', mode: 'team' } }), GAMES));
+  assert.deepEqual([win.winners, win.moments], [['Team 1'], []], 'Führung und Aufholjagd Einzelner gehören nicht zum Teamergebnis');
 });
 
 test('Rückblick: Altbestände erhalten dieselbe ID nach erneutem Laden, unbekannte Zeiten bleiben unbekannt', () => {
@@ -114,6 +119,22 @@ test('Rückblick: beschädigtes Archiv wird nicht überschrieben, unbekannte IDs
   const { dir, archive } = store(); assert.throws(() => archive.get('../rooms.json'), { status: 404 }); assert.throws(() => archive.get(randomUUID()), { status: 404 });
   const path = join(dir, 'evening-reviews.json'); writeFileSync(path, '{broken');
   assert.throws(() => createReviewStore({ dir, games: GAMES })); assert.equal(readFileSync(path, 'utf8'), '{broken');
+});
+
+// QC-F-1230: Jede Prüfung der gespeicherten Datei einzeln, sonst fällt eine fehlende oder verdrehte Bedingung nicht auf
+test('Gespeicherte Rückblicke: jede unmögliche Angabe wird erkannt, die Datei bleibt unverändert liegen', () => {
+  const { dir, archive } = store(); archive.capture(fixture([[2, 1], [1, 2]]));
+  const file = join(dir, 'evening-reviews.json'), good = JSON.parse(readFileSync(file, 'utf8')); let written = '';
+  const load = (change) => { const data = structuredClone(good); change(data, data.evenings[0]); writeFileSync(file, written = JSON.stringify(data)); return createReviewStore({ dir, games: GAMES }); };
+  const many = (row, length) => Array.from({ length }, (_, index) => ({ ...row, index }));
+  const wrong = {
+    'andere Version': (d) => { d.version = 2; }, 'keine Liste': (d) => { d.evenings = {}; }, 'zu viele': (d, r) => { d.evenings = Array.from({ length: MAX_REVIEWS + 1 }, () => ({ ...r, id: randomUUID() })); }, 'doppelt': (d, r) => { d.evenings.push(r); }, 'leerer Eintrag': (d) => { d.evenings = [null]; },
+    'fremde Nummer': (d, r) => { r.id = 'x'; }, 'unbekannter Modus': (d, r) => { r.mode = 'x'; }, 'unbekannter Stand': (d, r) => { r.status = 'x'; }, 'Mitspieler fehlen': (d, r) => { r.players = null; }, 'zu viele Mitspieler': (d, r) => { r.players = Array.from({ length: 31 }, () => r.players[0]); },
+    'Stationen fehlen': (d, r) => { r.stations = null; }, 'keine Station': (d, r) => { r.stations = []; }, 'dreizehn Stationen': (d, r) => { r.stations = many(r.stations[0], 13); }, 'leere Station': (d, r) => { r.stations[0] = null; }, 'Station ohne Nummer': (d, r) => { r.stations[0].index = '0'; }, 'Station davor': (d, r) => { r.stations[0].index = -1; }, 'Station danach': (d, r) => { r.stations[0].index = 12; }, 'Station doppelt': (d, r) => { r.stations[1].index = 0; },
+    'fremde Spielkennung': (d, r) => { r.stations[0].game = '../x'; }, 'Wertung fehlt': (d, r) => { r.stations[0].values = null; }, 'mehr Wertungen als Mitspieler': (d, r) => { r.stations[0].values.push(r.stations[0].values[0]); }, 'Wertung für Unbekannte': (d, r) => { r.stations[0].values[0].player = 'p9'; }, 'zwei Wertungen einer Person': (d, r) => { r.stations[0].values[1].player = r.stations[0].values[0].player; },
+  };
+  assert.equal(load(() => {}).adminList().length, 1, 'unverändert lädt sie'); assert.equal(load((d, r) => { r.stations = many(r.stations[0], 12); r.planned = 12; }).adminList()[0].completed, 12, 'zwölf Stationen sind erlaubt');
+  for (const [name, change] of Object.entries(wrong)) { assert.throws(() => load(change), Error, name); assert.ok(readFileSync(file, 'utf8') === written, `${name}: Datei unverändert`); }
 });
 
 test('Rückblick: Aufbewahrung, Suchfilter und Pagination sind begrenzt', () => {

@@ -221,8 +221,9 @@ test('Spiele ohne Ersatzzug melden den gescheiterten Computerzug einmal, statt i
   for (const game of games) await t.test(game, async (t) => {
     const { r, humans: [anna], seen, tick, warned } = brokenBots(t, game, { bots: Math.max(2, GAMES[game].minPlayers - 1) });
     r.addPlayer('Zuschauer', null).connected = true; anna.bot = true; // alle am Tisch sind jetzt Bots, ein Mensch schaut zu
-    if (!nextBot(r)) return; // Echtzeitspiele: Bots laufen im Spieltakt mit
+    const realtime = !nextBot(r); // Bots laufen im Spieltakt mit, hier wird keiner gefragt
     for (let i = 0; i < 6; i++) await tick();
+    if (realtime) { assert.equal(seen.tries, 0); assert.equal(warned(), 0); return; }
     assert.equal(seen.tries, 1); assert.equal(warned(), 1); checked++;
   });
   assert.ok(checked >= 19, `${checked} Spiele geprüft`);

@@ -1,5 +1,6 @@
 // ADMIN-GAMES-02: echte Browserprüfung – Host-Menü „Spiel wechseln“ ist nach Kategorie und A–Z sortiert und funktioniert.
 import { test, expect, login, selectGame } from './helpers.js';
+import { inGame } from './table.js';
 
 const CATEGORY_ORDER = ['karten', 'wuerfel', 'brett', 'party', 'einzelspieler', 'idle'];
 
@@ -32,5 +33,5 @@ test('Host-Menü „Spiel wechseln“: Kategorien in fester Reihenfolge, darin A
   await page.locator('[data-switch-game]').click();
   await page.getByRole('button', { name: 'Wechseln' }).last().click();
   await expect(page.locator('#kg')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => lastState?.game)).toBe('maumau');
+  await inGame(page, 'maumau');
 });

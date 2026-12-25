@@ -193,7 +193,8 @@ export function measureText() {
       for (const x of [l + 2, (l + right) / 2, right - 2]) {
         const above = [];
         for (const e of document.elementsFromPoint(x, (t + b) / 2)) { if (e === box || box.contains(e) || e.contains(box)) break; above.push(e); }
-        const cover = above.find((e) => !e.closest(CHROME) && !e.closest(PLAY) && paints(e));
+        // Endet die Partie, legt sich das Ergebnis wie ein Dialog über den Tisch
+        const cover = above.find((e) => !e.closest(CHROME) && !e.closest(PLAY) && (!e.closest('.kg-over') || box.closest('.kg-over')) && paints(e));
         if (cover) found.add(`„${text.slice(0, 30)}“ (${name(box)}) unter ${name(cover)}`);
       }
     }

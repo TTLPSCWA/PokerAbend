@@ -35,8 +35,9 @@ window.I18n = (() => {
   }
 
   const normal = (s) => String(s).replace(/\s+/g, ' ').trim();
-  // Ohne Wörterbuch ist noch offen, was sich übersetzen lässt: Dann merkt sich die Seite jeden verfassten Text, um später umschalten zu können
-  const known = (text) => (missing.size ? /\p{L}/u.test(text) : Object.hasOwn(window.EN, normal(text)));
+  // Ohne Wörterbuch ist noch offen, was sich übersetzen lässt: Dann merkt sich die Seite jeden verfassten Text, um später umschalten zu können.
+  // Sie schreibt ihn als reinen Text zurück, ein HTML-Zeichen wie &nbsp; stünde dann buchstäblich da.
+  const known = (text) => !/&#?\w+;/.test(text) && (missing.size ? /\p{L}/u.test(text) : Object.hasOwn(window.EN, normal(text)));
   const t = (source) => {
     if (language !== 'en' || !Object.hasOwn(window.EN, normal(source))) return source;
     const text = String(source);

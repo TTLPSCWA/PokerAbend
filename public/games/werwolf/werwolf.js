@@ -98,7 +98,7 @@
       if (t.type === 'shoot') return targets(S, t.targets, 'ww-shoot');
       return '';
     },
-    dockKey: (S) => `${S.phase}|${S.roundNo}|${S.you?.playing}|${S.you?.inRound}|${S.players.filter((p) => p.seated).length}|${S.g?.stage}|${S.g?.todo?.type}|${S.g?.todo?.voted ?? ''}|${S.g?.todo?.done ?? ''}|${pick.join(',')}|${witchTarget}|${S.you?.isHost}|${S.g?.todo?.mine ?? ''}`,
+    dockKey: (S) => `${S.g?.stage}|${S.g?.todo?.type}|${S.g?.todo?.voted ?? ''}|${S.g?.todo?.done ?? ''}|${pick.join(',')}|${witchTarget}|${S.g?.todo?.mine ?? ''}`,
     onClick(el, S) {
       const g = el.dataset.g, id = el.dataset.id;
       if (g === 'ww-pick') { pick = pick.includes(id) ? pick.filter((x) => x !== id) : [...pick, id].slice(-2); kit.render(); }

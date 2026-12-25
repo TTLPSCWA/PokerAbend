@@ -26,8 +26,10 @@ Die Beschriftung allein genügt nie. Sie ändert sich mit Sprache und Spielstand
 | Neuer Tisch | der Anfang der Spielfläche |
 | Rundenende | der wichtigste Knopf im Ergebnis. Wer gerade in einer Seitenleiste oder einem Dialog schreibt, bleibt dort |
 | Eine Eingabe absichtlich verlassen | bleibt verlassen |
+| Ein Textfeld zeichnet sich neu, während jemand tippt | dasselbe Feld mit Schreibmarke und Auswahl. In Zahlenfeldern steht die Schreibmarke am Ende, der Browser verrät sie dort nicht |
+| Die Ansicht ist mit Rad oder Finger woandershin geschoben | derselbe Knopf, aber die Ansicht bleibt, wo sie ist |
 
-Wer Maus oder Finger benutzt, merkt nichts davon: Der Baustein wird erst mit der Tastatur oder einem Hilfsmittel tätig.
+Wer Maus oder Finger benutzt, merkt nichts davon: Der Baustein wird erst mit der Tastatur oder einem Hilfsmittel tätig. Eine Ausnahme gibt es am Handy: Das Feld, in dem gerade getippt wird, bleibt offen, sonst ginge mitten im Wort die Bildschirmtastatur zu. Mit dem Absenden endet das, damit sie die nächste Frage nicht verdeckt.
 
 ## Welche Taste wie oft wirkt
 

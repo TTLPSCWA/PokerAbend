@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { TERRITORIES } from '../../games/gebietskampf/map.js';
 import { GAMES, SINGLEPLAYER_GAMES } from '../../games/index.js';
 import { PLACEHOLDERS } from '../../games/party-room.js';
-import { foreign, germanWords } from '../german.js';
+import { foreign, germanWords, QUESTION_NAMES } from '../german.js';
 import { i18nContext } from '../i18n-harness.js';
 
 const { EN_GAMES } = i18nContext({}, 'en');
@@ -16,8 +16,8 @@ const STREETS = /\p{Lu}[\p{L}-]*(?:gasse|weg|platz|straße|allee|ring|höhe|ufer
 const WORDS = [/(?<!\p{L})\p{Lu}{2,}(?!\p{L})/gu];
 export const STAYS_GERMAN = {
   scrabble: WORDS, wortjagd: WORDS, // gelegt und gesucht werden deutsche Wörter
-  schaetzmeister: [/^Source: .*/gu], // Name der Quelle
-  schlagfertig: PLACEHOLDERS, werhatdasgesagt: PLACEHOLDERS, // Antworten der Computer: Eine mitgeschickte Übersetzung würde verraten, von wem sie sind
+  schaetzmeister: [/^Source: .*/gu, ...QUESTION_NAMES], // Name der Quelle, Berge und Sender
+  schlagfertig: [...PLACEHOLDERS, ...QUESTION_NAMES], werhatdasgesagt: PLACEHOLDERS, // Antworten der Computer: Eine mitgeschickte Übersetzung würde verraten, von wem sie sind
   gebietskampf: TERRITORIES.map((t) => t.name), // Orte der erfundenen Karte
   luegenbaron: JSON.parse(readFileSync(new URL('../../games/luegenbaron/facts.json', import.meta.url), 'utf8')).flatMap(({ quelle, truth }) => [quelle.title, ...(truth.de === truth.en ? [truth.en] : [])]), // Quellen und Lösungen wie „Lavoisier“
   'monopoly-deal': ['Deal Breaker', 'Just Say No', 'Sly Deal', 'Forced Deal', 'Debt Collector', 'It\'s My Birthday', 'Pass Go', 'Double the Rent'], // so heißen die Aktionskarten in jeder Sprache

@@ -46,6 +46,19 @@ test('Junior: 24 Felder, Startgeld, Pflichtkauf, doppelte Gruppenmiete, erster B
   r.people[b].money = 0; r.people[b].position = 1; r.land(b); assert.equal(r.phase, 'over'); assert.deepEqual(r.result.winners, [a]); r.dispose();
   const four = setup('junior', 4); assert.equal(four.r.people[four.ids[0]].money, 20); four.r.dispose();
 });
+test('Junior: Nach 300 Zügen ist Schluss, auch wenn nie jemand pleitegeht. Alle waren gleich oft dran, und es wird vorher angesagt', () => {
+  for (const players of [2, 3, 4]) {
+    const { r, ids } = setup('junior', players), turns = new Map(ids.map((id) => [id, 0])), said = [], say = r.say.bind(r);
+    r.say = (text, ...rest) => { said.push(`${r.turnNo}: ${text}`); return say(text, ...rest); };
+    r.charge = () => true; // Niemand geht pleite, kein Geld wandert
+    while (r.phase === 'playing' && r.turnNo <= 300) { turns.set(r.currentId, turns.get(r.currentId) + 1); r.onTimeout(r.currentId); while (r.phase === 'playing' && r.step !== 'roll') r.onTimeout(r.currentId); }
+    assert.equal(r.phase, 'over'); assert.equal(r.turnNo, 300);
+    assert.deepEqual([...turns.values()], ids.map(() => 300 / players));
+    assert.ok(said.includes('281: Noch 20 Züge, dann gewinnt das meiste Geld'));
+    const most = Math.max(...ids.map((id) => r.people[id].money)); assert.ok(r.result.winners.length); for (const id of r.result.winners) assert.equal(r.people[id].money, most);
+    assert.match(String(r.result.text), /^300 Züge sind gespielt\. .+ mit \d+ Geld$/); r.dispose();
+  }
+});
 test('Monopoly: eigene Figuren auswählbar und nach Neustart erhalten', () => {
   const { r, ids: [a, b] } = setup('classic'); r.tokens = {}; r.chooseToken(a, 'cat'); assert.throws(() => r.chooseToken(b, 'cat'));
   const restored = GAMES.monopoly.restore(r.snapshot(), () => {}); assert.equal(restored.tokens[a], 'cat'); restored.dispose(); r.dispose();
@@ -55,10 +68,7 @@ for (const variant of ['junior', 'speed']) test(`Monopoly ${variant}: 40 Botpart
   for (let n = 0; n < 40; n++) {
     const { r } = setup(variant, 2 + n % 3); r.roll = () => 1 + Math.floor(rng() * 6);
     let k = 0; while (r.phase === 'playing' && k++ < 8000) { const before = [r.moveNo, r.currentId, r.step]; BOTS.monopoly(r, r.currentId, rng); assert.ok(r.moveNo !== before[0] || r.currentId !== before[1] || r.step !== before[2] || r.phase === 'over'); }
-    // Monopoly garantiert bei ausgeglichenen Besitzverhältnissen kein natürliches Ende.
-    // Ein Ausstieg muss auch nach einer langen Partie weiterhin korrekt abrechnen.
-    if (r.phase === 'playing') { if (variant === 'junior') r.dropOut(r.players.get(r.currentId), 'Simulation beendet'); else r.finishWealth(); }
-    assert.equal(r.phase, 'over'); r.dispose();
+    assert.equal(r.phase, 'over', `Partie ${n} nach ${r.turnNo} Zügen`); r.dispose();
   }
 });
 
