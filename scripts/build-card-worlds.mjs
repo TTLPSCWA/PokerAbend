@@ -15,7 +15,23 @@ const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const hex = (a) => '#' + a.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v + (y[i] - v) * t)); };
 const lum = (h) => { const [r, g, b] = rgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-const ink = (h) => (lum(h) > 0.45 ? '#1b1408' : '#ffffff');
+const DARK = '#1b1408', LIGHT = '#ffffff';
+const ink = (h) => (lum(h) > 0.45 ? DARK : LIGHT);
+
+// ---------- Lesbarkeit (WCAG 1.4.3: 4,5 zu 1, hier mit etwas Reserve) ----------
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+/** `color` so weit in Richtung `to` mischen, bis die Bedingung erfüllt ist */
+const until = (color, to, ok) => { for (let t = 0; t < 1; t += 0.02) { const c = mix(color, to, t); if (ok(c)) return c; } return to; };
+/** Medaillon mit dem Kartenwert: dunkle Zahl auf Gelb und Orange, sonst eine weiße auf der so weit wie nötig abgedunkelten Weltfarbe.
+    Die Reserve reicht auch für Karten, die gerade nicht passen und deshalb blasser sind. */
+const medal = (h) => {
+  const [r, g, b] = rgb(h), warm = r > g && g > b && g > r * 0.45;
+  return lum(h) > 0.45 || (warm && lum(h) > 0.3)
+    ? { disc: until(h, LIGHT, (c) => contrast(c, DARK) >= 9.4), number: DARK }
+    : { disc: until(h, '#000000', (c) => contrast(c, LIGHT) >= 6.2), number: LIGHT };
+};
+const GLOW = 0.1; // hellster Lichtschein und hellste Leiste, auf denen helle Schrift noch gut zu lesen ist (Leuchtdichte)
+const calm = (h) => until(h, '#000000', (c) => lum(c) <= GLOW);
 
 // Fensterform je Rahmen (viewBox 60×64)
 const CLIP = {
@@ -74,13 +90,15 @@ for (const w of WORLDS) {
   files += 2;
   const art = (n) => `url('/games/card-worlds/art/${w.id}/${n}.svg')`;
   const v = [];
-  w.cols.forEach(([, color], i) => v.push(`--cw-c${i}:${color}`, `--cw-i${i}:${ink(color)}`, `--cw-a${i}:${art(i)}`));
-  for (const k of ['r', 'y', 'g', 'b']) { const i = role[k]; v.push(`--cw-c${k}:${w.cols[i][1]}`, `--cw-i${k}:${ink(w.cols[i][1])}`, `--cw-a${k}:${art(i)}`); }
-  const accent = mix(w.cols[0][1], '#ffffff', 0.35);
+  w.cols.forEach(([, color], i) => { const { disc, number } = medal(color); v.push(`--cw-c${i}:${color}`, `--cw-i${i}:${ink(color)}`, `--cw-m${i}:${disc}`, `--cw-n${i}:${number}`, `--cw-a${i}:${art(i)}`); });
+  for (const k of ['r', 'y', 'g', 'b']) for (const part of ['c', 'i', 'm', 'n', 'a']) v.push(`--cw-${part}${k}:var(--cw-${part}${role[k]})`);
+  const accent = mix(w.cols[0][1], '#ffffff', 0.35), bg = mix(w.tbl, '#000000', 0.55), panel = calm(mix(w.tbl, '#000000', 0.38)), glow = calm(mix(bg, w.sky[0], 0.7));
+  const accentText = until(accent, '#ffffff', (c) => [glow, panel, mix(bg, accent, 0.16)].every((under) => contrast(c, under) >= 4.8)); // Schrift in der Akzentfarbe
   v.push(`--cw-aw:${art('w')}`, `--cw-back:${art('back')}`, `--cw-font:'${w.font}'`,
-    `--cwt-sky:${w.sky[0]}`, `--cwt-bg:${mix(w.tbl, '#000000', 0.55)}`, `--cwt-panel:${mix(w.tbl, '#000000', 0.38)}`,
+    `--cwt-glow:${glow}`, `--cwt-bg:${bg}`, `--cwt-panel:${panel}`,
     `--cwt-table:${w.tbl}`, `--cwt-table-hi:${mix(w.tbl, '#ffffff', 0.18)}`, `--cwt-table-lo:${mix(w.tbl, '#000000', 0.42)}`,
-    `--cwt-accent:${accent}`, `--cwt-edge:${mix(accent, '#000000', 0.3)}55`);
+    `--cwt-plate:${calm(mix(mix(w.tbl, '#000000', 0.42), '#000000', 0.18))}`,
+    `--cwt-accent:${accent}`, `--cwt-accent-text:${accentText}`, `--cwt-edge:${mix(accent, '#000000', 0.3)}55`);
   css.push(`body[data-card-world="${w.id}"]{${v.join(';')}}`);
 }
 writeFileSync(join(OUT, 'worlds.css'), css.join('\n') + '\n');

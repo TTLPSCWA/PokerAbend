@@ -2,11 +2,13 @@
    Aktiv nur mit body[data-card-world] (vom Host gewählt, card-worlds.js setzt das Attribut); ohne Welt bleibt alles wie bisher.
    Aufbau ohne zusätzliche Elemente: Weltfarbe als Kartenfläche, das Bild der Welt als Hintergrundschicht der Karte,
    der Wert als Medaillon unten. Glanz ist eine Verlaufsschicht (kein Pseudo-Element, siehe ART-004 Bildrate).
-   Welt-Variablen (--cw-c*, --cw-a*, --cwt-*) stehen in worlds.css (erzeugt), Rahmenformen über data-cw-frame. */
+   Welt-Variablen (--cw-c*, --cw-a*, --cwt-*) stehen in worlds.css (erzeugt), Rahmenformen über data-cw-frame.
+   Lesbarkeit: Schrift in der Akzentfarbe nimmt --cw-accent-text, das Medaillon --cwm mit der Zahl in --cwn. Beides und der Lichtschein sind
+   schon im Erzeuger auf 4,5 zu 1 abgestimmt. Kleine Schrift auf dem Tisch der Welt bekommt ein Schildchen (--cwt-plate), denn der Tisch darf hell sein. */
 
 /* ---------- Tisch und Flächen der Welt ---------- */
-body[data-card-world] :is(.kg-farbenchaos,.kg-stapelrennen,.kg-zehnetappen){--cw-bg:var(--cwt-bg);--cw-panel:var(--cwt-panel);--cw-accent:var(--cwt-accent);--cw-edge:var(--cwt-edge);--fc-table:var(--cwt-table)}
-body[data-card-world] :is(.kg-farbenchaos,.kg-stapelrennen,.kg-zehnetappen) .kg-main{background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--cwt-sky) 70%,transparent),transparent 62%),var(--cwt-bg)}
+body[data-card-world] :is(.kg-farbenchaos,.kg-stapelrennen,.kg-zehnetappen){--cw-bg:var(--cwt-bg);--cw-panel:var(--cwt-panel);--cw-accent:var(--cwt-accent);--cw-accent-text:var(--cwt-accent-text);--cw-muted:#cfd9df;--cw-edge:var(--cwt-edge);--fc-table:var(--cwt-table)}
+body[data-card-world] :is(.kg-farbenchaos,.kg-stapelrennen,.kg-zehnetappen) .kg-main{background:radial-gradient(ellipse at 50% 0%,var(--cwt-glow),transparent 62%),var(--cwt-bg)}
 body[data-card-world] .kg-farbenchaos[data-art-uno] .kg-piles,
 body[data-card-world] .kg-stapelrennen[data-art-skipbo] :is(.st-shared,.st-mine),
 body[data-card-world] .kg-zehnetappen[data-art-phase10] :is(.ze-phase,.ze-top .kg-piles,.ze-public){
@@ -19,18 +21,22 @@ body[data-card-world] .kg-farbenchaos .fc-r{--fc-colour:var(--cw-cr);--ring:var(
 body[data-card-world] .kg-farbenchaos .fc-y{--fc-colour:var(--cw-cy);--ring:var(--cw-cy)}
 body[data-card-world] .kg-farbenchaos .fc-g{--fc-colour:var(--cw-cg);--ring:var(--cw-cg)}
 body[data-card-world] .kg-farbenchaos .fc-b{--fc-colour:var(--cw-cb);--ring:var(--cw-cb)}
+body[data-card-world] .kg-farbenchaos :is(.fc-current-colour,.btn.wish-circle).fc-r{background:var(--cw-mr);color:var(--cw-nr)}
+body[data-card-world] .kg-farbenchaos :is(.fc-current-colour,.btn.wish-circle).fc-y{background:var(--cw-my);color:var(--cw-ny)}
+body[data-card-world] .kg-farbenchaos :is(.fc-current-colour,.btn.wish-circle).fc-g{background:var(--cw-mg);color:var(--cw-ng)}
+body[data-card-world] .kg-farbenchaos :is(.fc-current-colour,.btn.wish-circle).fc-b{background:var(--cw-mb);color:var(--cw-nb)}
 
 /* ---------- Farbe je Karte ---------- */
-body[data-card-world] :is(.kc-fc.fc-r,.kc-ze.ze-r){--cw:var(--cw-cr);--cwa:var(--cw-ar);--cwi:var(--cw-ir)}
-body[data-card-world] :is(.kc-fc.fc-y,.kc-ze.ze-y){--cw:var(--cw-cy);--cwa:var(--cw-ay);--cwi:var(--cw-iy)}
-body[data-card-world] :is(.kc-fc.fc-g,.kc-ze.ze-g){--cw:var(--cw-cg);--cwa:var(--cw-ag);--cwi:var(--cw-ig)}
-body[data-card-world] :is(.kc-fc.fc-b,.kc-ze.ze-b){--cw:var(--cw-cb);--cwa:var(--cw-ab);--cwi:var(--cw-ib)}
-body[data-card-world] .kc-st.st-1{--cw:var(--cw-c0);--cwa:var(--cw-a0);--cwi:var(--cw-i0)}
-body[data-card-world] .kc-st.st-2{--cw:var(--cw-c1);--cwa:var(--cw-a1);--cwi:var(--cw-i1)}
-body[data-card-world] .kc-st.st-3{--cw:var(--cw-c2);--cwa:var(--cw-a2);--cwi:var(--cw-i2)}
-body[data-card-world] .kc-st.joker{--cw:var(--cw-c3);--cwa:var(--cw-a3);--cwi:var(--cw-i3)}
+body[data-card-world] :is(.kc-fc.fc-r,.kc-ze.ze-r){--cw:var(--cw-cr);--cwa:var(--cw-ar);--cwi:var(--cw-ir);--cwm:var(--cw-mr);--cwn:var(--cw-nr)}
+body[data-card-world] :is(.kc-fc.fc-y,.kc-ze.ze-y){--cw:var(--cw-cy);--cwa:var(--cw-ay);--cwi:var(--cw-iy);--cwm:var(--cw-my);--cwn:var(--cw-ny)}
+body[data-card-world] :is(.kc-fc.fc-g,.kc-ze.ze-g){--cw:var(--cw-cg);--cwa:var(--cw-ag);--cwi:var(--cw-ig);--cwm:var(--cw-mg);--cwn:var(--cw-ng)}
+body[data-card-world] :is(.kc-fc.fc-b,.kc-ze.ze-b){--cw:var(--cw-cb);--cwa:var(--cw-ab);--cwi:var(--cw-ib);--cwm:var(--cw-mb);--cwn:var(--cw-nb)}
+body[data-card-world] .kc-st.st-1{--cw:var(--cw-c0);--cwa:var(--cw-a0);--cwi:var(--cw-i0);--cwm:var(--cw-m0);--cwn:var(--cw-n0)}
+body[data-card-world] .kc-st.st-2{--cw:var(--cw-c1);--cwa:var(--cw-a1);--cwi:var(--cw-i1);--cwm:var(--cw-m1);--cwn:var(--cw-n1)}
+body[data-card-world] .kc-st.st-3{--cw:var(--cw-c2);--cwa:var(--cw-a2);--cwi:var(--cw-i2);--cwm:var(--cw-m2);--cwn:var(--cw-n2)}
+body[data-card-world] .kc-st.joker{--cw:var(--cw-c3);--cwa:var(--cw-a3);--cwi:var(--cw-i3);--cwm:var(--cw-m3);--cwn:var(--cw-n3)}
 /* Farbwahl, Joker und Aussetzen: dunkle Karte, Rückseitenmotiv mit Vier-Farben-Ring */
-body[data-card-world] :is(.kc-fc.fc-w,.kc-ze.ze-j,.kc-ze.ze-s){--cw:#262b3a;--cwa:var(--cw-aw);--cwi:#ffffff}
+body[data-card-world] :is(.kc-fc.fc-w,.kc-ze.ze-j,.kc-ze.ze-s){--cw:#262b3a;--cwa:var(--cw-aw);--cwi:#ffffff;--cwm:#262b3a;--cwn:#ffffff}
 
 /* ---------- Karte ---------- */
 body[data-card-world] :is(.kc-fc,.kc-st,.kc-ze){--cw-mat:linear-gradient(160deg,color-mix(in srgb,var(--cw) 68%,#fff),var(--cw) 42%,color-mix(in srgb,var(--cw) 58%,#000));--cw-rim:#ffffffd9}
@@ -51,12 +57,12 @@ body[data-card-world] .kg-farbenchaos .kc-fc .oval{display:contents}
 body[data-card-world] :is(.kg-farbenchaos .kc-fc,.kg-stapelrennen .kc-st,.kg-zehnetappen .kc-ze) .v{
   position:absolute;left:50%;bottom:4%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;justify-content:center;
   min-width:calc(var(--w)*.5);height:calc(var(--w)*.32);padding:0 calc(var(--w)*.07);border-radius:999px;white-space:nowrap;
-  font-family:var(--cw-font),system-ui,sans-serif;font-size:calc(var(--w)*.21);font-weight:700;line-height:1;color:var(--cwi);
-  background:var(--cw);box-shadow:0 0 0 calc(var(--w)*.03) var(--cw-rim),0 2px 0 #0006;text-shadow:0 1px 0 #0005;-webkit-text-stroke:0}
+  font-family:var(--cw-font),system-ui,sans-serif;font-size:calc(var(--w)*.21);font-weight:700;line-height:1;color:var(--cwn);
+  background:var(--cwm);box-shadow:0 0 0 calc(var(--w)*.03) var(--cw-rim),0 2px 0 #0006;text-shadow:0 1px 0 #0005;-webkit-text-stroke:0}
 body[data-card-world] :is(.kg-farbenchaos .kc-fc,.kg-stapelrennen .kc-st,.kg-zehnetappen .kc-ze) .v :is(b,.ze-j){font:inherit;color:inherit;text-shadow:inherit}
 body[data-card-world] :is(.kg-farbenchaos .kc-fc,.kg-stapelrennen .kc-st,.kg-zehnetappen .kc-ze) .v small{display:none}
 body[data-card-world] .kg-farbenchaos .kc-fc .v>.fc-symbol{width:calc(var(--w)*.2);height:calc(var(--w)*.2)}
-body[data-card-world] :is(.kc-fc.fc-w,.kc-ze.ze-j,.kc-ze.ze-s) .v{background:conic-gradient(var(--cw-cr) 0 25%,var(--cw-cy) 0 50%,var(--cw-cg) 0 75%,var(--cw-cb) 0);text-shadow:0 1px 2px #000,0 0 1px #000}
+body[data-card-world] :is(.kc-fc.fc-w,.kc-ze.ze-j,.kc-ze.ze-s) .v{background:conic-gradient(var(--cw-cr) 0 25%,var(--cw-cy) 0 50%,var(--cw-cg) 0 75%,var(--cw-cb) 0);-webkit-text-stroke:max(2px,calc(var(--w)*.045)) #111;paint-order:stroke;text-shadow:none}
 body[data-card-world] .kc-st.joker .v{text-shadow:0 1px 0 #0005}
 
 /* ---------- Rückseiten (Nachziehstapel) ---------- */
@@ -92,9 +98,19 @@ body[data-card-world]:is([data-cw-frame=parchment],[data-cw-frame=storybook],[da
 body[data-card-world]:is([data-cw-frame=parchment],[data-cw-frame=storybook],[data-cw-frame=frost],[data-cw-frame=stone],[data-cw-frame=blueprint]) :is(.kg-farbenchaos .kc-fc,.kg-stapelrennen .kc-st,.kg-zehnetappen .kc-ze):not(.kc-empty):not(.sel):not(.can):not(.drop):not(.cix-selected){
   box-shadow:inset 0 0 0 calc(var(--w)*.07) var(--cw),0 1px 0 #ffffff66,0 2px 0 color-mix(in srgb,var(--cw) 62%,#000),0 3px 0 color-mix(in srgb,var(--cw) 45%,#000),0 6px 10px #0006}
 
+/* ---------- Kleine Schrift auf dem Tisch: Schildchen im dunklen Ton der Welt ---------- */
+body[data-card-world] :is(.kg-farbenchaos,.kg-zehnetappen) .kg-pile>small,
+body[data-card-world] .kg-zehnetappen .ze-public>.cw-section-head>span,
+body[data-card-world] .kg-stapelrennen :is(.st-shared,.st-mine)>.cw-section-head>span{color:#f4efe6;background:var(--cwt-plate);border-radius:999px;padding:1px 9px;box-shadow:0 0 0 1px #ffffff1f}
+body[data-card-world] .kg-stapelrennen .st-piles{background:var(--cwt-plate)}
+body[data-card-world] .kg-stapelrennen .st-piles :is(small,.st-pile-index){color:#f4efe6}
+body[data-card-world] .kg-stapelrennen .st-other :is(small,.st-pile-index){color:var(--cw-muted)}
+body[data-card-world] .kg-zehnetappen .ze-table>.hint{color:#f4efe6;background:var(--cwt-plate);border-radius:6px}
+body[data-card-world] .kg-zehnetappen :is(.ze-flow li,.ze-flow b,.ze-empty,.ze-count,.ze-why:not(.ok)){color:var(--cw-muted)}
+
 /* ---------- Skip-Bo: Baureihen und leere Plätze im Weltton ---------- */
 body[data-card-world] .kg-stapelrennen .st-build{background:color-mix(in srgb,var(--cwt-table-lo) 70%,transparent);border-color:#ffffff2e;color:#f4efe6}
-body[data-card-world] .kg-stapelrennen .st-build-index{color:var(--cwt-accent)}
+body[data-card-world] .kg-stapelrennen .st-build-index{color:var(--cwt-accent-text)}
 body[data-card-world] .kg-stapelrennen .kc-empty{background:#ffffff10;border:1px dashed #ffffff4d;color:#ffffffa0}
 body[data-card-world] .kg-stapelrennen .st-seed{color:#ffffffa0}
 
@@ -119,21 +135,22 @@ body[data-card-world^="X-"] .kg-farbenchaos .kc-fc:is([data-action=D],[data-acti
 
 /* ---------- gemeinsam: lesbare Beschriftung, dunkles Zielfeld, Joker ---------- */
 body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-shared :is(.cw-eyebrow,.cw-section-head,.cw-section-head span){color:#f4efe6;text-shadow:0 1px 2px #000a}
-body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-shared .cw-eyebrow{color:var(--cwt-accent);font-weight:700}
+body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-shared .cw-eyebrow{color:var(--cwt-accent-text);font-weight:700}
 body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-build{position:relative;color:#f4efe6;gap:8px;overflow:visible}
 body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-build:disabled{color:#f4efe6;opacity:1}
-body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-build-index{color:var(--cwt-accent);font-weight:700;letter-spacing:.14em}
+body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-build-index{color:var(--cwt-accent-text);font-weight:700;letter-spacing:.14em}
 body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-build small{color:#e9e3d6}
-body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-need{color:var(--cwt-accent);font-weight:700}
+body:is([data-card-world^="SB-"],[data-card-world^="X-"]) .kg-stapelrennen[data-art-skipbo] .st-need{color:var(--cwt-accent-text);font-weight:700}
 /* leerer Bauplatz: Weltmotiv als Schatten der ersten Karte, Zahl 1 darüber */
 body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-build>.kc-empty{background:linear-gradient(#000000a8,#000000a8),var(--cw-a0) center/cover no-repeat;border:2px dashed var(--cwt-accent);box-shadow:none}
-body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-seed{color:var(--cwt-accent);opacity:.95;font-family:var(--cw-font),system-ui,sans-serif;text-shadow:0 1px 3px #000}
+body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-seed{color:var(--cwt-accent-text);opacity:.95;font-family:var(--cw-font),system-ui,sans-serif;text-shadow:0 1px 3px #000}
 /* Fortschrittsleiste: Weltfarbe, etwas kräftiger */
 body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-build progress{height:7px;width:82%;border-radius:2px;background:#0009;box-shadow:0 0 0 1px #ffffff40}
 body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-build progress::-webkit-progress-bar{background:#0009}
 /* Dein Ziel: dunkel in der Welt statt hellem Papier */
 body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-goal-stock{background:color-mix(in srgb,var(--cwt-table-lo) 82%,#000);border:2px solid var(--cwt-accent);color:#f4efe6}
-body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-goal-stock .cw-eyebrow{color:var(--cwt-accent)}
+body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-goal-stock .cw-eyebrow{color:var(--cwt-accent-text)}
+body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-goal-stock>:is(small,.st-goal-note),body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .st-goal-stock>small>b{color:#f4efe6}
 /* Joker: Streifen oben, großes Symbol, doppelter Ring (wie bei den UNO-Aktionskarten) */
 body[data-card-world^="SB-"] .kg-stapelrennen[data-art-skipbo] .kc-st.joker:not(.kc-empty){
   background:repeating-linear-gradient(135deg,var(--sbp-stripe) 0 calc(var(--w)*.05),transparent calc(var(--w)*.05) calc(var(--w)*.1)) 0 0/100% 11% no-repeat,
@@ -164,8 +181,12 @@ body[data-card-world^="P-"] .kg-zehnetappen[data-art-phase10] .kc-back{
 body[data-card-world^="P-"] .kg-zehnetappen[data-art-phase10] :is(.ze-group,.ze-slot){background:color-mix(in srgb,var(--cwt-table-lo) 86%,#000);border-color:color-mix(in srgb,var(--cwt-accent) 60%,transparent);color:#f4efe6}
 body[data-card-world^="P-"] .kg-zehnetappen[data-art-phase10] .ze-group.can{border-color:var(--cwt-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--cwt-accent) 40%,transparent),0 0 16px color-mix(in srgb,var(--cwt-accent) 50%,transparent)}
 body[data-card-world^="P-"] .kg-zehnetappen[data-art-phase10] .ze-phase :is(small,b){color:#f4efe6}
-body[data-card-world^="P-"] .kg-zehnetappen[data-art-phase10] .ze-phase small{color:var(--cwt-accent);font-weight:700}
+body[data-card-world^="X-"] .kg-zehnetappen[data-art-phase10] .ze-phase :is(small,b){color:#fff}
+body[data-card-world^="P-"] .kg-zehnetappen[data-art-phase10] .ze-phase small:not(.ze-min){color:var(--cwt-accent-text);font-weight:700}
+/* Drei Welten haben ein helles Feld: Der Phasentext steht dort auf einem dunklen Schild (Rand als Schatten, damit sich nichts verschiebt). */
+body:is([data-card-world="P-03"],[data-card-world="P-07"],[data-card-world="P-09"]) .kg-zehnetappen[data-art-phase10] .ze-phase>div:first-child{background:var(--cwt-plate);box-shadow:0 0 0 7px var(--cwt-plate);border-radius:1px}
 /* Reise: Strecke hinter den Stationen, Stationen als Felder der Welt */
 body[data-card-world^="P-"] .kg-zehnetappen[data-art-phase10] .ze-progress{position:relative;gap:6px;padding:4px 8px;border-radius:999px;background:#0006;box-shadow:inset 0 0 0 1px #ffffff2e}
 body[data-card-world^="P-"] .kg-zehnetappen[data-art-phase10] .ze-progress i{width:17px;height:17px;border:0;border-radius:50%;box-shadow:none;background:#ffffff1f;position:relative;display:grid;place-items:center;font-style:normal;font-size:11px;line-height:1;color:#fff}
 body[data-card-world^="P-"] .kg-zehnetappen[data-art-phase10] .ze-progress span{color:#f4efe6;font-weight:700}
+body:is([data-card-world="P-03"],[data-card-world="P-07"],[data-card-world="P-09"]) .kg-zehnetappen[data-art-phase10] .ze-progress{background:var(--cwt-plate)}

@@ -9,7 +9,7 @@
 .sw-value b { font-size: 40px; line-height: 1.05; color: var(--gold-text); }
 .sw-value span { color: #CFE6E8; font-size: 14px; }
 .sw-badge { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 11px; margin-left: 4px; }
-.sw-badge.swim { background: #2D7FB8; color: #fff; }
+.sw-badge.swim { background: #22699c; color: #fff; }
 .sw-badge.knock { background: var(--gold); color: #1B1306; }
 /* Letzter Durchgang, aufgedeckt */
 .sw-last { width: min(100%, 560px); background: rgba(0,0,0,.25); border-radius: var(--r-m); padding: 6px 12px; }

@@ -1,13 +1,12 @@
 // ART-T4 (Teil Phase 10): Feinschliff der übrigen sieben Phase-10-Welten P-01, P-02, P-04, P-05, P-07, P-08, P-09.
-// Prüft Phasenanzeige als Reise (zehn Stationen unterscheidbar), Phasentext mit Kontrast, Joker und Aussetzen, Rückseite, Planungsfelder.
+// Prüft Phasenanzeige als Reise (zehn Stationen unterscheidbar), Phasentext gut zu lesen, Joker und Aussetzen, Rückseite, Planungsfelder.
 // ART_CAPTURE=1 legt Bildschirmfotos unter test-results/art-t4/ ab (Übersichten: docs/design/art/ART-T4/).
 import { test, expect, openTable, emit, configure, drawn } from './card-ux-helpers.js';
 import { mkdirSync } from 'node:fs';
-import { luminance } from '../helpers/contrast.js';
+import { contrastProblems } from './a11y-measure.js';
 
 const SHOTS = 'test-results/art-t4', WORLDS = ['P-01', 'P-02', 'P-04', 'P-05', 'P-07', 'P-08', 'P-09'];
 const HAND = ['r7', 'g7', 'b7', 'r3', 'g4', 'b5', 'y6', 'j0', 'r8', 'b12', 's0'];
-const LIGHT = ['P-07', 'P-09'];
 
 test('ART-T4 Phase 10: sieben Welten mit Reise, Joker und Rückseite', async ({ page, browser, app }, info) => {
   test.setTimeout(240000);
@@ -26,10 +25,8 @@ test('ART-T4 Phase 10: sieben Welten mit Reise, Joker und Rückseite', async ({ 
       expect(trip.n).toBe(10);
       expect(trip.w).toBeGreaterThanOrEqual(15);
       expect(new Set([trip.done, trip.now, trip.todo]).size, `${id} Stationen unterscheidbar`).toBe(3);
-      const txt = await page.locator('.ze-phase').evaluate((el) => ({ fg: getComputedStyle(el.querySelector('b')).color, bg: getComputedStyle(el).backgroundImage }));
-      expect(txt.bg, `${id} Panel mit Weltgrund`).not.toMatch(/^radial-gradient\(70% 60% at 50% 0%, rgba\(255, 255, 255, 0.12\)/);
-      const fgL = luminance(txt.fg);
-      expect(LIGHT.includes(id) ? fgL : 1 - fgL, `${id} Phasentext Kontrast`).toBeLessThan(LIGHT.includes(id) ? 0.1 : 0.2);
+      expect(await page.locator('.ze-phase').evaluate((el) => getComputedStyle(el).backgroundImage), `${id} Panel mit Weltgrund`).not.toMatch(/^radial-gradient\(70% 60% at 50% 0%, rgba\(255, 255, 255, 0.12\)/);
+      expect(await contrastProblems(page, '.ze-phase'), `${id} Phasentext ist zu lesen`).toEqual([]);
       for (const [cls, slash] of [['.ze-j', false], ['.ze-s', true]]) {
         const c = page.locator(`.kg-hand .kc-ze${cls}`).first();
         await expect(c).toBeVisible();

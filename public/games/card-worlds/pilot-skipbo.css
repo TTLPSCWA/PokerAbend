@@ -8,6 +8,7 @@ body[data-card-world="SB-09"] .kg-stapelrennen[data-art-skipbo] .st-build{
   background:repeating-linear-gradient(0deg,transparent 0 21px,#0000003d 21px 22px),repeating-linear-gradient(90deg,transparent 0 41px,#0000003d 41px 42px),linear-gradient(#76654f,#4b3d2e);
   border:3px solid #a39078;border-radius:3px 3px 8px 8px;margin-top:10px}
 body[data-card-world="SB-09"] .kg-stapelrennen[data-art-skipbo] .st-build::before{content:'';position:absolute;left:-3px;right:-3px;top:-13px;height:10px;background:repeating-linear-gradient(90deg,#a39078 0 16px,transparent 16px 26px);pointer-events:none}
+body[data-card-world="SB-09"] .kg-stapelrennen[data-art-skipbo] .st-build-index{color:#fff}
 body[data-card-world="SB-09"] .kg-stapelrennen[data-art-skipbo] .st-build.can{border-color:#f6d77a;box-shadow:0 0 0 3px #f6d77a66,0 0 16px #f6d77a66}
 body[data-card-world="SB-09"] .kg-stapelrennen[data-art-skipbo] .st-build progress::-webkit-progress-value{background:linear-gradient(#f6d77a,#c0892a)}
 body[data-card-world="SB-09"] .kg-stapelrennen[data-art-skipbo] .st-build progress::-moz-progress-bar{background:linear-gradient(#f6d77a,#c0892a)}

@@ -78,6 +78,7 @@ test('ART-W3: Kontraste – Figuren beider Seiten unterscheidbar, Kanten sichtba
     assert.ok(contrast(c('twb-die-pip'), c('twb-die-face')) >= 3, `${id}: Würfelaugen`);
     assert.ok(contrast(c('twb-cube-ink'), c('twb-cube-bg')) >= 4.5, `${id}: Verdopplungswürfel`);
     assert.ok(contrast(c('twb-hex-ink'), c('twb-hex-empty')) >= 4.5, `${id}: Hex-Beschriftung`);
+    for (const point of ['twb-point-a', 'twb-point-b']) assert.ok(contrast(c(point + '-ink'), c(point)) >= 4.5, `${id}: Zahl am Backgammon-Feld ${point}`);
   }
 });
 

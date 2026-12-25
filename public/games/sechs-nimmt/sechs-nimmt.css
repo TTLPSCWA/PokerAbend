@@ -31,4 +31,4 @@
 .sn-table .sn-six { border-style: solid; background: #5a1f1a55; font-weight: 800; }
 .sn-table .sn-take { min-height: 44px; }
 .sn-table .sn-choice.active { outline: 2px solid var(--gold); }
-@media (max-width: 560px) { .sn-table .sn-row { grid-template-columns: 40px repeat(5, 48px) 36px; overflow-x: auto; justify-content: start; } .sn-row .sn-card { --w: 44px; } }
+@media (max-width: 560px) { .sn-table .sn-row { grid-template-columns: 40px repeat(5, 48px) 36px; overflow-x: auto; justify-content: start; } .sn-row .sn-card { --w: 44px; } .sn-hand .sn-card span { justify-self: start; margin-left: 3px; } /* sonst liegt die Zahl halb unter der nächsten Karte */ }

@@ -209,6 +209,7 @@ export function mount(root,id,remember,ctx){
  on(document,'keydown',event=>{
   if(!state||setup||event.ctrlKey||event.metaKey||event.altKey||event.target.closest('input,select,textarea,summary,.sp-settings'))return;
   const key=event.key.toLowerCase();
+  if(['p','z','h','enter'].includes(key)&&event.repeat)return; // gehalten nur einmal
   if(key==='p'){event.preventDefault();pause();return;}
   if(locked())return;
   if(key==='z'&&engine.undo){event.preventDefault();sel=null;preview=null;change(()=>engine.undo(state));return;}
@@ -217,7 +218,7 @@ export function mount(root,id,remember,ctx){
    if(['1','2','3'].includes(key)){event.preventDefault();const i=Number(key)-1;if(state.pieces[i]!==null){piece=i;render();}return;}
    const d={arrowup:[-1,0],arrowdown:[1,0],arrowleft:[0,-1],arrowright:[0,1]}[key],n=blockpuzzle.size(state);
    if(d&&event.target.closest('[data-cell]')){event.preventDefault();const cur=preview||{r:Math.floor(cursor/n),c:cursor%n},r=Math.max(0,Math.min(n-1,cur.r+d[0])),c=Math.max(0,Math.min(n-1,cur.c+d[1]));cursor=r*n+c;if(piece===null)piece=state.pieces.findIndex(v=>v!==null);preview={r,c};render();}
-   else if(key==='enter'&&event.target.closest('[data-cell]')&&piece!==null&&preview){event.preventDefault();placePiece(preview.r,preview.c);}
+   else if(key==='enter'&&!event.defaultPrevented&&event.target.closest('[data-cell]')&&piece!==null&&preview){event.preventDefault();placePiece(preview.r,preview.c);}
    return;
   }
   if(id==='match-3'){const d={arrowup:-8,arrowdown:8,arrowleft:-1,arrowright:1}[key];if(d&&event.target.closest('[data-cell]')){event.preventDefault();const to=cursor+d;if(to>=0&&to<64&&!(Math.abs(d)===1&&Math.floor(to/8)!==Math.floor(cursor/8))){cursor=to;render();}}return;}

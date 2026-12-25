@@ -8,7 +8,7 @@ body[data-theme-world="TW-08"] {
   --twb-chess-a: #f6f2ea; --twb-chess-a-edge: #2b3440; --twb-chess-b: #1f3446; --twb-chess-b-edge: #e1c27a; --twb-orn-a: #a8802a; --twb-orn-b: #e1c27a;
   --twb-rv-cell: #1f5f8b; --twb-vg-frame: #1f5f8b; --twb-hole: #0f2233;
   --twb-hex-bg: #e9e4d8 url('/games/theme-worlds/board/light-tw-08.svg') 0 0 / 120px 120px; --twb-hex-empty: #f6f2ea; --twb-hex-ink: #3d4650;
-  --twb-bgm-bg: #24384a; --twb-bgm-half: #2c4152; --twb-point-a: #8fa9bd; --twb-point-b: #c9a24a; --twb-bgm-bar: #1d2a36;
+  --twb-bgm-bg: #24384a; --twb-bgm-half: #2c4152; --twb-point-a: #8fa9bd; --twb-point-b: #c9a24a; --twb-point-a-ink: #14202b; --twb-point-b-ink: #2a1c0f; --twb-bgm-bar: #1d2a36;
   --twb-chk-a: radial-gradient(ellipse, #ffffff, #d9d3c6); --twb-chk-a-edge: #8a8172; --twb-chk-b: radial-gradient(ellipse, #3a5470, #13212e); --twb-chk-b-edge: #c9a24a;
   --twb-cube-bg: #f2efe8; --twb-cube-ink: #1d2a36; --twb-die-face: #f6f2ea; --twb-die-pip: #1f3446;
 }

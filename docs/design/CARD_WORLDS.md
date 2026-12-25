@@ -20,6 +20,7 @@ Regeln:
 - UNO-Varianten mit eigener Gestaltung (Flip, No Mercy, All Wild, Spuknacht) behalten ihr Aussehen; die Welt gilt dort nicht.
 - Skip-Bo nutzt die vier Weltfarben der Reihe nach für 1–4, 5–8, 9–12 und Joker. UNO und Phase 10 ordnen sie über den Farbton Rot, Gelb, Grün, Blau zu (höchstens 45° Abweichung, per Test geprüft), damit „Rot“ rötlich bleibt. Dafür wurden einige Farben der Entwürfe angepasst (z. B. U-03, U-08, U-10, P-02, P-03, P-08, P-09, X-02, X-06, X-08, X-09, X-10).
 - Farbsymbole (Schalter „Farbsymbole auf Karten“) und die Markierung spielbarer Karten bleiben erhalten.
+- Lesbarkeit rechnet der Erzeuger aus den Weltfarben aus (seit 3.38.0): das Medaillon mit dem Kartenwert (`--cw-m…`, Zahl in `--cw-n…`), Schrift in der Akzentfarbe (`--cwt-accent-text`), Lichtschein und Leiste (`--cwt-glow`, `--cwt-panel`) und das Schildchen für kleine Schrift auf dem Tisch (`--cwt-plate`). Weltfarben, Bilder und Tisch bleiben, wie sie entworfen sind.
 - Neue Welt: Eintrag in `worlds.js`, Motiv in `motifs.mjs`, `node scripts/build-card-worlds.mjs`, Tests laufen über alle Welten.
 
 ## Welten und Vorbilder (nur intern)

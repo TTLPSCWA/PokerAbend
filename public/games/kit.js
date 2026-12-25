@@ -203,7 +203,7 @@ function kitGame(def) {
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
           </button>
         </div>
-        <div class="meta" id="kg-meta" aria-live="polite"></div>
+        <div class="meta" id="kg-meta"></div>
         <div class="top-right">
           <span id="kg-pause-control"></span>
           <nav class="topnav" aria-label="Seitenleisten">
@@ -218,8 +218,8 @@ function kitGame(def) {
       </header>
       <section class="kg-players" id="kg-players" aria-label="Mitspieler"></section>
       <button class="help-btn" data-kit="help" aria-label="Kurzregeln und Hausregeln" title="Kurzregeln">?</button>
-      <main class="kg-main" id="kg-main"></main>
-      <section class="kg-dock" id="kg-dock"></section>
+      <main class="kg-main" id="kg-main" aria-label="Spieltisch"></main>
+      <section class="kg-dock" id="kg-dock" aria-label="Deine Aktionen"></section>
       <aside class="panel" id="kg-panel" hidden aria-labelledby="kg-panel-title">
         <button class="grip" data-kit="close" aria-label="Schließen"></button>
         <div class="panel-head"><h2 id="kg-panel-title"></h2>
@@ -344,6 +344,15 @@ function kitGame(def) {
     if (strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: chip.offsetLeft - Math.max(8, (strip.clientWidth - chip.offsetWidth) / 2), behavior: motionOff() ? 'auto' : 'smooth' });
   }
 
+  // Am Computer gleich ins Eingabefeld, einmal je Aufgabe (key). Danach bleibt die Tastatur, wo man sie hingestellt hat. Am Handy nicht, dort
+  // würde die Bildschirmtastatur die Frage verdecken.
+  let answering = null;
+  function focusInput(selector, key) {
+    if (!key || key === answering || !FINE.matches || $('#dlg').open || document.activeElement?.closest?.('#kg-panel')) return;
+    const input = $(selector);
+    if (input) { answering = key; input.focus({ preventScroll: true }); }
+  }
+
   // Restzeit des Zug-Timers anzeigen (Serverzeit, an die eigene Uhr angeglichen)
   function tickClock() {
     const el = $('#kg-clock');
@@ -371,8 +380,8 @@ function kitGame(def) {
     const status = (S.phase === 'playing' && def.status?.(S, myTurn)) || (S.phase === 'playing' ? `${RW} #${S.roundNo} · ${myTurn ? I18n.html('<b>Du bist dran</b>') : I18n.html`${esc(nameOf(S.turnId))} ist dran`}`
       : S.phase === 'over' ? I18n.html`${RW} #${S.roundNo} vorbei` : I18n.t('Noch nicht gestartet'));
     // Zug-Timer: Restzeit (läuft im Sekundentakt weiter, siehe tickClock)
-    const clock = S.phase === 'playing' && S.deadline ? ` · <span id="kg-clock" class="${myTurn ? 'mine' : ''}"></span>` : '';
-    $('#kg-meta').innerHTML = `${GameDesign.titleRow(uiText(def.name) + (S.variant && S.variant !== 'classic' ? ` <span class="variant-title">${uiText(S.variantName)}</span>` : ''))}<div class="meta-sub">${status}${clock}</div>`;
+    const clock = S.phase === 'playing' && S.deadline ? ` · <span id="kg-clock" class="${myTurn ? 'mine' : ''}" aria-live="off"></span>` : '';
+    GameDesign.head($('#kg-meta'), uiText(def.name) + (S.variant && S.variant !== 'classic' ? ` <span class="variant-title">${uiText(S.variantName)}</span>` : ''), status + clock);
     tickClock();
     document.body.classList.toggle('kg-myturn', !!myTurn);
 
@@ -391,6 +400,9 @@ function kitGame(def) {
       if(!(def.steadyMain&&S.phase==='playing'&&html===mainSource&&main.firstChild)){if(def.cardUX)CardInteraction.patch(main,html);else main.innerHTML=html;}
       mainSource=html;
     }
+    // Das Ergebnis liegt über dem ganzen Tisch: Was darunter liegt, erreicht auch die Tastatur erst wieder, wenn es zu ist
+    const over = main.querySelector(':scope > .kg-over');
+    for (const el of main.children) el.inert = !!over && el !== over;
     lobbyLife?.observe(S, $('#kg'));
 
     // Aktionsleiste
@@ -409,6 +421,7 @@ function kitGame(def) {
       pickedPrev=new Set(picked.map((el)=>el.dataset.cardKey));
       reveal=fresh.at(-1)||null;
     }
+    if (!def.cardUX) announce($('#kg-dock .kg-hint')?.textContent); // dort meldet .cix-turn dasselbe
     GameDesign.scaleCards($('#kg'));
     setupHand();
     document.documentElement.style.setProperty('--dock-h', $('#kg-dock').offsetHeight + 'px');
@@ -517,7 +530,7 @@ function kitGame(def) {
       const hint=actionGate.busy?tx('Die Aktion wird vom Server geprüft.','The server is checking your action.'):reconnecting||!socket.connected?tx('Warte auf den aktuellen Spielstand.','Waiting for the current game state.'):S.gamePaused?tx('Für alle angehalten. Der Host setzt das Spiel fort.','Paused for everyone. The host resumes the game.'):S.phase!=='playing'?tx('Der Host startet, sobald alle bereit sind.','The host starts when everyone is ready.'):!S.you?.inRound?tx('Verfolge die offenen Züge und Kartenzahlen.','Follow public moves and card counts.'):text;
       return `<div class="cix-turn ${own&&!S.gamePaused&&!reconnecting?'is-mine':''}" data-turn-state="${reconnecting?'reconnecting':S.gamePaused?'paused':own?'mine':'waiting'}"><div role="status" aria-live="polite" aria-atomic="true"><strong>${title}</strong><small>${hint}</small></div>${S.deadline?'<span class="cix-clock" data-cix-clock aria-live="off"></span>':''}${sort}</div>${actionGate.error?`<div class="cix-error" role="alert">${esc(actionGate.error)}${actionGate.uncertain?` <button type="button" class="btn" data-kit="resync">${tx('Spielstand neu laden','Refresh game state')}</button>`:''}</div>`:''}`;
     }
-    return `<div class="kg-hint-row"><p class="kg-hint ${myTurn ? 'mine' : ''}" aria-live="polite">${text}</p>${sort}</div>`;
+    return `<div class="kg-hint-row"><p class="kg-hint ${myTurn ? 'mine' : ''}">${text}</p>${sort}</div>`;
   }
 
   function dockHTML(myTurn) {
@@ -682,10 +695,7 @@ function kitGame(def) {
     } else if (k === 'copy') copyLink(`${location.origin}/?t=${S.code}`);
     else if (t.dataset.g !== undefined) {
       if(def.cardUX&&(actionGate.busy||reconnecting||!socket.connected||S.gamePaused))return;
-      const typed=!e.detail&&document.activeElement===t; // mit Enter oder Leertaste ausgelöst
       def.onClick?.(t,S,e);
-      // Zeichnet eine Auswahl nur die eigene Seite neu, bleibt die Tastatur auf demselben Knopf und beginnt nicht wieder oben
-      if(typed&&!t.isConnected&&document.activeElement===document.body)$$('#kg [data-g]').find((el)=>JSON.stringify(el.dataset)===JSON.stringify(t.dataset))?.focus({preventScroll:true});
     }
   });
   // Karte auf ein Ziel ziehen (nur mit Maus): Quelle trägt data-drag, Ziel data-drop
@@ -733,11 +743,15 @@ function kitGame(def) {
     else if (t.closest?.('#kg') && t.dataset?.g !== undefined) def.onChange?.(t, S, e);
   });
   on(document, 'keydown', (e) => {
+    // Felder auf gezeichneten Karten (SVG) sind keine echten Knöpfe: Enter und Leertaste wirken dort wie ein Klick
+    const field = isMine() && (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('#kg g[role=button][data-g]');
+    if (field) { if (!e.defaultPrevented) field.dispatchEvent(new MouseEvent('click', { bubbles: true })); e.preventDefault(); return; }
     if(def.cardUX&&isMine()&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)&&e.target.closest('.kg-hand [data-card-key]')){
       const hand=$$('#kg-dock .kg-hand [data-card-key]'),i=hand.indexOf(e.target.closest('[data-card-key]')),next=e.key==='Home'?0:e.key==='End'?hand.length-1:Math.max(0,Math.min(hand.length-1,i+(e.key==='ArrowLeft'?-1:1)));e.preventDefault();hand[next]?.focus({preventScroll:true});hand[next]?.scrollIntoView({block:'nearest',inline:'nearest'});return;
     }
     if (!isMine() || e.key !== 'Escape' || $('#dlg').open) return;
     if (panel) openPanel(null);
+    else if ($('#kg .kg-over')) { resultClosed = S.roundNo; render(); }
     else if(def.cardUX){def.onClear?.();clearDrag();render();}
   });
   if(def.cardUX)socket.on('disconnect',()=>{if(isMine()){reconnecting=true;actionGate.invalidate();def.onClear?.();clearDrag();render();}});
@@ -791,17 +805,13 @@ function kitGame(def) {
       xp?.onState(st, prev);
       render();
       if (cue && !['win','end'].includes(cue) && !xp) GameDesign.pulse($('#kg'), cue); // Spiele mit Erlebnis-Modul zeigen die Aktion selbst
-      // Neues Rundenende: Fokus ins Ergebnisfenster (Tastatur, Bildschirmleser)
-      if (st.phase === 'over' && prev?.phase === 'playing') $('#kg .kg-over .btn-brass, #kg .kg-over .btn')?.focus();
+      // Neues Rundenende: Fokus ins Ergebnisfenster (Tastatur, Bildschirmleser). Wer gerade in der Seitenleiste arbeitet oder schreibt, bleibt dort.
+      if (st.phase === 'over' && prev?.phase === 'playing' && !document.activeElement?.closest('.panel, dialog')) $('#kg .kg-over .btn-brass, #kg .kg-over .btn')?.focus();
     },
     onPrefs() { dockKeyPrev = null; if (S&&!def.cardUX) sortHand(S); render(); if (panel) { $('#kg-panel-title').textContent = I18n.t(TITLES[panel]); renderPanel(true); } },
   });
   registerGame(def.id, mod);
-  function renderAndFocus(selector) {
-    render();
-    document.querySelector(selector)?.focus({ preventScroll: true });
-  }
-  return { on, every, imageFallback, render, renderAndFocus, get S() { return S; }, lookSheet, command, cards, get busy(){return !!actionGate?.busy;} };
+  return { on, every, imageFallback, render, focusInput, get S() { return S; }, lookSheet, command, cards, get busy(){return !!actionGate?.busy;} };
 }
 
 // ---------- Ablegespiele: hier Mau-Mau, bei cardUX (UNO) mit Bestätigung in card-shedding.js ----------

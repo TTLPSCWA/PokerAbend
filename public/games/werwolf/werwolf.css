@@ -1,6 +1,7 @@
 @import url('/games/world-kit.css');
 /* Werwolf: dunkle Dorfnacht, Rollenkarte, Zielknöpfe */
 .kg-werwolf .kg-main { background: radial-gradient(120% 90% at 50% 20%, #3A2F5A, #120F22); }
+.ww-wrap .hint { color: #e4e0ee; }
 .ww-wrap { display: grid; justify-items: center; gap: 12px; width: 100%; max-width: 640px; margin: 0 auto; }
 .ww-role { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 12px 18px; border-radius: var(--r-l); background: rgba(0,0,0,.35); border: 2px solid var(--gold); width: 100%; }
 .ww-role small { color: #D9CFF0; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }

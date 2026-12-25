@@ -9,7 +9,7 @@ export const RULES = [
   'Verpasste Noten und Fehltipps unterbrechen die Serie; ein Fehltipp kostet 10 Punkte.',
   'Der Server wertet jeden Tipp mit seiner Zeit; nur die selbst gemessene Verzögerung deiner Verbindung (höchstens 200 ms) wird ausgeglichen. Die höchste Punktzahl gewinnt.',
 ];
-export const ART = '<svg class="game-art" viewBox="0 0 64 64"><rect x="3" y="3" width="58" height="58" rx="13" fill="#2a2150"/><path d="M14 10v44M26 10v44M38 10v44M50 10v44" stroke="#5a468f" stroke-width="3"/><rect x="10" y="14" width="8" height="8" rx="2" fill="#f1d78a"/><rect x="34" y="26" width="8" height="8" rx="2" fill="#7ad7c1"/><rect x="22" y="38" width="8" height="8" rx="2" fill="#ef8196"/><path d="M8 50h48" stroke="#fff" stroke-width="3"/></svg>';
+export const ART = '<svg class="game-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="13" fill="#2a2150"/><path d="M14 10v44M26 10v44M38 10v44M50 10v44" stroke="#5a468f" stroke-width="3"/><rect x="10" y="14" width="8" height="8" rx="2" fill="#f1d78a"/><rect x="34" y="26" width="8" height="8" rx="2" fill="#7ad7c1"/><rect x="22" y="38" width="8" height="8" rx="2" fill="#ef8196"/><path d="M8 50h48" stroke="#fff" stroke-width="3"/></svg>';
 export default turnGame(Room, {
   id: 'rhythmus-rausch', name: 'Rhythmus-Rausch', description: 'Im Takt tippen: Je genauer, desto mehr Punkte – der Server wertet jeden Tipp.',
   category: 'party', bauart: 'C', minPlayers: 2, maxPlayers: 8, duration: 5, players: '2–8 Spieler', art: ART, rules: RULES,

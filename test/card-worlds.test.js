@@ -2,10 +2,12 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { contrast } from './helpers/contrast.js';
 import { startServer, savedRooms } from './helpers/server.js';
 import { socketClients, until } from './helpers/socket.js';
 import { WORLDS, FONTS, CARD_WORLD_GAMES, worldsFor, worldOf, roles, hue } from '../public/games/card-worlds/worlds.js';
 import { M } from '../scripts/card-worlds/motifs.mjs';
+import { variables } from './helpers/world-art-checks.js';
 
 const ART = 'public/games/card-worlds';
 
@@ -60,6 +62,18 @@ test('Erzeugte Bilder, Variablen und Schriften liegen vor (node scripts/build-ca
   const shared = readFileSync('public/games/card-worlds.css', 'utf8');
   assert.match(shared, /@import url\('\/games\/card-worlds\/template\.css'\)/);
   assert.match(shared, /@import url\('\/games\/card-worlds\/worlds\.css'\)/);
+});
+
+// Bis 3.37.1 war die Zahl auf 92 von 160 Kartenfarben zu blass, und auf hellen Tischen war kleine Schrift kaum zu sehen.
+test('In jeder Welt sind Kartenwert, Akzentschrift und Nebentexte zu lesen (WCAG 1.4.3)', () => {
+  const css = readFileSync(`${ART}/worlds.css`, 'utf8'), muted = /--cw-muted:(#[0-9a-f]{6})/.exec(readFileSync(`${ART}/template.css`, 'utf8'))[1];
+  for (const { id } of WORLDS) {
+    const v = variables(css.split(`body[data-card-world="${id}"]{`)[1].split('}')[0] + ';', /cwt?-[a-z0-9-]+/);
+    // Karten, die gerade nicht passen, sind blasser: Die volle Farbe braucht deshalb mehr als 4,5
+    for (const i of [0, 1, 2, 3]) assert.ok(contrast(v[`cw-n${i}`], v[`cw-m${i}`]) >= 6, `${id}: Zahl ${i} auf ihrem Medaillon`);
+    for (const under of ['cwt-glow', 'cwt-panel', 'cwt-bg']) for (const ink of [v['cwt-accent-text'], muted]) assert.ok(contrast(ink, v[under]) >= 4.5, `${id}: ${ink} auf ${under}`);
+    for (const ink of [v['cwt-accent-text'], '#f4efe6']) assert.ok(contrast(ink, v['cwt-plate']) >= 4.5, `${id}: ${ink} auf dem Schildchen`);
+  }
 });
 
 // ---------- Server: Auswahl, Rechte, Spielwechsel, Speichern ----------

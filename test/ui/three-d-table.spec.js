@@ -86,6 +86,9 @@ test('3D Holdem uses the real server room, accessible controls and a reversible 
     await page.locator('#poker-view3d').click();
     const stage=page.locator('#poker-3d-stage');
     await stageReady(stage);
+    // Mit der Tastatur bedient man die Knöpfe. Babylon stellte die Zeichenfläche sonst mit tabindex=1 vor alles andere auf der Seite, sobald die Maus darüberfuhr.
+    await stage.locator('canvas').hover();
+    await expect(stage.locator('canvas')).toHaveAttribute('tabindex', '-1');
     await page.locator('#felt-msg [data-do=start]').click();
     await expect.poll(()=>page.evaluate(()=>lastState.hand?.street)).toBe('preflop');
     const hit = await stage.locator('canvas').evaluate(async canvas=>{

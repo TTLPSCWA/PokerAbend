@@ -253,9 +253,4 @@
     failedArt.add(image.getAttribute('src'));
     image.closest('.gk-icon')?.classList.remove('loaded');
   }, (image) => image.closest('.gk-icon')?.classList.add('loaded'));
-  // Tastatur: Enter und Leertaste auf einem Gebiet wirken wie ein Tippen
-  kit.on(document, 'keydown', (e) => {
-    const el = e.target?.closest?.('.gk-t');
-    if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
-  });
 }

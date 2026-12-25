@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Prüfseite: Tastaturfokus</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+  <div id="hub" hidden><main id="hub-main" tabindex="-1"><a href="#spiele">Spiele</a></main></div>
+  <div id="game-root">
+    <nav id="nav"><button data-kit-panel="rules">Regeln</button></nav>
+    <main id="main" aria-label="Spieltisch"></main>
+    <section id="dock" aria-label="Deine Aktionen"></section>
+    <aside id="panel" class="panel" hidden><button data-kit="close">Schließen</button></aside>
+  </div>
+  <dialog id="ask"><form method="dialog"><button value="ok">OK</button></form></dialog>
+  <script src="/keep-focus.js"></script>
+  <script src="keep-focus-page.js"></script>
+</body>
+</html>

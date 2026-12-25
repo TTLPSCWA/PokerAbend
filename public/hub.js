@@ -597,14 +597,12 @@ function tablesBlockHTML(limit) {
   const more = limit && tables.length > limit ? I18n.html`<p class="more"><a href="#tische">Alle ${tables.length} Tische ansehen</a></p>` : '';
   return I18n.html`<div class="table-grid">${cards.join('')}<a class="table-card table-new" href="#spiele"><span class="plus" aria-hidden="true">+</span><b>Neuen Tisch aufmachen</b></a></div>${more}`;
 }
-// Nur die Tisch-Bereiche und Zähler neu zeichnen, damit Eingaben (Code) und Fokus erhalten bleiben
+// Nur die Tisch-Bereiche und Zähler neu zeichnen, damit Eingaben (Code) erhalten bleiben
 let shownCount = -1;
 function refreshTables() {
   if (!hubVisible()) return;
   const slots = $$('[data-tables]');
-  const focused = document.activeElement?.closest?.('[data-tables]') ? document.activeElement.dataset.join + '|' + (document.activeElement.dataset.mode || '') : '';
   slots.forEach((el) => { el.innerHTML = tablesBlockHTML(Number(el.dataset.tables)); });
-  if (focused) $$('[data-join]').find((b) => b.dataset.join + '|' + (b.dataset.mode || '') === focused)?.focus({ preventScroll: true });
   if (hubTables.length !== shownCount) { shownCount = hubTables.length; drawNavigation(); }
 }
 // „Weiterspielen“: Tische, für die dieser Browser ein Token hat und die es noch gibt (private eingeschlossen)
@@ -792,12 +790,8 @@ function refreshPresence() {
   const slot = $('#presence-slot');
   if (!hubVisible() || !slot) return;
   const opened = new Set($$('details[open]', slot).map((el) => el.dataset.presenceDetails));
-  const focusedSummary = document.activeElement?.closest?.('summary')?.parentElement.dataset.presenceDetails;
-  const focused = slot.contains(document.activeElement) ? { code: document.activeElement.dataset.join, mode: document.activeElement.dataset.mode } : null;
   slot.innerHTML = presenceHTML();
   $$('details', slot).forEach((el) => { el.open = opened.has(el.dataset.presenceDetails); });
-  if (focused) $$('[data-join]', slot).find((el) => el.dataset.join === focused.code && el.dataset.mode === focused.mode)?.focus({ preventScroll: true });
-  if (focusedSummary) $$('details', slot).find((el) => el.dataset.presenceDetails === focusedSummary)?.querySelector('summary').focus({ preventScroll: true });
 }
 socket.on('presence', (data) => { hubPresence = data; mousePress.hold('presence', refreshPresence); });
 window.addEventListener('identityready', () => refreshPresence());

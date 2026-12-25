@@ -16,7 +16,7 @@ body[data-card-world="U-05"] .kg-farbenchaos[data-art-uno] .kc-fc:not(.kc-empty)
 /* U-06 Hüpfwelt: dicke Comic-Kante auch am Medaillon der Aktionskarten */
 body[data-card-world="U-06"] .kg-farbenchaos[data-art-uno] .kc-fc:is([data-action=S],[data-action=R],[data-action=D],[data-action=F],[data-action=W]) .v{-webkit-text-stroke:calc(var(--w)*.02) #111;paint-order:stroke}
 /* U-07 Taschenmonster: Holo-Glanz über dem Medaillon */
-body[data-card-world="U-07"] .kg-farbenchaos[data-art-uno] .kc-fc:not(.kc-empty) .v{background-image:linear-gradient(120deg,#ffffff00 20%,#ffffff66 45%,#ffffff00 70%)}
+body[data-card-world="U-07"] .kg-farbenchaos[data-art-uno] .kc-fc:not(.kc-empty) .v{background-image:linear-gradient(120deg,#ffffff40 8%,#ffffff12 38%,#ffffff00 60%,#ffffff33 96%)}
 /* U-08 Heldenarena: Nietenreihe oben am Rand der Aktionskarten bleibt durch den Streifen sichtbar */
 body[data-card-world="U-08"] .kg-farbenchaos[data-art-uno] .kc-fc:not(.kc-empty) .v{box-shadow:0 0 0 calc(var(--w)*.03) #f2b51e,0 2px 0 calc(var(--w)*.03) #0006}
 /* U-09 Lichtwald: weiche Laternenlinie innen */

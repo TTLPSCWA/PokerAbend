@@ -184,7 +184,7 @@ const Identity = (() => {
     }
   }
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && event.target.id === 'p-link-input') { event.preventDefault(); $('#p-link-redeem').click(); }
+    if (event.key === 'Enter' && !event.repeat && event.target.id === 'p-link-input') { event.preventDefault(); $('#p-link-redeem').click(); }
   });
   window.addEventListener('load', () => { refresh().then(discordReturn); });
   window.addEventListener('discordaccesschange', () => {

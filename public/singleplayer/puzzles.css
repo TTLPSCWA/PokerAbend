@@ -54,6 +54,7 @@
 .mj-tile.selected { background:linear-gradient(160deg,#fff0b3,#f1d77d); box-shadow:0 0 0 3px #f2b84b,2px 3px 6px #0007; }
 .mj-tile.hint { box-shadow:0 0 0 3px #7fc9a8,2px 3px 6px #0007; }
 .mj-tile:disabled { opacity:1; }
+.solo-puzzle .mj-tile:focus-visible { z-index:calc(var(--z)*10 + 2); } /* bleibt in seiner Lage, sonst läge er unter dem Stein darunter */
 
 /* ---------- Match-3 ---------- */
 .singleplayer.solo-match-3 { background:#1f3226; --sp-edge:#aed0a64d; }
@@ -86,7 +87,7 @@
 .sol-board .kc { min-height: 44px; }
 /* Mahjong Solitaire: deutliche flache Steinlagen – gesperrte Steine zusätzlich mit Schloss-Schraffur, freie Steine mit kräftigem Rand */
 .mj-tile.free { border-color: #3d6a5c; border-width: 2px; }
-.mj-tile.blocked { background-image: repeating-linear-gradient(135deg, #00000014 0 3px, transparent 3px 7px); }
+.mj-tile.blocked { background-image: repeating-linear-gradient(135deg, #00000014 0 3px, transparent 3px 7px), linear-gradient(160deg,#c9c2a5,#b3ab8a); }
 /* Match-3: botanisches Symbolset – Brett als Gewächshausbeet, Auswahl mit Rahmen statt nur Farbe */
 .m3-board { background: linear-gradient(180deg, #17301f, #0f2016); box-shadow: 0 8px 22px #0005; }
 .m3-cell { box-shadow: inset 0 0 0 1px #ffffff14; }

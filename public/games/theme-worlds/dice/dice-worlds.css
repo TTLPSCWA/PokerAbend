@@ -23,7 +23,9 @@ body[data-theme-kind="dice"] #kg .lw-cup { background: var(--twd-tray); border-r
 /* Shut the Box: Klappen in Weltmaterial, Zahlen bleiben dunkel auf hell bzw. hell auf dunkel mit hohem Kontrast */
 body[data-theme-kind="dice"] #kg .sb-flap:not(.sel):not(.shut) { background: var(--twd-flap); color: var(--twd-flap-ink); }
 body[data-theme-kind="dice"] #kg .sb-flap.shut { background: var(--twd-flap-shut); color: var(--twd-flap-shut-ink); }
+body[data-theme-kind="dice"] #kg .sb-flap:not(.sel) small { color: inherit; }
 
 /* Kniffel: Spaltenköpfe des Blocks in Weltfarbe (Tabelle bleibt hell und gut lesbar) */
 body[data-theme-kind="dice"] #kg .kn-sheet thead th { background: var(--twd-sheet-head); color: var(--twd-sheet-head-ink); }
+body[data-theme-kind="dice"] #kg .kn-sheet thead th small { color: inherit; }
 body[data-theme-kind="dice"] #kg .kn-tray { background: var(--twd-tray); }

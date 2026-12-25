@@ -6,9 +6,10 @@ Manche Prüfungen dauern für jeden Push zu lange. Früher liefen sie nur, wenn 
 
 | Prüfung | Quelle | Was sie verlangt |
 | --- | --- | --- |
-| Spiele bis zum Ende | `test/ui/release-games.spec.js` (`RELEASE_AUDIT=1`) | Jedes Spiel startet, hält an, verbindet neu, wechselt die Sprache, zeigt die Regeln und endet von selbst. Am Handy ist jeder Knopf und jedes Spielfeld mindestens 44 Pixel groß. Einzige Ausnahme sind die Felder von Schiffe versenken mit mindestens 35 Pixeln ([Gründe](design/RESPONSIVE.md#felder-unter-44-pixeln)) |
+| Spiele bis zum Ende | `test/ui/release-games.spec.js` (`RELEASE_AUDIT=1`) | Jedes Spiel startet, hält an, verbindet neu, wechselt die Sprache, zeigt die Regeln und endet von selbst. Auch das Ergebnis ist mit der Tastatur zu bedienen und gut zu lesen. Am Handy ist jeder Knopf und jedes Spielfeld mindestens 44 Pixel groß. Einzige Ausnahme sind die Felder von Schiffe versenken mit mindestens 35 Pixeln ([Gründe](design/RESPONSIVE.md#felder-unter-44-pixeln)) |
 | Einzelspiele bis zum Ende | `test/ui/release-solo.spec.js` (`RELEASE_AUDIT=1`) | Dasselbe für die Einzelspiele, mit echten Zügen statt vorbereiteter Stände |
 | Oberflächen in 16 Fenstergrößen | `test/ui/b24-responsive-audit.spec.js` (`B24_AUDIT=1`) | Startseite, alle Spiele, Einzelspiele und Idle-Spiele von 320×568 bis 5120×1440 und bei 200 % Zoom: Nichts ragt über den Rand, nichts Bedienbares ist abgeschnitten, verdeckt oder unerreichbar, und am Spieltisch liegt nichts über einem Text |
+| Barrierefreiheit | `test/ui/a11y-audit.spec.js` (`A11Y_AUDIT=1`) | Startseite, Dialoge, alle Spiele vor dem Start und in der Runde samt Seitenleisten, Einzelspiele und Idle-Spiele: Alles Bedienbare hat einen Namen, einen sichtbaren Fokus und ist mit der Tastatur erreichbar, Schrift hebt sich ab, nichts redet dazwischen. Dazu die Schrift in allen Themenwelten und je Spiel ein Rundgang: Ein Roboter spielt 15 Sekunden mit, jeder neue Bildschirm wird gemessen ([Einzelheiten](barrierefreiheit.md)) |
 | Spiele bei schlechter Verbindung | `test/ui/bad-connection.spec.js` (`RELEASE_AUDIT=1`) | In jedem Spiel klickt jemand neun Sekunden lang wild, während Nachrichten zu spät kommen und die Verbindung abreißt. Danach zeigt die Seite dasselbe wie frisch geladen |
 | Störungen am Tisch | `test/room-disturbances.test.js` (`DISTURB_RUNS`, `DISTURB_SEED`) | Jede Spielvariante übersteht 40 Abläufe mit doppelten, verspäteten und falschen Eingaben, Abgängen, Hostwechsel und Pause. Der Zufall ist jede Woche ein anderer |
 
@@ -19,7 +20,7 @@ Der Störungstest gehört auch zum normalen Volllauf, dort mit einem festen Star
 - **Von selbst:** sonntags gegen 13:41 Uhr UTC, `.github/workflows/langzeit-qa.yml`. GitHub startet geplante Läufe oft einige Stunden später.
 - **Von Hand:** GitHub → Actions → Langzeit-QA → Run workflow. Das Feld „Spiele“ grenzt die Browser-Prüfungen ein, zum Beispiel `poker,schach`.
 - **Wenn sich der Ablauf selbst ändert:** Ein Push, der `langzeit-qa.yml` ändert, startet ihn einmal. Alle anderen Pushes bleiben so kurz wie vorher.
-- **Lokal:** `npm run test:long`, mit `-- --only=ui` oder `-- --only=node` nur ein Teil. `RELEASE_GAMES=poker,schach` und `B24_GAMES=poker` grenzen ein. Die Bilder liegen danach in `artifacts/release` und `artifacts/b24`.
+- **Lokal:** `npm run test:long`, mit `-- --only=ui` oder `-- --only=node` nur ein Teil. `RELEASE_GAMES=poker,schach`, `B24_GAMES=poker` und `A11Y_GAMES=poker` grenzen ein. Den Zufall im Rundgang legt `A11Y_SEED` fest, im Ablauf ist es die Nummer des Laufs. Sie steht in jeder Fehlermeldung. Die Bilder liegen danach in `artifacts/release` und `artifacts/b24`.
 
 Der Ablauf darf das Repository nur lesen, kennt keine Zugangsdaten, baut kein Image und stellt nichts bereit.
 

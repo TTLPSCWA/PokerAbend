@@ -41,6 +41,7 @@
   <link rel="stylesheet" href="/responsive.css">
 </head>
 <body>
+  <button type="button" id="skip" data-i18n>Zum Inhalt springen</button>
   <!-- Startseite (Hub): Seitenleiste bzw. untere Leiste, Seiten per URL-Hash (#start, #spiele/karten, #tische, #bestenliste) – hub.js zeichnet alles -->
   <div id="hub" class="hub" hidden>
     <aside class="hub-side" id="hub-side" aria-label="Navigation">
@@ -113,7 +114,8 @@
     </form>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <div id="offline" class="offline" hidden data-i18n>Verbindung weg – verbinde neu …</div>
+  <div id="say" class="sr-only" role="status"></div>
+  <div id="offline" class="offline" role="alert" hidden data-i18n>Verbindung weg – verbinde neu …</div>
   <!-- Statt eines schwarzen Bildschirms, wenn der Raum sichtbar ist, aber nichts gemountet oder keine Verbindung da ist -->
   <div id="lost" role="alert" hidden><p data-i18n>Verbindung verloren.</p><button type="button" class="btn btn-brass" id="lost-reload" data-i18n>Neu laden</button></div>
 
@@ -124,6 +126,7 @@
   <script src="/i18n.js"></script>
   <script src="/responsive.js"></script>
   <script src="/core.js"></script>
+  <script src="/keep-focus.js"></script>
   <script src="/game-design.js"></script>
   <script src="/ui-theme.js"></script>
   <script src="/variants.js"></script>

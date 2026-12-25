@@ -96,7 +96,9 @@ function soloGame(def) {
     const S = kit.S;
     if (!S || S.gamePaused || !def.onKey || e.target.closest?.('input, textarea, select')) return;
     const c = ctxOf(S);
-    if (c.round && c.canPlay) def.onKey(e, c);
+    if (!c.round || !c.canPlay) return;
+    if (!e.repeat) def.onKey(e, c); // Jede Eingabe zählt, eine gehaltene Taste wäre ein Fehler nach dem anderen
+    else if (e.key.startsWith('Arrow')) e.preventDefault();
   });
   return Object.assign(kit, { ctx: () => ctxOf(kit.S) });
 }

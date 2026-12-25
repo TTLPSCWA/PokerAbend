@@ -767,3 +767,52 @@ Was übrig bleibt, gehört so: Spielfiguren stehen auf „Los“, Schachfiguren 
 | Verdeckte Plaketten insgesamt | 85 | 0 |
 
 **Tests:** Sieben von acht neuen oder erweiterten Layout-Tests scheitern mit 3.37.0, der achte (UNO vor dem Start) war dort schon in Ordnung. Rot mit altem Stand sind auch die Tests für Plaketten, Labyrinth-Bot und „Nächste Hand“.
+
+**CI für 3.37.1** (Commit `830fa4d`): volle CI [51671267693](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51671267693) mit 21 von 21 Aufträgen grün, 3.099 Node-Tests und 2.131 Browser-Tests (Computer 995, Handy 922, Firefox 102, WebKit 112), 783 übersprungen, ein zweiter Versuch (QC-F-1182). Langzeitprüfung [51671278853](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51671278853): 732 Prüfungen, alle im ersten Versuch.
+
+## Lauf 35 – Tastatur, Lesbarkeit und Hilfsmittel (RF-18)
+
+Was gilt und wie gemessen wird, steht in [barrierefreiheit.md](../barrierefreiheit.md). Maßstab ist WCAG 2.2, Stufe AA. Eine vollständige Konformität belegt das nicht: Mit echten Screenreadern und mit Menschen, die sie täglich nutzen, wurde nicht geprüft.
+
+### Fokus beim Neuzeichnen
+
+Jeder der 96 Tische wurde einmal mit demselben Stand neu gezeichnet, während der Fokus nacheinander auf jedem Bedienelement lag:
+
+| | 3.37.0 | 3.38.0 |
+| --- | --- | --- |
+| Bedienelemente | 1.970 | 1.969 |
+| Fokus bleibt | 1.206 | 1.969 |
+| Fokus verloren | 741 in allen 96 Spielen | 0 |
+| Fokus auf einem anderen Element | 23 | 0 |
+
+`keep-focus.spec.js` prüft dazu Züge anderer, Bots, Rundenwechsel, Dialoge, Wiederverbinden, Sprachwechsel, Zurück und Vor, entfernte Elemente und gehaltene Tasten: 15 Tests je Geräteprofil, dazu in Firefox und WebKit. Die fünf Tests am echten Tisch scheitern alle mit 3.37.0.
+
+### Lesbarkeit
+
+Gemessen wird am gezeichneten Bild ohne Schrift, also auch auf Verläufen und Bildern.
+
+| | Vorher | Nachher |
+| --- | --- | --- |
+| Spiele mit zu blasser Schrift | 56 (195 Stellen, ohne gesperrte Knöpfe) | 0 |
+| Themenwelten mit zu blasser Schrift | 60 von 198 | 0 |
+| Kartenfarben, auf denen die Zahl zu blass ist | 92 von 160 | 0 |
+| Spiele, die allein mit Farbe unterscheiden (91 in Graustufen durchgesehen) | 1 | 0 |
+
+Drei Dinge fand erst der **Rundgang**, bei dem ein Roboter in jedem Spiel mitspielt und jeder neue Bildschirm gemessen wird: die unsichtbaren Zutatennamen in der Gedächtnisküche (QC-F-1176), die Wertung beim Poker, die hinter der Liste der Pokerhände verschwand (QC-F-1186), und die 3D-Fläche, die sich in der Tabulatorreihenfolge vordrängte (QC-F-1187). Der Audit hatte bis dahin nur den Anfang jeder Partie gemessen.
+
+Lokal grün, je am Computer und am Handy: 96 Tische mit Seitenleisten und den Zuständen ausgestiegen, ausgeschieden, Pause und ohne Verbindung, 96 Ergebnisse, 96 Rundgänge, 198 Themenwelten, 13 Einzelspiele, 3 Idle-Spiele, Startseite und Dialoge. Die Adminseite wurde einmal von Hand mit derselben Messung geprüft.
+
+### Labyrinth-Brett
+
+Der zweite Versuch in der CI von 3.37.1 hatte einen echten Grund: Auch zwei schwere Bots kamen in 2 von 1.000 Partien nie ans Ziel (QC-F-1182). Jetzt enden alle 16.000 Partien zu zweit und 12.000 zu dritt und viert. Alt gegen neu, Siege:
+
+| | Alt | Neu |
+| --- | --- | --- |
+| zu zweit, mittel | 2.001 | 1.999 |
+| zu zweit, schwer | 2.058 | 1.940 |
+| zu viert, mittel | 2.009 | 1.991 |
+| zu viert, schwer | 2.018 | 1.982 |
+
+### Tests
+
+`npm run test:fast`: 2.843 von 2.843. Mit altem Stand rot sind die neuen Tests für die Gedächtnisküche, die Poker-Wertung, die 3D-Fläche, die Farben der Kartenwelten und Brettwelten sowie der Labyrinth-Bot. Zwei vorhandene Tests hatten bei Phase 10 unlesbaren Text als lesbar bestätigt, weil sie nur eine dunkle Schriftfarbe verlangten (QC-F-1188). Sie messen jetzt den Kontrast.

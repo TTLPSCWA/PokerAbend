@@ -2,7 +2,7 @@
 // ART_CAPTURE=1 legt Bildschirmfotos unter docs/design/art/ART-T2c/ ab.
 import { test, expect, openTable, emit, configure, drawn } from './card-ux-helpers.js';
 import { mkdirSync } from 'node:fs';
-import { luminance } from '../helpers/contrast.js';
+import { contrastProblems } from './a11y-measure.js';
 
 const DIR = 'docs/design/art/ART-T2c', PILOTS = ['P-03', 'P-06', 'P-10'];
 const HAND = ['r7', 'g7', 'b7', 'r3', 'g4', 'b5', 'y6', 'j0', 'r8', 'b12', 's0'];
@@ -24,10 +24,8 @@ for (const id of PILOTS) {
       expect(trip.n).toBe(10);
       expect(trip.w).toBeGreaterThanOrEqual(15);
       expect(new Set([trip.done, trip.now, trip.todo]).size, `${id} Stationen unterscheidbar`).toBe(3);
-      const txt = await page.locator('.ze-phase').evaluate((el) => ({ fg: getComputedStyle(el.querySelector('b')).color, bg: getComputedStyle(el).backgroundImage }));
-      expect(txt.bg, `${id} Panel mit Weltgrund`).not.toMatch(/^radial-gradient\(70% 60% at 50% 0%, rgba\(255, 255, 255, 0.12\)/);
-      const fgL = luminance(txt.fg);
-      expect(id === 'P-03' ? fgL : 1 - fgL, `${id} Phasentext Kontrast`).toBeLessThan(id === 'P-03' ? 0.1 : 0.2);
+      expect(await page.locator('.ze-phase').evaluate((el) => getComputedStyle(el).backgroundImage), `${id} Panel mit Weltgrund`).not.toMatch(/^radial-gradient\(70% 60% at 50% 0%, rgba\(255, 255, 255, 0.12\)/);
+      expect(await contrastProblems(page, '.ze-phase'), `${id} Phasentext ist zu lesen`).toEqual([]);
       // Joker und Aussetzen: Streifen oben, Medaillon in der Karte; Aussetzen trägt zusätzlich den roten Querstrich
       for (const [cls, slash] of [['.ze-j', false], ['.ze-s', true]]) {
         const c = page.locator(`.kg-hand .kc-ze${cls}`).first();

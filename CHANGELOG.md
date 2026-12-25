@@ -2,6 +2,19 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.38.0 – 25. Dezember 2026
+
+- Tastatur: Der Fokus bleibt an jedem Tisch auf seinem Knopf, auch wenn gerade jemand anderes zieht, die Verbindung kurz weg war oder du die Sprache wechselst. Bisher sprang er bei mehr als jedem dritten Knopf an den Seitenanfang.
+- Tastatur: Eine gehaltene Taste löst nur noch eine Aktion aus, zum Beispiel beim Folden, bei einer Rückfrage oder einem Zug bei 2048. Neu ist „Zum Inhalt springen“ ganz oben auf der Seite. Solange ein Ergebnis offen ist, erreicht die Tastatur die Knöpfe dahinter nicht mehr.
+- Besser zu lesen: In über 50 Spielen war Schrift zu blass. Manches war gar nicht zu erkennen, etwa die Namen der Zutaten in der Gedächtnisküche oder die Punkte einer Hearts-Runde. Auch wer ausgestiegen oder gerade weg ist, bleibt mit Name und Stand lesbar.
+- Themenwelten: Kartenzahlen und kleine Schrift sind bei UNO, Skip-Bo, Phase 10, Backgammon, Kniffel und Shut the Box jetzt in jeder Welt gut zu lesen.
+- Poker: Ist die Liste der Pokerhände offen, siehst du am Ende der Hand auch die Wertung. Seit 3.37.0 verschwand sie hinter der Liste.
+- Mahjong: Gesperrte Steine sind nicht mehr durchsichtig.
+- Sortierstation: Geht es nach Farbe, steht auf jedem Teil auch ihr Anfangsbuchstabe. Abschalten lässt er sich mit „Farbsymbole auf Karten“ in den Einstellungen.
+- 6 nimmt!: Am Handy sind die Hornochsen auf den eigenen Karten ganz zu sehen.
+- Labyrinth-Brett: Auch Partien mit mehreren schweren Computern kommen immer ans Ziel.
+- Längere Meldungen bleiben länger stehen.
+
 ## 3.37.1 – 24. Dezember 2026
 
 - Poker am Handy: „Fold“ und „Call“ an den Mitspielern sind auch zu acht und zu neunt ganz zu sehen. Bisher lagen sie teilweise unter dem nächsten Schild, vor allem wenn oben „Heute noch?“ stand.

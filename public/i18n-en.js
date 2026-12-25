@@ -114,6 +114,7 @@ window.EN = {
   '{0} Spieler': '{0} players', '{0} Min.': '{0} min', '{0} von {1}': '{0} of {1}',
   'Hallo {0}': 'Hello {0}',
   'Verlauf': 'History', 'Stand': 'Scores', 'Regeln': 'Rules', 'Host': 'Host',
+  'Zum Inhalt springen': 'Skip to content', 'Spieltisch': 'Game table', 'Deine Aktionen': 'Your actions',
   'Spielregeln': 'Game rules', 'Kurzregeln': 'Quick rules', 'Hilfe': 'Help',
   'Spiel starten': 'Start game', 'Runde starten': 'Start round', 'Neue Runde': 'New round',
   'Neue Partie': 'New game',

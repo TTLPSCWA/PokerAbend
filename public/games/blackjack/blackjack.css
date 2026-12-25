@@ -17,8 +17,8 @@
 .bj-seat .bj-res { color: #FFF3D6; font-weight: 700; text-align: center; max-width: 220px; }
 .bj-hand { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 10px; }
 .bj-hand.now { box-shadow: 0 0 0 2px var(--gold); }
-.bj-hand.bust { opacity: .65; }
-.bj-hand.bust .bj-total { color: #FF8A80; }
+.bj-hand.bust { filter: saturate(.5) brightness(.82); }
+.bj-hand.bust .bj-total { color: #FFB3AB; }
 /* Einsatz als runder Chip mit Zahl */
 .bj-chip { display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #1B1306;
   background: radial-gradient(circle, #F2D58F 0 55%, #C99A45 56% 70%, #F2D58F 71%); box-shadow: 0 2px 4px rgba(0,0,0,.4); }

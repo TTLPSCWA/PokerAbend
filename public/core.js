@@ -118,9 +118,15 @@ const messageText = (entry, fallback) => {
 // Eine Übersetzungsstelle für alle Meldungen, auch für die deutschen Fehlertexte des Servers. Nur ein exakt bekannter,
 // von uns verfasster Text wird übersetzt; Meldungen mit Namen oder fremdem Text bleiben, wie sie sind.
 function toast(text, bad = false) {
-  const t = $('#toast');
-  t.textContent = I18n.t(text); t.classList.toggle('bad', bad); t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  const t = $('#toast'), shown = I18n.t(text);
+  t.textContent = shown; t.classList.toggle('bad', bad); t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), Math.min(8000, Math.max(2600, (shown?.length || 0) * 60))); // wer langsamer liest, soll einen langen Satz schaffen
+}
+// Für Bildschirmleser: was man gerade tun kann. Der Bereich bleibt stehen, nur sein Text wechselt. Ein Hinweis, der mit dem Tisch neu gezeichnet
+// wird, bliebe dort stumm oder käme bei jedem Stand noch einmal.
+function announce(text) {
+  const say = $('#say'), plain = (text || '').replace(/\s+/g, ' ').trim();
+  if (say && say.textContent !== plain) say.textContent = plain;
 }
 // Ein Wort oder fester Satz vom Server (Punktename, Farbe, Phase) in der Sprache der Seite, fertig für HTML
 const serverText = (text) => esc(messageText({ text }));
@@ -183,7 +189,7 @@ function ask({ title, text = '', ok = 'OK', danger = false, input = null, cancel
     if (input.placeholder) field.placeholder = input.placeholder;
     field.setAttribute('aria-label', input.label || title);
     // Enter = Aktion (sonst würde das Formular den ersten Knopf, also „Abbrechen“, auslösen)
-    field.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); d.close('ok'); } });
+    field.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (!ev.repeat) d.close('ok'); } }); // gehalten hat Enter die Rückfrage erst geöffnet
     extra.append(field);
   }
   const okBtn = $('#dlg-ok');
@@ -315,7 +321,7 @@ const gameLoads = {};
 let current = null;   // laufendes Spielmodul
 let mounted = null;   // dessen Oberfläche gerade in #game-root steckt
 let lastState = null; // letzter Stand vom Server – kommt oft, bevor das Modul geladen ist
-// Zwischen Drücken und Loslassen der Maustaste bleibt die Seite stehen: Tauscht ein neuer Stand den Knopf gerade dann aus, meldet der
+// Zwischen Drücken und Loslassen der Maus- oder Leertaste bleibt die Seite stehen: Tauscht ein neuer Stand den Knopf gerade dann aus, meldet der
 // Browser keinen Klick. Der neueste Stand je Ansicht erscheint direkt nach dem Loslassen, beim längeren Halten und Ziehen nach einer halben Sekunde.
 const mousePress = (() => {
   const waiting = new Map();
@@ -325,12 +331,12 @@ const mousePress = (() => {
     const views = [...waiting.values()]; waiting.clear();
     for (const show of views) show();
   }
-  document.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return; // ein Fingertipp trifft den neuen Knopf an derselben Stelle
-    pressed = true; clearTimeout(limit); limit = setTimeout(release, 500);
-  }, true);
+  const press = () => { pressed = true; clearTimeout(limit); limit = setTimeout(release, 500); };
+  document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) press(); }, true); // ein Fingertipp trifft den neuen Knopf an derselben Stelle
+  // Die Leertaste klickt wie die Maus erst beim Loslassen, Enter dagegen sofort
+  document.addEventListener('keydown', (e) => { if (e.key === ' ' && !e.repeat && !e.defaultPrevented && e.target.matches?.('button, summary, [type=checkbox], [type=radio]')) press(); });
   // Der Klick kommt noch vor diesem Aufruf. Wird eine Karte gezogen, meldet der Browser statt pointerup nur dragend
-  for (const event of ['pointerup', 'dragend']) document.addEventListener(event, () => { if (pressed) setTimeout(release); }, true);
+  for (const event of ['pointerup', 'dragend', 'keyup']) document.addEventListener(event, () => { if (pressed) setTimeout(release); }, true);
   return { hold(view, show) { if (pressed) waiting.set(view, show); else show(); } };
 })();
 // Zweiter Klick eines Doppelklicks: Er träfe nach dem Neuzeichnen oft schon den nächsten Knopf und soll dort nichts auslösen. detail allein
@@ -454,6 +460,7 @@ function leaveGame() {
   session = null; lastState = null; parked = false;
   current?.onHide?.();
   $('#game-root').hidden = true;
+  announce('');
   if (typeof CardWorlds !== 'undefined') CardWorlds.clear();
 }
 // ---------- „Ansehen“: gemeinsame Ansicht für offene Informationen (Stapel, Züge, Blätter) ----------
@@ -488,6 +495,7 @@ function parkRoom() {
   if (!session || parked) return;
   parked = true;
   current?.onHide?.();
+  announce('');
   socket.emit('park', {});
   showHub();
 }

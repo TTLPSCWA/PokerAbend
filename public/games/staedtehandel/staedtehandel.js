@@ -216,12 +216,6 @@
     const src = event.target.dataset?.artSrc;
     if (src && loadedArt.delete(src)) kit.render();
   }
-  function mapKeydown(event) {
-    const target = event.target.closest?.('.st-spot, .st-hex.pick');
-    if (!target || (event.key !== 'Enter' && event.key !== ' ')) return;
-    event.preventDefault();
-    target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  }
 
   const kit = kitGame({
     id: 'staedtehandel', name: 'Städtehandel', ring: false, direction: false, steadyMain: true,
@@ -241,7 +235,6 @@
       const el = document.querySelector('.st-viewport'); if (!el) return;
       // SVG image errors do not bubble. Capture them once on the current map.
       el.addEventListener('error', buildingError, true);
-      el.addEventListener('keydown', mapKeydown);
       if (pan) el.scrollTo(...pan); else { el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; el.scrollTop = (el.scrollHeight - el.clientHeight) / 2; }
     },
     get short() {

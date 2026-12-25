@@ -39,7 +39,7 @@
 .st-chip.big { flex-direction: column; gap: 0; min-width: 62px; padding: 5px 8px; border-radius: 10px; background: #f6efdc; color: #2d2618; border: 2px solid #2d261855; }
 .st-chip.big b { font-size: 18px; line-height: 1.1; }
 .st-chip.big small { font-size: 11px; }
-.st-chip.big.zero { opacity: .5; }
+.st-chip.big.zero { opacity: .8; }
 .st-chip.big.dev { background: #efe1ff; }
 .st-acts button, .st-panel button, .st-offer button { min-height: 44px; }
 .st-panel, .st-offer { margin: 8px auto 0; padding: 10px 12px; border-radius: 12px; background: #0000004d; border: 1px solid #ffffff26; max-width: 640px; color: #f2ead6; text-align: left; }

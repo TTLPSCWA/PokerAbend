@@ -4,6 +4,7 @@
 /* ---------- SB-02 ---------- */
 body[data-card-world="SB-02"] .kg-stapelrennen{--sbp-stripe:#f2c21af0}
 body[data-card-world="SB-02"] .kg-stapelrennen[data-art-skipbo] .st-build{background:radial-gradient(circle at 50% 50%,#ffffff38 0 5px,transparent 6px) 0 0/24px 24px,linear-gradient(#c7352a,#9a241b);border:3px solid #111;border-radius:6px}
+body[data-card-world="SB-02"] .kg-stapelrennen[data-art-skipbo] :is(.st-build-index,.st-need){color:#fff}
 body[data-card-world="SB-02"] .kg-stapelrennen[data-art-skipbo] .st-build.can{border-color:#f2c21a;box-shadow:0 0 0 3px #f2c21a80}
 body[data-card-world="SB-02"] .kg-stapelrennen[data-art-skipbo] .st-build progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,#f2c21a 0 10px,#b8890a 10px 11px)}
 body[data-card-world="SB-02"] .kg-stapelrennen[data-art-skipbo] .st-build progress::-moz-progress-bar{background:repeating-linear-gradient(90deg,#f2c21a 0 10px,#b8890a 10px 11px)}
@@ -17,7 +18,6 @@ body[data-card-world="SB-03"] .kg-stapelrennen[data-art-skipbo] .st-build progre
 body[data-card-world="SB-03"] .kg-stapelrennen[data-art-skipbo] .st-build,body[data-card-world="SB-03"] .kg-stapelrennen[data-art-skipbo] .st-build:disabled,body[data-card-world="SB-03"] .kg-stapelrennen[data-art-skipbo] .st-build small{color:#3b2a14}
 body[data-card-world="SB-03"] .kg-stapelrennen[data-art-skipbo] .st-build-index,body[data-card-world="SB-03"] .kg-stapelrennen[data-art-skipbo] .st-need{color:#7a4a14}
 body[data-card-world="SB-03"] .kg-stapelrennen[data-art-skipbo] .st-build progress,body[data-card-world="SB-03"] .kg-stapelrennen[data-art-skipbo] .st-build progress::-webkit-progress-bar{background:#0000002e}
-body[data-card-world="SB-03"] .kg-stapelrennen[data-art-skipbo] .st-seed{color:#7a4a14}
 /* ---------- SB-05 ---------- */
 body[data-card-world="SB-05"] .kg-stapelrennen{--sbp-stripe:#00d5c0cc}
 body[data-card-world="SB-05"] .kg-stapelrennen[data-art-skipbo] .st-build{background:radial-gradient(circle at 18% 82%,#00d5c038 0 7px,transparent 8px),radial-gradient(circle at 80% 70%,#00d5c030 0 5px,transparent 6px),radial-gradient(circle at 60% 90%,#ff7ab830 0 4px,transparent 5px),linear-gradient(#073c47,#04222b);border:2px solid #00d5c0;border-radius:14px;box-shadow:0 0 14px #00d5c048,inset 0 0 18px #00d5c030}
@@ -39,7 +39,6 @@ body[data-card-world="SB-07"] .kg-stapelrennen[data-art-skipbo] .st-build progre
 body[data-card-world="SB-07"] .kg-stapelrennen[data-art-skipbo] .st-build,body[data-card-world="SB-07"] .kg-stapelrennen[data-art-skipbo] .st-build:disabled,body[data-card-world="SB-07"] .kg-stapelrennen[data-art-skipbo] .st-build small{color:#3b2a14}
 body[data-card-world="SB-07"] .kg-stapelrennen[data-art-skipbo] .st-build-index,body[data-card-world="SB-07"] .kg-stapelrennen[data-art-skipbo] .st-need{color:#c2185b}
 body[data-card-world="SB-07"] .kg-stapelrennen[data-art-skipbo] .st-build progress,body[data-card-world="SB-07"] .kg-stapelrennen[data-art-skipbo] .st-build progress::-webkit-progress-bar{background:#0000002e}
-body[data-card-world="SB-07"] .kg-stapelrennen[data-art-skipbo] .st-seed{color:#c2185b}
 /* ---------- SB-08 ---------- */
 body[data-card-world="SB-08"] .kg-stapelrennen{--sbp-stripe:#ff8a1acc}
 body[data-card-world="SB-08"] .kg-stapelrennen[data-art-skipbo] .st-build{background:linear-gradient(#1f2f55,#121c36);border:3px solid #111;border-radius:6px;padding-bottom:16px}

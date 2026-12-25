@@ -71,7 +71,7 @@ Auslöser waren Schilder und Knöpfe, die über dem Spielfeld lagen: „Nicht ge
 
 | Element | Platz | Wo es steht |
 | --- | --- | --- |
-| Schild „Gewertet / Nicht gewertet“ | Kopfleiste, links vom Spielnamen. Reicht die Breite nicht, geht der Name vor. Der ganze Satz steht unter „Stand“ und zum Vorlesen am Tisch | `titleRow`, `rankedHint` in `public/game-design.js` |
+| Schild „Gewertet / Nicht gewertet“ | Kopfleiste, links vom Spielnamen. Reicht die Breite nicht, geht der Name vor. Der ganze Satz steht unter „Stand“ und zum Vorlesen am Tisch | `head`, `rankedHint` in `public/game-design.js` |
 | Status und Restzeit | Kopfleiste, bei Bedarf zweizeilig. Die Leiste wird dadurch nicht höher | `.meta-sub` in `public/style.css` |
 | „?“ | Am rechten Ende der Spielerleiste, deren durchsichtiger Rand ihm Platz hält. Nur der große Rundtisch hat keine Leiste, dafür freie Ecken | `.kg > .help-btn` in `public/style.css` |
 | Schnee und Musik der Winterwelten | Spielerleiste, links vom „?“ | `public/games/card-worlds/pilot-winter.css` |

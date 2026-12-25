@@ -45,7 +45,7 @@
 /* Redaktioneller Wissenssalon: Papierflächen, große Fragen, dezente Maßstriche */
 .kg-schaetzmeister .kg-main { background: radial-gradient(120% 90% at 50% 0%, #4a3a2a, #1d1610); }
 .sm-card { --wk-paper:#f3ead2; position:relative; display:grid; gap:6px; padding:18px 20px 22px; border-radius:6px; background:#f3ead2; color:#2d2618; box-shadow:0 6px 16px #0006; }
-.sm-card .wk-label { color:#7a6a45; }
+.sm-card .wk-label { color:#6a5a38; }
 .sm-card h2 { margin:0; font:600 clamp(22px,4vw,34px)/1.2 Georgia,'Times New Roman',serif; color:#2d2618; overflow-wrap:anywhere; }
 .sm-card p { margin:0; color:#5a4d33; }
 .sm-ruler { position:absolute; left:20px; right:20px; bottom:8px; height:8px; background:repeating-linear-gradient(90deg,#8a7a55 0 1px,transparent 1px 12px); opacity:.55; border-bottom:1px solid #8a7a55; }

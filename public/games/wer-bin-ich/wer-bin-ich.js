@@ -153,7 +153,7 @@
       return `<div class="kg-acts">${wait}${host}</div>`;
     },
     dockKey: (S) => `${S.phase}|${S.roundNo}|${S.you?.playing}|${S.players.filter((p) => p.seated).length}|${S.you?.inRound}|${S.you?.isHost}|${S.g?.stage}|${S.g?.sub}|${S.turnId}|${S.g?.q?.by}|${S.g?.q?.mine}|${S.g?.gv?.by}|${S.g?.gv?.mine}|${S.g?.hintReq?.by}|${S.g?.canHint}|${guessMode}|${S.g?.myDraft ?? ''}|${S.g?.solved?.includes(S.you?.id)}`,
-    afterRender() { if (matchMedia('(pointer: fine)').matches && !document.activeElement?.closest?.('#kg-panel')) $('#wb-in')?.focus({ preventScroll: true }); },
+    afterRender(S) { const g = S.g || {}; kit.focusInput('#wb-in', `${S.roundNo}:${g.stage}:${g.sub}:${S.turnId}:${g.hintReq?.for}:${guessMode}`); },
     hostExtra(S) {
       const off = S.phase === 'playing';
       const cats = Object.entries(S.categories || {}).map(([k, n]) => `<label class="toggle"><span>${esc(n)}</span><input type="checkbox" data-wb-cat="${esc(k)}" ${S.settings.cats?.includes(k) ? 'checked' : ''} ${off ? 'disabled' : ''}></label>`).join('');

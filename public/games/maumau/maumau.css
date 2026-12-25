@@ -7,7 +7,7 @@
 /* Haus-Tisch: Salbeigrün mit Elfenbein-Ring, Ziehstapel und Ablage als Paar */
 .kg-maumau .kg-table { --wk-ink:#f6efe0; --wk-muted:#d9e2d6; --wk-accent:#e9d6a1; --wk-edge:#f1e6c466; justify-items:center; }
 .kg-maumau .kg-piles { padding:14px 22px; border-radius:999px; border:3px solid #f1e6c4; background:#00000026; box-shadow:inset 0 0 0 6px #0000001f; }
-.kg-maumau .kg-piles small { text-transform:uppercase; letter-spacing:.12em; font-size:11px; }
+.kg-maumau .kg-piles small { color:#fff; text-transform:uppercase; letter-spacing:.12em; font-size:11px; }
 .kg-maumau .kg-wish { padding:6px 12px; border-radius:12px; border:2px solid var(--gold); background:#0003; }
 /* Sonderkarten 7 / 8 / Bube in der Hand */
 .kg-maumau .kg-hand .kc { position:relative; }

@@ -108,9 +108,8 @@
     onClick(el) {
       if (el.dataset.g === 'sy-host') { $('#kg-nav-host')?.click(); document.querySelector('[data-sy-role]')?.focus(); }
       else if (el.dataset.g === 'sy-ticket' || el.dataset.g === 'sy-double') {
-        const isDouble = el.dataset.g === 'sy-double';
-        if (isDouble) double = !double; else ticket = el.dataset.ticket;
-        kit.renderAndFocus(isDouble ? '[data-g="sy-double"]' : `[data-g="sy-ticket"][data-ticket="${ticket}"]`);
+        if (el.dataset.g === 'sy-double') double = !double; else ticket = el.dataset.ticket;
+        kit.render();
       } else if (el.dataset.g === 'sy-stop') send('syMove', { to: Number(el.dataset.to), ticket, double });
     },
   });

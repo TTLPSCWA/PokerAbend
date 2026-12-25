@@ -13,7 +13,7 @@ const version = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.u
 const parts = findReports(dir, 'summary.json'), ui = parts.filter(({ data }) => data.parts?.ui), node = parts.filter(({ data }) => data.parts?.node);
 const cases = ui.flatMap(({ file }) => { const report = join(dirname(file), 'playwright.json'); return existsSync(report) ? readCases(JSON.parse(readFileSync(report, 'utf8'))) : []; });
 
-const NAMES = { 'release-games.spec.js': 'Spiele bis zum Ende', 'release-solo.spec.js': 'Einzelspiele bis zum Ende', 'b24-responsive-audit.spec.js': 'Oberflächen in 16 Fenstergrößen', 'bad-connection.spec.js': 'Spiele bei schlechter Verbindung' };
+const NAMES = { 'release-games.spec.js': 'Spiele bis zum Ende', 'release-solo.spec.js': 'Einzelspiele bis zum Ende', 'b24-responsive-audit.spec.js': 'Oberflächen in 16 Fenstergrößen', 'a11y-audit.spec.js': 'Barrierefreiheit', 'bad-connection.spec.js': 'Spiele bei schlechter Verbindung' };
 const minutes = (seconds) => `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
 const list = (items) => (items.length ? items.map((item) => `- ${item}`).join('\n') : '- keine');
 const firstLine = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 3).join(' · ').slice(0, 400);

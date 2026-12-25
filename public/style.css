@@ -14,7 +14,7 @@
   --glass-blur: 12px;
   --glass-edge: #FFFFFF24;
   --accent: #32765B;
-  --accent-hover: #3D896A;
+  --accent-hover: #398062;
   --accent-soft: #4CA67D24;
   --heading: Georgia, 'Times New Roman', serif;
   --felt: #174B3C;
@@ -66,10 +66,13 @@ body {
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--gold-text); outline-offset: 2px; }
+[tabindex='-1']:focus-visible { outline-offset: -3px; } /* ein ganzer Bereich, auf dem der Fokus wartet (keep-focus.js) */
 [hidden] { display: none !important; }
 .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 .ico.fill { fill: currentColor; stroke: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#skip { position: fixed; left: 8px; top: 8px; z-index: 100; padding: 10px 16px; border: 0; border-radius: var(--r-m); background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; }
+#skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -88,7 +91,7 @@ button { cursor: pointer; }
 .btn-brass:active:not(:disabled) { background: #285E49; }
 /* Gefahr */
 .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-.btn-danger:hover:not(:disabled) { background: #C9504B; border-color: #C9504B; }
+.btn-danger:hover:not(:disabled) { background: #C44A45; border-color: #C44A45; }
 .btn-danger:active:not(:disabled) { background: #A23A36; }
 /* Umriss-Variante für Fold */
 .btn-outline-red { background: transparent; border: 1.5px solid var(--danger); color: var(--danger-text); box-shadow: none; }
@@ -103,7 +106,7 @@ button { cursor: pointer; }
 }
 .icon-btn:hover { background: var(--panel-2); color: var(--text); }
 .icon-btn .ico { width: 18px; height: 18px; }
-.btn kbd { font: inherit; font-size: 11px; opacity: .6; margin-left: 4px; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; line-height: 1.3; }
+.btn kbd { font: inherit; font-size: 11px; margin-left: 4px; border: 1px solid color-mix(in srgb, currentColor 50%, transparent); border-radius: 4px; padding: 0 4px; line-height: 1.3; }
 
 /* Eingaben */
 .field { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -374,8 +377,9 @@ details.lg .log { margin: 4px 0 4px 18px; }
 .kg-players { position: relative; display: flex; gap: 8px; padding: 8px var(--s-4); overflow-x: auto; border-bottom: 1px solid var(--line); background: #0F1A17; }
 .kp { flex: none; display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 5px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
 .kp.turn { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(201,154,69,.3); }
-.kp.me .kp-txt b { color: var(--gold-text); }
-.kp.is-offline, .kp.out { opacity: .55; }
+.kp.me .kp-txt > b { color: var(--gold-text); }
+/* Ausgeschieden oder weg: entfärbt und dunkler statt durchscheinend, sonst sind Name und Stand auf hellem Tisch nicht mehr zu lesen */
+:is(.kp, .ks):is(.is-offline, .out) { filter: saturate(.3) brightness(.92); }
 .kp-av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); font-size: 18px; }
 .kp-txt { display: grid; line-height: 1.25; }
 .kp-txt b { font-size: 14px; white-space: nowrap; }
@@ -426,8 +430,7 @@ body.kg-myturn .kg-dock { box-shadow: inset 0 3px 0 var(--gold); }
 .ks { position: relative; display: grid; gap: 4px; justify-items: center; min-width: 124px; max-width: 186px; padding: 8px 10px;
   border-radius: 14px; background: rgba(8,14,12,.6); border: 1px solid rgba(255,255,255,.12); text-align: center; }
 .ks.turn { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(201,154,69,.35); }
-.ks.me .kp-txt b { color: var(--gold-text); }
-.ks.is-offline, .ks.out { opacity: .55; }
+.ks.me .kp-txt > b { color: var(--gold-text); }
 .ks-head { display: flex; gap: 8px; align-items: center; text-align: left; min-width: 0; }
 .ks .kp-txt b { display: flex; align-items: center; max-width: 126px; }
 .ks .kp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -455,7 +458,7 @@ body.kg-myturn .kg-dock { box-shadow: inset 0 3px 0 var(--gold); }
 .fan i { position: absolute; left: 50%; bottom: 0; width: 15px; height: 21px; margin-left: -7.5px; border-radius: 3px; transform-origin: 50% 100%; transform: rotate(var(--r));
   background: repeating-linear-gradient(45deg, #1F5A44 0 3px, #184836 3px 6px); border: 1.5px solid #E9DFC6; }
 /* Leiste (Handy): letzte Aktion klein unter dem Namen */
-.kp-act { justify-self: start; margin-top: 2px; padding: 0 6px; border-radius: 8px; background: #F3EEE2; color: var(--ink); font-size: 11px; font-weight: 700; white-space: nowrap; opacity: .7; }
+.kp-act { justify-self: start; margin-top: 2px; padding: 0 6px; border-radius: 8px; background: #F3EEE2; color: var(--ink); font-size: 11px; font-weight: 700; white-space: nowrap; opacity: .8; }
 .kp-act.fresh { opacity: 1; }
 .kg-players[hidden] { display: none; }
 
@@ -504,8 +507,8 @@ body.marks .kc .cm { display: block; }
 .btn .cm, .toggle small .cm { display: inline-block; width: 13px; height: 13px; fill: currentColor; vertical-align: -1px; }
 body:not(.marks) .btn .cm { display: none; }
 .kc.sel { box-shadow: 0 0 0 3px var(--info), 0 4px 10px rgba(0,0,0,.4); transform: translateY(-8px); }
-.kc-back { background: repeating-linear-gradient(45deg, #1F5A44 0 6px, #184836 6px 12px); color: #F2F6F3; font-size: 15px; border: 3px solid #E9DFC6; }
-.kc-empty { border: 2px dashed rgba(255,255,255,.28); background: transparent; box-shadow: none; }
+.kc-back { cursor: default; background: repeating-linear-gradient(45deg, #1F5A44 0 6px, #184836 6px 12px); color: #F2F6F3; font-size: 15px; border: 3px solid #E9DFC6; }
+.kc-empty { cursor: default; border: 2px dashed rgba(255,255,255,.28); background: transparent; box-shadow: none; }
 .kc-fr .r { position: absolute; top: 5px; left: 6px; font-size: calc(var(--w) * .3); line-height: 1; }
 .kc-fr .s { font-size: calc(var(--w) * .5); margin-top: 18%; }
 .kc-fr.red { color: var(--suit-red); }
@@ -565,6 +568,7 @@ button.die { cursor: pointer; }
 .kg > .help-btn { grid-area: 2 / 1 / auto / -1; justify-self: end; align-self: center; margin-right: 8px; }
 #game-root .kg-players { border-right: 60px solid transparent; }
 .kg > .kg-players[hidden] + .help-btn { grid-area: 3 / 1; align-self: start; margin: 12px; }
+.kg:has(> .kg-main > .kg-over) > .kg-players[hidden] + .help-btn { visibility: hidden; } /* liegt dort unter dem Ergebnis */
 .kg-main { position: relative; }
 .help-dlg { width: min(480px, calc(100vw - 24px)); }
 .help-body { padding: var(--s-5); display: grid; gap: var(--s-3); }

@@ -1,7 +1,7 @@
 name: Langzeit-QA
 
 # Die Prüfungen, die für jeden Push zu lange dauern: jedes Spiel und jedes Einzelspiel bis zum Ende, jede Oberfläche in 16 Fenstergrößen
-# und Störungen am Tisch mit jedes Mal neuem Zufall. Baut kein Image, veröffentlicht nichts und braucht keine Zugangsdaten.
+# und auf Barrierefreiheit, Störungen am Tisch mit jedes Mal neuem Zufall. Baut kein Image, veröffentlicht nichts und braucht keine Zugangsdaten.
 # Von Hand: Actions → Langzeit-QA → Run workflow. Ablauf, Kosten und Auswertung: docs/langzeit-qa.md
 on:
   schedule:
@@ -27,6 +27,8 @@ env:
   # Eingaben kommen nur als Umgebungsvariablen an, nie als Teil eines Befehls
   RELEASE_GAMES: ${{ inputs.spiele }}
   B24_GAMES: ${{ inputs.spiele }}
+  A11Y_GAMES: ${{ inputs.spiele }}
+  A11Y_SEED: ${{ github.run_number }} # Der Roboter im Rundgang drückt jede Woche etwas anderes
 
 jobs:
   oberflaeche:

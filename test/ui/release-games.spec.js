@@ -7,6 +7,8 @@ import { tick } from './room-state.js';
 import { openRoomPeer } from './helpers.js';
 import { hostRoom } from './table.js';
 import { selection } from './long-audit.js';
+import { REPEATED, a11yProblems } from './a11y-measure.js';
+import { settled } from './exp-helpers.js';
 test.describe.configure({mode:'parallel'});
 test.skip(process.env.RELEASE_AUDIT !== '1','Long full-round release audit; enable explicitly with RELEASE_AUDIT=1.');
 const ids = Object.keys(GAMES).filter(selection('RELEASE_GAMES'));
@@ -140,6 +142,9 @@ for (const id of ids) test(`Release ${id}: legal full round, rules, English, tar
     expect(report.checks.resultVisible,'A visible result or awards display').toBe(true);
     if((await state(page)).phase==='over'&&await page.locator('#kg-over-title').count())expect(await page.locator('#kg-over-title').innerText()).not.toMatch(/gewinnt|Punkte|beendet/);
     await page.screenshot({path:dir+'/result.png',fullPage:true});
+    // Table, lobby and side panels are covered by a11y-audit.spec.js; only a finished round shows the result.
+    await page.evaluate(()=>window.finishWinnerStages?.());await expect(page.locator('#toast')).not.toHaveClass(/show/,{timeout:15000});await settled(page);report.a11y=await a11yProblems(page,'#game-root',{skipContrast:REPEATED,live:false});
+    expect(report.a11y,'Result: keyboard, names and contrast').toEqual([]);
     expect(report.errors).toEqual([]);expect(report.checks.pause).toBe(true);expect(report.checks.reconnect).toBe(true);
     expect(report.samples.every(s=>!s.overflow),'No horizontal overflow').toBe(true);
     if(info.project.name==='mobil')expect(report.samples.flatMap(s=>s.small).filter(b=>!denseBoardCell(id,b)),'All measured enabled phone controls are at least 44px').toEqual([]);

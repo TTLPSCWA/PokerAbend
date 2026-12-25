@@ -7,11 +7,11 @@
 .kg-farbenchaos .cw-table-head h2{font-size:clamp(24px,2.7vw,38px)}
 .fc-subtitle{color:var(--cw-muted);font-size:12px;margin:9px 0 0;line-height:1.6}
 .fc-state-strip{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;width:100%;padding:11px 14px;border:1px solid var(--cw-edge);border-radius:7px;background:#ffffff03;color:var(--cw-muted);font-size:11px;line-height:1.5}
-.fc-state-strip>strong{color:var(--cw-accent);margin-left:auto;font-size:15px}
+.fc-state-strip>strong{color:var(--cw-accent-text,var(--cw-accent));margin-left:auto;font-size:15px}
 .fc-current-colour{display:inline-flex;gap:8px;align-items:center;padding:5px 10px;border-radius:4px;background:var(--fc-colour,#28322d);color:#fff;font-size:11px}
 .fc-current-colour.fc-y{color:#272011}.fc-current-colour .cm{width:13px;height:13px;fill:currentColor;position:static;display:inline-block}
 .fc-current-colour.fc-w{background:linear-gradient(110deg,#5c437b,#1f716b)}
-.fc-side-state{margin-left:auto;padding:4px 9px;border:1px solid var(--cw-edge);border-radius:4px;color:var(--cw-accent)}
+.fc-side-state{margin-left:auto;padding:4px 9px;border:1px solid var(--cw-edge);border-radius:4px;color:var(--cw-accent-text,var(--cw-accent))}
 .fc-investigation-status{margin-left:auto;color:#b6d7a9;font-size:10px;letter-spacing:.03em}
 .kg-farbenchaos .kg-piles{position:relative;isolation:isolate;min-height:300px;gap:70px;padding:35px 24px;align-items:center;border:1px solid var(--fc-line);border-radius:20px;background:radial-gradient(ellipse at 50% 20%,#ffffff0a,transparent 65%),var(--fc-table);box-shadow:inset 0 0 0 7px #061a141a,0 12px 35px #0002}
 .kg-farbenchaos .kg-piles::before{content:'';position:absolute;inset:17px;border:1px solid var(--fc-line);border-radius:12px;pointer-events:none;z-index:-1}
@@ -48,7 +48,7 @@
 .kc-fc.fc-w{background:linear-gradient(145deg,#2c3140,#141a26);--fc-ink:#fcf4dd}
 .kc-fc.fc-w .fc-card-border{border-color:#c9b9ec80}
 .kc-fc.fc-w::before{border-color:#d6c0ff45}
-.kc-fc.fc-y{--fc-ink:#352b12}.kc-fc.fc-g{--fc-ink:#082c20}
+.kc-fc.fc-b{--fc-colour:#3573c8}.kc-fc.fc-y{--fc-ink:#352b12}.kc-fc.fc-g{--fc-ink:#082c20}
 
 /* Light and dark Flip faces share no hidden face data. */
 .kc-fc[data-uno-theme=flip][data-face=light]{--fc-ink:color-mix(in srgb,var(--fc-colour) 55%,#11222a);background:linear-gradient(135deg,#fffdf1,#e7ece3);border-color:#ecedda}
@@ -78,7 +78,7 @@
 .fc-penalty-meter{display:flex;align-items:center;gap:17px;padding:14px 20px;border:1px solid #ee956a88;border-left:4px solid #f1ad87;border-radius:7px;background:linear-gradient(110deg,#75393255,#30272b);color:#ffdac1}
 .fc-penalty-meter>b{font-size:43px;line-height:1}.fc-penalty-meter>div{display:grid;gap:6px}.fc-penalty-meter strong{font-size:10px;letter-spacing:.16em}.fc-penalty-meter span{font-size:11px}
 .fc-eliminated{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid #df8a7155;border-radius:6px;background:#b8654120;color:#e9b8a3;font-size:12px;line-height:1.5}.fc-eliminated>.fc-symbol{width:26px;height:26px;flex:none}
-.kg-farbenchaos[data-uno-variant=no-mercy] .kp.out{opacity:.55;border-style:dashed}
+.kg-farbenchaos[data-uno-variant=no-mercy] .kp.out{border-style:dashed}
 
 /* All Wild: dark spectrum cards, each action keeps its own symbol and label. */
 .kg-farbenchaos[data-uno-variant=all-wild]{--cw-bg:#131e32;--cw-panel:#202c47;--cw-accent:#c4b8fa;--cw-edge:#adb5ed3b;--fc-table:#202c43;--fc-line:#8a9acb55;--fc-glow:#b19aee77;--fc-stage-ink:#c0c9e0}
@@ -157,7 +157,7 @@
 .fc-manor-silhouette{position:absolute;inset:-40px -90px 0;background:url('/games/farbenchaos/haunted-manor.svg') center 35%/cover no-repeat;opacity:.75;z-index:-1}
 .kg-farbenchaos[data-uno-variant=all-wild] .fc-lobby-halo{border-color:#ad9bce70;background:radial-gradient(circle,#a38ac112,transparent 70%);box-shadow:0 0 0 20px #58b3b608,0 0 0 45px #b98bdf05}
 .kg-farbenchaos[data-uno-variant=no-mercy] .fc-lobby-halo{border-radius:8px;transform:rotate(45deg);width:270px;height:270px;border-color:#dca48d44}
-.fc-result-emblem{width:48px;height:48px;color:var(--cw-accent);margin-bottom:10px}.fc-result{background:radial-gradient(ellipse at 50% 100%,var(--fc-glow),transparent 80%)}
+.fc-result-emblem{width:48px;height:48px;color:var(--cw-accent-text,var(--cw-accent));margin-bottom:10px}.fc-result{background:radial-gradient(ellipse at 50% 100%,var(--fc-glow),transparent 80%)}
 
 @media(max-width:850px){.fc-lobby-art .kc-fc{--w:104px}.fc-lobby-art>span[style]{left:calc(50% + (var(--fan) - 1.5)*48px)}.fc-lobby-halo{width:270px;height:270px}}
 @media(max-width:600px){

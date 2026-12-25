@@ -49,12 +49,21 @@ const GameDesign = (() => {
     const why = ({ bots: I18n.t('Computer-Mitspieler dabei'), gast: I18n.t('ohne durchgehend aktive Discord-Sitzung'), 'zu-wenige': I18n.t('zu wenige registrierte Menschen'), teilnehmer: I18n.t('Teilnehmerkreis änderte sich oder Konto mehrfach besetzt'), unbekannt: I18n.t('ohne gesicherte Wertung'), aus: I18n.t('Ranked-Wertung ausgeschaltet') })[r.reason] || '';
     return r.ranked ? { state: 'on', short: I18n.t('Gewertet'), why: I18n.t('zählt für die Bestenliste') } : { state: 'off', short: I18n.t('Nicht gewertet'), why: `${why ? `${why} · ` : ''}${I18n.t('zählt nur für die Statistik')}` };
   };
-  // Titelzeile in der Kopfleiste jedes Tisches: der Name und links davon das Schild, ob die Runde zählt. Über dem Spielfeld läge es bei kleinen
-  // Fenstern immer über etwas. Der ganze Satz steht unter „Stand“ und zum Vorlesen am Tisch, die Leiste selbst wird bei jeder Änderung vorgelesen.
-  const titleRow = (name) => {
+  // Kopfleiste jedes Tisches: der Name, links davon das Schild, ob die Runde zählt, darunter der Status. Über dem Spielfeld läge das Schild bei
+  // kleinen Fenstern immer über etwas; der ganze Satz dazu steht unter „Stand“ und zum Vorlesen am Tisch. Bildschirmleser melden nur den Status
+  // und nur, wenn er sich ändert. Deshalb bleiben beide Zeilen stehen. Eine Uhr darin trägt aria-live="off", sonst käme jede Sekunde eine Meldung.
+  const heads = new WeakMap();
+  function head(bar, name, status) {
+    let shown = heads.get(bar);
+    if (!shown?.sub.isConnected) {
+      bar.innerHTML = '<div class="title-row"></div><div class="meta-sub" aria-live="polite" aria-atomic="true"></div>';
+      heads.set(bar, shown = { row: bar.firstChild, sub: bar.lastChild });
+    }
     const note = rankedNote();
-    return `<div class="title-row"><div class="blinds">${name}</div>${note ? `<span class="rank-chip ${note.state}" aria-hidden="true" title="${note.short} · ${note.why}">${note.short}</span>` : ''}</div>`;
-  };
+    const title = `<div class="blinds">${name}</div>${note ? `<span class="rank-chip ${note.state}" aria-hidden="true" title="${note.short} · ${note.why}">${note.short}</span>` : ''}`;
+    if (shown.title !== title) shown.row.innerHTML = shown.title = title;
+    if (shown.status !== status) shown.sub.innerHTML = shown.status = status;
+  }
   const rankedHint = (cls = 'hint') => { const note = rankedNote(); return note ? `<p class="${cls}" data-ranked="${note.state}">${note.short} · ${note.why}</p>` : ''; };
   const backdrop = (id) => `<div class="scene-backdrop" aria-hidden="true">${art(id)}</div>${rankedHint('sr-only')}`;
   const hero = (id) => `<div class="scene-hero" aria-hidden="true">${art(id)}<span>${I18n.t(scene(id).label)}</span></div>`;
@@ -126,5 +135,5 @@ const GameDesign = (() => {
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-scene-sound]')) sound(session?.game, 'done');
   });
-  return { titleRow, rankedHint, scenes, scene, apply, backdrop, hero, cardPreference, soundPreference, scaleCards, fit, watch, cue, sound, pulse };
+  return { head, rankedHint, scenes, scene, apply, backdrop, hero, cardPreference, soundPreference, scaleCards, fit, watch, cue, sound, pulse };
 })();

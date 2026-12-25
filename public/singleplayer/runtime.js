@@ -101,10 +101,11 @@ export function mount(root,id,memory,ctx){
   on(root,'keydown',(event)=>{
     if(!state||setup||state.paused||event.target.closest('input,select,textarea,summary,.sp-settings')||event.ctrlKey||event.metaKey||event.altKey)return;
     const dirs={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
-    if(id==='2048'&&dirs[event.key]){event.preventDefault();playNumber(dirs[event.key]);return;}
-    if(event.code==='Space'&&id==='wellenwacht'&&!event.target.closest('[data-action],[data-tower]')){event.preventDefault();togglePause();return;}
+    // Gehalten wandert nur die Auswahl. Ein Zug, eine Zahl und die Pause gelten je Tastendruck einmal.
+    if(id==='2048'&&dirs[event.key]){event.preventDefault();if(!event.repeat)playNumber(dirs[event.key]);return;}
+    if(event.code==='Space'&&id==='wellenwacht'&&!event.target.closest('[data-action],[data-tower]')){event.preventDefault();if(!event.repeat)togglePause();return;}
     if(event.target.closest('[data-cell]')&&dirs[event.key]&&event.key.startsWith('Arrow')){event.preventDefault();const width=id==='sudoku'?9:td.WIDTH,height=id==='sudoku'?9:td.HEIGHT,i=Math.max(0,state.selected),d=dirs[event.key],x=Math.max(0,Math.min(width-1,i%width+(d==='left'?-1:d==='right'?1:0))),y=Math.max(0,Math.min(height-1,Math.floor(i/width)+(d==='up'?-1:d==='down'?1:0)));state.selected=y*width+x;persist();render();q(`[data-cell="${state.selected}"]`)?.focus({preventScroll:true});return;}
-    if(id==='sudoku'&&(/^[1-9]$/.test(event.key)||['Backspace','Delete'].includes(event.key))){event.preventDefault();change(()=>sdk.input(state,Number(event.key)||0));}
+    if(id==='sudoku'&&(/^[1-9]$/.test(event.key)||['Backspace','Delete'].includes(event.key))){event.preventDefault();if(!event.repeat)change(()=>sdk.input(state,Number(event.key)||0));}
   });
   on(root,'pointerdown',(e)=>{if(e.target.closest('.number-grid'))pointer={x:e.clientX,y:e.clientY,id:e.pointerId};});
   on(root,'pointerup',(e)=>{if(!pointer||pointer.id!==e.pointerId)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;if(Math.max(Math.abs(dx),Math.abs(dy))>=25)playNumber(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');});

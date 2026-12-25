@@ -11,8 +11,8 @@
 .kc-ze .cm { left: auto; right: 9%; top: 8%; }
 .kc-ze .sym { width: calc(var(--w) * .46); height: calc(var(--w) * .46); }
 .kc-ze .cr .sym { width: calc(var(--w) * .2); height: calc(var(--w) * .2); }
-.ze-r { background: #D32F2F; } .ze-g { background: #2E9E4F; } .ze-b { background: #1F63C6; } .ze-y { background: #E8B000; }
-.ze-j { color: #fff; }
+.ze-r { background: #D32F2F; } .ze-g { background: #2E9E4F; } .ze-b { background: #1F63C6; } .ze-y { background: #E8B000; } .kc-ze.ze-y { color: #2A2100; } .kc-ze.ze-y .v b { text-shadow: 0 1px 0 #fff5; }
+.ze-j { color: #fff; } .kc-ze.ze-j .v small { -webkit-text-stroke: 2px #1A1A1A; paint-order: stroke; }
 .kc-ze.ze-j { background: conic-gradient(from 45deg, #D32F2F 0 25%, #1F63C6 0 50%, #2E9E4F 0 75%, #E8B000 0); }
 .kc-ze.ze-j .v b { font-size: calc(var(--w) * .46); background: #1A1A1A; border-radius: 50%; width: calc(var(--w) * .62); aspect-ratio: 1; display: grid; place-items: center; text-shadow: none; }
 .kc-ze.ze-s { background: #1F1F1F; color: #F4F4F4; }

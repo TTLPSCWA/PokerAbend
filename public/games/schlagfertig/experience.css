@@ -13,7 +13,7 @@
 /* Spot auf der besseren Antwort, die andere abgedunkelt. */
 .kg-schlagfertig .sl-card.xp-spot{box-shadow:0 0 0 3px #ffd98a,0 10px 26px #0008}
 .kg-schlagfertig .sl-card.xp-spot.hit{box-shadow:0 0 0 4px var(--gold),0 10px 26px #0008}
-.kg-schlagfertig .sl-card.xp-dim{animation:none;opacity:.55}
+.kg-schlagfertig .sl-card.xp-dim{animation:none;filter:brightness(.72) saturate(.7)}
 .xp-sl-cone{position:absolute;left:8%;right:8%;bottom:100%;height:120px;pointer-events:none;opacity:.55;transform-origin:50% 100%;background:linear-gradient(#ffe9b000,#ffe9b066);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
 /* Stimmen als Lach-Symbole. */
 .xp-sl-laughs{display:inline-flex;gap:2px}

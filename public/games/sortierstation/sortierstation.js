@@ -1,12 +1,9 @@
 // Sortierstation im Browser (Regeln, Prüfung und Wertung: public/games/sortierstation/logic.js). Das vorderste Ding auf dem Band in die richtige Kiste tippen.
 'use strict';
 {
-  const shape = (n, color) => {
-    const fill = color;
-    if (n === 0) return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="${fill}"/></svg>`;
-    if (n === 1) return `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="3" fill="${fill}"/></svg>`;
-    return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 37 35H3z" fill="${fill}"/></svg>`;
-  };
+  const SHAPES = [(fill) => `<circle cx="20" cy="20" r="16" fill="${fill}"/>`, (fill) => `<rect x="5" y="5" width="30" height="30" rx="3" fill="${fill}"/>`, (fill) => `<path d="M20 4 37 35H3z" fill="${fill}"/>`];
+  // letter: Anfangsbuchstabe der Farbe, solange „Farbsymbole“ in den Einstellungen an ist
+  const shape = (n, fill, letter = '') => `<svg viewBox="0 0 40 40" aria-hidden="true">${SHAPES[n](fill)}${letter ? `<text class="ss-mark" x="20" y="${n === 2 ? 30 : 25.5}">${letter}</text>` : ''}</svg>`;
   soloGame({
     id: 'sortierstation',
     name: 'Sortierstation',
@@ -46,11 +43,13 @@
         const icon = rule === 0 ? `<span class="ss-sw" style="background:${c.L.COLORS[b].css}"></span>` : shape(b, '#E8E2D0');
         return I18n.html`<button type="button" class="ss-box" data-g="ss-box" data-b="${b}" aria-label="${label}, Taste ${b + 1}">${icon}<small>${label} <kbd>${b + 1}</kbd></small></button>`;
       }).join('');
-      const item = it ? `<div class="ss-item" aria-label="${I18n.t(c.L.COLORS[it.color].name)}, ${I18n.t(c.L.SHAPES[it.shape].name)}">${shape(it.shape, c.L.COLORS[it.color].css)}</div>
+      const color = it && I18n.t(c.L.COLORS[it.color].name), form = it && I18n.t(c.L.SHAPES[it.shape].name);
+      if (it && c.local.said !== it.i) { c.local.said = it.i; announce(rule === 0 ? color : form); } // das Band zeichnet sich laufend neu, ein eigener Meldebereich darin bliebe stumm
+      const item = it ? `<div class="ss-item">${shape(it.shape, c.L.COLORS[it.color].css, rule === 0 ? color[0] : '')}</div>
         <div class="so-bar"><i style="width:${Math.max(0, 100 - ((c.t - it.t) / it.life) * 100)}%"></i></div>` : '<div class="ss-item empty">…</div>';
       const W = WorldKit, t = W.t;
       return `<div class="wk-stage ss-wrap ss-stage">${W.head({ eyebrow: t('Versandstation', 'Dispatch station'), title: `${t('Sortiere nach', 'Sort by')} ${I18n.t(c.L.ruleName(rule))}`, chips: [W.chip('★', `${ev.pts} ${t('Punkte', 'points')}`, 'good'), W.chip('⏱', `${left} s`, left <= 5 ? 'warn' : '')] })}
-        <div class="ss-rulebar" aria-hidden="true">${t('Regel', 'Rule')}: <b>${I18n.t(c.L.ruleName(rule))}</b></div><div class="ss-belt" role="status">${item}</div><div class="ss-boxes so-btns">${boxes}</div></div>`;
+        <div class="ss-rulebar" aria-hidden="true">${t('Regel', 'Rule')}: <b>${I18n.t(c.L.ruleName(rule))}</b></div><div class="ss-belt">${item}</div><div class="ss-boxes so-btns">${boxes}</div></div>`;
     },
     hint: () => I18n.t('Tipp das vorderste Ding in die richtige Kiste'),
     choose(c, b) {

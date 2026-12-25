@@ -47,9 +47,7 @@
         <button class="btn btn-brass pk-send" type="submit">Weitergeben</button></form>`;
     },
     dockKey: (S) => `${S.turnId}|${S.g?.prompt?.letter}|${S.g?.prompt?.cat}|${S.phase}|${S.roundNo}|${S.you?.playing}|${S.you?.inRound}|${S.you?.isHost}|${S.players.filter((p) => p.seated).length}`,
-    afterRender(S) {
-      if (S.turnId === S.you?.id && matchMedia('(pointer: fine)').matches) $('#tp-in')?.focus({ preventScroll: true });
-    },
+    afterRender(S) { kit.focusInput('#tp-in', `${S.roundNo}:${S.g?.bomb}:${S.turnId}:${S.g?.prompt?.cat}:${S.g?.prompt?.letter}`); },
     onClick() {},
     rules: I18n.html`<p>Ein Paket tickt mit einer Zeit, die niemand kennt, und wandert von Hand zu Hand.</p>
       <ul>

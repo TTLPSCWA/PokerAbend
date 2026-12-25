@@ -90,13 +90,14 @@ export function mount(root,id,remember,ctx){
  on(root,'click',event=>{if(event.detail&&performance.now()<ignoreClickUntil)return;activate(event.target.closest('[data-cell],[data-dir],[data-action]'));});
  on(root,'contextmenu',event=>{const cell=event.target.closest('[data-cell]');if(cell&&['nonogramm','minesweeper'].includes(id)){event.preventDefault();cellAction(Number(cell.dataset.cell),true);}});
  on(root,'keydown',event=>{if(!state||setup||event.ctrlKey||event.metaKey||event.altKey||event.target.closest('input,select,textarea,summary,.sp-settings'))return;
-  if(event.key.toLowerCase()==='p'||event.code==='Space'&&id==='snake'&&!event.target.closest('button')){event.preventDefault();pause();return;}
+  // Gehalten wird nur gelaufen. Alles andere gilt je Tastendruck einmal.
+  if(event.key.toLowerCase()==='p'||event.code==='Space'&&id==='snake'&&!event.target.closest('button')){event.preventDefault();if(!event.repeat)pause();return;}
   if(state.paused&&state.status==='playing')return;
-  if(event.key.toLowerCase()==='z'&&engine.undo){event.preventDefault();change(()=>engine.undo(state));return;}
+  if(event.key.toLowerCase()==='z'&&engine.undo){event.preventDefault();if(!event.repeat)change(()=>engine.undo(state));return;}
   const dir=DIRECTIONS[event.key];if(dir&&['snake','sokoban'].includes(id)){event.preventDefault();direction(dir);return;}
   if(!event.target.closest('[data-cell]'))return;const selected=Number(event.target.closest('[data-cell]').dataset.cell);state.selected=selected;
   if(dir&&event.key.startsWith('Arrow')){event.preventDefault();const n=id==='memory'?memory.DIFFICULTIES[state.difficulty].columns:id==='minesweeper'?mines.DIFFICULTIES[state.difficulty].size:nonogram.level(state).size,len=id==='memory'?state.cards.length:id==='minesweeper'?state.opened.length:state.cells.length,[dx,dy]=snake.DIRECTIONS[dir],x=Math.max(0,Math.min(n-1,selected%n+dx)),y=Math.max(0,Math.min(len/n-1,Math.floor(selected/n)+dy));let at=y*n+x;if(id==='memory'&&state.matched[at]){const step=dx||dy*n;for(let j=0;j<len;j++){at=(at+step+len)%len;if(!state.matched[at])break;}if(state.matched[at])at=state.selected;}state.selected=at;render();q(`[data-cell="${state.selected}"]`)?.focus({preventScroll:true});}
-  else if(['Enter',' '].includes(event.key)||['f','x'].includes(event.key.toLowerCase())&&id!=='memory'){event.preventDefault();if(['f','x'].includes(event.key.toLowerCase()))cellAction(state.selected,true);else if(id==='minesweeper')change(()=>mines.reveal(state,state.selected));else if(id==='nonogramm')change(()=>nonogram.mark(state,state.selected,1));else cellAction(state.selected);}
+  else if(['Enter',' '].includes(event.key)||['f','x'].includes(event.key.toLowerCase())&&id!=='memory'){const again=event.repeat||event.defaultPrevented;event.preventDefault();if(again)return;if(['f','x'].includes(event.key.toLowerCase()))cellAction(state.selected,true);else if(id==='minesweeper')change(()=>mines.reveal(state,state.selected));else if(id==='nonogramm')change(()=>nonogram.mark(state,state.selected,1));else cellAction(state.selected);}
  });
  on(root,'pointerdown',event=>{
   if(event.target.closest('[data-swipe]'))pointer={x:event.clientX,y:event.clientY,id:event.pointerId};

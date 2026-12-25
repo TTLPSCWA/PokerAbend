@@ -23,7 +23,7 @@
 .sc-square.dl { background: #b9d9dd; }
 .sc-square.tl { background: #75a6c4; }
 .sc-square.dw { background: #e8b1a3; }
-.sc-square.tw { background: #bf7460; color: #211b19; }
+.sc-square.tw { background: #c87e6a; color: #150f0d; }
 .sc-square:has(b) { background: linear-gradient(120deg,#fff1c9,#dfbe80); border: 1px solid #8e6633; box-shadow: inset 0 -3px #b28c54; }
 .sc-square.sc-draft { outline: 3px solid #edb44a; outline-offset: -3px; }
 .sc-square:focus-visible, .sc-tile:focus-visible { outline: 3px solid #67dfed; outline-offset: -3px; }

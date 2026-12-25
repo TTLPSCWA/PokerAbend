@@ -18,7 +18,9 @@
 .pw-seats { display: grid; grid-template-columns: repeat(auto-fit,minmax(215px,1fr)); gap: 12px; }
 .pw-seat { border: 1px solid #e9c98e77; border-radius: 9px; padding: 10px; background: #122927aa; min-width: 0; }
 .pw-seat.acting { outline: 2px solid #f5d68c; }
-.pw-seat.folded { opacity: .6; }
+/* Ausgestiegen: Karten blass, Platz entfärbt und gestrichelt. Name, Chips und „Fold“ bleiben gut zu lesen. */
+.pw-seat.folded { border-style: dashed; filter: saturate(.45); }
+.pw-seat.folded .pw-open { opacity: .68; }
 .pw-seat .plate { display: grid; grid-template-columns: 1fr auto; gap: 5px; color: #fff0d4; font-size: 13px; }
 .pw-seat .plate small { font-size: 11px; }
 .pw-open { display: flex; gap: 4px; margin-top: 8px; overflow-x: auto; max-width: 100%; padding: 3px; }

@@ -8,6 +8,7 @@ Stand 25.11.2026. Die volle Browsermatrix läuft weiter nur in Chromium: `playwr
 | --- | --- | --- | --- |
 | Responsive-Regressionen | B24, `responsive.spec.js` | Desktop 1440×900 | Desktop 1440×900 und iPhone-Emulation mit Touch |
 | Tastatur, Touchziele, Safe Areas, Bildschirmtastatur | B24, `b24-a11y.spec.js` | Desktop | Desktop und iPhone mit Touch |
+| Tastaturfokus nach jedem Neuzeichnen, gehaltene Tasten, Dialoge, Zurück und Vor | RF-18, `keep-focus.spec.js` | Desktop | Desktop |
 | Zoom und vergrößerte Schrift | `b24-a11y.spec.js` mit echter Firefox-Schriftgröße 24 px; `card-ux-audit.spec.js` mit 720×450 (entspricht 200 % auf 1440×900) | ja | ja |
 | Kartenbedienung (Auswahl, Ziele, Doppelklick, Überlauf, 44-px-Karten, sichtbare Auswahl) | CARD-UX-01, `card-ux-audit.spec.js` | Desktop und schmal 390×844 | Desktop und iPhone |
 | Kartenaktionen (Tastatur, Touch, Ziehen, fehlende Bestätigung, Reconnect, Zuschauer) | `card-ux-actions.spec.js` | Desktop | iPhone mit Touch |

@@ -32,8 +32,4 @@ body[data-card-world="P-10"] .kg-zehnetappen[data-art-phase10] .ze-progress i.no
 body:is([data-card-world="P-03"],[data-card-world="P-06"],[data-card-world="P-10"]) .kg-zehnetappen[data-art-phase10] .ze-slot{border:2px dashed color-mix(in srgb,var(--cwt-accent) 70%,transparent)}
 body:is([data-card-world="P-03"],[data-card-world="P-06"],[data-card-world="P-10"]) .kg-zehnetappen[data-art-phase10] .ze-slot.ok{border-style:solid;border-color:var(--cwt-accent)}
 body:is([data-card-world="P-03"],[data-card-world="P-06"],[data-card-world="P-10"]) .kg-zehnetappen[data-art-phase10] .ze-slot-head{color:#f4efe6}
-body:is([data-card-world="P-03"],[data-card-world="P-06"],[data-card-world="P-10"]) .kg-zehnetappen[data-art-phase10] .ze-slot-head small{color:var(--cwt-accent)}
-/* P-03 hat ein helles Labor-Panel: dunkle Schrift für Phasentext und Fortschritt */
-body[data-card-world="P-03"] .kg-zehnetappen[data-art-phase10] .ze-phase :is(b,.ze-progress span){color:#10202c}
-body[data-card-world="P-03"] .kg-zehnetappen[data-art-phase10] .ze-phase small{color:#0b4f8f}
-body[data-card-world="P-03"] .kg-zehnetappen[data-art-phase10] .ze-phase small.ze-min{color:#1d3a52;font-weight:600}
+body:is([data-card-world="P-03"],[data-card-world="P-06"],[data-card-world="P-10"]) .kg-zehnetappen[data-art-phase10] .ze-slot-head small{color:var(--cwt-accent-text)}

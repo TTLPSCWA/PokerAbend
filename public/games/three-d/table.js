@@ -229,7 +229,8 @@ export function createTableView({ game, active, sceneFactory, onStatus, onPick, 
       slot.replaceChildren(canvas);
       const registeredEngines = B.Engine.Instances.length;
       try {
-        engine = new B.Engine(nativeContext,true,{doNotHandleContextLost:true});
+        // Ohne die Angabe stellt Babylon die Fläche mit tabindex=1 vor alles andere. Mit der Tastatur bedient man die Knöpfe daneben.
+        engine = new B.Engine(nativeContext,true,{doNotHandleContextLost:true,canvasTabIndex:-1});
       } catch (error) {
         // Babylon registers the instance before finishing synchronous construction.
         engine = B.Engine.Instances[registeredEngines];

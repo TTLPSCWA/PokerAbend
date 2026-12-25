@@ -12,7 +12,7 @@ $('#game-root').innerHTML = I18n.html`<div id="game" class="game" hidden>
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
       </button>
     </div>
-    <div class="meta" id="meta" aria-live="polite"></div>
+    <div class="meta" id="meta"></div>
     <div class="top-right">
       <button type="button" class="btn btn-sm" id="poker-view3d" aria-pressed="false" hidden>3D</button>
       <button class="btn btn-sm freeze-btn" id="freeze-btn" data-do="freeze" hidden></button>
@@ -30,7 +30,7 @@ $('#game-root').innerHTML = I18n.html`<div id="game" class="game" hidden>
   </header>
 
   <section id="poker-program" hidden></section>
-  <section class="table-wrap">
+  <main class="table-wrap" aria-label="Spieltisch">
     <button class="help-btn" data-help aria-label="Kurzregeln und Hausregeln" title="Kurzregeln">?</button>
     <section class="poker-3d" id="poker-three" hidden aria-label="3D">
       <div class="td-surface" id="poker-3d-stage"></div>
@@ -62,9 +62,9 @@ $('#game-root').innerHTML = I18n.html`<div id="game" class="game" hidden>
       <div id="seats"></div>
       <div class="dealer" id="dealer" hidden aria-label="Dealer-Button">D</div>
     </div>
-  </section>
+  </main>
 
-  <section class="dock" id="dock"></section>
+  <section class="dock" id="dock" aria-label="Deine Aktionen"></section>
 
   <aside class="panel" id="panel" hidden aria-labelledby="panel-title">
     <button class="grip" id="panel-grip" aria-label="Schließen"></button>
@@ -499,8 +499,8 @@ function render() {
   const h = S.hand;
   const b = S.blinds;
   const levels = b.mode !== 'off';
-  $('#meta').innerHTML = I18n.html`${GameDesign.titleRow(I18n.html`<small>Blinds${levels ? I18n.html` · Level ${b.level}` : ''}</small>${amt(b.sb)} / ${amt(b.bb)}`)}
-    <div class="meta-sub">${h ? I18n.html`Hand #${h.no} · ${I18n.language === 'en' && h.street === 'done' ? 'Hand complete' : STREET[h.street]}` : I18n.t('Noch keine Hand')}${S.frozen ? I18n.html(' · <b>Angehalten</b>') : S.paused ? I18n.html(' · <b>Pause</b>') : ''}${levels ? blindNote(b) : ''}</div>`;
+  GameDesign.head($('#meta'), I18n.html`<small>Blinds${levels ? I18n.html` · Level ${b.level}` : ''}</small>${amt(b.sb)} / ${amt(b.bb)}`,
+    `${h ? I18n.html`Hand #${h.no} · ${I18n.language === 'en' && h.street === 'done' ? 'Hand complete' : STREET[h.street]}` : I18n.t('Noch keine Hand')}${S.frozen ? I18n.html(' · <b>Angehalten</b>') : S.paused ? I18n.html(' · <b>Pause</b>') : ''}${levels ? blindNote(b) : ''}`);
   const fb = $('#freeze-btn');
   fb.hidden = !S.you?.isHost || !S.started;
   fb.classList.toggle('btn-brass', !!S.frozen);
@@ -514,6 +514,7 @@ function render() {
   document.documentElement.style.setProperty('--dock-h', $('#dock').offsetHeight + 'px');
   renderTable();
   placeSeats();
+  announce($(h?.done ? '#felt-msg .big' : '#dock .turn-banner, #dock .act-row .waiting')?.textContent);
   if (panel) renderPanel();
   renderSeb();
   checkGifts();
@@ -536,7 +537,7 @@ function blindNote(b) {
   if (!b.next) return ' · höchstes Level';
   const n = b.next;
   const when = n.handsLeft !== null ? I18n.html`in ${n.handsLeft} ${n.handsLeft === 1 ? 'Hand' : 'Händen'}`
-    : I18n.html`in <span data-blindclock>${mmss(n.msLeft)}</span>${b.running ? '' : ' (Uhr steht)'}`;
+    : I18n.html`in <span data-blindclock aria-live="off">${mmss(n.msLeft)}</span>${b.running ? '' : ' (Uhr steht)'}`;
   return I18n.html` · Nächstes Level ${when} – ${amt(n.sb)}/${amt(n.bb)}`;
 }
 
@@ -742,7 +743,7 @@ function renderDock() {
       ? I18n.html`<span class="amt">Check</span><small>kostet nichts ${kb('C')}</small>`
       : `<small>${L.toCall >= me.stack ? 'All-in' : 'Call'} ${kb('C')}</small><span class="amt">${amt(L.toCall)}</span>`;
     const clock = S.hand.turnTime ? I18n.html('<div class="my-clock" data-myclock><b>–</b><small>Sek.</small></div>') : '';
-    right = I18n.html`<div class="turn-banner" role="status">Du bist dran</div>
+    right = I18n.html`<div class="turn-banner">Du bist dran</div>
     <div class="actions">
       ${L.canRaise && L.maxTo > L.minTo ? I18n.html`<div class="raise-box">
         <div class="presets">
@@ -1565,7 +1566,8 @@ document.addEventListener('keydown', (e) => {
     if (panel) { openPanel(null); return; }
   }
   if ($('#dlg').open) return;
-  if (!prefs.keys || !S?.legal || e.target.matches('input, select, textarea') || e.metaKey || e.ctrlKey) return;
+  // Gehalten gilt eine Taste nur einmal, sonst spielte sie gleich die nächste Straße mit. Strg, Cmd und Alt gehören dem Browser (Alt+F öffnet sein Menü).
+  if (!prefs.keys || !S?.legal || e.repeat || e.target.matches('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (k === 'f') doAction('fold');
   else if (k === 'c') doAction(S.legal.canCheck ? 'check' : 'call');

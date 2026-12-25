@@ -1,4 +1,5 @@
 import { extent, size } from '../../public/singleplayer/blockpuzzle-logic.js';
+import { contrastProblems } from './a11y-measure.js';
 import {test,expect,login} from './release-helpers.js';
 import { fitsWidth } from './screens.js';
 import { hostRoom } from './table.js';
@@ -25,6 +26,12 @@ test('Release regression: paused local puzzles keep Rules and Resume reachable b
   await page.locator('.sp-paused [data-action=pause]').click();await expect(page.locator('.sp-paused')).toHaveCount(0);
  }
 });
+// Bis 3.37.1 gewann die Farbe der gemeinsamen Knopfreihe (.so-btns): Die Namen der Zutaten standen dunkel auf Dunkelgrün.
+test('Release regression: Memory Kitchen shows readable ingredient names while cooking',async({page,app})=>{
+ await hostRoom(page,app,'gedaechtnis-kueche',{bots:1,start:true});
+ await expect(page.locator('.gk-ing')).toHaveCount(8,{timeout:20000});
+ await expect.poll(()=>contrastProblems(page,'#kg-main')).toEqual([]);
+});
 test('Release regression: the unranked notice does not cover the UNO table heading',async({page,app})=>{
  await start(page,app,'farbenchaos');
  const boxes=await page.evaluate(()=>{const notice=document.querySelector('#game-root .rank-chip').getBoundingClientRect(),heading=document.querySelector('#game-root .cw-table-head').getBoundingClientRect();return {bottom:notice.bottom,top:heading.top};});
@@ -48,29 +55,36 @@ test('Release regression: enlarged phone boards retain horizontal position when 
       ? state.givens.findIndex((value, i) => !value && i % 9 >= 7)
       : size(state) - extent(state.pieces[0]).cols;
     expect(cell).toBeGreaterThan(0);
-    const board = game.locator(sudoku ? '.sp-board-wrap' : '.solo-scroll').first();
-    const target = board.locator('[data-cell="' + cell + '"]');
+    const boardSelector = sudoku ? '.sp-board-wrap' : '.solo-scroll';
+    const cellSelector = boardSelector + ' [data-cell="' + cell + '"]';
+    const target = game.locator(cellSelector);
     const piece = game.locator('[data-piece="0"]');
 
     if (!sudoku) {
       await piece.click();
       await expect(piece).toHaveAttribute('aria-pressed', 'true');
+      // Off the board: scrolling it under the pointer would redraw the preview in the middle of the measurement. click() leaves a mouse there, on phones too.
+      await page.mouse.move(2, 2);
     }
     await target.scrollIntoViewIfNeeded();
-    const offset = await board.evaluate(el => {
-      el.scrollLeft = el.scrollWidth;
-      return el.scrollLeft;
-    });
+    // Measured from the game, which stays: every redraw replaces the board, and one that is already gone always reports 0.
+    const offset = await game.evaluate((root, selector) => {
+      const board = root.querySelector(selector);
+      board.scrollLeft = board.scrollWidth;
+      return board.scrollLeft;
+    }, boardSelector);
     expect(offset).toBeGreaterThan(0);
 
     async function visiblePoint() {
-      const box = await target.boundingBox();
-      expect(box).not.toBeNull();
-      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      expect(await target.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point)).toBe(true);
+      const point = await game.evaluate((root, selector) => {
+        const el = root.querySelector(selector), box = el.getBoundingClientRect();
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
+        return { x, y, onTop: el.contains(document.elementFromPoint(x, y)) };
+      }, cellSelector);
+      expect(point.onTop).toBe(true);
       return point;
     }
-    const assertOffset = async () => expect(await board.evaluate(el => el.scrollLeft)).toBe(offset);
+    const assertOffset = async () => expect(await game.evaluate((root, selector) => root.querySelector(selector).scrollLeft, boardSelector)).toBe(offset);
     const clickCell = async () => {
       const { x, y } = await visiblePoint();
       if (touch) await page.touchscreen.tap(x, y);

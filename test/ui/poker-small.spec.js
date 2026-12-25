@@ -59,6 +59,26 @@ for (const [game, players, sizes] of [
   await expect(page.locator('#game > [data-result-stage]')).toHaveCount(0);
 });
 
+test('Die Liste der Pokerhände steht neben dem Tisch: Am Handende liegt die Wertung unter beiden, nicht hinter der Liste', async ({ page, app }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await hostRoom(page, app, 'poker', { sit: { seat: 0 }, bots: 3, settings: { turnTime: 60, autoNext: false }, start: true });
+  await expect(page.locator('#dock [data-act=fold]')).toBeVisible({ timeout: 30_000 });
+  await page.locator('.hands-btn').click();
+  await expect(page.locator('#panel .hands-table')).toBeVisible();
+  await emit(page, 'action', { type: 'fold', id: 'liste-aus' });
+  await expect(page.locator('#game > [data-result-stage]')).toHaveCount(1, { timeout: 40_000 });
+  for (const [width, height] of [[1100, 700], [1280, 720], [1440, 900], [1920, 1080]]) {
+    await resize(page, { width, height });
+    await expect.poll(() => page.evaluate(() => {
+      const [top, panel, table, result, dock] = ['.topbar', '#panel', '.table-wrap', '[data-result-stage]', '#dock'].map((s) => document.querySelector('#game > ' + s).getBoundingClientRect());
+      const close = (a, b) => Math.abs(a - b) <= 1;
+      return { liste: close(panel.top, top.bottom) && close(panel.bottom, result.top) && close(panel.right, table.left), wertung: result.height >= 40 && close(result.width, innerWidth) && close(result.bottom, dock.top), tisch: table.height > innerHeight * .4 };
+    }), { message: `${width} × ${height}` }).toEqual({ liste: true, wertung: true, tisch: true });
+  }
+  await page.getByRole('button', { name: 'Ergebnis schließen' }).click();
+  await expect(page.locator('#game > [data-result-stage]')).toHaveCount(0);
+});
+
 test('Poker am Handy: Wer Karten zeigt, behält auch zwischen flachen Schildern Name und Karten', async ({ page, app }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await hostRoom(page, app, 'poker', { sit: { seat: 0 }, bots: 8, start: true });

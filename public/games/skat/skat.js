@@ -144,7 +144,7 @@
       if (a === 'sk-card') {
         const c = t.dataset.card;
         if (g.stage === 'discard') { if (selected.has(c)) selected.delete(c); else if (selected.size < 2) selected.add(c); } else selected = new Set([c]);
-        kit.renderAndFocus(`[data-g=sk-card][data-card="${c}"]`); return;
+        kit.render(); return;
       }
       if (repeatedClick(e)) return;
       const data = { key: g.key, revision: g.revision };

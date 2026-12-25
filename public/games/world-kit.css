@@ -20,7 +20,7 @@
 .wk-ledger > li { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 12px; border-radius:10px; background:var(--wk-surface); border:1px solid transparent; }
 .wk-ledger > li.me { border-color:var(--wk-accent); }
 .wk-ledger > li.hit { border-color:#8fd3a2; background:#2f6a4455; }
-.wk-ledger > li.out { opacity:.6; }
+.wk-ledger > li.out { opacity:.75; }
 .wk-ledger b { overflow-wrap:anywhere; }
 .wk-grow { flex:1 1 auto; }
 .wk-stage button:focus-visible,.wk-stage [tabindex]:focus-visible,.wk-stage summary:focus-visible { outline:3px solid #f2d98a; outline-offset:2px; }

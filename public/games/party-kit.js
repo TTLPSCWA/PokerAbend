@@ -76,7 +76,6 @@ function partyGame(def) {
   const PLURAL = def.custom?.plural || 'Fragen';
   const STAGE = { write: T.write, vote: T.vote, reveal: 'Auflösung' };
   let customDraft = null; // ungespeicherter Text im Feld „Eigene Fragen“
-  let focusKey = null;    // für welche Stufe das Eingabefeld schon automatisch den Fokus hatte (nur am Computer)
   const mine = (S) => session?.game === def.id && S?.you;
   const inGame = (S) => S.phase === 'playing' && S.g?.stage;
 
@@ -159,12 +158,7 @@ function partyGame(def) {
       return null;
     },
     afterRender(S) {
-      // Am Computer gleich ins Eingabefeld; am Handy nicht (die Tastatur würde die Frage verdecken)
-      const key = inGame(S) ? `${S.roundNo}:${S.g.q}:${S.g.stage}:${S.g.sub}:${def.focusKey?.(S) ?? ''}` : null;
-      if (key && key !== focusKey && matchMedia('(pointer: fine)').matches && !$('#dlg')?.open && !document.activeElement?.closest?.('#kg-panel')) {
-        const input = $('#kg-dock .pk-input');
-        if (input) { focusKey = key; input.focus({ preventScroll: true }); }
-      }
+      kit.focusInput('#kg-dock .pk-input', inGame(S) ? `${S.roundNo}:${S.g.q}:${S.g.stage}:${S.g.sub}:${def.focusKey?.(S) ?? ''}` : null);
       def.afterRender?.(S);
     },
     hostExtra(S) {

@@ -20,7 +20,9 @@
 .bgm-point.bottom { flex-direction: column-reverse; }
 .bgm-point.bottom:before { transform: rotate(180deg); }
 .bgm-point small { font-weight: 800; font-size: 12px; text-shadow: 0 1px 3px #000; }
+.bgm-point.ivory small { color: #2a1c0f; background: #d5af78; text-shadow: none; }
 .bgm-checkers { display: flex; align-items: center; flex-direction: column; }
+.bgm-checkers b { padding: 0 5px; border-radius: 8px; background: #1c130b; color: #fff; }
 .bgm-checker {
   display: block; width: 29px; height: 22px; border-radius: 50%; border: 3px ridge #cbb186; box-shadow: 0 2px 2px #0008; margin-top: -2px;
 }

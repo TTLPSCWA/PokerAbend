@@ -4,7 +4,7 @@
 .br-scene{text-align:center;padding:10px 0}.br-scene small{letter-spacing:.14em;color:#e0c48a}.br-scene h2{font:700 clamp(1.2rem,3.4vw,1.8rem) Georgia,serif;margin:6px 0}
 .br-bridge{display:grid;gap:10px;max-width:640px;margin:14px auto;padding:14px;border-radius:14px;background:linear-gradient(#1e2d36,#162129);border:1px solid #6a5a43}
 .br-plank{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;min-height:52px;padding:10px 16px;border-radius:6px;background:repeating-linear-gradient(90deg,#a97b4a 0 38px,#9a6d3e 38px 40px);border:2px solid #ead2a2;color:#1d140b;box-shadow:0 3px 0 #0006}
-.br-plank b{font-size:1.05rem}.br-plank small{font-weight:700;overflow-wrap:anywhere}
+.br-plank b{font-size:1.05rem}.br-plank small{color:inherit;font-weight:700;overflow-wrap:anywhere}
 .br-mine{outline:4px solid #fff;outline-offset:2px}
 .br-broken{background:repeating-linear-gradient(120deg,#6b3f2a 0 14px,#412214 14px 18px);border:2px dashed #ff9a7a;color:#fff1de}.br-crack{font-weight:700;color:#ffd1bd}
 .br-private{text-align:center;color:#d6d9cf}
