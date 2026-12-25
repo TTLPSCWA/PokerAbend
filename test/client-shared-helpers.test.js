@@ -6,7 +6,6 @@ import { EventEmitter } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
 import { i18nContext } from './i18n-harness.js';
 import { backlogKitFor, i18nFor, kitStub } from './helpers/client-helpers.js';
-import { copy } from '../public/games/release-rules.js';
 import { curve } from '../public/games/scotland-yard/experience.js';
 import { t as pair, spriteCache } from '../public/games/experience-common.js';
 
@@ -31,7 +30,6 @@ function messages(language) {
   const socket = Object.assign(line, { connected: true, emit: (event, data, reply) => { calls.push({ event, data }); if (context.answer !== 'keine') reply(context.answer); } });
   const context = i18nContext({ $: () => toastBox, lastState: null, current: null, session: {}, parked: false, setTimeout() {}, clearTimeout() {}, socket }, language);
   const toastBox = { classList: { toggle() {}, add() {}, remove() {} }, set textContent(text) { shown.push(text); } };
-  for (const [key, value] of Object.entries(copy)) if (!Object.hasOwn(context.EN, key)) context.EN[key] = value;
   vm.runInContext(part('let toastTimer;', '// Kleine Symbole als Inline-SVG'), context);
   const signal = (event) => { socket.connected = event === 'connect'; EventEmitter.prototype.emit.call(line, event); };
   return { context, shown, calls, signal };

@@ -482,7 +482,7 @@ Darin enthalten sind Karten, Farben, Würfe, Punkte, Einsätze, Gewinner, Runden
 - **Nichts Neues verraten:** Die Vorlage muss genau den Satz ergeben, der schon in der Ansicht steht. Der Dauertest prüft das für jede Meldung jeder Ansicht.
 - **Alte Seiten, alte Stände:** `text` ist unverändert vorhanden. Einträge ohne Vorlage erscheinen wie bisher, eine gespeicherte Vorlage gilt nur, wenn sie zum Satz daneben passt.
 - **Kosten:** Eine Ansicht wächst im Mittel von 6,8 auf 8,3 KB und entsteht in 0,17 statt 0,15 ms. Das Wörterbuch ist 25 KB groß (komprimiert).
-- **Weiter deutsch:** Namen und Beschreibungen der Abzeichen und die in [languages.md](../languages.md#weiterhin-offen) genannten Texte.
+- **Weiter deutsch:** Namen und Beschreibungen der Abzeichen und die in [languages.md](../languages.md) genannten Texte.
 - **CI von RF-11:** [Lauf 51330256995](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51330256995) auf `db4297a`, 3.34.46. Alle 21 Jobs im ersten Durchgang grün, 1.983 Browser-Tests (Desktop 925, Handy 854, Firefox 97, WebKit 107), kein Test brauchte einen zweiten Versuch. Das Image 3.34.46 ist veröffentlicht.
 - **CI von RF-12, erster Stand:** [Lauf 51353897574](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51353897574) auf `a0c7fdb`, 3.35.0, 1.998 Browser-Tests (Desktop 930, Handy 858, Firefox 100, WebKit 110). 19 von 21 Jobs waren grün, darunter Schnelltest, Image, Node-Teile, Firefox und WebKit. Browser-Teil 4 und damit die Zusammenfassung scheiterten, in beiden Versuchen am neuen Browser-Test zum deutschen Blatt: Er verlangte, dass die zufällige erste Karte dort anders heißt, „Herz 9“ heißt aber in beiden Blättern gleich. Die Korrektur ist ein eigener Commit und ändert nur diesen Test.
 
@@ -830,3 +830,46 @@ Der zweite Versuch in der CI von 3.37.1 hatte einen echten Grund: Auch zwei schw
 | Fenstergrößen Werwolf | Fehler der Prüfung: Die Rollenkarte schwebt etwa drei Sekunden über dem Text (QC-F-1194) |
 
 Beim Nachstellen des zweiten Versuchs in der CI fielen zwei Fehler am Pokertisch auf (QC-F-1191, QC-F-1192). Der Test stellt den ungünstigsten Fall jetzt selbst her: Alle Karten gewinnen, und die Meldung ist lang.
+
+**CI für 3.38.1** (Commit `62404be`): volle CI [51735574492](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51735574492) mit 21 von 21 Aufträgen grün, 3.101 Node-Tests und 2.197 Browser-Tests (Computer 1.013, Handy 940, Firefox 117, WebKit 127), 1.281 übersprungen, ein zweiter Versuch (WebKit, „Spiel wechseln“ im Host-Menü).
+
+**Langzeitprüfung** [51735592596](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51735592596): Alle 1.134 Browser-Prüfungen im ersten Versuch grün. Rot war der Störungstest in 1 von 96 Spielen: Eine Partie Monopoly Junior zu zweit ging nie zu Ende. Das gab es schon vorher, der Startwert wechselt jede Woche. Den Fehler behandelt RF-20.
+
+## Lauf 36 – Deutsch und Englisch (RF-19)
+
+Was woher kommt, was deutsch bleibt und wie ein neuer Text entsteht, steht in [languages.md](../languages.md).
+
+### Lücken vorher und nachher
+
+| | 3.38.1 | 3.39.0 |
+| --- | --- | --- |
+| Texte der Seiten ohne englische Fassung | 124 | 0 |
+| Texte, die am Übersetzungsbaustein vorbei zusammengesetzt sind | 263 | 0 |
+| Fehlersätze der Dienste ohne englische Fassung | 262 | 0 |
+| Texte der Verwaltung ohne englische Fassung | 421 | 0 |
+| Roadmap-Texte ohne englische Fassung | 218 von 525 | 0 |
+| Deutsche Stellen beim Rundgang auf Englisch, 96 Tische | 205 | 0 |
+| Deutsche Stellen auf der Startseite mit echten Einträgen | 89 | 0 |
+
+Beim Rundgang fielen auch Fehler auf, die mit fehlenden Übersetzungen nichts zu tun haben: „1 Karten“ (QC-F-1202), alte Sprache in offenen Fenstern und am Zeichenbrett (QC-F-1203), ein interner Name auf einer Monopoly-Karte (QC-F-1204).
+
+### Laden bei Bedarf
+
+Handyprofil, Prozessor vierfach gebremst, 1,6 Mbit/s, Median aus 6 Ladevorgängen:
+
+| | Mit Wörterbüchern | Ohne |
+| --- | --- | --- |
+| Erstes Bild | 2,05 s | 2,05 s |
+| Seite bereit | 6,8 s | 5,4 s |
+| Übertragen | 1,66 MB | 1,30 MB |
+| Belegter Speicher | 4,17 MB | 3,48 MB |
+
+### Tests
+
+- **Wächter über den Quelltext:** jede Seite und jede Tabelle (`ui-texts`), alle Räume und Dienste (`messages`: 622 Vorlagen, 1.280 feste Sätze), Einzahl (`number-forms`), mitgelieferte Begriffe (`word-lists`), Laden (`i18n-loading`). Mit 3.38.1 scheitert jeder der neuen Wächter.
+- **Im Browser:** `language-hub`, `language-loading` und `admin-language` scheitern mit 3.38.1 in allen sieben Tests und sind jetzt auf beiden Geräteprofilen grün. `language.spec.js` öffnet jetzt jede Leiste, die ein Tisch anbietet.
+- **Rundgang** (`language-audit`, künftig einmal pro Woche): An jedem der 96 Tische spielt ein Roboter mit. Auf jedem neuen Bildschirm wird auf Deutsch und zurück geschaltet. Dazu 13 Einzelspiele und das Fenster zum Eröffnen. Auf beiden Geräteprofilen grün.
+- **Vorhandene Browser-Tests:** lokal gut 900 Prüfungen der betroffenen Bereiche auf Computer und Handy. Sie fanden einen eigenen Fehler: Die Sprüche am Pokertisch begannen nach dem Parken wieder von vorn. Behoben vor der Veröffentlichung.
+- **Falsch bestätigt:** Der Test für den Rückblick als Datei prüfte eine Antwort mit Status 500 (QC-F-1206).
+
+Offen bleibt die sprachliche Abnahme durch einen Menschen. Kein Test merkt, ob ein Satz holprig klingt oder ein Fachbegriff danebenliegt.

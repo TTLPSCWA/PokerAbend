@@ -39,7 +39,8 @@
         return `<button type="button" class="wh-pick${on ? ' on' : ''}" data-g="wh-guess" data-id="${esc(id)}" aria-pressed="${on}">${pkAvatar(S, id)}<span>${esc(pkName(S, id))}</span>${on ? I18n.html('<small>✓ dein Tipp</small>') : ''}</button>`;
       }).join('')}</div>` : `<p class="pk-mine">${G.mine ? I18n.t('Das ist deine Antwort – du rätst hier nicht mit.') : I18n.t('Du schaust zu.')}</p>`;
       const chips = [G.canGuess ? (G.myGuess ? W.chip('✔', t('Tipp gesetzt', 'Guess set'), 'good') : W.chip('?', t('Noch kein Tipp', 'No guess yet'), 'warn')) : G.mine ? W.chip('🔒', t('Deine Antwort – Autor verborgen', 'Your answer – author hidden')) : W.chip('👁', t('Du schaust zu', 'You are watching'))];
-      return `<div class="wk-stage wh-stage">${W.head({ eyebrow: t('Anonyme Antwort', 'Anonymous answer'), title: t('Wer hat das geschrieben?', 'Who wrote this?'), chips })}<blockquote class="wh-answer ${G.text === '(keine Antwort)' ? 'empty' : ''}"><span class="wh-seal" aria-hidden="true">?</span><p>${esc(G.text)}</p></blockquote>${grid}</div>`;
+      const nothing = G.text === '(keine Antwort)';
+      return `<div class="wk-stage wh-stage">${W.head({ eyebrow: t('Anonyme Antwort', 'Anonymous answer'), title: t('Wer hat das geschrieben?', 'Who wrote this?'), chips })}<blockquote class="wh-answer ${nothing ? 'empty' : ''}"><span class="wh-seal" aria-hidden="true">?</span><p>${nothing ? I18n.t(G.text) : esc(G.text)}</p></blockquote>${grid}</div>`;
     },
     writeForm(S) {
       const G = S.g;
@@ -54,7 +55,7 @@
           <blockquote><p>${r.text ? esc(r.text) : I18n.html('<i>(keine Antwort)</i>')}</p></blockquote>
           <p class="wh-author">Geschrieben von ${who(S, r.author)}</p>
           <ul class="wh-guesses" aria-label="Tipps">${r.guesses.map((g) => `<li class="${g.right ? 'right' : 'wrong'}${g.spectator ? ' spec' : ''}">${pkAvatar(S, g.voter)}<span>${esc(pkName(S, g.voter))}</span>
-            <small>${g.right ? I18n.t('✓ richtig, +100') : I18n.html`✗ tippte ${esc(pkName(S, g.target))}`}${g.spectator ? ' (Zuschauer)' : ''}</small></li>`).join('') || I18n.html('<li class="spec"><small>Niemand hat getippt</small></li>')}</ul>
+            <small>${g.right ? I18n.t('✓ richtig, +100') : I18n.html`✗ tippte ${esc(pkName(S, g.target))}`}${g.spectator ? ` (${I18n.t('Zuschauer')})` : ''}</small></li>`).join('') || I18n.html('<li class="spec"><small>Niemand hat getippt</small></li>')}</ul>
           ${r.disguise ? I18n.html`<p class="wh-disguise">Gut getarnt: <b>+${r.disguise}</b> für ${esc(pkName(S, r.author))}</p>` : ''}</article>`).join('');
       const gains = Object.entries(G.gains || {}).sort((a, b) => b[1] - a[1]);
       return `${rows || I18n.html('<p class="hint">Diesmal hat niemand geantwortet.</p>')}

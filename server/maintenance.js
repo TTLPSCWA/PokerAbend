@@ -1,6 +1,7 @@
 // Update-Ankündigung: Banner für alle, neue Runden starten nicht mehr, laufende dürfen fertig werden.
 // Der Zustand liegt nur im Speicher – nach dem Neustart ist die Ankündigung erledigt.
 import { updateDrain } from './admin-rooms.js';
+import { msg, refusal } from '../public/message.js';
 
 export const UPDATE_BLOCKED = 'Ein Update steht an – neue Runden starten erst nach dem Neustart';
 export const MAX_UPDATE_MINUTES = 180;
@@ -11,7 +12,7 @@ let announced = null; // { at, minutes, by }
 export const maintenance = {
   announce(minutes, by = 'admin', now = Date.now()) {
     const m = Number(minutes);
-    if (!Number.isFinite(m) || m < MIN_UPDATE_MINUTES || m > MAX_UPDATE_MINUTES) throw new Error(`Bitte ${Math.ceil(MIN_UPDATE_MINUTES)} bis ${MAX_UPDATE_MINUTES} Minuten angeben`);
+    if (!Number.isFinite(m) || m < MIN_UPDATE_MINUTES || m > MAX_UPDATE_MINUTES) throw refusal(msg`Bitte ${Math.ceil(MIN_UPDATE_MINUTES)} bis ${MAX_UPDATE_MINUTES} Minuten angeben`);
     announced = { at: now + m * 60000, minutes: m, by };
     return this.state(now);
   },

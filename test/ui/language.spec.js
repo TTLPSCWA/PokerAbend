@@ -6,6 +6,7 @@ import {independentPlayer} from './independent-player.js';
 import { fitsWidth } from './screens.js';
 import { expectRoomAction as emit } from './room-action.js';
 import { hostRoom } from './table.js';
+import { STAYS_GERMAN, germanTexts } from './page-language.js';
 import { untranslated } from './text-checks.js';
 
 test('Englische Anmeldung: Sprachwahl vor dem Login und übersetzter Passwortfehler', async ({ browser, app }, info) => {
@@ -143,13 +144,16 @@ for (let offset = 0; offset < Object.keys(GAMES).length; offset += 5) test(`Engl
     const started=await page.evaluate(()=>send('start'));
     expect(started.ok, id + ': ' + started.error).toBe(true);
     await expect(page.locator(poker ? '#dock' : '#kg-dock')).toBeVisible();
-    // Was eine englische Fassung hat, steht auch englisch da: am Tisch und in jeder Leiste
-    const german = await untranslated(page);
-    for (const panel of ['log', 'stand', 'host', 'me']) {
-      await page.locator(poker ? `[data-panel="${panel}"]` : `.nav-btn[data-kit-panel="${panel}"]`).click();
-      german.push(...await untranslated(page, poker ? '#panel' : '#kg-panel'));
+    // Was eine englische Fassung hat, steht auch englisch da, und kein deutsches Wort bleibt übrig: am Tisch und in jeder Leiste.
+    // Spätere Bildschirme sieht der wöchentliche Rundgang (language-audit.spec.js).
+    const look = async (scope) => [...await untranslated(page, scope), ...await germanTexts(page, scope, STAYS_GERMAN[id])], german = await look('#game-root');
+    const nav = poker ? 'data-panel' : 'data-kit-panel', panels = await page.locator(`#game-root nav [${nav}]`).evaluateAll((all, nav) => all.filter((button) => button.getClientRects().length).map((button) => button.getAttribute(nav)), nav);
+    expect(panels, id).toEqual(expect.arrayContaining(['log', 'stand', 'host', 'me']));
+    for (const panel of panels) {
+      await page.locator(`#game-root nav [${nav}="${panel}"]`).click();
+      german.push(...await look(poker ? '#panel' : '#kg-panel'));
+      if (panel === 'me') await expect(page.locator(poker ? '#panel [data-language]' : '#kg-panel [data-language]')).toHaveValue('en');
     }
-    await expect(page.locator(poker ? '#panel [data-language]' : '#kg-panel [data-language]')).toHaveValue('en');
     expect([...new Set(german)], `${id}: trotz Übersetzung deutsch`).toEqual([]);
     expect(await fitsWidth(page), id).toBe(true);
     const closed = await page.evaluate(() => send('closeTable'));

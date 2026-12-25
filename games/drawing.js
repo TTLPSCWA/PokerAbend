@@ -16,5 +16,15 @@ export function cleanDrawing(value) {
     return { color: stroke.color, size: stroke.size, points };
   });
 }
-export const WORDS = ['Regenschirm', 'Schneemann', 'Fahrrad', 'Kaktus', 'Leuchtturm', 'Schmetterling', 'Zahnbürste', 'Rakete', 'Schloss', 'Elefant', 'Gitarre', 'Schatzkarte', 'Pinguin', 'Wasserkocher', 'Roboter', 'Feuerwehr', 'Segelboot', 'Sonnenblume', 'Käse', 'Schlüssel', 'Drachen', 'Heißluftballon', 'Vulkan', 'Eisbecher', 'Schildkröte', 'Kopfhörer', 'Baumhaus', 'Krone', 'Waschmaschine', 'Spinnennetz', 'Bücherregal', 'U-Boot', 'Windmühle', 'Würfel', 'Ananas', 'Seestern', 'Taschenlampe', 'Gießkanne', 'Schaukel', 'Briefkasten'];
+// [deutsch, englisch]: Der erste englische Begriff steht auf der Karte, geraten gelten alle
+export const WORDS = [
+  ['Regenschirm', 'Umbrella'], ['Schneemann', 'Snowman'], ['Fahrrad', 'Bicycle/Bike'], ['Kaktus', 'Cactus'], ['Leuchtturm', 'Lighthouse'], ['Schmetterling', 'Butterfly'],
+  ['Zahnbürste', 'Toothbrush'], ['Rakete', 'Rocket'], ['Schloss', 'Castle/Lock/Padlock'], ['Elefant', 'Elephant'], ['Gitarre', 'Guitar'], ['Schatzkarte', 'Treasure map'],
+  ['Pinguin', 'Penguin'], ['Wasserkocher', 'Kettle'], ['Roboter', 'Robot'], ['Feuerwehr', 'Fire engine/Fire truck/Fire brigade'], ['Segelboot', 'Sailing boat/Sailboat'],
+  ['Sonnenblume', 'Sunflower'], ['Käse', 'Cheese'], ['Schlüssel', 'Key'], ['Drachen', 'Kite/Dragon'], ['Heißluftballon', 'Hot-air balloon/Balloon'], ['Vulkan', 'Volcano'],
+  ['Eisbecher', 'Ice cream sundae/Sundae/Ice cream'], ['Schildkröte', 'Turtle/Tortoise'], ['Kopfhörer', 'Headphones'], ['Baumhaus', 'Tree house'], ['Krone', 'Crown'],
+  ['Waschmaschine', 'Washing machine'], ['Spinnennetz', 'Spider web/Cobweb/Spider’s web'], ['Bücherregal', 'Bookshelf/Bookcase'], ['U-Boot', 'Submarine'],
+  ['Windmühle', 'Windmill'], ['Würfel', 'Dice/Die/Cube'], ['Ananas', 'Pineapple'], ['Seestern', 'Starfish'], ['Taschenlampe', 'Torch/Flashlight'],
+  ['Gießkanne', 'Watering can'], ['Schaukel', 'Swing'], ['Briefkasten', 'Letterbox/Mailbox/Postbox'],
+];
 export const wordKey = (text) => String(text).toLocaleLowerCase('de').replaceAll('ä', 'ae').replaceAll('ö', 'oe').replaceAll('ü', 'ue').replaceAll('ß', 'ss').replace(/[^a-z0-9]/g, '');

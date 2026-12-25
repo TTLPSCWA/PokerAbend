@@ -45,7 +45,7 @@
       const parts = [SUIT_ACC[german() ? 'de' : 'fr'][suit]];
       if (!g.wish) parts.push(rankAcc(g.top[0]));
       if (g.playable.some((c) => c[0] === 'J' && c[1] !== suit && g.top[0] !== 'J')) parts.push(rankAcc('J'));
-      return I18n.html`Leg ${parts.join(' oder ')}${g.wish ? ' (gewünscht)' : ''}`;
+      return I18n.html`Leg ${parts.join(' oder ')}${g.wish ? ` (${I18n.t('gewünscht')})` : ''}`;
     },
     pendingHint: () => 'Leg eine 7 drauf',
     pendingText: (g) => I18n.html`der Nächste zieht ${g.pending}, außer er legt eine 7`,

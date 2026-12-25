@@ -5,7 +5,7 @@
 const $ = (sel, el = document) => el.querySelector(sel);
 // ADMIN-GAMES-01: eine Sortierung für alle Spielelisten (deutsch, Zahlen numerisch); Kategorien bleiben getrennt
 const GAME_COLLATOR = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
-const byGameName = (a, b) => GAME_COLLATOR.compare(a.name || a.id, b.name || b.id);
+const byGameName = (a, b) => GAME_COLLATOR.compare(I18n.t(a.name || a.id), I18n.t(b.name || b.id));
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Use only for system labels. Player-supplied text must continue to use esc().
@@ -41,6 +41,7 @@ window.addEventListener('languagechange', () => {
     .map((el) => ({ id: el.id, value: el.inputMode === 'decimal' ? I18n.numberDraft(el.value, previousLanguage, renderedLanguage) : el.value, focus: el === active, start: el.selectionStart, end: el.selectionEnd }));
   if (typeof hubVisible === 'function' && hubVisible()) renderHub();
   if (session) current?.onPrefs?.();
+  for (const [dialog, refill] of filled) if (dialog.open) refill();
   if (typeof renderProfileChip === 'function') renderProfileChip();
   if (typeof syncSideToggle === 'function') syncSideToggle();
   if ($('#profile-dlg')?.open) {
@@ -58,6 +59,9 @@ window.addEventListener('languagechange', () => {
     }
   }
 });
+
+// Das Wörterbuch kam nicht an. Wer Englisch wählt, soll es auf Englisch lesen können.
+window.addEventListener('languageerror', () => toast('English could not be loaded. Please check your connection.', true));
 
 // ---------- Zustand ----------
 let session = null;                       // { code, token, game }
@@ -132,6 +136,8 @@ function announce(text) {
 const serverText = (text) => esc(messageText({ text }));
 // Grund einer abgelehnten Aktion in der Sprache der Seite, ohne Antwort des Servers der Ersatztext. Nie r.error direkt zeigen, das ist immer Deutsch.
 const refusalText = (r, fallback = 'Das hat nicht geklappt') => (r?.error ? messageText({ text: r.error, m: r.m }) : I18n.t(fallback));
+// Dasselbe für einen Fehler aus einer Anfrage an den Hub (profileRequest, DiscordAccess.json) oder aus der Seite selbst
+const errorText = (e, fallback) => refusalText({ error: e?.message, m: e?.m }, fallback);
 // Abgelehnte Aktion melden. send() ruft das selbst auf – danach keine zweite Meldung ausgeben.
 const toastFailure = (r, fallback) => toast(refusalText(r, fallback), true);
 // Anfrage an den Server. Reißt die Verbindung vor der Antwort ab, kommt diese nie mehr: dann { ok: false, lost: true }, und ob die Anfrage
@@ -173,8 +179,8 @@ function ask({ title, text = '', ok = 'OK', danger = false, input = null, cancel
   if (!danger && !input && prefs.confirmations === false) return Promise.resolve(true); // V2-15: Alltagsbestätigungen abschaltbar; Gefährliches fragt immer
   const d = $('#dlg');
   if (d.open) d.close();
-  $('#dlg-title').textContent = title;
-  $('#dlg-text').textContent = text;
+  $('#dlg-title').textContent = title = I18n.t(title); // feste Texte; wer Werte einsetzt, übersetzt vorher
+  $('#dlg-text').textContent = I18n.t(text);
   const extra = $('#dlg-extra');
   extra.innerHTML = '';
   extra.hidden = !input;
@@ -193,7 +199,7 @@ function ask({ title, text = '', ok = 'OK', danger = false, input = null, cancel
     extra.append(field);
   }
   const okBtn = $('#dlg-ok');
-  okBtn.textContent = ok;
+  okBtn.textContent = I18n.t(ok);
   okBtn.className = 'btn ' + (danger ? 'btn-danger' : 'btn-brass');
   $('#dlg-cancel').hidden = !!input?.noCancel;
   $('#dlg-cancel').textContent = cancel;
@@ -216,6 +222,12 @@ async function copyLink(link, { title = 'Einladungslink', done = 'Link kopiert �
   catch { ask({ title: I18n.t(title), text: I18n.t('Kopieren hat nicht geklappt. Markier den Link und kopier ihn selbst.'), ok: I18n.t('Fertig'), input: { value: link, readOnly: true, noCancel: true, label: I18n.t(title) } }); }
 }
 
+/** Eine Datei speichern, die im Browser entstanden ist */
+function saveFile(name, blob) {
+  const url = URL.createObjectURL(blob), a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 // Dialog beim ersten Öffnen anlegen, danach wiederverwenden. closeOn: Auswahl der Schließen-Knöpfe – dann schließt auch ein Klick
 // neben den Dialog. setup: Zuhörer, die der Dialog genau einmal braucht.
 function dialogElement(id, { className = 'dlg', labelledby = '', closeOn = '', setup } = {}) {
@@ -230,17 +242,30 @@ function dialogElement(id, { className = 'dlg', labelledby = '', closeOn = '', s
   return d;
 }
 
+// Fenster, deren Inhalt beim Öffnen aus dem Spielstand entsteht: „Kurz erklärt“ und „Ansehen“. Wechselt bei offenem Fenster die Sprache
+// (etwa in einem zweiten Tab), wird es neu gefüllt. fill() schreibt den Inhalt, focus nennt den Knopf, der den Fokus bekommt.
+const filled = new Map();
+function openFilled(d, fill, focus) {
+  filled.set(d, () => { fill(); d.querySelector(focus).focus(); });
+  fill();
+  if (!d.open) d.showModal();
+  d.querySelector(focus).focus();
+}
+
 // Kurzregeln („?“ am Tisch): ein paar Zeilen und die Hausregeln, die an diesem Tisch gelten.
 // Zeilen sind HTML aus dem Spielcode (keine Eingaben von Spielern).
-function showHelp({ title, short, house = [], more = null }) {
-  const d = dialogElement('help-dlg', { className: 'dlg help-dlg', labelledby: 'help-title', closeOn: '[data-help-close]' });
+// content() liefert Titel und Zeilen, auch noch einmal nach einem Sprachwechsel bei offenem Fenster.
+function fillHelp(d, content) {
+  const { title, short, house = [], more = null } = content();
   d.innerHTML = I18n.html`<div class="help-body"><h2 id="help-title">${esc(title)}</h2>
     <ul class="help-list">${short.map((l) => `<li>${I18n.html(l)}</li>`).join('')}</ul>
     ${house.length ? I18n.html`<h3>Hausregeln an diesem Tisch</h3><ul class="help-list house">${house.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}
     <div class="dlg-actions">${more ? I18n.html('<button class="btn btn-ghost" data-help-more>Alle Regeln</button>') : '<span></span>'}<button class="btn btn-brass" data-help-close>Alles klar</button></div></div>`;
   d.querySelector('[data-help-more]')?.addEventListener('click', () => { d.close(); more(); });
-  d.showModal();
-  d.querySelector('[data-help-close]').focus();
+}
+function showHelp(content) {
+  const d = dialogElement('help-dlg', { className: 'dlg help-dlg', labelledby: 'help-title', closeOn: '[data-help-close]' });
+  openFilled(d, () => fillHelp(d, content), '[data-help-close]');
 }
 
 // ---------- Töne (EXP-F1; alte API bleibt für alle Spiele erhalten) ----------
@@ -408,7 +433,7 @@ async function enterGame(r) {
   // Anderes Spiel oder anderer Raum als der, der in dieser Seite hängt: frisch laden (saubere Oberfläche, neue Verbindung).
   // Die Adresse steht schon richtig, und location.reload() legt keinen weiteren Verlaufseintrag an.
   if (reload) { location.reload(); return; }
-  try { current = await loadGame(game); } catch (e) { session = null; showLobby(e.message); return; }
+  try { current = await loadGame(game); } catch (e) { session = null; showLobby(errorText(e)); return; }
   if (!session) return; // inzwischen rausgeflogen
   mounted = game;
   if (roomCodeFromUrl() !== r.code) { parked = true; socket.emit('park', {}); resumeAt = 0; loadResume(); return; } // während des Ladens schon wieder zurück zur Startseite
@@ -428,7 +453,7 @@ function showRoom() {
 function endGameHTML(running, noun = I18n.t('Runde')) {
   return I18n.html`<h3>Spiel beenden</h3>
     <div class="danger-zone">
-      <button class="btn btn-outline-red" data-end="abort" ${running ? '' : I18n.html`disabled title="Gerade läuft keine ${noun}"`}>Aktive ${noun} abbrechen</button>
+      <button class="btn btn-outline-red" data-end="abort" ${running ? '' : `disabled title="${I18n.html`Gerade läuft keine ${noun}`}"`}>Aktive ${noun} abbrechen</button>
       <p class="hint" style="margin:0">Die ${noun} endet sofort ohne Wertung. Karten, Einsätze und Chips gehen zurück auf den Stand davor.</p>
       <button class="btn btn-outline-red" data-end="close">Tisch schließen</button>
       <p class="hint" style="margin:0">Alle landen auf der Startseite, der Tisch und sein Code sind danach weg. Schon eingetragene Ergebnisse bleiben in der Bestenliste.</p>
@@ -465,15 +490,16 @@ function leaveGame() {
 }
 // ---------- „Ansehen“: gemeinsame Ansicht für offene Informationen (Stapel, Züge, Blätter) ----------
 // Zeigt nur, was alle am Tisch ohnehin sehen dürfen. Am Handy als Blatt von unten, am großen Bildschirm mittig.
-// Schließen: Knopf, Klick daneben oder Esc. sections: [{ title, note?, html }] (HTML aus dem Spielcode, Texte von Spielern vorher mit esc())
-function openLook({ title = I18n.t('Ansehen'), sections = [] }) {
+// Schließen: Knopf, Klick daneben oder Esc. sheet() liefert { title, sections: [{ title, note?, html }] } (HTML aus dem Spielcode, Texte von Spielern vorher mit esc())
+function openLook(sheet) {
   const d = dialogElement('look-dlg', { className: 'look-dlg', labelledby: 'look-title', closeOn: '[data-look-close]' });
+  openFilled(d, () => fillLook(d, sheet()), '[data-look-close]');
+}
+function fillLook(d, { title = I18n.t('Ansehen'), sections = [] }) {
   d.innerHTML = I18n.html`<div class="look-grip" aria-hidden="true"></div>
     <div class="look-head"><h2 id="look-title">${esc(title)}</h2>
       <button type="button" class="icon-btn" data-look-close aria-label="Schließen">${svg('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div>
     <div class="look-body">${sections.map((s) => `<section class="look-sec"><h3>${esc(s.title)}</h3>${s.note ? `<p class="hint">${esc(s.note)}</p>` : ''}${s.html}</section>`).join('') || I18n.html('<p class="hint">Noch nichts zu sehen.</p>')}</div>`;
-  if (!d.open) d.showModal();
-  d.querySelector('[data-look-close]').focus();
 }
 // Fächer: Karten von unten nach oben, die oberste ist hervorgehoben und beschriftet
 function lookFan(cardsHTML, { topLabel = I18n.content('oben', 'top') } = {}) {
@@ -692,7 +718,7 @@ const DiscordAccess = (() => {
       pending = null;
       update({ ...current, required: true, active: false, login: payload.code === 'discord-required', code: payload.code });
     }
-    if (!response.ok) throw Object.assign(new Error(payload.error || 'Die Anfrage ist fehlgeschlagen'), { status: response.status });
+    if (!response.ok) throw Object.assign(new Error(payload.error || 'Die Anfrage ist fehlgeschlagen'), { status: response.status, m: payload.m });
     return payload;
   }
   return { allowed, update, invalidate, refresh, notice, json, message, start: () => { started = true; } };
@@ -751,7 +777,7 @@ function leaderboardInner(r, pre = 'lb') {
   const games = ranked ? [{ id: 'all', name: I18n.t('Alle Spiele zusammen') }, ...[...r.games].sort(byGameName)] : [...r.games].sort(byGameName);
   const filters = I18n.html`<div class="lb-filters">
       <label class="field lb-wide"><span>Ansicht</span><select id="${pre}-view" class="input" data-${pre}><option value="ranked" ${ranked ? 'selected' : ''}>${I18n.t('Gewertet (Ranked)')}</option><option value="stats" ${ranked ? '' : 'selected'}>${I18n.t('Statistik, unbestätigt (alle Partien)')}</option></select></label>
-      <label class="field"><span>Spiel</span><select id="${pre}-game" class="input" data-${pre}>${games.map((g) => `<option value="${esc(g.id)}" ${g.id === r.game ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
+      <label class="field"><span>Spiel</span><select id="${pre}-game" class="input" data-${pre}>${games.map((g) => `<option value="${esc(g.id)}" ${g.id === r.game ? 'selected' : ''}>${serverText(g.name)}</option>`).join('')}</select></label>
       <label class="field"><span>Zeitraum</span><select id="${pre}-period" class="input" data-${pre}>${periods.map(([v, label]) => `<option value="${v}" ${v === r.period ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
     </div>`;
   if (ranked) {
@@ -763,7 +789,7 @@ function leaderboardInner(r, pre = 'lb') {
     const why = Object.entries(s.reasons).map(([k, n]) => `${n}× ${rankedReasonText(k)}`).join(', ');
     return I18n.html`${filters}
       <p class="lb-badge lb-badge-ranked">${I18n.t('Gewertet: beendete Partien mit mindestens zwei verschiedenen Konten und durchgehend aktiver Discord-Sitzung je Teilnehmer. Computer spielen ungewertet.')}</p>
-      ${rows ? I18n.html`<div class="lb-scroll"><table class="standings lb-table"><thead><tr><th></th><th>Name</th><th class="num">${isPoker ? I18n.t('Hände') : 'Partien'}</th><th class="num">Siege</th><th class="num" title="${I18n.t('Durchschnittliche Platzierung')}">Ø Platz</th>${r.game === 'all' ? '' : `<th class="num">${serverText(info?.scoreLabel || 'Punkte')}</th>`}</tr></thead><tbody>${rows}</tbody></table></div>`
+      ${rows ? I18n.html`<div class="lb-scroll"><table class="standings lb-table"><thead><tr><th></th><th>Name</th><th class="num">${I18n.t(isPoker ? 'Hände' : 'Partien')}</th><th class="num">Siege</th><th class="num" title="${I18n.t('Durchschnittliche Platzierung')}">Ø Platz</th>${r.game === 'all' ? '' : `<th class="num">${serverText(info?.scoreLabel || 'Punkte')}</th>`}</tr></thead><tbody>${rows}</tbody></table></div>`
         : I18n.html`<p class="hint lb-empty">${I18n.t('In diesem Zeitraum gibt es noch keine gewerteten Partien. Jede Person braucht eine aktive Discord-Sitzung und ein eigenes Konto.')}</p>`}
       <p class="hint" style="margin:0">${I18n.t('Gewertet')}: ${s.ranked} · ${I18n.t('nicht gewertet')}: ${s.notRanked}${why ? ` (${esc(why)})` : ''}. ${I18n.t('Nicht gewertete Partien zählen weiter in der Statistik.')} ${I18n.t('Sortiert nach Siegen.')}</p>`;
   }
@@ -773,7 +799,7 @@ function leaderboardInner(r, pre = 'lb') {
     <td class="num ${isPoker ? (x.points > 0 ? 'pos' : x.points < 0 ? 'neg' : '') : ''}">${fmtPoints(x.points)}</td></tr>`).join('');
   return I18n.html`${filters}
     <p class="lb-badge lb-badge-stats">${I18n.t('Unbestätigt: Statistik aller Partien, auch mit Computern, Gästen und nach altem Namen. Sie bestimmt keine gewertete Rangliste.')}</p>
-    ${rows ? I18n.html`<div class="lb-scroll"><table class="standings lb-table"><thead><tr><th></th><th>Name</th><th class="num">${isPoker ? I18n.t('Hände') : 'Partien'}</th><th class="num">Siege</th><th class="num">${serverText(info?.scoreLabel || 'Punkte')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    ${rows ? I18n.html`<div class="lb-scroll"><table class="standings lb-table"><thead><tr><th></th><th>Name</th><th class="num">${I18n.t(isPoker ? 'Hände' : 'Partien')}</th><th class="num">Siege</th><th class="num">${serverText(info?.scoreLabel || 'Punkte')}</th></tr></thead><tbody>${rows}</tbody></table></div>`
       : I18n.html('<p class="hint">In diesem Zeitraum wurde das noch nicht gespielt.</p>')}
     <p class="hint" style="margin:0">Sortiert nach Siegen. ${isPoker ? I18n.t('Eine Partie ist eine Hand, gezählt werden gewonnene und verlorene Chips.') : I18n.html`Eine Partie ist eine Runde. ${info?.lowWins ? I18n.t('Punkte: wenig ist gut.') : ''}`} Wiedererkannt wird man am Namen.</p>`;
 }
@@ -819,7 +845,7 @@ function botControlsHTML(state,busy){
   const key=state.code+':'+state.game+':'+(state.variant||'classic');if(botDraftRoom!==key){addBotDifficulty='medium';botDraftRoom=key;}
   const occupied=state.players?state.players.filter(p=>p.seated).length:state.seats.filter(Boolean).length,full=occupied>=(state.maxPlayers||state.settings.maxPlayers);
   const options=selected=>levels.map(level=>'<option value="'+level+'" '+(level===selected?'selected':'')+'>'+esc(botLevelName(level))+'</option>').join('');
-  return '<section class="bot-controls" aria-label="'+I18n.t('Computer-Mitspieler')+'"><h3>'+I18n.t('Mit Bots spielen (optional)')+'</h3><p class="hint">'+(bots.length?bots.length+' '+I18n.t('Computer-Mitspieler am Tisch.')+' ':I18n.t('Ohne Bots.')+' ')+I18n.t(busy?'\u00c4nderungen gehen nach dieser Runde.':'Du startest die Runde wie gewohnt.')+'</p>'+(single?'<p class="hint" data-bot-single>'+I18n.t('Nur eine Stufe verf\u00fcgbar')+'</p>':'')+'<label class="bot-add-level">'+I18n.t('Schwierigkeit beim Hinzuf\u00fcgen')+' <select data-add-bot-level aria-label="'+I18n.t('Schwierigkeit beim Hinzuf\u00fcgen')+'" '+(busy||single?'disabled':'')+'>'+options(levels.includes(addBotDifficulty)?addBotDifficulty:'medium')+'</select></label> <button type="button" class="btn" data-add-bot '+(busy||full?'disabled':'')+'>'+I18n.t('Bot hinzuf\u00fcgen')+(full?' \u2013 '+I18n.t('Tisch voll'):'')+'</button>'+bots.map(p=>'<div class="bot-row"><span>'+esc(p.name)+' \u00b7 '+I18n.t('Computer')+'</span><label><span class="sr-only">'+esc(p.name)+': '+I18n.t('Schwierigkeit')+'</span><select data-bot-level="'+esc(p.id)+'" aria-label="'+esc(p.name)+': '+I18n.t('Schwierigkeit')+'" '+(busy||single?'disabled':'')+'>'+options(p.difficulty||'medium')+'</select></label><button type="button" class="btn btn-outline-red" data-remove-bot="'+esc(p.id)+'" aria-label="'+esc(p.name)+' '+I18n.t('entfernen')+'" '+(busy?'disabled':'')+'>'+I18n.t('Entfernen')+'</button></div>').join('')+'</section>';
+  return '<section class="bot-controls" aria-label="'+I18n.t('Computer-Mitspieler')+'"><h3>'+I18n.t('Mit Bots spielen (optional)')+'</h3><p class="hint">'+(bots.length?I18n.count(bots.length,'Computer-Mitspieler am Tisch.','computer player at the table.|computer players at the table.')+' ':I18n.t('Ohne Bots.')+' ')+I18n.t(busy?'\u00c4nderungen gehen nach dieser Runde.':'Du startest die Runde wie gewohnt.')+'</p>'+(single?'<p class="hint" data-bot-single>'+I18n.t('Nur eine Stufe verf\u00fcgbar')+'</p>':'')+'<label class="bot-add-level">'+I18n.t('Schwierigkeit beim Hinzuf\u00fcgen')+' <select data-add-bot-level aria-label="'+I18n.t('Schwierigkeit beim Hinzuf\u00fcgen')+'" '+(busy||single?'disabled':'')+'>'+options(levels.includes(addBotDifficulty)?addBotDifficulty:'medium')+'</select></label> <button type="button" class="btn" data-add-bot '+(busy||full?'disabled':'')+'>'+I18n.t('Bot hinzuf\u00fcgen')+(full?' \u2013 '+I18n.t('Tisch voll'):'')+'</button>'+bots.map(p=>'<div class="bot-row"><span>'+esc(p.name)+' \u00b7 '+I18n.t('Computer')+'</span><label><span class="sr-only">'+esc(p.name)+': '+I18n.t('Schwierigkeit')+'</span><select data-bot-level="'+esc(p.id)+'" aria-label="'+esc(p.name)+': '+I18n.t('Schwierigkeit')+'" '+(busy||single?'disabled':'')+'>'+options(p.difficulty||'medium')+'</select></label><button type="button" class="btn btn-outline-red" data-remove-bot="'+esc(p.id)+'" aria-label="'+esc(p.name)+' '+I18n.t('entfernen')+'" '+(busy?'disabled':'')+'>'+I18n.t('Entfernen')+'</button></div>').join('')+'</section>';
 }
 document.addEventListener('change',e=>{
   if(e.target.matches('[data-add-bot-level]'))addBotDifficulty=e.target.value;
@@ -854,14 +880,14 @@ function switchGameHTML(currentId, busy) {
   const others = account.games.filter((g) => g.id !== currentId);
   return I18n.html`<h3>Spiel wechseln</h3>
     <div class="switch-game"><select class="input" id="switch-game" aria-label="Neues Spiel">${gameOptionsByCategory(others)}</select>
-      <button class="btn" data-switch-game ${busy ? 'disabled title="Geht erst, wenn die Runde vorbei ist"' : ''}>Wechseln</button></div>
+      <button class="btn" data-switch-game ${busy ? `disabled title="${I18n.t('Geht erst, wenn die Runde vorbei ist')}"` : ''}>Wechseln</button></div>
     <p class="hint" style="margin:0">Gleicher Raum und Code, alle bleiben drin. Wer gerade mitspielt, sitzt im neuen Spiel wieder. Der bisherige Stand kommt in den Verlauf.</p>`;
 }
 async function askSwitchGame() {
   const id = $('#switch-game')?.value;
   const g = account.games.find((x) => x.id === id);
   if (!g) return;
-  if (await ask({ title: I18n.html`Zu ${g.name} wechseln?`, text: I18n.t('Die laufende Wertung dieses Spiels endet – sie steht danach im Verlauf. Alle bleiben im Raum.'), ok: I18n.t('Wechseln') })) send('switchGame', { game: id });
+  if (await ask({ title: I18n.html`Zu ${I18n.t(g.name)} wechseln?`, text: I18n.t('Die laufende Wertung dieses Spiels endet – sie steht danach im Verlauf. Alle bleiben im Raum.'), ok: I18n.t('Wechseln') })) send('switchGame', { game: id });
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-switch-game]:not(:disabled)')) askSwitchGame(); });
 

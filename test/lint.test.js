@@ -66,7 +66,8 @@ test('Jede Umgebung kennt ihre eigenen Namen und keine fremden', () => {
   assert.deepEqual(rules('export default (page) => page.evaluate(() => [lastState, document.title, process.version]);\n', 'test/ui/beispiel.spec.js'), []);
   assert.deepEqual(rules('export default lastState;\n', 'test/beispiel.test.js'), ['no-undef'], 'Node-Test ohne Seite');
   assert.deepEqual(rules('export default name;\n', 'public/idle/beispiel.js'), ['no-restricted-globals'], 'window.name statt einer vergessenen Variable');
-  assert.deepEqual(rules('document.title = I18n.t("x");\n', 'server/admin/admin.js'), ['no-undef'], 'die Verwaltung lädt die Skripte der Spiele nicht');
+  assert.deepEqual(rules('document.title = I18n.t("x");\n', 'server/admin/admin.js'), []);
+  assert.deepEqual(rules('document.title = lastState.code;\n', 'server/admin/admin.js'), ['no-undef'], 'die Verwaltung lädt nur i18n.js, nicht die Skripte der Spiele');
 });
 
 const EXAMPLES = {

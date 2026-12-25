@@ -5,7 +5,7 @@
   "en": "Mine Run",
   "bg": "#26372d",
   "accent": "#C7CFAB",
-  "tag": "DIE ZAHLENFURT / THE NUMBER CROSSING",
+  "tag": "DIE ZAHLENFURT",
   "brief": [
     "Finde mit Zahlenhinweisen einen sicheren Weg durchs gemeinsame Minenfeld.",
     "Use number clues to cross the shared hidden minefield safely."

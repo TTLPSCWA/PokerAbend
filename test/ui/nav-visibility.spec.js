@@ -198,7 +198,7 @@ test('N06: Schalter sind per Tastatur bedienbar, Fokus bleibt auf dem Schalter, 
   expect(await fitsWidth(page)).toBe(true);
   await page.locator('#set-hub').scrollIntoViewIfNeeded();
   // Englisch: neue Schalter sind übersetzt
-  await page.locator('[data-set="display.language"]').selectOption('en');
+  await page.locator('.set-page [data-language]').selectOption('en');
   await expect(page.locator('#set-hub')).toContainText('Open tables');
   await expect(page.locator('#set-hub')).toContainText('Leaderboard');
   await expect(page.locator('#set-hub')).toContainText('Favourites');
@@ -281,7 +281,7 @@ test('N01: alle Kategorien ausgeblendet – keine leeren Blöcke, verständliche
   expect(await fitsWidth(page)).toBe(true);
   // Englisch
   await settings(page);
-  await page.locator('[data-set="display.language"]').selectOption('en');
+  await page.locator('.set-page [data-language]').selectOption('en');
   await toggle(page, 'hub.hiddenCategories', 'karten').uncheck();
   await go(page, '#spiele');
   await expect(page.locator('[data-all-hidden]')).toContainText('All game categories are hidden in your settings.');
@@ -290,26 +290,26 @@ test('N01: alle Kategorien ausgeblendet – keine leeren Blöcke, verständliche
 
 test('N06: Abendblock ist auf Deutsch und Englisch übersetzt, auch nach Sprachwechsel, Neuladen und neuem Rendern', async ({ page, app }) => {
   await login(page, app);
-  const text = () => page.locator('.evening-links p').textContent().then((t) => t.trim());
+  const text = page.locator('.evening-links p');
   const DE = { both: 'Plant euren nächsten Abend oder schaut auf die letzten Runden zurück.', plan: 'Plant euren nächsten Abend.', review: 'Schaut auf die letzten Runden zurück.' };
   const EN = { both: 'Plan your next evening or look back on recent rounds.', plan: 'Plan your next evening.', review: 'Look back on recent rounds.' };
   const setBlocks = async (planning, reviews) => { await settings(page); await toggle(page, 'hub.hiddenBlocks', 'planning')[planning ? 'check' : 'uncheck'](); await toggle(page, 'hub.hiddenBlocks', 'reviews')[reviews ? 'check' : 'uncheck'](); await go(page, '#start'); };
   await go(page, '#start');
-  expect(await text()).toBe(DE.both);
+  await expect(text).toHaveText(DE.both);
   await settings(page);
-  await page.locator('[data-set="display.language"]').selectOption('en');
+  await page.locator('.set-page [data-language]').selectOption('en');
   await go(page, '#start');
-  expect(await text()).toBe(EN.both);
+  await expect(text).toHaveText(EN.both);
   await expect(page.locator('.evening-links .btn').first()).toHaveText('Plan the next evening');
-  await setBlocks(true, false); expect(await text()).toBe(EN.plan);
-  await setBlocks(false, true); expect(await text()).toBe(EN.review);
+  await setBlocks(true, false); await expect(text).toHaveText(EN.plan);
+  await setBlocks(false, true); await expect(text).toHaveText(EN.review);
   await page.reload();                                   // Neuladen behält Sprache und Schalter
   await expect(page.locator('#hub')).toBeVisible();
   await go(page, '#start');
-  expect(await text()).toBe(EN.review);
+  await expect(text).toHaveText(EN.review);
   await settings(page);
-  await page.locator('[data-set="display.language"]').selectOption('de');
+  await page.locator('.set-page [data-language]').selectOption('de');
   await go(page, '#start');
-  expect(await text()).toBe(DE.review);                 // zurück auf Deutsch ohne Neuladen
-  await setBlocks(true, true); expect(await text()).toBe(DE.both);
+  await expect(text).toHaveText(DE.review);                 // zurück auf Deutsch ohne Neuladen
+  await setBlocks(true, true); await expect(text).toHaveText(DE.both);
 });

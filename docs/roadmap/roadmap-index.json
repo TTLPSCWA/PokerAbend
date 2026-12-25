@@ -243,8 +243,8 @@
     },
     "stage/hub-roadmap": {
       "total": 45,
-      "done": 38,
-      "planned": 7
+      "done": 39,
+      "planned": 6
     },
     "variant/variant": {
       "total": 30,
@@ -252,7 +252,7 @@
     }
   },
   "diagnostic_counts": {
-    "display-only-no-commit": 38,
+    "display-only-no-commit": 39,
     "unverified-active-label": 1
   },
   "views": {
@@ -15455,30 +15455,32 @@
       "namespace": "stage",
       "id": "englisch",
       "title": "Deutsch & Englisch",
-      "area": "F",
+      "area": "B",
       "group": "hub-roadmap",
       "source": {
         "file": "games/roadmap.js",
         "ptr": "ROADMAP[21]"
       },
-      "source_status": "spaeter",
-      "status": "planned",
+      "source_status": "erledigt",
+      "status": "done",
       "stages": {
         "planned": true,
-        "implemented": false,
+        "implemented": true,
         "ci_accepted": null,
         "deployed": null
       },
       "evidence": {
         "commit": null,
-        "completed_at": null,
+        "completed_at": "2026-12-25",
         "tests": 0,
         "refs": 0,
         "points": 3,
-        "points_done": 2
+        "points_done": 3
       },
       "links": {},
-      "diagnostics": []
+      "diagnostics": [
+        "display-only-no-commit"
+      ]
     },
     {
       "key": "stage:erfolge-sammeln",

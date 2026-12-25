@@ -2,7 +2,6 @@ import { expectRoomAction as emit } from './room-action.js';
 import { test, expect } from './release-helpers.js';
 import { GAMES } from '../../games/index.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { rules as correctedRules } from '../../public/games/release-rules.js';
 import { tick } from './room-state.js';
 import { openRoomPeer } from './helpers.js';
 import { hostRoom } from './table.js';
@@ -97,7 +96,6 @@ for (const id of ids) test(`Release ${id}: legal full round, rules, English, tar
     report.checks.reconnect=(await state(page)).gamePaused===true;
     await emit(page,'gamePause',{paused:false});
     await page.evaluate(()=>I18n.select('en'));
-    await page.evaluate(()=>window.gameRulesReady);
     await expect(page.locator('html')).toHaveAttribute('lang','en');
     await page.evaluate(()=>new Promise((r)=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     report.samples.push({stage:'english',...await measure(page)});
@@ -115,8 +113,9 @@ for (const id of ids) test(`Release ${id}: legal full round, rules, English, tar
     }
     await page.screenshot({path:dir+'/playing.png',fullPage:true});
     expect(report.checks.rulesVisible,'The actual Rules tab opens').toBe(true);
-    if(correctedRules[id]){
-      for(const paragraph of correctedRules[id])expect(report.rulesText).toContain(paragraph);
+    const correctedRules=await page.evaluate(id=>EN_RULES[id],id);
+    if(correctedRules){
+      for(const paragraph of correctedRules)expect(report.rulesText).toContain(paragraph);
       report.checks.correctedEnglishRules=true;
     }
     if(info.project.name==='mobil'){

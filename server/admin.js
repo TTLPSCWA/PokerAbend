@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { parseCookies, rejectUnsafeWrite, clientIp, limiter } from './security.js';
 import { maintenance, MAX_UPDATE_MINUTES } from './maintenance.js';
 import { dataFiles } from './ops.js';
+import { explain, refused } from './refused.js';
 
 export const ADMIN_COOKIE = 'pa_admin';
 const HOURS = 8;
@@ -101,7 +102,7 @@ export function createAdmin({ password, secret, dataDir, secure = () => false, t
   // ---- V2-17: Moderation. Jede Änderung steht im Admin-Protokoll; lesende Aufrufe nicht.
   const guard = (fn) => function adminGuarded(req, res) {
     try { res.json(fn(req, res)); }
-    catch (error) { res.status(error.status >= 400 && error.status < 600 ? error.status : 500).json({ error: error.status ? error.message : 'Das hat nicht geklappt' }); }
+    catch (error) { res.status(error.status >= 400 && error.status < 600 ? error.status : 500).json(error.status ? explain(error) : { error: 'Das hat nicht geklappt' }); }
   };
   const q = (req, key, max = 80) => (typeof req.query[key] === 'string' ? req.query[key].slice(0, max) : '');
   if (memePacks) {
@@ -141,8 +142,8 @@ export function createAdmin({ password, secret, dataDir, secure = () => false, t
     const reauth = (req) => {
       const input = createHash('sha256').update('admin:' + (typeof req.body.password === 'string' ? req.body.password : '')).digest('hex');
       const ip = clientIp(req, trustProxy);
-      if (loginLimit.blocked(ip)) throw Object.assign(new Error('Zu viele Versuche. Bitte später erneut versuchen'), { status: 429 });
-      if (!equal(input, pwHash)) { loginLimit.hit(ip); log.add('Passwort-Bestätigung fehlgeschlagen'); throw Object.assign(new Error('Das Admin-Passwort stimmt nicht'), { status: 401 }); }
+      if (loginLimit.blocked(ip)) throw refused(429, 'Zu viele Versuche. Bitte später erneut versuchen');
+      if (!equal(input, pwHash)) { loginLimit.hit(ip); log.add('Passwort-Bestätigung fehlgeschlagen'); throw refused(401, 'Das Admin-Passwort stimmt nicht'); }
     };
     const listOpts = (req) => ({ q: q(req, 'q', 40), filter: q(req, 'filter', 10) || 'all', sort: q(req, 'sort', 10) || 'recent', page: Number(req.query.page) || 1, pageSize: Number(req.query.pageSize) || 50 });
     api.get('/players/list', guard((req) => tools.players.list(listOpts(req))));
@@ -156,7 +157,7 @@ export function createAdmin({ password, secret, dataDir, secure = () => false, t
     api.post('/stats/delete', guard((req) => {
       const scope = req.body.scope || {};
       const whole = !Array.isArray(scope.gameIds) && (!scope.game || scope.game === 'all') && !scope.month;
-      if (whole) { reauth(req); if (req.body.confirm !== 'BESTENLISTE ZURÜCKSETZEN') throw Object.assign(new Error('Bitte „BESTENLISTE ZURÜCKSETZEN“ genau eintippen'), { status: 400 }); }
+      if (whole) { reauth(req); if (req.body.confirm !== 'BESTENLISTE ZURÜCKSETZEN') throw refused(400, 'Bitte „BESTENLISTE ZURÜCKSETZEN“ genau eintippen'); }
       const r = tools.stats.remove(scope, req.body.token);
       log.add(whole ? 'Gesamte Bestenliste zurückgesetzt' : 'Statistik gelöscht', `${r.rounds} Runden, ${r.entries} Einträge, ${r.counters} Zähler${r.backup ? ', Sicherung ' + r.backup : ''}`);
       return { ok: true, ...r };
@@ -172,7 +173,7 @@ export function createAdmin({ password, secret, dataDir, secure = () => false, t
         const body = tickets.markdown(req.query, id);
         res.attachment(id ? `spieleabend-ticket-${id}.md` : 'spieleabend-tickets.md').type('text/markdown; charset=utf-8').send(body);
       } catch (error) {
-        res.status(error.status >= 400 && error.status < 600 ? error.status : 500).json({ error: error.status ? error.message : 'Export fehlgeschlagen' });
+        res.status(error.status >= 400 && error.status < 600 ? error.status : 500).json(error.status ? explain(error) : { error: 'Export fehlgeschlagen' });
       }
     });
     api.get('/tickets', guard((req) => tickets.list({ q: q(req, 'q', 100), status: q(req, 'status', 12), type: q(req, 'type', 8), page: Number(req.query.page) || 1 })));
@@ -207,7 +208,7 @@ export function createAdmin({ password, secret, dataDir, secure = () => false, t
   api.get('/log', (req, res) => res.json({ entries: log.recent(Math.max(1, Math.min(500, Number(req.query.limit) || 200))) }));
   api.post('/update', (req, res) => {
     try { const state = announce(req.body.minutes, 'admin'); log.add('Update angekündigt', `in ${req.body.minutes} Minuten`); res.json({ ok: true, update: state }); }
-    catch (error) { res.status(400).json({ error: error.message }); }
+    catch (error) { res.status(400).json(explain(error)); }
   });
   api.delete('/update', (_req, res) => { if (cancelUpdate()) log.add('Update-Ankündigung zurückgenommen'); res.json({ ok: true }); });
   api.use((_req, res) => res.status(404).json({ error: 'Diese Admin-Aktion gibt es nicht' }));

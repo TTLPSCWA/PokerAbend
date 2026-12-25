@@ -30,7 +30,7 @@ async function requestTickets(key) {
     const data = await profileRequest(key);
     if (request !== ticketRequest) return;
     ticketCache.data = data;
-  } catch (e) { if (request === ticketRequest) ticketCache.error = e.message; }
+  } catch (e) { if (request === ticketRequest) ticketCache.error = e; }
   finally {
     if (request === ticketRequest) {
       ticketCache.loading = false;
@@ -38,11 +38,18 @@ async function requestTickets(key) {
     }
   }
 }
+/** Textdatei vom Server, in der Sprache der Seite */
+function ticketExport(path, filters = {}) {
+  const query = String(new URLSearchParams({ ...filters, ...(I18n.language === 'en' ? { lang: 'en' } : {}) }));
+  return `/api/tickets${path}/export.md${query ? `?${query}` : ''}`;
+}
 const ticketDate = (at) => new Date(at).toLocaleString(I18n.locale, { dateStyle: 'medium', timeStyle: 'short' });
-const ticketOptions = (items, selected) => Object.entries(items).map(([value, label]) => `<option value="${esc(value)}" ${selected === value ? 'selected' : ''}>${esc(label)}</option>`).join('');
+// Status, Art und Spielname; „Fehler“ heißt hier „Bug“ (EN_MESSAGES_BY_GAME.tickets)
+const ticketWord = (text) => esc(messageText({ text, game: 'tickets' }));
+const ticketOptions = (items, selected) => Object.entries(items).map(([value, label]) => `<option value="${esc(value)}" ${selected === value ? 'selected' : ''}>${ticketWord(label)}</option>`).join('');
 const ticketGame = (id) => ticketCache.data?.games.find((g) => g.id === id)?.name || 'Allgemein';
-const ticketBadge = (t, data) => `<span class="ticket-status is-${esc(t.status)}">${esc(data.statuses[t.status])}</span><span class="ticket-type">${esc(data.types[t.type])}</span>${t.game ? `<span class="ticket-type">${esc(ticketGame(t.game))}</span>` : ''}`;
-const ticketVote = (t) => `<button type="button" class="ticket-vote ${t.voted ? 'on' : ''}" data-ticket-vote="${t.id}" data-active="${!t.voted}" aria-pressed="${t.voted}" aria-label="${t.voted ? 'Stimme zurücknehmen' : 'Unterstützen'}: ${esc(t.title)}"><span aria-hidden="true">↑</span><b>${t.votes}</b><small>${t.voted ? 'Deine Stimme' : 'Stimmen'}</small></button>`;
+const ticketBadge = (t, data) => `<span class="ticket-status is-${esc(t.status)}">${ticketWord(data.statuses[t.status])}</span><span class="ticket-type">${ticketWord(data.types[t.type])}</span>${t.game ? `<span class="ticket-type">${ticketWord(ticketGame(t.game))}</span>` : ''}`;
+const ticketVote = (t) => `<button type="button" class="ticket-vote ${t.voted ? 'on' : ''}" data-ticket-vote="${t.id}" data-active="${!t.voted}" aria-pressed="${t.voted}" aria-label="${I18n.t(t.voted ? 'Stimme zurücknehmen' : 'Unterstützen')}: ${esc(t.title)}"><span aria-hidden="true">↑</span><b>${t.votes}</b><small>${I18n.t(t.voted ? 'Deine Stimme' : 'Stimmen')}</small></button>`;
 function ticketAdminHTML(data) {
   if (data.viewer.admin) return I18n.html('<span class="ticket-admin-on">Verwaltung aktiv</span><button type="button" class="btn btn-ghost" data-ticket-admin-out>Verwaltung abmelden</button>');
   return data.viewer.adminEnabled ? I18n.html('<button type="button" class="btn btn-ghost" data-ticket-admin>Verwaltung anmelden</button>') : I18n.html('<small class="hint">Die Verwaltung ist noch nicht eingerichtet.</small>');
@@ -52,28 +59,28 @@ function pageTickets() {
   if (ticketCache.key !== key || !ticketCache.data && !ticketCache.loading && !ticketCache.error) loadTickets();
   const data = ticketCache.key === key ? ticketCache.data : null;
   const header = I18n.html('<section class="hub-head"><h1>Ticket-Board</h1><p>Ideen teilen, Fehler melden und gemeinsam entscheiden, was als Nächstes wichtig ist.</p></section>');
-  const error = ticketCache.error ? I18n.html`<p class="ticket-error" role="alert">${esc(ticketCache.error)}</p><button type="button" class="btn" data-ticket-refresh>Erneut versuchen</button>` : '';
+  const error = ticketCache.error ? I18n.html`<p class="ticket-error" role="alert">${esc(errorText(ticketCache.error))}</p><button type="button" class="btn" data-ticket-refresh>Erneut versuchen</button>` : '';
   if (!data) return header + error + (!error ? I18n.html('<p role="status">Tickets werden geladen …</p>') : '');
   if (data.ticket) return error + ticketDetailHTML(data);
-  const filteredExport = '/api/tickets/export.md?' + new URLSearchParams(ticketFilters);
+  const filteredExport = ticketExport('', ticketFilters);
   return I18n.html`${header}<div class="ticket-toolbar"><button type="button" class="btn btn-brass" data-ticket-new>Ticket erstellen</button><a class="btn" href="${esc(filteredExport)}" download>Markdown exportieren</a><button type="button" class="btn btn-ghost" data-ticket-refresh>Aktualisieren</button></div>
     <div class="ticket-overview"><span><b>${data.counts.open}</b> offen</span><span><b>${data.counts.done}</b> erledigt</span><span><b>${data.counts.total}</b> insgesamt</span></div>
-    <details class="ticket-filter-panel" data-ticket-filters ${ticketFiltersOpen ? 'open' : ''}><summary>Suche & Filter${ticketFilters.q || ['type', 'status', 'game'].some((key) => ticketFilters[key] !== 'all') ? ' · Auswahl aktiv' : ''}</summary><form class="ticket-filters" id="ticket-filters"><label class="field ticket-search"><span>Tickets durchsuchen</span><input class="input" type="search" name="q" maxlength="100" value="${esc(ticketFilters.q)}" placeholder="Titel oder Beschreibung"></label>
+    <details class="ticket-filter-panel" data-ticket-filters ${ticketFiltersOpen ? 'open' : ''}><summary>Suche & Filter${ticketFilters.q || ['type', 'status', 'game'].some((key) => ticketFilters[key] !== 'all') ? ` · ${I18n.t('Auswahl aktiv')}` : ''}</summary><form class="ticket-filters" id="ticket-filters"><label class="field ticket-search"><span>Tickets durchsuchen</span><input class="input" type="search" name="q" maxlength="100" value="${esc(ticketFilters.q)}" placeholder="Titel oder Beschreibung"></label>
       <label class="field"><span>Art</span><select class="input" name="type" aria-label="Art">${ticketOptions({ all: 'Alle Arten', ...data.types }, ticketFilters.type)}</select></label>
       <label class="field"><span>Status</span><select class="input" name="status" aria-label="Status">${ticketOptions({ all: 'Alle Status', ...data.statuses }, ticketFilters.status)}</select></label>
       <label class="field"><span>Spiel</span><select class="input" name="game" aria-label="Spiel">${ticketOptions({ all: I18n.t('Alle Spiele'), ...Object.fromEntries(data.games.map((g) => [g.id, g.name])) }, ticketFilters.game)}</select></label>
       <label class="field"><span>Sortierung</span><select class="input" name="sort" aria-label="Sortierung">${ticketOptions({ votes: 'Meiste Stimmen', new: 'Neueste zuerst', updated: 'Zuletzt geändert' }, ticketFilters.sort)}</select></label>
       <div class="ticket-filter-actions"><button class="btn" type="submit">Filter anwenden</button><button class="btn btn-ghost" type="button" data-ticket-reset>Zurücksetzen</button></div></form></details>
-    ${error}<p class="ticket-count" role="status">${data.total} ${data.total === 1 ? 'Ticket' : 'Tickets'}${ticketCache.loading ? ' · wird aktualisiert' : ''}</p>
+    ${error}<p class="ticket-count" role="status">${data.total} ${data.total === 1 ? 'Ticket' : 'Tickets'}${ticketCache.loading ? ` · ${I18n.t('wird aktualisiert')}` : ''}</p>
     <div class="ticket-list">${data.tickets.map((t) => I18n.html`<article class="ticket-card">${ticketVote(t)}<div class="ticket-card-content"><div class="ticket-badges">${ticketBadge(t, data)}</div><h2><a href="#tickets/${t.id}"><small>#${t.id}</small> ${esc(t.title)}</a></h2><p>${esc(t.excerpt)}</p><div class="ticket-meta"><span>${esc(t.author.avatar)} ${esc(t.author.name)}</span><span>${t.commentCount} Kommentare</span><time datetime="${new Date(t.createdAt).toISOString()}">${ticketDate(t.createdAt)}</time></div></div></article>`).join('') || I18n.html('<div class="ticket-empty"><h2>Hier ist noch Platz für Ideen</h2><p>Für diese Auswahl gibt es keine Tickets. Erstelle ein Ticket oder ändere die Filter.</p></div>')}</div>
     ${pagerHTML({ name: 'ticket', className: 'ticket-pagination', label: I18n.t('Ticket-Seiten'), page: data.page, pages: data.pages })}
     <div class="ticket-admin-bar">${ticketAdminHTML(data)}</div>`;
 }
 function ticketDetailHTML(data) {
   const t = data.ticket;
-  return I18n.html`<a class="ticket-back" href="#tickets">← Alle Tickets</a><article class="ticket-detail"><div class="ticket-badges">${ticketBadge(t, data)}</div><h1><small>#${t.id}</small> ${esc(t.title)}</h1><div class="ticket-meta"><span>${esc(t.author.avatar)} ${esc(t.author.name)}</span><span>Erstellt ${ticketDate(t.createdAt)}</span><span>Geändert ${ticketDate(t.updatedAt)}</span></div><p class="ticket-description">${esc(t.description)}</p><div class="ticket-detail-actions">${ticketVote(t)}<a class="btn" href="/api/tickets/${t.id}/export.md" download>Ticket als Markdown</a>${t.canEdit ? I18n.html`<button type="button" class="btn" data-ticket-edit="${t.id}">Ticket bearbeiten</button>` : ''}${t.canDelete ? I18n.html`<button type="button" class="btn btn-danger" data-ticket-delete="${t.id}">Ticket löschen</button>` : ''}</div></article>
+  return I18n.html`<a class="ticket-back" href="#tickets">← Alle Tickets</a><article class="ticket-detail"><div class="ticket-badges">${ticketBadge(t, data)}</div><h1><small>#${t.id}</small> ${esc(t.title)}</h1><div class="ticket-meta"><span>${esc(t.author.avatar)} ${esc(t.author.name)}</span><span>Erstellt ${ticketDate(t.createdAt)}</span><span>Geändert ${ticketDate(t.updatedAt)}</span></div><p class="ticket-description">${esc(t.description)}</p><div class="ticket-detail-actions">${ticketVote(t)}<a class="btn" href="${ticketExport(`/${t.id}`)}" download>Ticket als Markdown</a>${t.canEdit ? I18n.html`<button type="button" class="btn" data-ticket-edit="${t.id}">Ticket bearbeiten</button>` : ''}${t.canDelete ? I18n.html`<button type="button" class="btn btn-danger" data-ticket-delete="${t.id}">Ticket löschen</button>` : ''}</div></article>
     ${data.viewer.admin ? I18n.html`<form class="ticket-status-form" id="ticket-status-form" data-id="${t.id}"><label class="field"><span>Status verwalten</span><select class="input" name="status" aria-label="Status verwalten">${ticketOptions(data.statuses, t.status)}</select></label><button class="btn btn-brass" type="submit">Status übernehmen</button></form>` : ''}
-    ${t.history.length ? I18n.html`<details class="ticket-history"><summary>Statusverlauf (${t.history.length})</summary><ul>${t.history.map((h) => `<li>${esc(data.statuses[h.from])} → <b>${esc(data.statuses[h.to])}</b><small>${esc(h.by)} · ${ticketDate(h.at)}</small></li>`).join('')}</ul></details>` : ''}
+    ${t.history.length ? I18n.html`<details class="ticket-history"><summary>Statusverlauf (${t.history.length})</summary><ul>${t.history.map((h) => `<li>${ticketWord(data.statuses[h.from])} → <b>${ticketWord(data.statuses[h.to])}</b><small>${esc(h.by)} · ${ticketDate(h.at)}</small></li>`).join('')}</ul></details>` : ''}
     <section class="ticket-discussion" aria-labelledby="ticket-comments-title"><h2 id="ticket-comments-title">Kommentare (${t.commentCount})</h2><ol>${t.comments.map((c) => `<li><div class="ticket-meta"><b>${esc(c.author.avatar)} ${esc(c.author.name)}</b><time datetime="${new Date(c.at).toISOString()}">${ticketDate(c.at)}</time></div><p>${esc(c.text)}</p>${c.canDelete ? I18n.html`<button class="btn btn-ghost" type="button" data-ticket-comment-delete="${c.id}" data-id="${t.id}">Kommentar löschen</button>` : ''}</li>`).join('') || I18n.html('<li class="hint">Noch keine Kommentare. Was denkst du?</li>')}</ol>
       <form id="ticket-comment-form" data-id="${t.id}"><label class="field"><span>Dein Kommentar</span><textarea class="input" name="text" aria-label="Dein Kommentar" maxlength="2000" rows="4" required>${esc(ticketComments.get(t.id) || '')}</textarea></label><button class="btn btn-brass" type="submit">Kommentar senden</button></form></section><div class="ticket-admin-bar">${ticketAdminHTML(data)}<button type="button" class="btn btn-ghost" data-ticket-refresh>Aktualisieren</button></div>`;
 }
@@ -86,11 +93,11 @@ function openTicketEditor(ticket = null, prefill = null) { // prefill: { type, d
   const data = ticketCache.data;
   if (!profile.name) { openProfile(true); return; }
   const dialog = ticketDialog('ticket-editor', ticket ? 'Ticket bearbeiten' : 'Ticket erstellen');
-  dialog.innerHTML = I18n.html`<form id="ticket-edit-form" data-id="${ticket?.id || ''}" data-revision="${ticket?.revision || ''}"><h2 id="ticket-editor-title">${dialog.dataset.title}</h2><p>Beschreibe, was du dir wünschst oder wie sich der Fehler nachvollziehen lässt.</p>
+  dialog.innerHTML = I18n.html`<form id="ticket-edit-form" data-id="${ticket?.id || ''}" data-revision="${ticket?.revision || ''}"><h2 id="ticket-editor-title">${uiText(dialog.dataset.title)}</h2><p>Beschreibe, was du dir wünschst oder wie sich der Fehler nachvollziehen lässt.</p>
     <label class="field"><span>Titel</span><input class="input" name="title" minlength="4" maxlength="100" required value="${esc(ticket?.title || '')}" placeholder="Eine kurze, konkrete Überschrift"></label>
     <div class="ticket-edit-selects"><label class="field"><span>Art</span><select class="input" name="type" aria-label="Art">${ticketOptions(data.types, ticket?.type || prefill?.type || 'idea')}</select></label><label class="field"><span>Spiel</span><select class="input" name="game" aria-label="Spiel">${ticketOptions({ '': 'Allgemein / Hub', ...Object.fromEntries(data.games.map((g) => [g.id, g.name])) }, ticket?.game || '')}</select></label></div>
     <label class="field"><span>Beschreibung</span><textarea class="input" name="description" aria-label="Beschreibung" minlength="10" maxlength="4000" rows="8" required placeholder="Was soll passieren? Was passiert stattdessen?">${esc(ticket?.description ?? prefill?.description ?? '')}</textarea></label>
-    <p class="error" id="ticket-edit-error" role="alert"></p><div class="dlg-actions"><button type="button" class="btn btn-ghost" data-ticket-close>Abbrechen</button><button class="btn btn-brass" type="submit">${ticket ? 'Änderungen speichern' : 'Ticket erstellen'}</button></div></form>`;
+    <p class="error" id="ticket-edit-error" role="alert"></p><div class="dlg-actions"><button type="button" class="btn btn-ghost" data-ticket-close>Abbrechen</button><button class="btn btn-brass" type="submit">${I18n.t(ticket ? 'Änderungen speichern' : 'Ticket erstellen')}</button></div></form>`;
   dialog.showModal(); dialog.querySelector('[name="title"]').focus();
 }
 function openTicketAdmin() {
@@ -103,7 +110,7 @@ async function ticketAction(button, action) {
   if (button.disabled) return;
   button.disabled = true;
   try { await action(); }
-  catch (e) { toast(e.message, true); }
+  catch (e) { toast(errorText(e), true); }
   finally { if (button.isConnected) button.disabled = false; }
 }
 document.addEventListener('click', async (e) => {
@@ -150,6 +157,6 @@ document.addEventListener('submit', async (e) => {
     } else if (f.id === 'ticket-comment-form') { await profileRequest(`/api/tickets/${f.dataset.id}/comments`, 'POST', values); ticketComments.delete(Number(f.dataset.id)); }
     else if (f.id === 'ticket-status-form') await profileRequest(`/api/tickets/${f.dataset.id}`, 'PATCH', { status: values.status, revision: ticketCache.data.ticket.revision });
     await loadTickets(true);
-  } catch (e) { if (error) error.textContent = e.message; else toast(e.message, true); }
+  } catch (e) { if (error) error.textContent = errorText(e); else toast(errorText(e), true); }
   finally { if (button.isConnected) button.disabled = false; }
 });

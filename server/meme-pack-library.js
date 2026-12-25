@@ -3,12 +3,13 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 import { CARDS } from '../games/meme-duell/catalog.js';
+import { refused } from './refused.js';
 
 const catalogUrl = 'https://api.imgflip.com/get_memes';
 const day = 86400000;
 const maxPacks = 50;
 const motifs = new Set(CARDS.map(card => card.template));
-const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
+const fail = (message, status = 400) => { throw refused(status, message); };
 const clean = (value, max) => typeof value === 'string' && value.length <= max
   ? value.trim().replace(/\s+/g, ' ') : '';
 const textPair = (a, b, max) => [clean(a, max), clean(b, max)];

@@ -117,7 +117,7 @@ test.describe('Adminseite (ADMIN-GAMES-02)', () => {
     try {
       const section = admin.locator('#mod-players');
       await expect(section.locator('#players tbody tr').first()).toBeVisible();
-      await expect(section.locator('#player-count')).toContainText('Konten');
+      await expect(section.locator('#player-count')).toHaveText(/^\d+ von \d+ Kont(o|en)$/);
       const first = section.locator('#players tbody tr').first();
       const gid = (await first.locator('code').textContent()).trim();
       await first.locator('input[data-pick]').check();

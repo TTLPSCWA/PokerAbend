@@ -5,7 +5,7 @@ import { fitsWidth } from './screens.js';
 import { hostRoom } from './table.js';
 async function start(page,app,id){
  await hostRoom(page,app,id,{bots:1,start:true});
- await page.evaluate(()=>window.gameRulesReady);await page.evaluate(()=>I18n.select('en'));
+ await page.evaluate(()=>I18n.select('en'));
 }
 test('Release regression: Kniffel score labels and kept dice switch from German to English in the running game',async({page,app})=>{
  await start(page,app,'kniffel');await expect(page.locator('.kn-sheet')).toContainText('Ones');await expect(page.locator('.kn-sheet')).toContainText('Upper total');await expect(page.locator('.kn-sheet')).not.toContainText('Einser');

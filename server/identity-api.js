@@ -3,6 +3,8 @@
 import express from 'express';
 import { rejectUnsafeWrite, clientIp, limiter } from './security.js';
 import { GUEST_COOKIE, LINK_CODE_MINUTES } from './identity.js';
+import { explain, refused } from './refused.js';
+import { msg } from '../public/message.js';
 
 const MAX_CLAIMS_PER_ACCOUNT = 10;
 
@@ -63,7 +65,7 @@ export function createIdentityAPI({ identity, accounts, leaderboard, secure = ()
     if (!claimHits.hit(ip)) return res.status(429).json({ error: 'Zu viele Versuche. Bitte warte ein paar Minuten' });
     const a = mine(req);
     if (typeof req.body.name !== 'string' || !req.body.name.trim() || req.body.name.length > 16) return res.status(400).json({ error: 'Bitte einen alten Namen wählen' });
-    if (claimed(a.id).length >= MAX_CLAIMS_PER_ACCOUNT) return res.status(409).json({ error: `Du kannst höchstens ${MAX_CLAIMS_PER_ACCOUNT} alte Namen übernehmen` });
+    if (claimed(a.id).length >= MAX_CLAIMS_PER_ACCOUNT) return res.status(409).json(explain(refused(409, msg`Du kannst höchstens ${MAX_CLAIMS_PER_ACCOUNT} alte Namen übernehmen`)));
     const result = leaderboard.claim(req.body.name, a.id, a.name);
     if (!result.ok) return res.status(409).json({ error: result.error });
     accounts.audit('Statistik übernommen', `${a.gameId}: ${result.name}`);
@@ -76,7 +78,7 @@ export function createIdentityAPI({ identity, accounts, leaderboard, secure = ()
       return res.status(error.status).json({ code: error.code, error: error.message });
     }
     const status = error.status >= 400 && error.status < 500 ? error.status : 500;
-    res.status(status).json({ error: error.type === 'entity.parse.failed' ? 'Ungültiges JSON' : status === 500 ? 'Das hat nicht geklappt' : error.message });
+    res.status(status).json(error.type === 'entity.parse.failed' ? { error: 'Ungültiges JSON' } : status === 500 ? { error: 'Das hat nicht geklappt' } : explain(error));
   });
   return router;
 }

@@ -81,7 +81,7 @@
       '<div class="td-controls kn-3d-angles" id="kniffel-3d-angles" hidden>' +
       '<button type="button" class="btn btn-sm" data-g="home3d">'+tx('Ausgangsposition','Reset view')+'</button>' +
       '<button type="button" class="btn btn-sm" data-g="near3d">'+tx('Nahansicht','Close-up')+'</button>' +
-      '<label class="td-quality">'+tx('Grafik','Graphics')+' <select class="input" data-3d-quality><option value="auto">Auto</option>'+
+      '<label class="td-quality">'+tx('Grafik','Graphics')+' <select class="input" data-3d-quality><option value="auto">'+tx('Automatisch','Automatic')+'</option>'+
       '<option value="high">'+tx('Hoch','High')+'</option><option value="medium">'+tx('Mittel','Medium')+'</option>'+
       '<option value="low">'+tx('Sparsam','Low')+'</option></select></label>'+
       '<a class="td-credit" href="/assets/3d/credits.html" target="_blank" rel="noopener">'+tx('Grafiknachweise','Asset credits')+'</a>'+

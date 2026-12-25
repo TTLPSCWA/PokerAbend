@@ -83,6 +83,9 @@ test('Admin-Anmeldung schützt Status, Bearbeiten, Export und Moderation; Konfli
   assert.equal(exported.status, 200); assert.match(exported.headers.get('content-disposition'), /attachment.*\.md/);
   assert.match(exported.headers.get('content-type'), /text\/markdown/);
   const md = await exported.text(); assert.ok(md.includes('In Arbeit') && md.includes('Eine neue Ergänzung'));
+  const english = await (await anna.request(`/api/tickets/${id}/export.md?lang=en`)).text(); // dieselbe Datei mit englischen Beschriftungen
+  assert.match(english, /- Type: (?:Idea|Bug)\n- Status: In progress\n- Game: /); assert.match(english, /### Comments\n\n[^]*Eine neue Ergänzung[^]*### Status history\n\n- \S+ · New → In progress/);
+  assert.doesNotMatch(english, /- (?:Art|Spiel|Autor|Stimmen|Erstellt|Aktualisiert):|### (?:Kommentare|Statusverlauf)|In Arbeit/);
   assert.ok(!md.includes(decodeURIComponent(anna.jar.pa_ticket_visitor)));
   assert.equal((await anna.request('/api/tickets?status=progress')).status, 200);
 });

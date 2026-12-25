@@ -1,7 +1,8 @@
 import express from 'express';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { parseCookies, rejectUnsafeWrite, clientIp, limiter } from './security.js';
-import { createTicketStore, ticketError, TICKET_STATUS, TICKET_TYPES } from './tickets.js';
+import { createTicketStore, TICKET_STATUS, TICKET_TYPES } from './tickets.js';
+import { explain, refused } from './refused.js';
 
 const VISITOR = 'pa_ticket_visitor', ADMIN = 'pa_ticket_admin';
 const equal = (a, b) => {
@@ -35,7 +36,7 @@ export function createTicketAPI({ dir, games, secret, adminPassword = '', secure
   };
   const limit = (name, req) => {
     const key = clientIp(req, trustProxy);
-    if (!limits[name].hit(key)) throw ticketError(429, 'Zu viele Anfragen. Bitte versuche es später erneut');
+    if (!limits[name].hit(key)) throw refused(429, 'Zu viele Anfragen. Bitte versuche es später erneut');
   };
   let store, unavailable = false;
   try { store = createTicketStore({ dir, games: games.map((g) => g.id) }); }
@@ -66,11 +67,11 @@ export function createTicketAPI({ dir, games, secret, adminPassword = '', secure
   });
   const call = (fn) => (req, res, next) => { try { fn(req, res); } catch (e) { next(e); } };
   router.post('/admin/login', call((req, res) => {
-    if (!adminPassword) throw ticketError(503, 'Die Verwaltung ist noch nicht eingerichtet');
+    if (!adminPassword) throw refused(503, 'Die Verwaltung ist noch nicht eingerichtet');
     const ip = clientIp(req, trustProxy);
-    if (limits.login.blocked(ip)) throw ticketError(429, 'Zu viele Anmeldeversuche. Bitte später erneut versuchen');
+    if (limits.login.blocked(ip)) throw refused(429, 'Zu viele Anmeldeversuche. Bitte später erneut versuchen');
     const input = createHash('sha256').update(typeof req.body.password === 'string' ? req.body.password : '').digest('hex');
-    if (!equal(input, passwordHash)) { limits.login.hit(ip); throw ticketError(401, 'Das Admin-Passwort stimmt nicht'); }
+    if (!equal(input, passwordHash)) { limits.login.hit(ip); throw refused(401, 'Das Admin-Passwort stimmt nicht'); }
     limits.login.reset(ip);
     res.append('Set-Cookie', cookie(req, ADMIN, issue(ADMIN, 8), 8 * 3600));
     res.json({ ok: true });
@@ -98,10 +99,10 @@ export function createTicketAPI({ dir, games, secret, adminPassword = '', secure
   router.use((err, _req, res, _next) => {
     const status = err.status >= 400 && err.status < 600 ? err.status : 500;
     if (status === 500) console.error('Ticket-Board:', err.message);
-    res.status(status).json({ error: status === 413 ? 'Die Anfrage ist zu groß' : status === 500 ? 'Die Änderung konnte nicht gespeichert werden. Bitte versuche es später erneut' : err.type === 'entity.parse.failed' ? 'Ungültiges JSON' : err.message });
+    res.status(status).json(status === 413 ? { error: 'Die Anfrage ist zu groß' } : status === 500 ? { error: 'Die Änderung konnte nicht gespeichert werden. Bitte versuche es später erneut' } : err.type === 'entity.parse.failed' ? { error: 'Ungültiges JSON' } : explain(err));
   });
   // Verwaltung über /admin (V2-17): eigener Akteur, kein Cookie-Zugang
-  const must = () => { if (!store) throw ticketError(503, 'Die Ticket-Datei ist nicht lesbar'); return store; };
+  const must = () => { if (!store) throw refused(503, 'Die Ticket-Datei ist nicht lesbar'); return store; };
   const admin = {
     markdown: (query, id) => must().markdown(query, id),
     list: (query = {}) => ({ ...must().list({ sort: 'updated', ...query }, ADMIN_ACTOR), statuses: TICKET_STATUS, types: TICKET_TYPES }),

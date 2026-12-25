@@ -1,10 +1,11 @@
 // Lesende Schnittstellen zu Ergebnissen: Abzeichen, Abend-Rückblicke, Bestenliste und Rangliste. Der Zugang wird vorher in server/index.js geprüft.
 import { DEFAULT_GAME } from '../games/index.js';
 import { RANK_PERIODS } from './leaderboard.js';
-import { reviewMarkdown } from './evening-reviews.js';
+import { reviewMarkdown } from '../public/review-text.js';
 import { noStore } from './security.js';
+import { explain } from './refused.js';
 
-const failed = (res, error) => res.status(error.status || 500).json({ error: error.message });
+const failed = (res, error) => res.status(error.status || 500).json(explain(error));
 
 /** Reihenfolge der Bestenliste: Siege, dann Siegquote, dann Punkte. Zählen wenige Punkte, gilt der Schnitt je Partie. */
 export const byRank = (lowWins) => (a, b) => b.wins - a.wins || b.wins / b.played - a.wins / a.played
@@ -36,8 +37,8 @@ export function mountResultsAPI(app, { accounts, achievements, leaderboard, revi
   app.get('/api/evenings/:id', archive, (req, res) => { try { res.json(reviews.get(req.params.id)); } catch (error) { failed(res, error); } });
   app.get('/api/evenings/:id/export', archive, (req, res) => {
     try {
-      const review = reviews.get(req.params.id);
-      res.attachment(`spieleabend-${review.id}.md`).type('text/markdown; charset=utf-8').send(reviewMarkdown(review));
+      const review = reviews.get(req.params.id), text = reviewMarkdown(review); // erst der Text, dann die Kopfzeilen: Ein Fehler ist keine Datei
+      res.attachment(`spieleabend-${review.id}.md`).type('text/markdown; charset=utf-8').send(text);
     } catch (error) { failed(res, error); }
   });
 

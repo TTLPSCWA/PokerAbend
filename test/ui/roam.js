@@ -1,9 +1,11 @@
 // Ein Roboter spielt mit: Er drückt irgendetwas Bedienbares und meldet jeden Bildschirm, auf dem etwas Neues zu sehen ist.
 // So kommen auch Phasen und Zustände dran, die es am Anfang einer Partie noch nicht gibt.
+/** Was der Roboter in Felder schreibt */
+export const TYPED = ['Apfel', 'Boot', 'Zebra', 'Haus'];
 const AREAS = '#game-root :is(#kg-main, #kg-dock, #dock, .table-wrap)';
 
 /** Einmal etwas drücken. Die Zufallszahlen kommen vom Test, damit sich ein Lauf mit seinem Startwert wiederholen lässt. */
-const press = ({ areas, dice }) => {
+const press = ({ areas, dice, typed }) => {
   let at = 0;
   const random = () => dice[at++ % dice.length], one = (list) => list[Math.floor(random() * list.length)];
   const usable = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getClientRects().length && !e.matches(':disabled') && !e.closest('[inert]');
@@ -14,7 +16,7 @@ const press = ({ areas, dice }) => {
   }
   for (const field of document.querySelectorAll(`${areas} :is(input[type=text], input:not([type]), input[type=number], textarea)`)) {
     if (!usable(field) || field.value) continue;
-    field.value = field.type === 'number' || field.inputMode === 'numeric' ? String(Math.ceil(random() * 90)) : one(['Apfel', 'Boot', 'Zebra', 'Haus']);
+    field.value = field.type === 'number' || field.inputMode === 'numeric' ? String(Math.ceil(random() * 90)) : one(typed);
     for (const type of ['input', 'change']) field.dispatchEvent(new Event(type, { bubbles: true }));
   }
   const leaves = /verlassen|leave|anhalten|pause/i;
@@ -38,7 +40,7 @@ const front = () => {
 };
 
 export async function roam(page, { seconds, random, onScreen, others = [] }) {
-  const known = new Set(), end = Date.now() + seconds * 1000, dice = () => ({ areas: AREAS, dice: Array.from({ length: 12 }, random) });
+  const known = new Set(), end = Date.now() + seconds * 1000, dice = () => ({ areas: AREAS, typed: TYPED, dice: Array.from({ length: 12 }, random) });
   let screens = 0;
   while (Date.now() < end) {
     const now = await page.evaluate(parts, AREAS), fresh = now.some((part) => !known.has(part));

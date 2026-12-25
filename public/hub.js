@@ -151,7 +151,7 @@ function navHTML() {
   const badge = n ? I18n.html`<span class="badge" aria-label="${n} offene${n === 1 ? 'r' : ''} Tisch${n === 1 ? '' : 'e'}">${n}</span>` : '';
   const games = libraryGames();
   return `${item('#start', 'start', I18n.t('Start'))}${item('#spiele', 'spiele', I18n.t('Spielebibliothek'))}${show('tables', item('#tische', 'tische', I18n.t('Offene Tische'), badge))}${show('favorites', item('#favoriten', 'favoriten', I18n.t('Favoriten')))}${show('planning', item('#planung', 'planung', I18n.t('Abend planen')))}${show('leaderboard', item('#bestenliste', 'bestenliste', I18n.t('Bestenliste')))}${show('achievements', item('#erfolge', 'erfolge', I18n.t('Erfolge & Abzeichen')))}${show('reviews', item('#rueckblick', 'rueckblick', I18n.t('Rückblick')))}${show('roadmap', item('#roadmap', 'roadmap', 'Roadmap'))}${show('tickets', item('#tickets', 'tickets', 'Tickets'))}${item('#einstellungen', 'einstellungen', I18n.t('Einstellungen'))}
-    ${GAME_CATEGORIES.some(([id]) => catShown(id)) ? `<details class="side-categories" ${route.sub && route.page === 'spiele' ? 'open' : ''}><summary class="nav-item">${ico(ICONS.karten)}<span class="side-label">Spielarten</span></summary>
+    ${GAME_CATEGORIES.some(([id]) => catShown(id)) ? `<details class="side-categories" ${route.sub && route.page === 'spiele' ? 'open' : ''}><summary class="nav-item">${ico(ICONS.karten)}<span class="side-label">${I18n.t('Spielarten')}</span></summary>
     ${GAME_CATEGORIES.filter(([id]) => catShown(id)).map(([id, title]) => item(`#spiele/${id}`, id, title, I18n.html`<span class="count side-label" aria-label="${games.filter((g) => (g.category || 'karten') === id).length} Spiele">${games.filter((g) => (g.category || 'karten') === id).length}</span>`)).join('')}</details>` : ''}`;
 }
 // Die Navigation steht dreimal auf der Seite: Seitenleiste, Leiste unten (Handy) und Menü.
@@ -290,7 +290,7 @@ function openHost(id) {
       <div><h2 id="host-title">${uiText(g.name)} hosten</h2>
       <p class="host-meta">${uiText(catTitle(g.category))} · ${esc(playersText(g))} · ca. ${g.duration} Min.</p></div>
       <p>${uiText(g.description)}</p>
-      ${(g.variants || []).length > 1 ? I18n.html`<label class="field"><span>Spielvariante</span><select class="input" id="host-variant">${g.variants.map((v) => I18n.html`<option value="${v.id}">${esc(v.name)} · ${v.minPlayers}–${v.maxPlayers} Spieler</option>`).join('')}</select></label>` : ''}
+      ${(g.variants || []).length > 1 ? I18n.html`<label class="field"><span>Spielvariante</span><select class="input" id="host-variant">${g.variants.map((v) => I18n.html`<option value="${v.id}">${uiText(v.name)} · ${v.minPlayers}–${v.maxPlayers} Spieler</option>`).join('')}</select></label>` : ''}
       ${unoVariantPreviewsHTML(g.id, g.variants || [])}${createChoicesHTML(g)}${kniffelSetupHTML(g)}
       ${(g.createFields || []).length ? `<div class="host-fields">${g.createFields.map((f) => `<label class="field"><span>${uiText(f.label)}</span>
         <input data-cf="${esc(f.key)}" ${f.variants ? `data-cf-variants="${esc(f.variants.join(' '))}"` : ''} type="${f.type === 'number' ? 'number' : 'text'}" ${f.min !== undefined ? `min="${f.min}"` : ''} ${f.step ? `step="${f.step}"` : ''} value="${esc(f.value)}"></label>`).join('')}</div>` : ''}
@@ -366,7 +366,7 @@ function pageStart() {
     <div class="home-layout"><div class="home-primary">
       ${gamesPreviewHTML()}
       ${show('recent', localGamesHTML('recent'))}
-      ${show('tables', `<section class="hub-block home-panel live-tables"><div class="hub-block-head"><h2>Am Tisch zusammenkommen</h2><a href="#tische">Alle Tische →</a></div><div data-tables="2">${tablesBlockHTML(2)}</div></section>`)}
+      ${show('tables', I18n.html`<section class="hub-block home-panel live-tables"><div class="hub-block-head"><h2>Am Tisch zusammenkommen</h2><a href="#tische">Alle Tische →</a></div><div data-tables="2">${tablesBlockHTML(2)}</div></section>`)}
       ${eveningLinksHTML()}
     </div><aside class="home-secondary" aria-label="Deine Runde">
       ${show('favorites', localGamesHTML('favorites'))}
@@ -579,12 +579,12 @@ function tableCardHTML(t, mine = false) {
   const actions = mine ? I18n.html`<button type="button" class="btn btn-brass" data-join="${esc(t.code)}">Zurück an den Tisch</button>`
     : free > 0 ? I18n.html`<button type="button" class="btn btn-brass" data-join="${esc(t.code)}" data-mode="sit">Dazusetzen</button><button type="button" class="btn btn-ghost" data-join="${esc(t.code)}" data-mode="watch">Zuschauen</button>`
       : I18n.html`<button type="button" class="btn btn-brass" data-join="${esc(t.code)}" data-mode="watch">Zuschauen</button>`;
-  return I18n.html`<article class="table-card cat-${esc(t.category)}${mine ? ' mine' : ''}" aria-label="${esc(t.gameName)}, Tisch ${esc(t.code)}">
+  return I18n.html`<article class="table-card cat-${esc(t.category)}${mine ? ' mine' : ''}" aria-label="${serverText(t.gameName)}, Tisch ${esc(t.code)}">
       <header><span class="tc-cat">${mine ? I18n.t('Dein Tisch') : esc(CAT_NAME[t.category] || '')}</span><span class="tc-code">${esc(t.code)}</span></header>
-      <h3>${esc(t.gameName)}</h3>
+      <h3>${serverText(t.gameName)}</h3>
       <p class="tc-host">Host: ${esc(t.host?.avatar || '')} ${esc(t.host?.name || '?')}</p>
       <ul class="tc-seats" aria-label="Am Tisch">${seats || I18n.html('<li class="tc-empty">Noch niemand sitzt</li>')}</ul>
-      <p class="tc-meta"><b>${t.seats.length} von ${t.max}</b> Plätzen belegt · ${esc(t.status)}${t.watchers ? I18n.html` · ${t.watchers} schau${t.watchers === 1 ? 't' : 'en'} zu` : ''}</p>
+      <p class="tc-meta"><b>${t.seats.length} von ${t.max}</b> Plätzen belegt · ${esc(messageText({ text: t.status, m: t.m }))}${t.watchers ? I18n.html` · ${t.watchers} schau${t.watchers === 1 ? 't' : 'en'} zu` : ''}</p>
       <div class="tc-actions">${actions}</div></article>`;
 }
 // limit 0 = alle
@@ -693,7 +693,7 @@ function pubRoadmapBodyHTML() {
   return publicRoadmap.sections.map((s) => {
     const list = s.entries.filter((e) => publicRoadmapFilter === 'alle' || e.area === publicRoadmapFilter);
     const empty = !s.entries.length ? (s.empty ? pubPick(s.empty) : I18n.t('Hier ist gerade nichts eingetragen.')) : I18n.t('Für diesen Filter gibt es hier keine Einträge.');
-    return I18n.html`<section class="hub-block home-panel pubroad-section pubroad-${esc(s.id)}" aria-labelledby="pubroad-${esc(s.id)}"><div class="hub-block-head"><h2 id="pubroad-${esc(s.id)}">${esc(pubPick(s.title))}</h2><span class="pubroad-count" aria-label="${list.length} ${I18n.t('Einträge')}">${list.length}</span></div><p class="local-note">${esc(pubPick(s.hint))}</p>
+    return I18n.html`<section class="hub-block home-panel pubroad-section pubroad-${esc(s.id)}" aria-labelledby="pubroad-${esc(s.id)}"><div class="hub-block-head"><h2 id="pubroad-${esc(s.id)}">${esc(pubPick(s.title))}</h2><span class="pubroad-count" aria-label="${I18n.count(list.length, 'Einträge', 'entry|entries')}">${list.length}</span></div><p class="local-note">${esc(pubPick(s.hint))}</p>
       ${list.length ? `<ul class="pubroad-list">${list.map((e) => `<li class="pubroad-card"><h3>${esc(pubPick(e.title))}</h3><p>${esc(pubPick(e.text))}</p><p class="pubroad-meta"><span>${esc(I18n.t(areaLabel[e.area] || e.area))}</span>${e.version ? `<span>${I18n.t('Version')} ${esc(e.version)}</span>` : ''}${e.period ? `<span>${esc(e.period)}</span>` : ''}</p>${e.reason ? `<p class="pubroad-reason"><b>${I18n.t('Grund')}:</b> ${esc(pubPick(e.reason))}</p>` : ''}</li>`).join('')}</ul>` : `<p class="pubroad-empty hint">${esc(empty)}</p>`}</section>`;
   }).join('');
 }
@@ -719,15 +719,15 @@ function pageRoadmapLegacy() {
     <div id="roadmap-body">${roadmapBodyHTML()}</div>`;
 }
 function roadmapBodyHTML() {
-  if (!roadmapData) return roadmapError ? I18n.html`<p role="alert">${esc(roadmapError)}</p><button type="button" class="btn" data-roadmap-retry>Erneut versuchen</button>` : I18n.html('<p role="status">Roadmap wird geladen …</p>');
+  if (!roadmapData) return roadmapError ? I18n.html`<p role="alert">${serverText(roadmapError)}</p><button type="button" class="btn" data-roadmap-retry>Erneut versuchen</button>` : I18n.html('<p role="status">Roadmap wird geladen …</p>');
   const matches = (p) => roadmapFilter === 'alle' || p.art === roadmapFilter || roadmapFilter === 'funktion' && ['discord', 'betrieb'].includes(p.art);
   const open = store.get('poker:roadmapOpen', {});
   const card = (e, points) => {
     const done = e.punkte.filter((p) => p.erledigt).length, total = e.punkte.length;
     return `<article class="roadmap-card ${e.stufe === 'jetzt' ? 'current' : ''}" aria-labelledby="roadmap-${esc(e.id)}">
       <h3 id="roadmap-${esc(e.id)}">${uiText(e.titel)}</h3>${e.datum ? `<time datetime="${e.datum}">${new Date(e.datum + 'T12:00:00').toLocaleDateString(I18n.locale)}</time>` : ''}<p>${uiText(e.satz)}</p>
-      ${total > 1 ? I18n.html`<div class="roadmap-progress"><span>${done} von ${total} erledigt</span><progress max="${total}" value="${done}" aria-label="Fortschritt: ${esc(e.titel)}"></progress></div>` : ''}
-      <ul class="roadmap-points">${points.map((p) => `<li>${p.art === 'spiel' && p.spiel ? I18n.html`<button type="button" class="roadmap-point" data-plan="${esc(p.id)}" aria-label="${esc(p.titel)}: Beschreibung und Regeln">` : '<div class="roadmap-point">'}
+      ${total > 1 ? I18n.html`<div class="roadmap-progress"><span>${done} von ${total} erledigt</span><progress max="${total}" value="${done}" aria-label="Fortschritt: ${uiText(e.titel)}"></progress></div>` : ''}
+      <ul class="roadmap-points">${points.map((p) => `<li>${p.art === 'spiel' && p.spiel ? I18n.html`<button type="button" class="roadmap-point" data-plan="${esc(p.id)}" aria-label="${uiText(p.titel)}: Beschreibung und Regeln">` : '<div class="roadmap-point">'}
         <span class="roadmap-art" aria-hidden="true">${p.spiel?.art || ico(ART_ICON[p.art])}</span><span><b>${uiText(p.titel)}</b><small>${I18n.t(ART_LABEL[p.art])}${p.erledigt ? I18n.t(' · Erledigt ✓') : ''}</small><span>${uiText(p.text)}</span></span>
         ${p.art === 'spiel' && p.spiel ? '</button>' : '</div>'}</li>`).join('')}</ul></article>`;
   };
@@ -737,7 +737,7 @@ function roadmapBodyHTML() {
     if (!list.length) return '';
     const content = `<div class="roadmap-cards">${list.map(([e, points]) => card(e, points)).join('')}</div>`;
     return ['spaeter', 'gross', 'erledigt'].includes(stage)
-      ? `<details class="roadmap-stage" data-roadmap-stage="${stage}" ${open?.[stage] === true ? 'open' : ''}><summary>${I18n.t(title)}<span>${list.length} ${list.length === 1 ? 'Etappe' : 'Etappen'}</span></summary>${content}</details>`
+      ? `<details class="roadmap-stage" data-roadmap-stage="${stage}" ${open?.[stage] === true ? 'open' : ''}><summary>${I18n.t(title)}<span>${I18n.html`${list.length} Etappe${list.length === 1 ? '' : 'n'}`}</span></summary>${content}</details>`
       : `<section class="roadmap-stage"><h2>${I18n.t(title)}</h2>${content}</section>`;
   }).join('');
   return html || I18n.html('<p class="hint">Zu diesem Filter gibt es noch keine Einträge.</p>');
@@ -777,7 +777,7 @@ function presenceHTML() {
   const me = (typeof Identity !== 'undefined' && Identity.gameId) || profile.name.trim().toLowerCase(); // Personen laufen über die Game-ID, Clients ohne Konto über den Namen
   const recentlySeen = hubPresence.recent.filter((p) => Date.now() - p.at < 86400000);
   const people = [...hubPresence.online].sort((a, b) => (b.key === me) - (a.key === me) || a.name.localeCompare(b.name, 'de'));
-  const status = p => I18n.language !== 'en' ? p.status : p.kind === 'home' ? 'In the hub' : p.kind === 'away' ? 'Away' : !p.game ? 'At a private table' : `${p.kind==='lobby'?'In lobby:':p.kind==='playing'?'Playing':'Watching'} ${account.games.find(g=>g.id===p.game)?.name || p.game}`;
+  const status = p => I18n.language !== 'en' ? p.status : p.kind === 'home' ? 'In the hub' : p.kind === 'away' ? 'Away' : !p.game ? 'At a private table' : `${p.kind==='lobby'?'In lobby:':p.kind==='playing'?'Playing':'Watching'} ${I18n.t(account.games.find(g=>g.id===p.game)?.name || p.game)}`;
   const list = `<ul class="presence-list">${people.map((p) => `<li data-presence-person="${esc(p.key)}" data-presence-kind="${esc(p.kind)}"><span class="presence-avatar" aria-hidden="true">${esc(p.avatar)}</span><div><b>${profileLink(p.key, p.name)}${p.key === me ? I18n.t(' (du)') : ''}</b><small>${esc(status(p))}</small></div>
     ${p.code && p.key !== me ? I18n.html`<div class="presence-actions">${p.canJoin ? `<button type="button" class="btn btn-brass" data-join="${esc(p.code)}" data-mode="sit">${I18n.content('Beitreten','Join')}</button>` : ''}<button type="button" class="btn btn-ghost" data-join="${esc(p.code)}" data-mode="watch">Zuschauen</button></div>` : ''}</li>`).join('')}</ul>`;
   const recent = I18n.html`<details class="presence-recent" data-presence-details="recent"><summary>Zuletzt online (${recentlySeen.length})</summary><ul class="presence-list">${recentlySeen.map((p) => `<li><span class="presence-avatar" aria-hidden="true">${esc(p.avatar)}</span><div><b>${profileLink(p.key, p.name)}</b><small><time datetime="${new Date(p.at).toISOString()}">${relativeSeen(p.at)}</time></small></div></li>`).join('') || I18n.html('<li>Noch niemand in den letzten 24 Stunden.</li>')}</ul></details>`;

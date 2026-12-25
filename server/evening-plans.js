@@ -7,16 +7,17 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { cleanName, cleanText } from './security.js';
 import { AVATARS } from './base-room.js';
+import { refused } from './refused.js';
+import { msg } from '../public/message.js';
 
 export const PLAN_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-export const planError = (status, message) => Object.assign(new Error(message), { status });
-const fail = (message) => { throw planError(400, message); };
+const fail = (message) => { throw refused(400, message); };
 const validActor = (a) => {
   if (!a || !/^[a-f0-9]{32}$/.test(a.id || '') || typeof a.name !== 'string' || !cleanName(a.name)) fail('Lege zuerst deinen Namen im Profil fest');
   return { id: a.id, name: cleanName(a.name), avatar: AVATARS.includes(a.avatar) ? a.avatar : '🦉', ...(typeof a.gameId === 'string' && GAME_ID.test(a.gameId) ? { gameId: a.gameId } : {}) }; // V2-07: gameId nur zur Anzeige
 };
 const text = (v, max, min = 0) => {
-  if (typeof v !== 'string' || v.length > max || cleanText(v, max).length < min) fail(`Bitte ${min} bis ${max} Zeichen eingeben`);
+  if (typeof v !== 'string' || v.length > max || cleanText(v, max).length < min) fail(msg`Bitte ${min} bis ${max} Zeichen eingeben`);
   return v.replace(/\r\n?/g, '\n').split('\n').map((s) => cleanText(s, max)).join('\n').trim();
 };
 const atomic = (file, state) => writeFileAtomic(file, JSON.stringify(state), { mode: 0o600 });
@@ -27,7 +28,7 @@ export function createPlanStore({ dir, games, now = Date.now, persist = atomic }
   const file = join(dir, 'evening-plans.json');
   let state = { version: 1, plans: [] };
   function gameIds(ids, max) {
-    if (!Array.isArray(ids) || ids.length > max || !unique(ids) || ids.some((id) => typeof id !== 'string' || !catalog.has(id))) fail(`Wähle höchstens ${max} unterschiedliche verfügbare Spiele`);
+    if (!Array.isArray(ids) || ids.length > max || !unique(ids) || ids.some((id) => typeof id !== 'string' || !catalog.has(id))) fail(msg`Wähle höchstens ${max} unterschiedliche verfügbare Spiele`);
     return [...ids];
   }
   function answers(data, p) {
@@ -58,9 +59,9 @@ export function createPlanStore({ dir, games, now = Date.now, persist = atomic }
     try { const data = JSON.parse(readFileSync(file, 'utf8')); validateSaved(data); state = data; }
     catch { throw new Error('Planungsdatei ist nicht lesbar; vorhandene Datei bleibt erhalten'); }
   }
-  const get = (id, source = state) => { const p = source.plans.find((p) => p.id === id); if (!p) throw planError(404, 'Planung nicht gefunden'); return p; };
-  const own = (p, actor) => { if (p.owner.id !== actor?.id) throw planError(403, 'Nur der Ersteller darf diese Planung verwalten'); };
-  const open = (p) => { if (p.status !== 'open') throw planError(409, 'Die Abstimmung ist geschlossen'); };
+  const get = (id, source = state) => { const p = source.plans.find((p) => p.id === id); if (!p) throw refused(404, 'Planung nicht gefunden'); return p; };
+  const own = (p, actor) => { if (p.owner.id !== actor?.id) throw refused(403, 'Nur der Ersteller darf diese Planung verwalten'); };
+  const open = (p) => { if (p.status !== 'open') throw refused(409, 'Die Abstimmung ist geschlossen'); };
   const mutate = (id, fn, actor) => {
     const next = structuredClone(state), p = get(id, next); fn(p);
     p.updatedAt = now(); p.revision++;
@@ -91,7 +92,7 @@ export function createPlanStore({ dir, games, now = Date.now, persist = atomic }
       const at = now();
       if (!Array.isArray(data.slots) || !data.slots.length || data.slots.length > 8 || !unique(data.slots) || data.slots.some((n) => !Number.isSafeInteger(n) || n <= at || n > at + 366 * 86400000)) fail('Wähle 1 bis 8 unterschiedliche zukünftige Termine innerhalb eines Jahres');
       const ids = gameIds(data.games ?? [], 30);
-      if (state.plans.length >= 300) throw planError(409, 'Die Planung ist voll. Entferne zuerst eine eigene alte Planung');
+      if (state.plans.length >= 300) throw refused(409, 'Die Planung ist voll. Entferne zuerst eine eigene alte Planung');
       const p = { id: randomUUID(), title, description, owner, private: data.private === true, createdAt: at, updatedAt: at, revision: 1, status: 'open', selected: null,
         slots: [...data.slots].sort((a, b) => a - b).map((at) => ({ id: randomUUID(), at })), games: ids.map((id) => ({ id, by: owner.id })), ballots: [] };
       const next = { version: 1, plans: [...state.plans, p] }; mkdirSync(dir, { recursive: true }); persist(file, next); state = next; return view(p, actor);
@@ -100,22 +101,22 @@ export function createPlanStore({ dir, games, now = Date.now, persist = atomic }
       const person = validActor(actor);
       return mutate(id, (p) => {
         open(p); const old = p.ballots.find((b) => b.person.id === actor.id);
-        if (data.voteRevision !== (old?.revision || 0)) throw planError(409, 'Deine Stimme wurde in einem anderen Tab geändert. Aktualisiere die Ansicht');
+        if (data.voteRevision !== (old?.revision || 0)) throw refused(409, 'Deine Stimme wurde in einem anderen Tab geändert. Aktualisiere die Ansicht');
         const answer = answers(data.answers, p), ids = gameIds(data.games, 30);
         if (ids.some((id) => !p.games.some((g) => g.id === id))) fail('Stimme nur für vorgeschlagene Spiele');
-        if (!old && p.ballots.length >= 200) throw planError(409, 'Diese Planung hat bereits 200 Teilnehmer');
+        if (!old && p.ballots.length >= 200) throw refused(409, 'Diese Planung hat bereits 200 Teilnehmer');
         const ballot = { person, answers: answer, games: ids, revision: (old?.revision || 0) + 1 };
         p.ballots = [...p.ballots.filter((b) => b.person.id !== actor.id), ballot];
       }, actor);
     },
     propose(id, game, actor) {
       const person = validActor(actor); gameIds([game], 1);
-      return mutate(id, (p) => { open(p); if (p.games.some((g) => g.id === game)) throw planError(409, 'Dieses Spiel ist bereits vorgeschlagen'); if (p.games.length >= 30) throw planError(409, 'Höchstens 30 Spielvorschläge pro Abend'); p.games.push({ id: game, by: person.id }); }, actor);
+      return mutate(id, (p) => { open(p); if (p.games.some((g) => g.id === game)) throw refused(409, 'Dieses Spiel ist bereits vorgeschlagen'); if (p.games.length >= 30) throw refused(409, 'Höchstens 30 Spielvorschläge pro Abend'); p.games.push({ id: game, by: person.id }); }, actor);
     },
     manage(id, data, actor) {
       return mutate(id, (p) => {
         own(p, actor);
-        if (data.revision !== p.revision) throw planError(409, 'Die Planung wurde inzwischen geändert. Aktualisiere die Ansicht');
+        if (data.revision !== p.revision) throw refused(409, 'Die Planung wurde inzwischen geändert. Aktualisiere die Ansicht');
         if (data.action === 'fix') { open(p); const selected = selection(p, data.slot, data.games); if (p.slots.find((s) => s.id === selected.slot).at <= now()) fail('Der Termin liegt bereits in der Vergangenheit'); p.selected = selected; p.status = 'fixed'; }
         else if (data.action === 'reopen') { if (p.status === 'open') fail('Die Abstimmung ist bereits offen'); p.status = 'open'; p.selected = null; }
         else if (data.action === 'cancel') { p.status = 'cancelled'; p.selected = null; }
@@ -123,7 +124,7 @@ export function createPlanStore({ dir, games, now = Date.now, persist = atomic }
       }, actor);
     },
     remove(id, revision, actor) {
-      const p = get(id); own(p, actor); if (p.revision !== revision) throw planError(409, 'Die Planung wurde inzwischen geändert. Aktualisiere die Ansicht');
+      const p = get(id); own(p, actor); if (p.revision !== revision) throw refused(409, 'Die Planung wurde inzwischen geändert. Aktualisiere die Ansicht');
       const next = { version: 1, plans: state.plans.filter((v) => v.id !== id) }; persist(file, next); state = next;
     },
     // V2-01: Besucher-ID → Konto-ID (Ersteller, Stimmen, Spielvorschläge)
@@ -138,7 +139,7 @@ export function createPlanStore({ dir, games, now = Date.now, persist = atomic }
       return count;
     },
     program(id) {
-      const p = get(id); if (p.status !== 'fixed') throw planError(409, 'Lege zuerst Termin und Spiele fest');
+      const p = get(id); if (p.status !== 'fixed') throw refused(409, 'Lege zuerst Termin und Spiele fest');
       return { name: p.title.slice(0, 40), games: [...p.selected.games], private: p.private };
     },
   };

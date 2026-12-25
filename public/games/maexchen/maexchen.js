@@ -43,7 +43,7 @@
       "Aufgedeckt: gelogen → der Ansager verliert ein Leben, sonst der Zweifler.",
       "Ohne Leben ist man raus, der Letzte gewinnt.",
     ],
-    house: () => [tx('Auf Mäxchen: anzweifeln oder gelten lassen (kostet 1 Leben)', 'After Mäxchen: doubt it or accept it (costs 1 life)')],
+    house: () => [tx('Auf Mäxchen: anzweifeln oder gelten lassen (kostet 1 Leben)', 'After Mia: doubt it or accept it (costs 1 life)')],
     playerInfo: (p, S) => (p.out || (S.phase !== 'lobby' && !p.inRound && p.seated && !p.lives) ? tx('raus', 'out') : I18n.html`<span class="lives" aria-hidden="true">${'♥'.repeat(p.lives || 0)}</span><span class="sr-only">${p.lives} Leben</span>`),
     onState(S, prev) {
       if (!S.g?.cup) lifted = false;

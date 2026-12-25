@@ -55,6 +55,15 @@ function animateChips(a, b) {
 
 return {chipClass,chipStack,animateChips};
 }};
+// Übersetzt nur Handnamen, die der Server bildet („Zwei Paare, Damen und Fünfen“), nie Spielernamen oder Chat
+window.PokerChips.handText = (hand) => {
+  if (I18n.language !== 'en') return hand;
+  const words = { 'Höchste Karte': 'High card', 'Zwei Paare': 'Two pair', Vierling: 'Four of a kind', Drilling: 'Three of a kind', Straße: 'Straight', Paar: 'Pair',
+    Asse: 'aces', Könige: 'kings', Damen: 'queens', Buben: 'jacks', Zehnen: 'tens', Neunen: 'nines', Achten: 'eights', Siebenen: 'sevens', Sechsen: 'sixes', Fünfen: 'fives', Vieren: 'fours', Dreien: 'threes', Zweien: 'twos',
+    Ass: 'Ace', König: 'King', Dame: 'Queen', Bube: 'Jack', Zehn: 'Ten', Neun: 'Nine', Acht: 'Eight', Sieben: 'Seven', Sechs: 'Six', Fünf: 'Five', Vier: 'Four', Drei: 'Three', Zwei: 'Two' };
+  let text = String(hand); for (const [de, en] of Object.entries(words)) text = text.replace(new RegExp(`\\b${de}\\b`, 'g'), en);
+  return text.replaceAll(' und ', ' and ').replaceAll(' über ', ' over ').replaceAll(' bis ', ' to ').replaceAll(' hoch', ' high');
+};
 // Gemeinsame Tischteile der Pokerspiele mit Spiel-Kit (Five Card Draw und die PokerWorld-Varianten): Chips und Chip-Flüge am eigenen Tisch,
 // Nachkauf zwischen zwei Händen und der eingetippte Betrag. Namen im Markup: data-<short>-pot, #<short>-amount, #<short>-raise.
 window.PokerChips.forKit = ({ id, short, getKit, commands }) => { // danach einmal listen(kit): Eingaben gelten nur am sichtbaren Tisch

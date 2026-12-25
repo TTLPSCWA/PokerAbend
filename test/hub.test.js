@@ -1,5 +1,6 @@
 // Startseite (Hub): Namensvorschlag beim Beitreten, offene Tische (ohne Geheimes), Beitritt per Klick.
 import { test, before, after } from 'node:test';
+import { restored } from '../public/message.js';
 import assert from 'node:assert/strict';
 import { GAMES } from '../games/index.js';
 import { startServer, savedRooms } from './helpers/server.js';
@@ -42,6 +43,8 @@ test('Namensvorschlag: höchstens 16 Zeichen, auch bei langen Namen', () => {
 
 // ---------- Offene Tische ----------
 const KEYS = ['category', 'code', 'game', 'gameName', 'host', 'max', 'seats', 'status', 'watchers'];
+/** Felder eines Tischs. Dazu kommt m, die Vorlage zu status für die englische Seite, wenn der Satz Werte enthält. */
+const fields = (table) => Object.keys(table).filter((key) => key !== 'm').sort();
 test('Liste der offenen Tische: nur Unbedenkliches – keine Tokens, IDs, Karten oder Spielstände', async () => {
   const sub = client();
   const a = client(); const b = client(); const c = client();
@@ -54,7 +57,8 @@ test('Liste der offenen Tische: nur Unbedenkliches – keine Tokens, IDs, Karten
   assert.ok(r.ok);
   const tables = r.tables.filter((t) => [t1.code, t2.code].includes(t.code));
   assert.equal(tables.length, 2);
-  for (const t of tables) assert.deepEqual(Object.keys(t).sort(), KEYS, 'genau diese Felder');
+  for (const t of tables) assert.deepEqual(fields(t), KEYS, 'genau diese Felder');
+  for (const { status, m } of tables) if (m) assert.deepEqual(restored({ text: status, m }), { text: status, m }, 'die Vorlage verrät nicht mehr als der Satz');
   const json = JSON.stringify(r.tables);
   for (const secret of [t1.token, t2.token, a.state.you.id, '"hand"', '"cards"', '"token"', '"socketId"', '"hands"', '"deck"']) assert.ok(!json.includes(secret), `Liste verrät ${secret}`);
   const mau = tables.find((t) => t.code === t1.code);
@@ -124,7 +128,7 @@ test('„Weiterspielen“: peek liefert den Tisch nur mit gültigem Token – au
   const mine = await x.ask('peek', { code: t.code, token: t.token });
   assert.equal(mine.found, true);
   assert.equal(mine.gameName, 'Schocken');
-  assert.deepEqual(Object.keys(mine).filter((k) => !['ok', 'found'].includes(k)).sort(), [...KEYS].sort());
+  assert.deepEqual(fields(mine).filter((k) => !['ok', 'found'].includes(k)), KEYS);
   assert.ok(!JSON.stringify(mine).includes(t.token));
   assert.equal((await x.ask('peek', { code: t.code, token: 'falsch' })).found, false);
   assert.equal((await x.ask('peek', { code: 'ZZZZZ', token: t.token })).found, false);

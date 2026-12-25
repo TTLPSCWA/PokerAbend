@@ -120,7 +120,7 @@ function arcadeGame(def) {
     id: def.id, get name() { return title(); }, ring: false, direction: false, roundWord: tx('Runde', 'Round'),
     get short() { return def.rules.map((r) => tx(r[0], r[1])); },
     get rules() { return `<h3>${esc(title())}</h3><ul>${def.rules.map((r) => `<li>${esc(tx(r[0], r[1]))}</li>`).join('')}</ul><p>${esc(tx(def.fair[0], def.fair[1]))}</p>`; },
-    lobby() { return `<section class="arc-lobby" style="--arc-bg:${def.colors[0]};--arc-accent:${def.colors[1]}">${def.scene}<p class="arc-tag">${esc(def.tag)}</p><h2>${esc(title())}</h2><p>${esc(tx(def.brief[0], def.brief[1]))}</p><p>${tx('Tastatur und Touch · optionale Bots · gemeinsame Pause', 'Keyboard and touch · optional bots · shared pause')}</p></section>`; },
+    lobby() { return `<section class="arc-lobby" style="--arc-bg:${def.colors[0]};--arc-accent:${def.colors[1]}">${def.scene}<p class="arc-tag">${uiText(def.tag)}</p><h2>${esc(title())}</h2><p>${esc(tx(def.brief[0], def.brief[1]))}</p><p>${tx('Tastatur und Touch · optionale Bots · gemeinsame Pause', 'Keyboard and touch · optional bots · shared pause')}</p></section>`; },
     onState(S) {
       seq = Math.max(seq, S.g?.inputSeq || 0);
       cmdSeq = Math.max(cmdSeq, S.g?.cmdSeq || 0);
@@ -129,12 +129,12 @@ function arcadeGame(def) {
       stage.input(stage.mine() && socket.connected && !S.gamePaused && S.you?.inRound && def.kind !== 'rhythm');
     },
     status: () => tx('Alle spielen gleichzeitig', 'Everyone plays simultaneously'),
-    playerInfo: (p) => `${p.pts || 0} ${tx('Pkt.', 'pts')}${p.eliminated ? ' · ' + tx('ausgeschieden', 'eliminated') : ''}`,
+    playerInfo: (p) => `${I18n.count(p.pts || 0, 'Pkt.', 'pt|pts')}${p.eliminated ? ' · ' + tx('ausgeschieden', 'eliminated') : ''}`,
     hint: (S) => S.you?.inRound ? tx(def.hint[0], def.hint[1]) : tx('Du schaust zu – beim nächsten Start kannst du mitspielen.', 'You are watching – you can join the next start.'),
     keepMain: keepsArena,
     main(S) {
       const G = S.g;
-      return `<section class="rt-wrap" aria-label="${esc(title())}"><div class="rt-head"><span class="rt-label">${esc(def.tag)}</span><b id="rt-state">${tx('Arena bereit', 'Arena ready')}</b><span id="rt-time"></span></div><canvas id="rt-canvas" lang="${I18n.language}" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="${esc(tx(def.alt[0], def.alt[1]))}"></canvas><ul class="rt-scores">${G.bodies.map((p, i) => `<li style="--player:${ARENA_COLORS[i % ARENA_COLORS.length]}"><b>${BacklogKit.name(S, p.id)}${p.id === S.you?.id ? ' ' + tx('(du)', '(you)') : ''}</b><span data-rt-player="${esc(p.id)}"></span></li>`).join('')}</ul></section>`;
+      return `<section class="rt-wrap" aria-label="${esc(title())}"><div class="rt-head"><span class="rt-label">${uiText(def.tag)}</span><b id="rt-state">${tx('Arena bereit', 'Arena ready')}</b><span id="rt-time"></span></div><canvas id="rt-canvas" lang="${I18n.language}" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="${esc(tx(def.alt[0], def.alt[1]))}"></canvas><ul class="rt-scores">${G.bodies.map((p, i) => `<li style="--player:${ARENA_COLORS[i % ARENA_COLORS.length]}"><b>${BacklogKit.name(S, p.id)}${p.id === S.you?.id ? ' ' + tx('(du)', '(you)') : ''}</b><span data-rt-player="${esc(p.id)}"></span></li>`).join('')}</ul></section>`;
     },
     dock: controls,
     dockKey: (S) => `${S.phase}:${S.g?.runId}:${S.g?.lanes}:${S.you?.inRound}:${S.you?.playing}:${S.you?.isHost}:${S.players.filter((p) => p.seated).length}`,

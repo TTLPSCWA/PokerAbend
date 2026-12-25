@@ -1,7 +1,6 @@
 // Betrieb im Browser: Update-Hinweis, Neustart-Meldung, Version, „Was ist neu“ und Fehlermeldungen an den Server.
 // Läuft nach core.js/hub.js und nutzt deren socket, store, session und profile.
 'use strict';
-Object.assign(window.EN || {}, { 'Was ist neu?': 'What’s new?', 'Fehler melden': 'Report a problem' });
 (() => {
   const T = I18n.content;
   const minutesText = (ms) => {
@@ -66,10 +65,11 @@ Object.assign(window.EN || {}, { 'Was ist neu?': 'What’s new?', 'Fehler melden
     try { const res = await fetch('/api/whats-new', apiOptions()); if (!res.ok) throw new Error(res.status); data = await res.json(); }
     catch { if (!auto) toast(T('„Was ist neu“ lässt sich gerade nicht laden', 'Could not load “What’s new”'), true); return; }
     const dialog = dialogElement('whatsnew-dlg', { labelledby: 'whatsnew-title' });
-    // Abschnitte aus CHANGELOG.md der laufenden Version (vom Server, nie aus dem Browser-Cache)
+    // Abschnitte aus CHANGELOG.md der laufenden Version (vom Server, nie aus dem Browser-Cache). Das Änderungsprotokoll gibt es nur auf Deutsch.
+    const note = I18n.language === 'en' && data.releases?.length ? '<p class="hint">The release notes are only available in German.</p>' : '';
     const rows = (data.releases || []).map((r) => `<li><b>${esc(T(`Version ${r.version}`, `Version ${r.version}`))}</b> <small>${esc(r.date)}</small><ul>${r.items.map((i) => `<li${i.sub ? ' class="whatsnew-sub"' : ''}>${esc(i.text)}</li>`).join('')}</ul></li>`).join('')
       || `<li>${esc(T('Für diese Version sind keine Hinweise hinterlegt.', 'No notes for this version.'))}</li>`;
-    dialog.innerHTML = `<form method="dialog"><h2 id="whatsnew-title">${esc(T(`Neu in Version ${data.version}`, `New in version ${data.version}`))}</h2><ul class="whatsnew-list">${rows}</ul><div class="dlg-actions"><button class="btn btn-brass" value="ok">${esc(T('Verstanden', 'Got it'))}</button></div></form>`;
+    dialog.innerHTML = `<form method="dialog"><h2 id="whatsnew-title">${esc(T(`Neu in Version ${data.version}`, `New in version ${data.version}`))}</h2>${note}<ul class="whatsnew-list"${data.releases?.length ? ' lang="de"' : ''}>${rows}</ul><div class="dlg-actions"><button class="btn btn-brass" value="ok">${esc(T('Verstanden', 'Got it'))}</button></div></form>`;
     if (auto) store.set('poker:seenVersion', data.version);
     if (!dialog.open) dialog.showModal();
   }
@@ -119,7 +119,7 @@ Object.assign(window.EN || {}, { 'Was ist neu?': 'What’s new?', 'Fehler melden
 
   function bugDescription() {
     const lines = recent.map((e) => `- [${e.game}] ${e.message}${e.where ? ` (${e.where})` : ''}${e.count > 1 ? ` ×${e.count}` : ''}`);
-    return `Was ist passiert?\n\n\nZuletzt gemeldete Browser-Fehler:\n${lines.length ? lines.join('\n') : '- keine'}`;
+    return `${I18n.t('Was ist passiert?')}\n\n\n${I18n.t('Zuletzt gemeldete Browser-Fehler:')}\n${lines.length ? lines.join('\n') : I18n.t('- keine')}`;
   }
   async function startBugReport() {
     if (!profile.name) { openProfile(true); return; }

@@ -16,6 +16,7 @@
   const cardType = (c) => c.t === null ? tx('Joker', 'Wild') : tx(SYMBOL[c.s][1], SYMBOL[c.s][2]);
   const cardIcon = (c) => c.t === null ? artIcon(null, '★') : artIcon(['flag', 'shield', null][c.s], SYMBOL[c.s][0]);
   const NEUTRAL = '#8b8f99';
+  const troops = (n) => I18n.count(n, 'Truppen', 'army|armies');
   let sel = { from: null, to: null }, amt = 1, dice = 3, zoom = null, pan = null, panKey = null, lastKey = '';
 
   const colorOf = (g, owner) => (owner && g.colors[owner] !== undefined ? COLORS[g.colors[owner]] : NEUTRAL);
@@ -93,7 +94,7 @@
       const cls = ['gk-t', owner === me ? 'mine' : '', t.pick.has(n.id) ? 'pick' : '', t.hit.has(n.id) ? 'hit' : '', sel.from === n.id ? 'from' : '', sel.to === n.id ? 'to' : '', g.last?.to === n.id ? 'recent' : ''].join(' ');
       const who = owner ? `${name(S, owner)} (${tx(...COLOR_NAMES[idx])})` : tx('Neutral', 'Neutral');
       const act = t.hit.has(n.id) ? (g.stage === 'fortify' ? tx(', hierher verschieben', ', move here') : tx(', angreifen', ', attack')) : t.pick.has(n.id) ? tx(', antippen', ', tap') : '';
-      return `<g class="${cls}" tabindex="0" role="button" data-g="gk-t" data-t="${n.id}" transform="translate(${n.x} ${n.y})" aria-label="${esc(n.name)}: ${who}, ${armies} ${tx('Truppen', 'armies')}${act}">
+      return `<g class="${cls}" tabindex="0" role="button" data-g="gk-t" data-t="${n.id}" transform="translate(${n.x} ${n.y})" aria-label="${esc(n.name)}: ${who}, ${troops(armies)}${act}">
         <circle class="gk-hit-area" r="34" fill="transparent"/>
         <circle class="gk-ring" r="30"/><circle class="gk-disc" r="24" fill="${color}"/>
         <text class="gk-glyph" y="-9" text-anchor="middle">${idx === null ? '' : GLYPH[idx]}</text>
@@ -111,7 +112,7 @@
     const g = S.g, me = S.you?.id;
     const players = S.players.filter((p) => g.colors[p.id] !== undefined);
     const rows = players.map((p) => `<li class="${p.out ? 'out' : ''} ${p.id === S.turnId ? 'turn' : ''}"><span class="gk-chip" style="background:${COLORS[g.colors[p.id]]}" aria-hidden="true">${GLYPH[g.colors[p.id]]}</span><b>${esc(p.name)}${p.id === me ? ` (${tx('du', 'you')})` : ''}</b>
-      <small>${p.out ? tx('ausgeschieden', 'eliminated') : `${p.terr} ${tx('Gebiete', 'territories')} · ${p.troops} ${tx('Truppen', 'armies')} · ${p.cards} ${tx('Karten', 'cards')}`}</small></li>`).join('');
+      <small>${p.out ? tx('ausgeschieden', 'eliminated') : `${I18n.count(p.terr, 'Gebiete', 'territory|territories')} · ${troops(p.troops)} · ${I18n.count(p.cards, 'Karten', 'card|cards')}`}</small></li>`).join('');
     const own = g.map.continents.map((c) => {
       const ids = g.map.nodes.filter((n) => n.c === c.id), owners = new Set(ids.map((n) => g.owners[n.id])), full = owners.size === 1 && [...owners][0];
       return `<li><span class="gk-dot" style="background:${c.color}"></span>${esc(continentName(c))} <b>+${c.bonus}</b>${full ? ` <small>· ${name(S, full)}</small>` : ''}</li>`;
@@ -136,7 +137,7 @@
       const rows = g.map.nodes.filter((n) => n.c === c.id).map((n) => {
         const owner = g.owners[n.id], cls = ['gk-li', t.pick.has(n.id) ? 'pick' : '', t.hit.has(n.id) ? 'hit' : '', sel.from === n.id ? 'from' : '', sel.to === n.id ? 'to' : ''].join(' ');
         const act = t.hit.has(n.id) ? (g.stage === 'fortify' ? tx(' · Ziel', ' · target') : tx(' · angreifen', ' · attack')) : t.pick.has(n.id) ? tx(' · wählbar', ' · selectable') : '';
-        return `<li><button type="button" class="${cls}" data-g="gk-t" data-t="${n.id}" ${t.pick.has(n.id) || t.hit.has(n.id) ? '' : 'aria-disabled="true"'}><span class="gk-chip" style="background:${colorOf(g, owner)}" aria-hidden="true">${owner && g.colors[owner] !== undefined ? GLYPH[g.colors[owner]] : ''}</span><b>${esc(n.name)}</b><small>${ownerName(S, owner)} · ${g.armies[n.id]} ${tx('Truppen', 'armies')} · ${a.get(n.id).length} ${tx('Nachbarn', 'neighbours')}${act}</small></button></li>`;
+        return `<li><button type="button" class="${cls}" data-g="gk-t" data-t="${n.id}" ${t.pick.has(n.id) || t.hit.has(n.id) ? '' : 'aria-disabled="true"'}><span class="gk-chip" style="background:${colorOf(g, owner)}" aria-hidden="true">${owner && g.colors[owner] !== undefined ? GLYPH[g.colors[owner]] : ''}</span><b>${esc(n.name)}</b><small>${ownerName(S, owner)} · ${troops(g.armies[n.id])} · ${I18n.count(a.get(n.id).length, 'Nachbarn', 'neighbour|neighbours')}${act}</small></button></li>`;
       }).join('');
       return `<details><summary>${esc(continentName(c))}</summary><ul>${rows}</ul></details>`;
     }).join('');
@@ -179,14 +180,14 @@
       <li>${tx('Angriff: bis zu 3 Angriffswürfel gegen bis zu 2 Abwehrwürfel; die Würfel fallen auf dem Server.', 'Attack: up to 3 attack dice against up to 2 defence dice; the server rolls the dice.')}</li>
       <li>${tx('Karten: pro Zug mit Eroberung eine Karte; Sätze tauschen, ab 5 Karten Pflicht; eigenes Gebiet auf der Karte +2.', 'Cards: one per turn with a conquest; trade sets, mandatory from 5 cards; your own territory on a card gives +2.')}</li>
       <li>${tx('Sieg: Weltherrschaft oder – in der Variante – die geheime Mission.', 'Victory: world domination or – in the variant – the secret mission.')}</li></ul>`; },
-    playerInfo(p) { return p.out ? tx('ausgeschieden', 'eliminated') : p.terr !== undefined ? `${p.terr} ${tx('Gebiete', 'terr.')} · ${p.troops} ${tx('Truppen', 'armies')}` : ''; },
+    playerInfo(p) { return p.out ? tx('ausgeschieden', 'eliminated') : p.terr !== undefined ? `${I18n.count(p.terr, 'Gebiete', 'terr.|terr.')} · ${troops(p.troops)}` : ''; },
     hint(S, mine) {
       const g = S.g;
       // hint() liefert HTML (kit.js): Spielernamen müssen escapt werden (QC-FULL-AUDIT-REFACTOR-01, XSS-Befund)
       if (!mine) return tx(`${ownerName(S, S.turnId)} ist am Zug.`, `${ownerName(S, S.turnId)} is playing.`);
       if (g.needTrade) return tx('Du hast zu viele Karten – tausche einen Satz ein.', 'You hold too many cards – trade a set.');
       if (g.pending) return tx('Gebiet erobert! Wie viele Truppen ziehen nach?', 'Territory conquered! How many armies move in?');
-      if (g.stage === 'reinforce') return g.reserve ? tx(`Tippe eigene Gebiete an, um ${g.reserve} Truppen zu verteilen.`, `Tap your territories to place ${g.reserve} armies.`) : tx('Verstärkung verteilt – weiter zum Angriff.', 'Reinforcements placed – on to the attack.');
+      if (g.stage === 'reinforce') return g.reserve ? tx(`Tippe eigene Gebiete an, um ${troops(g.reserve)} zu verteilen.`, `Tap your territories to place ${troops(g.reserve)}.`) : tx('Verstärkung verteilt – weiter zum Angriff.', 'Reinforcements placed – on to the attack.');
       if (g.stage === 'attack') return sel.from === null ? tx('Tippe ein eigenes Gebiet mit mindestens 2 Truppen an.', 'Tap one of your territories with at least 2 armies.') : sel.to === null ? tx('Tippe ein markiertes gegnerisches Nachbargebiet an.', 'Tap a highlighted enemy neighbour.') : tx('Wähle die Würfel und greife an.', 'Choose dice and attack.');
       return sel.from === null ? tx('Verschieben: Gebiet mit Truppen antippen – oder Zug beenden.', 'Fortify: tap a territory with armies – or end your turn.') : sel.to === null ? tx('Tippe das Zielgebiet an.', 'Tap the destination.') : tx('Wie viele Truppen verschieben?', 'How many armies?');
     },

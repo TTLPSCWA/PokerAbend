@@ -70,7 +70,7 @@ export function mount(root,id,remember,ctx){
  function resultBlock(){
   const s=state;if(s.status==='playing')return '';
   const won=s.status==='won',msg=won?tx('Geschafft!','Well done!'):id==='match-3'?tx('Keine Züge mehr.','Out of moves.'):id==='mahjong-solitaire'?tx('Keine Paare mehr. Mach einen Zug rückgängig oder starte neu.','No pairs left. Undo a move or start again.'):tx('Das Brett ist voll.','The board is full.');
-  const detail=id==='block-puzzle'?`${tx('Punkte','Score')}: ${s.score}`:id==='match-3'?`${tx('Punkte','Score')}: ${s.score} / ${match3.levelOf(s).target}`:`${time(s.elapsedMs)}${s.moves!==undefined?` · ${s.moves} ${tx('Züge','moves')}`:''}`;
+  const detail=id==='block-puzzle'?`${tx('Punkte','Score')}: ${s.score}`:id==='match-3'?`${tx('Punkte','Score')}: ${s.score} / ${match3.levelOf(s).target}`:`${time(s.elapsedMs)}${s.moves!==undefined?` · ${I18n.count(s.moves, 'Züge', 'move|moves')}`:''}`;
   const next=id==='match-3'&&won?match3.LEVELS[match3.LEVELS.findIndex(l=>l.id===s.level)+1]:null;
   return `<div class="sp-result" role="status"><h2>${msg}</h2><p>${detail}</p><div class="sp-actions">${(s.history?.length&&!won)?button('undo',tx('Rückgängig','Undo')):''}${button('restart',tx('Nochmal','Again'))}${next&&next.difficulty===s.difficulty?button('next',tx('Nächstes Level','Next level')):''}${button('new',tx('Neues Spiel','New game'))}</div></div>`;
  }

@@ -5,7 +5,7 @@
   "en": "Maze Chaos",
   "bg": "#172f38",
   "accent": "#B9DDDC",
-  "tag": "DAS WANDWERK / THE WALLWORKS",
+  "tag": "DAS WANDWERK",
   "brief": [
     "Wechselnde Wände, wachsende Irrgärten – erreiche den Ausgang vor den anderen.",
     "Changing walls and growing mazes: race to the exit across several courses."

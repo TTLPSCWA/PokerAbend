@@ -45,11 +45,11 @@ export function audit(label, r, owner, other, spectator, names) {
 // Spiele, bei denen ein Wert zwar je Spieler verschieden, aber ausdrücklich öffentlich ist (Begründung neben dem Eintrag)
 // Geprüft und begründet: Hier steht derselbe Text bei beiden Spielern, ohne dass etwas verraten wird.
 export const PUBLIC_PATHS = {
-  'wer-bin-ich': ['.g.words.'],       // Stirn-Zettel: alle außer dem Besitzer sehen den Begriff (auch Zuschauer); die Gegenregel prüft test/all-games.test.js
+  'wer-bin-ich': ['.g.words.', '.g.wordsEn.'], // Stirn-Zettel: alle außer dem Besitzer sehen den Begriff (auch Zuschauer), dazu die englische Fassung; die Gegenregel prüft test/all-games.test.js
   zehnetappen: ['.g.phaseText', '.g.myGroups['],  // Phasenziele sind öffentlich; Gruppentyp-Bezeichner (set/run) sind Vokabular
   schlagfertig: ['.tasks['],           // dieselbe (öffentliche) Aufgabe wurde zwei Spielern zugeteilt
   'meme-duell': ['.g.hand['],          // jede Hand wird einzeln aus demselben Katalog gemischt: derselbe Spruch in zwei Händen ist regelkonform
-  'story-chaos': ['.previous.text', '.own['], // der nächste Schreiber sieht laut Regel den letzten Satz; der Autor kennt ihn als eigenen
+  'story-chaos': ['.previous.text', '.previous.en', '.own['], // der nächste Schreiber sieht laut Regel den letzten Satz; der Autor kennt ihn als eigenen. en: derselbe Satz, wenn ihn der Computer schrieb
   werwolf: ['.g.roles.', ' bei .g.role,', '.g.seen['],  // Tote dürfen alle Rollen sehen; Lebende getrennt in „werwolf-Rollen“ unten geprüft
   'monopoly-deal': ['.assets['],        // Kategorie-Bezeichner („property“), keine Kartenidentität
   'exploding-deck': ['.g.hand[', '.g.future['], // Blick in die Zukunft sieht nur der Spielende selbst; Kartenarten wiederholen sich

@@ -119,13 +119,14 @@ test('Hub-Roadmap: Datum einer erledigten Etappe = jüngstes Datum ihrer Punkte;
   assert.equal(ausblick?.stufe, 'spaeter');
   assert.deepEqual(['discord-6', 'app-handy', 'discord-2', 'saisons-turniere', 'zuschauen-wiederholungen', 'tutorials', 'hausregeln'].filter((id) => !ausblick.punkte.some((p) => p.id === id && !p.erledigt)), [], 'Ausblick: Wünsche fehlen oder stehen fälschlich als erledigt');
   assert.match(ausblick.punkte.find((p) => p.id === 'discord-6').titel, /Tischkamera/);
-  // „Was ist neu“ beginnt mit dem Release der aktuellen Version
-  const [first] = whatsNew(8);
-  assert.equal(first.id, 'version-3-release'); assert.match(first.titel, /^Version 3\.0 /);
+  // „Was ist neu“ beginnt mit dem Release der aktuellen Version. Davor steht nur, was danach fertig wurde
+  const news = whatsNew(8), release = news.find((p) => p.id === 'version-3-release');
+  assert.ok(release, '„Was ist neu“ nennt das Release nicht mehr'); assert.match(release.titel, /^Version 3\.0 /);
+  assert.deepEqual(news.slice(0, news.indexOf(release)).filter((p) => p.datum <= release.datum).map((p) => p.id), []);
   assert.equal(pkg.version.split('.')[0], '3', 'Roadmap „Version 3.0“ passt nur zu einer 3.x-Version');
   // Jeder neue oder umgeschriebene Text hat eine englische Übersetzung (Roadmap wird übersetzt)
   const en = read('public/i18n-en.js');
-  for (const id of ['version-3', 'sicherheit-datenschutz', 'ranked-bestenlisten', 'erfolge-sammeln', 'ausblick', 'neue-spielwelten']) {
+  for (const id of ['version-3', 'sicherheit-datenschutz', 'ranked-bestenlisten', 'erfolge-sammeln', 'ausblick', 'neue-spielwelten', 'englisch']) {
     const s = ids.get(id);
     for (const text of [s.titel, s.satz, ...s.punkte.flatMap((p) => [p.titel, p.text])]) assert.ok(en.includes(JSON.stringify(text).slice(1, -1)), `${id}: englische Übersetzung fehlt für „${text}“`);
   }

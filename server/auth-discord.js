@@ -169,7 +169,7 @@ export function createDiscordAuth({ config, secret, dataDir, accounts, identity,
   router.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     sweep();
-    if (!hits.hit(clientIp(req, trustProxy))) { res.setHeader('Retry-After', hits.retryAfter(clientIp(req, trustProxy))); return res.status(429).type('text').send('Zu viele Versuche. Bitte warte ein paar Minuten.'); }
+    if (!hits.hit(clientIp(req, trustProxy))) { res.setHeader('Retry-After', hits.retryAfter(clientIp(req, trustProxy))); return res.status(429).type('text').send('Zu viele Versuche. Bitte warte ein paar Minuten.\nToo many attempts. Please wait a few minutes.'); }
     next();
   });
   const csrf = (req, res, next) => (sameOrigin(req) && req.headers['x-requested-with'] === 'spieleabend' ? next() : res.status(403).json({ error: 'Diese Aktion muss von der Spieleabend-Seite kommen' }));
@@ -287,7 +287,7 @@ export function createDiscordAuth({ config, secret, dataDir, accounts, identity,
     clearSession(req, res);
     res.json({ ok: true, revoked: n });
   });
-  router.use((_req, res) => res.status(404).type('text').send('Nicht gefunden'));
+  router.use((_req, res) => res.status(404).type('text').send('Nicht gefunden · Not found'));
 
   return {
     router, config,

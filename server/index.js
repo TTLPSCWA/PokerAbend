@@ -18,7 +18,8 @@ import { assertOwnEvents, createSocketActionRegistrar } from './socket-actions.j
 import { fileURLToPath } from 'node:url';
 import { GAMES, DEFAULT_GAME, SINGLEPLAYER_GAMES, gameEvents } from '../games/index.js';
 import { createFeatures, parseSwitch } from './features.js';
-import { GAME_IDS, gameMeta, siteCatalog, hostableGame, isGame, disabledNotice, gameDisabled } from './game-catalog.js';
+import { GAME_IDS, gameMeta, siteCatalog, hostableGame, isGame, gameDisabled } from './game-catalog.js';
+import { explain } from './refused.js';
 import { createMemePackLibrary } from './meme-pack-library.js';
 import { configureReviewedMemeCards } from '../games/meme-duell/room.js';
 import { maintenance, assertNewRoundAllowed, createUpdateFlow } from './maintenance.js';
@@ -213,7 +214,8 @@ function renderLogin(res, status, error, next) {
   res.status(status).type('html').setHeader('Cache-Control', 'no-store');
   const n = safeNext(next);
   const button = discordOn() && discord.config.policyValid && discord.config.guildId ? `<div class="lobby-alt"><a class="btn btn-big" id="discord-login" href="/auth/discord/login?next=${escHtml(encodeURIComponent(n))}" data-i18n>Mit Discord anmelden</a></div>` : '';
-  res.send(loginTpl.replace('{{ERROR}}', escHtml(error)).replace('{{NEXT}}', escHtml(n)).replace('{{DISCORD}}', button));
+  const message = spoken(error); // die Seite zeigt sie in ihrer Sprache, ohne Skript steht der deutsche Satz da
+  res.send(loginTpl.replace('{{MESSAGE}}', () => (message.text ? escHtml(JSON.stringify(message)) : '')).replace('{{ERROR}}', () => escHtml(message.text)).replace('{{NEXT}}', escHtml(n)).replace('{{DISCORD}}', button));
 }
 
 // ---------- Anmelde-Routen ----------
@@ -228,7 +230,7 @@ app.post('/login', express.urlencoded({ extended: false, limit: '2kb' }), (req, 
   if (limits.login.blocked(ip)) {
     const wait = limits.login.retryAfter(ip);
     res.setHeader('Retry-After', wait);
-    return renderLogin(res, 429, `Zu viele Versuche. Probier es in ${Math.ceil(wait / 60)} Minuten nochmal.`, next);
+    return renderLogin(res, 429, wait > 60 ? msg`Zu viele Versuche. Probier es in ${Math.ceil(wait / 60)} Minuten nochmal.` : 'Zu viele Versuche. Probier es in einer Minute nochmal.', next);
   }
   if (!auth.checkPassword(req.body?.password)) {
     limits.login.hit(ip);
@@ -255,11 +257,11 @@ app.post('/logout', (req, res) => {
 });
 
 // Discord: Anmelde- und Rückkehr-Routen müssen vor der Anmeldeprüfung liegen (eigene Prüfungen darin). Ohne Einrichtung: 404.
-app.use('/auth/discord', (req, res, next) => (discordOn() ? discord.router(req, res, next) : res.status(404).type('text').send('Nicht gefunden')));
+app.use('/auth/discord', (req, res, next) => (discordOn() ? discord.router(req, res, next) : res.status(404).type('text').send('Nicht gefunden · Not found')));
 
 // Alles ab hier nur angemeldet. Offen bleibt nur, was die Login-Seite braucht.
 // Manifest und Icons auch ohne Login – sonst kann das Handy die Seite nicht als App ablegen (sie verraten nichts)
-const OPEN = new Set(['/style.css', '/login.js', '/i18n.js', '/i18n-en.js', '/discord-en.js', '/fonts/bricolage.woff2', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png']);
+const OPEN = new Set(['/style.css', '/login.js', '/i18n.js', '/i18n-en.js', '/fonts/bricolage.woff2', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png']);
 const isPage = (req) => req.method === 'GET' && (req.path === '/' || req.path === '/index.html');
 app.use(function siteAccessGate(req, res, next) {
   if (MODE === 'open' || OPEN.has(req.path)) return next();
@@ -290,7 +292,7 @@ app.use((req, res, next) => {
   const issues = isPage(req) || req.path.startsWith('/api/identity');
   if (!account && issues) {
     // Wer ohne Cookie immer wieder die Seite lädt, würde sonst unbegrenzt Konten anlegen
-    if (!limits.newAccount.hit(clientIp(req, TRUST_PROXY))) return res.status(429).type('text').send('Zu viele neue Geräte von deinem Anschluss. Bitte versuche es in ein paar Minuten noch einmal.');
+    if (!limits.newAccount.hit(clientIp(req, TRUST_PROXY))) return res.status(429).type('text').send('Zu viele neue Geräte von deinem Anschluss. Bitte versuche es in ein paar Minuten noch einmal.\nToo many new devices from your connection. Please try again in a few minutes.');
     account = accounts.ensure(accounts.newId());
   }
   if (account) {
@@ -311,7 +313,7 @@ const idleRouter = idle.router(accounts, TRUST_PROXY);
 // ADMIN-GAMES-02: ein ausgeblendetes Idle-Spiel ist auch serverseitig nicht erreichbar; gespeicherte Spielstände bleiben unberührt
 if (idleRouter) app.use('/api/idle', function idleGameSwitch(req, res, next) {
   const id = req.path.split('/')[1];
-  if (idleGame(id) && !features.gameEnabled(id)) return res.status(404).json({ code: 'game-disabled', error: `${disabledNotice(id)}.` });
+  if (idleGame(id) && !features.gameEnabled(id)) return res.status(404).json({ code: 'game-disabled', ...explain(gameDisabled(id)) });
   next();
 }, idleRouter);
 function discordAccess(req) {
@@ -394,7 +396,7 @@ mountResultsAPI(app, { accounts, leaderboard, reviews, achievements, gameInfo: G
 privateMonopoly?.mount(app);
 app.use('/games/monopoly/themes', themeAssets(join(PUBLIC_DIR, 'games', 'monopoly', 'themes')));
 app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
-app.use((_req, res) => res.status(404).send('Nicht gefunden'));
+app.use((_req, res) => res.status(404).send('Nicht gefunden · Not found'));
 
 const http = createServer(app);
 const io = new Server(http, {
@@ -569,7 +571,7 @@ function onRoomChange(room, kind, data) {
     for (const { player, name, accountId, badges } of roundResults.record(room, data)) {
       const socket = io.sockets.sockets.get(player.socketId);
       if (!socket || (discordExclusive && (!accountId || accounts.resolve(socket.data.accountId) !== accountId))) continue;
-      socket.emit('achievements', { names: badges.map((badge) => badge.title), name });
+      socket.emit('achievements', { names: badges.map((badge) => badge.title), m: badges.map((badge) => badge.m?.title ?? null), name });
     }
     save();
     return;

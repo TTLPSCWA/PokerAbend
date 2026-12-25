@@ -1,7 +1,7 @@
 // Barrierefreiheit aller Oberflächen: jeder Spieltisch vor dem Start und in der laufenden Runde, seine Seitenleisten und Themenwelten, Einzelspiele,
 // Idle-Spiele, Startseite und Dialoge. Beim Rundgang spielt ein Roboter mit, damit auch spätere Phasen drankommen (Startwert A11Y_SEED). Lang laufend, daher nur mit A11Y_AUDIT=1 und einmal pro Woche (docs/langzeit-qa.md).
 // Was gemessen wird, die Ausnahmen und die Grenzen: docs/barrierefreiheit.md
-import { test, expect, login, openRoomPeer } from './helpers.js';
+import { test, expect, login } from './helpers.js';
 import { GAMES, SINGLEPLAYER_GAMES } from '../../games/index.js';
 import { themeRegistry } from '../../public/games/theme-worlds/registry.js';
 import { seeded } from '../helpers/seeded-random.js';
@@ -11,23 +11,18 @@ import { selection } from './long-audit.js';
 import { resize } from './responsive-measure.js';
 import { roam } from './roam.js';
 import { expectRoomAction, sendRoomAction } from './room-action.js';
-import { drawn, hostRoom } from './table.js';
+import { drawn, fullTable, hostRoom } from './table.js';
 
 test.skip(process.env.A11Y_AUDIT !== '1', 'Langer Barrierefreiheits-Audit; mit A11Y_AUDIT=1 aktivieren.');
 test.describe.configure({ mode: 'parallel' });
 const only = selection('A11Y_GAMES');
-const humanOnly = new Set(['wer-bin-ich', 'kritzelpost', 'bildunterschrift', 'malen-raten', 'meme-duell']);
 const problems = (page, root, where, options) => a11yProblems(page, root, { skipContrast: REPEATED, ...options }).then((list) => list.map((text) => `${where}: ${text}`));
 
 for (const id of Object.keys(GAMES).filter(only)) test(`Tisch ${id}: Tastatur, Namen, Kontrast und Ansagen`, async ({ page, app, browser }, info) => {
   test.setTimeout(240_000);
-  const game = GAMES[id], poker = ['poker', 'omaha'].includes(id), size = page.viewportSize(), contexts = [], found = [];
+  const poker = ['poker', 'omaha'].includes(id), size = page.viewportSize(), found = [];
+  const table = await fullTable(page, app, browser, id, { name: 'Wolfgang-Maximil', contextOptions: { ...info.project.use } });
   try {
-    const code = await hostRoom(page, app, id, { name: 'Wolfgang-Maximil', sit: poker ? { seat: 0 } : true, settings: game.options?.some((o) => o.key === 'turnTime') ? { turnTime: 0 } : undefined });
-    for (let i = 1; i < Math.max(game.minPlayers, Math.min(4, game.maxPlayers || 4)); i++) {
-      if (!humanOnly.has(id)) await expectRoomAction(page, 'addBot');
-      else contexts.push((await openRoomPeer(browser, app, { code, name: 'Mitspieler ' + i, contextOptions: { ...info.project.use } })).context);
-    }
     await drawn(page); await settled(page);
     found.push(...await problems(page, '#game-root', 'vor dem Start'));
     expect((await sendRoomAction(page, 'start'))?.ok, `${id}: gestartet`).toBe(true);
@@ -53,24 +48,19 @@ for (const id of Object.keys(GAMES).filter(only)) test(`Tisch ${id}: Tastatur, N
       found.push(...await problems(page, panel, `Leiste „${name}“`, { live: false, motion: false }));
       await page.keyboard.press('Escape');
     }
-  } finally { for (const context of contexts) await context.close(); }
+  } finally { await table.close(); }
   expect([...new Set(found)], id).toEqual([]);
 });
 
 const seed = Number(process.env.A11Y_SEED) || 1;
 for (const id of Object.keys(GAMES).filter(only)) test(`Rundgang ${id}: Namen, Tastatur und Kontrast auf jedem neuen Bildschirm`, async ({ page, app, browser }, info) => {
   test.setTimeout(240_000);
-  const game = GAMES[id], poker = ['poker', 'omaha'].includes(id), contexts = [], others = [], found = [];
+  const found = [], table = await fullTable(page, app, browser, id, { contextOptions: { ...info.project.use } });
   try {
-    const code = await hostRoom(page, app, id, { name: 'Wolfgang', sit: poker ? { seat: 0 } : true, settings: game.options?.some((o) => o.key === 'turnTime') ? { turnTime: 0 } : undefined });
-    for (let i = 1; i < Math.max(game.minPlayers, Math.min(4, game.maxPlayers || 4)); i++) {
-      if (!humanOnly.has(id)) await expectRoomAction(page, 'addBot');
-      else { const peer = await openRoomPeer(browser, app, { code, name: 'Mitspieler ' + i, contextOptions: { ...info.project.use } }); contexts.push(peer.context); others.push(peer.page); }
-    }
     expect((await sendRoomAction(page, 'start'))?.ok, `${id}: gestartet`).toBe(true);
     await drawn(page); await settled(page);
-    await roam(page, { seconds: 15, random: seeded(seed), others, onScreen: async (root) => { found.push(...await problems(page, root, 'Rundgang', { live: false, motion: false })); } });
-  } finally { for (const context of contexts) await context.close(); }
+    await roam(page, { seconds: 15, random: seeded(seed), others: table.others, onScreen: async (root) => { found.push(...await problems(page, root, 'Rundgang', { live: false, motion: false })); } });
+  } finally { await table.close(); }
   expect([...new Set(found)], `${id}, A11Y_SEED=${seed}`).toEqual([]);
 });
 

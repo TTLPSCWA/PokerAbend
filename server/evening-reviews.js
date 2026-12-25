@@ -7,6 +7,7 @@ import { AVATARS } from './base-room.js';
 import { GAME_ID } from './account-store.js';
 import { rebindGameIds } from './rebind.js';
 import { variantName } from '../games/variants.js';
+import { refused } from './refused.js';
 
 export const REVIEW_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 export const MAX_REVIEWS = 500;
@@ -15,7 +16,6 @@ const statuses = ['running', 'between', 'done', 'stopped'];
 const timestamp = (v) => Number.isSafeInteger(v) && v > 0 ? v : null;
 const value = (v) => Number.isFinite(v) && Math.abs(v) <= 1e12 ? v : 0;
 const clone = (v) => structuredClone(v);
-const error = (status, message) => Object.assign(new Error(message), { status });
 
 function cleanReview(r) {
   if (!r || !REVIEW_ID.test(r.id || '') || !modes.includes(r.mode) || !statuses.includes(r.status) || !Array.isArray(r.players) || r.players.length > 30 || !Array.isArray(r.stations) || !r.stations.length || r.stations.length > 12) throw new Error('Ungültiger Abend-Rückblick');
@@ -107,13 +107,13 @@ export function createReviewStore({ dir, games, now = Date.now, gameIdOf = () =>
       return { total: selected.length, page: at, items: selected.slice((at - 1) * 20, at * 20).map((r) => ({ id: r.id, name: r.name, mode: r.mode, status: r.status, private: r.private, startedAt: r.startedAt, endedAt: r.endedAt,
         games: r.stations.map((s) => s.gameName), players: r.players.length, completed: r.stations.length, planned: r.planned, winners: summarizeReview(r).winners })) };
     },
-    get(id) { if (!REVIEW_ID.test(id || '')) throw error(404, 'Rückblick nicht gefunden'); const r = rows.find((r) => r.id === id); if (!r || r.hidden) throw error(404, 'Rückblick nicht gefunden'); return summarizeReview(r); },
+    get(id) { if (!REVIEW_ID.test(id || '')) throw refused(404, 'Rückblick nicht gefunden'); const r = rows.find((r) => r.id === id); if (!r || r.hidden) throw refused(404, 'Rückblick nicht gefunden'); return summarizeReview(r); },
     // V2-17: Verwaltung sieht alles, auch private und ausgeblendete Abende
     adminList({ limit = 100 } = {}) {
       return rows.slice(0, Math.max(1, Math.min(MAX_REVIEWS, Number(limit) | 0 || 100))).map((r) => ({ id: r.id, name: r.name, mode: r.mode, status: r.status, private: r.private, hidden: !!r.hidden, updatedAt: r.updatedAt, endedAt: r.endedAt,
         players: r.players.map((p) => ({ name: p.name, gameId: p.gameId || '' })), games: r.stations.map((s) => s.gameName), completed: r.stations.length, planned: r.planned, winners: summarizeReview(r).winners }));
     },
-    adminGet(id) { const r = REVIEW_ID.test(id || '') && rows.find((x) => x.id === id); if (!r) throw error(404, 'Rückblick nicht gefunden'); return { ...summarizeReview(r), hidden: !!r.hidden }; },
+    adminGet(id) { const r = REVIEW_ID.test(id || '') && rows.find((x) => x.id === id); if (!r) throw refused(404, 'Rückblick nicht gefunden'); return { ...summarizeReview(r), hidden: !!r.hidden }; },
     setHidden(id, hidden) {
       const r = REVIEW_ID.test(id || '') && rows.find((x) => x.id === id); if (!r) return null;
       if (!!r.hidden !== !!hidden) write(rows.map((x) => { if (x.id !== id) return x; const y = { ...x }; if (hidden) y.hidden = true; else delete y.hidden; return y; }));
@@ -126,10 +126,4 @@ export function createReviewStore({ dir, games, now = Date.now, gameIdOf = () =>
       return count;
     },
   };
-}
-
-const md = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\\`*_{}[\]()#+.!|~-]/g, '\\$&').replace(/[\r\n]+/g, ' ');
-export function reviewMarkdown(r) {
-  const names = new Map(r.players.map((p) => [p.key, p.name]));
-  return `# ${md(r.name)}\n\n${r.status === 'done' ? 'Abgeschlossen' : r.status === 'stopped' ? 'Vorzeitig beendet' : 'Noch nicht abgeschlossen'} · ${r.stations.length}/${r.planned} Stationen\n\n## Gesamtwertung\n\n| Platz | Name | Abendpunkte |\n| --- | --- | ---: |\n${r.standings.map((p) => `| ${p.place} | ${md(p.name)} | ${p.points} |`).join('\n')}\n\n${r.mode === 'team' ? `## Teamwertung\n\n${r.teams.map((p) => `- ${p.name}: ${p.points}`).join('\n')}\n\n` : ''}## Spiele\n\n${r.stations.map((s) => `### ${s.index + 1}. ${md(s.gameName)}\n\nRohwert: ${md(s.scoreLabel)}${s.lowWins ? ' (wenig ist gut)' : ''}\n\n| Name | Rohwert | Abendpunkte |\n| --- | ---: | ---: |\n${s.values.map((v) => `| ${md(names.get(v.player))} | ${v.raw} | ${v.points} |`).join('\n')}\n`).join('\n')}\n`;
 }

@@ -5,7 +5,7 @@
   "en": "Shove Arena",
   "bg": "#36231e",
   "accent": "#E9C38D",
-  "tag": "DER SCHUBSRING / THE SHOVE RING",
+  "tag": "DER SCHUBSRING",
   "brief": [
     "Schubse deine Gegner von der schrumpfenden Plattform – und halte selbst das Gleichgewicht.",
     "Push opponents off the shrinking platform and keep your own balance."

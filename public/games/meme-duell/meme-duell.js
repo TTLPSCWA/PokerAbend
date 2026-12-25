@@ -67,7 +67,7 @@
       ${preview(entry.template, entry.fields)}
       ${caption ? `<p class="meme-caption">${esc(caption)}</p>` : ''}
       ${Number.isInteger(index) ? `<small>${t('Beitrag', 'Entry')} ${index + 1}</small>` : ''}
-      ${entry.name ? `<p class="meme-caption">${esc(entry.name)} · ${entry.votes} ${t('Stimmen', 'votes')}${entry.winner ? ' · '+t('Gewonnen', 'Winner') : ''}</p>` : ''}
+      ${entry.name ? `<p class="meme-caption">${esc(entry.name)} · ${I18n.count(entry.votes, 'Stimmen', 'vote|votes')}${entry.winner ? ' · '+t('Gewonnen', 'Winner') : ''}</p>` : ''}
       ${button}
     </article>`;
   }
@@ -273,7 +273,7 @@
     id: 'meme-duell',
     get name() { return t('Meme-Duell', 'Meme Duel'); },
     ring: false,
-    playerInfo: (p) => `${p.pts || 0} ${t('Punkte', 'points')}`,
+    playerInfo: (p) => `${I18n.count(p.pts || 0, 'Punkte', 'point|points')}`,
     status: S => S.g?.stage ? `${t('Runde', 'Round')} ${S.g.q}/${S.g.of} · ${t(...modes[S.g.mode])}` : '',
     onState(S) {
       const stage = S.phase === 'playing' ? S.g?.stage : null;

@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { createReviewStore, reviewFromRoom, summarizeReview, reviewMarkdown, MAX_REVIEWS } from '../server/evening-reviews.js';
+import { createReviewStore, reviewFromRoom, summarizeReview, MAX_REVIEWS } from '../server/evening-reviews.js';
+import { reviewMarkdown } from '../public/review-text.js';
 import { GAMES } from '../games/index.js';
+import { germanWords } from './german.js';
+import { i18nContext } from './i18n-harness.js';
 import { configureProgram, beginProgram, recordProgramResult, restoreProgram } from '../server/party-program.js';
 import { tempDir } from './helpers/temp-dir.js';
 
@@ -128,4 +131,17 @@ test('Rückblick: Markdown-Export ist lesbar und maskiert Namen statt HTML oder 
   const text = reviewMarkdown(summarizeReview(reviewFromRoom(room, GAMES)));
   assert.ok(text.includes('Gesamtwertung')); assert.ok(text.includes('Abendpunkte')); assert.ok(text.includes('Vier gewinnt'));
   assert.ok(!text.includes('<script>')); assert.ok(!text.includes('secret-player')); assert.ok(text.includes('A\\|B'));
+});
+
+test('Rückblick als Text auf Englisch: dieselben Zahlen, Beschriftungen und Spielnamen aus dem Wörterbuch, Namen unverändert', () => {
+  const { I18n } = i18nContext({}, 'en');
+  I18n.configureGames(Object.values(GAMES).map((game) => ({ ...game })));
+  for (const status of ['done', 'stopped']) for (const mode of ['abend', 'team']) {
+    const room = fixture(); room.partyProgram.config.name = 'Gesamtwertung'; room.partyProgram.roster[0].name = 'Platz';
+    const review = summarizeReview({ ...reviewFromRoom(room, GAMES), status, mode }), german = reviewMarkdown(review), english = reviewMarkdown(review, I18n.message);
+    assert.match(english, /^# Gesamtwertung\n\n(?:Finished|Ended early) · \d\/\d stations\n\n## Overall standings\n\n\| Place \| Name \| Evening points \|/);
+    assert.ok(english.includes('Connect Four') && english.includes('| Platz |'));
+    assert.deepEqual(english.match(/\d+/g), german.match(/\d+/g));
+    assert.deepEqual(germanWords(english.replace('# Gesamtwertung', '').replaceAll('| Platz |', '')), []);
+  }
 });

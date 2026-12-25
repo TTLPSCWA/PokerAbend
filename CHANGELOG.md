@@ -2,6 +2,17 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.39.0 – 25. Dezember 2026
+
+- **Englisch:** Jetzt sind auch Abzeichen, Regeln der Varianten, Tickets, Abendplanung, Rückblicke, Konto, Einstellungen, Roadmap und die Verwaltung übersetzt, samt Fehlermeldungen, Tooltips und Rückfragen. Namen und alles, was jemand selbst schreibt, bleiben, wie sie sind.
+- **Sprache umschalten:** Offene Fenster wie „Kurz erklärt“ und „Ansehen“, das Zeichenbrett und das Ergebnis einer Pokerhand wechseln sofort mit. Eine angefangene Zeichnung bleibt.
+- **Wer bin ich?, Malen & Raten und Story-Chaos:** Die mitgelieferten Begriffe und Sätze gibt es auch auf Englisch. Beim Raten zählen beide Sprachen.
+- **Einzahl:** Es heißt jetzt „1 Karte“ und „1 Minute“ statt „1 Karten“ und „1 Minuten“, auf Englisch genauso.
+- **Schneller bereit:** Auf Deutsch lädt die Seite die englischen Texte nicht mehr mit. An einem langsamen Handy ist sie gut eine Sekunde früher bedienbar.
+- **Kartenspiele auf Englisch:** Auf Bube, Dame und König steht J, Q und K.
+- **Monopoly:** Auf der Karte eines Felds steht kein Kürzel wie „event“ mehr.
+- **Dateien:** Der Rückblick als Text und die Tickets als Markdown kommen in der Sprache der Seite.
+
 ## 3.38.1 – 25. Dezember 2026
 
 - **Blockpuzzle:** Liegt die Maus ruhig auf dem Raster, stört sie das Spielen mit Pfeiltasten und Finger nicht mehr. Bisher sprang die Vorschau nach jedem Schritt zu ihr zurück.

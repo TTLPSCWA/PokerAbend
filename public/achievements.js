@@ -1,6 +1,7 @@
 'use strict';
 const Achievements = (() => {
-  const groups = { mitspielen: I18n.t('Mitspielen'), gewinnen: I18n.t('Gewinnen'), entdecken: 'Entdecken', spiele:'Pro Spiel', meilensteine:'Meilensteine' };
+  const groups = { mitspielen: 'Mitspielen', gewinnen: 'Gewinnen', entdecken: 'Entdecken', spiele: 'Pro Spiel', meilensteine: 'Meilensteine' };
+  const badgeText = (badge, field) => esc(messageText({ text: badge[field], m: badge.m?.[field], game: 'erfolge' }));
   const paths = {
     play: '<path d="m9 5 11 7-11 7z"/>',
     trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4m8-5h4v1a4 4 0 0 1-4 4m-4 2v4m-4 3h8"/>',
@@ -20,21 +21,21 @@ const Achievements = (() => {
   function cards() {
     if (!data || !$('#achievement-cards')) return;
     const filtered = data.badges.filter((b) => (group === 'all' || b.group === group) && (game === 'all' || b.game === game) && (state === 'all' || b.unlocked === (state === 'unlocked')));
-    $('#achievement-cards').innerHTML = filtered.slice(0,limit).map((b) => I18n.html`<article class="achievement-card ${b.unlocked ? 'earned' : 'locked'} tier-${b.tier}" data-badge="${esc(b.id)}"><div class="achievement-card-head"><div class="achievement-medal" aria-hidden="true"><svg viewBox="0 0 24 24">${paths[b.icon] || paths.trophy}</svg></div><div><small>${groups[b.group]} · ${{ bronze: 'Bronze', silver: 'Silber', gold: 'Gold', platinum:'Platin' }[b.tier]}${b.rarity==='rare'?' · Selten':b.rarity==='legendary'?' · Legendär':''}</small><h2>${esc(b.title)}</h2></div><span class="achievement-state">${b.unlocked ? '✓ Erreicht' : 'Noch offen'}</span></div><p>${esc(b.description)}</p>${b.concealed ? '<p class="hint">Bedingung und Fortschritt bleiben verborgen.</p>' : `<progress value="${b.progress}" max="${b.target}" aria-label="${esc(b.title)}: ${b.progress} von ${b.target}"></progress><small class="achievement-count">${b.progress.toLocaleString(I18n.locale)} / ${b.target.toLocaleString(I18n.locale)}</small>`}${b.source==='ranked'?'<small>Nur qualifizierte Partien ohne Bots oder Gäste.</small>':''}</article>`).join('') || I18n.html('<p>Für diesen Filter gibt es keine Abzeichen.</p>');
+    $('#achievement-cards').innerHTML = filtered.slice(0,limit).map((b) => I18n.html`<article class="achievement-card ${b.unlocked ? 'earned' : 'locked'} tier-${b.tier}" data-badge="${esc(b.id)}"><div class="achievement-card-head"><div class="achievement-medal" aria-hidden="true"><svg viewBox="0 0 24 24">${paths[b.icon] || paths.trophy}</svg></div><div><small>${uiText(groups[b.group])} · ${uiText({ bronze: 'Bronze', silver: 'Silber', gold: 'Gold', platinum: 'Platin' }[b.tier])}${b.rarity === 'rare' ? ` · ${I18n.t('Selten')}` : b.rarity === 'legendary' ? ` · ${I18n.t('Legendär')}` : ''}</small><h2>${badgeText(b, 'title')}</h2></div><span class="achievement-state">${I18n.t(b.unlocked ? '✓ Erreicht' : 'Noch offen')}</span></div><p>${badgeText(b, 'description')}</p>${b.concealed ? I18n.html('<p class="hint">Bedingung und Fortschritt bleiben verborgen.</p>') : `<progress value="${b.progress}" max="${b.target}" aria-label="${I18n.html`${badgeText(b, 'title')}: ${b.progress} von ${b.target}`}"></progress><small class="achievement-count">${b.progress.toLocaleString(I18n.locale)} / ${b.target.toLocaleString(I18n.locale)}</small>`}${b.source === 'ranked' ? I18n.html('<small>Nur qualifizierte Partien ohne Bots oder Gäste.</small>') : ''}</article>`).join('') || I18n.html('<p>Für diesen Filter gibt es keine Abzeichen.</p>');
     $('#achievement-more').hidden = filtered.length <= limit;
     $('#achievement-result-count').textContent = I18n.html`${filtered.length} Abzeichen angezeigt`;
   }
   function render(result) {
     data = result; selectedName = result.name; limit = 36;
     $('#achievement-name').value = result.name;
-    $('#achievement-body').innerHTML = I18n.html`<section class="achievement-summary"><div><p>Erfolge für</p><h2>${esc(result.name || 'deinen Namen')}</h2><strong>${result.unlocked} von ${result.total} Abzeichen erreicht</strong><progress value="${result.unlocked}" max="${result.total}" aria-label="${result.unlocked} von ${result.total} Abzeichen erreicht"></progress></div><dl>${[['Partien', result.stats.played], [I18n.t('Siege'), result.stats.wins], [I18n.t('Spiele'), result.stats.distinctGames], ['Kategorien', result.stats.categories]].map(([label, value]) => `<div><dt>${label}</dt><dd>${value.toLocaleString(I18n.locale)}</dd></div>`).join('')}</dl></section>
+    $('#achievement-body').innerHTML = I18n.html`<section class="achievement-summary"><div><p>Erfolge für</p><h2>${result.name ? esc(result.name) : I18n.t('deinen Namen')}</h2><strong>${result.unlocked} von ${result.total} Abzeichen erreicht</strong><progress value="${result.unlocked}" max="${result.total}" aria-label="${result.unlocked} von ${result.total} Abzeichen erreicht"></progress></div><dl>${[['Partien', result.stats.played], ['Siege', result.stats.wins], ['Spiele', result.stats.distinctGames], ['Kategorien', result.stats.categories]].map(([label, value]) => `<div><dt>${uiText(label)}</dt><dd>${value.toLocaleString(I18n.locale)}</dd></div>`).join('')}</dl></section>
       ${!result.recorded ? I18n.html('<p class="notice">Für diesen Namen gibt es noch keine gewerteten Partien. Spiele eine Partie zu Ende, um das erste Abzeichen zu erhalten.</p>') : ''}
-      <div class="achievement-filters"><label class="field"><span>Bereich</span><select class="input" id="achievement-group" aria-label="Abzeichen-Bereich">${Object.entries({ all: 'Alle Bereiche', ...groups }).map(([v, label]) => `<option value="${v}" ${v === group ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="field"><span>Fortschritt</span><select class="input" id="achievement-state" aria-label="Abzeichen-Fortschritt">${[['all', 'Alle Abzeichen'], ['unlocked', 'Erreicht'], ['locked', 'Noch offen']].map(([v, label]) => `<option value="${v}" ${v === state ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="field"><span>Spiel</span><select class="input" id="achievement-game" aria-label="Abzeichen-Spiel"><option value="all">Alle Spiele</option>${account.games.map(g=>`<option value="${esc(g.id)}" ${g.id===game?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label></div><p id="achievement-result-count" class="hint" role="status"></p><div class="achievement-grid" id="achievement-cards"></div><button type="button" class="btn" id="achievement-more" data-achievements-more>Weitere Abzeichen anzeigen</button>`;
+      <div class="achievement-filters"><label class="field"><span>Bereich</span><select class="input" id="achievement-group" aria-label="Abzeichen-Bereich">${Object.entries({ all: 'Alle Bereiche', ...groups }).map(([v, label]) => `<option value="${v}" ${v === group ? 'selected' : ''}>${uiText(label)}</option>`).join('')}</select></label><label class="field"><span>Fortschritt</span><select class="input" id="achievement-state" aria-label="Abzeichen-Fortschritt">${[['all', 'Alle Abzeichen'], ['unlocked', 'Erreicht'], ['locked', 'Noch offen']].map(([v, label]) => `<option value="${v}" ${v === state ? 'selected' : ''}>${uiText(label)}</option>`).join('')}</select></label><label class="field"><span>Spiel</span><select class="input" id="achievement-game" aria-label="Abzeichen-Spiel"><option value="all">Alle Spiele</option>${account.games.map((g) => `<option value="${esc(g.id)}" ${g.id === game ? 'selected' : ''}>${uiText(g.name)}</option>`).join('')}</select></label></div><p id="achievement-result-count" class="hint" role="status"></p><div class="achievement-grid" id="achievement-cards"></div><button type="button" class="btn" id="achievement-more" data-achievements-more>Weitere Abzeichen anzeigen</button>`;
     cards();
   }
   async function load(name, g) {
     try { const result = await request('?' + new URLSearchParams({ name, ...(name === profile.name || !DiscordAccess.allowed() ? { me: '1' } : {}) })); if (active(g)) render(result); }
-    catch (error) { if (active(g)) $('#achievement-body').innerHTML = I18n.html`<p class="error" role="alert">${esc(error.message)}</p><button class="btn" data-achievements-refresh>Erneut versuchen</button>`; }
+    catch (error) { if (active(g)) $('#achievement-body').innerHTML = I18n.html`<p class="error" role="alert">${esc(errorText(error))}</p><button class="btn" data-achievements-refresh>Erneut versuchen</button>`; }
   }
   function page() {
     const name = selectedName ?? profile.name, g = ++generation; data = null;
@@ -73,8 +74,9 @@ const Achievements = (() => {
   });
   socket.on('achievements', (event) => {
     if (!Array.isArray(event?.names) || !event.names.length) return;
-    toast(I18n.html`Neue Abzeichen für ${event.name}: ${event.names.slice(0, 3).join(' · ')}${event.names.length > 3 ? ` (+${event.names.length - 3})` : ''}`);
+    const names = event.names.map((text, i) => messageText({ text, m: event.m?.[i], game: 'erfolge' }));
+    toast(I18n.html`Neue Abzeichen für ${event.name}: ${names.slice(0, 3).join(' · ')}${names.length > 3 ? ` (+${names.length - 3})` : ''}`);
     if (hubVisible() && route.page === 'erfolge') load(selectedName ?? profile.name, ++generation);
   });
-  return { page, open };
+  return { page, open, badgeText };
 })();

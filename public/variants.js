@@ -1,10 +1,6 @@
 'use strict';
-// Englisch für die Design-Auswahl (Schiffe versenken, games/schiffe/skins.js)
-Object.assign(window.EN || {}, { 'Design': 'Design', 'Design (nur das Aussehen)': 'Design (appearance only)', 'Klassisch': 'Classic', 'Taktik-Konsole': 'Tactical console',
-  'Dunkle Seekarte mit Schiffen von oben: Wasser mit Raster, Treffer als Stern, versenkte Schiffe als Wrack.': 'Dark sea chart with ships seen from above: gridded water, hits as stars, sunk ships as wrecks.',
-  'Dunkle Weltraum-Konsole: Sektoren mit Radarringen, Raumschiffe von oben, Treffer glühen bernsteinfarben, versenkte Schiffe als rotes Wrack.': 'Dark space console: sectors with radar rings, spaceships seen from above, hits glow amber, sunk ships as red wrecks.' });
 const variantMeta = (game, id = 'classic') => account.games.find((g) => g.id === game)?.variants?.find((v) => v.id === id);
-const variantBadgesHTML = (game) => (game.variants || []).filter((v) => v.id !== 'classic').map((v) => `<span class="variant-badge">${esc(v.name)}</span>`).join('');
+const variantBadgesHTML = (game) => (game.variants || []).filter((v) => v.id !== 'classic').map((v) => `<span class="variant-badge">${uiText(v.name)}</span>`).join('');
 // UNO keeps its native select as the single source of truth, with accessible visual choices.
 const unoVariantPreviewsHTML = (game, variants, selected = 'classic', disabled = false) => game !== 'farbenchaos' ? '' : `<div class="uno-variant-options" role="group" aria-label="${I18n.t('UNO-Varianten')}">${variants.map((v) => `<button type="button" class="uno-variant-pick" data-uno-variant="${esc(v.id)}" aria-pressed="${v.id === selected}" ${disabled ? 'disabled' : ''}><span class="uno-preview-art">${v.art || ''}</span><span><b>${I18n.t(v.displayName || v.name)}</b><small>${I18n.t(v.description || '')}</small><em>${v.minPlayers}–${v.maxPlayers} ${I18n.t('Spieler')}</em></span></button>`).join('')}</div>`;
 // Design-Auswahl beim Erstellen eines Tisches (z. B. Schiffe versenken): Vorschaukarten, getrennt von der Spielvariante.
@@ -17,7 +13,7 @@ document.addEventListener('click', (e) => {
 });
 const variantControlsHTML = (S) => {
   const variants = account.games.find((g) => g.id === S.game)?.variants || [];
-  return variants.length > 1 ? I18n.html`<section><h3>Variante</h3><label class="field"><span>Spielvariante</span><select class="input" data-variant ${S.phase === 'playing' || programRunning(S) ? 'disabled' : ''}>${variants.map((v) => I18n.html`<option value="${v.id}" ${v.id === (S.variant || 'classic') ? 'selected' : ''}>${esc(v.name)} · ${v.minPlayers}–${v.maxPlayers} Spieler</option>`).join('')}</select></label>${unoVariantPreviewsHTML(S.game, variants, S.variant, S.phase === 'playing' || programRunning(S))}<p class="hint">Beim Wechsel gelten die Standardregeln der neuen Variante und ein neuer Tischstand. Ein vorbereitetes Abendprogramm wird dabei ersetzt.</p></section>` : '';
+  return variants.length > 1 ? I18n.html`<section><h3>Variante</h3><label class="field"><span>Spielvariante</span><select class="input" data-variant ${S.phase === 'playing' || programRunning(S) ? 'disabled' : ''}>${variants.map((v) => I18n.html`<option value="${v.id}" ${v.id === (S.variant || 'classic') ? 'selected' : ''}>${uiText(v.name)} · ${v.minPlayers}–${v.maxPlayers} Spieler</option>`).join('')}</select></label>${unoVariantPreviewsHTML(S.game, variants, S.variant, S.phase === 'playing' || programRunning(S))}<p class="hint">Beim Wechsel gelten die Standardregeln der neuen Variante und ein neuer Tischstand. Ein vorbereitetes Abendprogramm wird dabei ersetzt.</p></section>` : '';
 };
 
 document.addEventListener('click', (e) => {
@@ -51,4 +47,4 @@ const VARIANT_RULES = {
   'spiel-des-lebens/short': ['Schnelles Leben', 'Kürzerer Lebensweg mit denselben Stoppfeldern und Entscheidungen. Die Studienphase, beide Weggabelungen und die Strecke zum Ruhestand sind verkürzt; Wertung und Bankregeln bleiben gleich.'],
 };
 function variantRuleLines(S) { return VARIANT_RULES[`${S.game}/${S.variant}`] || null; }
-function variantRulesHTML(S) { const lines = variantRuleLines(S); return lines ? `<h3>${esc(lines[0])}</h3>${lines.slice(1).map((line) => `<p>${esc(line)}</p>`).join('')}` : ''; }
+function variantRulesHTML(S) { const lines = variantRuleLines(S); return lines ? `<h3>${uiText(lines[0])}</h3>${lines.slice(1).map((line) => `<p>${uiText(line)}</p>`).join('')}` : ''; }

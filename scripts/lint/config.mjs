@@ -60,7 +60,7 @@ export function lintConfig(index = projectIndex()) {
     // Webseite: klassische Skripte mit gemeinsamem Namensraum, alles Weitere sind Module
     { files: ['public/**/*.js', 'server/admin/*.js', 'graphics/3d/*.js'], languageOptions: { globals: { ...browser, ...all(shared, 'writable') } }, rules: { 'no-restricted-globals': ['error', ...TAKEN], 'spieleabend/shared-members': 'error', 'spieleabend/kit-options': 'error' } },
     ...[...index.page, ...index.games].map(script),
-    { files: ['server/admin/*.js'], languageOptions: { sourceType: 'script', globals: all(shared, 'off') } }, // eigene Seite ohne die Skripte der Spiele
+    { files: ['server/admin/*.js'], languageOptions: { sourceType: 'script', globals: { ...all(shared, 'off'), I18n: 'readonly' } } }, // eigene Seite: von den gemeinsamen Skripten lädt sie nur i18n.js
     { files: ['graphics/3d/image-info.js'], languageOptions: { globals: globals.node } }, // liest Bilder beim Bauen
     { files: ['public/sw.js', 'graphics/3d/physics-worker.js'], languageOptions: { globals: globals.serviceworker }, rules: { 'no-restricted-globals': 'off' } },
     // Browser-Tests und Aufnahme-Skripte: Node außen, die Seite innen (page.evaluate)

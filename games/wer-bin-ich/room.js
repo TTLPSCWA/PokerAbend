@@ -13,9 +13,12 @@ import { cleanText } from '../../server/security.js';
 import { randomInt } from 'node:crypto';
 import { shuffle } from '../../server/random.js';
 import { NUDGE_LINES } from '../party-room.js';
-import { msg, refusal, word } from '../../public/message.js';
+import { msg, pair, refusal, word } from '../../public/message.js';
 
-export const CATALOG = JSON.parse(readFileSync(new URL('./begriffe.json', import.meta.url), 'utf8'));
+const readJson = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
+export const CATALOG = readJson('./begriffe.json');
+// Englische Fassungen in derselben Reihenfolge: „Torch/Flashlight“ – die erste steht auf dem Zettel, geraten gelten alle
+export const ENGLISH = new Map(Object.entries(readJson('./begriffe-en.json')).flatMap(([cat, list]) => list.map((en, i) => [CATALOG[cat].words[i], en.split('/')])));
 export const MODES = ['mutual', 'category', 'custom'];
 export const MAX_WORD = 40;
 export const MAX_QUESTION = 120;
@@ -26,7 +29,7 @@ const WORD_SECS = 90, VOTE_SECS = 20, GUESS_SECS = 25;
 const ANSWERS = ['ja', 'nein', 'weiss'];
 
 // ---------- Begriffe vergleichen ----------
-const ARTICLES = /^(der|die|das|ein|eine|einen|einem|einer|dem|den|des)\s+/;
+const ARTICLES = /^(der|die|das|ein|eine|einen|einem|einer|dem|den|des|the|a|an)\s+/;
 export function normalize(text) {
   let s = String(text ?? '').toLowerCase().trim()
     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
@@ -80,7 +83,7 @@ export class Room extends TurnRoom {
   }
   reset() {
     this.stage = null; this.sub = null;
-    this.words = {}; this.targetOf = {}; this.drafts = {};
+    this.words = {}; this.english = {}; this.targetOf = {}; this.drafts = {}; // english: nur für Begriffe aus dem Katalog, nie für selbst geschriebene
     this.solved = []; this.qs = {}; this.gaveUp = new Set(); this.skipNext = new Set();
     this.turnQ = 0; this.q = null; this.gv = null; this.hist = []; this.hints = []; this.hintReq = null; this.hintUsed = new Set();
     this.revealed = false; this.lastQ = null;
@@ -97,6 +100,8 @@ export class Room extends TurnRoom {
     if (s.mode === 'custom') return [...this.custom];
     return s.cats.flatMap((c) => CATALOG[c]?.words || []);
   }
+  // Zettel aus dem Katalog oder der eigenen Liste des Hosts
+  give(id, text) { this.words[id] = text; if (this.settings.mode !== 'custom') this.english[id] = ENGLISH.get(text); }
   setupRound() {
     this.reset();
     this.order.forEach((id) => { this.qs[id] = 0; });
@@ -109,7 +114,7 @@ export class Room extends TurnRoom {
       return;
     }
     const pool = shuffle(this.pool());
-    this.order.forEach((id, i) => { this.words[id] = pool[i % pool.length]; });
+    this.order.forEach((id, i) => this.give(id, pool[i % pool.length]));
     this.beginPlay();
   }
   beginPlay() {
@@ -148,7 +153,7 @@ export class Room extends TurnRoom {
   fillMissing() {
     const taken = new Set(Object.values(this.words).map(normalize));
     const pool = shuffle(this.pool().length ? this.pool() : CATALOG.tiere.words).filter((w) => !taken.has(normalize(w)));
-    for (const id of this.order) if (!this.words[id]) this.words[id] = pool.shift() ?? CATALOG.tiere.words[randomInt(CATALOG.tiere.words.length)];
+    for (const id of this.order) if (!this.words[id]) this.give(id, pool.shift() ?? CATALOG.tiere.words[randomInt(CATALOG.tiere.words.length)]);
   }
 
   // ---------- Fragen ----------
@@ -207,7 +212,7 @@ export class Room extends TurnRoom {
     this.requireAsk(id);
     const g = cleanText(text, MAX_WORD);
     if (g.length < 2) throw new Error('Tipp deinen Begriff ein');
-    if (matches(g, this.words[id])) { this.hist.push({ t: 'g', by: id, text: g, ok: true }); return this.solve(id, g); }
+    if ([this.words[id], ...this.english[id] || []].some((text) => matches(g, text))) { this.hist.push({ t: 'g', by: id, text: g, ok: true }); return this.solve(id, g); }
     this.gv = { by: id, text: g, votes: {} };
     this.sub = 'gvote';
     this.moveNo++;
@@ -235,7 +240,8 @@ export class Room extends TurnRoom {
   solve(id, text) {
     this.solved.push(id);
     const place = this.solved.length;
-    this.say(this.qs[id] === 1 ? msg`🎉 ${this.name(id)} hat es erraten: „${this.words[id]}“ (Platz ${place}, 1 Frage)` : msg`🎉 ${this.name(id)} hat es erraten: „${this.words[id]}“ (Platz ${place}, ${this.qs[id]} Fragen)`, 'win');
+    const note = this.english[id] ? pair(this.words[id], this.english[id][0]) : this.words[id];
+    this.say(this.qs[id] === 1 ? msg`🎉 ${this.name(id)} hat es erraten: „${note}“ (Platz ${place}, 1 Frage)` : msg`🎉 ${this.name(id)} hat es erraten: „${note}“ (Platz ${place}, ${this.qs[id]} Fragen)`, 'win');
     this.act(id, 'erraten!');
     void text;
     this.q = null; this.gv = null; this.sub = 'ask';
@@ -317,7 +323,8 @@ export class Room extends TurnRoom {
     if (this.phase === 'playing') throw new Error('Eigene Begriffe gehen nur zwischen den Runden');
     const lines = String(text ?? '').split(/\r?\n/).slice(0, 300).map((l) => cleanText(l, MAX_WORD)).filter((l) => l.length >= 2);
     this.custom = [...new Set(lines)];
-    this.say(this.custom.length ? msg`Der Host hat ${this.custom.length} eigene Begriffe für diesen Abend gespeichert` : 'Eigene Begriffe entfernt');
+    const n = this.custom.length;
+    this.say(n > 1 ? msg`Der Host hat ${n} eigene Begriffe für diesen Abend gespeichert` : n ? 'Der Host hat einen eigenen Begriff für diesen Abend gespeichert' : 'Eigene Begriffe entfernt');
     return { reply: { count: this.custom.length } };
   }
   saveExtra() { return { custom: this.custom }; }
@@ -355,7 +362,7 @@ export class Room extends TurnRoom {
 
   // ---------- Aussteigen ----------
   onDropOut(p) {
-    delete this.words[p.id]; delete this.drafts[p.id]; delete this.qs[p.id];
+    delete this.words[p.id]; delete this.english[p.id]; delete this.drafts[p.id]; delete this.qs[p.id];
     this.solved = this.solved.filter((x) => x !== p.id);
     this.gaveUp.delete(p.id); this.skipNext.delete(p.id);
     for (const [w, t] of Object.entries(this.targetOf)) if (w === p.id || t === p.id) delete this.targetOf[w];
@@ -400,19 +407,21 @@ export class Room extends TurnRoom {
     }
     return out;
   }
+  /** Die englischen Fassungen genau der Begriffe, die in shown offen stehen */
+  englishOf(shown) { return Object.fromEntries(Object.entries(shown).filter(([id, text]) => text !== null && this.english[id]).map(([id]) => [id, this.english[id][0]])); }
   gameView(viewerId) {
     const inGame = this.order.includes(viewerId);
-    const s = this.settings;
+    const s = this.settings, words = this.stage === 'words' ? {} : this.visibleWords(viewerId);
     const g = {
       stage: this.stage, sub: this.sub, deadline: this.deadline, mode: s.mode,
-      words: this.stage === 'words' ? {} : this.visibleWords(viewerId),
+      words, wordsEn: this.englishOf(words),
       solved: [...this.solved], qs: { ...this.qs }, gaveUp: [...this.gaveUp],
       q: this.q ? { by: this.q.by, text: this.q.text, answered: Object.keys(this.q.answers), mine: this.q.answers[viewerId] ?? null } : null,
       gv: this.gv ? { by: this.gv.by, text: this.gv.text, answered: Object.keys(this.gv.votes), mine: viewerId in this.gv.votes ? this.gv.votes[viewerId] : null } : null,
       lastQ: this.lastQ || null, hist: this.hist.slice(-120), hints: this.hints.map((h) => ({ for: h.for, text: h.text, by: h.by })),
       turnQ: this.turnQ, hintReq: this.hintReq ? { for: this.hintReq.for, by: this.hintReq.by } : null,
       canHint: !!(s.hints && inGame && this.stage === 'play' && this.eligible(viewerId) && (this.qs[viewerId] || 0) >= HINT_AFTER && !this.hintUsed.has(viewerId) && !this.hintReq),
-      reveal: this.revealed ? { words: { ...this.words }, qs: { ...this.qs }, solved: [...this.solved] } : null,
+      reveal: this.revealed ? { words: { ...this.words }, wordsEn: this.englishOf(this.words), qs: { ...this.qs }, solved: [...this.solved] } : null,
     };
     if (this.stage === 'words' && inGame) {
       g.myTarget = this.targetOf[viewerId] ?? null; // für wen ich schreibe – wer für mich schreibt, erfährt niemand

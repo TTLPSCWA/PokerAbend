@@ -7,6 +7,8 @@ import {
 import { hostname } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { renameWithRetry, writeFileAtomic } from './atomic-file.js';
+import { refused } from './refused.js';
+import { msg } from '../public/message.js';
 
 const MANIFEST = 'MANIFEST.json';
 const WORK = '.restore-operation';
@@ -16,7 +18,6 @@ const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const retired = /^\.restore-finished-[a-f0-9-]{36}$/i;
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const hashOf = (file) => digest(readFileSync(file));
-const fail = (status, message) => Object.assign(new Error(message), { status });
 const slash = (path) => path.split(sep).join('/');
 const within = (parent, path) => {
   const rel = relative(parent, path);
@@ -29,7 +30,7 @@ function stat(path) {
 }
 
 function directory(path) {
-  if (!stat(path)?.isDirectory()) throw fail(409, 'Erwartetes Verzeichnis fehlt oder ist kein reguläres Verzeichnis: ' + basename(path));
+  if (!stat(path)?.isDirectory()) throw refused(409, msg`Erwartetes Verzeichnis fehlt oder ist kein reguläres Verzeichnis: ${basename(path)}`);
   return realpathSync(path);
 }
 
@@ -56,13 +57,13 @@ function scan(root, excluded = () => false, sameDevice = false) {
       const path = prefix + entry;
       if (excluded(path)) continue;
       const key = entry.toLowerCase();
-      if (!safeName(path) || seen.has(key)) throw fail(400, 'Uneindeutiger oder ungültiger Dateiname im Datenbestand');
+      if (!safeName(path) || seen.has(key)) throw refused(400, 'Uneindeutiger oder ungültiger Dateiname im Datenbestand');
       seen.add(key);
       const full = join(dir, entry), info = lstatSync(full);
-      if (sameDevice && (info.dev !== device || mounts.has(full))) throw fail(409, 'Unerwartete Dateisystemgrenze im Datenbestand');
+      if (sameDevice && (info.dev !== device || mounts.has(full))) throw refused(409, 'Unerwartete Dateisystemgrenze im Datenbestand');
       if (info.isFile()) files.set(path, full);
       else if (info.isDirectory()) { collect(full, path + '/'); dirs.push(path); }
-      else throw fail(409, 'Nur reguläre Dateien und Verzeichnisse sind zulässig: ' + path);
+      else throw refused(409, msg`Nur reguläre Dateien und Verzeichnisse sind zulässig: ${path}`);
     }
   }
   collect(root, '');
@@ -71,15 +72,15 @@ function scan(root, excluded = () => false, sameDevice = false) {
 
 export function backupRoot(dataDir, root = process.env.BACKUP_DIR) {
   if (!root) return join(dataDir, 'backups');
-  if (!isAbsolute(root)) throw fail(500, 'BACKUP_DIR muss ein absoluter Pfad sein');
+  if (!isAbsolute(root)) throw refused(500, 'BACKUP_DIR muss ein absoluter Pfad sein');
   return resolve(root);
 }
 
 function dataExclusions(data, base) {
   const configured = within(data, base) ? slash(relative(data, base)).toLowerCase() : null;
-  if (within(base, data)) throw fail(400, 'Das Sicherungsverzeichnis darf den Datenordner nicht enthalten');
+  if (within(base, data)) throw refused(400, 'Das Sicherungsverzeichnis darf den Datenordner nicht enthalten');
   const first = configured?.split('/')[0];
-  if (first === WORK || retired.test(first ?? '')) throw fail(400, 'Sicherung und Wiederherstellungsverzeichnis überschneiden sich');
+  if (first === WORK || retired.test(first ?? '')) throw refused(400, 'Sicherung und Wiederherstellungsverzeichnis überschneiden sich');
   return (path) => {
     const lower = path.toLowerCase(), top = lower.split('/')[0];
     return top === 'backups' || top === WORK || retired.test(top) ||
@@ -96,7 +97,7 @@ function sync(path, dir = false) {
 
 function syncParents(path, root) {
   if (process.platform === 'win32') return;
-  if (!within(root, path)) throw fail(409, 'Restore directory is outside its expected root');
+  if (!within(root, path)) throw refused(409, 'Restore directory is outside its expected root');
   for (let dir = dirname(path); ; dir = dirname(dir)) {
     sync(dir, true);
     if (dir === root) return;
@@ -106,19 +107,19 @@ function syncParents(path, root) {
 function readPlan(dir) {
   const base = directory(dir);
   const manifest = join(base, MANIFEST);
-  if (!stat(manifest)?.isFile()) throw fail(400, 'Kein reguläres Manifest – das ist keine geprüfte Sicherung');
+  if (!stat(manifest)?.isFile()) throw refused(400, 'Kein reguläres Manifest – das ist keine geprüfte Sicherung');
   const bytes = readFileSync(manifest);
   let entries;
   try {
     const value = JSON.parse(bytes.toString('utf8'));
     if (value?.version !== 1 || !value.files || Array.isArray(value.files) || typeof value.files !== 'object') throw new Error();
     entries = Object.entries(value.files);
-  } catch { throw fail(400, 'Ungültiges Sicherungsmanifest'); }
+  } catch { throw refused(400, 'Ungültiges Sicherungsmanifest'); }
   const normalized = new Set();
   for (const [name, hash] of entries) {
     const key = name.toLowerCase();
     if (!safeName(name) || key === MANIFEST.toLowerCase() || normalized.has(key) || typeof hash !== 'string' || !SHA256.test(hash)) {
-      throw fail(400, 'Ungültiger Dateiname oder SHA-256-Wert im Manifest');
+      throw refused(400, 'Ungültiger Dateiname oder SHA-256-Wert im Manifest');
     }
     normalized.add(key);
   }
@@ -138,10 +139,10 @@ function activePlan(verified) {
 
 function verifyFiles(actual, expected) {
   for (const [name, hash] of expected) {
-    if (!actual.has(name) || hashOf(actual.get(name)) !== hash) throw fail(409, 'Die Sicherung ist beschädigt: ' + name);
+    if (!actual.has(name) || hashOf(actual.get(name)) !== hash) throw refused(409, msg`Die Sicherung ist beschädigt: ${name}`);
   }
   for (const name of actual.keys()) {
-    if (!expected.has(name)) throw fail(409, 'Die Sicherung enthält unerwartete Dateien: ' + name);
+    if (!expected.has(name)) throw refused(409, msg`Die Sicherung enthält unerwartete Dateien: ${name}`);
   }
 }
 
@@ -150,12 +151,12 @@ export function verifyBackup(dir) {
 }
 
 function copyChecked(source, target, hash, durable) {
-  if (!stat(source)?.isFile()) throw fail(409, 'Erwartete Sicherungsdatei fehlt oder wurde ersetzt');
+  if (!stat(source)?.isFile()) throw refused(409, 'Erwartete Sicherungsdatei fehlt oder wurde ersetzt');
   const canonical = realpathSync(source);
-  if (relative(resolve(source), canonical) !== '') throw fail(409, 'Sicherungspfad wurde umgeleitet');
+  if (relative(resolve(source), canonical) !== '') throw refused(409, 'Sicherungspfad wurde umgeleitet');
   copyFileSync(source, target);
   const copied = hashOf(target);
-  if (copied !== (hash ?? hashOf(source))) throw fail(409, 'Datei hat sich während der Sicherung geändert: ' + basename(source));
+  if (copied !== (hash ?? hashOf(source))) throw refused(409, msg`Datei hat sich während der Sicherung geändert: ${basename(source)}`);
   if (durable) sync(target);
   return copied;
 }
@@ -179,7 +180,7 @@ function ensureBackupRoot(data, root, durable = false) {
   // An existing mount is supported. A link or junction in the configured backup path is not.
   for (let candidate = base; ; candidate = dirname(candidate)) {
     if (!stat(candidate)) continue;
-    if (relative(directory(candidate), candidate) !== '') throw fail(409, 'Der Sicherungspfad wurde umgeleitet');
+    if (relative(directory(candidate), candidate) !== '') throw refused(409, 'Der Sicherungspfad wurde umgeleitet');
     break;
   }
   const created = mkdirSync(base, { recursive: true, mode: 0o700 });
@@ -191,7 +192,7 @@ function createBackup(data, label, now, base, durable = false) {
   const excluded = dataExclusions(data, base);
   const { files, dirs } = scan(data, excluded, true);
   if ([...files.keys(), ...dirs].some((name) => name.toLowerCase() === MANIFEST.toLowerCase())) {
-    throw fail(400, 'Der Datenordner enthält einen reservierten Manifestnamen');
+    throw refused(400, 'Der Datenordner enthält einen reservierten Manifestnamen');
   }
   const created = now().toISOString();
   const stamp = created.replace(/[:.]/g, '-');
@@ -214,19 +215,19 @@ function createBackup(data, label, now, base, durable = false) {
     if (durable) sync(base, true);
   } catch (error) {
     rmSync(temp, { recursive: true, force: true });
-    throw error.status ? error : fail(503, 'Die vorherige Sicherung konnte nicht angelegt werden: ' + (error.code ?? 'EIO'));
+    throw error.status ? error : refused(503, msg`Die vorherige Sicherung konnte nicht angelegt werden: ${String(error.code ?? 'EIO')}`);
   }
   return { path: target, count: files.size };
 }
 
 export function assertNoPendingRestore(dataDir) {
   if (stat(join(dataDir, WORK))) {
-    throw fail(409, 'Wiederherstellung unvollständig. Server offline lassen und restore-data-backup.mjs mit --resume oder --rollback ausführen.');
+    throw refused(409, 'Wiederherstellung unvollständig. Server offline lassen und restore-data-backup.mjs mit --resume oder --rollback ausführen.');
   }
 }
 
 export function createDataBackup(dataDir, label = 'admin', { now = () => new Date(), root = process.env.BACKUP_DIR } = {}) {
-  if (!/^[a-z0-9-]{1,40}$/.test(label)) throw fail(400, 'Ungültiger Sicherungsname');
+  if (!/^[a-z0-9-]{1,40}$/.test(label)) throw refused(400, 'Ungültiger Sicherungsname');
   if (!stat(dataDir)) return { ok: true, files: 0, dir: null, empty: true };
   const data = directory(dataDir);
   assertNoPendingRestore(data);
@@ -248,7 +249,7 @@ function readJournal(work) {
         typeof j.previousSha !== 'string' || !SHA256.test(j.previousSha) ||
         !safeName(j.previous) || !j.previous.startsWith('vor-wiederherstellung-') || j.previous.includes('/')) throw new Error();
     return j;
-  } catch { throw fail(409, 'Journal fehlt oder ist beschädigt. Daten und Arbeitsverzeichnis erhalten und den Ausgangsstand manuell prüfen.'); }
+  } catch { throw refused(409, 'Journal fehlt oder ist beschädigt. Daten und Arbeitsverzeichnis erhalten und den Ausgangsstand manuell prüfen.'); }
 }
 
 function writeJournal(work, journal) {
@@ -277,16 +278,16 @@ function lockWorker(work, workerStopped) {
     try {
       if (!stat(previousPath)?.isFile()) throw new Error();
       owner = JSON.parse(readFileSync(previousPath, 'utf8'));
-    } catch { throw fail(409, 'Status der letzten Restore-Ausführung ist unklar'); }
+    } catch { throw refused(409, 'Status der letzten Restore-Ausführung ist unklar'); }
     if (owner?.released !== true) {
-      if (!Number.isSafeInteger(owner?.pid) || owner.pid < 1 || typeof owner.scope !== 'string') throw fail(409, 'Ungültiger Restore-Prozessnachweis');
+      if (!Number.isSafeInteger(owner?.pid) || owner.pid < 1 || typeof owner.scope !== 'string') throw refused(409, 'Ungültiger Restore-Prozessnachweis');
       if (owner.scope === scope) {
         let alive = true;
         try { process.kill(owner.pid, 0); }
         catch (error) { if (error.code === 'ESRCH') alive = false; else if (error.code !== 'EPERM') throw error; }
-        if (alive) throw fail(409, 'Eine Restore-Ausführung verwendet den Datenordner');
+        if (alive) throw refused(409, 'Eine Restore-Ausführung verwendet den Datenordner');
       } else if (!workerStopped) {
-        throw fail(409, 'Restore-Prozess in anderer Umgebung. Stillstand prüfen, dann --worker-stopped angeben.');
+        throw refused(409, 'Restore-Prozess in anderer Umgebung. Stillstand prüfen, dann --worker-stopped angeben.');
       }
     }
   }
@@ -316,12 +317,12 @@ function validatePlacement(data, base, plan) {
   const parentsOfTarget = new Set();
   for (const name of plan.files.keys()) {
     if (excluded(name) || configured.startsWith(name.toLowerCase() + '/')) {
-      throw fail(400, 'Das Manifest schneidet einen reservierten Sicherungs- oder Restore-Pfad');
+      throw refused(400, 'Das Manifest schneidet einen reservierten Sicherungs- oder Restore-Pfad');
     }
     const ancestors = parents(name);
     for (const path of [name, ...ancestors]) {
       const match = existing.get(path.toLowerCase());
-      if (match && match !== path) throw fail(409, 'Dateinamen unterscheiden sich nur in der Großschreibung: ' + path);
+      if (match && match !== path) throw refused(409, msg`Dateinamen unterscheiden sich nur in der Großschreibung: ${path}`);
     }
     for (const path of ancestors) parentsOfTarget.add(path);
   }
@@ -343,7 +344,7 @@ function applyPlan(data, work, plan, base) {
   }
   const temporary = join(work, 'publish-file');
   if (stat(temporary)) {
-    if (!stat(temporary).isFile()) throw fail(409, 'Unerwartete temporäre Restore-Datei');
+    if (!stat(temporary).isFile()) throw refused(409, 'Unerwartete temporäre Restore-Datei');
     unlinkSync(temporary);
   }
   for (const [name, hash] of plan.files) {
@@ -367,7 +368,7 @@ function applyPlan(data, work, plan, base) {
 
 function executeRestore(data, work, base, journal, rollback) {
   const previous = readPlan(join(base, journal.previous));
-  if (previous.sha !== journal.previousSha) throw fail(409, 'Manifest der Vorsicherung stimmt nicht mehr');
+  if (previous.sha !== journal.previousSha) throw refused(409, 'Manifest der Vorsicherung stimmt nicht mehr');
   let plan;
   if (rollback || journal.phase === 'rollback') {
     validatePlacement(data, base, previous);
@@ -380,7 +381,7 @@ function executeRestore(data, work, base, journal, rollback) {
     plan = copyPlan(previous, staged);
   } else {
     plan = readPlan(join(work, 'target'));
-    if (plan.sha !== journal.targetSha) throw fail(409, 'Manifest des Staging-Bestands stimmt nicht mehr');
+    if (plan.sha !== journal.targetSha) throw refused(409, 'Manifest des Staging-Bestands stimmt nicht mehr');
   }
   applyPlan(data, work, plan, base);
   retire(data, work, journal.id);
@@ -396,7 +397,7 @@ export function restoreDataBackup(dataDir, backupDir, { now = () => new Date(), 
   const configured = resolve(backupRoot(data, root));
   if (within(target.base, data) || within(target.base, configured) || (within(data, target.base) &&
       (!within(join(data, 'backups'), target.base) && !within(configured, target.base)))) {
-    throw fail(400, 'Sicherung und aktiver Datenbestand dürfen sich nicht überschneiden');
+    throw refused(400, 'Sicherung und aktiver Datenbestand dürfen sich nicht überschneiden');
   }
   // Validate both trees before acquiring the guard and writing any staged bytes.
   validatePlacement(data, configured, target);
@@ -428,7 +429,7 @@ export function recoverDataRestore(dataDir, { rollback = false, workerStopped = 
   const data = directory(dataDir), work = join(data, WORK);
   directory(work);
   if (lstatSync(work).dev !== lstatSync(data).dev || mountedBelow(data).has(work)) {
-    throw fail(409, 'Restore-Arbeitsverzeichnis liegt auf einem anderen Mount');
+    throw refused(409, 'Restore-Arbeitsverzeichnis liegt auf einem anderen Mount');
   }
   scan(work, undefined, true);
   readJournal(work);

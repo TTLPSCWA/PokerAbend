@@ -87,7 +87,7 @@ test('Englisch und Sprachwechsel: Abschnitte, Texte und Bedienelemente', async (
   await withApproval(page);
   await login(page, app);
   await go(page, '#einstellungen/anzeige');
-  await page.locator('[data-set="display.language"]').selectOption('en');
+  await page.locator('.set-page [data-language]').selectOption('en');
   await go(page, '#roadmap');
   await expect(page.locator('.pubroad-section > .hub-block-head h2')).toHaveText(SECTION_EN);
   await expect(page.locator('.pubroad-neu')).toContainText('Theme worlds for card games');
@@ -103,7 +103,7 @@ test('Englisch und Sprachwechsel: Abschnitte, Texte und Bedienelemente', async (
   await expect(page.locator('.pubroad-section > .hub-block-head h2').first()).toHaveText('Newly released');
   // zurück auf Deutsch ohne Neuladen
   await go(page, '#einstellungen/anzeige');
-  await page.locator('[data-set="display.language"]').selectOption('de');
+  await page.locator('.set-page [data-language]').selectOption('de');
   await go(page, '#roadmap');
   await expect(page.locator('.pubroad-section > .hub-block-head h2').first()).toHaveText('Neu veröffentlicht');
 });

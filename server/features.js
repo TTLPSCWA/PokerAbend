@@ -11,6 +11,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
 import { sortGames } from '../games/game-sort.js';
+import { refused } from './refused.js';
 
 export const FLAGS = {
   discord: { env: 'FEATURE_DISCORD', label: 'Anmeldung mit Discord', fallback: true, hint: 'Aus: kein Discord-Knopf, die Discord-Routen antworten 404, Discord-Sitzungen geben keinen Zugang mehr. Wirkt nur, wenn Discord in der .env eingerichtet ist.' },
@@ -62,8 +63,8 @@ export function createFeatures({ dir, env = process.env, knownGames = [], gameMe
   const flagValue = (name) => (name in saved.flags ? saved.flags[name] : envFlag[name] !== null ? envFlag[name] : FLAGS[name].fallback);
   const gameSource = (id) => (id in saved.games ? 'admin' : envOff.includes(id) ? 'env' : 'standard');
   const gameOn = (id) => (id in saved.games ? saved.games[id] : !envOff.includes(id));
-  const check = (name) => { if (typeof name !== 'string' || !Object.hasOwn(FLAGS, name)) throw Object.assign(new Error('Diese Funktion gibt es nicht'), { status: 404 }); };
-  const checkGame = (id) => { if (typeof id !== 'string' || !ID.test(id) || (known.size && !known.has(id))) throw Object.assign(new Error('Dieses Spiel gibt es nicht'), { status: 404 }); };
+  const check = (name) => { if (typeof name !== 'string' || !Object.hasOwn(FLAGS, name)) throw refused(404, 'Diese Funktion gibt es nicht'); };
+  const checkGame = (id) => { if (typeof id !== 'string' || !ID.test(id) || (known.size && !known.has(id))) throw refused(404, 'Dieses Spiel gibt es nicht'); };
 
   return {
     enabled: (name) => { check(name); return flagValue(name); },
@@ -81,7 +82,7 @@ export function createFeatures({ dir, env = process.env, knownGames = [], gameMe
     // value true/false setzt die Admin-Einstellung, null nimmt sie zurück (dann gilt .env bzw. Standard)
     set(name, value) {
       check(name);
-      if (value !== null && typeof value !== 'boolean') throw Object.assign(new Error('Bitte an oder aus angeben'), { status: 400 });
+      if (value !== null && typeof value !== 'boolean') throw refused(400, 'Bitte an oder aus angeben');
       const before = flagValue(name);
       if (value === null) delete saved.flags[name]; else saved.flags[name] = value;
       persist();
@@ -89,8 +90,8 @@ export function createFeatures({ dir, env = process.env, knownGames = [], gameMe
     },
     // ADMIN-GAMES-01: mehrere Spiele auf einmal (erst alle prüfen, dann einmal speichern)
     setGames(ids, value) {
-      if (!Array.isArray(ids) || !ids.length || ids.length > 500) throw Object.assign(new Error('Bitte eine Liste von Spielen angeben'), { status: 400 });
-      if (typeof value !== 'boolean') throw Object.assign(new Error('Bitte an oder aus angeben'), { status: 400 });
+      if (!Array.isArray(ids) || !ids.length || ids.length > 500) throw refused(400, 'Bitte eine Liste von Spielen angeben');
+      if (typeof value !== 'boolean') throw refused(400, 'Bitte an oder aus angeben');
       const unique = [...new Set(ids)];
       unique.forEach(checkGame);
       const changed = unique.filter((id) => gameOn(id) !== value);
@@ -100,7 +101,7 @@ export function createFeatures({ dir, env = process.env, knownGames = [], gameMe
     },
     setGame(id, value) {
       checkGame(id);
-      if (value !== null && typeof value !== 'boolean') throw Object.assign(new Error('Bitte an oder aus angeben'), { status: 400 });
+      if (value !== null && typeof value !== 'boolean') throw refused(400, 'Bitte an oder aus angeben');
       const before = gameOn(id);
       if (value === null) delete saved.games[id]; else saved.games[id] = value;
       persist();

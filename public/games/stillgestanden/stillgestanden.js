@@ -8,7 +8,7 @@
     c.beginPath(); c.arc(46, y, 22, 0, Math.PI * 2); c.fill(); c.shadowBlur = 0;
   }
   arcadeGame({
-    id: 'stillgestanden', kind: 'freeze', de: 'Stillgestanden!', en: 'Freeze!', tag: 'AMPELSTRECKE / SIGNAL TRACK', colors: ['#2b2a2a', '#e5483f'],
+    id: 'stillgestanden', kind: 'freeze', de: 'Stillgestanden!', en: 'Freeze!', tag: 'AMPELSTRECKE', colors: ['#2b2a2a', '#e5483f'],
     brief: ['Bei Grün laufen, bei Rot stillstehen – wer sich bewegt, muss zurück.', 'Run on green, freeze on red – move and you go back.'],
     alt: ['Laufstrecke mit Ampel. Jede Spielfigur läuft in ihrer Bahn nach oben zum Ziel. Fortschritt steht unter dem Feld.', 'Race track with a traffic light. Each token runs up its lane to the finish. Progress is below the field.'],
     hint: ['Laufen: ↑, W oder Leertaste halten; am Handy den Laufknopf halten.', 'Run: hold ↑, W or Space; hold the run button on a phone.'],

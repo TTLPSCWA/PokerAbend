@@ -53,8 +53,8 @@ test('Einstellungen: Schnittstellen-Patch lehnt Unbekanntes und Ungültiges ab s
   assert.equal(patchProblem({ hub: { hiddenCategories: CATEGORIES, hiddenBlocks: BLOCKS } }), '');
   for (const bad of [null, [], {}, 'x', { display: {} }, { nope: { a: 1 } }, { display: { nope: true } }, { display: { theme: 'pink' } }, { controls: { doubleTap: 'ja' } }, { hub: { hiddenCategories: ['x'] } }, { hub: { hiddenBlocks: 'tickets' } }, { sound: [] }]) assert.notEqual(patchProblem(bad), '', JSON.stringify(bad));
   assert.ok(patchProblem({ hub: { hiddenCategories: Array(50).fill('brett') } }) !== '', 'Obergrenze für Listen');
-  assert.equal(patchProblem(JSON.parse('{"__proto__":{"toString":1}}')), 'Unbekannter Bereich: __proto__', 'geerbte Namen sind keine Bereiche');
-  assert.equal(patchProblem({ display: { constructor: 1 } }), 'Unbekannte Einstellung: constructor', 'und keine Einstellungen');
+  assert.equal(String(patchProblem(JSON.parse('{"__proto__":{"toString":1}}'))), 'Unbekannter Bereich: __proto__', 'geerbte Namen sind keine Bereiche');
+  assert.equal(String(patchProblem({ display: { constructor: 1 } })), 'Unbekannte Einstellung: constructor', 'und keine Einstellungen');
 });
 
 // ---------- Konto ----------

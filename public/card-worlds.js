@@ -98,7 +98,7 @@ const CardWorlds = (() => {
     if (!mod || !S?.you?.isHost) return '';
     if (!mod.CARD_WORLD_GAMES.includes(S.game)) return ThemeWorlds.controlsHTML(S); // andere Spiele: allgemeine Themenwelten (heute keine)
     const list = mod.worldsFor(S.game), own = list.filter((w) => w.game !== 'all'), winter = list.filter((w) => w.game === 'all');
-    const sel = S.cardWorld || '', pick = (w) => ThemeWorlds.pickButton(w.id, w.name, w.world, w.id === sel, swatch(w));
+    const sel = S.cardWorld || '', pick = (w) => ThemeWorlds.pickButton(w.id, I18n.t(w.name), I18n.t(w.world), w.id === sel, swatch(w));
     const off = !applies(S) ? `<p class="hint">${t('Kartenwelten gelten nur für die Classic-Variante. Diese Variante behält ihr eigenes Aussehen.', 'Card worlds apply to the Classic variant only. This variant keeps its own look.')}</p>` : '';
     return `<section class="cwp"><h3>${t('Kartenwelt', 'Card world')}</h3>${ThemeWorlds.pickHint()}${off}
       <div class="cwp-grid">${ThemeWorlds.standardButton(!sel)}${own.map(pick).join('')}</div>

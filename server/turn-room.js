@@ -55,9 +55,10 @@ export class TurnRoom extends BaseRoom {
   lobbyInfo() {
     const seated = this.seats.map((id) => this.players.get(id)).filter((p) => p && !p.kicked);
     const watchers = [...this.players.values()].filter((p) => !p.kicked && !this.seats.includes(p.id) && !p.bot).length;
-    return { seats: seated.map((p) => ({ name: p.name, avatar: p.avatar, bot: !!p.bot })), max: this.opts.maxPlayers, watchers, status: this.gamePaused ? 'Spiel pausiert' : this.lobbyStatus() };
+    const { text: status, m } = spoken(this.gamePaused ? 'Spiel pausiert' : this.lobbyStatus());
+    return { seats: seated.map((p) => ({ name: p.name, avatar: p.avatar, bot: !!p.bot })), max: this.opts.maxPlayers, watchers, status, m };
   }
-  lobbyStatus() { return this.phase === 'playing' ? `Runde #${this.roundNo} läuft` : this.phase === 'over' ? `Runde #${this.roundNo} vorbei` : 'wartet auf Start'; }
+  lobbyStatus() { return this.phase === 'playing' ? msg`Runde #${this.roundNo} läuft` : this.phase === 'over' ? msg`Runde #${this.roundNo} vorbei` : 'wartet auf Start'; }
   get busy() { return this.phase === 'playing'; }
   get currentId() { return this.phase === 'playing' ? this.order[this.turn] ?? null : null; }
   get current() { return this.players.get(this.currentId); }

@@ -2,7 +2,6 @@
 // Der erste Teil liest den Quelltext (message-scan.js) und findet jede Meldung, auch eine neue. Der zweite prüft die Darstellung.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { GAMES } from '../games/index.js';
 import { BOTS } from '../games/bots.js';
@@ -29,11 +28,12 @@ import { DEV_NAMES } from '../games/staedtehandel/rules.js';
 import { phaseText } from '../games/zehnetappen/room.js';
 import { addBot } from '../server/bots.js';
 import { createRoomSwitch } from '../server/room-switch.js';
+import { TICKET_STATUS, TICKET_TYPES } from '../server/tickets.js';
 import { cardMarkup } from './helpers/client-helpers.js';
 import { ownRoom } from './helpers/rooms.js';
 import { after, playOut } from './helpers/play.js';
 import { seedAll } from './helpers/seeded-random.js';
-import { i18nContext } from './i18n-harness.js';
+import { i18nContext, pokerChips } from './i18n-harness.js';
 import { scanMessages } from './message-scan.js';
 
 const context = i18nContext({}, 'en'), { I18n, EN_MESSAGES, EN_MESSAGES_BY_GAME } = context;
@@ -41,6 +41,8 @@ I18n.configureGames(Object.values(GAMES).map((game) => ({ ...game })));
 const german = i18nContext({}, 'de').I18n;
 const NONE = '∅'; // fehlende Übersetzung
 const english = (text, game) => I18n.message({ text }, { game, fallback: NONE });
+// Diese Dienste sprechen nur mit der Verwaltungsseite; sie lädt ihr eigenes Wörterbuch dazu
+const ADMIN = /^server\/(?:admin|admin-tools|backup|features|meme-pack-library)\.js$/, office = i18nContext({}, 'en', { admin: true }).I18n;
 /** Meldung so, wie sie beim Client ankommt */
 const sent = (message) => JSON.parse(JSON.stringify(spoken(message)));
 const en = (message, options) => I18n.message(sent(message), { fallback: NONE, ...options });
@@ -61,8 +63,15 @@ const fields = [...notOwned(BOARD.map((f) => f.name)), ...worlds.flatMap((w) => 
 const monopolyCards = [...EVENTS, ...CHEST].map((card) => card.text).concat(worlds.flatMap((w) => Object.values(w.cards || {}).flat())).map((text) => { let n = 0; return text.replace(/\{field:\d+\}/g, () => `{${n++}}`); });
 const OWN = []; // steht schon an anderer Stelle fest oder ist kein deutsches Wort
 // Fehler im Programm oder beim Start des Servers: Sie stehen im Protokoll und erscheinen an keinem Tisch
-const INTERNAL = new Set(['Ungültige Konfiguration für den lokalen Restore-Test', 'rate', 'Unsolvable warehouse', 'Invalid warehouse certificate', 'Keine Aufgabe erzeugt']), STARTUP = /^`Spiel \$\{id\}: Ereignisse /; // server/socket-actions.js
+const INTERNAL = new Set(['Ungültige Konfiguration für den lokalen Restore-Test', 'rate', 'Unsolvable warehouse', 'Invalid warehouse certificate', 'Keine Aufgabe erzeugt', 'Ungültige Computeraktion', 'site-access-expired',
+  'TRUST_PROXY_PEERS benötigt einzelne IPv4- oder IPv6-Adressen.', 'Keine freie Game-ID gefunden', 'Ungültige Konto-ID', 'Ungültige externe Identität', 'unerwartete Struktur', // Start, Konten, Antwort von Discord
+  // Prüfung gespeicherter Dateien beim Start: Die Datei bleibt liegen, die Seite meldet nur „nicht lesbar“
+  'Planungsdatei ist nicht lesbar; vorhandene Datei bleibt erhalten', 'Ungültige Planungsdatei', 'Ungültiger Plan', 'Ungültige Termine', 'Ungültige Spiele', 'Ungültiger Vorschlag', 'Ungültige Stimmen', 'Ungültige Festlegung',
+  'Ticket-Datei ist nicht lesbar; vorhandene Datei bleibt erhalten', 'Ticket-Datei ist ungültig; vorhandene Datei bleibt erhalten', 'Ungültiges Rückblick-Archiv', 'Ungültiger Abend-Rückblick', 'Ungültige Spielwertung', 'Ungültiger Teilnehmer',
+  'Doppelte Spielwertung', 'Doppelte Archiv-ID', 'Ungültige Meme-Paketdatei', 'kein Protokoll', 'Journal ist zu kurz', 'Runde fehlt im Abzeichenstand']), STARTUP = /^`Spiel \$\{id\}: Ereignisse /; // server/socket-actions.js
+const LOCAL = /^server\/private-monopoly-theme\.js$/; // Vorschau eines eigenen Designs am eigenen Rechner, nie im Betrieb
 const SOURCES = {
+  'server/achievements.js': { 'g.name': gameNames },
   'server/base-room.js': { 'lines[pick]': POKER.nudgeLines },
   'server/game-catalog.js': { 'gameMeta().name': gameNames },
   'server/party-program.js': { 'game.name': gameNames, 'option.label': labels },
@@ -82,10 +91,11 @@ const SOURCES = {
   'games/monopoly/room.js': { 'p.reason': OWN, 'this.board.title': ['Spieleabend-Stadt'], 'this.fieldName()': fields, 'this.worldTexts().tokens[token]': worlds.flatMap((w) => Object.values(w.tokens || {})),
     'themeRegistry().get().presentation.tokenNames[token]': OWN, 'template.replace()': monopolyCards },
   'games/monopoly-deal/room.js': { 'c.name': Object.values(CARDS).filter((c) => c.kind === 'property' ? c.colors.length > 1 : c.kind !== 'money').map((c) => c.name) },
-  'games/poker/room.js': { 'pot.hand': OWN }, // pokerHandEnglish in poker.js, geprüft in release-language.test.js
+  'games/poker/room.js': { 'pot.hand': OWN }, // PokerChips.handText, geprüft in release-language.test.js
   'games/praesident/room.js': { 'rankName()': [...FULL].map(presidentRank) },
   'games/schocken/room.js': { 'judge().name': throws, 'j.name': throws },
   'games/skat/room.js': { 'describe()': skatGames.flatMap((text) => text.data.l.map(([part]) => part)), 'cardName()': skatNames },
+  'games/party-room.js': { 'this.unit': () => rooms().map((room) => room.unit) },
   'games/solo-room.js': { 'res.detail': OWN, 'this.unit': () => rooms().map((room) => room.unit) },
   'games/staedtehandel/room.js': { 'R.DEV_NAMES[card]': Object.values(DEV_NAMES) },
   'games/stichmeister/room.js': { 'cardName()': french },
@@ -93,30 +103,33 @@ const SOURCES = {
   'games/zehnetappen/room.js': { 'phaseText()': Array.from({ length: 11 }, (_, i) => phaseText(i + 1)) },
 };
 
-// Feste Namen, die ein Spiel im Tisch mit messageText({ text }) zeigt, ohne sie in eine Meldung zu setzen
+// Feste Namen, die eine Seite mit messageText({ text, game }) zeigt, ohne sie in eine Meldung zu setzen
 const special = (plays, winner = 'a') => doppelkopf.specialPoints([{ winner, points: 40, plays }], (id) => (id === 'a' ? 're' : 'kontra'), {}).list.map((x) => x.text);
 const ON_TABLE = {
+  tickets: [...Object.values(TICKET_STATUS), ...Object.values(TICKET_TYPES)],
   poker: POKER.foldLines,
   doppelkopf: [...special([{ id: 'a', card: 'Jc0' }, { id: 'b', card: 'Ad0' }]), 'Karlchen'],
   'spiel-des-lebens': lifeBoard().fields.map((f) => f.name),
 };
 const { DECK } = cardMarkup({ deck: 'de' }), acorns = { maumau: [...'cshd'].map((s) => frenchName('7' + s).split(' ')[0]).concat(deck('cshd', '789TJQKA').map(frenchName)), skat: SOURCES['games/skat/room.js']['describe()'].concat(skatNames), doppelkopf: scanMessages().words.filter((x) => /solo$/.test(x.text)).map((x) => x.text).concat(dkNames) };
 
-const gameOf = (file) => /^(?:public\/)?games\/([^/]+)\//.exec(file)?.[1];
+const gameOf = (file) => (file === 'server/achievements.js' ? 'erfolge' : /^(?:public\/)?games\/([^/]+)\//.exec(file)?.[1]);
 const slots = (text) => unique([...text.matchAll(/\{(\d+)\}/g)].map(([, i]) => i)).sort().join();
 /** Vergleicht einen Quelltextstand mit dem Wörterbuch. changed: siehe scanMessages(). */
 function review(changed) {
   const found = scanMessages(changed), problems = [], used = new Map(), internal = new Set(), stale = new Set(Object.entries(SOURCES).flatMap(([file, list]) => Object.keys(list).map((source) => `${file}: ${source}`)));
   const need = (text, game, where) => {
     if (INTERNAL.has(text)) return internal.add(text);
-    used.set(text, (used.get(text) || new Set()).add(game));
-    const translation = english(text, game);
+    const admin = ADMIN.test(where.split(':')[0]);
+    if (!admin) used.set(text, (used.get(text) || new Set()).add(game));
+    const translation = admin ? office.message({ text }, { fallback: NONE }) : english(text, game);
     if (translation === NONE) problems.push(`${where}: „${text}“ hat keine englische Fassung (public/i18n-messages-en.js)`);
     else if (slots(translation) !== slots(text)) problems.push(`${where}: „${text}“ und „${translation}“ setzen verschiedene Werte ein`);
   };
   for (const { file, line, code, why } of found.raw) if (!STARTUP.test(code)) problems.push(`${file}:${line}: ${why}: ${code}`);
-  for (const { file, line, text } of [...found.templates, ...found.words, ...found.fixed]) need(text, gameOf(file), `${file}:${line}`);
+  for (const { file, line, text } of [...found.templates, ...found.words, ...found.fixed]) if (!LOCAL.test(file)) need(text, gameOf(file), `${file}:${line}`);
   for (const { file, line, source } of found.open) {
+    if (LOCAL.test(file)) continue;
     const values = SOURCES[file]?.[source];
     stale.delete(`${file}: ${source}`);
     if (!values) { problems.push(`${file}:${line}: Welche Texte liefert ${source}? In SOURCES (test/messages.test.js) eintragen`); continue; }
@@ -145,7 +158,8 @@ test('Jede Meldung ergibt mit Werten einen vollständigen Satz: kein Wert geht v
     const marks = Array.from({ length: slots(text) ? Math.max(...slots(text).split(',')) + 1 : 0 }, (_, i) => `⟦${i}⟧`), full = String(filled(text, marks));
     for (const values of [marks, marks.map(() => 1), marks.map(() => 2)]) {
       const message = sent(filled(text, values)), translated = I18n.message(message, { game, fallback: NONE });
-      if (german.message(message, { words: (part) => part }) !== message.text) wrong.push(`${message.text}: Vorlage und Satz weichen im Deutschen ab`);
+      // Nach einer 1 zeigt der Browser die Einzahl, der Satz des Servers nennt die Mehrzahl (number-forms.test.js)
+      if (values[0] !== 1 && german.message(message) !== message.text) wrong.push(`${message.text}: Vorlage und Satz weichen im Deutschen ab`);
       if (values === marks && marks.some((mark) => full.split(mark).length > 1 && !translated.includes(mark))) wrong.push(`${full} → ${translated}`);
       if (/[{}|∅]| {2}|undefined/.test(translated) || GERMAN.test(translated.replace(NAMES, ''))) wrong.push(`${full} → ${translated}`);
     }
@@ -154,7 +168,7 @@ test('Jede Meldung ergibt mit Werten einen vollständigen Satz: kein Wert geht v
 });
 
 /* eslint-disable no-template-curly-in-string -- Quelltext, den der Scan lesen soll */
-test('Eine neue Meldung ohne englische Fassung fällt auf: Vorlage, Umweg über eine eigene Methode, Tabelle, zusammengeklebter Satz, unmarkiertes Wort, loser Text in der Ansicht, Absage', () => {
+test('Eine neue Meldung ohne englische Fassung fällt auf: Vorlage, Umweg über eine eigene Methode, Tabelle, zusammengeklebter Satz, unmarkiertes Wort, loser Text in der Ansicht, Absage, Antwort eines Dienstes', () => {
   const room = 'games/hex/room.js', jobs = 'public/games/spiel-des-lebens/data.js', read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
   const probe = ['cheer(id, text) { this.act(id, text); }', 'probe(id) {', 'this.say(msg`${this.name(id)} jubelt ${this.size}-mal`);', 'this.act(id, `${this.size} Jubelrufe`);', "this.say('Jubel von ' + this.name(id));",
     "this.act(id, msg`{0} ${this.size > 9 ? 'großer Jubel' : ''}`);", "this.cheer(id, this.size > 9 ? 'jubelt laut' : 'jubelt leise');", "const text = msg`Jubel ${word('ohne Ende')}`; this.finishRound([id], text, {});",
@@ -168,6 +182,15 @@ test('Eine neue Meldung ohne englische Fassung fällt auf: Vorlage, Umweg über 
     '„jubelt laut“ hat keine', '„jubelt leise“ hat keine', '„Jubel {0}“ hat keine', '„ohne Ende“ hat keine', 'Welche Texte liefert this.players.get().motto?', '„Höchstens {0} Jubelrufe“ hat keine', '„Jubelbeauftragte“ hat keine',
     '„Jubel ohne Sieger“ hat keine', '„stiller Jubel“ hat keine', "Text ohne spoken(): 'Jubelkarte'", '„Hier wird nicht gejubelt“ hat keine', 'ohne msg: `Erst ab ${this.size} Jubelnden`', '„Der Jubel ist vorbei“ hat keine']) assert.ok(all.includes(expected), expected);
   assert.equal(problems.length, 17, all);
+
+  // Dienste des Hubs und der Verwaltung: eigener Helfer, geworfener Grund, direkte Antwort, Funktion, die den Grund zurückgibt
+  const swap = (file, from, to) => { const text = read(file); assert.ok(text.includes(from), `${file}: ${from}`); return [file, text.replace(from, () => to)]; };
+  const hub = review(Object.fromEntries([
+    swap('server/evening-plans.js', "fail('Ungültige Terminantwort')", "fail('Kein Jubel am Dienstag')"), swap('server/tickets.js', "refused(404, 'Ticket nicht gefunden')", 'refused(404, `Ticket ${id} jubelt nicht`)'),
+    swap('server/plan-api.js', "{ error: 'Die Anfrage ist zu groß' }", "{ error: 'Zu viel Jubel' }"), swap('server/settings.js', "'Ungültige Einstellungen'", "'Jubel lässt sich nicht einstellen'"),
+    swap('server/leaderboard.js', "error: 'Diesen alten Namen gibt es nicht'", "error: 'Dieser Name jubelt nicht'"), swap('server/admin-tools.js', "refused(400, 'Das ist dieselbe Person')", "refused(400, 'Das ist derselbe Jubel')"),
+  ])).problems.join('\n');
+  for (const expected of ['„Kein Jubel am Dienstag“ hat keine', 'ohne msg: `Ticket ${id} jubelt nicht`', '„Zu viel Jubel“ hat keine', '„Jubel lässt sich nicht einstellen“ hat keine', '„Dieser Name jubelt nicht“ hat keine', '„Das ist derselbe Jubel“ hat keine']) assert.ok(hub.includes(expected), `${expected}\n${hub}`);
 });
 /* eslint-enable no-template-curly-in-string */
 
@@ -234,10 +257,11 @@ test('Gespeicherter Verlauf: Vorlagen überstehen das Speichern, fremde oder ver
 });
 
 // ---------- Ganze Partien ----------
-const pokerSource = readFileSync(new URL('../public/games/poker/poker.js', import.meta.url), 'utf8');
-const pokerHand = vm.runInNewContext(`(${pokerSource.slice(pokerSource.indexOf('function pokerHandEnglish'), pokerSource.indexOf('// Kleiner Balken: Name, Balken, Prozent'))})`);
+const { handText: pokerHand } = pokerChips('en');
 /** Alles, was Namen, Eingaben und Zahlen sind: Diese Werte stehen in jeder Sprache gleich im Satz. */
 const rawValues = (data) => (Array.isArray(data) ? data.slice(1).flatMap(rawValues) : data?.l ? data.l.flatMap(rawValues) : typeof data === 'string' ? [data] : data?.en ? [data.en] : []);
+/** Nach einer 1 zeigt der Browser die Einzahl („1 Punkt“), der Satz des Servers nennt die Mehrzahl. Verglichen wird deshalb ohne dieses eine Wort. */
+const withoutOne = (text) => text.replace(/(?<![\d.,/–-])1 (?:\p{Ll}+ )?\p{Lu}[\p{L}-]*/gu, '1');
 /** Meldungen einer Ansicht: Sprechblasen, Züge, Verlauf, Ergebnis und was einzelne Spiele daneben zeigen */
 function messagesIn(view) {
   const g = view.g || {}, details = (texts, templates) => Object.entries(texts || {}).map(([key, text]) => ({ text, m: templates?.[key] ?? undefined }));
@@ -265,7 +289,7 @@ test('Alle Spiele: jede Meldung einer Partie steht in beiden Sprachen richtig da
         if (checked.has(key)) continue;
         checked.add(key); count++; if (m) templates.add(m[0]);
         assert.deepEqual(restored({ text, m }), m ? { text, m } : { text }, `${id}: Die Vorlage sagt etwas anderes als der Satz ${text}`); // also auch nie mehr
-        assert.equal(german.message({ text, m }), text);
+        assert.equal(withoutOne(german.message({ text, m })), withoutOne(text));
         const translated = I18n.message({ text, m }, options);
         assert.notEqual(translated, NONE, `${id}: ${text}`);
         const rest = rawValues(m).sort((a, b) => b.length - a.length).reduce((left, value) => left.replaceAll(value || NONE, ''), translated);

@@ -4,13 +4,13 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { GAMES } from '../games/index.js';
 import { backlogKitFor, kitStub } from './helpers/client-helpers.js';
+import { i18nContext } from './i18n-harness.js';
 
 const variants = { farbenchaos: ['classic', 'flip', 'no-mercy', 'all-wild'], stapelrennen: ['classic', 'short', 'team'], zehnetappen: ['classic', 'short', 'team'] };
 function renderer(game, language = 'de', prepare) {
   let def;
-  const html = (s, ...values) => typeof s === 'string' ? s : s.reduce((out, part, i) => out + part + (values[i] ?? ''), '');
   const context = vm.createContext({
-    I18n: { language, html, t: (s) => s, content: (de, en) => (language === 'en' ? en : de) },
+    I18n: i18nContext({}, language).I18n,
     esc: (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     colorMark: (c) => `<i data-colour="${c}"></i>`, svg: (s) => `<svg>${s}</svg>`, backCard: (n) => `<span>${n}</span>`,
     kitShedding: (d) => { def = d; }, prefs: {}, usePrefs() {}, messageText: ({ text }) => text ?? '',

@@ -48,7 +48,7 @@
       const item = it ? `<div class="ss-item">${shape(it.shape, c.L.COLORS[it.color].css, rule === 0 ? color[0] : '')}</div>
         <div class="so-bar"><i style="width:${Math.max(0, 100 - ((c.t - it.t) / it.life) * 100)}%"></i></div>` : '<div class="ss-item empty">…</div>';
       const W = WorldKit, t = W.t;
-      return `<div class="wk-stage ss-wrap ss-stage">${W.head({ eyebrow: t('Versandstation', 'Dispatch station'), title: `${t('Sortiere nach', 'Sort by')} ${I18n.t(c.L.ruleName(rule))}`, chips: [W.chip('★', `${ev.pts} ${t('Punkte', 'points')}`, 'good'), W.chip('⏱', `${left} s`, left <= 5 ? 'warn' : '')] })}
+      return `<div class="wk-stage ss-wrap ss-stage">${W.head({ eyebrow: t('Versandstation', 'Dispatch station'), title: `${t('Sortiere nach', 'Sort by')} ${I18n.t(c.L.ruleName(rule))}`, chips: [W.chip('★', `${I18n.count(ev.pts, 'Punkte', 'point|points')}`, 'good'), W.chip('⏱', `${left} s`, left <= 5 ? 'warn' : '')] })}
         <div class="ss-rulebar" aria-hidden="true">${t('Regel', 'Rule')}: <b>${I18n.t(c.L.ruleName(rule))}</b></div><div class="ss-belt">${item}</div><div class="ss-boxes so-btns">${boxes}</div></div>`;
     },
     hint: () => I18n.t('Tipp das vorderste Ding in die richtige Kiste'),
@@ -61,6 +61,6 @@
     onClick(el, c) { if (el.dataset.g === 'ss-box') this.choose(c, Number(el.dataset.b)); },
     onKey(e, c) { const b = { 1: 0, 2: 1, 3: 2 }[e.key]; if (b !== undefined) { e.preventDefault(); this.choose(c, b); } },
     payload: (c) => ({ decisions: c.local.decisions || [] }),
-    solution: (sol) => I18n.html`<div class="sm-answer" role="status"><small>Die Runde begann mit der Regel</small><b>${esc(sol.rule)}</b></div>`,
+    solution: (sol) => I18n.html`<div class="sm-answer" role="status"><small>Die Runde begann mit der Regel</small><b>${uiText(sol.rule)}</b></div>`,
   });
 }

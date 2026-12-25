@@ -1,34 +1,48 @@
 # Deutsch und Englisch
 
-Stand: 30.10.2026. Die persönliche Sprachwahl ist implementiert; **Englisch ist eine Beta und noch keine vollständige Übersetzung des Projekts**.
-
-Ergänzung 31.10.2026: Der Katalog ist mit Scotland Yard, Hex und Würfelduell auf 49 Spiele erweitert. Auch diese drei besitzen englische Katalogtexte, Bedienung und eigene Regeln. Die folgenden Prüfzahlen dokumentieren den ursprünglichen Sprachauftrag; die Prüfungen des Spiele-Ausbaus stehen in [dessen Dokumentation](scotland-yard-und-kleine-spiele.md).
-
-Ergänzung 23.12.2026 (Version 3.35.0): Auch die Meldungen des Servers am Tisch stehen in der gewählten Sprache da, siehe [Meldungen des Servers](#meldungen-des-servers).
+Stand: 25.12.2026, Version 3.39.0. Startseite, alle 96 Tische, die Einzelspiele und Idle-Spiele, Meldungen, Anmeldung, Datenschutzseite und Verwaltung gibt es auf Deutsch und Englisch. In der Auswahl steht weiterhin „English (Beta)“, weil noch kein Mensch die Übersetzung im Ganzen gelesen hat ([was dabei zu prüfen ist](#sprachliche-abnahme-durch-einen-menschen)).
 
 ## Bedienung
 
-- Auf der Anmeldung und oben im Hub zwischen **Deutsch** und **English (Beta)** wählen.
-- Am Tisch befindet sich dieselbe Auswahl unter **Ich → Sprache**; sie gilt auch für Poker und Omaha.
-- Deutsch bleibt der Standard. Die Wahl liegt unter `poker:language` in diesem Browser und bleibt nach Neuladen/Reconnect erhalten. Andere Spieler am selben Tisch wählen unabhängig. Geöffnete Tabs desselben Browsers übernehmen die Änderung.
-- Umschalten lädt die Seite nicht neu und startet keine Runde. Eingabeentwürfe mit stabiler Feld-ID und der lokale Fortschritt der Solo-Spiele bleiben erhalten. Die gemeinsame Host-Pause funktioniert weiterhin in beiden Sprachen.
-- Falls der Browser lokalen Speicher sperrt, funktioniert die Wahl für die aktuelle Seite weiter.
+- Die Sprache steht auf der Anmeldung, oben auf der Startseite, unter Einstellungen → Anzeige und am Tisch unter **Ich → Sprache**. In der Verwaltung steht sie in der Kopfzeile.
+- Deutsch ist der Standard. Die Wahl liegt unter `poker:language` in diesem Browser, mit Konto zusätzlich in den Einstellungen. Jeder am Tisch wählt für sich, andere Tabs desselben Browsers übernehmen die Änderung.
+- Umschalten lädt nichts neu und startet keine Runde. Entwürfe in Eingabefeldern, eine angefangene Zeichnung und der Fortschritt der Einzelspiele bleiben.
+- Sperrt der Browser den lokalen Speicher, gilt die Wahl für die offene Seite.
 
-## Tatsächlich umgesetzt
+## Was woher kommt
 
-- Ein gemeinsamer Übersetzungsbaustein ohne Build-Schritt oder externen Übersetzungsdienst: `public/i18n.js` und `public/i18n-en.js`.
-- Über 800 hinterlegte Oberflächentexte: Anmeldung, Hauptnavigation, Bibliothek, Kategorien, Suche, Favoriten, Tischanlage, gemeinsame Spielebedienung, persönliche Einstellungen und Host-Optionen.
-- Englische Namen/Beschreibungen für die ursprünglich 46, inzwischen 49 registrierten Spiele. Die Bibliothek und der Dialog zur Spielauswahl finden sowohl deutsche als auch englische Namen/Beschreibungen. Technische Spiel- und Varianten-IDs bleiben erhalten.
-- Die vorhandenen Render-Vorlagen aller Spiele sind an den gemeinsamen Baustein angeschlossen. Übersetzt werden ausdrücklich markierte Oberflächentexte und bekannte Metadaten. Die DOM-Aktualisierung bearbeitet nur solche Markierungen, keine beliebigen Texte und keine Spielereingaben.
-- Alle **423** eingebauten Aufgaben von **Schätzmeister (129)**, **Schlagfertig (182)** und **Wer hat das gesagt? (112)** erhalten englische Entsprechungen. Beide Sprachgruppen bekommen dieselbe Aufgabe. Auswahl, Antworten, Quellen und Wertung bleiben gleich.
-- Auch die englischen Aufgaben folgen der bisherigen Sichtbarkeit: persönliche Aufgaben nur für die jeweiligen Autoren; bei Schätzmeister keine vorzeitige Veröffentlichung der richtigen Zahl. Eigene Fragen erhalten keine automatische Übersetzung.
-- Schätzmeister akzeptiert im englischen Modus z. B. `1,234.5` und `1.234` als 1234,5 bzw. 1,234. Die Eingabe wird vor dem Versand als Zahl normalisiert. Der bestehende deutsche Parser und deutsche Eingaben bleiben erhalten.
-- Eigene Schätzfragen im Host-Menü behalten das bisherige Listenformat einschließlich deutscher Zahlenschreibweise (`Frage | 1.234,5 | Einheit`). Die englische Hilfe weist ausdrücklich darauf hin; eigene Listen werden nicht automatisch umgeschrieben.
-- Spielernamen, Chat-/Antworttexte, selbst erstellte Aufgaben, Raumcodes, Tokens, Cookies, Spielstände und Zufallsverfahren werden nicht übersetzt oder migriert.
+| Oberfläche | Text entsteht | Englische Fassung | Wächter |
+| --- | --- | --- | --- |
+| Feste Beschriftungen, Knöpfe, Tooltips, leere Zustände, Dialoge | Seite: `I18n.html`, `I18n.t`, `uiText`, `BacklogKit.tx` | `public/i18n-en.js` oder als Paar direkt daneben | `test/ui-texts.test.js` |
+| HTML-Dateien (Startseite, Anmeldung, Datenschutz, Verwaltung) | `data-i18n`, `data-i18n-attrs` | `public/i18n-en.js`, `public/i18n-admin-en.js` | `test/ui-texts.test.js` |
+| Name, Beschreibung, Varianten, Einstellungen, Felder beim Eröffnen | `games/<id>/index.js`, `games/variants.js` | `EN_GAMES` und `EN` in `public/i18n-en.js` | `test/ui-texts.test.js` |
+| Spielregeln und „Kurz erklärt“ | Seite, je Spiel | als Paar beim Spiel oder in `public/i18n-en.js`, Variantenregeln in `public/i18n-rules-en.js` | `test/ui-texts.test.js`, `test/ui/language-audit.spec.js` |
+| Sprechblasen, Verlauf, Rundenende, Ereigniskarten, Status am Tisch | Raum: `msg`, `word`, `number`, `joined` | `public/i18n-messages-en.js` | `test/messages.test.js` |
+| Abgelehnte Aktionen am Tisch | Raum: `new Error('…')` oder `refusal(msg…)` | `public/i18n-messages-en.js` | `test/messages.test.js` |
+| Fehler der Dienste: Tickets, Abendplanung, Konto, Einstellungen, Verwaltung | Server: `refused`, `explain` (`server/refused.js`) | `public/i18n-messages-en.js` | `test/messages.test.js` |
+| Abzeichen: Name, Beschreibung, Fortschritt | Server: `server/achievements.js` mit Vorlage | `public/i18n-messages-en.js` | `test/messages.test.js` |
+| Roadmap auf der Startseite | `games/roadmap.js`, `games/planned.js` | `public/i18n-en.js` | `test/planning-consistency.test.js`, `test/ui/language-hub.spec.js` |
+| Mitgelieferte Aufgaben (Schätzmeister, Schlagfertig, Wer hat das gesagt?) | je Spiel | im selben Eintrag, `games/party-english.js` | `test/i18n.test.js` |
+| Begriffe zum Raten und Zeichnen, Sätze vom Computer | `games/drawing.js`, `games/wer-bin-ich/begriffe-en.json`, `games/story-chaos` | im selben Eintrag oder daneben | `test/word-lists.test.js` |
+| Dateien zum Speichern: Rückblick und Tickets als Text | `public/review-text.js`, `server/tickets.js` | Wörterbuch der Seite, `?lang=en` | `test/evening-reviews.test.js`, `test/ticket-api.test.js` |
+
+Im Wörterbuch der Seite stehen rund 3.300 Einträge, dazu 2.200 Meldungen und 420 Einträge der Verwaltung.
+
+## Wörterbücher laden bei Bedarf
+
+Auf einer deutschen Seite lädt kein Wörterbuch. Gemessen im Handyprofil mit vierfach gebremstem Prozessor und 1,6 Mbit/s: Die Seite ist nach 5,4 statt 6,8 Sekunden bereit, lädt 1,30 statt 1,66 MB und belegt 0,7 MB weniger Speicher. Das erste Bild erscheint wie vorher nach 2 Sekunden.
+
+- Welche Dateien eine Seite braucht, steht an ihrem Skript: `<script src="/i18n.js" data-en="/i18n-en.js …">`. Jede meldet sich am Ende mit `I18n.loaded(…)`.
+- Wer schon Englisch gewählt hat, bekommt sie vor den übrigen Skripten. Der erste Bildschirm steht also gleich auf Englisch da.
+- Beim Umschalten holt `I18n.select('en')` die Dateien und wechselt dann alles auf einmal. Bis dahin bleibt die Seite deutsch, gemischte Zustände gibt es nicht. Wer die Auswahl berührt, bekommt die Dateien schon vorher.
+- Lädt eine Datei nicht, bleibt die Seite deutsch und sagt Bescheid. Sobald die Verbindung wieder da ist, wechselt sie von selbst.
+- Eine noch offene Seite aus einer älteren Version lädt die Wörterbücher wie früher vorab und funktioniert weiter.
+
+Geprüft in `test/i18n-loading.test.js` und `test/ui/language-loading.spec.js`.
 
 ## Meldungen des Servers
 
-Sprechblasen, Zuglisten, Verlauf, Rundenende, Ereigniskarten, Abrechnungen, Sprüche beim Anstupsen und die Begründung einer abgelehnten Aktion entstehen auf dem Server. Er kennt die Sprache der Mitspieler nicht und schickt deshalb beides: den fertigen deutschen Satz und dessen Vorlage mit den eingesetzten Werten.
+Der Server kennt die Sprache der Mitspieler nicht. Er schickt deshalb beides: den fertigen deutschen Satz und dessen Vorlage mit den eingesetzten Werten.
 
 ```js
 this.say(msg`${this.name(id)} spielt ${word(this.cardName(card))}`);
@@ -37,39 +51,65 @@ this.say(msg`${this.name(id)} spielt ${word(this.cardName(card))}`);
 ```
 
 - `public/message.js` baut Meldungen auf dem Server und in der gemeinsamen Solo-Logik: `msg` für Sätze, `word` für übersetzbare Wörter (Karten, Felder, Kategorien), `number` für Zahlen mit Tausenderpunkt, `joined` für Aufzählungen, `refusal` für abgelehnte Aktionen, `spoken` und `restored` für das Speichern und Laden.
-- `public/i18n-messages-en.js` enthält die englischen Fassungen, Schlüssel ist die deutsche Vorlage. `{1|card|cards}` wählt Einzahl oder Mehrzahl nach Wert 1. `EN_MESSAGES_BY_GAME` gilt, wo dasselbe deutsche Wort je Spiel etwas anderes heißt („zieht“).
-- `messageText(entry)` in `public/core.js` zeigt eine Meldung in der Sprache der Seite, über `I18n.message`. Namen, Eingaben und Zahlen setzt sie genau einmal ein und schlägt sie nie nach: Wer „Rot“ oder „Pik Dame“ heißt, behält seinen Namen. Den Grund einer Absage zeigt `refusalText(antwort)` auf demselben Weg, auch in Leisten und Dialogen. Ein einzelnes Wort vom Server oder aus gemeinsamen Spieldaten (Punktename, Farbe, Phase, Kartenname) zeigt `serverText(wort)`, fertig für HTML.
-- `test/ui/language.spec.js` öffnet jedes Spiel auf Englisch und verlangt am Tisch und in allen vier Leisten: Was eine englische Fassung hat, steht auch englisch da.
-- `text` bleibt unverändert. Ältere Seiten zeigen ihn wie bisher, ein Verlauf aus früheren Versionen hat nur ihn. Kennt das Wörterbuch eine Vorlage nicht oder passt sie nicht zu den Werten, steht der deutsche Satz da.
-- Die Vorlage enthält nur, was auch im Satz steht. Verdeckte Karten und geheime Rollen bleiben also genau dort verborgen, wo es der Satz schon tat.
+- `messageText(entry)` in `public/core.js` zeigt eine Meldung in der Sprache der Seite. Namen, Eingaben und Zahlen setzt sie genau einmal ein und schlägt sie nie nach: Wer „Rot“ oder „Pik Dame“ heißt, behält seinen Namen. `refusalText(antwort)` zeigt den Grund einer Absage, `errorText(fehler)` den Fehler eines Dienstes, `serverText(wort)` ein einzelnes Wort vom Server, fertig für HTML.
+- `EN_MESSAGES_BY_GAME` gilt, wo dasselbe deutsche Wort je Spiel etwas anderes heißt („zieht“).
+- `text` bleibt immer der deutsche Satz. Ältere Seiten zeigen ihn wie bisher, ein Verlauf aus früheren Versionen hat nur ihn. Fehlt eine Übersetzung oder passt die Vorlage nicht zu den Werten, steht er da.
+- Die Vorlage enthält nur, was auch im Satz steht. Verdeckte Karten und geheime Rollen bleiben also dort verborgen, wo es der Satz schon tat. Begriffe zum Raten schickt der Server nur denen in beiden Sprachen, die sie sehen dürfen.
 - Nach einem Spielwechsel am Tisch merkt sich der ältere Verlauf sein Spiel (`game`), damit er weiter mit dessen Wörtern erscheint.
 
-Neue Meldung: im Raum mit `msg` schreiben, Wörter mit `word` markieren, die englische Fassung ergänzen. `test/messages.test.js` liest den Quelltext aller Räume (`test/message-scan.js`) und scheitert, wenn eine Fassung fehlt, ein Wert verloren geht, ein Satz an `msg` vorbei zusammengesetzt ist oder ein Eintrag überflüssig geworden ist. Steht ein Text erst zur Laufzeit fest (`judge().name`), nennt der Test die Stelle; die möglichen Werte gehören dann in seine Tabelle `SOURCES`.
+## Einzahl und Mehrzahl
 
-Begründung einer abgelehnten Aktion: Ohne eingesetzte Werte bleibt sie ein gewöhnlicher Fehler, `throw new Error('Gerade läuft keine Runde')`. Mit Namen oder Zahlen gehört sie in `` refusal(msg`Mindesteinsatz ${min}`) ``, sonst findet das Wörterbuch den fertigen Satz nicht. In beiden Fällen verlangt derselbe Test die englische Fassung. Ausgenommen sind nur Fehler, die kein Spieler sieht; sie stehen mit Grund in der Liste `INTERNAL`.
+- **Deutsch:** Die Vorlage nennt die Mehrzahl (`${n} Karten`). Kommt eine 1 hinein, setzt `I18n` das Wort dahinter in die Einzahl. Die Endungen stehen in `ONE` (`public/i18n.js`).
+- **Englisch:** Die Übersetzung nennt beide Formen: `{0|card|cards}`.
+- **Ohne Vorlage:** `I18n.count(n, 'Karten', 'card|cards')`.
 
-## Weiterhin offen
+`test/number-forms.test.js` setzt in jede Vorlage und jeden Aufruf eine 1 ein.
 
-Der bestehende Roadmap-Punkt `englisch` ist **nicht insgesamt erledigt**. Er zeigt die fertige Sprachwahl und die 423 Aufgaben als eigene abgeschlossene Unterpunkte. Der bisherige Unterpunkt `englische-seite` bleibt offen:
+## Einen neuen Text schreiben
 
-- Fehlende längere Regeln, Einführungen, spielbezogene Beschriftungen und Variantenbeschreibungen weiterer Spiele.
-- Weitere Begriffskataloge, insbesondere Wer bin ich?, Tickendes Paket, Zeichenspiele und Begriffe in Solo-Spielen. Hier braucht es neben Textübersetzungen passende englische Antwort-Aliasse bzw. überprüfte Sprachregeln.
-- Texte älterer Hub-Bereiche wie Tickets, Abendplanung, Rückblicke, Namen und Beschreibungen der Abzeichen und übrige Roadmap-Beschreibungen.
+1. **Auf der Seite:** in `I18n.html` oder `I18n.t` schreiben und die englische Fassung in `public/i18n-en.js` ergänzen. In Spielen geht auch das Paar `tx('Deutsch', 'English')`.
+2. **Vom Server:** am Tisch `msg` und `word`, bei einem Dienst `refused(status, msg…)`. Die englische Fassung kommt in `public/i18n-messages-en.js`. Eine Begründung ohne eingesetzte Werte bleibt `new Error('Gerade läuft keine Runde')`.
+3. **Fenster und Editoren, die offen bleiben können:** mit einer Funktion füllen statt mit fertigem HTML (`openFilled`, `showHelp`, `openLook`). Dann folgen sie dem Sprachwechsel.
+4. `npm run test:fast` nennt jede Stelle, an der etwas fehlt: eine englische Fassung, ein Wert, eine Einzahl oder ein Satz, der an den Bausteinen vorbei zusammengesetzt ist. Steht ein Text erst zur Laufzeit fest, nennt der Test die Stelle; die möglichen Werte gehören dann in seine Tabelle `SOURCES`.
 
-Für fehlende Einträge erscheint der ursprüngliche deutsche Text. Die Sprachwahl ersetzt keine funktionierende Spiellogik und täuscht keine vollständige englische Abdeckung vor.
+Fehler, die niemand am Tisch sieht, stehen mit Grund in der Liste `INTERNAL` in `test/messages.test.js`.
 
-## Prüfungen und Nachweise
+## Was auf Englisch deutsch bleibt
 
-- `npm test`: **822 bestanden, 0 fehlgeschlagen** (lokal Node 24.22.0, abschließend 98,4 Sekunden).
-- `node node_modules/@playwright/test/cli.js test --workers=2 --output=artifacts/i18n-ui-results`: **303 bestanden, 1 planmäßig übersprungen, 0 fehlgeschlagen** (14,2 Minuten). Das ist die vollständige bisherige Suite einschließlich der 28 neuen Sprachprüfungen.
-- Gezielte Nachprüfung auf dem letzten Stand: **alle 28 Sprachprüfungen bestanden**. Im ergänzten Suchtest wurden zunächst auch Buttons aus dem geschlossenen Auswahldialog gefunden; nach Begrenzung des Selektors auf die Bibliothek bestanden beide Wiederholungen (26 + 2). Protokolle: `artifacts/i18n-language-complete.log` und `artifacts/i18n-search-final.log`.
-- `git diff --check` und Syntaxprüfung der neuen Laufzeit/zentralen Dateien: bestanden.
-- Neue Unit-Tests für Standard/Fallback, Speicherung und gesperrten Speicher, Tabsynchronisierung, sichere Interpolation, beide Umschaltrichtungen, alle 46 Katalogeinträge, alle 423 Aufgaben, Geheimhaltung und Zahlenformate.
-- Neue Playwright-Prüfungen auf Desktop/Handy: Anmeldung, englische Suche, gespeicherte Sprachwahl, zwei Sprachen am selben Tisch, Pause/Reconnect, Eingabeentwurf, englische Zahleneingabe und erhaltener Rezeptfortschritt.
-- Englischer Start- und Einstellungsdurchlauf durch alle 46 Spiele auf Desktop und Handy; außerdem die vollständige bestehende Browser-Suite.
-- Reproduzierbare Screenshots: `artifacts/language/english-home-desktop.png`, `english-home-mobil.png`, `english-party-desktop.png`, `english-party-mobil.png`. Testartefakte werden wie bisher nicht versioniert.
-- Ein erster Node-Lauf zeigte fehlende I18n-Laufzeit in zwei isolierten UI-Testumgebungen. Die Tests laden jetzt den echten gemeinsamen Baustein; anschließend bestanden sie.
-- Ein überlappender Browserlauf kollidierte mit dem gemeinsamen Trace-Verzeichnis. Der Abschlusslauf verwendet ein eigenes Ausgabeverzeichnis und läuft ohne einen zweiten Playwright-Prozess. Erwartete HTTP-401-Antworten im Passwort-Negativtest werden explizit geprüft; die normale Browserfehlerprüfung bleibt unverändert.
-- Die isolierten englischen Tischtests warten vor dem Beenden ihres Testservers auf ausstehende Hub-Ressourcen. Dadurch verursacht der nachgeladene Hintergrund keinen künstlichen Verbindungsfehler beim Testabbau.
+| Was | Warum |
+| --- | --- |
+| Namen, Chat, Antworten, eigene Fragen und Begriffe, Tickets, Kommentare | Von Menschen geschrieben. Nichts davon wird nachgeschlagen |
+| Admin-Protokoll, Änderungsprotokoll, Verlauf und Spielstände aus älteren Versionen | Bleiben, wie sie geschrieben wurden |
+| Antworten der Computer in Schlagfertig und Wer hat das gesagt? | Eine mitgeschickte Übersetzung würde verraten, dass sie vom Computer sind |
+| Wörter in Scrabble und Wortjagd auf Deutsch | Das Spiel verwendet deutsche Wörter. Wortjagd lässt sich beim Eröffnen auf Englisch stellen |
+| Straßen, Orte und Gebiete auf den Spielbrettern, Quellen der Fakten in Lügenbaron und Schätzmeister | Eigennamen |
+| Kurze Einblendungen und Hinweise am Rand | Behalten die Sprache, in der sie erschienen, und verschwinden nach wenigen Sekunden |
 
-Keine `.env`-/Produktivdatenänderung und kein manuelles Produktivdeployment.
+Umgekehrt heißen die Aktionskarten bei Monopoly Deal, die Pokerbegriffe und die Namen einiger Spiele in beiden Sprachen gleich.
+
+## Prüfungen
+
+| Prüfung | Was sie sicherstellt |
+| --- | --- |
+| `test/ui-texts.test.js` | Liest den Quelltext aller Seiten: Jeder verfasste Text hat eine englische Fassung |
+| `test/messages.test.js` | Liest den Quelltext aller Räume und Dienste und spielt alle 96 Spiele: Jede Meldung steht in beiden Sprachen richtig da |
+| `test/number-forms.test.js`, `test/word-lists.test.js`, `test/i18n-loading.test.js`, `test/i18n.test.js` | Einzahl, Begriffe, Laden, Rückfall und Speicherung |
+| `test/ui/language.spec.js` | Jedes Spiel auf Englisch im Browser, mit allen Leisten; Umschalten in der Runde, zwei Sprachen an einem Tisch, Zahleneingabe |
+| `test/ui/language-hub.spec.js` | Startseite mit echtem Ticket, Abend, Rückblick und Abzeichen; offene Fenster und Zeichenbrett beim Umschalten; gespeicherte Dateien |
+| `test/ui/admin-language.spec.js` | Verwaltung mit allen Bereichen und Rückfragen; zurück auf Deutsch steht alles wie vorher |
+| `test/ui/language-loading.spec.js` | Laden bei Bedarf, erster Bildschirm, ohne Netz |
+| `test/ui/language-audit.spec.js` | Einmal pro Woche: An jedem Tisch spielt ein Roboter mit. Auf jedem neuen Bildschirm wird umgeschaltet und nach deutschen Resten, englischen Resten und falscher Einzahl gesucht ([Langzeitprüfungen](langzeit-qa.md)) |
+
+Ob ein Wort deutsch ist, entscheidet `test/german.js` anhand der beiden Wortlisten von Wortjagd. Was dort in beiden Sprachen steht („Hand“, „Pause“), fällt nicht auf. Falsch gewählte Wörter und holprige Sätze findet keine dieser Prüfungen.
+
+## Sprachliche Abnahme durch einen Menschen
+
+Offen. Am meisten lohnt sich:
+
+- **Regeln und „Kurz erklärt“** der Spiele, zuerst Skat, Doppelkopf, Scotland Yard, Gebietskampf, Städtehandel und Monopoly mit seinen Varianten. Hier entscheidet der Fachbegriff, ob jemand die Regel versteht.
+- **Eigene Spielnamen und Rollen**, zum Beispiel Lügenbaron, Regelwahnsinn, Jäger & Schatten, Doppelagent.
+- **Abzeichen, Sprüche beim Anstupsen und Witze.** Wortspiele sind sinngemäß übertragen, nicht wörtlich.
+- **Begriffe zum Raten** in Wer bin ich? und beim Zeichnen: Kennt man die Figur oder die Redensart auch ohne Deutsch?
+- **Lange Beschriftungen am Handy.** Abgeschnitten oder verdeckt ist nichts, das messen die Prüfungen. Ob eine Kürzung verständlich ist, sehen sie nicht.
+
+Die Schreibweise ist durchgehend britisch („colour“, „programme“), Zahlen und Daten folgen `en-GB`.

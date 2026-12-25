@@ -4,6 +4,7 @@
 import express from 'express';
 import { rejectUnsafeWrite, clientIp, limiter } from './security.js';
 import { GAME_ID, PRIVACY_KEYS } from './account-store.js';
+import { explain } from './refused.js';
 
 const RECENT = 10, FAVORITES = 3;
 const NOT_PUBLIC = 'Dieses Profil ist nicht öffentlich.';
@@ -32,7 +33,7 @@ export function createProfiles({ accounts, leaderboard, achievements, games }) {
       stats: show('showStats') ? { played: stats.played, wins: stats.wins, winRate: stats.played ? Math.round((1000 * stats.wins) / stats.played) / 10 : null, rankedPlayed: ranked.played, rankedWins: ranked.wins } : null,
       favorites: show('showFavorites') ? favorites : null,
       recent: show('showRecent') ? leaderboard.accountRounds(account.id, RECENT).map((r) => ({ ...r, gameName: names.get(r.game.split('~')[0]) || r.game })) : null,
-      achievements: show('showAchievements') ? { unlocked: detail.unlocked, total: detail.total, badges: detail.badges.filter((b) => b.unlocked).map((b) => ({ id: b.id, title: b.title, description: b.description, tier: b.tier, icon: b.icon, at: unlockedAt[b.id] || null })) } : null,
+      achievements: show('showAchievements') ? { unlocked: detail.unlocked, total: detail.total, badges: detail.badges.filter((b) => b.unlocked).map((b) => ({ id: b.id, title: b.title, description: b.description, ...(b.m && { m: b.m }), tier: b.tier, icon: b.icon, at: unlockedAt[b.id] || null })) } : null,
       shared: { discord: !!privacy.showDiscord, stats: !!privacy.showStats, favorites: !!privacy.showFavorites, recent: !!privacy.showRecent, achievements: !!privacy.showAchievements },
     };
     if (self) out.privacy = privacy;
@@ -89,7 +90,7 @@ export function createProfileAPI({ profiles, accounts, competitionAllowed = () =
   });
   router.use((error, _req, res, _next) => {
     const status = error.status >= 400 && error.status < 500 ? error.status : 500;
-    res.status(status).json({ error: error.type === 'entity.parse.failed' ? 'Ungültiges JSON' : status === 500 ? 'Das hat nicht geklappt' : error.message });
+    res.status(status).json(error.type === 'entity.parse.failed' ? { error: 'Ungültiges JSON' } : status === 500 ? { error: 'Das hat nicht geklappt' } : explain(error));
   });
   return router;
 }

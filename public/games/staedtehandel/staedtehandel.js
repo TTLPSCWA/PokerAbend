@@ -127,7 +127,7 @@
       const i = g.colors[p.id];
       return `<li class="${p.out ? 'out' : ''} ${p.id === S.turnId ? 'turn' : ''}"><span class="st-pchip" style="background:${COLORS[i]}" aria-hidden="true">${GLYPH[i]}</span>
         <b>${esc(p.name)}${p.id === me ? ` (${tx('du', 'you')})` : ''}</b><span class="st-vp" title="${tx('Siegpunkte (sichtbar)', 'Victory points (visible)')}">${p.vp ?? 0} ${tx('P', 'VP')}</span>
-        <small>${p.out ? tx('ausgestiegen', 'left') : `${icon('wolle', 12)} ${p.cards ?? 0} ${tx('Karten', 'cards')} · ${p.devCards ?? 0} ${tx('Entw.', 'dev')} · ${p.knights ?? 0} ${tx('Ritter', 'knights')}${p.longest ? ` · 🛣 ${p.roadLen}` : ` · ${tx('Straße', 'road')} ${p.roadLen ?? 0}`}${p.army ? ' · ⚔' : ''}`}</small></li>`;
+        <small>${p.out ? tx('ausgestiegen', 'left') : `${icon('wolle', 12)} ${I18n.count(p.cards ?? 0, 'Karten', 'card|cards')} · ${p.devCards ?? 0} ${tx('Entw.', 'dev')} · ${p.knights ?? 0} ${tx('Ritter', 'knights')}${p.longest ? ` · 🛣 ${p.roadLen}` : ` · ${tx('Straße', 'road')} ${p.roadLen ?? 0}`}${p.army ? ' · ⚔' : ''}`}</small></li>`;
     }).join('');
     const bank = RES.map((r) => `<li>${icon(r, 15)} <b>${g.bankCards[r]}</b></li>`).join('');
     const costs = [['road', tx('Straße', 'Road')], ['settlement', tx('Siedlung', 'Settlement')], ['city', tx('Stadt', 'City')], ['dev', tx('Entw.-Karte', 'Dev. card')]]
@@ -173,7 +173,7 @@
   }
   function discardUI(S) {
     const g = S.g, need = g.discard[S.you.id], have = sum(dropDraft);
-    return `<div class="st-panel" role="group" aria-label="${tx('Abwerfen', 'Discard')}"><p>${tx(`Sieben gewürfelt: Wirf ${need} Karten ab (${have}/${need})`, `A seven: discard ${need} cards (${have}/${need})`)}</p>
+    return `<div class="st-panel" role="group" aria-label="${tx('Abwerfen', 'Discard')}"><p>${tx(`Sieben gewürfelt: Wirf ${I18n.count(need, 'Karten', 'card|cards')} ab (${have}/${need})`, `A seven: discard ${I18n.count(need, 'Karten', 'card|cards')} (${have}/${need})`)}</p>
       <div class="st-steps2">${RES.map((r) => { const v = dropDraft[r] || 0; return `<div class="st-step"><span>${icon(r, 16)} ${esc(rn(r))} <small>(${g.hand[r]})</small></span><button type="button" class="btn" data-g="st-drop" data-r="${r}" data-d="-1" aria-label="${esc(rn(r))} −" ${v ? '' : 'disabled'}>−</button><b>${v}</b><button type="button" class="btn" data-g="st-drop" data-r="${r}" data-d="1" aria-label="${esc(rn(r))} +" ${v >= g.hand[r] || have >= need ? 'disabled' : ''}>+</button></div>`; }).join('')}</div>
       ${btn('data-g="st-discard"', tx('Abwerfen', 'Discard'), 'btn btn-brass', have === need ? '' : 'disabled')}</div>`;
   }
@@ -250,11 +250,11 @@
       <li>${tx('Handel: Spieler-Angebote (du wählst den Partner) oder Bank 4:1, Hafen 3:1 bzw. Spezialhafen 2:1.', 'Trade: player offers (you pick the partner) or bank 4:1, harbour 3:1 or special harbour 2:1.')}</li>
       <li>${tx('Längste Handelsstraße ab 5 Abschnitten und größte Rittermacht ab 3 Rittern geben je 2 Punkte.', 'Longest road from 5 segments and largest army from 3 knights give 2 points each.')}</li></ul>`;
     },
-    playerInfo(p) { return p.out ? tx('ausgestiegen', 'left') : p.vp !== undefined ? `${p.vp} ${tx('Punkte', 'pts')} · ${p.cards} ${tx('Karten', 'cards')}` : ''; },
+    playerInfo(p) { return p.out ? tx('ausgestiegen', 'left') : p.vp !== undefined ? `${I18n.count(p.vp, 'Punkte', 'pt|pts')} · ${I18n.count(p.cards, 'Karten', 'card|cards')}` : ''; },
     // hint() liefert HTML (kit.js): Spielernamen escapen (QC-FULL-AUDIT-REFACTOR-01, XSS-Befund)
     hint(S, mine) {
       const g = S.g, me = S.you?.id;
-      if (g.discard?.[me]) return tx(`Wirf ${g.discard[me]} Karten ab.`, `Discard ${g.discard[me]} cards.`);
+      if (g.discard?.[me]) return tx(`Wirf ${I18n.count(g.discard[me], 'Karten', 'card|cards')} ab.`, `Discard ${I18n.count(g.discard[me], 'Karten', 'card|cards')}.`);
       if (g.offer && g.offer.from !== me && g.offer.res[me] === null) return tx(`${name(S, g.offer.from)} macht dir ein Angebot.`, `${name(S, g.offer.from)} made you an offer.`);
       if (!mine) return g.stage === 'discard' ? tx('Es wird abgeworfen …', 'Players are discarding …') : tx(`${name(S, S.turnId)} ist am Zug.`, `${name(S, S.turnId)} is playing.`);
       if (g.stage === 'setup') return g.setup.step === 'settlement' ? tx('Tippe einen markierten Platz für deine Siedlung an.', 'Tap a highlighted spot for your settlement.') : tx('Setze jetzt eine Straße an deine neue Siedlung.', 'Now place a road next to your new settlement.');

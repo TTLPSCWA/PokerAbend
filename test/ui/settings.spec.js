@@ -41,7 +41,7 @@ test('Anzeige und Bedienung: wirken sofort und bleiben nach dem Neuladen, Sprach
   await expect(page.locator('[data-set="display.theme"]')).toHaveValue('night');
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('night');
   await expect(page.locator('[data-set="controls.doubleTap"]')).not.toBeChecked();
-  await page.locator('[data-set="display.language"]').selectOption('en');
+  await page.locator('.set-page [data-language]').selectOption('en');
   await expect(page.locator('.set-head h2').first()).toHaveText('Display');
   await page.reload();
   await expect(page.locator('.set-head h2').first()).toHaveText('Display');
@@ -50,7 +50,7 @@ test('Anzeige und Bedienung: wirken sofort und bleiben nach dem Neuladen, Sprach
   await page.locator('[data-set-reset-all]').click();
   await page.locator('#dlg-ok').click();
   await expect(page.locator('[data-set="display.theme"]')).toHaveValue('classic');
-  await expect(page.locator('[data-set="display.language"]')).toHaveValue('en');
+  await expect(page.locator('.set-page [data-language]')).toHaveValue('en');
 });
 
 test('Kategorien: Brettspiele ausblenden und wieder einblenden; Einladungslink und Adresse funktionieren weiter', async ({ page, app, browser }) => {

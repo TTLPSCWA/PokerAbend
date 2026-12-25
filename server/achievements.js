@@ -1,7 +1,13 @@
 // Erfolge folgen derselben Namenszuordnung und denselben bestätigten Ergebnissen wie die Bestenliste.
 import { cleanName } from './security.js';
+import { msg, word, spoken } from '../public/message.js';
+import { refused } from './refused.js';
 
-const badge = (id, title, description, group, metric, target, icon, tier = 'bronze') => ({ id, title, description, group, metric, target, icon, tier });
+// Titel und Beschreibung sind deutsche Texte. Steht ein Spielname darin, reist wie bei den Meldungen am Tisch die Vorlage mit (m); Englisch: EN_MESSAGES_BY_GAME.erfolge
+const badge = (id, title, description, group, metric, target, icon, tier = 'bronze') => {
+  const t = spoken(title), d = spoken(description);
+  return { id, title: t.text, description: d.text, ...(t.m && { m: { title: t.m, description: d.m } }), group, metric, target, icon, tier };
+};
 export const ACHIEVEMENTS = [
   badge('debüt', 'Mit dabei', 'Spiele deine erste gewertete Partie.', 'mitspielen', 'played', 1, 'play'),
   badge('stammgast', 'Stammgast', 'Spiele 10 gewertete Partien.', 'mitspielen', 'played', 10, 'play', 'silver'),
@@ -21,12 +27,14 @@ export const ACHIEVEMENTS = [
   badge('spielekenner', 'Spielekenner', 'Probiere 25 verschiedene Spiele aus.', 'entdecken', 'distinctGames', 25, 'compass', 'gold'),
   badge('allrounder', 'Allrounder', 'Spiele in allen vier Kategorien: Karten, Würfel, Brett und Party.', 'entdecken', 'categories', 4, 'compass', 'gold'),
 ];
+// Steht für einen geheimen Erfolg, bis er freigeschaltet ist; mehr verrät die Ansicht nicht
+const { title: hiddenTitle, description: hiddenText } = badge('', 'Verborgener Erfolg', 'Wird beim Freischalten sichtbar.');
 const count = (v) => Number.isSafeInteger(v) && v > 0 ? v : 0;
 export function achievementCatalog(games) {
   return [...ACHIEVEMENTS, ...games.flatMap(g => [
-    { ...badge(`spiel-${g.id}-start`, `${g.name}: Einstieg`, `Beende eine qualifizierte Partie ${g.name}.`, 'spiele', 'played', 1, g.category === 'karten' ? 'cards' : g.category === 'wuerfel' ? 'dice' : g.category === 'brett' ? 'board' : 'party'), game:g.id, source:'ranked' },
-    { ...badge(`spiel-${g.id}-routine`, `${g.name}: Am Ball`, `Beende zehn qualifizierte Partien ${g.name}.`, 'spiele', 'played', 10, 'play', 'silver'), game:g.id, source:'ranked' },
-    { ...badge(`spiel-${g.id}-meister`, `${g.name}: Meisterklasse`, `Gewinne zehn qualifizierte Partien ${g.name}.`, 'spiele', 'wins', 10, 'trophy', 'gold'), game:g.id, source:'ranked', rarity:'rare' },
+    { ...badge(`spiel-${g.id}-start`, msg`${word(g.name)}: Einstieg`, msg`Beende eine qualifizierte Partie ${word(g.name)}.`, 'spiele', 'played', 1, g.category === 'karten' ? 'cards' : g.category === 'wuerfel' ? 'dice' : g.category === 'brett' ? 'board' : 'party'), game:g.id, source:'ranked' },
+    { ...badge(`spiel-${g.id}-routine`, msg`${word(g.name)}: Am Ball`, msg`Beende zehn qualifizierte Partien ${word(g.name)}.`, 'spiele', 'played', 10, 'play', 'silver'), game:g.id, source:'ranked' },
+    { ...badge(`spiel-${g.id}-meister`, msg`${word(g.name)}: Meisterklasse`, msg`Gewinne zehn qualifizierte Partien ${word(g.name)}.`, 'spiele', 'wins', 10, 'trophy', 'gold'), game:g.id, source:'ranked', rarity:'rare' },
   ]),
   { ...badge('abend-komplett', 'Bis zum letzten Spiel', 'Beende alle Stationen eines qualifizierten Abend-Modus.', 'meilensteine', 'completedEvenings', 1, 'party', 'silver'), source:'ranked' },
   { ...badge('gepruefter-entdecker', 'Überall zu Hause', 'Spiele zehn verschiedene Spiele in qualifizierten Partien.', 'meilensteine', 'rankedDistinctGames', 10, 'compass', 'gold'), source:'ranked' },
@@ -56,7 +64,7 @@ export function achievementProgress(profile, games, qualified = {}) {
   for (const g of ranked.values()) { stats.rankedPlayed += count(g.played); stats.rankedWins += Math.min(count(g.played),count(g.wins)); }
   const badges = catalogOf(games).map(b => {
     const value = b.game ? count(ranked.get(b.game)?.[b.metric]) : count(stats[b.metric]);
-    if (b.secret && value < b.target) return { id:b.id, title:'Verborgener Erfolg', description:'Wird beim Freischalten sichtbar.', group:b.group, tier:'gold', icon:'compass', secret:true, concealed:true, source:b.source, rarity:'rare', value:0, progress:0, target:1, unlocked:false };
+    if (b.secret && value < b.target) return { id:b.id, title:hiddenTitle, description:hiddenText, group:b.group, tier:'gold', icon:'compass', secret:true, concealed:true, source:b.source, rarity:'rare', value:0, progress:0, target:1, unlocked:false };
     return { ...b, rarity:b.rarity || 'common', value, progress:Math.min(b.target,value), unlocked:value>=b.target };
   });
   return { name: profile.name, recorded: stats.played > 0, stats, badges, unlocked: badges.filter((b) => b.unlocked).length, total: badges.length };
@@ -73,7 +81,7 @@ export function createAchievements({ leaderboard, games, accounts = null }) {
     },
     // Nach Name: alle Gleichnamigen zusammen. Für genau ein Konto: detailFor.
     detail(name = '', { viewer = null } = {}) {
-      if (typeof name !== 'string' || name.length > 16) throw Object.assign(new Error('Bitte einen Spielernamen mit höchstens 16 Zeichen angeben'), { status: 400 });
+      if (typeof name !== 'string' || name.length > 16) throw refused(400, 'Bitte einen Spielernamen mit höchstens 16 Zeichen angeben');
       return achievementProgress(leaderboard.profile(cleanName(name), { includeAccount:includeAccount(viewer) }), games);
     },
     detailFor(accountId, name = '') {

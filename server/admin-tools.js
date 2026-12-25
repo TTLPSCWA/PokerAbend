@@ -3,15 +3,15 @@
 // Die Funktionen werfen Fehler mit status, admin.js protokolliert jede Änderung.
 import { createHash } from 'node:crypto';
 import { GAME_ID } from './account-store.js';
-
-const fail = (status, message) => Object.assign(new Error(message), { status });
+import { refused } from './refused.js';
+import { msg } from '../public/message.js';
 
 const DAY = 86400000, PAGE_SIZES = [25, 50, 100], DELETE_ALL = 'ALLE SPIELER LÖSCHEN', MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts, changed = () => {}, erase = null, activeAccounts = () => new Set(), backup = null, idleSaves = () => 0, now = () => Date.now(), gameIds = null }) {
   // Alle Konten zu einer Suche, sortiert: list() zeigt davon eine Seite, ids() die Game-IDs
   function playerRows({ q = '', filter = 'all', sort = 'recent' } = {}) {
-    if (!['all', 'guest', 'discord', 'active', 'inactive'].includes(filter) || !['recent', 'name', 'created', 'wins'].includes(sort)) throw fail(400, 'Ungültige Auswahl');
+    if (!['all', 'guest', 'discord', 'active', 'inactive'].includes(filter) || !['recent', 'name', 'created', 'wins'].includes(sort)) throw refused(400, 'Ungültige Auswahl');
     const term = String(q).trim().toLowerCase().slice(0, 40);
     const stats = new Map(leaderboard.rankedTable('all', 'all', false, { withOwner: true }).map((r) => [r.owner, r]));
     const online = activeAccounts(), t = now();
@@ -25,22 +25,22 @@ export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts
     return rows;
   }
   let busy = false; // ein Masseneingriff nach dem anderen
-  const exclusive = (fn) => { if (busy) throw fail(409, 'Es läuft schon ein Eingriff. Bitte kurz warten.'); busy = true; try { return fn(); } finally { busy = false; } };
+  const exclusive = (fn) => { if (busy) throw refused(409, 'Es läuft schon ein Eingriff. Bitte kurz warten.'); busy = true; try { return fn(); } finally { busy = false; } };
   const gameIdOf = (owner) => (owner ? accounts.get(owner)?.gameId || '' : '');
   const pair = (fromGameId, toGameId) => {
-    if (typeof fromGameId !== 'string' || typeof toGameId !== 'string' || !GAME_ID.test(fromGameId) || !GAME_ID.test(toGameId)) throw fail(400, 'Bitte zwei gültige Game-IDs angeben');
-    if (fromGameId === toGameId) throw fail(400, 'Das ist dieselbe Person');
+    if (typeof fromGameId !== 'string' || typeof toGameId !== 'string' || !GAME_ID.test(fromGameId) || !GAME_ID.test(toGameId)) throw refused(400, 'Bitte zwei gültige Game-IDs angeben');
+    if (fromGameId === toGameId) throw refused(400, 'Das ist dieselbe Person');
     const from = accounts.byGameId(fromGameId), to = accounts.byGameId(toGameId);
-    if (!from || !to) throw fail(404, 'Eine der beiden Game-IDs gibt es nicht');
-    if (from.mergedInto || to.mergedInto) throw fail(409, 'Eines der Konten wurde schon zusammengeführt und ist kein eigener Spieler mehr');
+    if (!from || !to) throw refused(404, 'Eine der beiden Game-IDs gibt es nicht');
+    if (from.mergedInto || to.mergedInto) throw refused(409, 'Eines der Konten wurde schon zusammengeführt und ist kein eigener Spieler mehr');
     return [from, to];
   };
   const resolveMany = (ids) => {
-    if (!Array.isArray(ids) || !ids.length || ids.length > 1000 || !ids.every((id) => typeof id === 'string' && GAME_ID.test(id))) throw fail(400, 'Bitte gültige Game-IDs auswählen');
+    if (!Array.isArray(ids) || !ids.length || ids.length > 1000 || !ids.every((id) => typeof id === 'string' && GAME_ID.test(id))) throw refused(400, 'Bitte gültige Game-IDs auswählen');
     const list = [...new Set(ids)].map((id) => accounts.byGameId(id));
-    if (list.some((a) => !a)) throw fail(404, 'Mindestens ein Spieler existiert nicht (mehr)');
+    if (list.some((a) => !a)) throw refused(404, 'Mindestens ein Spieler existiert nicht (mehr)');
     // Ein schon zusammengeführtes Konto würde über sein Ziel das gesamte Konto mitlöschen – deshalb nie über die alte Game-ID ansprechbar
-    if (list.some((a) => a.mergedInto)) throw fail(409, 'Mindestens ein Konto wurde schon zusammengeführt. Bitte die Liste neu laden.');
+    if (list.some((a) => a.mergedInto)) throw refused(409, 'Mindestens ein Konto wurde schon zusammengeführt. Bitte die Liste neu laden.');
     return list;
   };
   const tokenOf = (list) => createHash('sha256').update(list.map((a) => a.gameId + ':' + accounts.members(a.id).length).sort().join(',')).digest('hex').slice(0, 24);
@@ -52,39 +52,39 @@ export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts
   };
   const statsFilter = (scope = {}) => {
     const game = typeof scope.game === 'string' && scope.game ? scope.game : 'all';
-    if (game !== 'all' && (!/^[a-z0-9-]{1,40}(~[a-z0-9-]{1,40})?$/.test(game) || (gameIds && !gameIds().has(game.split('~')[0])))) throw fail(400, 'Unbekanntes Spiel');
-    if (scope.month != null && scope.month !== '' && !MONTH.test(String(scope.month))) throw fail(400, 'Ungültiger Monat (JJJJ-MM)');
+    if (game !== 'all' && (!/^[a-z0-9-]{1,40}(~[a-z0-9-]{1,40})?$/.test(game) || (gameIds && !gameIds().has(game.split('~')[0])))) throw refused(400, 'Unbekanntes Spiel');
+    if (scope.month != null && scope.month !== '' && !MONTH.test(String(scope.month))) throw refused(400, 'Ungültiger Monat (JJJJ-MM)');
     const owners = scope.gameIds != null ? new Set(resolveMany(scope.gameIds).map((a) => a.id)) : null;
     return { owners, game, month: scope.month || null };
   };
   const statsToken = (scope, preview) => createHash('sha256').update(JSON.stringify([scope.gameIds ? [...scope.gameIds].sort() : null, scope.game || 'all', scope.month || null, preview.rounds, preview.entries, preview.counters])).digest('hex').slice(0, 24);
-  const needReviews = () => { if (!reviews) throw fail(503, 'Das Rückblick-Archiv ist nicht lesbar'); return reviews; };
+  const needReviews = () => { if (!reviews) throw refused(503, 'Das Rückblick-Archiv ist nicht lesbar'); return reviews; };
   const periods = ['week', 'month', 'all'];
   return {
     reviews: {
       list: () => ({ items: needReviews().adminList({ limit: 200 }) }),
       get: (id) => needReviews().adminGet(id),
       hide(id, hidden) {
-        if (typeof hidden !== 'boolean') throw fail(400, 'Bitte ausblenden oder einblenden angeben');
+        if (typeof hidden !== 'boolean') throw refused(400, 'Bitte ausblenden oder einblenden angeben');
         const info = needReviews().setHidden(id, hidden);
-        if (!info) throw fail(404, 'Diesen Rückblick gibt es nicht');
+        if (!info) throw refused(404, 'Diesen Rückblick gibt es nicht');
         return info;
       },
     },
     leaderboard(game = 'all', period = 'all') {
-      if (typeof game !== 'string' || game.length > 40 || !periods.includes(period)) throw fail(400, 'Ungültige Auswahl');
+      if (typeof game !== 'string' || game.length > 40 || !periods.includes(period)) throw refused(400, 'Ungültige Auswahl');
       const rows = leaderboard.rankedTable(game, period, false, { withOwner: true }).slice(0, 100).map(({ owner, ...row }) => ({ ...row, name: accounts.get(owner)?.name || row.name, gameId: gameIdOf(owner) }));
       return { game, period, rows, summary: leaderboard.rankedSummary(game, period) };
     },
     rounds: {
       list({ game = 'all', hidden = false, limit = 50 } = {}) {
-        if (typeof game !== 'string' || game.length > 40) throw fail(400, 'Ungültiges Spiel');
+        if (typeof game !== 'string' || game.length > 40) throw refused(400, 'Ungültiges Spiel');
         return { items: leaderboard.adminRounds({ game, hiddenOnly: hidden === true, limit }).map((r) => ({ ...r, players: r.players.map(({ account, ...p }) => ({ ...p, gameId: gameIdOf(account) })) })) };
       },
       hide(id, hidden) {
-        if (typeof hidden !== 'boolean') throw fail(400, 'Bitte ausblenden oder einblenden angeben');
+        if (typeof hidden !== 'boolean') throw refused(400, 'Bitte ausblenden oder einblenden angeben');
         const info = leaderboard.setRoundHidden(id, hidden);
-        if (!info) throw fail(404, 'Diese Runde gibt es nicht');
+        if (!info) throw refused(404, 'Diese Runde gibt es nicht');
         changed();
         return info;
       },
@@ -95,8 +95,8 @@ export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts
       remove(scope, token) {
         return exclusive(() => {
           const filter = statsFilter(scope), preview = leaderboard.statsPreview(filter);
-          if (!token || token !== statsToken(scope, preview)) throw fail(409, 'Die Voranzeige ist veraltet. Bitte neu prüfen.');
-          if (!preview.rounds && !preview.entries && !preview.counters) throw fail(404, 'Dazu gibt es keine Statistik');
+          if (!token || token !== statsToken(scope, preview)) throw refused(409, 'Die Voranzeige ist veraltet. Bitte neu prüfen.');
+          if (!preview.rounds && !preview.entries && !preview.counters) throw refused(404, 'Dazu gibt es keine Statistik');
           const copy = backup ? backup('bestenliste') : null;
           const done = leaderboard.statsDelete(filter);
           changed();
@@ -129,10 +129,10 @@ export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts
       remove(ids, token) {
         return exclusive(() => {
           const list = resolveMany(ids);
-          if (!token || token !== tokenOf(list)) throw fail(409, 'Die Voranzeige ist veraltet. Bitte die Auswahl neu prüfen.');
+          if (!token || token !== tokenOf(list)) throw refused(409, 'Die Voranzeige ist veraltet. Bitte die Auswahl neu prüfen.');
           const online = activeAccounts(), blocked = list.filter((a) => online.has(a.id));
-          if (blocked.length) throw fail(409, blocked.length + ' Spieler sitzen gerade an einem Tisch (' + blocked.slice(0, 5).map((a) => a.gameId).join(', ') + '). Bitte zuerst den Tisch schließen.');
-          if (!erase) throw fail(503, 'Löschen ist nicht verfügbar');
+          if (blocked.length) throw refused(409, msg`${blocked.length} Spieler sitzen gerade an einem Tisch (${blocked.slice(0, 5).map((a) => a.gameId).join(', ')}). Bitte zuerst den Tisch schließen.`);
+          if (!erase) throw refused(503, 'Löschen ist nicht verfügbar');
           const copy = backup ? backup('spieler-loeschen') : null;
           const done = eraseAll(list);
           changed();
@@ -146,15 +146,15 @@ export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts
       // Alle Konten löschen: Bestätigungstext, aktuelle Voranzeige, keine aktive Sitzung und geprüfte Sicherung – erst danach wird etwas verändert.
       removeAll({ confirm, token }) {
         return exclusive(() => {
-          if (confirm !== DELETE_ALL) throw fail(400, 'Bitte „' + DELETE_ALL + '“ genau eintippen');
+          if (confirm !== DELETE_ALL) throw refused(400, msg`Bitte „${DELETE_ALL}“ genau eintippen`);
           const list = accounts.all();
-          if (!list.length) throw fail(404, 'Es gibt keine Konten');
-          if (!token || token !== tokenOf(list)) throw fail(409, 'Die Voranzeige ist veraltet. Bitte neu prüfen.');
+          if (!list.length) throw refused(404, 'Es gibt keine Konten');
+          if (!token || token !== tokenOf(list)) throw refused(409, 'Die Voranzeige ist veraltet. Bitte neu prüfen.');
           const online = activeAccounts();
-          if (list.some((a) => online.has(a.id))) throw fail(409, 'Es sitzen noch Spieler an Tischen. Bitte zuerst alle Tische schließen.');
-          if (!erase || !backup) throw fail(503, 'Löschen oder Sicherung ist nicht verfügbar');
+          if (list.some((a) => online.has(a.id))) throw refused(409, 'Es sitzen noch Spieler an Tischen. Bitte zuerst alle Tische schließen.');
+          if (!erase || !backup) throw refused(503, 'Löschen oder Sicherung ist nicht verfügbar');
           const copy = backup('alle-spieler-loeschen'); // wirft bei fehlgeschlagener Prüfung, bevor etwas gelöscht wird
-          if (!copy?.verified && !copy?.empty) throw fail(503, 'Die Sicherung ist nicht bestätigt – nichts wurde gelöscht');
+          if (!copy?.verified && !copy?.empty) throw refused(503, 'Die Sicherung ist nicht bestätigt – nichts wurde gelöscht');
           const done = eraseAll(list);
           changed();
           return { ...done, backup: copy.dir };

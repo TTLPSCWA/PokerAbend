@@ -28,16 +28,12 @@
   const navalFit = (n, first) => { const list = NAVAL_FIT[n] || NAVAL_FIT[n > 5 ? 5 : 2]; return list[(Math.floor(first / SIZE) + first % SIZE) % list.length]; };
   // Taktik-Konsole (space): fünf Raumschiffklassen in Draufsicht aus dem Vault-Entwurf (eigene Zeichnungen, art/space/). Längen und Regeln bleiben, die Klassennamen sind nur Anzeige.
   const SPACE_ART = '/games/schiffe/art/space/';
-  const SPACE_CLASS = { 5: ['Träger'], 4: ['Schlachtkreuzer'], 3: ['Fregatte', 'Korvette'], 2: ['Jäger'] };
+  const SPACE_CLASS = { 5: [['Träger', 'Carrier']], 4: [['Schlachtkreuzer', 'Battlecruiser']], 3: [['Fregatte', 'Frigate'], ['Korvette', 'Corvette']], 2: [['Jäger', 'Fighter']] };
   const spaceSize = (n) => (n >= 5 ? 5 : n <= 2 ? 2 : n);
-  const spaceName = (n, k = 0) => { const list = SPACE_CLASS[spaceSize(n)]; return list[k % list.length]; };
+  const spaceName = (n, k = 0) => { const list = SPACE_CLASS[spaceSize(n)]; return I18n.content(...list[k % list.length]); };
   const spaceNames = (sizes) => { const seen = {}; return sizes.map((n) => spaceName(n, (seen[n] = (seen[n] ?? -1) + 1))); };
   const spaceImg = (n, vertical, wreck) => SPACE_ART + 'ship-' + spaceSize(n) + '-' + (vertical ? 'v' : 'h') + (wreck ? '-wreck' : '') + '.svg';
   const T = (de) => esc(I18n.t(de));
-  Object.assign(window.EN || {}, { 'Eigener Sektor': 'Own sector', 'Zielsektor · Gegner {0}': 'Target sector · opponent {0}', 'Sektor von {0}': 'Sector of {0}', 'Zielsektor': 'Target sector', 'Eigene Flotte': 'Own fleet',
-    'Eigene Flotte · Rumpfintegrität': 'Own fleet · hull integrity', 'Gegnerflotte · erfasst': 'Enemy fleet · detected', 'Gefechtsprotokoll': 'Combat log', 'Position unbekannt': 'Position unknown', 'VERNICHTET': 'DESTROYED', 'Sektionen': 'sections',
-    'Noch kein Schuss.': 'No shot yet.', 'Ansicht': 'View', 'Träger': 'Carrier', 'Schlachtkreuzer': 'Battlecruiser', 'Fregatte': 'Frigate', 'Korvette': 'Corvette', 'Jäger': 'Fighter', 'Taktik-Konsole': 'Tactical console',
-    'Flotte ausrichten': 'Align your fleet', 'Gefechtsstand': 'Battle station' });
   const SINK_MS = 900;
   let sunkRound = null, sunkSeen = new Set(), sunkFresh = new Map(); // frisch versenkte Schiffe: Schlüssel → Startzeit der Sinkbewegung (läuft auch über ein Neuzeichnen hinweg weiter)
   const sunkKeys = (g) => new Set(Object.entries(g.seas).flatMap(([id, sea]) => (sea.sunk || []).map((x) => id + ':' + Math.min(...x.cells))));
@@ -292,7 +288,7 @@
       if (g.step === 'place') {
         if (mine.ready) return I18n.html('<button class="btn" data-g="unplace">Doch nochmal umstellen</button>');
         const ships = g.fleet.map((size, k) => `<button type="button" class="sv-ship ${selShip === k ? 'sel' : ''} ${draft[k] ? 'set' : ''}" data-g="ship" data-k="${k}" data-drag="ship${k}" aria-pressed="${selShip === k}">
-            ${fleetIconHTML(size)}<span>${skinNow === 'space' ? T(spaceNames(g.fleet)[k]) : shipName(size)}${draft[k] ? ' ✓' : ''}</span></button>`).join('');
+            ${fleetIconHTML(size)}<span>${skinNow === 'space' ? spaceNames(g.fleet)[k] : shipName(size)}${draft[k] ? ' ✓' : ''}</span></button>`).join('');
         const done = draft.every(Boolean);
         return I18n.html`<div class="sv-ships" role="group" aria-label="Deine Flotte">${ships}</div>
           <div class="kg-acts"><button class="btn" data-g="turn">Drehen (${horizontal ? tx('quer', 'horizontal') : tx('längs', 'vertical')})</button>

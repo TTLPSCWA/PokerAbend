@@ -3,6 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { parseCookies, rejectUnsafeWrite, clientIp, limiter } from './security.js';
 import { createPlanStore, PLAN_ID } from './evening-plans.js';
 import { normalizeProgram, programDefaults, programOptions } from './party-program.js';
+import { explain } from './refused.js';
 
 export function createPlanAPI({ dir, games, secret, secure = () => false, trustProxy = false, personOf = () => null }) {
   const router = express.Router(), cookieName = 'pa_plan_visitor';
@@ -67,7 +68,7 @@ export function createPlanAPI({ dir, games, secret, secure = () => false, trustP
   router.use((error, _req, res, _next) => {
     const status = error.status >= 400 && error.status < 600 ? error.status : 500;
     if (status === 500) console.error('Abendplanung:', error.message);
-    res.status(status).json({ error: status === 500 ? 'Die Änderung konnte nicht gespeichert werden. Bitte versuche es später erneut' : error.type === 'entity.parse.failed' ? 'Ungültiges JSON' : status === 413 ? 'Die Anfrage ist zu groß' : error.message });
+    res.status(status).json(status === 500 ? { error: 'Die Änderung konnte nicht gespeichert werden. Bitte versuche es später erneut' } : error.type === 'entity.parse.failed' ? { error: 'Ungültiges JSON' } : status === 413 ? { error: 'Die Anfrage ist zu groß' } : explain(error));
   });
   router.rebind = (from, to) => store?.rebind(from, to) || 0;
   router.rebindGameId = (from, to) => store?.rebindGameId(from, to) || 0;

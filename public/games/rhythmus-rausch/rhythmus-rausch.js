@@ -7,7 +7,7 @@
   const geometry = (lanes) => { const lw = lanes === 1 ? 240 : 124; return { lw, x0: 450 - lanes * lw / 2 - 40 }; };
   globalThis.RhythmusStage = { LINE, geometry }; // Trefferlinie und Bahnen für das Erlebnis-Modul (nur Darstellung)
   arcadeGame({
-    id: 'rhythmus-rausch', kind: 'rhythm', de: 'Rhythmus-Rausch', en: 'Rhythm Rush', tag: 'NEON-BÜHNE / NEON STAGE', colors: ['#2a2150', '#7ad7c1'],
+    id: 'rhythmus-rausch', kind: 'rhythm', de: 'Rhythmus-Rausch', en: 'Rhythm Rush', tag: 'NEON-BÜHNE', colors: ['#2a2150', '#7ad7c1'],
     brief: ['Tippe im Takt: Je genauer, desto mehr Punkte.', 'Tap on the beat: the more precise, the more points.'],
     alt: ['Bahnen mit herabfallenden Noten und Trefferlinie. Punkte und Serie stehen im Feld und darunter.', 'Lanes with falling notes and a hit line. Scores and combo are in the field and below.'],
     hint: ['Tasten D F J K oder Pfeiltasten, am Handy die Felder tippen.', 'Keys D F J K or arrow keys; tap the pads on a phone.'],

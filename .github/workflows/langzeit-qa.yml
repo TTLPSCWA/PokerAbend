@@ -28,7 +28,9 @@ env:
   RELEASE_GAMES: ${{ inputs.spiele }}
   B24_GAMES: ${{ inputs.spiele }}
   A11Y_GAMES: ${{ inputs.spiele }}
-  A11Y_SEED: ${{ github.run_number }} # Der Roboter im Rundgang drückt jede Woche etwas anderes
+  LANGUAGE_GAMES: ${{ inputs.spiele }}
+  A11Y_SEED: ${{ github.run_number }} # Der Roboter in den Rundgängen drückt jede Woche etwas anderes
+  LANGUAGE_SEED: ${{ github.run_number }}
 
 jobs:
   oberflaeche:

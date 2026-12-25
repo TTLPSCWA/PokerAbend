@@ -4,6 +4,7 @@ import { createIdleAPI } from './api.js';
 import { createIdleExportCodec } from './exports.js';
 import { createIdleSaveService, IDLE_GAME_ID } from './savepoints.js';
 import { openIdleStorage } from './storage.js';
+import { refused } from '../refused.js';
 
 function configuredCodec(config) {
   requireIdle(typeof config === 'string' && config.length > 0 && config.length <= 8192, 'invalid-keyring');
@@ -41,7 +42,6 @@ export function createIdleRuntime({ dataDir, engines, keyring, accountMembers, p
     if (codec) service = createIdleSaveService({ engines, store, codec, now, leaseClock, beforeSave: persistAccounts });
   }
 
-  const mergeError = (status, code, message) => Object.assign(new Error(message), { status, code });
   return Object.freeze({
     availableGames: () => service ? [...games] : [],
     assertAccountHistory(loadedFromDisk) {
@@ -53,15 +53,15 @@ export function createIdleRuntime({ dataDir, engines, keyring, accountMembers, p
     beforeMerge(from, to) {
       if (!store) return false;
       if (service?.hasUnsavedActions([from, to])) {
-        throw mergeError(409, 'idle-unsaved-actions', 'Bitte speichere offene Idle-Aktionen vor dem Verbinden der Konten.');
+        throw refused(409, 'Bitte speichere offene Idle-Aktionen vor dem Verbinden der Konten.', { code: 'idle-unsaved-actions' });
       }
       let hasSave;
       try { hasSave = store.checkMerge(from, to); }
       catch (error) {
         if (error.code === 'account-save-conflict') {
-          throw mergeError(409, 'idle-account-save-conflict', 'Beide Konten haben einen bestätigten Stand für dasselbe Idle-Spiel. Beide Spielstände bleiben erhalten.');
+          throw refused(409, 'Beide Konten haben einen bestätigten Stand für dasselbe Idle-Spiel. Beide Spielstände bleiben erhalten.', { code: 'idle-account-save-conflict' });
         }
-        throw mergeError(503, 'idle-storage-unavailable', 'Die Idle-Spielstände konnten nicht geprüft werden.');
+        throw refused(503, 'Die Idle-Spielstände konnten nicht geprüft werden.', { code: 'idle-storage-unavailable' });
       }
       service?.invalidate([from, to]);
       return hasSave;
@@ -70,12 +70,12 @@ export function createIdleRuntime({ dataDir, engines, keyring, accountMembers, p
       if (!store) return false;
       service?.invalidate(accountIds);
       try { store.erase(accountIds); }
-      catch { throw mergeError(503, 'idle-storage-unavailable', 'Idle-Spielstände konnten nicht vollständig gelöscht werden. Bitte erneut versuchen.'); }
+      catch { throw refused(503, 'Idle-Spielstände konnten nicht vollständig gelöscht werden. Bitte erneut versuchen.', { code: 'idle-storage-unavailable' }); }
       return true;
     },
     accountStates(account) {
       try { return store?.accountStates(account) ?? []; }
-      catch { throw mergeError(503, 'idle-storage-unavailable', 'Die Idle-Spielstände konnten nicht exportiert werden.'); }
+      catch { throw refused(503, 'Die Idle-Spielstände konnten nicht exportiert werden.', { code: 'idle-storage-unavailable' }); }
     },
   });
 }

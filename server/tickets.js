@@ -6,32 +6,38 @@ import { GAME_ID } from './account-store.js';
 import { join } from 'node:path';
 import { cleanName, cleanText } from './security.js';
 import { AVATARS } from './base-room.js';
+import { refused } from './refused.js';
+import { msg } from '../public/message.js';
 
 export const TICKET_STATUS = { new: 'Neu', planned: 'Geplant', progress: 'In Arbeit', done: 'Erledigt', rejected: 'Abgelehnt' };
 export const TICKET_TYPES = { idea: 'Idee', bug: 'Fehler' };
+// Beschriftungen der Textdatei, auf Wunsch englisch (?lang=en). Titel, Beschreibungen und Kommentare bleiben, wie sie geschrieben wurden
+const EXPORT_LABELS = {
+  de: { count: 'Ticket(s)', type: 'Art', status: 'Status', game: 'Spiel', none: 'Allgemein', author: 'Autor', votes: 'Stimmen', created: 'Erstellt', updated: 'Aktualisiert', comments: 'Kommentare', noComments: 'Keine Kommentare.', history: 'Statusverlauf', noHistory: 'Noch keine Statusänderungen.', states: TICKET_STATUS, types: TICKET_TYPES },
+  en: { count: 'ticket(s)', type: 'Type', status: 'Status', game: 'Game', none: 'General', author: 'Author', votes: 'Votes', created: 'Created', updated: 'Updated', comments: 'Comments', noComments: 'No comments.', history: 'Status history', noHistory: 'No status changes yet.', states: { new: 'New', planned: 'Planned', progress: 'In progress', done: 'Done', rejected: 'Rejected' }, types: { idea: 'Idea', bug: 'Bug' } },
+};
 const MAX_TICKETS = 1000, MAX_COMMENTS = 100, MAX_VOTERS = 200;
-export const ticketError = (status, message) => Object.assign(new Error(message), { status });
 const has = (obj, key) => Object.hasOwn(obj, key);
 const clone = (value) => structuredClone(value);
 const person = (actor) => {
   const name = cleanName(typeof actor?.name === 'string' ? actor.name : '');
-  if (!name || typeof actor?.id !== 'string' || !/^[a-f0-9]{32}$/.test(actor.id)) throw ticketError(400, 'Lege zuerst deinen Namen im Profil fest');
+  if (!name || typeof actor?.id !== 'string' || !/^[a-f0-9]{32}$/.test(actor.id)) throw refused(400, 'Lege zuerst deinen Namen im Profil fest');
   // V2-07: gameId = öffentliche Spieler-ID des Kontos (optional; alte Tickets haben keine). Sie verleiht nie Rechte, dafür zählt nur id.
   return { id: actor.id, name, avatar: AVATARS.includes(actor.avatar) ? actor.avatar : '🦉', ...(typeof actor.gameId === 'string' && GAME_ID.test(actor.gameId) ? { gameId: actor.gameId } : {}) };
 };
 const plain = (value, max) => {
-  if (typeof value !== 'string' || value.length > max) throw ticketError(400, `Bitte höchstens ${max} Zeichen eingeben`);
+  if (typeof value !== 'string' || value.length > max) throw refused(400, msg`Bitte höchstens ${max} Zeichen eingeben`);
   return value.replace(/\r\n?/g, '\n').split('\n').map((s) => cleanText(s, max)).join('\n').trim();
 };
 const fields = (data, games) => {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) throw ticketError(400, 'Ungültiges Ticket');
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw refused(400, 'Ungültiges Ticket');
   const title = cleanText(typeof data.title === 'string' ? data.title : '', 100);
-  if (title.length < 4 || typeof data.title !== 'string' || data.title.length > 100) throw ticketError(400, 'Der Titel braucht 4 bis 100 Zeichen');
+  if (title.length < 4 || typeof data.title !== 'string' || data.title.length > 100) throw refused(400, 'Der Titel braucht 4 bis 100 Zeichen');
   const description = plain(data.description, 4000);
-  if (description.length < 10) throw ticketError(400, 'Beschreibe die Idee oder den Fehler mit mindestens 10 Zeichen');
-  if (!has(TICKET_TYPES, data.type)) throw ticketError(400, 'Wähle Idee oder Fehler');
+  if (description.length < 10) throw refused(400, 'Beschreibe die Idee oder den Fehler mit mindestens 10 Zeichen');
+  if (!has(TICKET_TYPES, data.type)) throw refused(400, 'Wähle Idee oder Fehler');
   const game = data.game === undefined ? '' : data.game;
-  if (typeof game !== 'string' || game && !games.includes(game)) throw ticketError(400, 'Dieses Spiel gibt es nicht');
+  if (typeof game !== 'string' || game && !games.includes(game)) throw refused(400, 'Dieses Spiel gibt es nicht');
   return { title, description, type: data.type, game };
 };
 function atomic(file, state) {
@@ -68,7 +74,7 @@ export function createTicketStore({ dir, games = [], now = Date.now, persist = a
   }
   const get = (id, data = state) => {
     const t = data.tickets.find((t) => t.id === Number(id));
-    if (!t) throw ticketError(404, 'Ticket nicht gefunden');
+    if (!t) throw refused(404, 'Ticket nicht gefunden');
     return t;
   };
   const mutate = (fn) => {
@@ -112,19 +118,19 @@ export function createTicketStore({ dir, games = [], now = Date.now, persist = a
     create(data, actor) {
       const who = person(actor), content = fields(data, games);
       return mutate((next) => {
-        if (next.tickets.length >= MAX_TICKETS) throw ticketError(409, 'Das Board ist voll; die Verwaltung kann alte Tickets entfernen');
+        if (next.tickets.length >= MAX_TICKETS) throw refused(409, 'Das Board ist voll; die Verwaltung kann alte Tickets entfernen');
         const at = now();
         const t = { id: next.nextId++, ...content, status: 'new', author: who, createdAt: at, updatedAt: at, revision: 1, voters: [], comments: [], nextComment: 1, history: [] };
         next.tickets.push(t); return view(t, actor);
       });
     },
     vote(id, active, actor) {
-      if (typeof active !== 'boolean') throw ticketError(400, 'Ungültige Stimme');
+      if (typeof active !== 'boolean') throw refused(400, 'Ungültige Stimme');
       person(actor);
       return mutate((next) => {
         const t = get(id, next), on = t.voters.includes(actor.id);
         if (active !== on) {
-          if (active && t.voters.length >= MAX_VOTERS) throw ticketError(409, 'Dieses Ticket hat bereits die maximale Stimmenzahl');
+          if (active && t.voters.length >= MAX_VOTERS) throw refused(409, 'Dieses Ticket hat bereits die maximale Stimmenzahl');
           t.voters = active ? [...t.voters, actor.id] : t.voters.filter((v) => v !== actor.id); touch(t);
         }
         return view(t, actor);
@@ -132,10 +138,10 @@ export function createTicketStore({ dir, games = [], now = Date.now, persist = a
     },
     comment(id, text, actor) {
       const who = person(actor), clean = plain(text, 2000);
-      if (!clean) throw ticketError(400, 'Schreib zuerst einen Kommentar');
+      if (!clean) throw refused(400, 'Schreib zuerst einen Kommentar');
       return mutate((next) => {
         const t = get(id, next);
-        if (t.comments.length >= MAX_COMMENTS) throw ticketError(409, 'Dieses Ticket hat bereits 100 Kommentare');
+        if (t.comments.length >= MAX_COMMENTS) throw refused(409, 'Dieses Ticket hat bereits 100 Kommentare');
         t.comments.push({ id: t.nextComment++, author: who, text: clean, at: now() }); touch(t);
         return view(t, actor);
       });
@@ -144,27 +150,27 @@ export function createTicketStore({ dir, games = [], now = Date.now, persist = a
       const who = person(actor);
       return mutate((next) => {
         const t = get(id, next);
-        if (!actor.admin && t.author.id !== actor.id) throw ticketError(403, 'Du darfst nur eigene Tickets bearbeiten');
-        if (has(data, 'status') && !actor.admin) throw ticketError(403, 'Nur die Verwaltung darf den Status ändern');
-        if (data.revision !== t.revision) throw ticketError(409, 'Das Ticket wurde inzwischen geändert. Lade es neu und prüfe deine Änderung');
-        if (has(data, 'status') && !has(TICKET_STATUS, data.status)) throw ticketError(400, 'Ungültiger Ticket-Status');
+        if (!actor.admin && t.author.id !== actor.id) throw refused(403, 'Du darfst nur eigene Tickets bearbeiten');
+        if (has(data, 'status') && !actor.admin) throw refused(403, 'Nur die Verwaltung darf den Status ändern');
+        if (data.revision !== t.revision) throw refused(409, 'Das Ticket wurde inzwischen geändert. Lade es neu und prüfe deine Änderung');
+        if (has(data, 'status') && !has(TICKET_STATUS, data.status)) throw refused(400, 'Ungültiger Ticket-Status');
         Object.assign(t, fields({ ...t, ...data }, games));
         if (has(data, 'status') && data.status !== t.status) {
-          if (t.history.length >= 100) throw ticketError(409, 'Dieses Ticket hat bereits 100 Statusänderungen');
+          if (t.history.length >= 100) throw refused(409, 'Dieses Ticket hat bereits 100 Statusänderungen');
           t.history.push({ from: t.status, to: data.status, by: who.name, at: now() }); t.status = data.status;
         }
         touch(t); return view(t, actor);
       });
     },
     remove(id, actor) {
-      if (!actor?.admin) throw ticketError(403, 'Nur die Verwaltung darf Tickets löschen');
+      if (!actor?.admin) throw refused(403, 'Nur die Verwaltung darf Tickets löschen');
       mutate((next) => { get(id, next); next.tickets = next.tickets.filter((t) => t.id !== Number(id)); });
     },
     removeComment(id, commentId, actor) {
       return mutate((next) => {
         const t = get(id, next), c = t.comments.find((c) => c.id === Number(commentId));
-        if (!c) throw ticketError(404, 'Kommentar nicht gefunden');
-        if (!actor?.admin && c.author.id !== actor?.id) throw ticketError(403, 'Du darfst nur eigene Kommentare löschen');
+        if (!c) throw refused(404, 'Kommentar nicht gefunden');
+        if (!actor?.admin && c.author.id !== actor?.id) throw refused(403, 'Du darfst nur eigene Kommentare löschen');
         t.comments = t.comments.filter((row) => row.id !== Number(commentId)); touch(t);
         return view(t, actor);
       });
@@ -173,7 +179,8 @@ export function createTicketStore({ dir, games = [], now = Date.now, persist = a
       const md = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replace(/[\\`*_{}\[\]()#+.!|~-]/g, '\\$&');
       const date = (n) => new Date(n).toISOString();
       const rows = id === null ? selected(query) : [get(id)];
-      return `# Spieleabend – Tickets\n\nExport: ${date(now())}\n\n${rows.length} Ticket(s)\n\n` + rows.map((t) => `## #${t.id} · ${md(t.title)}\n\n- Art: ${TICKET_TYPES[t.type]}\n- Status: ${TICKET_STATUS[t.status]}\n- Spiel: ${md(t.game || 'Allgemein')}\n- Autor: ${md(t.author.name)}\n- Stimmen: ${t.voters.length}\n- Erstellt: ${date(t.createdAt)}\n- Aktualisiert: ${date(t.updatedAt)}\n\n${md(t.description)}\n\n### Kommentare\n\n${t.comments.map((c) => `**${md(c.author.name)}** · ${date(c.at)}\n\n> ${md(c.text).replaceAll('\n', '\n> ')}\n`).join('\n') || 'Keine Kommentare.\n'}\n### Statusverlauf\n\n${t.history.map((h) => `- ${date(h.at)} · ${TICKET_STATUS[h.from]} → ${TICKET_STATUS[h.to]} · ${md(h.by)}`).join('\n') || 'Noch keine Statusänderungen.'}\n`).join('\n---\n\n');
+      const l = EXPORT_LABELS[query.lang === 'en' ? 'en' : 'de'];
+      return `# Spieleabend – Tickets\n\nExport: ${date(now())}\n\n${rows.length} ${l.count}\n\n` + rows.map((t) => `## #${t.id} · ${md(t.title)}\n\n- ${l.type}: ${l.types[t.type]}\n- ${l.status}: ${l.states[t.status]}\n- ${l.game}: ${md(t.game || l.none)}\n- ${l.author}: ${md(t.author.name)}\n- ${l.votes}: ${t.voters.length}\n- ${l.created}: ${date(t.createdAt)}\n- ${l.updated}: ${date(t.updatedAt)}\n\n${md(t.description)}\n\n### ${l.comments}\n\n${t.comments.map((c) => `**${md(c.author.name)}** · ${date(c.at)}\n\n> ${md(c.text).replaceAll('\n', '\n> ')}\n`).join('\n') || `${l.noComments}\n`}\n### ${l.history}\n\n${t.history.map((h) => `- ${date(h.at)} · ${l.states[h.from]} → ${l.states[h.to]} · ${md(h.by)}`).join('\n') || l.noHistory}\n`).join('\n---\n\n');
     },
   };
 }

@@ -94,14 +94,6 @@ const HANDS = [
   [1, 'Paar', 'One Pair', 'Zwei Karten mit gleichem Wert', ['Qs', 'Qh', '6h', '9c', '2d'], 2],
   [0, 'Höchste Karte', 'High Card', 'Nichts davon – die höchste Karte zählt', ['Ah', 'Qs', '6s', '5d', 'Tc'], 1],
 ];
-// Translate only a server-generated hand description, never names or chat.
-function pokerHandEnglish(value) {
-  const words = {'Höchste Karte':'High card','Zwei Paare':'Two pair','Vierling':'Four of a kind','Drilling':'Three of a kind','Straße':'Straight','Paar':'Pair',
-    'Asse':'aces','Könige':'kings','Damen':'queens','Buben':'jacks','Zehnen':'tens','Neunen':'nines','Achten':'eights','Siebenen':'sevens','Sechsen':'sixes','Fünfen':'fives','Vieren':'fours','Dreien':'threes','Zweien':'twos',
-    'Ass':'Ace','König':'King','Dame':'Queen','Bube':'Jack','Zehn':'Ten','Neun':'Nine','Acht':'Eight','Sieben':'Seven','Sechs':'Six','Fünf':'Five','Vier':'Four','Drei':'Three','Zwei':'Two'};
-  let text=String(value);for(const [de,en] of Object.entries(words))text=text.replace(new RegExp('\\b'+de+'\\b','g'),en);
-  return text.replaceAll(' und ',' and ').replaceAll(' über ',' over ').replaceAll(' bis ',' to ').replaceAll(' hoch',' high');
-}
 // Kleiner Balken: Name, Balken, Prozent – die Zahl steht immer dabei (nicht nur die Länge)
 const oddsBar = (name, p) => `<span class="odds-bar"><span class="ob-name">${esc(name)}</span><span class="ob-track"><i style="width:${Math.max(2, Math.min(100, p))}%"></i></span><b>${pct(p)}</b></span>`;
 function pct(p) { return p >= 99.95 ? I18n.t('sicher') : p < 1 ? '< 1 %' : Math.round(p) + ' %'; }
@@ -279,7 +271,7 @@ function cardHTML(c, extra = '') {
   const red = s === 'h' || s === 'd' ? 'red' : '';
   return `<div class="card ${red} ${s} ${extra}"${'JQK'.includes(c[0]) ? ' data-face' : ''} aria-label="${r}${SUIT[s]}"><span class="r">${r}</span><span class="s">${SUIT[s]}</span></div>`;
 }
-const {chipStack,animateChips}=PokerChips.create({getState:()=>S,$,$$});
+const {chipStack,animateChips}=PokerChips.create({getState:()=>S,$,$$}), {handText}=PokerChips;
 
 // ---------- Töne ----------
 const sounds = {
@@ -537,10 +529,10 @@ function afterOddsHTML(h) {
 // „Nächstes Level in 4:32 – 100/200“ (die Uhr zählt in tick() weiter)
 function blindNote(b) {
   if (b.pending) return I18n.html` · <b>Ab nächster Hand ${amt(b.pending.sb)}/${amt(b.pending.bb)}</b>`;
-  if (!b.next) return ' · höchstes Level';
+  if (!b.next) return ` · ${I18n.t('höchstes Level')}`;
   const n = b.next;
-  const when = n.handsLeft !== null ? I18n.html`in ${n.handsLeft} ${n.handsLeft === 1 ? 'Hand' : 'Händen'}`
-    : I18n.html`in <span data-blindclock aria-live="off">${mmss(n.msLeft)}</span>${b.running ? '' : ' (Uhr steht)'}`;
+  const when = n.handsLeft !== null ? (n.handsLeft === 1 ? I18n.t('in 1 Hand') : I18n.html`in ${n.handsLeft} Händen`)
+    : I18n.html`in <span data-blindclock aria-live="off">${mmss(n.msLeft)}</span>${b.running ? '' : ` (${I18n.t('Uhr steht')})`}`;
   return I18n.html` · Nächstes Level ${when} – ${amt(n.sb)}/${amt(n.bb)}`;
 }
 
@@ -550,11 +542,11 @@ function betweenHands() {
   if (S.frozen || (h && !h.done)) return {};
   if (!h) return host && S.seats.filter(Boolean).length >= 2 ? { inDock, button: I18n.html('<button class="btn btn-brass" data-do="start">Spiel starten</button>') } : {};
   const next = S.nextAt ? Math.max(0, Math.ceil((S.nextAt - gameNow(S)) / 1000)) : null, small = inDock ? '' : ' btn-sm';
-  if (S.paused) return { text: 'Pause – der Host macht weiter' };
+  if (S.paused) return { text: I18n.t('Pause – der Host macht weiter') };
   if (next !== null) return { text: I18n.html`Nächste Hand in <span data-countdown>${next}</span> s` };
   if (S.partyProgram && S.partyProgram.status !== 'stopped') return { inDock, button: S.partyProgram.status === 'between' && host ? I18n.html`<button class="btn btn-brass${small}" data-program="next">Nächstes Programm-Spiel</button>` : I18n.html`<button class="btn${small}" data-program="stand">Abendwertung</button>` };
   if (host) return { inDock, button: I18n.html`<button class="btn btn-brass${small}" data-do="nextHand">Nächste Hand</button>` };
-  return { text: S.settings.autoNext ? '' : 'Der Host startet die nächste Hand' };
+  return { text: S.settings.autoNext ? '' : I18n.t('Der Host startet die nächste Hand') };
 }
 function renderTable() {
   const h = S.hand;
@@ -575,7 +567,7 @@ function renderTable() {
   const onTable = h && !h.done ? S.seats.reduce((a, x) => a + (x?.bet || 0), 0) : 0;
   const total = pots.reduce((a, p) => a + p, 0) + onTable;
   // Großer Pot in der Mitte; Side Pots (wenn es welche gibt) klein daneben
-  $('#pot').innerHTML = total ? I18n.html`<div class="pot-box main">${chipStack(total, 5)}<span class="pot-text"><small>Pot${onTable && pots.length ? ' mit Einsätzen' : ''}</small><b>${amt(total)}</b></span></div>`
+  $('#pot').innerHTML = total ? I18n.html`<div class="pot-box main">${chipStack(total, 5)}<span class="pot-text"><small>${onTable && pots.length ? I18n.t('Pot mit Einsätzen') : 'Pot'}</small><b>${amt(total)}</b></span></div>`
     + (pots.length > 1 ? pots.map((p, i) => `<div class="pot-box side">${chipStack(p, 2)}<span class="pot-text"><small>${i ? 'Side Pot' + (pots.length > 2 ? ' ' + i : '') : 'Main Pot'}</small><b>${amt(p)}</b></span></div>`).join('') : '') : '';
 
   // Board
@@ -600,7 +592,7 @@ function renderTable() {
       ? `<div class="big">${seated < 2 ? I18n.content('Warte auf Mitspieler', 'Waiting for players') : I18n.content('Alle da?', 'Everyone here?')}</div><div class="sub">${seated < 2 ? I18n.content('Teil den Link oben – sobald 2 sitzen, kannst du starten.', 'Share the link at the top – you can start once 2 are seated.') : step.inDock ? '' : step.button}</div>`
       : I18n.html`<div class="big">Gleich geht’s los</div><div class="sub">Der Host startet das Spiel.</div>`;
   } else if (h.done && h.result) {
-    const lines = h.result.pots.map((p, i) => `<div class="${i ? 'sub' : 'big'}">${esc(p.names.join(' & '))} ${I18n.language === 'en' ? (p.winners.length > 1 ? 'share' : 'wins') : (p.winners.length > 1 ? 'teilen sich' : 'gewinnt')} ${amt(p.amount)}${p.hand ? (I18n.language === 'en' ? ` with ${esc(pokerHandEnglish(p.hand))}` : I18n.html` mit ${esc(p.hand)}`) : ''}</div>`);
+    const lines = h.result.pots.map((p, i) => `<div class="${i ? 'sub' : 'big'}">${esc(p.names.join(' & '))} ${I18n.language === 'en' ? (p.winners.length > 1 ? 'share' : 'wins') : (p.winners.length > 1 ? 'teilen sich' : 'gewinnt')} ${amt(p.amount)}${p.hand ? I18n.html` mit ${esc(handText(p.hand))}` : ''}</div>`);
     const sub = step.text || (step.inDock ? '' : step.button);
     msg = lines.join('') + afterOddsHTML(h) + (sub ? `<div class="sub" style="margin-top:6px">${sub}</div>` : '');
   } else if (!h.done && S.paused) {
@@ -616,7 +608,7 @@ function renderTable() {
   for (const i of seatList().sort((a, b) => a - b)) {
     const s = S.seats[i];
     if (!s) {
-      seatsHTML += `<div class="empty-seat" data-place="${i}">${!iAmSeated && seatedCount < S.settings.maxPlayers ? I18n.html`<button class="sit-btn" data-sit="${i}" aria-label="Hier sitzen" ${S.you?.sitLocked ? 'disabled title="Du setzt noch eine Hand aus"' : ''}><span class="plus" aria-hidden="true">+</span><span class="long">Hier sitzen</span></button>` : '<div class="empty-dot"></div>'}</div>`;
+      seatsHTML += `<div class="empty-seat" data-place="${i}">${!iAmSeated && seatedCount < S.settings.maxPlayers ? I18n.html`<button class="sit-btn" data-sit="${i}" aria-label="Hier sitzen" ${S.you?.sitLocked ? `disabled title="${I18n.t('Du setzt noch eine Hand aus')}"` : ''}><span class="plus" aria-hidden="true">+</span><span class="long">Hier sitzen</span></button>` : '<div class="empty-dot"></div>'}</div>`;
       continue;
     }
     const turn = h && !h.done && h.toAct === i;
@@ -640,7 +632,7 @@ function renderTable() {
     if (won) status = I18n.html('<span class="plaque status gold">★ Gewinnt</span>');
     else if (s.allIn) status = I18n.html`<span class="plaque status red ${fx('allIn')}">All-in</span>`;
     else if (!s.connected) status = I18n.html`<span class="plaque status ${fx('connected')}">${ICON.offline}offline</span>`;
-    else if (s.sittingOut) status = I18n.html`<span class="plaque status blue ${fx('sittingOut')}" title="${h && !h.done && s.inHand && !s.folded ? 'Macht ab der nächsten Hand Pause' : 'Macht Pause'}">${ICON.pause}Pause</span>`;
+    else if (s.sittingOut) status = I18n.html`<span class="plaque status blue ${fx('sittingOut')}" title="${I18n.t(h && !h.done && s.inHand && !s.folded ? 'Macht ab der nächsten Hand Pause' : 'Macht Pause')}">${ICON.pause}Pause</span>`;
     else if (s.folded) status = I18n.html`<span class="plaque status ${fx('folded')}">Fold</span>`;
     else if (s.busted) status = I18n.html('<span class="plaque status">pleite</span>');
     // Letzte Aktion über dem Panel: Check/Call neutral, Bet/Raise Gold (All-in steht schon als Status da)
@@ -649,7 +641,7 @@ function renderTable() {
       act = `<span class="plaque act ${['Bet', 'Raise'].includes(s.lastAction) ? 'gold' : ''} ${fx('lastAction')}">${esc(s.lastAction)}</span>`;
     }
     const win = won ? `<span class="p-win ${justDone ? 'pop' : ''} ${big ? 'big' : ''}">+${amt(won)}</span>` : '', inPlate = compact || showing; // sonst groß über dem Schild; dort liegen aufgedeckte Karten, und am Handy ist kein Platz
-    const handName = h?.done && h.result?.hands?.[i] ? `<div class="p-hand">${esc(I18n.language === 'en' ? pokerHandEnglish(h.result.hands[i]) : h.result.hands[i])}</div>` : '';
+    const handName = h?.done && h.result?.hands?.[i] ? `<div class="p-hand">${esc(handText(h.result.hands[i]))}</div>` : '';
     seatsHTML += `<div class="${cls}" data-seat="${i}" data-place="${i}">
       <div class="seat-cards">${cards}</div>
       <div class="plate">
@@ -707,9 +699,9 @@ function renderDock() {
     if (you?.lastSeat !== null && you?.lastSeat !== undefined) {
       // Nach dem Aufstehen: eine Hand aussetzen, dann wieder rein
       const free = S.seats.filter(Boolean).length < S.settings.maxPlayers;
-      note = you.sitLocked ? 'Du setzt eine Hand aus. Sobald die nächste Hand läuft, kannst du wieder einsteigen.' : I18n.t('Du schaust zu.');
+      note = I18n.t(you.sitLocked ? 'Du setzt eine Hand aus. Sobald die nächste Hand läuft, kannst du wieder einsteigen.' : 'Du schaust zu.');
       if (free) {
-        const label = you.sitLocked || (h && !h.done) ? 'Wieder einsteigen ab nächster Hand' : 'Wieder einsteigen';
+        const label = I18n.t(you.sitLocked || (h && !h.done) ? 'Wieder einsteigen ab nächster Hand' : 'Wieder einsteigen');
         right = `<div class="actions"><div class="act-row"><button class="btn btn-brass" data-do="rejoin" ${you.sitLocked ? 'disabled aria-describedby="lock-note"' : ''}>${label}</button></div></div>`;
       }
     }
@@ -731,7 +723,7 @@ function renderDock() {
     if (better.length) chances = I18n.html`<span class="odds-bars" aria-label="Chancen bis zum River">${better.map(([cat, name, en]) => oddsBar(I18n.content(name, en), S.odds[cat])).join('')}</span>`;
   }
   const showName = prefs.strength && S.strength;
-  const strength = myCards && !foldedMine && (showName || chances) ? I18n.html`<button class="strength" data-panel-open="hands" title="Alle Pokerhände und deine Chancen"><span>${showName ? esc(I18n.language === 'en' ? pokerHandEnglish(S.strength) : S.strength) : I18n.t('Deine Chancen')}</span><small>${I18n.language === 'en' && h.street === 'done' ? 'Hand complete' : STREET[h.street]}</small>${chances}</button>` : '';
+  const strength = myCards && !foldedMine && (showName || chances) ? I18n.html`<button class="strength" data-panel-open="hands" title="Alle Pokerhände und deine Chancen"><span>${showName ? esc(handText(S.strength)) : I18n.t('Deine Chancen')}</span><small>${I18n.language === 'en' && h.street === 'done' ? 'Hand complete' : STREET[h.street]}</small>${chances}</button>` : '';
   const myChips = `<span class="me-chips"><span class="chip c5" aria-hidden="true"></span>${amt(me.stack)}${blindMarker(h, mySeat)}</span>`;
   const left = `<div class="mine">${handsBtn()}<div class="cards ${foldedMine ? 'is-folded' : ''}">${cardsHTML}</div><div class="mine-info">${strength}${myChips}</div></div>`;
 
@@ -762,7 +754,7 @@ function renderDock() {
       </div>` : ''}
       <div class="act-row act-main">
         ${clock}
-        <button class="btn btn-outline-red" data-act="fold" ${L.canCheck ? 'title="Du könntest auch checken"' : ''}><span class="amt">Fold</span><small>${I18n.t(L.canCheck ? 'statt Check' : 'aussteigen')} ${kb('F')}</small></button>
+        <button class="btn btn-outline-red" data-act="fold" ${L.canCheck ? `title="${I18n.t('Du könntest auch checken')}"` : ''}><span class="amt">Fold</span><small>${I18n.t(L.canCheck ? 'statt Check' : 'aussteigen')} ${kb('F')}</small></button>
         <button class="btn" data-act="${L.canCheck ? 'check' : 'call'}">${callInner}</button>
         ${L.canRaise ? `<button class="btn btn-brass" data-act="raise" id="raise-btn">${raiseInner(raiseValue)}</button>` : ''}
       </div>
@@ -770,10 +762,10 @@ function renderDock() {
   } else {
     const parts = nextStep ? [nextStep] : [];
     if (S.frozen) parts.push(I18n.html`<span class="waiting"><b>${ICON.pause} Angehalten</b> – warte auf den Host</span>`);
-    else if (me.sittingOut) parts.push(I18n.html`<span class="waiting break-note">${ICON.pause} Du machst Pause${h && !h.done && me.inHand && !me.folded ? ' ab der nächsten Hand' : ' und bekommst keine Karten'}</span>`);
+    else if (me.sittingOut) parts.push(I18n.html`<span class="waiting break-note">${ICON.pause} ${I18n.t(h && !h.done && me.inHand && !me.folded ? 'Du machst Pause ab der nächsten Hand' : 'Du machst Pause und bekommst keine Karten')}</span>`);
     else if (h && !h.done && h.toAct >= 0) {
       const who = S.seats[h.toAct];
-      parts.push(I18n.html`<span class="waiting">${me.folded ? 'Du bist raus. ' : ''}<b>${esc(who?.name)}</b> ist dran …</span>`);
+      parts.push(I18n.html`<span class="waiting">${me.folded ? `${I18n.t('Du bist raus.')} ` : ''}<b>${esc(who?.name)}</b> ist dran …</span>`);
     } else if (h?.done && !nextStep) {
       parts.push(I18n.html('<span class="waiting">Hand vorbei</span>'));
     }
@@ -783,7 +775,7 @@ function renderDock() {
     }
     parts.push(me.sittingOut ? I18n.html('<button class="btn btn-brass" data-do="back">Bin wieder da</button>') : I18n.html`<button class="btn" data-do="sitout" title="Du bekommst keine Karten, bis du zurück bist">${ICON.pause}<span><span class="long">Ich mache </span>Pause</span></button>`);
     if (me.leaving) parts.push(I18n.html('<span class="waiting">Du stehst nach der Hand auf</span>'), I18n.html('<button class="btn btn-ghost" data-do="stand">Doch sitzen bleiben</button>'));
-    else parts.push(`<button class="btn btn-ghost" data-do="stand">${h && !h.done && me.inHand ? 'Nach der Hand aufstehen' : I18n.t('Aufstehen')}</button>`);
+    else parts.push(`<button class="btn btn-ghost" data-do="stand">${I18n.t(h && !h.done && me.inHand ? 'Nach der Hand aufstehen' : 'Aufstehen')}</button>`);
     right = `<div class="actions">${preActionsHTML(me)}<div class="act-row">${parts.join('')}</div></div>`;
   }
   dock.innerHTML = left + right;
@@ -797,9 +789,9 @@ function preActionsHTML(me) {
   const canCheck = h.currentBet <= me.bet;
   const btns = PRE.map(([k, l]) => {
     const off = k === 'check' && !canCheck && pre !== 'check';
-    return `<button class="btn btn-sm pre-btn" data-pre="${k}" aria-pressed="${pre === k}" ${off ? 'disabled title="Es wurde gesetzt – Check geht nicht"' : ''}>${l}</button>`;
+    return `<button class="btn btn-sm pre-btn" data-pre="${k}" aria-pressed="${pre === k}" ${off ? `disabled title="${I18n.t('Es wurde gesetzt – Check geht nicht')}"` : ''}>${I18n.t(l)}</button>`;
   }).join('');
-  const label = PRE.find(([k]) => k === pre)?.[1];
+  const label = I18n.t(PRE.find(([k]) => k === pre)?.[1] || '');
   const info = pre ? I18n.html`<span class="pre-active">Automatisch: <b>${label}</b></span>`
     : S.you.preNote ? `<span class="pre-note" role="status">${esc(S.you.preNote)}</span>` : I18n.html('<span class="pre-hint">Vorab für diese Hand:</span>');
   return I18n.html`<div class="pre-row ${pre ? 'on' : ''}" role="group" aria-label="Vorab-Aktion für diese Hand">${info}${btns}</div>`;
@@ -887,7 +879,7 @@ function blinkTitle(on) {
 function notifyTurn() {
   if (!prefs.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
   try {
-    const n = new Notification('Spieleabend', { body: 'Du bist dran!', tag: 'poker-turn', silent: true });
+    const n = new Notification('Spieleabend', { body: I18n.t('Du bist dran!'), tag: 'poker-turn', silent: true });
     n.onclick = () => { window.focus(); n.close(); };
   } catch { /* manche Handys erlauben das nur mit Service Worker */ }
 }
@@ -982,7 +974,7 @@ function showReaction(seat, id, text) {
   const el = seat !== null && seat !== undefined ? $(`.seat[data-seat="${seat}"]`) : null;
   if (!el) { const who = S?.standings.find((p) => p.id === id); toast(`${who?.name || I18n.content('Jemand', 'Someone')}: ${text}`); return; }
   const b = document.createElement('div');
-  b.className = 'reaction'; b.textContent = text;
+  b.className = 'reaction'; b.textContent = I18n.t(text); // feste Auswahl (REACTIONS)
   b.style.left = el.style.left; b.style.top = el.style.top;
   $('#seats').appendChild(b);
   setTimeout(() => b.remove(), 2700);
@@ -1050,10 +1042,10 @@ function startSebJokes(el) {
   if (sebJokeTimer !== null) return;
   const joke = el.querySelector('.seb-joke');
   if (!joke) return;
-  let index = SEB_JOKES.indexOf(joke.textContent);
+  let index = SEB_JOKES.findIndex((text) => I18n.t(text) === joke.textContent);
   sebJokeTimer = setInterval(() => {
     index = (index + 1) % SEB_JOKES.length;
-    joke.textContent = SEB_JOKES[index];
+    joke.textContent = I18n.t(SEB_JOKES[index]);
   }, 5000);
 }
 function sebWho(sebs) {
@@ -1061,7 +1053,7 @@ function sebWho(sebs) {
   const others = sebs.filter((s) => s.id !== S.you?.id).map((s) => esc(s.name));
   const list = others.length > 1 ? others.slice(0, -1).join(', ') + I18n.content(' und ', ' and ') + others[others.length - 1] : others[0];
   if (meIn) return I18n.content('Alle warten darauf, dass du wiederkommst.', 'Everyone is waiting for you to come back.') + (others.length ? I18n.html` Und auf ${list}.` : '');
-  return I18n.html`${list} ${others.length > 1 ? 'machen' : 'macht'} gerade Pause.`;
+  return others.length > 1 ? I18n.html`${list} machen gerade Pause.` : I18n.html`${list} macht gerade Pause.`;
 }
 function renderSeb() {
   const el = $('#seb');
@@ -1087,11 +1079,11 @@ function renderSeb() {
   el.hidden = false;
   el.classList.toggle('small', sebSmall);
   if (fresh) { el.classList.remove('intro'); void el.offsetWidth; el.classList.add('intro'); }
-  el.innerHTML = I18n.html`<button class="seb-toggle" data-seb-toggle aria-label="${sebSmall ? 'Szene zeigen' : 'Verkleinern'}" title="${sebSmall ? 'Szene zeigen' : 'Verkleinern'}">${sebSmall ? '▴' : '▾'}</button>
+  el.innerHTML = I18n.html`<button class="seb-toggle" data-seb-toggle aria-label="${I18n.t(sebSmall ? 'Szene zeigen' : 'Verkleinern')}" title="${I18n.t(sebSmall ? 'Szene zeigen' : 'Verkleinern')}">${sebSmall ? '▴' : '▾'}</button>
     <div class="seb-title">Waiting for Sebastian...</div>
     ${sebSmall ? '' : SEB_SCENE}
     <div class="seb-who" role="status" aria-live="polite">${sebWho(sebs)}</div>
-    ${sebSmall ? '' : `<div class="seb-joke">${SEB_JOKES[0]}</div>`}`;
+    ${sebSmall ? '' : `<div class="seb-joke">${I18n.t(SEB_JOKES[0])}</div>`}`;
   startSebJokes(el);
 }
 
@@ -1103,12 +1095,12 @@ function renderHands(body) {
   const odds = prefs.odds && h && !h.done && h.street !== 'river' ? S.odds : null;
   const mine = S.strengthCat;
   body.innerHTML = I18n.html`<p class="hint" style="margin:0">Von oben nach unten: die stärkste Hand zuerst. Haben zwei dasselbe, gewinnt die höhere Karte.
-      ${odds ? 'Die Balken zeigen, wie wahrscheinlich das am River deine Hand ist.' : ''}</p>
+      ${odds ? I18n.t('Die Balken zeigen, wie wahrscheinlich das am River deine Hand ist.') : ''}</p>
     <table class="hands-table"><thead><tr><th class="num">#</th><th>Hand</th><th>Beispiel</th>${odds ? I18n.html('<th>Chance</th>') : ''}</tr></thead><tbody>
     ${HANDS.map(([cat, name, en, desc, cards, used], k) => {
       const p = odds ? odds[cat] ?? 0 : null;
       return `<tr class="${mine === cat ? 'now' : ''}"><td class="num">${k + 1}</td>
-        <td><b>${name}</b>${en !== name ? ` <small class="hr-en">${en}</small>` : ''}${mine === cat ? I18n.html(' <span class="hr-now">Hast du</span>') : ''}<small class="hr-desc">${desc}</small></td>
+        <td><b>${I18n.content(name, en)}</b>${en !== name && I18n.language === 'de' ? ` <small class="hr-en">${en}</small>` : ''}${mine === cat ? I18n.html(' <span class="hr-now">Hast du</span>') : ''}<small class="hr-desc">${I18n.t(desc)}</small></td>
         <td><span class="hr-cards">${cards.map((c, i) => cardHTML(c, i >= used ? 'dim' : '')).join('')}</span></td>
         ${odds ? `<td>${p > 0 ? oddsBar('', p) : '<span class="hr-pct none">–</span>'}</td>` : ''}</tr>`;
     }).join('')}</tbody></table>`;
@@ -1144,11 +1136,11 @@ function blindsHost(s) {
   const preview = lv.map((l, i) => `<li class="${s.blindMode !== 'off' && i === S.blinds.level - 1 ? 'now' : ''}"><small>${i + 1}</small> ${amt(l.sb)}/${amt(l.bb)}</li>`).join('');
   return I18n.html`<div class="host-grid">
       <label class="field"><span>Blinds erhöhen</span><select data-blind="blindMode">
-        ${[['off', 'aus'], ['minutes', 'alle X Minuten'], ['hands', 'alle X Hände']].map(([v, l]) => `<option value="${v}" ${s.blindMode === v ? 'selected' : ''}>${l}</option>`).join('')}
+        ${[['off', 'aus'], ['minutes', 'alle X Minuten'], ['hands', 'alle X Hände']].map(([v, l]) => `<option value="${v}" ${s.blindMode === v ? 'selected' : ''}>${I18n.t(l)}</option>`).join('')}
       </select></label>
       <label class="field"><span>Alle wie viele ${unit}?</span><input type="number" min="1" max="240" data-blind="blindEvery" value="${s.blindEvery}" ${s.blindMode === 'off' ? 'disabled' : ''}></label>
       <label class="field" style="grid-column:1/-1"><span>Vorlage</span><select data-blind="blindPreset">
-        ${[['fast', 'Schnell'], ['normal', I18n.t('Normal')], ['long', 'Lang'], ['custom', 'Eigene Liste']].map(([v, l]) => `<option value="${v}" ${s.blindPreset === v ? 'selected' : ''}>${l}</option>`).join('')}
+        ${[['fast', 'Schnell'], ['normal', 'Normal'], ['long', 'Lang'], ['custom', 'Eigene Liste']].map(([v, l]) => `<option value="${v}" ${s.blindPreset === v ? 'selected' : ''}>${I18n.t(l)}</option>`).join('')}
       </select></label>
     </div>
     ${s.blindPreset === 'custom' ? I18n.html`<label class="field"><span>Eigene Liste</span>
@@ -1200,7 +1192,7 @@ function logGroups() {
 function renderLog(force = false) {
   const body = $('#panel-body');
   if (force || !$('#log-groups', body)) {
-    body.innerHTML = I18n.html`<div class="reacts">${REACTIONS.map((r) => `<button class="btn btn-sm" data-react="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+    body.innerHTML = I18n.html`<div class="reacts">${REACTIONS.map((r) => `<button class="btn btn-sm" data-react="${esc(r)}">${uiText(r)}</button>`).join('')}</div>
       <div class="log-tools">
         <div class="log-filters" role="group" aria-label="Verlauf filtern">${LOG_FILTERS.map(([k, l]) => `<button class="chip-btn" data-logcat="${k}" aria-pressed="${hist.cats.has(k)}">${I18n.t(l)}</button>`).join('')}</div>
         <input type="search" id="log-search" class="input" placeholder="Spieler suchen" aria-label="Im Verlauf nach Spielername suchen" value="${esc(hist.q)}">
@@ -1261,8 +1253,8 @@ function renderPanel(force = false) {
       ${canGift ? I18n.html('<p class="hint">🎁 = Chips verschenken. Geht nur zwischen zwei Händen, der andere muss zustimmen. Am Plus/Minus ändert das nichts.</p>') : ''}${GameDesign.rankedHint()}
       <div class="facts">
         <div class="fact"><small>Gespielte Hände</small>${st.hands}</div>
-        ${st.biggestPot ? I18n.html`<div class="fact"><small>Größter Pot</small>${amt(st.biggestPot.amount)} – ${esc(st.biggestPot.name)}${st.biggestPot.hand ? I18n.html` mit ${esc(st.biggestPot.hand)}` : ''}</div>` : ''}
-        ${st.bestHand ? I18n.html`<div class="fact"><small>Beste Hand des Abends</small>${esc(st.bestHand.hand)} – ${esc(st.bestHand.name)}</div>` : ''}
+        ${st.biggestPot ? I18n.html`<div class="fact"><small>Größter Pot</small>${amt(st.biggestPot.amount)} – ${esc(st.biggestPot.name)}${st.biggestPot.hand ? I18n.html` mit ${esc(handText(st.biggestPot.hand))}` : ''}</div>` : ''}
+        ${st.bestHand ? I18n.html`<div class="fact"><small>Beste Hand des Abends</small>${esc(handText(st.bestHand.hand))} – ${esc(st.bestHand.name)}</div>` : ''}
       </div>
       <button class="btn btn-sm btn-ghost" data-leaderboard="poker">Bestenliste aller Abende</button>`;
   } else if (panel === 'me') {
@@ -1291,9 +1283,9 @@ function renderPanel(force = false) {
   } else if (panel === 'host') {
     if (!S.you?.isHost) { openPanel(null); return; }
     const s = S.settings;
-    const num = (k, label, min, step = 1) => `<label class="field"><span>${label}</span><input type="number" data-set="${k}" min="${min}" step="${step}" value="${s[k]}"></label>`;
-    const sw = (k, label, sub = '') => `<label class="toggle"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" role="switch" data-set="${k}" ${s[k] ? 'checked' : ''}></label>`;
-    const group = (id, title, inner) => `<details class="group" data-group="${id}" ${openGroups.has(id) ? 'open' : ''}><summary>${title}</summary><div class="group-body">${inner}</div></details>`;
+    const num = (k, label, min, step = 1) => `<label class="field"><span>${I18n.t(label)}</span><input type="number" data-set="${k}" min="${min}" step="${step}" value="${s[k]}"></label>`;
+    const sw = (k, label, sub = '') => `<label class="toggle"><span>${I18n.t(label)}${sub ? `<small>${I18n.t(sub)}</small>` : ''}</span><input type="checkbox" role="switch" data-set="${k}" ${s[k] ? 'checked' : ''}></label>`;
+    const group = (id, title, inner) => `<details class="group" data-group="${id}" ${openGroups.has(id) ? 'open' : ''}><summary>${I18n.t(title)}</summary><div class="group-body">${inner}</div></details>`;
     const tabs = [['spiel', I18n.t('Spiel')], ['regeln', I18n.t('Regeln')], ['spieler', I18n.t('Spieler')], ['sprueche', I18n.t('Sprüche')]]
       .map(([id, l]) => `<button role="tab" aria-selected="${hostTab === id}" data-host-tab="${id}">${l}</button>`).join('');
     let inner = '';
@@ -1305,7 +1297,7 @@ function renderPanel(force = false) {
         ${S.hand?.done && (!S.partyProgram || S.partyProgram.status === 'stopped') ? I18n.html('<button class="btn" data-do="nextHand">Nächste Hand</button>') : ''}
       </div>
       <div class="danger-zone">
-        <button class="btn btn-outline-red" data-new-game ${S.hand && !S.hand.done ? 'disabled title="Geht nur zwischen zwei Händen"' : ''}>Neues Spiel starten</button>
+        <button class="btn btn-outline-red" data-new-game ${S.hand && !S.hand.done ? `disabled title="${I18n.t('Geht nur zwischen zwei Händen')}"` : ''}>Neues Spiel starten</button>
         <p class="hint" style="margin:0">Alle wieder auf Startchips, Blinds auf Level 1, Nachkäufe auf 0. Spieler und Plätze bleiben, der alte Abendstand steht im Verlauf.</p>
       </div>
       <p class="hint" style="margin:0">„Sofort anhalten“ friert alles ein, auch den Zug-Timer. „Pause nach dieser Hand“ lässt die laufende Hand zu Ende spielen.</p>
@@ -1323,32 +1315,32 @@ function renderPanel(force = false) {
           ${num('startStack', 'Startchips / Nachkauf', 100, 100)}
           ${num('maxPlayers', 'Max. Spieler', 2)}
           <label class="field" style="grid-column:1/-1"><span>Nachkaufen</span><select data-set="rebuy">
-            ${[['unlimited', 'unbegrenzt'], ['off', 'aus'], ['1', 'max. 1×'], ['2', 'max. 2×'], ['3', 'max. 3×'], ['5', 'max. 5×']].map(([v, l]) => `<option value="${v}" ${String(s.rebuy) === v ? 'selected' : ''}>${l}</option>`).join('')}
+            ${[['unlimited', 'unbegrenzt'], ['off', 'aus'], ['1', 'max. 1×'], ['2', 'max. 2×'], ['3', 'max. 3×'], ['5', 'max. 5×']].map(([v, l]) => `<option value="${v}" ${String(s.rebuy) === v ? 'selected' : ''}>${I18n.t(l)}</option>`).join('')}
           </select></label></div>`)}
         ${group('zeit', 'Zeit', I18n.html`<div class="host-grid">
           <label class="field"><span>Zeit pro Zug</span><select data-set="turnTime">
-            ${[[0, 'aus'], [15, '15 s'], [30, '30 s'], [45, '45 s'], [60, '60 s'], [90, '90 s']].map(([v, l]) => `<option value="${v}" ${s.turnTime === v ? 'selected' : ''}>${l}</option>`).join('')}
+            ${[[0, 'aus'], [15, '15 s'], [30, '30 s'], [45, '45 s'], [60, '60 s'], [90, '90 s']].map(([v, l]) => `<option value="${v}" ${s.turnTime === v ? 'selected' : ''}>${I18n.t(l)}</option>`).join('')}
           </select></label>
           ${num('nextDelay', 'Pause zwischen Händen (s)', 2)}</div>
           ${sw('autoNext', 'Nächste Hand automatisch starten')}`)}
         ${group('levels', 'Blinds erhöhen', blindsHost(s))}
         ${group('komfort', 'Komfort', sw('handStrength', 'Handanzeige erlauben', 'Spieler sehen, was sie gerade haben')
           + I18n.html`<label class="field"><span>Gewinnchancen</span><select data-set="oddsMode">
-              ${[['own', 'nur eigene, während der Hand'], ['after', 'nach der Hand, für gezeigte Hände'], ['off', 'aus']].map(([v, l]) => `<option value="${v}" ${s.oddsMode === v ? 'selected' : ''}>${l}</option>`).join('')}
+              ${[['own', 'nur eigene, während der Hand'], ['after', 'nach der Hand, für gezeigte Hände'], ['off', 'aus']].map(([v, l]) => `<option value="${v}" ${s.oddsMode === v ? 'selected' : ''}>${I18n.t(l)}</option>`).join('')}
             </select></label>`
           + sw('gifts', 'Chips verschenken erlauben', 'Nur zwischen zwei Händen, der andere muss zustimmen')
           + sw('nudge', 'Anstupsen erlauben', 'Nach 10 s automatisch, außerdem per 👉 am Panel – höchstens alle 10 s'))}`;
     } else if (hostTab === 'sprueche') {
-      const area = (k, label, sub) => `<label class="field"><span>${label}</span>
-        <textarea class="input" data-set="${k}" rows="7" spellcheck="true">${esc(s[k].join('\n'))}</textarea><small class="hint">${sub}</small></label>`;
+      const area = (k, label, sub) => `<label class="field"><span>${I18n.t(label)}</span>
+        <textarea class="input" data-set="${k}" rows="7" spellcheck="true">${esc(s[k].join('\n'))}</textarea><small class="hint">${I18n.t(sub)}</small></label>`;
       inner = I18n.html`<p class="hint" style="margin:0">Ein Spruch pro Zeile, höchstens 30 Sprüche mit je 80 Zeichen. Leer lassen = Standardsprüche. Gespeichert wird beim Verlassen des Feldes.</p>
-        ${area('nudgeLines', I18n.t('Anstupsen'), 'Zufällig einer, wenn jemand trödelt.')}
+        ${area('nudgeLines', 'Anstupsen', 'Zufällig einer, wenn jemand trödelt.')}
         ${area('foldLines', 'Fold statt Check', 'Zufällig einer im Dialog „Trotzdem folden / Doch checken“.')}`;
     } else {
       const others = S.standings.filter((p) => p.id !== S.you.id);
       inner = `<div class="plist">${others.map((p) => I18n.html`<div class="prow">
           <span class="mini-av">${avatarHTML(p)}</span>
-          <div class="who"><b>${esc(p.name)}</b><small>${p.seated ? amt(p.chips) + ' Chips' : 'steht'}${p.connected ? '' : ' · offline'}</small></div>
+          <div class="who"><b>${esc(p.name)}</b><small>${p.seated ? amt(p.chips) + ' Chips' : I18n.t('steht')}${p.connected ? '' : ' · offline'}</small></div>
           <button class="icon-btn" data-menu="${p.id}" aria-haspopup="menu" aria-expanded="${openMenu === p.id}" aria-label="Aktionen für ${esc(p.name)}">${ICON.more}</button>
           ${openMenu === p.id ? I18n.html`<div class="menu" role="menu">
             <button role="menuitem" data-adjust-open="${p.id}">Chips korrigieren</button>
@@ -1365,11 +1357,11 @@ function renderPanel(force = false) {
 function pokerHelp() {
   const s = S?.settings || {};
   const b = S?.blinds || { sb: s.smallBlind, bb: s.bigBlind, mode: 'off' };
-  const rebuy = s.rebuy === 'unlimited' ? 'unbegrenzt' : s.rebuy === 'off' ? 'aus' : I18n.html`höchstens ${s.rebuy}×`;
-  const onOff = (v) => (v ? 'an' : 'aus');
+  const rebuy = s.rebuy === 'unlimited' ? I18n.t('unbegrenzt') : s.rebuy === 'off' ? I18n.t('aus') : I18n.html`höchstens ${s.rebuy}×`;
+  const onOff = (v) => I18n.t(v ? 'an' : 'aus');
   if (I18n.language === 'en') {
     const omaha = S?.game === 'omaha' || s.variant === 'omaha';
-    showHelp({
+    return {
       title: omaha ? 'Omaha — quick rules' : "Texas Hold’em — quick rules",
       short: [
         omaha ? 'Four private cards and five community cards: flop (three), turn and river. Use exactly two private cards and three community cards.' : 'Two private cards and five community cards: flop (three), turn and river. Your best five-card hand from the seven cards wins.',
@@ -1385,10 +1377,8 @@ function pokerHelp() {
         `Odds display: ${{off:'off',own:'your own only',after:'after the hand'}[s.oddsMode] || 'your own only'}.`,
         `Chip gifts: ${s.gifts ? 'on' : 'off'}; nudging: ${s.nudge ? 'on' : 'off'}.`,
       ],
-    });
-    return;
-  }
-  showHelp({
+    };
+  } else return {
     title: s.variant === 'omaha' ? 'Omaha – kurz erklärt' : "Texas Hold'em – kurz erklärt",
     short: [
       ...(s.variant === 'omaha' ? [
@@ -1408,11 +1398,11 @@ function pokerHelp() {
       I18n.html`Blinds: <b>${amt(b.sb)} / ${amt(b.bb)}</b>${b.mode !== 'off' ? I18n.html` – steigen alle ${s.blindEvery} ${b.mode === 'hands' ? I18n.t('Hände') : I18n.t('Minuten')}` : ''}`,
       'Pro Setzrunde höchstens ein Einsatz und 3 Erhöhungen',
       I18n.html`Nachkaufen: <b>${rebuy}</b> (${amt(s.startStack)} Chips)`,
-      I18n.html`Zeit pro Zug: <b>${s.turnTime ? s.turnTime + ' s' : 'unbegrenzt'}</b>`,
+      I18n.html`Zeit pro Zug: <b>${s.turnTime ? s.turnTime + ' s' : I18n.t('unbegrenzt')}</b>`,
       I18n.html`Gewinnchancen: <b>${{ off: 'aus', own: 'nur eigene', after: 'nach der Hand' }[s.oddsMode] || 'nur eigene'}</b>`,
       I18n.html`Chips verschenken: <b>${onOff(s.gifts)}</b> · Anstupsen: <b>${onOff(s.nudge)}</b>`,
     ],
-  });
+  };
 }
 
 // ---------- Eingaben ----------
@@ -1448,7 +1438,7 @@ document.addEventListener('click', async (e) => {
   if (openMenu && !e.target.closest('.menu, [data-menu]')) closeMenu();
   const t = e.target.closest('button, [data-pref], [data-set]');
   if (!t) return;
-  if (t.dataset.help !== undefined) pokerHelp();
+  if (t.dataset.help !== undefined) showHelp(pokerHelp);
   else if (t.dataset.act) doAction(t.dataset.act);
   else if (t.dataset.pre) send('preAction', { type: S.you?.pre === t.dataset.pre ? null : t.dataset.pre });
   else if (t.dataset.logcat) {
@@ -1635,7 +1625,7 @@ $('#copy-link').addEventListener('click', () => copyLink(`${location.origin}/?t=
 // ---------- Anmelden bei core.js ----------
 let pokerIntroTimer = null;
 registerGame('poker', {
-  words: (text) => (I18n.language === 'en' ? pokerHandEnglish(text) : text), // „Zwei Paare, Damen und Fünfen“ im Verlauf
+  words: handText, // auch im Verlauf
   onHide() {
     stopSebJokes();
     if (!session) { sebKey = null; sebRoom = null; sebIds = null; }
@@ -1670,5 +1660,10 @@ registerGame('poker', {
     if (pokerXp?.enter(S)) pokerXp.motion(prevS, S);
     window.showWinnerStage?.($('#game'), S, { poker: true, fresh: !!prevS?.hand && !prevS.hand.done && !!S.hand?.done });
   },
-  onPrefs() { applyPrefs(); render(); if (panel) { $('#panel-title').textContent = I18n.t(PANEL_TITLES[panel]); renderPanel(true); } },
+  onPrefs() {
+    applyPrefs(); render();
+    const result = $('#game [data-result-stage]');
+    if (result && result.dataset.language !== I18n.language) window.showWinnerStage($('#game'), S, { poker: true });
+    if (panel) { $('#panel-title').textContent = I18n.t(PANEL_TITLES[panel]); renderPanel(true); }
+  },
 });

@@ -168,7 +168,7 @@ export function mount(root, id, memory, ctx) {
     }
     const visibleWins = wins.slice(0, 10);
     find('[data-slot-wins]').innerHTML = visibleWins.length ? `<h3>${tx('Gewinntreffer', 'Winning combinations')}</h3><ul>${visibleWins.map(win =>
-      `<li>${win.line === undefined ? `${win.ways} ${tx('Wege', 'ways')}` : `${tx('Linie', 'Line')} ${win.line + 1}`} · ${win.count} × ${label(win.symbol)}</li>`
+      `<li>${win.line === undefined ? `${I18n.count(win.ways, 'Wege', 'way|ways')}` : `${tx('Linie', 'Line')} ${win.line + 1}`} · ${win.count} × ${label(win.symbol)}</li>`
     ).join('')}</ul>` : '';
   }
 
@@ -211,7 +211,7 @@ export function mount(root, id, memory, ctx) {
         ms: 210, vol: 0.06, releaseLevel: 0.001, releaseMs: 200,
       }, { game: ID, volume: arcade.volume / 100 });
     }
-    const bonus = result.free.length ? ` · ${result.free.length} ${tx('Freispiele', 'free spins')}` : '';
+    const bonus = result.free.length ? ` · ${I18n.count(result.free.length, 'Freispiele', 'free spin|free spins')}` : '';
     announce(`${tx('Auszahlung', 'Payout')} ${number(result.total)} ${balanceLabel()} — ${tx('Einsatz', 'bet')} ${number(result.bet)}${bonus}`);
   }
 

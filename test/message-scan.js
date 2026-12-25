@@ -13,10 +13,9 @@ const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true })
 export const messageFiles = () => [...['server', 'games'].flatMap(walk), ...readdirSync(join(ROOT, 'public/games')).map((id) => `public/games/${id}/logic.js`).filter((file) => existsSync(join(ROOT, file)))];
 
 // Hier wird ein Text zur Meldung bzw. zum übersetzbaren Wort. Was einen Text nur weiterreicht (say, act, finishRound …), findet der Scan selbst.
-// Error ist der Grund einer abgelehnten Aktion. Fehler der übrigen Serverdienste (Planung, Tickets, Admin …) erscheinen nie an einem Tisch.
-const SINKS = { spoken: 'fixed', refusal: 'fixed', word: 'words', Error: 'fixed' };
-const REFUSES = /^(?:games|public)\/|^server\/(?:base-room|bots|codes|game-catalog|index|party-program|pause-policy|socket-actions|turn-game|turn-room)\.js$/;
-const isCall = (node, file) => (node.callee?.name === 'Error' ? REFUSES.test(file) : node.type === 'CallExpression');
+// Error, refusal() und refused(status, …) sind der Grund einer abgelehnten Aktion oder Anfrage. „1:fixed“: der zweite Parameter ist die Meldung.
+const SINKS = { spoken: '0:fixed', refusal: '0:fixed', refused: '1:fixed', word: '0:words', Error: '0:fixed' };
+const isCall = (node) => node.callee?.name === 'Error' || node.type === 'CallExpression';
 const TEXT_MAKERS = new Set(['msg', 'word', 'number', 'joined', 'pair', 'filled']);
 const LETTER = /\p{L}/u;
 
@@ -56,6 +55,7 @@ export function scanMessages(changed = {}) {
   const note = (list, unit, node, more) => found[list].push({ file: unit.file, line: node.loc.start.line, code: unit.code(node), ...more });
   const shared = (file) => file.startsWith('server/') || /^games\/[^/]+\.js$/.test(file);
 
+  const imports = (unit, name, from) => unit.nodes.some((n) => n.type === 'ImportDeclaration' && n.source.value.startsWith('.') && relative(ROOT, resolve(ROOT, dirname(unit.file), n.source.value)) === from && n.specifiers.some((s) => s.local.name === name));
   function variableOf(unit, id) {
     for (let node = id; node; node = node.parent) {
       const scope = unit.scopes.acquire(node, true) || unit.scopes.acquire(node);
@@ -94,7 +94,7 @@ export function scanMessages(changed = {}) {
 
   // ---------- Funktionen, die einen Parameter als Meldung weiterreichen: finish(winners, text), dropOut(p, message) … ----------
   // Datei → Funktion → Set aus „Stelle:Art“, zum Beispiel finishRound → 1:fixed
-  const sinks = new Map(files.map((f) => [f.file, new Map(Object.entries(SINKS).map(([name, kind]) => [name, new Set([`0:${kind}`])]))]));
+  const sinks = new Map(files.map((f) => [f.file, new Map(Object.entries(SINKS).map(([name, entry]) => [name, new Set([entry])]))]));
   const ownMethods = new Map(files.map((f) => [f.file, new Set(f.nodes.filter((n) => n.type === 'MethodDefinition').map((n) => n.key.name))]));
   // Gleichnamige Methoden anderer Objekte (tickets.remove) sind keine Meldungen, ebenso wenig Aufrufe mit einem Datenobjekt (act(id, { type })).
   const sinkAt = (unit, call) => {
@@ -119,10 +119,12 @@ export function scanMessages(changed = {}) {
   });
   for (let again = true; again;) {
     again = false;
-    for (const unit of files) for (const call of unit.nodes) if (isCall(call, unit.file)) for (const [at, kind] of sinkAt(unit, call)) for (const param of paramsIn(unit, call.arguments[at])) {
+    for (const unit of files) for (const call of unit.nodes) if (isCall(call)) for (const [at, kind] of sinkAt(unit, call)) for (const param of paramsIn(unit, call.arguments[at])) {
       const name = nameOf(param.fn);
       if (!name) continue;
-      for (const target of shared(unit.file) ? files.filter((f) => f.file.startsWith('games/') || unit.file.startsWith('server/')) : [unit]) {
+      // Eine Methode rufen alle Räume auf, eine einfache Funktion nur ihre eigene Datei und wer sie importiert
+      const reach = param.fn.parent.type !== 'MethodDefinition' ? files.filter((f) => f === unit || imports(f, name, unit.file)) : shared(unit.file) ? files.filter((f) => f.file.startsWith('games/') || unit.file.startsWith('server/')) : [unit];
+      for (const target of reach) {
         // Ersetzt ein Spiel die Methode, gilt für sie nur, was das Spiel selbst mit dem Parameter macht
         const key = target !== unit && ownMethods.get(target.file).has(name) ? `super.${name}` : name;
         const own = sinks.get(target.file), known = own.get(key) || new Set(), entry = `${param.at}:${kind}`;
@@ -146,13 +148,31 @@ export function scanMessages(changed = {}) {
         const param = paramOf(unit, part), values = valuesOf(unit, part);
         for (const [home, value] of values) texts(home, value, use, seen);
         if (param ? !(use.param && nameOf(param.fn)) : !values.length) use.open(unit, part);
-      } else if (part.type === 'CallExpression' && part.callee.object?.type === 'ThisExpression') methodTexts(unit, part, use, seen);
+      } else if (part.type === 'CallExpression' && ['ThisExpression', 'Super'].includes(part.callee.object?.type)) methodTexts(unit, part, use, seen);
+      else if (part.type === 'CallExpression' && functionTexts(unit, part, use, seen)) continue;
       else {
         const list = part.type === 'MemberExpression' ? entries(unit, part) : [];
         if (!list.length) use.open(unit, part);
         for (const [home, value] of list) if (value) texts(home, value, use, seen);
       }
     }
+  }
+  /** Eigene oder importierte Funktion, die einen Text zurückgibt: patchProblem(…). Ohne auffindbare Rückgabe bleibt die Stelle offen. */
+  function functionTexts(unit, call, use, seen) {
+    if (call.callee.type !== 'Identifier') return false;
+    const def = variableOf(unit, call.callee)?.defs[0];
+    let home = unit, fn = def?.type === 'FunctionName' ? def.node : def?.type === 'Variable' ? def.node.init : null;
+    if (def?.type === 'ImportBinding' && def.parent.source.value.startsWith('.')) {
+      home = unitOf(relative(ROOT, resolve(ROOT, dirname(unit.file), def.parent.source.value)));
+      const there = home.scopes.globalScope.childScopes[0].set.get(def.node.imported?.name)?.defs[0];
+      fn = there?.type === 'FunctionName' ? there.node : there?.node.init;
+    }
+    if (!isFunction(fn) || fn.body.type !== 'BlockStatement') return false; // einzeilige Umrechner wie cardName(c) stehen in SOURCES
+    const returned = home.nodes.filter((n) => n.type === 'ReturnStatement' && n.argument && functionOf(n) === fn);
+    // Nur wer ausschließlich feste Sätze und msg`…` zurückgibt, ist damit gelesen
+    if (!returned.length || !returned.every((n) => outcomes(n.argument).every((part) => part.type === 'Literal' || part.type === 'TaggedTemplateExpression' && part.tag.name === 'msg'))) return false;
+    for (const { argument } of returned) texts(home, argument, use, seen);
+    return true;
   }
   // this.winText(…): Unterklassen dürfen die Methode ersetzen, deshalb zählt jede Methode dieses Namens
   function methodTexts(unit, call, use, seen) {
@@ -164,8 +184,11 @@ export function scanMessages(changed = {}) {
   }
 
   for (const unit of files) for (const node of unit.nodes) {
-    // Absage ohne Ausnahme: cb({ ok: false, error: 'Grund' })
-    if (node.type === 'Property' && keyOf(node) === 'error' && node.parent.parent.callee?.name === 'cb' && node.value.type === 'Literal') note('fixed', unit, node.value, { text: node.value.value });
+    // Absage ohne Ausnahme: cb({ ok: false, error: 'Grund' }), res.status(404).json({ error: 'Grund' }), return { ok: false, error: 'Grund' }
+    if (node.type === 'Property' && keyOf(node) === 'error' && unit.file.startsWith('server/')) for (const part of outcomes(node.value)) {
+      if (part.type === 'Literal' && typeof part.value === 'string') note('fixed', unit, part, { text: part.value });
+      if (part.type === 'TemplateLiteral' || part.type === 'BinaryExpression') note('raw', unit, part, { why: 'Meldung mit eingesetzten Werten ohne msg' });
+    }
     // { text: 'Satz' } in einer Ansicht geht an spoken() vorbei (außer der englische Satz steht gleich daneben)
     if (node.type === 'Property' && !node.computed && keyOf(node) === 'text' && unit.file.startsWith('games/') && !node.parent.properties.some((p) => p.type === 'Property' && keyOf(p) === 'textEn')) {
       const german = (part) => (part.type === 'Literal' ? typeof part.value === 'string' && LETTER.test(part.value) : part.type === 'TemplateLiteral' && part.quasis.some((q) => LETTER.test(q.value.cooked)));
@@ -179,7 +202,7 @@ export function scanMessages(changed = {}) {
         if (part.type === 'TemplateLiteral' && part.quasis.some((q) => LETTER.test(q.value.cooked))) note('raw', unit, part, { why: 'Text ohne msg' });
       }
     }
-    if (!isCall(node, unit.file)) continue;
+    if (!isCall(node)) continue;
     const open = (where, at) => note('open', where, at, { by: calledName(node), source: sourceOf(where, at) });
     if (node.callee.name === 'filled') open(unit, node.arguments[0]); // Vorlage steht erst zur Laufzeit fest
     for (const [at, kind] of sinkAt(unit, node)) texts(unit, node.arguments[at], {

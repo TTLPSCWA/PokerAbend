@@ -2,16 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
-import {i18nContext} from './i18n-harness.js';
+import {i18nContext,pokerChips} from './i18n-harness.js';
 import {backlogKitFor,kitStub} from './helpers/client-helpers.js';
-import {copy} from '../public/games/release-rules.js';
 import {describe} from '../games/poker/engine/cards.js';
 import {GAMES} from '../games/index.js';
 import {ownRoom} from './helpers/rooms.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function client(id,globals={}){
  let def;const context=i18nContext({esc,frenchCard:()=>'',backCard:()=>'',setInterval(){},PARTY_IDS:new Set(),matchMedia:()=>({addEventListener(){}}),kitGame:d=>{def=d;return kitStub();},kitShedding:d=>{def=d;},soloGame:d=>{def=d;},WorldKit:{t:(de,en)=>en,head:({title})=>title,chip:()=>''},colorMark:()=>'',isGermanDeck:()=>false,deckCard:()=>'',deckTranslate:s=>s,deckSuitName:s=>s,deckSuitSign:s=>s,deckSuit:s=>s,deckPrefHTML:()=>'',...globals},'en');
- for(const [key,value]of Object.entries(copy))if(!Object.hasOwn(context.EN,key))context.EN[key]=value;
  context.BacklogKit=backlogKitFor(context);vm.runInContext(readFileSync(new URL(`../public/games/${id}/${id}.js`,import.meta.url),'utf8'),context);return {def,context};
 }
 test('Release English: mill placement, card claims and poker-dice instructions translate their live values',()=>{
@@ -137,14 +135,13 @@ test('Release English: a preserved drawing editor refreshes its live meter after
  let definition;const meter={textContent:'0/60 Striche · 0/800 Punkte'},canvas={width:1000,height:650,getContext:()=>({fillRect(){}})},editor={dataset:{bound:'true'},querySelector:selector=>selector==='canvas'?canvas:meter};
  const state={gamePaused:false,roundNo:1,players:[],g:{key:'round',image:[]}};
  const context=i18nContext({partyGame:d=>{definition=d;return {S:state};},esc,clearTimeout,setTimeout,document:{documentElement:{lang:'en'},addEventListener(){},querySelectorAll:()=>[],querySelector:s=>s==='#kg-main .draw-editor'?editor:null}},'en');
- for(const [key,value]of Object.entries(copy))if(!Object.hasOwn(context.EN,key))context.EN[key]=value;
  vm.runInContext(readFileSync(new URL('../public/games/drawing-kit.js',import.meta.url),'utf8'),context);context.drawingGame({id:'bildunterschrift',name:'Caption',short:[],intro:[]});definition.afterRender(state);
  assert.equal(meter.textContent,'0/60 strokes · 0/800 points');assert.equal(editor.dataset.bound,'true');assert.deepEqual(state.g.image,[]);
 });
 test('Release English: every poker category and rank plural is translated as a complete word, including full houses and two pairs',()=>{
- const source=readFileSync(new URL('../public/games/poker/poker.js',import.meta.url),'utf8').match(/function pokerHandEnglish\(value\) \{[\s\S]*?\n\}/)[0];const context=vm.createContext({});vm.runInContext(source,context);
- assert.equal(context.pokerHandEnglish(describe([6,14,13])),'Full House, aces over kings');assert.equal(context.pokerHandEnglish(describe([2,14,12])),'Two pair, aces and queens');assert.equal(context.pokerHandEnglish(describe([8,14])),'Straight Flush to Ace');
- for(let category=0;category<=9;category++)for(let rank=2;rank<=14;rank++)assert.doesNotMatch(context.pokerHandEnglish(describe([category,rank,2])),/Höchste|Paar|Drilling|Vierling|Straße|Asse|Könige|Damen|Buben|Zehnen|Zweien| bis | über | hoch/);
+ const { handText } = pokerChips('en');
+ assert.equal(handText(describe([6,14,13])),'Full House, aces over kings');assert.equal(handText(describe([2,14,12])),'Two pair, aces and queens');assert.equal(handText(describe([8,14])),'Straight Flush to Ace');
+ for(let category=0;category<=9;category++)for(let rank=2;rank<=14;rank++)assert.doesNotMatch(handText(describe([category,rank,2])),/Höchste|Paar|Drilling|Vierling|Straße|Asse|Könige|Damen|Buben|Zehnen|Zweien| bis | über | hoch/);
 });
 
 // Ein deutsches Wort, zwei Bedeutungen: Der Knopf nennt die Handlung am Tisch, nicht den Wörterbucheintrag eines anderen Spiels.

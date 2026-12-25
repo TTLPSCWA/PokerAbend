@@ -42,7 +42,7 @@ export function mountStage(root, model, {fresh=false, language='de', world, play
   if(!root?.isConnected)return;
   if(root.dataset.winnerKey)finishStage(root.dataset.winnerKey);
   finishStage(model.key);
-  style(root.ownerDocument);root.replaceChildren();root.classList.add('winner-stage');root.dataset.winnerLevel=String(model.level);root.dataset.winnerGame=model.game;root.dataset.winnerKey=model.key;
+  style(root.ownerDocument);root.replaceChildren();root.classList.add('winner-stage');root.dataset.winnerLevel=String(model.level);root.dataset.winnerGame=model.game;root.dataset.winnerKey=model.key;root.dataset.language=language;
   const document=root.ownerDocument, tx=(de,en)=>language==='en'?en:de;
   const make=(tag,cls,value)=>{const el=document.createElement(tag);el.className=cls;if(value!==undefined)el.textContent=text(value);return el;};
   const title=make('h3','winner-stage-title',model.level===3?tx('Spieleabend beendet','Evening complete'):model.level===2?tx('Partie beendet','Match complete'):tx('Runde gewertet','Round scored'));root.append(title);
@@ -54,7 +54,7 @@ export function mountStage(root, model, {fresh=false, language='de', world, play
   const counters=[];
   if(model.level===3){
     const trophy=make('div','winner-trophy');trophy.setAttribute('aria-label',tx('Pokal','Trophy'));trophy.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v18c0 12-7 18-14 18s-14-6-14-18ZM18 13H8v9c0 9 7 14 14 14M46 13h10v9c0 9-7 14-14 14M32 44v10M20 57h24"/></svg>';root.append(trophy);
-    root.append(make('p','winner-summary',`${model.name} · ${model.count} ${tx('gewertete Spiele','scored games')}`));
+    root.append(make('p','winner-summary',`${model.name} · ${model.count} ${model.count===1?tx('gewertetes Spiel','scored game'):tx('gewertete Spiele','scored games')}`));
   }
   const podium=make('ol',model.level>=2?'winner-podium':'winner-scores');
   // Tied winners share first place; no winner is inferred from a visual animation or score order.

@@ -10,7 +10,7 @@ export function tableCard(room, games, seatExtras = () => ({})) {
   const game = games[room.game], host = room.players.get(room.hostId);
   return {
     code: room.code, game: room.game, gameName: game.name, category: game.category || 'karten', host: host ? { name: host.name, avatar: host.avatar } : null,
-    seats: info.seats.map((seat) => ({ name: seat.name, avatar: seat.avatar, bot: !!seat.bot, ...seatExtras(seat) })), max: info.max, watchers: info.watchers, status: info.status,
+    seats: info.seats.map((seat) => ({ name: seat.name, avatar: seat.avatar, bot: !!seat.bot, ...seatExtras(seat) })), max: info.max, watchers: info.watchers, status: info.status, m: info.m, // Vorlage zum Stand (message.js), für die Sprache der Seite
   };
 }
 export function createLobbyFeed({ rooms, games, accounts, emit, delayMs = 1000 }) {

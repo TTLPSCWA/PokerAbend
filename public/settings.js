@@ -7,7 +7,7 @@ const Settings = (() => {
   const KEY = 'poker:settings';
   const DEFAULTS = { display: { theme: 'classic', cardSize: 'normal', calm: false, reduceGlass: false, language: 'de' }, controls: { doubleTap: true, confirmations: true }, hub: { hiddenCategories: [], defaultFilter: 'all', hiddenBlocks: [] }, sound: { enabled: true, master: 1, effects: 1, atmosphere: 0, speech: 1, mutedGames: [] } };
   const CATEGORIES = [['karten', 'Kartenspiele', 'Card games'], ['wuerfel', 'Würfelspiele', 'Dice games'], ['brett', 'Brettspiele', 'Board games'], ['party', 'Party', 'Party'], ['einzelspieler', 'Einzelspieler', 'Single player'], ['idle', 'Idle', 'Idle']];
-  const BLOCKS = [['presence', 'Gerade online', 'Who is online'], ['recent', 'Zuletzt gespielt', 'Recently played'], ['favorites', 'Favoriten (Reiter und Startseite)', 'Favourites (tab and start page)'], ['achievements', 'Erfolge', 'Achievements'], ['leaderboard', 'Bestenliste', 'Leaderboard'], ['reviews', 'Abend-Rückblicke', 'Evening reviews'], ['planning', 'Abend planen', 'Plan an evening'], ['roadmap', 'Roadmap', 'Roadmap'], ['tickets', 'Tickets', 'Tickets'], ['tables', 'Offene Tische', 'Open tables']];
+  const BLOCKS = [['presence', 'Gerade online', 'Who is online'], ['recent', 'Zuletzt gespielt', 'Recently played'], ['favorites', 'Favoriten (Reiter und Startseite)', 'Favourites (tab and start page)'], ['achievements', 'Erfolge', 'Achievements'], ['leaderboard', 'Bestenliste', 'Leaderboard'], ['reviews', 'Abend-Rückblicke', 'Evening recaps'], ['planning', 'Abend planen', 'Plan an evening'], ['roadmap', 'Roadmap', 'Roadmap'], ['tickets', 'Tickets', 'Tickets'], ['tables', 'Offene Tische', 'Open tables']];
   const FILTERS = [['all', 'Alle Spiele', 'All games'], ['fav', 'Nur Favoriten', 'Favourites only'], ['p2', '2 Spieler', '2 players'], ['p34', '3–4 Spieler', '3–4 players'], ['p56', '5–6 Spieler', '5–6 players'], ['p7', '7 und mehr', '7 or more']];
   const SECTIONS = ['anzeige', 'bedienung', 'hub', 'ton', 'datenschutz', 'daten'];
   const PRIVACY = [
@@ -41,7 +41,7 @@ const Settings = (() => {
     const s = clone(DEFAULTS), p = typeof prefs === 'object' ? prefs : {};
     if (['classic', 'night'].includes(p.theme)) s.display.theme = p.theme;
     if (['normal', 'large', 'xl'].includes(p.cardSize)) s.display.cardSize = p.cardSize;
-    s.display.calm = !!p.calm; s.display.reduceGlass = !!p.reduceGlass; s.display.language = I18n.language === 'en' ? 'en' : 'de';
+    s.display.calm = !!p.calm; s.display.reduceGlass = !!p.reduceGlass; s.display.language = I18n.chosen;
     s.sound.enabled = p.sound !== false;
     return s;
   }
@@ -81,7 +81,7 @@ const Settings = (() => {
   async function call(path, method = 'GET', body) {
     const res = await fetch('/api/me' + path, apiOptions(method, body));
     const json = res.headers.get('content-type')?.includes('application/json') ? await res.json() : {};
-    if (!res.ok) throw Object.assign(new Error(json.error || tx('Das hat nicht geklappt.', 'That did not work.')), { status: res.status });
+    if (!res.ok) throw Object.assign(new Error(json.error || tx('Das hat nicht geklappt.', 'That did not work.')), { status: res.status, m: json.m });
     return json;
   }
   function push(patch) {
@@ -134,7 +134,7 @@ const Settings = (() => {
     <section class="home-panel set-section" id="set-anzeige">${head('anzeige', 'Anzeige', 'Display', 'display')}
       ${select('display.theme', tx('Tisch', 'Table'), [['classic', tx('Klassisch – grüner Filz', 'Classic – green felt')], ['night', tx('Nacht', 'Night')]])}
       ${select('display.cardSize', tx('Kartengröße', 'Card size'), [['normal', tx('Normal', 'Normal')], ['large', tx('Groß', 'Large')], ['xl', tx('Sehr groß', 'Extra large')]])}
-      ${select('display.language', tx('Sprache', 'Language'), [['de', 'Deutsch'], ['en', 'English']])}
+      <label class="field set-field"><span>${esc(tx('Sprache', 'Language'))}</span><select class="input" data-language>${[['de', 'Deutsch'], ['en', 'English (Beta)']].map(([v, text]) => `<option value="${v}" ${I18n.language === v ? 'selected' : ''}>${text}</option>`).join('')}</select></label>
       ${toggle('display.calm', tx('Animationen reduzieren', 'Reduce animations'), tx('Weniger Bewegung auf allen Seiten.', 'Less motion everywhere.'))}
       ${toggle('display.reduceGlass', tx('Transparenz reduzieren', 'Reduce transparency'), tx('Deckende Flächen statt Glaseffekt.', 'Solid surfaces instead of glass.'))}</section>
     <section class="home-panel set-section" id="set-bedienung">${head('bedienung', 'Bedienung', 'Controls', 'controls')}
@@ -151,7 +151,7 @@ const Settings = (() => {
       ${soundSlider('atmosphere', tx('Atmosphäre', 'Atmosphere'), tx('Standardmäßig aus. Nur in Welten mit Atmosphäre hörbar.', 'Off by default. Audible only in worlds with atmosphere.'))}
       ${soundSlider('speech', tx('Sprachausgabe', 'Speech'), tx('Lautstärke für spätere Ansagen.', 'Volume for future announcements.'))}
       <fieldset class="set-group"><legend>${esc(tx('Stumm pro Spiel', 'Mute per game'))}</legend>
-        <label class="field set-field"><span>${esc(tx('Spiel auswählen', 'Choose game'))}</span><select class="input" data-sound-game>${[...(account.games || []), ...(account.singleplayerGames || [])].map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select></label>
+        <label class="field set-field"><span>${esc(tx('Spiel auswählen', 'Choose game'))}</span><select class="input" data-sound-game>${[...(account.games || []), ...(account.singleplayerGames || [])].map(g => `<option value="${esc(g.id)}">${uiText(g.name)}</option>`).join('')}</select></label>
         <label class="toggle set-toggle"><span>${esc(tx('Dieses Spiel stummschalten', 'Mute this game'))}</span><input type="checkbox" role="switch" data-sound-mute></label>
       </fieldset></section>
     <section class="home-panel set-section" id="set-datenschutz">${head('datenschutz', 'Datenschutz', 'Privacy')}
@@ -186,9 +186,8 @@ const Settings = (() => {
     try {
       const res = await fetch('/api/me/export', apiOptions());
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || tx('Export nicht möglich.', 'Export not possible.'));
-      const url = URL.createObjectURL(await res.blob()), a = document.createElement('a');
-      a.href = url; a.download = (res.headers.get('content-disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'spieleabend-daten.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (error) { toast(error.message, true); }
+      saveFile((res.headers.get('content-disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'spieleabend-daten.json', await res.blob());
+    } catch (error) { toast(errorText(error), true); }
   }
   async function erase() {
     const id = window.Identity?.gameId || '';
@@ -198,7 +197,7 @@ const Settings = (() => {
       await call('/delete', 'POST', { confirm: typed });
       for (const key of ['poker:name', 'poker:avatar', KEY, 'poker:favs', 'poker:recent', 'poker:last', 'poker:presenceHidden']) { try { localStorage.removeItem(key); } catch { /* egal */ } }
       location.href = '/';
-    } catch (error) { toast(error.message, true); }
+    } catch (error) { toast(errorText(error), true); }
   }
 
   document.addEventListener('input', (e) => {
@@ -226,10 +225,10 @@ const Settings = (() => {
       const key = t.dataset.setPrivacy; t.disabled = true;
       try {
         const res = await fetch('/api/profile/privacy', apiOptions('POST', { [key]: t.checked }));
-        const json = await res.json(); if (!res.ok) throw new Error(json.error);
+        const json = await res.json(); if (!res.ok) throw Object.assign(new Error(json.error), { m: json.m });
         privacy = json.privacy;
         if (key === 'showOnline') { try { localStorage.setItem('poker:presenceHidden', JSON.stringify(!t.checked)); } catch { /* egal */ } window.reportPresence?.(true); }
-      } catch (error) { t.checked = !t.checked; toast(error.message, true); }
+      } catch (error) { t.checked = !t.checked; toast(errorText(error), true); }
       t.disabled = false;
     }
   });

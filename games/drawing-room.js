@@ -10,7 +10,9 @@ export class DrawingRoom extends PartyRoom {
     super(code, settings, onChange, { minPlayers: 3, maxPlayers: 12 });
     this.unit = 'Runde';
   }
-  catalog() { return WORDS.map((q, i) => ({ id: `w${i}`, q })); }
+  catalog() { return WORDS.map(([q, en], i) => ({ id: `w${i}`, q, en: en.split('/') })); }
+  /** Begriff für die Ansicht; eigene Begriffe des Hosts haben keine englische Fassung */
+  prompt() { return { prompt: this.cur.q, ...(this.cur.en && { promptEn: this.cur.en[0] }) }; }
   validateStart(ids = this.seats) {
     super.validateStart();
     if (ids.some((id) => this.players.get(id)?.bot)) throw new Error('Zeichenspiele brauchen menschliche Mitspieler; entferne die Bots im Host-Menü');
@@ -111,7 +113,7 @@ export class CaptionRoom extends DrawingRoom {
     const base = { image: this.images[this.artist] || [], step: this.sub + 1, steps: 2 };
     if (this.stage === 'reveal') return { ...base, results: this.results, artist: this.artist };
     if (this.stage === 'vote') return { ...base, canVote: this.canVote(id), answers: this.display.map((author, i) => ({ i, text: this.texts[author], mine: author === id })), myVote: Object.hasOwn(this.votes, id) ? this.display.indexOf(this.votes[id]) : null };
-    return { ...base, draw: this.canDraw(id), prompt: id === this.artist ? this.cur.q : null, canWrite: (this.canDraw(id) || this.canCaption(id)) && !this.isReady(id), ready: this.isReady(id), mine: this.texts[id] || '' };
+    return { ...base, draw: this.canDraw(id), ...(id === this.artist ? this.prompt() : { prompt: null }), canWrite: (this.canDraw(id) || this.canCaption(id)) && !this.isReady(id), ready: this.isReady(id), mine: this.texts[id] || '' };
   }
 }
 
@@ -132,7 +134,7 @@ export class GuessRoom extends DrawingRoom {
     if (!clean) throw new Error('Schreib erst eine Vermutung');
     if (this.clock.now() - (this.lastGuess[id] || 0) < 700) throw new Error('Warte kurz vor der nächsten Vermutung');
     this.lastGuess[id] = this.clock.now(); this.attempts[id] = clean;
-    if (wordKey(clean) === wordKey(this.cur.q)) {
+    if ([this.cur.q, ...this.cur.en || []].some((word) => wordKey(clean) === wordKey(word))) {
       this.addPoints(id, Math.max(100, 300 - this.guessed.length * 25)); this.addPoints(this.artist, 100);
       this.guessed.push(id); this.act(id, '✓ erraten'); this.checkDone();
     }
@@ -140,8 +142,8 @@ export class GuessRoom extends DrawingRoom {
   closeStage() {}
   stageView(id) {
     const base = { image: this.images[this.artist] || [], artist: this.artist, guessed: [...this.guessed] };
-    if (this.stage === 'reveal') return { ...base, prompt: this.cur.q };
-    return { ...base, draw: this.canDraw(id), prompt: id === this.artist ? this.cur.q : null, canWrite: this.order.includes(id) && id !== this.artist && !this.isReady(id), mine: this.attempts[id] || '', ready: this.isReady(id) };
+    if (this.stage === 'reveal') return { ...base, ...this.prompt() };
+    return { ...base, draw: this.canDraw(id), ...(id === this.artist ? this.prompt() : { prompt: null }), canWrite: this.order.includes(id) && id !== this.artist && !this.isReady(id), mine: this.attempts[id] || '', ready: this.isReady(id) };
   }
 }
 

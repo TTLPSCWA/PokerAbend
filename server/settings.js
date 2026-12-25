@@ -3,6 +3,8 @@
 // UI-Ausblenden ändert nie Rechte oder Spielregeln – der Server prüft Berechtigungen unabhängig von diesen Werten.
 // NAV-01 Ausrollen/Zurückrollen: Listen strikt validiert. Ein älterer Server weist die neuen IDs (idle, tables) mit 400 ab und verwirft gespeicherte Listen, die sie enthalten.
 // Server und Client daher immer gemeinsam ausrollen bzw. zurückrollen; betroffen sind nur Anzeigeeinstellungen.
+import { msg } from '../public/message.js';
+
 export const CATEGORIES = ['karten', 'wuerfel', 'brett', 'party', 'einzelspieler', 'idle'];
 export const BLOCKS = ['presence', 'recent', 'favorites', 'achievements', 'leaderboard', 'reviews', 'planning', 'roadmap', 'tickets', 'tables'];
 export const FILTERS = ['all', 'fav', 'p2', 'p34', 'p56', 'p7'];
@@ -46,11 +48,12 @@ function takeValid(out, input) {
 export const sanitizeSettings = (input) => takeValid(fresh(), input);
 export const mergeSettings = (base, patch) => takeValid(sanitizeSettings(base), patch);
 // Ein Patch ist gültig, wenn er nur bekannte Bereiche/Felder mit gültigen Werten enthält (für die Schnittstelle: ablehnen statt still ignorieren)
+/** Grund als Text oder Meldung (msg), sonst '' */
 export function patchProblem(patch) {
   if (!isObject(patch) || !Object.keys(patch).length) return 'Ungültige Einstellungen';
   for (const [section, p] of Object.entries(patch)) {
-    if (!Object.hasOwn(FIELDS, section) || !isObject(p) || !Object.keys(p).length) return `Unbekannter Bereich: ${section}`.slice(0, 80);
-    for (const [key, value] of Object.entries(p)) if (!Object.hasOwn(FIELDS[section], key)) return `Unbekannte Einstellung: ${key}`.slice(0, 80); else if (!FIELDS[section][key](value)) return `Ungültiger Wert für ${key}`.slice(0, 80);
+    if (!Object.hasOwn(FIELDS, section) || !isObject(p) || !Object.keys(p).length) return msg`Unbekannter Bereich: ${section.slice(0, 60)}`;
+    for (const [key, value] of Object.entries(p)) if (!Object.hasOwn(FIELDS[section], key)) return msg`Unbekannte Einstellung: ${key.slice(0, 60)}`; else if (!FIELDS[section][key](value)) return msg`Ungültiger Wert für ${key}`;
   }
   return '';
 }

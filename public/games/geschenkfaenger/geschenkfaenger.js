@@ -20,7 +20,7 @@
     ctx.restore();
   }
   arcadeGame({
-    id: 'geschenkfaenger', kind: 'gift', de: 'Geschenkfänger', en: 'Gift Catch', tag: 'WINTERFENSTER / WINTER WINDOW', colors: ['#1d2a4a', '#f1d78a'],
+    id: 'geschenkfaenger', kind: 'gift', de: 'Geschenkfänger', en: 'Gift Catch', tag: 'WINTERFENSTER', colors: ['#1d2a4a', '#f1d78a'],
     brief: ['Fang Geschenke, weich den Bomben aus – der Server zählt jeden Treffer.', 'Catch gifts, dodge the bombs – the server counts every catch.'],
     alt: ['Gemeinsamer Geschenkfall. Dein Korb hat einen weißen Rand. Punkte stehen unter dem Feld.', 'Shared gift fall. Your basket has a white outline. Scores are below the field.'],
     hint: ['Korb bewegen: Pfeiltasten oder A/D, am Handy die Knöpfe halten.', 'Move the basket: arrow keys or A/D; hold the buttons on a phone.'],

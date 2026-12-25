@@ -72,8 +72,8 @@ socket.on('nudge', ({ from, text }) => {
 function partyGame(def) {
   const T = { unit: 'Frage', write: 'Schreiben', vote: 'Abstimmen', waitWrite: 'schreibt …', waitVote: 'stimmt ab …', step: 'Aufgabe', ...def.terms };
   PARTY_IDS.add(def.id);
-  const NOUN = def.custom?.noun || 'Frage';
-  const PLURAL = def.custom?.plural || 'Fragen';
+  // Mitten im Satz, auf Englisch also klein: „3 custom questions saved“
+  const named = (text) => (I18n.language === 'en' ? I18n.t(text).toLowerCase() : text), noun = () => named(def.custom?.noun || 'Frage'), nouns = () => named(def.custom?.plural || 'Fragen');
   const STAGE = { write: T.write, vote: T.vote, reveal: 'Auflösung' };
   let customDraft = null; // ungespeicherter Text im Feld „Eigene Fragen“
   const mine = (S) => session?.game === def.id && S?.you;
@@ -165,12 +165,12 @@ function partyGame(def) {
       if (!def.custom) return '';
       const off = S.phase === 'playing';
       const saved = S.custom || [];
-      return I18n.html`<section class="pk-custom" aria-label="Eigene ${esc(PLURAL)}"><h3>${uiText(def.custom.title || 'Eigene Fragen für diesen Abend')}</h3>
+      return I18n.html`<section class="pk-custom" aria-label="Eigene ${nouns()}"><h3>${uiText(def.custom.title || 'Eigene Fragen für diesen Abend')}</h3>
         <p class="hint" style="margin:0">${I18n.html(def.custom.help)}</p>
-        <label class="field"><span class="sr-only">Eigene ${esc(PLURAL)}, eine pro Zeile</span>
+        <label class="field"><span class="sr-only">Eigene ${nouns()}, eine pro Zeile</span>
           <textarea id="pk-custom" class="pk-text" rows="6" maxlength="20000" placeholder="${uiText(def.custom.example)}" ${off ? 'disabled' : ''}>${esc(customDraft ?? saved.join('\n'))}</textarea></label>
-        <button type="button" class="btn" data-g="pk-save" ${off ? 'disabled' : ''}>${esc(PLURAL)} speichern</button>
-        <p class="hint" style="margin:0">${saved.length ? I18n.html`${saved.length} ${saved.length === 1 ? I18n.html`eigene ${NOUN}` : I18n.html`eigene ${PLURAL}`} gespeichert` : I18n.html`Noch keine eigenen ${PLURAL}`} – sie gelten nur in diesem Raum${off ? ' und lassen sich zwischen den Partien ändern' : ''}.</p></section>`;
+        <button type="button" class="btn" data-g="pk-save" ${off ? 'disabled' : ''}>${nouns()} speichern</button>
+        <p class="hint" style="margin:0">${saved.length ? I18n.html`${saved.length} ${saved.length === 1 ? I18n.html`eigene ${noun()}` : I18n.html`eigene ${nouns()}`} gespeichert` : I18n.html`Noch keine eigenen ${nouns()}`} – sie gelten nur in diesem Raum${off ? ` ${I18n.t('und lassen sich zwischen den Partien ändern')}` : ''}.</p></section>`;
     },
     async onClick(el, S, e) {
       const g = el.dataset.g;
@@ -178,7 +178,7 @@ function partyGame(def) {
       else if (g === 'pk-save') {
         const text = $('#pk-custom')?.value ?? '';
         const r = await send('custom', { text });
-        if (r?.ok) { customDraft = null; toast(r.count ? I18n.html`${r.count} ${r.count === 1 ? NOUN : PLURAL} gespeichert${r.skipped ? I18n.html` – ${r.skipped} Zeile${r.skipped === 1 ? '' : 'n'} nicht lesbar` : ''}` : I18n.html`Eigene ${PLURAL} entfernt`); kit.render(); }
+        if (r?.ok) { customDraft = null; toast(r.count ? I18n.html`${r.count} ${r.count === 1 ? noun() : nouns()} gespeichert${r.skipped ? I18n.html` – ${r.skipped} Zeile${r.skipped === 1 ? '' : 'n'} nicht lesbar` : ''}` : I18n.html`Eigene ${nouns()} entfernt`); kit.render(); }
       } else if (g === 'pk-nudge') send('nudge', { id: el.dataset.id }).then((r) => r?.ok && toast(I18n.t('Angestupst 👉')));
       else def.onClick?.(el, S, e);
     },

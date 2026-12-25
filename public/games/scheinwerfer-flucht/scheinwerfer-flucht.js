@@ -5,7 +5,7 @@
   "en": "Spotlight Escape",
   "bg": "#15252f",
   "accent": "#EAD18D",
-  "tag": "NACHTAUSGANG / NIGHT EXIT",
+  "tag": "NACHTAUSGANG",
   "brief": [
     "Bleib im Dunkeln kühl, sammle Schlüssel im Licht und entkomme zuerst.",
     "Stay cool in darkness, collect keys in light and escape first."

@@ -2,7 +2,7 @@ import {ChallengeRoom} from '../challenge-room.js';
 import {letterfield,normalize,inDictionary,wordPath,boardWords,tally} from './logic.js';
 export class Room extends ChallengeRoom {
  static KIND='words';
- static OPTIONS=[{key:'language',label:'Wortsprache',type:'select',values:[{value:'de',label:'Deutsch'},{value:'en',label:'English'}]},{key:'large',label:'5 × 5 Buchstaben',type:'bool'},{key:'duplicates',label:'Doppelte Wörter zählen',type:'bool'},{key:'minFour',label:'Mindestlänge vier',type:'bool'}];
+ static OPTIONS=[{key:'language',label:'Wortsprache',type:'select',values:[{value:'de',label:'Deutsch'},{value:'en',label:'Englisch'}]},{key:'large',label:'5 × 5 Buchstaben',type:'bool'},{key:'duplicates',label:'Doppelte Wörter zählen',type:'bool'},{key:'minFour',label:'Mindestlänge vier',type:'bool'}];
  defaultSettings(){return {playSecs:60,language:'de',large:false,duplicates:false,minFour:false};}
  setup(){this.settings.playSecs=60;this.field=letterfield(this.settings.language,this.settings.large?5:4,this.rng);this.accepted=Object.fromEntries(this.roster.map(id=>[id,[]]));this.wordResults=null;this.botWords=[...boardWords(this.field.board,this.field.size,this.settings.language).keys()];if(!this.botWords.includes(this.field.guaranteed))this.botWords.push(this.field.guaranteed);}
  get actionGap(){return 300;}

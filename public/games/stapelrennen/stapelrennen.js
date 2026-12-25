@@ -50,7 +50,7 @@
       const people = S.players.filter((p) => p.inRound).sort((a, b) => (b.id === S.you?.id) - (a.id === S.you?.id));
       return [{ title: tx('Baureihen in der Mitte', 'Building piles in the middle'), html: builds }, ...people.map((p) => ({
         title: p.id === S.you?.id ? I18n.t('Deine Ablagen') : I18n.html`Ablagen von ${p.name}`,
-        html: I18n.html`<p class="look-stock">Stapel: <b>${p.stock} Karte${p.stock === 1 ? '' : 'n'}</b>${p.stock ? ' · oben:' : ''} ${topCard(p.stockTop)}</p>${(p.piles || []).map((pile, i) => I18n.html`<div class="look-pile"><h4>Ablage ${i + 1} · ${pile.length} Karte${pile.length === 1 ? '' : 'n'}</h4>${lookFan(pile.map((c) => num(c, { tag: 'span' })), { topLabel: 'oben – spielbar' })}</div>`).join('')}`,
+        html: I18n.html`<p class="look-stock">Stapel: <b>${p.stock} Karte${p.stock === 1 ? '' : 'n'}</b>${p.stock ? ` · ${I18n.t('oben:')}` : ''} ${topCard(p.stockTop)}</p>${(p.piles || []).map((pile, i) => I18n.html`<div class="look-pile"><h4>Ablage ${i + 1} · ${pile.length} Karte${pile.length === 1 ? '' : 'n'}</h4>${lookFan(pile.map((c) => num(c, { tag: 'span' })), { topLabel: I18n.t('oben – spielbar') })}</div>`).join('')}`,
       }))];
     },
     name: 'Skip-Bo',
@@ -134,7 +134,7 @@
       else if (g === 'drop' && currentSource(S)?.kind === 'hand')submit('discard',{...expect(S),index:sel.index,card:S.g.handIds?.[sel.index],value:sel.value,pile:Number(t.dataset.i)});
       else if (g === 'clear-selection') {sel=null;kit.render();}
       else if (g === 'pass')submit('pass',expect(S));
-      else if (g === 'look') openLook(kit.lookSheet(kit.S));
+      else if (g === 'look') openLook(() => kit.lookSheet(kit.S));
     },
     rules: I18n.html`<p>Wer zuerst seinen eigenen <b>Stapel</b> los ist, gewinnt.</p>
       <ul>

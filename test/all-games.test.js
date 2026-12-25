@@ -107,16 +107,17 @@ for (const id of gameFolders) {
 }
 
 // Stirn-Zettel: Die Begriffe der anderen sind für alle außer dem Besitzer sichtbar (auch für Zuschauer) – der eigene nie.
-// Deshalb steht der Pfad .g.words. in PUBLIC_PATHS (leak-audit.js); diese gezielte Prüfung sichert dafür die eigentliche Regel.
+// Deshalb stehen .g.words. und die englische Fassung .g.wordsEn. in PUBLIC_PATHS (leak-audit.js); diese gezielte Prüfung sichert dafür die eigentliche Regel.
 test('Wer bin ich?: der eigene Begriff fehlt in der eigenen Ansicht, alle anderen Begriffe sind da', () => {
   const r = GAMES['wer-bin-ich'].create('WBI01', { turnTime: 0, mode: 'category' }, () => {}); r.game = 'wer-bin-ich';
   const ids = [];
   for (let i = 0; i < 4; i++) { const p = r.addPlayer('M' + i, null); p.connected = true; r.sit(p.id); ids.push(p.id); }
   r.hostId = ids[0]; r.start(ids[0]);
   for (const me of ids) {
-    const words = r.view(me).g.words;
+    const { words, wordsEn } = r.view(me).g;
     assert.ok(words[me] == null, 'eigener Begriff darf nie in der eigenen Ansicht stehen');
     for (const other of ids.filter((x) => x !== me)) assert.ok(typeof words[other] === 'string' && words[other].length > 1, 'Begriff der anderen sichtbar');
+    assert.deepEqual(Object.keys(wordsEn).sort(), ids.filter((x) => x !== me).sort(), 'die englische Fassung zeigt genau dieselben Begriffe, auch hier nie den eigenen');
   }
 });
 

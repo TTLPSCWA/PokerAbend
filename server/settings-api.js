@@ -4,6 +4,7 @@ import express from 'express';
 import { rejectUnsafeWrite, clientIp, limiter } from './security.js';
 import { GUEST_COOKIE } from './identity.js';
 import { patchProblem, SETTINGS_DEFAULTS } from './settings.js';
+import { explain, refused } from './refused.js';
 
 export const EXPORT_SCHEMA = 1;
 
@@ -29,7 +30,7 @@ export function createMeAPI({ accounts, leaderboard, achievements, games, erase,
   router.get('/settings', (req, res) => res.json(view(req.accountId)));
   router.put('/settings', (req, res) => {
     const problem = patchProblem(req.body);
-    if (problem) return res.status(400).json({ error: problem });
+    if (problem) return res.status(400).json(explain(refused(400, problem)));
     accounts.setSettings(req.accountId, req.body); onChange();
     res.json(view(req.accountId));
   });
@@ -71,7 +72,7 @@ export function createMeAPI({ accounts, leaderboard, achievements, games, erase,
       return res.status(error.status).json({ code: error.code, error: error.message });
     }
     const status = error.status >= 400 && error.status < 500 ? error.status : 500;
-    res.status(status).json({ error: error.type === 'entity.parse.failed' ? 'Ungültiges JSON' : status === 500 ? 'Das hat nicht geklappt' : error.message });
+    res.status(status).json(error.type === 'entity.parse.failed' ? { error: 'Ungültiges JSON' } : status === 500 ? { error: 'Das hat nicht geklappt' } : explain(error));
   });
   return router;
 }

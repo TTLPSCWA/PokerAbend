@@ -9,7 +9,7 @@ import { BaseRoom, AVATARS, HISTORY_ROUNDS } from '../../server/base-room.js';
 import { maintenance } from '../../server/maintenance.js';
 import { isSebastian } from './sebastian.js';
 import {savedBotLevel,effectiveBotLevel} from '../bot-levels.js';
-import { joined, msg, number, refusal, word } from '../../public/message.js';
+import { joined, msg, number, refusal, spoken, word } from '../../public/message.js';
 
 export const DEFAULT_SETTINGS = {
   smallBlind: 50,
@@ -121,8 +121,8 @@ export class Room extends BaseRoom {
   lobbyInfo() {
     const seats = this.table.seats.filter(Boolean).map((s) => { const p = this.players.get(s.id); return { name: s.name, avatar: p?.avatar, bot: !!p?.bot }; });
     const watchers = [...this.players.values()].filter((p) => !p.kicked && p.seat === null && !p.bot).length;
-    const status = this.gamePaused ? 'Spiel pausiert' : this.handRunning ? `Hand #${this.table.handNo}` : this.table.handNo ? `Pause nach Hand #${this.table.handNo}` : 'wartet auf Start';
-    return { seats, max: this.settings.maxPlayers, watchers, status };
+    const { text: status, m } = spoken(this.gamePaused ? 'Spiel pausiert' : this.handRunning ? msg`Hand #${this.table.handNo}` : this.table.handNo ? msg`Pause nach Hand #${this.table.handNo}` : 'wartet auf Start');
+    return { seats, max: this.settings.maxPlayers, watchers, status, m };
   }
   playerFields() {
     return { seat: null, bank: this.settings.startStack, buyIn: this.settings.startStack, rebuys: 0, missed: 0, leaveAfterHand: false, seen: [] };

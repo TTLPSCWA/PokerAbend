@@ -17,7 +17,7 @@ import { TurnRoom } from '../server/turn-room.js';
 import { cleanText } from '../server/security.js';
 import { shuffle } from '../server/random.js';
 import { DEFAULT_SETTINGS as POKER_DEFAULTS } from './poker/room.js';
-import { joined, msg } from '../public/message.js';
+import { joined, msg, word } from '../public/message.js';
 
 export const MAX_ANSWER = 120;      // Zeichen pro Antwort
 export const MAX_CUSTOM = 100;      // eigene Fragen des Hosts pro Raum
@@ -225,7 +225,7 @@ export class PartyRoom extends TurnRoom {
     for (const id of this.waiting(this.stage)) { const p = this.players.get(id); if (p && !p.bot && p.connected) this.sendNudge(p, null); }
   }
 
-  lobbyStatus() { return this.phase === 'playing' && this.total ? `${this.unit || 'Frage'} ${this.q + 1}/${this.total}` : super.lobbyStatus(); }
+  lobbyStatus() { return this.phase === 'playing' && this.total ? msg`${word(this.unit || 'Frage')} ${this.q + 1}/${this.total}` : super.lobbyStatus(); }
 
   // ---------- Bots ----------
   // Der Bot, der als Nächstes etwas abgeben muss (nextBot in server/bots.js fragt das für alle Partyspiele)

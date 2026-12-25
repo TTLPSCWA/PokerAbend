@@ -22,11 +22,11 @@
     const bestPts = Math.max(0, ...R.guesses.filter((g) => !g.spectator).map((g) => g.pts));
     const markers = items.map((g, i) => `<span class="sm-m ${g.pts && g.pts === bestPts && !g.spectator ? 'win' : ''} ${g.id === S.you?.id ? 'me' : ''} ${g.spectator ? 'spec' : ''}" style="left:${g.x}%;top:${44 + g.lane * 52}px;--i:${i}">
         <i aria-hidden="true">${avatarHTML(pkPlayer(S, g.id))}</i><small>${esc(pkName(S, g.id))}</small></span>`).join('');
-    const label = I18n.html`Zahlenstrahl: richtig ${pkFmt(R.answer)}${R.unit ? ' ' + R.unit : ''}; ${R.guesses.map((g) => `${pkName(S, g.id)} ${pkFmt(g.value)}`).join(', ')}`;
+    const label = I18n.html`Zahlenstrahl: richtig ${pkFmt(R.answer)}${R.unit ? ' ' + I18n.content(R.unit, R.unitEn) : ''}; ${R.guesses.map((g) => `${pkName(S, g.id)} ${pkFmt(g.value)}`).join(', ')}`;
     return I18n.html`<div class="sm-line" style="height:${height}px" role="img" aria-label="${esc(label)}">
         <div class="sm-axis"></div>
         <div class="sm-flag" style="left:${pos(R.answer)}%"><span>Richtig</span></div>${markers}</div>
-      <p class="sm-scale">${pkFmt(lo)} bis ${pkFmt(hi)}${log ? ' · logarithmische Skala, weil die Schätzungen weit auseinanderliegen' : ''}</p>`;
+      <p class="sm-scale">${I18n.html`${pkFmt(lo)} bis ${pkFmt(hi)}`}${log ? ` · ${I18n.t('logarithmische Skala, weil die Schätzungen weit auseinanderliegen')}` : ''}</p>`;
   }
 
   partyGame({

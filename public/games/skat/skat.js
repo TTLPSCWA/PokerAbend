@@ -41,7 +41,7 @@
     if (d.ramsch) return `<div class="sk-result"><h3>Ramsch</h3><p>${d.march ? `${name(S, d.march)}: ${tx('Durchmarsch', 'all tricks')}` : tx('Verloren hat', 'Loser')}: ${(d.losers || []).map((l) => name(S, l)).join(', ')}</p><ul>${rows}</ul><p class="sk-fine">${Object.entries(d.augen).map(([id, n]) => `${name(S, id)} ${n}`).join(' · ')} ${tx('Augen', 'points')}</p></div>`;
     const e = d.eval, sp = e.spitzen;
     return `<div class="sk-result"><h3>${name(S, d.declarer)} ${e.won ? tx('gewinnt', 'wins') : e.overbid ? tx('hat sich überreizt', 'overbid') : tx('verliert', 'loses')} · ${esc(gameName(d.game))}</h3>
-      <p>${d.game.type === 'null' ? '' : `${sp.mit ? tx('Mit', 'With') : tx('Ohne', 'Without')} ${sp.count} · `}${tx('Spielwert', 'Game value')} ${e.value} (${e.base} × ${e.levels}) · ${d.augen} ${tx('Augen', 'points')}${e.schneider ? ' · Schneider' : ''}${e.schwarz ? ' · ' + tx('Schwarz', 'Schwarz') : ''}${d.bock ? ' · Bock ×2' : ''}</p>
+      <p>${d.game.type === 'null' ? '' : `${sp.mit ? tx('Mit', 'With') : tx('Ohne', 'Without')} ${sp.count} · `}${tx('Spielwert', 'Game value')} ${e.value} (${e.base} × ${e.levels}) · ${I18n.count(d.augen, 'Augen', 'point|points')}${e.schneider ? ' · Schneider' : ''}${e.schwarz ? ' · ' + tx('Schwarz', 'Schwarz') : ''}${d.bock ? ' · Bock ×2' : ''}</p>
       <ul>${rows}</ul>${d.bockTriggered ? `<p class="sk-fine">${tx('Bockrunde ausgelöst: die nächsten drei Spiele zählen doppelt.', 'Bock round triggered: the next three games count double.')}</p>` : ''}</div>`;
   };
   const kit = kitGame({
@@ -70,7 +70,7 @@
       if (key !== g.key || stage !== g.stage) { key = g.key; stage = g.stage; selected.clear(); bidPick = 0; if (g.stage === 'declare') form = { type: 'suit', suit: 'c', ouvert: false, schneider: false, schwarz: false }; }
       for (const c of selected) if (!g.hand?.includes(c)) selected.delete(c);
     },
-    playerInfo: (p) => `${p.matchPoints || 0} ${tx('Punkte', 'points')} · ${p.cards || 0} ${tx('Karten', 'cards')}`,
+    playerInfo: (p) => `${I18n.count(p.matchPoints || 0, 'Punkte', 'point|points')} · ${I18n.count(p.cards || 0, 'Karten', 'card|cards')}`,
     status: (S) => S.phase === 'playing' ? `${tx('Spiel', 'Game')} ${S.g.dealNo}/${S.g.deals}${S.g.bock?.now ? ' · Bock' : ''} · ${S.g.stage === 'play' ? `${tx('Stich', 'Trick')} ${Math.min(10, Object.values(S.g.tricks).reduce((a, b) => a + b, 0) + 1)}/10` : headline(S).replace(/<[^>]+>/g, '')}` : null,
     hint(S) {
       const g = S.g, me = S.turnId === S.you?.id;
@@ -97,7 +97,7 @@
       const chips = [stageName ? W.chip('♠', stageName, g.stage === 'bid' ? 'warn' : '') : '', g.stage === 'bid' ? W.chip('⬆', `${tx('Gebot', 'Bid')} ${g.bd.value || '—'}`, 'warn') : '', g.stage === 'play' && g.game ? W.chip('★', gameName(g.game)) : '', g.open ? W.chip('👁', tx('Ouvert: offene Karten', 'Ouvert: open cards')) : '', g.bock?.now ? W.chip('✦', tx('Bockrunde', 'Bock round'), 'warn') : ''].filter(Boolean);
       return `<div class="kg-table sk-world"><header class="sk-head"><small>SKAT</small><h2>${headline(S)}</h2><p>${g.bock?.now ? tx('Bockrunde · ', 'Bock round · ') : ''}${g.bock?.left ? tx(`Noch ${g.bock.left} Bockspiele`, `${g.bock.left} Bock games left`) : ''}</p></header><div class="wk-chips sk-chips">${chips.join('')}</div>
         <section class="sk-felt" aria-label="${tx('Tischmitte', 'Table centre')}">${felt}</section>${open}
-        <ol class="sk-ledger">${inRound.map((p) => `<li class="${p.declarer ? 'decl' : ''}"><b>${name(S, p.id)}</b><span>${seatLabel(p)}${p.declarer ? ' · ' + tx('Alleinspieler', 'declarer') : ''}</span><span>${p.tricks || 0} ${tx('Stiche', 'tricks')}</span><strong>${p.matchPoints || 0}</strong></li>`).join('')}</ol></div>`;
+        <ol class="sk-ledger">${inRound.map((p) => `<li class="${p.declarer ? 'decl' : ''}"><b>${name(S, p.id)}</b><span>${seatLabel(p)}${p.declarer ? ' · ' + tx('Alleinspieler', 'declarer') : ''}</span><span>${I18n.count(p.tricks || 0, 'Stiche', 'trick|tricks')}</span><strong>${p.matchPoints || 0}</strong></li>`).join('')}</ol></div>`;
     },
     dockKey: (S) => JSON.stringify([S.phase, S.g?.key, S.g?.stage, S.g?.revision, S.g?.hand, [...selected], form, bidPick, S.turnId, S.gamePaused, commands.blocked(S)]),
     dock(S) {

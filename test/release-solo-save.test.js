@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import * as td from '../public/singleplayer/wellenwacht-logic.js';
 import * as saves from '../public/singleplayer/storage.js';
+import {i18nContext} from './i18n-harness.js';
 const source=readFileSync(new URL('../public/singleplayer/runtime.js',import.meta.url),'utf8').replace(/^import .*;\r?\n/gm,'').replace('export function mount','function mount')+'\nglobalThis.mountRuntime=mount;';
 for(const end of ['won','lost','between'])test(`Wellenwacht saves ${end} immediately when the animation stops before the one-second autosave`,()=>{
  const state=td.create({difficulty:'hard',seed:1});state.wave=end==='won'?12:1;state.active=true;state.queue=[];
@@ -11,7 +12,7 @@ for(const end of ['won','lost','between'])test(`Wellenwacht saves ${end} immedia
  const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};saves.save(storage,'wellenwacht',state);
  let callback;const node={scrollLeft:0,scrollTop:0,addEventListener(){},focus(){},textContent:'',innerHTML:''};
  const root={...node,querySelector:()=>node};
- const context=vm.createContext({sdk:{},number:{},td,saves,drawDefense(){},localStorage:storage,AbortController,performance:{now:()=>100},document:{hidden:false,activeElement:null,addEventListener(){}},window:{addEventListener(){}},ResizeObserver:class{observe(){}disconnect(){}},requestAnimationFrame:fn=>{callback=fn;return 1;},cancelAnimationFrame(){},clearInterval(){}});
+ const context=vm.createContext({I18n:i18nContext().I18n,sdk:{},number:{},td,saves,drawDefense(){},localStorage:storage,AbortController,performance:{now:()=>100},document:{hidden:false,activeElement:null,addEventListener(){}},window:{addEventListener(){}},ResizeObserver:class{observe(){}disconnect(){}},requestAnimationFrame:fn=>{callback=fn;return 1;},cancelAnimationFrame(){},clearInterval(){}});
  vm.runInContext(source,context);context.mountRuntime(root,'wellenwacht',{state,setup:false,saveStatus:'saved'},{tx:(de)=>de,esc:String,calm:()=>false,preferences:()=>''});
  assert.equal(typeof callback,'function');callback(166);
  const stored=JSON.parse(values.get(saves.key('wellenwacht'))).state;

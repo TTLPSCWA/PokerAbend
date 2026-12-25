@@ -29,7 +29,7 @@
     const list = S.players.filter((p) => p.inRound);
     return I18n.html`<ul class="wb-table" aria-label="Stirn-Zettel">${list.map((p, i) => {
       const me = p.id === S.you?.id;
-      const w = g.words?.[p.id];
+      const w = I18n.content(g.words?.[p.id], g.wordsEn?.[p.id]);
       const solved = g.solved.includes(p.id);
       const place = g.solved.indexOf(p.id) + 1;
       const turn = S.turnId === p.id && S.phase === 'playing';
@@ -170,7 +170,7 @@
       const ids = S.players.filter((p) => R.words[p.id] !== undefined);
       return I18n.html`<table class="standings wb-reveal"><thead><tr><th>Name</th><th>Begriff</th><th class="num">Fragen</th></tr></thead><tbody>${ids.map((p) => {
         const place = R.solved.indexOf(p.id) + 1;
-        return `<tr><td>${esc(p.name)}${place ? I18n.html` <small>(Platz ${place})</small>` : I18n.html(' <small>(nicht erraten)</small>')}</td><td><span class="wb-note mini">${esc(R.words[p.id])}</span></td><td class="num">${R.qs[p.id] ?? 0}</td></tr>`;
+        return `<tr><td>${esc(p.name)}${place ? I18n.html` <small>(Platz ${place})</small>` : I18n.html(' <small>(nicht erraten)</small>')}</td><td><span class="wb-note mini">${esc(I18n.content(R.words[p.id], R.wordsEn?.[p.id]))}</span></td><td class="num">${R.qs[p.id] ?? 0}</td></tr>`;
       }).join('')}</tbody></table>`;
     },
     onClick(el, S) {

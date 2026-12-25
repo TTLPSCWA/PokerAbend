@@ -28,7 +28,7 @@
     const kindNote = { 'stille-hochzeit': tx('Stille Hochzeit: Abrechnung wie ein Solo, dreifach für den Alleinspieler, ohne Sonderpunkte.', 'Silent wedding: scored like a solo, triple for the lone player, no special points.'), 'hochzeit-allein': tx('Hochzeit ohne Partner: Abrechnung wie ein Karo-Solo, dreifach, ohne Sonderpunkte.', 'Wedding without partner: scored like a diamonds solo, triple, no special points.'), solo: tx('Solo: dreifach für den Solisten, ohne Sonderpunkte.', 'Solo: triple for the soloist, no special points.') }[d.kind] || '';
     const net = d.value === 0 ? tx('Spielwert 0', 'Game value 0') : `${tx('Spielwert', 'Game value')} ${Math.abs(d.value)} ${tx('für', 'for')} ${d.value > 0 ? 'Re' : 'Kontra'}`;
     const per = Object.entries(d.per).map(([id, n]) => `<li class="${d.re.includes(id) ? 're' : 'kontra'}"><b>${name(S, id)}</b><small>${d.re.includes(id) ? 'Re' : 'Kontra'}</small><strong>${n > 0 ? '+' : ''}${n}</strong></li>`).join('');
-    return `<div class="dk-result"><h3>${win} · ${d.points.re} : ${d.points.kontra} ${tx('Augen', 'points')}</h3>
+    return `<div class="dk-result"><h3>${win} · ${d.points.re} : ${I18n.count(d.points.kontra, 'Augen', 'point|points')}</h3>
       ${rows ? `<ol class="dk-breakdown" aria-label="${tx('Punkteaufschlüsselung', 'Score breakdown')}">${rows}</ol>` : ''}
       <p>${d.specials.length ? tx('Sonderpunkte', 'Special points') + ': ' + esc(d.specials.map((x) => `${partyName(x.party)} ${messageText(x)}`).join(', ')) + ' · ' : ''}${net}${kindNote ? ' · ' + kindNote : ''}</p><ul>${per}</ul></div>`;
   };
@@ -58,7 +58,7 @@
       if (key !== g.key || stage !== g.stage) { key = g.key; stage = g.stage; selected.clear(); }
       for (const c of selected) if (!g.hand?.includes(c)) selected.delete(c);
     },
-    playerInfo: (p) => `${p.matchPoints || 0} ${tx('Punkte', 'points')} · ${p.cards || 0} ${tx('Karten', 'cards')}`,
+    playerInfo: (p) => `${I18n.count(p.matchPoints || 0, 'Punkte', 'point|points')} · ${I18n.count(p.cards || 0, 'Karten', 'card|cards')}`,
     status: (S) => S.phase === 'playing' ? `${tx('Spiel', 'Game')} ${S.g.dealNo}/${S.g.deals} · ${S.g.stage === 'play' ? `${tx('Stich', 'Trick')} ${Math.min(S.g.handSize, S.g.trickNo + 1)}/${S.g.handSize}` : headline(S).replace(/<[^>]+>/g, '')}` : null,
     hint(S) {
       const g = S.g, me = S.turnId === S.you?.id;
@@ -74,14 +74,14 @@
       if (g.stage === 'reserve') felt = `<div class="dk-reserve">${g.pos.map((id) => `<span class="${g.reserve.current === id ? 'now' : ''}"><b>${name(S, id)}</b> ${g.reserve.calls[id] ? (g.reserve.calls[id] === 'healthy' ? tx('gesund', 'healthy') : g.reserve.calls[id] === 'hochzeit' ? tx('Hochzeit', 'wedding') : soloName(g.reserve.calls[id])) : '…'}</span>`).join('')}</div>`;
       else if (g.stage === 'play') {
         const tr = g.trick.length ? g.trick : g.lastTrick?.cards || [];
-        felt = tr.length ? `<div class="dk-trick">${tr.map((p) => `<article><span>${name(S, p.id)}</span>${card(p.card, 'disabled tabindex="-1"')}</article>`).join('')}</div>${!g.trick.length && g.lastTrick ? `<p>${tx('Letzter Stich', 'Last trick')}: ${name(S, g.lastTrick.winner)} · ${g.lastTrick.points} ${tx('Augen', 'points')}</p>` : ''}` : `<p>${name(S, S.turnId)} ${tx('spielt aus', 'leads')}.</p>`;
+        felt = tr.length ? `<div class="dk-trick">${tr.map((p) => `<article><span>${name(S, p.id)}</span>${card(p.card, 'disabled tabindex="-1"')}</article>`).join('')}</div>${!g.trick.length && g.lastTrick ? `<p>${tx('Letzter Stich', 'Last trick')}: ${name(S, g.lastTrick.winner)} · ${I18n.count(g.lastTrick.points, 'Augen', 'point|points')}</p>` : ''}` : `<p>${name(S, S.turnId)} ${tx('spielt aus', 'leads')}.</p>`;
       } else felt = resultHTML(S, g.lastDeal);
       const calls = ['re', 'kontra'].filter((p) => g.levels[p]).map((p) => `<span class="dk-call ${p}">${LEVEL(p, 1)}${g.levels[p] > 1 ? ' · ' + [...Array(g.levels[p] - 1)].map((_, i) => LEVEL(p, i + 2)).join(' · ') : ''}</span>`).join('');
       const W = WorldKit, stageName = { reserve: tx('Vorbehalt', 'Reservation'), play: tx('Stichspiel', 'Trick play'), 'deal-over': tx('Abrechnung', 'Scoring') }[g.stage] || '';
       const chips = [stageName ? W.chip('♦', stageName, g.stage === 'reserve' ? 'warn' : '') : '', g.myParty ? W.chip('🔒', `${tx('Nur du siehst: ', 'Only you see: ')}${partyName(g.myParty)}`, 'good') : '', g.schweine ? W.chip('🐷', tx('Schweinchen im Spiel', 'Pigs in play'), 'warn') : ''].filter(Boolean);
       return `<div class="kg-table dk-world"><header class="dk-head"><small>DOPPELKOPF</small><h2>${headline(S)}</h2><p>${g.schweine ? tx('Schweinchen bei ', 'Pigs held by ') + name(S, g.schweine) + ' · ' : ''}${g.myParty ? tx('Du: ', 'You: ') + partyName(g.myParty) : ''}</p>${calls ? `<div class="dk-calls">${calls}</div>` : ''}</header><div class="wk-chips dk-chips">${chips.join('')}</div>
         <section class="dk-felt" aria-label="${tx('Tischmitte', 'Table centre')}">${felt}</section>
-        <ol class="dk-ledger">${inRound.map((p) => `<li class="${p.party || ''}"><b>${name(S, p.id)}</b><span>${{ Vorhand: tx('Vorhand', 'Forehand'), Mittelhand: tx('Mittelhand', 'Second'), Rückhand: tx('Rückhand', 'Third'), Geber: tx('Geber', 'Dealer') }[p.seatName] || ''}${p.party ? ' · ' + partyName(p.party) : ''}</span><span>${p.tricks || 0} ${tx('Stiche', 'tricks')}</span><strong>${p.matchPoints || 0}</strong></li>`).join('')}</ol></div>`;
+        <ol class="dk-ledger">${inRound.map((p) => `<li class="${p.party || ''}"><b>${name(S, p.id)}</b><span>${{ Vorhand: tx('Vorhand', 'Forehand'), Mittelhand: tx('Mittelhand', 'Second'), Rückhand: tx('Rückhand', 'Third'), Geber: tx('Geber', 'Dealer') }[p.seatName] || ''}${p.party ? ' · ' + partyName(p.party) : ''}</span><span>${I18n.count(p.tricks || 0, 'Stiche', 'trick|tricks')}</span><strong>${p.matchPoints || 0}</strong></li>`).join('')}</ol></div>`;
     },
     dockKey: (S) => JSON.stringify([S.phase, S.g?.key, S.g?.stage, S.g?.revision, S.g?.hand, [...selected], solo, S.turnId, S.gamePaused, commands.blocked(S)]),
     dock(S) {

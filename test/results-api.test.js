@@ -55,7 +55,7 @@ test('Bestenliste und Rangliste: unbekannte Spiele und Zeiträume fallen auf den
 
 test('Rückblicke: Suche mit Grenzen, Download als Datei, klare Meldung ohne lesbares Archiv', async (t) => {
   const asked = [], missing = Object.assign(new Error('Diesen Rückblick gibt es nicht'), { status: 404 });
-  const review = { id: 'abc', name: 'Freitag', results: [], standings: [], plan: [], teams: [], winners: [], config: { mode: 'abend', entries: [] }, roster: [] };
+  const review = { id: 'abc', name: 'Freitag', status: 'done', mode: 'abend', planned: 1, players: [{ key: 'p0', name: 'Anna' }], standings: [{ place: 1, name: 'Anna', points: 2 }], teams: [], winners: ['Anna'], stations: [{ index: 0, gameName: 'Mau-Mau', scoreLabel: 'Punkte', lowWins: true, values: [{ player: 'p0', raw: 7, points: 2 }] }] };
   const { get } = await api(t, { reviews: { list: (query) => { asked.push(query); return { items: [] }; }, get: (id) => { if (id !== 'abc') throw missing; return review; } } });
   assert.deepEqual((await get(`/api/evenings?q=${'x'.repeat(90)}&page=zwei&known=a,b`)).body, { items: [] });
   assert.deepEqual(asked, [{ query: 'x'.repeat(80), page: 1, known: ['a', 'b'] }]);
@@ -64,6 +64,7 @@ test('Rückblicke: Suche mit Grenzen, Download als Datei, klare Meldung ohne les
   const file = await get('/api/evenings/abc/export');
   assert.equal(file.headers.get('content-disposition'), 'attachment; filename="spieleabend-abc.md"');
   assert.match(file.headers.get('content-type'), /^text\/markdown/);
+  assert.equal(file.status, 200); assert.match(file.body, /^# Freitag\n[^]*\| 1 \| Anna \| 2 \|[^]*### 1\. Mau\\-Mau[^]*\| Anna \| 7 \| 2 \|/);
   const without = await api(t);
   for (const path of ['/api/evenings', '/api/evenings/abc', '/api/evenings/abc/export']) {
     const { status, body } = await without.get(path);

@@ -23,16 +23,9 @@
 // Läuft nach /core.js ($, esc, send, toast, ask, beep, socket …).
 'use strict';
 
-// Game-local language and touch corrections, loaded without modifying hub or
-// platform files. Existing German copy stays intact; user text is never scanned.
-let releaseEnglishRules = {};
+// Größere Tippflächen der Spiele am Handy
 if (typeof HTMLLinkElement !== 'undefined' && document.head?.appendChild) {
   const touch = document.createElement('link'); touch.rel = 'stylesheet'; touch.href = '/games/release-touch.css'; document.head.appendChild(touch);
-  window.gameRulesReady = import('/games/release-rules.js').then((module) => {
-    releaseEnglishRules = module.rules;
-    for (const [source, english] of Object.entries(module.copy || {})) if (!Object.hasOwn(window.EN, source)) window.EN[source] = english;
-    if (I18n.language === 'en') window.dispatchEvent(new CustomEvent('languagechange', { detail: 'en' }));
-  });
 }
 
 // EXP-F4: shared result component; also callable by non-kit games.
@@ -56,7 +49,7 @@ window.showWinnerStage = (host, state, options = {}) => {
       language: I18n.language, reduced: motionOff,
       playSound: async (event, world) => { if (world.palette) await Sound.use(world.palette); if (root.isConnected && !root.closest('[hidden]') && generation === winnerStageGeneration) await Sound.play(event, { game: state.game }); },
     });
-    if (options.poker) { const close = document.createElement('button'); close.className = 'btn btn-ghost'; close.textContent = I18n.language === 'en' ? 'Close result' : 'Ergebnis schließen'; close.onclick = () => { stage?.finish(); root.remove(); }; root.append(close); }
+    if (options.poker) { const close = document.createElement('button'); close.className = 'btn btn-ghost'; close.dataset.i18nSource = 'Ergebnis schließen'; close.textContent = I18n.t(close.dataset.i18nSource); close.onclick = () => { stage?.finish(); root.remove(); }; root.append(close); }
     return stage;
   });
 };
@@ -85,13 +78,14 @@ function fanHTML(n) {
 }
 
 const SUIT_SIGN = { c: '♣', s: '♠', h: '♥', d: '♦' };
-const RANK_DE = { T: '10', J: 'B', Q: 'D', K: 'K', A: 'A' };
+// Bube, Dame, König; auf Englisch J, Q, K
+const RANK_DE = { T: '10', J: 'B', Q: 'D', K: 'K', A: 'A' }, rankSign = (r) => (r === 'T' || I18n.language !== 'en' ? RANK_DE[r] || r : r);
 // ART-W4: offene Bildkarte (Bube/Unter, Dame/Ober, König) für die Gestaltung der Kartenwelten; nur sichtbare Karten, nie verdeckte
 const faceAttr = (c) => ('JQK'.includes(c[0]) ? ' data-face' : '');
 // Französische Karte (Mau-Mau): "Th" → 10♥
 function frenchCard(c, { cls = '', attrs = '' } = {}) {
   const red = c[1] === 'h' || c[1] === 'd';
-  const r = RANK_DE[c[0]] || c[0];
+  const r = rankSign(c[0]);
   return `<button type="button" class="kc kc-fr ${red ? 'red' : ''} ${cls}"${faceAttr(c)} ${attrs} aria-label="${esc(r + ' ' + SUIT_SIGN[c[1]])}"><span class="r">${r}</span><span class="s">${SUIT_SIGN[c[1]]}</span></button>`;
 }
 // Würfel mit Augen (3 × 3 Raster)
@@ -167,7 +161,7 @@ function kitGame(def) {
   const originalRules = Object.getOwnPropertyDescriptor(def, 'rules');
   const originalShort = Object.getOwnPropertyDescriptor(def, 'short');
   const original = (descriptor) => descriptor?.get ? descriptor.get.call(def) : descriptor?.value;
-  const english = () => I18n.language === 'en' && (!S?.variant || S.variant === 'classic') && releaseEnglishRules[def.id];
+  const english = () => I18n.language === 'en' && window.EN_RULES?.[def.id]; // auch für Varianten: Ihre eigenen Regeln stehen davor (variants.js)
   Object.defineProperty(def, 'rules', { configurable: true, get() { const text = english(); return Array.isArray(text) ? text.map((line) => `<p>${line}</p>`).join('') : original(originalRules); } });
   Object.defineProperty(def, 'short', { configurable: true, get() { const text = english(); return (Array.isArray(text) && text.slice(0, 3)) || original(originalShort); } });
   const mod = {};
@@ -188,7 +182,7 @@ function kitGame(def) {
 
   // Was „Ansehen“ zeigt: die Teile des Spiels (def.look) und die letzten Züge – alles aus dem öffentlichen Zustand
   function lookSheet(st) {
-    return { title: I18n.html`${I18n.t(def.name)} ansehen`, sections: [...(def.look?.(st) || []), { title: I18n.t('Letzte Züge'), html: lookMoves(st.moves, { detail: def.moveDetail ? (m) => def.moveDetail(m, st) : null }) }] };
+    return { title: I18n.html`${I18n.t(def.name)} ansehen`, sections: [...((st.g && def.look?.(st)) || []), { title: I18n.t('Letzte Züge'), html: lookMoves(st.moves, { detail: def.moveDetail ? (m) => def.moveDetail(m, st) : null }) }] };
   }
   mod.lookSheet = lookSheet;
   mod.words = def.words;
@@ -503,7 +497,7 @@ function kitGame(def) {
     const winners = r.winners.length ? `${r.winners.map(nameOf).join(' & ')} ${r.winners.length === 1 ? 'wins' : 'share the win'}` : 'Round complete';
     const resultTitle = esc(messageText(r, winners));
     return I18n.html`<div class="kg-over" role="dialog" aria-labelledby="kg-over-title"><div class="kg-over-card">
-      <small class="kg-over-kicker">${eveningDone ? 'Abend-Modus' : I18n.html`${RW} #${S.roundNo} vorbei`}</small>
+      <small class="kg-over-kicker">${eveningDone ? I18n.t('Abend-Modus') : I18n.html`${RW} #${S.roundNo} vorbei`}</small>
       <h2 id="kg-over-title">${eveningDone ? I18n.t('Spieleabend beendet') : resultTitle}</h2>
       <section data-result-stage></section>
       ${eveningDone ? programStandHTML(S) : ''}
@@ -601,7 +595,7 @@ function kitGame(def) {
       const t = (k, label, sub = '') => `<label class="toggle"><span>${I18n.t(label)}${sub ? `<small>${I18n.t(sub)}</small>` : ''}</span><input type="checkbox" role="switch" data-pref="${k}" ${prefs[k] ? 'checked' : ''}></label>`;
       body.innerHTML = `<div class="kg-switches">
         ${I18n.selector()}
-        ${t('marks', I18n.t('Farbsymbole auf Karten'), I18n.html`Jede Farbe hat zusätzlich eine Form: ${Object.keys(MARK_SHAPE).map((k) => `${colorMark(k)} ${MARK_NAME[k]}`).join(', ')}`)}
+        ${t('marks', I18n.t('Farbsymbole auf Karten'), I18n.html`Jede Farbe hat zusätzlich eine Form: ${Object.keys(MARK_SHAPE).map((k) => `${colorMark(k)} ${I18n.t(MARK_NAME[k])}`).join(', ')}`)}
         ${t('sound', I18n.t('Töne'), I18n.t('Karten, Würfel, „UNO!“ und ein Signal, wenn du dran bist'))}
         ${GameDesign.soundPreference()}
         ${GameDesign.scene(def.id).family === 'cards' ? GameDesign.cardPreference() : ''}
@@ -625,7 +619,7 @@ function kitGame(def) {
       body.innerHTML = I18n.html`<div class="big-actions">
           ${gamePauseButtonHTML(S)}
           ${S.phase !== 'playing' ? `<button class="btn btn-brass" data-kit="start">${ICON.play} ${S.phase === 'over' ? I18n.t('Nochmal') : S.roundNo ? I18n.html`Nächste ${RW}` : I18n.html`${RW} starten`}</button>` : ''}
-          <button class="btn btn-outline-red" data-kit="newGame" ${S.phase === 'playing' ? 'disabled title="Geht nur zwischen zwei Runden"' : ''}>Neues Spiel (Punkte auf null)</button>
+          <button class="btn btn-outline-red" data-kit="newGame" ${S.phase === 'playing' ? `disabled title="${I18n.t('Geht nur zwischen zwei Runden')}"` : ''}>Neues Spiel (Punkte auf null)</button>
         </div>
         ${programControlsHTML(S)}
         ${variantControlsHTML(S)}
@@ -685,8 +679,8 @@ function kitGame(def) {
       if (S.phase === 'playing' && S.you?.inRound && !(await ask({ title: I18n.t('Aus der Runde aussteigen?'), text: I18n.t('Deine Karten bzw. dein Spielstand in dieser Runde sind dann weg.'), ok: I18n.t('Aussteigen'), danger: true }))) return;
       send('stand');
     } else if (k === 'help') {
-      showHelp({ title: I18n.html`${I18n.t(def.name)} – kurz erklärt`, short: variantRuleLines(S)?.slice(1) || def.short || [], house: [...optionLines(), ...(def.house?.(S) || [])], more: () => openPanel('rules', true) });
-    } else if (k === 'look') openLook(lookSheet(S));
+      showHelp(() => ({ title: I18n.html`${I18n.t(def.name)} – kurz erklärt`, short: variantRuleLines(S)?.slice(1) || def.short || [], house: [...optionLines(), ...(def.house?.(S) || [])], more: () => openPanel('rules', true) }));
+    } else if (k === 'look') openLook(() => lookSheet(S));
     else if (k === 'start') send('start');
     else if (k === 'newGame') {
       if (await ask({ title: I18n.t('Neues Spiel starten?'), text: I18n.t('Alle Punkte und Siege gehen auf null. Der alte Stand kommt in den Verlauf.'), ok: I18n.t('Neues Spiel'), danger: true })) send('newGame');

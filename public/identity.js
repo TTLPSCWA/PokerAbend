@@ -2,22 +2,6 @@
 // „Ich“ → Identität & Geräte: Game-ID zeigen, zweites Gerät verbinden, alte Statistiken übernehmen.
 // Die Identität selbst steckt im signierten Cookie des Servers (HttpOnly); hier gibt es nur Anzeige und Aktionen.
 const Identity = (() => {
-  Object.assign(window.EN || (window.EN = {}), {
-    'Identität & Geräte': 'Identity & devices', 'Deine Game-ID': 'Your Game ID',
-    'Gleiche Namen sind zwei Personen: Die Game-ID unterscheidet sie. Sie bleibt, auch wenn du dich umbenennst.': 'The same name can belong to two people: the Game ID tells them apart. It stays even if you rename yourself.',
-    'Gerät verbinden': 'Connect a device', 'Erzeuge hier einen Code und gib ihn auf dem anderen Gerät ein. Er gilt 10 Minuten und nur einmal. Beide Geräte sind danach dieselbe Person.': 'Create a code here and enter it on your other device. It works once for 10 minutes. Both devices are then the same person.',
-    'Code erzeugen': 'Create code', 'Code vom anderen Gerät': 'Code from your other device', 'Verbinden': 'Connect', 'Der Code gilt noch': 'This code is valid for another',
-    'Verbunden – die Seite lädt neu.': 'Connected – the page is reloading.', 'Bitte gib den Code ein.': 'Please enter the code.',
-    'Meine alten Statistiken übernehmen': 'Take over my old statistics', 'Bisher zählte nur dein Name. Wähle einen Namen, unter dem du früher gespielt hast. Wer zuerst übernimmt, bekommt die Statistik; eine falsche Zuordnung kann die Verwaltung zurücknehmen.': 'Until now only your name counted. Pick a name you played under before. Whoever takes it first gets the statistics; the admins can undo a wrong assignment.',
-    'Liste laden': 'Load list', 'Übernehmen': 'Take over', 'Keine alten Statistiken mehr frei.': 'No old statistics left to take over.', 'Schon übernommen': 'Already taken over',
-    'Die Identität konnte nicht geladen werden.': 'The identity could not be loaded.', 'Übernommen:': 'Taken over:',
-    'Discord': 'Discord', 'Discord verknüpfen': 'Link Discord', 'Verbunden als': 'Connected as', 'Trennen': 'Disconnect', 'Überall abmelden': 'Sign out everywhere',
-    'Mit Discord verknüpfen heißt: Wer seine Cookies verliert, meldet sich wieder mit Discord an und ist dieselbe Person. Das Gruppenpasswort bleibt der Zugang zur Seite.': 'Linking Discord means: if you lose your cookies, sign in with Discord and you are the same person again. The group password stays the way into the site.',
-    'Discord-Namen übernehmen': 'Use my Discord name', 'Discord ist verknüpft.': 'Discord is linked.', 'Discord wurde getrennt.': 'Discord was disconnected.', 'Überall abgemeldet.': 'Signed out everywhere.',
-    'Die Verknüpfung wurde abgebrochen.': 'Linking was cancelled.', 'Die Verknüpfung hat nicht geklappt.': 'Linking did not work.',
-    'Dieses Discord-Konto gehört schon zu einem anderen Konto.': 'This Discord account already belongs to another account.',
-    'Dieses Gerät mit deinem bestehenden Konto zusammenführen?': 'Merge this device with your existing account?', 'Zusammenführen': 'Merge', 'Zusammengeführt – die Seite lädt neu.': 'Merged – the page is reloading.',
-  });
   const state = { gameId: null, claimed: [], discord: null };
   const profileDialog = $('#profile-dlg');
   let linkCode = null, codeTimer = null, codePending = false;
@@ -72,7 +56,7 @@ const Identity = (() => {
       linkCode = { code, expiresAt };
       if (visibleLinkPanel()) $('#p-error').textContent = '';
     } catch (error) {
-      if (visibleLinkPanel()) flash(error.message, true);
+      if (visibleLinkPanel()) flash(errorText(error), true);
     } finally {
       codePending = false;
       syncLinkCode();
@@ -85,7 +69,7 @@ const Identity = (() => {
     // Eigenes Konto und Gerätekopplung bleiben bei einem Discord-Statuswechsel gültig.
     const response = await fetch(url, options);
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || I18n.t('Die Identität konnte nicht geladen werden.'));
+    if (!response.ok) throw Object.assign(new Error(data.error || 'Die Identität konnte nicht geladen werden.'), { m: data.m });
     return data;
   }
   async function refresh() {
@@ -128,7 +112,7 @@ const Identity = (() => {
   const discordPost = async (path, body = {}) => {
     const res = await fetch('/auth/discord' + path, apiOptions('POST', body));
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || I18n.t('Die Verknüpfung hat nicht geklappt.'));
+    if (!res.ok) throw Object.assign(new Error(data.error || 'Die Verknüpfung hat nicht geklappt.'), { m: data.m });
     return data;
   };
   // Der Discord-Name wird einmal als eigener Name übernommen (Schalter aus = nie); danach ändert jeder ihn frei
@@ -164,11 +148,11 @@ const Identity = (() => {
         await refresh();
       }
       $('#p-error').textContent = '';
-    } catch (error) { flash(error.message, true); }
+    } catch (error) { flash(errorText(error), true); }
   });
   document.addEventListener('change', async (event) => {
     if (event.target.id !== 'p-discord-sync') return;
-    try { await discordPost('/profile', { sync: event.target.checked }); } catch (error) { flash(error.message, true); }
+    try { await discordPost('/profile', { sync: event.target.checked }); } catch (error) { flash(errorText(error), true); }
   });
   // Rückkehr von Discord: ?discord=linked|conflict|denied|failed
   async function discordReturn() {
@@ -180,7 +164,7 @@ const Identity = (() => {
     else if (code === 'conflict') {
       const yes = await ask({ title: I18n.t('Dieses Discord-Konto gehört schon zu einem anderen Konto.'), text: I18n.t('Dieses Gerät mit deinem bestehenden Konto zusammenführen?'), ok: I18n.t('Zusammenführen') });
       try { const r = await discordPost('/merge', { confirm: yes === true }); if (r.merged) { toast(I18n.t('Zusammengeführt – die Seite lädt neu.')); setTimeout(() => location.reload(), 700); } }
-      catch (error) { toast(error.message, true); }
+      catch (error) { toast(errorText(error), true); }
     }
   }
   document.addEventListener('keydown', (event) => {

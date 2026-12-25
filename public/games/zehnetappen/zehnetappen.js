@@ -42,7 +42,7 @@
       if (cards.length > 12) return tx('höchstens 12 Karten','At most 12 cards');
       if (ns[ns.length - 1] - ns[0] + 1 > cards.length) { for (let v = ns[0]; v <= ns[ns.length - 1]; v++) if (!ns.includes(v)) return tx(`keine Folge – ${v} fehlt`,`Not a run — ${v} is missing`); }
     }
-    if (cards.length < gr.size) return tx(`noch ${gr.size - cards.length} Karte${gr.size - cards.length === 1 ? '' : 'n'}`,`${gr.size-cards.length} more card${gr.size-cards.length===1?'':'s'} needed`);
+    if (cards.length < gr.size) return tx(`noch ${I18n.count(gr.size - cards.length, 'Karten', 'card|cards')}`, `${I18n.count(gr.size - cards.length, 'Karten', 'card|cards')} still needed`);
     if (exact && cards.length > gr.size) return tx(`genau ${gr.size} Karten`,`Exactly ${gr.size} cards`);
     return null;
   }

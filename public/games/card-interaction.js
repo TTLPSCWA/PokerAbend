@@ -2,9 +2,8 @@
 'use strict';
 window.CardInteraction=(()=>{
   const tx=I18n.content;
-  // Local to the three opt-in pilots; adding card terms does not translate other games.
-  const terms={Rot:'Red',Gelb:'Yellow',Grün:'Green',Blau:'Blue',Schwarz:'Black',Pink:'Pink',Türkis:'Teal',Orange:'Orange',Lila:'Purple',Aussetzen:'Skip',Richtungswechsel:'Reverse','plus zwei':'Draw two',Farbwahl:'Wild','plus vier':'Draw four','plus eins':'Draw one','plus fünf':'Draw five','Farbwahl plus zwei':'Wild draw two',Flip:'Flip','Alle aussetzen':'Skip all','Zieh bis Farbe':'Draw until colour','Alle ablegen':'Discard all','plus sechs':'Draw six','plus zehn':'Draw ten','Richtung plus vier':'Reverse draw four',Farbroulette:'Colour roulette','Zwei aussetzen':'Double skip','Gezieltes plus zwei':'Targeted draw two','Hände tauschen':'Swap hands','Welche Farbe soll gelten?':'Which colour should apply?'};
-  const term=(source)=>I18n.language==='en'?(terms[source]||I18n.t(source)):source;
+  /** Kartenname oder Farbe in der Sprache der Seite, mit denselben Wörtern wie in den Meldungen des Servers */
+  const term=(source)=>messageText({text:source});
   function context(S){
     const g=S.g||{},me=S.players.find((p)=>p.id===S.you?.id),partner=S.players.find((p)=>p.id===g.partner);
     const source=(p)=>p&&[p.stock,p.stockTop,p.piles,p.inRound,p.eliminated,p.laidDone];

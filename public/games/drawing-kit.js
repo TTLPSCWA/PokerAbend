@@ -60,7 +60,7 @@ function drawingGame({ id, name, short, intro }) {
     editor = document.querySelector('#kg-main .draw-editor');
     if (!editor) return;
     if (editor.dataset.bound) { paint(); return; }
-    editor.dataset.bound = 'true';
+    editor.dataset.bound = 'true'; editor.dataset.language = I18n.language;
     paint();
     editor.querySelectorAll('[data-color]').forEach((button) => button.addEventListener('click', () => {
       color = button.dataset.color;
@@ -97,15 +97,16 @@ function drawingGame({ id, name, short, intro }) {
   const reveal = (S) => {
     const G = S.g;
     if (isChain) return `<div class="draw-chains">${(G.chains || []).map((chain) => I18n.html`<details open><summary>Kette von ${esc(pkName(S, chain.owner))}</summary><ol>${chain.pages.map((page) => `<li><b>${esc(pkName(S, page.author))}</b>${page.image ? drawingHTML(page.image) : `<p>${esc(page.text || tx('Keine Beschreibung abgegeben', 'No description submitted'))}</p>`}</li>`).join('')}</ol></details>`).join('')}</div>`;
-    return `${drawingHTML(G.image)}${isGuess ? I18n.html`<h2 class="draw-solution">Gesucht: ${esc(G.prompt)}</h2><p>${(G.guessed || []).map((id) => esc(pkName(S, id))).join(', ') || tx('Niemand', 'Nobody')} hat richtig geraten.</p>` : I18n.html`<p>Gezeichnet von ${esc(pkName(S, G.artist))}</p><ol class="draw-results">${(G.results || []).map((row) => I18n.html`<li><b>${esc(row.text)}</b><span>${esc(pkName(S, row.id))} · ${row.votes} Stimmen · ${row.votes * 100} Punkte</span></li>`).join('')}</ol>`}`;
+    return `${drawingHTML(G.image)}${isGuess ? I18n.html`<h2 class="draw-solution">Gesucht: ${esc(I18n.content(G.prompt, G.promptEn))}</h2><p>${(G.guessed || []).map((id) => esc(pkName(S, id))).join(', ') || tx('Niemand', 'Nobody')} hat richtig geraten.</p>` : I18n.html`<p>Gezeichnet von ${esc(pkName(S, G.artist))}</p><ol class="draw-results">${(G.results || []).map((row) => I18n.html`<li><b>${esc(row.text)}</b><span>${esc(pkName(S, row.id))} · ${row.votes} Stimmen · ${row.votes * 100} Punkte</span></li>`).join('')}</ol>`}`;
   };
   const kit = partyGame({
     id, name, short, intro, noBots: true, rules: `<h3>${esc(name)}</h3><ul>${short.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>`,
-    terms: { unit: I18n.t('Runde'), write: isGuess ? 'Zeichnen & Raten' : 'Beiträge', waitWrite: 'arbeitet …' },
+    terms: { unit: 'Runde', write: isGuess ? 'Zeichnen & Raten' : 'Beiträge', waitWrite: 'arbeitet …' },
     custom: isChain ? null : { help: 'Eigene Zeichenbegriffe, einer pro Zeile. Nur die zeichnende Person sieht den Begriff während der Runde.', example: 'Ein schlafender Drache\nFahrrad', noun: 'Begriff', plural: 'Begriffe' },
     // Den aktiven Zeichenbereich auch bei Updates anderer Spieler stehen lassen:
     // Fokus, Scrollposition und Pointer-Capture gehören zum laufenden Entwurf.
-    keepMain: (S) => !!editor?.isConnected && currentKey(S) === draftKey && S.phase === 'playing' && S.g?.draw && (!S.g.ready || isGuess),
+    // Nur ein Sprachwechsel baut ihn neu auf, die Striche stehen in strokes.
+    keepMain: (S) => !!editor?.isConnected && (pointer !== null || editor.dataset.language === I18n.language) && currentKey(S) === draftKey && S.phase === 'playing' && S.g?.draw && (!S.g.ready || isGuess),
     hint(S) {
       const G = S.g;
       if (G.ready) return isGuess ? tx('Richtig! Warte, bis die anderen fertig sind.', 'Correct! Wait until the others are done.') : tx('Dein Beitrag ist abgegeben. Warte auf die anderen.', 'Your entry is submitted. Wait for the others.');
@@ -116,7 +117,7 @@ function drawingGame({ id, name, short, intro }) {
     question(S) {
       const G = S.g;
       if (G.stage === 'reveal') return `<div class="pk-q"><h2>${isChain ? tx('Eure Kritzelpost', 'Your doodle mail') : isGuess ? I18n.t('Auflösung') : tx('Eure Bildunterschriften', 'Your captions')}</h2></div>`;
-      return `<div class="pk-q"><h2>${G.prompt ? esc(G.prompt) : G.stage === 'vote' ? tx('Welche Bildunterschrift gefällt dir?', 'Which caption do you like?') : isChain ? I18n.html`Kritzelpost · Schritt ${G.step || 1} von ${G.steps || 1}` : isGuess ? I18n.html`${esc(pkName(S, G.artist))} zeichnet` : G.step === 1 ? tx('Eine Zeichnung entsteht', 'A drawing is taking shape') : tx('Finde eine Bildunterschrift', 'Find a caption')}</h2>${G.previous?.text ? `<p>${esc(G.previous.text)}</p>` : ''}${isGuess && G.mine && !G.ready && G.stage === 'write' ? I18n.html`<small>„${esc(G.mine)}“ ist noch nicht richtig. Versuch es erneut.</small>` : ''}</div>`;
+      return `<div class="pk-q"><h2>${G.prompt ? esc(I18n.content(G.prompt, G.promptEn)) : G.stage === 'vote' ? tx('Welche Bildunterschrift gefällt dir?', 'Which caption do you like?') : isChain ? I18n.html`Kritzelpost · Schritt ${G.step || 1} von ${G.steps || 1}` : isGuess ? I18n.html`${esc(pkName(S, G.artist))} zeichnet` : G.step === 1 ? tx('Eine Zeichnung entsteht', 'A drawing is taking shape') : tx('Finde eine Bildunterschrift', 'Find a caption')}</h2>${G.previous?.text ? `<p>${esc(G.previous.text)}</p>` : ''}${isGuess && G.mine && !G.ready && G.stage === 'write' ? I18n.html`<small>„${esc(G.mine)}“ ist noch nicht richtig. Versuch es erneut.</small>` : ''}</div>`;
     },
     board(S) {
       sync(S); const G = S.g;

@@ -96,7 +96,7 @@ function arenaStage({ id, getKit, draw, pump, release, reset, changed, state, ro
     put(labels.state, state(frame, table()));
     put(labels.clock, `${Math.max(0, Math.ceil((frame.duration - Math.max(0, frame.elapsed)) / 1000))} s`);
     for (const p of frame.bodies) {
-      const line = labels.rows.get(p.id), points = `${p.points} ${I18n.content('Pkt.', 'pts')}`;
+      const line = labels.rows.get(p.id), points = `${I18n.count(p.points, 'Pkt.', 'pt|pts')}`;
       put(line, `${p.alive ? row(p, frame) : I18n.content('aus', 'out')} · ${points}${frame.crown?.holder === p.id ? ' · ♛' : ''}`);
       line?.classList.toggle('rt-out', !p.alive);
       put(labels.strip.get(p.id), points + (p.alive ? '' : ' · ' + I18n.content('ausgeschieden', 'eliminated')));
@@ -304,7 +304,7 @@ function realtimeGame(def) {
     if (stop && !stop.dataset.bound) { stop.dataset.bound = 'true'; stop.addEventListener('click', release); }
     def.bind?.(kit.S, { canvas: stage.canvas, frame: () => stage.frame, active: stage.active, fit: stage.fit, part: stage.part, pump });
   }
-  const controls = (S) => I18n.html`<div class="rt-controls"><div class="rt-pad" role="group" aria-label="Bewegungssteuerung">${[['up', '↑', 'oben'], ['left', '←', 'links'], ['down', '↓', 'unten'], ['right', '→', 'rechts']].map(([dir, icon, label]) => I18n.html`<button class="btn rt-dir rt-${dir}" type="button" data-rt-dir="${dir}" aria-label="Nach ${label} bewegen">${icon}</button>`).join('')}<button class="btn rt-stop" type="button" data-rt-stop aria-label="Bewegung stoppen">●</button></div>${S.g?.jumping ? I18n.html('<button class="btn btn-brass rt-jump" type="button" data-rt-jump>Springen</button>') : I18n.html('<p class="rt-keyhint">Pfeiltasten / WASD<br>Richtung halten zum Bewegen</p>')}</div>`;
+  const controls = (S) => I18n.html`<div class="rt-controls"><div class="rt-pad" role="group" aria-label="Bewegungssteuerung">${[['up', '↑', 'Nach oben bewegen'], ['left', '←', 'Nach links bewegen'], ['down', '↓', 'Nach unten bewegen'], ['right', '→', 'Nach rechts bewegen']].map(([dir, icon, label]) => `<button class="btn rt-dir rt-${dir}" type="button" data-rt-dir="${dir}" aria-label="${I18n.t(label)}">${icon}</button>`).join('')}<button class="btn rt-stop" type="button" data-rt-stop aria-label="Bewegung stoppen">●</button></div>${S.g?.jumping ? I18n.html('<button class="btn btn-brass rt-jump" type="button" data-rt-jump>Springen</button>') : I18n.html('<p class="rt-keyhint">Pfeiltasten / WASD<br>Richtung halten zum Bewegen</p>')}</div>`;
   const kit = kitGame({
     id: def.id, get name(){return def.name;}, ring: false, direction: false, roundWord: I18n.t('Runde'), get short(){return def.short;}, intro: def.intro, lobby:def.lobby,
     get rules(){return def.rules || I18n.html`<h3>${uiText(def.name)}</h3><ul>${def.short.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><p>Pfeiltasten oder WASD zum Bewegen; Richtungsknöpfe am Handy halten. Leertaste oder Sprungknopf zum Springen. Bei Tabwechsel oder fehlenden Eingaben bleibt die Figur stehen; die Runde läuft weiter.</p>`;},
@@ -315,7 +315,7 @@ function realtimeGame(def) {
       stage.input(stage.mine() && socket.connected && !S.gamePaused && S.you?.inRound);
     },
     status: () => I18n.t('Alle spielen gleichzeitig'),
-    playerInfo: (p) => I18n.html`${p.pts || 0} Pkt.${p.eliminated ? ' · ausgeschieden' : ''}`,
+    playerInfo: (p) => I18n.html`${p.pts || 0} Pkt.${p.eliminated ? ` · ${I18n.t('ausgeschieden')}` : ''}`,
     hint: (S) => S.you?.inRound ? def.hint : I18n.t('Du schaust zu – beim nächsten Start kannst du mitspielen.'),
     keepMain: keepsArena,
     main(S) {

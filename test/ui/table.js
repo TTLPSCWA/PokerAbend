@@ -1,4 +1,6 @@
 // Ein Tisch mit mehreren echten Browser-Sitzungen: Gastgeber auf der Seite des Tests, jeder Gast in einem eigenen Kontext.
+import { BOTS } from '../../games/bots.js';
+import { GAMES } from '../../games/index.js';
 import { expect, login, openRoomPeer, selectGame } from './helpers.js';
 import { expectRoomAction } from './room-action.js';
 import { roomState } from './room-state.js';
@@ -23,6 +25,20 @@ export async function hostRoom(page, app, game, { name, variant, dialog, setting
   for (const difficulty of Array.isArray(bots) ? bots : Array(bots).fill()) await expectRoomAction(page, 'addBot', difficulty ? { difficulty } : {});
   if (start) { await expectRoomAction(page, 'start'); await expect.poll(async () => (await roomState(page)).phase).toBe('playing'); }
   return (await roomState(page)).code;
+}
+
+/** Voller Tisch für die langen Prüfungen, ohne Zuguhr und noch nicht gestartet: Computer, wo das Spiel welche hat, sonst weitere Browser.
+ *  Liefert { others (Seiten der Mitspieler), close() }. */
+export async function fullTable(page, app, browser, id, { name = 'Wolfgang', contextOptions } = {}) {
+  const game = GAMES[id], contexts = [], others = [], close = async () => { for (const context of contexts) await context.close(); };
+  const code = await hostRoom(page, app, id, { name, sit: ['poker', 'omaha'].includes(id) ? { seat: 0 } : true, settings: game.options?.some((o) => o.key === 'turnTime') ? { turnTime: 0 } : undefined });
+  try {
+    for (let i = 1; i < Math.max(game.minPlayers, Math.min(4, game.maxPlayers || 4)); i++) {
+      if (BOTS[id]) await expectRoomAction(page, 'addBot');
+      else { const peer = await openRoomPeer(browser, app, { code, name: 'Mitspieler ' + i, contextOptions }); contexts.push(peer.context); others.push(peer.page); }
+    }
+  } catch (error) { await close(); throw error; }
+  return { others, close };
 }
 
 /** Der Tisch sieht aus, wie er bleibt: Er ist gezeichnet, sein Erlebnis-Paket und alle Stildateien sind geladen. Vor jedem Vergleich des

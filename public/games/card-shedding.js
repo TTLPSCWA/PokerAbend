@@ -28,7 +28,7 @@ function kitSafeShedding(opts){
       const r=selected();if(r)return legal(S,r)?tx('Karte ausgewählt – „Ausspielen“ oder die Ablage wählen.','Card selected — choose “Play” or the discard pile.'):tx('Diese Karte passt gerade nicht. Wähle eine andere Karte.','This card cannot be played now. Choose another card.');
       const special=opts.specialHint?.(S,mine);if(special)return special;
       if(S.g.drawn)return S.g.playable.length?tx('Gezogene Karte auswählen und bestätigen – oder weitergeben.','Select and confirm the drawn card — or pass.'):tx('Die gezogene Karte passt nicht. Gib den Zug weiter.','The drawn card does not fit. Pass your turn.');
-      if(S.g.pending)return tx(`Zieh ${S.g.pending} Karten oder wähle eine erlaubte Antwort.`,`Draw ${S.g.pending} cards or select a permitted response.`);
+      if(S.g.pending)return tx(`Zieh ${I18n.count(S.g.pending, 'Karten', 'card|cards')} oder wähle eine erlaubte Antwort.`,`Draw ${I18n.count(S.g.pending, 'Karten', 'card|cards')} or select a permitted response.`);
       return S.g.playable.length?tx('Karte auswählen. Erst die Bestätigung spielt sie aus.','Select a card. Only confirmation plays it.'):tx('Keine Karte passt – zieh eine Karte.','No card fits — draw a card.');
     },
     main(S){
@@ -38,11 +38,11 @@ function kitSafeShedding(opts){
     dock(S,mine){
       const g=S.g,r=selected(),can=legal(S,r),hand=kit.cards().map(({card:c,key})=>opts.card(c,{cls:`${mine&&g.playable.includes(c)?'can':''} ${selectedKey===key?'sel cix-selected':''}`,attrs:`data-g="card" data-card="${esc(c)}" data-card-key="${esc(key)}" aria-pressed="${selectedKey===key}" ${mine&&g.playable.includes(c)?`data-drag="${esc(key)}"`:''} ${mine?'':'disabled'}`},S)).join('');
       let acts='';
-      if(mine&&targetFor)acts=S.players.filter((p)=>p.inRound&&p.id!==S.you.id&&!p.eliminated).map((p)=>`<button type="button" class="btn" data-g="target" data-target="${esc(p.id)}">${esc(p.name)} · ${p.cards} ${tx('Karten','cards')}</button>`).join('');
+      if(mine&&targetFor)acts=S.players.filter((p)=>p.inRound&&p.id!==S.you.id&&!p.eliminated).map((p)=>`<button type="button" class="btn" data-g="target" data-target="${esc(p.id)}">${esc(p.name)} · ${I18n.count(p.cards, 'Karten', 'card|cards')}</button>`).join('');
       else if(mine&&wishFor){const wishes=typeof opts.wishes==='function'?opts.wishes(S):opts.wishes;acts=`<div class="kg-wishes" role="group" aria-label="${esc(CardInteraction.term(opts.wishLabel))}">${wishes.map(([v,label,cls])=>`<button type="button" class="btn wish ${cls}" data-g="wish" data-wish="${v}">${I18n.t(label)}</button>`).join('')}</div>`;}
       else if(mine){
         acts=`<button type="button" class="btn btn-brass" data-g="play-selected" ${can?'':'disabled'}>${tx('Ausspielen','Play card')}</button>`;
-        acts+=g.drawn?(g.mustPlay?`<span class="hint">${tx('Gezogene Karte bestätigen','Confirm the drawn card')}</span>`:I18n.html('<button type="button" class="btn" data-g="pass">Weiter</button>')):`<button type="button" class="btn" data-g="draw" ${g.mustPlay&&!g.pending&&g.playable.length?'disabled':''}>${g.pending?tx(`${g.pending} Karten ziehen`,`Draw ${g.pending} cards`):I18n.t('Karte ziehen')}</button>`;
+        acts+=g.drawn?(g.mustPlay?`<span class="hint">${tx('Gezogene Karte bestätigen','Confirm the drawn card')}</span>`:I18n.html('<button type="button" class="btn" data-g="pass">Weiter</button>')):`<button type="button" class="btn" data-g="draw" ${g.mustPlay&&!g.pending&&g.playable.length?'disabled':''}>${g.pending?tx(`${I18n.count(g.pending, 'Karten', 'card|cards')} ziehen`,`Draw ${I18n.count(g.pending, 'Karten', 'card|cards')}`):I18n.t('Karte ziehen')}</button>`;
       }
       if(mine&&g.callNeeded&&(g.hand||[]).length===2)acts+=`<button type="button" class="btn btn-call ${callArmed?'armed':''}" data-g="call" aria-pressed="${callArmed}">${callArmed?'✓ ':''}${opts.lastWord}</button>`;
       if(mine)acts+=`<button type="button" class="btn btn-ghost" data-g="clear-selection" ${selectedKey?'':'disabled'}>${tx('Auswahl aufheben','Clear selection')}</button>`;
