@@ -25,7 +25,7 @@ const frameProblems = () => {
   return found;
 };
 
-for (const [game, bots] of [['monopoly', 3], ['spiel-des-lebens', 3], ['scotland-yard', 3], ['kronenjagd', 2], ['bomben-duell', 2], ['zahlenzoo', 2], ['huetchen', 3], ['skat', 2], ['geschenkdiebe', 2], ['schubsarena', 2]]) {
+for (const [game, bots] of [['monopoly', 3], ['spiel-des-lebens', 3], ['scotland-yard', 3], ['kronenjagd', 2], ['bomben-duell', 2], ['zahlenzoo', 2], ['huetchen', 3], ['skat', 2], ['geschenkdiebe', 2], ['schubsarena', 2], ['blackjack', 2]]) {
   test(`${game}: Schild, „?“ und Leisten verdecken in keiner Fenstergröße einen Text`, async ({ page, app }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 1280, height: 720 });

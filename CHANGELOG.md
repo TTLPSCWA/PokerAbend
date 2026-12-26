@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.40.5 – 26. Dezember 2026
+
+- **Blackjack auf kleinen Handys im Querformat:** Der Tisch füllt genau den Bildschirm. Bisher ließ sich die Seite in der Runde ein Stück nach unten schieben.
+
 ## 3.40.4 – 26. Dezember 2026
 
 - **Ergebnis am Rundenende:** Drückst du beim Ende der Runde noch auf die Leertaste oder Enter, schließt das nicht mehr gleich das Ergebnis. Bisher war es in Actionspielen wie Laser-Hüpfer und Bomben-Duell oft sofort wieder weg.

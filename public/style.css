@@ -71,8 +71,8 @@ button:disabled { cursor: default; }
 [hidden] { display: none !important; }
 .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 .ico.fill { fill: currentColor; stroke: none; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-#say { top: 0; } /* ohne Platz läge er unter der Seite, und jeder Spieltisch bekäme eine Bildlaufleiste */
+/* fixed statt absolute: So macht ein Vorlesetext die Seite nie höher oder breiter. Sonst bekäme sie eine Bildlaufleiste, unter der nichts ist. */
+.sr-only { position: fixed; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #skip { position: fixed; left: 8px; top: 8px; z-index: 100; padding: 10px 16px; border: 0; border-radius: var(--r-m); background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; }
 #skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 

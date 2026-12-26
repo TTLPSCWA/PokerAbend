@@ -1031,6 +1031,14 @@ Beim Nachstellen fielen weitere auf:
 - **Warum die Bildlaufleiste nicht auffiel:** Die Testbrowser blenden solche Leisten aus, und gemessen wurde nur die Breite. Der Rahmentest und der wöchentliche Lauf messen jetzt auch die Höhe der Seite am Tisch. Mit dem alten Stand rot, jetzt in 16 Spielen und 16 Fenstergrößen grün.
 - **Der Schutz aus RF-18 bleibt:** Eine gehaltene Taste und eine, die noch dem alten Knopf galt, lösen weiterhin nichts aus.
 
+### Nachlauf 3.40.5
+
+- **Volle CI zu 3.40.4:** [Lauf 51898572136](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51898572136) auf `c228398`, grün. 3.157 Node-Tests, 2.307 Browser-Tests, 1.501 übersprungen, kein zweiter Versuch. Abdeckung 99,30 % der Zeilen, 94,59 % der Zweige.
+- **Langzeitlauf zu 3.40.4:** [Lauf 51898571144](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51898571144), rot. Alle Node-Tests grün, im Browser 1.350 von 1.354. Die vier sind zwei Fälle, je einmal am Rechner und am Handy:
+  - **Blackjack bei 640 × 360 (QC-F-1280, alt):** Der neue Höhentest fand einen Vorlesetext in der Aktionsleiste, der die Seite 14 px höher machte als das Fenster. Vorlesetexte liegen jetzt grundsätzlich außerhalb der Seite, damit fällt diese Fehlerart weg.
+  - **Wer bin ich? auf Englisch (QC-F-1281, nur der Test):** Der Sprach-Rundgang beanstandete „Igel“ und „Krokodil“. In „Gegenseitig“ füllt der Computer leere Zettel mit Absicht auf Deutsch, eine Übersetzung würde verraten, welcher von ihm ist. Das weiß die Messung jetzt.
+- **Vor dem Push:** Schneller Lauf 2.898 von 2.898, Rahmentest in 11 Spielen auf beiden Geräteprofilen, Barrierefreiheit in sechs Spielen mit Vorlesetexten 35 von 35, Sprach-Rundgang mit demselben Startwert 4 von 4.
+
 ### Nicht geprüft
 
 Echtes iOS-Safari, Bildschirmtastatur und Screenreader. Der Weg über das echte Discord. Windows. Ein echter Stromausfall. Firefox und WebKit laufen vollständig nur in der CI.

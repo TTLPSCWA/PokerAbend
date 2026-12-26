@@ -5,6 +5,7 @@ import { TERRITORIES } from '../../games/gebietskampf/map.js';
 import { GAMES, SINGLEPLAYER_GAMES } from '../../games/index.js';
 import { decide } from '../../games/luegenbaron/bot.js';
 import { PLACEHOLDERS } from '../../games/party-room.js';
+import { CATALOG } from '../../games/wer-bin-ich/room.js';
 import { foreign, germanWords, QUESTION_NAMES } from '../german.js';
 import { i18nContext } from '../i18n-harness.js';
 
@@ -20,6 +21,7 @@ export const STAYS_GERMAN = {
   schaetzmeister: [/^Source: .*/gu, ...QUESTION_NAMES], // Name der Quelle, Berge und Sender
   schlagfertig: [...PLACEHOLDERS, ...QUESTION_NAMES], werhatdasgesagt: PLACEHOLDERS, // Antworten der Computer: Eine mitgeschickte Übersetzung würde verraten, von wem sie sind
   gebietskampf: TERRITORIES.map((t) => t.name), // Orte der erfundenen Karte
+  'wer-bin-ich': [new RegExp(`(?<!\\p{L})(?:${CATALOG.tiere.words.join('|')})(?!\\p{L})`, 'gu')], // was der Computer auf leere Zettel schreibt: Eine Übersetzung würde verraten, welcher von ihm ist
   luegenbaron: JSON.parse(readFileSync(new URL('../../games/luegenbaron/facts.json', import.meta.url), 'utf8')).flatMap(({ quelle, truth }) => [quelle.title, ...(truth.de === truth.en ? [truth.en] : [])]) // Quellen und Lösungen wie „Cassini“
     .concat(['name', 'place', 'thing'].flatMap((type) => Array.from({ length: 30 }, (_, i) => decide({ stage: 'write', type }, 'bot', 'easy', () => 0, i).args[0])).filter(({ text, textEn }) => text === textEn).map(({ text }) => text)), // Lügen der Computer wie „Chile“
   'monopoly-deal': ['Deal Breaker', 'Just Say No', 'Sly Deal', 'Forced Deal', 'Debt Collector', 'It\'s My Birthday', 'Pass Go', 'Double the Rent'], // so heißen die Aktionskarten in jeder Sprache
