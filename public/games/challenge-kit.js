@@ -41,7 +41,7 @@ function challengeGame(def){
     if(kind==='crates')action({action:'cell',cell:Math.floor(y*f.rows)*f.cols+Math.floor(x*f.cols)});
     if(kind==='words'){if(y>=5/6)return;const i=Math.floor(y*1.2*f.size)*f.size+Math.floor(x*f.size),last=selection.at(-1);if(selection.includes(i)||last!==undefined&&(Math.abs(i%f.size-last%f.size)>1||Math.abs(Math.floor(i/f.size)-Math.floor(last/f.size))>1))selection=[];selection.push(i);document.querySelector('#ch-word').value=selection.map(i=>f.board[i]).join('');}
    });}
-   const form=document.querySelector('#kg .ch-word-form');if(form&&!form.dataset.bound){form.dataset.bound='1';form.addEventListener('submit',async e=>{e.preventDefault();const input=form.querySelector('input'),r=await action({action:'word',word:input.value});if(r?.ok){input.value='';selection=[];}});}
+   const form=document.querySelector('#kg .ch-word-form');if(form&&!form.dataset.bound){form.dataset.bound='1';form.addEventListener('submit',async e=>{e.preventDefault();const word=form.querySelector('input').value.trim(),r=await action({action:'word',word}),input=document.querySelector('#ch-word');if(r?.ok){clearSent(input,word);selection=selection.slice(word.length);}});}
    const button=document.querySelector('[data-ch-hold]');if(button&&!button.dataset.bound){button.dataset.bound='1';button.addEventListener('pointerdown',e=>{if(!active())return;e.preventDefault();button.setPointerCapture(e.pointerId);hold(true);pump(true);});for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,()=>{release();pump(true);});}
   }
  });

@@ -250,7 +250,7 @@ function kitGame(def) {
   const WIDE = matchMedia('(min-width: 900px) and (min-height: 620px)');
   on(WIDE, 'change', () => { if (isMine()) render(); });
   const FINE = matchMedia('(pointer: fine)');
-  let dockKeyPrev = null, ownKeyPrev = null; // Schlüssel der zuletzt gezeichneten Aktionsleiste: ganz und nur der Teil des Spiels (dockKey)
+  let dockKeyPrev = null, ownKeyPrev = null; // Schlüssel der zuletzt gezeichneten Aktionsleiste: ganz und nur der Teil des Spiels in dieser Runde (dockKey)
   let mainSource = null; // zuletzt gezeichneter Tisch (steadyMain)
   let pickedPrev = new Set(); // CARD-UX-01: zuletzt gezeichnete Auswahl (Kartenschlüssel)
   let resultFresh = false;
@@ -410,9 +410,9 @@ function kitGame(def) {
 
     // Aktionsleiste
     let reveal = null;
-    const baseDockKey = def.dockKey ? def.dockKey(S, myTurn) : null;
+    const ownDockKey = def.dockKey?.(S, myTurn) ?? null, baseDockKey = ownDockKey === null ? null : `${S.roundNo}|${ownDockKey}`;
     // Platz nehmen, starten und zuschauen zeichnet der Baukasten für alle Spiele selbst (dockHTML): Was dort vorkommt, gehört immer zum Schlüssel
-    const dkey = baseDockKey === null ? null : [baseDockKey, S.phase, S.roundNo, S.you?.playing, S.you?.inRound, S.you?.isHost, seatedCount(), S.minPlayers, S.maxPlayers, S.partyProgram?.status, S.partyProgram?.index].join('|');
+    const dkey = baseDockKey === null ? null : [baseDockKey, S.phase, S.you?.playing, S.you?.inRound, S.you?.isHost, seatedCount(), S.minPlayers, S.maxPlayers, S.partyProgram?.status, S.partyProgram?.index].join('|');
     if (dkey === null || dkey !== dockKeyPrev || !$('#kg-dock').firstChild) {
       // Setzt sich jemand dazu oder wechselt die Sprache, fragt das Spiel noch dasselbe: Halb getippter Text zieht dann ins neue Feld um
       const typed = baseDockKey !== null && baseDockKey === ownKeyPrev ? $$('#kg-dock :is(input, textarea)[id]').filter((el) => !/checkbox|radio|range/.test(el.type) && el.value !== el.defaultValue) : [];
@@ -776,7 +776,7 @@ function kitGame(def) {
   }
 
   Object.assign(mod, {
-    onHide() { closeView(); xp?.leave?.(); return def.onHide?.(); }, // ein Promise lässt den Platz bis dahin besetzt (parkRoom)
+    onHide() { closeView(); xp?.leave?.(); def.onHide?.(); },
     show() {
       openView(); mount(); xp?.enter(); render();
       if (def.intro) setTimeout(() => { if (isMine() && !$('#dlg').open) showIntro(def.id, def.name, def.intro); }, 400);

@@ -58,12 +58,16 @@ for (const [index, id] of Object.keys(GAMES).entries()) if (selection('RELEASE_G
   await backAtTable(page);
   await page.evaluate(() => { for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close(); I18n.select('de'); });
   // In der gemeinsamen Pause verändert sich nichts mehr, der Vergleich mit einer frisch geladenen Seite ist also fair. Nach dem Ende einer Runde ruht der Tisch ohnehin
-  await expect.poll(() => page.evaluate(async () => {
-    if (lastState.gamePaused || !(lastState.phase === 'playing' || lastState.started)) return true;
-    await request('gamePause', { paused: true });
-    return false;
-  }), { message: 'Tisch ruht', timeout: 20_000 }).toBe(true);
-  await page.waitForTimeout(600); // bewusst: Was noch unterwegs war, ist jetzt da
+  // Dreimal nacheinander: Der letzte Klick von oben kann noch unterwegs sein und gleich die nächste Runde starten
+  let resting = 0;
+  await expect.poll(async () => {
+    resting = await page.evaluate(async () => {
+      if (lastState.gamePaused || !(lastState.phase === 'playing' || lastState.started)) return true;
+      await request('gamePause', { paused: true });
+      return false;
+    }) ? resting + 1 : 0;
+    return resting;
+  }, { message: 'Tisch ruht', intervals: [300], timeout: 20_000 }).toBeGreaterThanOrEqual(3);
   const before = await shown(page);
   await page.reload(); await backAtTable(page);
   await expect.poll(() => shown(page)).toEqual(before);

@@ -33,6 +33,35 @@ test('Platz behalten: der Spieler ist offline, der Tisch bleibt auffindbar, mit 
   await until(() => a.state?.players.find((p) => p.name === 'Ben')?.connected === true);
 });
 
+test('Direkt an einen anderen Tisch, ohne sich abzumelden: Am ersten bleibt kein besetzter Platz zurück', async () => {
+  for (const [how, next] of [['eröffnen', { event: 'create', data: { game: 'kniffel', name: 'Ben' } }], ['beitreten', { event: 'join', data: { name: 'Ben' } }]]) {
+    const { cs: [a, b], joins } = await table(), ben = () => a.state?.players.find((p) => p.name === 'Ben');
+    if (next.event === 'join') next.data.code = (await client().ask('create', { game: 'kniffel', name: 'Cara' })).code;
+    await until(() => ben()?.connected);
+    assert.ok((await b.ask(next.event, next.data)).ok, how);
+    await until(() => ben()?.connected === false);
+    assert.equal(b.state.game, 'kniffel', `${how}: Er sieht nur noch den neuen Tisch`);
+    assert.equal((await peek(client(), joins[1])).found, true, 'zurück geht es mit „Weiterspielen“');
+    b.disconnect(); await a.ask('leave');
+  }
+});
+
+// Beim Poker führt das Spiel den Entfernten bis zum Ende der Hand mit, bei Mau-Mau ist er gleich weg
+for (const game of ['poker', 'maumau']) test(`Vom Tisch entfernt (${game}): Man erfährt es sofort und bekommt von dort nichts mehr, auch an einem anderen Tisch nicht`, async () => {
+  const [a, b, c] = ['Anna', 'Ben', 'Cara'].map(() => client()), { code } = await a.ask('create', { game, name: 'Anna', settings: game === 'poker' ? { autoNext: false, turnTime: 0 } : {} });
+  await b.ask('join', { code, name: 'Ben' }); await c.ask('join', { code, name: 'Cara' });
+  for (const [seat, player] of [a, b, c].entries()) assert.ok((await player.ask('sit', { seat })).ok);
+  assert.ok((await a.ask('start')).ok); await until(() => (game === 'poker' ? b.state?.hand : b.state?.phase === 'playing'));
+  const heard = []; for (const event of ['kicked', 'closed']) b.on(event, () => heard.push(event)); b.on('state', (state) => heard.push(state.game));
+  assert.ok((await a.ask('kick', { id: b.state.you.id })).ok);
+  assert.ok((await a.ask('unlisted', { value: true })).ok); await until(() => c.state.unlisted);
+  assert.ok((await b.ask('create', { game: 'kniffel', name: 'Ben' })).ok);
+  assert.deepEqual(heard, ['kicked', 'kniffel']);
+  assert.ok((await a.ask('closeTable')).ok);
+  assert.ok((await b.ask('sit')).ok, 'sein neuer Platz bleibt');
+  assert.deepEqual([...new Set(heard)], ['kicked', 'kniffel']);
+});
+
 test('Tisch verlassen ohne laufende Runde: Platz ist frei, Tisch bleibt für die anderen', async () => {
   const { cs: [a, b], code, joins } = await table();
   const r = await b.ask('leave');

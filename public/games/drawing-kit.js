@@ -130,10 +130,15 @@ function drawingGame({ id, name, short, intro }) {
       const G = S.g;
       if (G.draw && (!G.ready || isGuess)) return isGuess ? I18n.html('<span class="waiting">Deine Zeichnung wird automatisch geteilt.</span>') : I18n.html('<button class="btn btn-brass" data-g="draw-done">Zeichnung abgeben</button>');
       if (!G.canWrite || G.ready) return '';
-      return pkForm({ kind: 'answer', label: isGuess ? tx('Deine Vermutung', 'Your guess') : tx('Dein Text', 'Your text'), placeholder: isGuess ? tx('Welcher Begriff ist das?', 'Which word is this?') : tx('Dein Begriff oder deine Beschreibung', 'Your word or description'), value: isGuess ? '' : G.mine || '', button: isGuess ? tx('Raten', 'Guess') : tx('Abgeben', 'Submit'), counter: !isGuess });
+      return pkForm({ kind: isGuess ? 'keep' : 'answer', label: isGuess ? tx('Deine Vermutung', 'Your guess') : tx('Dein Text', 'Your text'), placeholder: isGuess ? tx('Welcher Begriff ist das?', 'Which word is this?') : tx('Dein Begriff oder deine Beschreibung', 'Your word or description'), value: isGuess ? '' : G.mine || '', button: isGuess ? tx('Raten', 'Guess') : tx('Abgeben', 'Submit'), counter: !isGuess });
     },
-    dockState: (S) => { const G = S.g || {}; return `${G.key}|${G.canWrite}|${G.draw}|${G.ready}|${G.mine || ''}`; },
-    submit: (_kind, text) => send('answer', { key: lastState.g.key, text }),
+    // Beim Raten bleibt das Feld stehen, sonst ginge am Handy nach jeder falschen Vermutung die Bildschirmtastatur zu
+    dockState: (S) => { const G = S.g || {}; return `${G.key}|${G.canWrite}|${G.draw}|${G.ready}|${isGuess ? '' : G.mine || ''}`; },
+    async submit(_kind, text) {
+      const r = await send('answer', { key: lastState.g.key, text });
+      if (r?.ok && isGuess) clearSent($('#pk-in'), text);
+      return r;
+    },
     onClick(el, S) {
       if (el.dataset.g === 'draw-done') flush(true);
       if (el.dataset.g === 'draw-vote') send('vote', { key: S.g.key, choice: Number(el.dataset.choice) });

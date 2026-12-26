@@ -3,7 +3,8 @@
 //   id, name, rules (HTML), short (Kurzregeln), intro, terms: { unit: 'Frage', write: 'Schätzen', vote: 'Abstimmen', waitWrite: 'schätzt …', waitVote: 'stimmt ab …' }
 //   hint(S) → ein Satz für die aktuelle Stufe, question(S) → HTML Fragekarte, board(S) → Mitte in Schreib-/Abstimmstufe, reveal(S) → Mitte in der Auflösung,
 //   writeForm(S) / voteDock(S) → HTML der Eingabe in der Aktionsleiste (pkForm), dockState(S) → was sich in der Eingabe ändern kann (z. B. die eigene Antwort),
-//   submit(kind, text, form) → sendet die Eingabe (Promise), onClick(el, S) für eigene data-g-Knöpfe,
+//   submit(kind, text, form) → sendet die Eingabe (Promise). Mit kind „keep“ bleibt das Feld danach offen, etwa beim Raten,
+//   onClick(el, S) für eigene data-g-Knöpfe,
 //   custom: { help (HTML), example } → Feld „Eigene Fragen“ im Host-Menü
 // Alles, was Spieler eingeben, wird hier und im Spiel mit esc() als Text ausgegeben – nie als HTML.
 // Läuft nach /core.js und /games/kit.js.
@@ -125,7 +126,7 @@ function partyGame(def) {
   const kit = kitGame({
     id: def.id, get name(){return def.name;}, get rules(){return def.rules;}, get short(){return def.short;}, intro: def.intro,
     lobby: def.lobby,
-    keepMain: def.keepMain, noBots: def.noBots, onHide: def.onHide,
+    keepMain: def.keepMain, noBots: def.noBots,
     roundWord: 'Partie', direction: false, ring: false,
     look: (S) => (S.g?.past || []).length ? [{ title: I18n.t('Frühere Runden'), note: I18n.t('Die Auflösungen der Fragen davor.'), html: (S.g.past || []).slice().reverse().map((p) => I18n.html`<details><summary>Frage ${p.q}</summary>${def.reveal({ ...S, g: { ...S.g, ...p, stage: 'reveal' } })}</details>`).join('') }] : [],
     house: () => [],

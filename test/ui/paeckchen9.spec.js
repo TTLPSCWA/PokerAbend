@@ -98,8 +98,13 @@ test('Monopoly: Ein neues Fenster löst das offene ab. Getipptes und Angekreuzte
   await target.selectOption({ index: 1 });
   const partner = await target.inputValue(), wanted = page.locator('[data-mo-trade="take"]').last(), field = await wanted.getAttribute('value');
   await wanted.check(); await page.locator('#mo-give-money').fill('70');
+  // Inzwischen gehört der anderen Seite noch etwas, das in der Liste davor steht: Der Haken bleibt bei seinem Grundstück
+  await page.evaluate(({ partner, field }) => { const S = structuredClone(lastState), owned = S.g.owned; owned[Object.keys(owned).find((i) => !owned[i].owner && Number(i) < Number(field))].owner = partner; current.onState(S); }, { partner, field });
+  const count = await page.locator('[data-mo-trade="take"]').count();
   await language('de'); await expect(dialog).toContainText('Handel anbieten');
-  await expect(target).toHaveValue(partner); await expect(page.locator(`[data-mo-trade="take"][value="${field}"]`)).toBeChecked(); await expect(page.locator('#mo-give-money')).toHaveValue('70');
+  await expect(page.locator('[data-mo-trade="take"]')).toHaveCount(count + 1);
+  expect(await page.locator('[data-mo-trade]:checked').evaluateAll((all) => all.map((el) => [el.dataset.moTrade, el.value]))).toEqual([['take', field]]);
+  await expect(target).toHaveValue(partner); await expect(page.locator('#mo-give-money')).toHaveValue('70');
 });
 
 test('Monopoly: eigenes Brett sicher speichern, auswählen, starten und nach Neuladen behalten', async ({ page, app }) => {

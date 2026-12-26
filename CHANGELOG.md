@@ -2,6 +2,15 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.40.3 – 26. Dezember 2026
+
+- **Pfeilfieber und Sortierstation:** Gehst du mitten in der Runde auf die Startseite, wird dein Platz wieder sofort frei, und niemand wartet auf dich. Bist du vor dem Ende der Zeit zurück, spielst du weiter, sonst zählt die Runde null Punkte. Seit 3.40.0 konnte der Platz besetzt bleiben, obwohl du schon an einem anderen Tisch warst.
+- **Wer bin ich?:** Auf selbst geschriebenen Zetteln zählen kleine Unterschiede wieder von allein, zum Beispiel „Elefant“ für „Elefanten“. Ein Tipp nur aus Satzzeichen gilt nie als richtig.
+- **Malen & Raten am Handy:** Nach einer falschen Vermutung bleibt die Bildschirmtastatur offen.
+- **Wortjagd:** Ein angenommenes Wort verschwindet immer aus dem Feld. Was du inzwischen weitertippst, bleibt stehen.
+- **Poker und Omaha am Handy:** „Du bist dran“ wirft keinen Schatten mehr auf deine Karten.
+- **Vom Tisch entfernt:** Wer mitten in einer Pokerhand entfernt wird, erfährt es sofort. Bisher stand das Bild danach still. Und wer sich gleich an einen anderen Tisch setzt, bleibt dort, auch wenn der erste schließt.
+
 ## 3.40.2 – 25. Dezember 2026
 
 - **Blackjack in Safari:** Tippst du deinen Einsatz und drückst gleich auf „Setzen“, gilt schon der erste Klick.

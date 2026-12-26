@@ -163,6 +163,11 @@ async function send(event, data = {}) {
   else if (!r?.ok) toastFailure(r);
   return r;
 }
+/** Nach der Zusage: Abgeschickter Text verschwindet aus dem Feld, inzwischen Weitergetipptes bleibt. Das Feld vorher frisch suchen, es kann ein neues sein. */
+function clearSent(field, text) {
+  const now = field?.value.trimStart();
+  if (now?.startsWith(text)) field.value = now.slice(text.length).trimStart();
+}
 
 // Kleine Symbole als Inline-SVG – nur wo sie Bedeutung tragen
 const svg = (d, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -178,6 +183,7 @@ const ICON = {
 // <dialog> hält den Fokus im Dialog, Esc schließt. Ergebnis: false, true oder der eingegebene Wert.
 // cancel/cancelValue: eigener Text für den linken Knopf; wer ihn drückt, bekommt cancelValue (Esc bleibt „nichts tun“).
 // content() liefert alles, auch noch einmal nach einem Sprachwechsel bei offener Frage. Dann ändern sich nur die Texte.
+let questions = 0;
 function ask(content) {
   const first = content(), { danger = false, input = null, cancelValue } = first;
   if (!danger && !input && prefs.confirmations === false) return Promise.resolve(true); // V2-15: Alltagsbestätigungen abschaltbar; Gefährliches fragt immer
@@ -205,12 +211,16 @@ function ask(content) {
     if (field) { field.setAttribute('aria-label', words.label || I18n.t(title)); if (words.placeholder) field.placeholder = words.placeholder; }
   };
   fill(first); filled.set(d, () => fill(content()));
+  const number = ++questions;
   return new Promise((res) => {
     d.returnValue = '';
-    d.addEventListener('close', () => {
-      if (d.returnValue === 'ok') res(field && !field.readOnly ? field.value : true);
-      else res(d.returnValue === 'cancel' && cancelValue !== undefined ? cancelValue : false);
-    }, { once: true });
+    d.addEventListener('close', function closed() {
+      const newest = number === questions;
+      if (newest && d.open) return; // „close“ der vorigen Frage. Es kommt erst an, wenn diese hier schon offen ist
+      d.removeEventListener('close', closed);
+      if (newest && d.returnValue === 'ok') res(field && !field.readOnly ? field.value : true);
+      else res(newest && d.returnValue === 'cancel' && cancelValue !== undefined ? cancelValue : false);
+    });
     d.showModal();
     if (field && !field.readOnly) { field.focus(); field.select(); }
     else if (field) { okBtn.focus(); field.select(); }
@@ -247,15 +257,17 @@ function dialogElement(id, { className = 'dlg', labelledby = '', closeOn = '', s
 // Fenster, deren Inhalt beim Öffnen aus dem Spielstand entsteht: „Kurz erklärt“ und „Ansehen“. Wechselt bei offenem Fenster die Sprache
 // (etwa in einem zweiten Tab), wird es neu gefüllt. fill() schreibt den Inhalt, focus nennt den Knopf, der den Fokus bekommt.
 const filled = new Map();
-/** Ein offenes Fenster neu füllen und behalten, was angekreuzt oder in Felder ohne id getippt ist (die mit id stellt languagechange wieder her) */
+/** Ein offenes Fenster neu füllen und behalten, was angekreuzt oder in Felder ohne id getippt ist (die mit id stellt languagechange wieder her).
+ *  Felder erkennt es an ihren data-Angaben und Haken auch an ihrem Wert, denn der Stand kann neuer sein: Dann steht an derselben Stelle etwas anderes. */
 function keepChoices(dialog, refill) {
-  const fields = () => [...dialog.querySelectorAll('input:not([id]), textarea:not([id])')], before = fields().map(({ checked, value }) => ({ checked, value }));
+  const tick = (el) => /checkbox|radio/.test(el.type), fields = () => [...dialog.querySelectorAll('input:not([id]), textarea:not([id])')].map((el) => [JSON.stringify([el.dataset, tick(el) && el.value]), el]);
+  const before = new Map(fields().map(([key, { checked, value }]) => [key, { checked, value }]));
   refill();
-  fields().forEach((el, i) => {
-    const { checked, value } = before[i] || el;
+  for (const [key, el] of fields()) {
+    const { checked, value } = before.get(key) || el;
     if (el.checked !== checked) { el.checked = checked; el.dispatchEvent(new Event('change', { bubbles: true })); }
-    else if (!/checkbox|radio/.test(el.type)) el.value = value;
-  });
+    else if (!tick(el)) el.value = value;
+  }
 }
 function openFilled(d, fill, focus) {
   filled.set(d, () => { fill(); d.querySelector(focus).focus(); });
@@ -530,13 +542,12 @@ function lookMoves(moves, { filter = null, n = 10, detail = null } = {}) {
 // Home-Knopf oben links in jedem Spiel: Startseite mit Platz behalten, oder den Tisch ganz verlassen
 const homeButtonHTML = () => I18n.html`<button class="home-btn" data-home="open" title="Zur Startseite" aria-label="Zur Startseite">${svg('<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>')}<span>Start</span></button>`;
 // Platz behalten: der Server behandelt uns wie bei einem Verbindungsabbruch (Zug-Timer, Pause), der Tisch steht unter „Weiterspielen“
-// onHide() liefert ein Promise, wenn das Spiel erst noch etwas abgibt (Zeitspiele): So lange bleibt der Platz besetzt.
 function parkRoom() {
   if (!session || parked) return;
   parked = true;
-  const { code } = session, park = () => { if (parked && session?.code === code) socket.emit('park', {}); }, finished = current?.onHide?.();
+  current?.onHide?.();
   announce('');
-  if (finished) finished.then(park); else park();
+  socket.emit('park', {}); // sofort: Der nächste Klick eröffnet vielleicht schon einen anderen Tisch
   showHub();
 }
 // Tisch endgültig verlassen: Token vergessen, Server räumt die Runde auf (und schließt den Raum, wenn niemand mehr da ist)

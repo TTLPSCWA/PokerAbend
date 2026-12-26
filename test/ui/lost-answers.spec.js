@@ -1,8 +1,8 @@
 // RF-15: Die Verbindung reißt im ungünstigsten Moment ab. Niemand landet auf einer leeren Seite, verliert seinen Platz oder steht vor toten Knöpfen.
-import { test, expect, login } from './helpers.js';
+import { test, expect, expectRoomAction, login } from './helpers.js';
 import { badLine, reconnectFast } from './bad-line.js';
-import { hostRoom } from './table.js';
-import { latestFrame, recordFrames } from './arena-input.js';
+import { hostRoom, inGame, openTable, watch } from './table.js';
+import { latestFrame, recordFrames, tapCell } from './arena-input.js';
 
 test.use({ expectedErrors: /WebSocket/ });
 const atTable = (page) => expect.poll(() => page.evaluate(() => typeof socket !== 'undefined' && socket.connected && !!session && !parked && !!lastState && !document.querySelector('#game-root').hidden)).toBe(true);
@@ -124,21 +124,102 @@ test('Trennt der Server nach zu vielen Anfragen, verbindet sich die Seite wieder
   await expect.poll(() => page.evaluate(() => [lastState.you.playing, lastState.phase])).toEqual([true, 'playing']);
 });
 
-test('Zeitspiel auf der Startseite: Wer rechtzeitig zurück ist, spielt weiter, sonst gibt die Seite am Ende genau einmal ab', async ({ page, app }) => {
+const outgoing = (page) => page.evaluate(() => { window.__sent = []; socket.onAnyOutgoing((event) => window.__sent.push(event)); });
+const sent = (page, event) => page.evaluate((event) => window.__sent.filter((x) => x === event).length, event);
+const playTimeOver = (page) => expect.poll(() => page.evaluate(() => gameNow(lastState) - lastState.g.t0 - lastState.g.playMs), { timeout: 30_000, message: 'die Spielzeit ist um' }).toBeGreaterThan(1500);
+
+test('Zeitspiel auf der Startseite: Der Platz ist sofort frei, und nach dem Ende der Zeit geht von dort nichts hinaus', async ({ page, app }) => {
   await hostRoom(page, app, 'pfeilfieber', { name: 'Anna', bots: 1, start: true, settings: { writeSecs: 15, rounds: 1 } });
-  await expect.poll(() => page.evaluate(() => lastState.g?.stage)).toBe('write');
-  await page.evaluate(() => { window.__sent = []; window.__solo = []; const emit = socket.emit; socket.emit = function (event, data, cb) { window.__sent.push(event); return emit.call(this, event, data, event === 'solo' ? (r) => { window.__solo.push(r?.ok === true); cb(r); } : cb); }; });
-  const sent = (event) => page.evaluate((event) => window.__sent.filter((x) => x === event).length, event);
+  await expect.poll(() => page.evaluate(() => lastState.g?.stage)).toBe('write'); await outgoing(page);
   await page.goBack(); await expect(page.locator('#hub')).toBeVisible();
-  await page.goForward(); await expect(page.locator('#so-area')).toBeVisible();
-  expect(await sent('solo'), 'kurz weg: nichts abgegeben').toBe(0);
-  await page.goBack(); await expect(page.locator('#hub')).toBeVisible();
-  expect(await sent('park'), 'bis zum Ende der Spielzeit bleibt der Platz besetzt').toBe(0);
-  await expect.poll(() => sent('park'), { timeout: 25_000 }).toBe(1);
-  expect(await page.evaluate(() => window.__solo)).toEqual([true]);
-  await page.waitForTimeout(1500); // bewusst: Negativnachweis, danach geht nichts mehr hinaus
-  expect([await sent('solo'), await sent('park'), await page.evaluate(() => socket.connected)]).toEqual([1, 1, true]);
+  expect(await sent(page, 'park')).toBe(1);
+  await playTimeOver(page);
+  expect([await sent(page, 'solo'), await sent(page, 'park'), await page.evaluate(() => socket.connected)]).toEqual([0, 1, true]);
   await page.goForward(); await atTable(page);
+});
+
+test('Zeitspiel: Wer rechtzeitig von der Startseite zurück ist, spielt mit demselben Stand weiter und gibt am Ende genau einmal ab', async ({ page, app }) => {
+  await hostRoom(page, app, 'pfeilfieber', { name: 'Anna', bots: 1, start: true, settings: { writeSecs: 15, rounds: 1 } });
+  await expect.poll(() => page.evaluate(() => lastState.g?.stage)).toBe('write'); await outgoing(page);
+  const progress = () => page.evaluate(() => `${document.querySelectorAll('.pf-seq .done').length} richtig, ${document.querySelector('.pf-info').textContent.match(/(\d+) Fehler/)[1]} falsch`);
+  await page.locator('.pf-btn').first().dispatchEvent('pointerdown');
+  await expect.poll(progress).not.toBe('0 richtig, 0 falsch'); const before = await progress();
+  await page.goBack(); await expect(page.locator('#hub')).toBeVisible();
+  await page.goForward(); await atTable(page); await expect.poll(progress).toBe(before);
+  expect(await sent(page, 'solo')).toBe(0);
+  await expect.poll(() => page.evaluate(() => lastState.g?.mine ?? null), { timeout: 30_000, message: 'der Server hat gewertet' }).not.toBe(null);
+  expect(await sent(page, 'solo')).toBe(1);
+});
+
+// Bis 3.40.2 blieb der Platz bis zum Ende der Spielzeit besetzt. Wer vorher an einen anderen Tisch ging, saß am ersten für immer, und alle warteten jede Runde auf ihn.
+test('Zeitspiel, Startseite, anderer Tisch: Am ersten ist man offline', async ({ page, app, browser }) => {
+  const { others: [ben], close } = await openTable(page, app, browser, 'pfeilfieber', { guests: ['Ben'], settings: { writeSecs: 60, rounds: 3 } });
+  const anna = () => ben.evaluate(() => { const { seated, connected } = lastState.players.find((p) => p.name === 'Anna') || {}; return { seated, connected }; });
+  await expectRoomAction(page, 'start');
+  await expect.poll(() => page.evaluate(() => lastState.g?.stage)).toBe('write'); expect(await anna()).toEqual({ seated: true, connected: true });
+  await page.locator('[data-home="open"]').click(); await page.locator('#home-dlg [data-home-do="park"]').click();
+  await expect(page.locator('#hub')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#spiele'; });
+  await page.locator('[data-host="maumau"]').first().click(); await page.locator('#host-form button[type=submit]').click();
+  await inGame(page, 'maumau');
+  await expect.poll(anna).toEqual({ seated: true, connected: false });
+  await close();
+});
+
+test('Halb getippt, Verbindung weg, in der nächsten Partie zurück: Das Feld der neuen Frage ist leer', async ({ page, app, browser }) => {
+  const { others: [ben], close } = await openTable(page, app, browser, 'schaetzmeister', { guests: ['Ben'], settings: { rounds: 1, writeSecs: 120 } });
+  const field = ben.locator('#pk-in'), phase = () => page.evaluate(() => `${lastState.roundNo} ${lastState.phase} ${lastState.g?.stage}`);
+  await expectRoomAction(page, 'start'); await expect(field).toBeVisible();
+  await field.fill('4711'); await ben.evaluate(() => { socket.disconnect(); });
+  await expect.poll(() => page.evaluate(() => lastState.players.find((p) => p.name === 'Ben').connected)).toBe(false);
+  await page.locator('#pk-in').fill('12'); await page.locator('#pk-in').press('Enter');
+  await expect.poll(phase).toBe('1 playing reveal'); await expectRoomAction(page, 'next'); await expect.poll(phase).toContain('1 over');
+  await expectRoomAction(page, 'start'); await expect.poll(phase).toBe('2 playing write');
+  await ben.evaluate(() => { socket.connect(); });
+  await expect.poll(() => ben.evaluate(() => lastState.roundNo)).toBe(2);
+  await expect(field).toHaveValue('');
+  await close();
+});
+
+test('Wortjagd: Setzt sich jemand dazu, während das Wort geprüft wird, ist es danach trotzdem aus dem Feld', async ({ page, app, browser }) => {
+  const line = await badLine(page), { close } = await openTable(page, app, browser, 'wortjagd', { guests: ['Ben'] }), { watcher, close: leave } = await watch(page, app, browser);
+  await expectRoomAction(page, 'start'); await recordFrames(page);
+  await expect.poll(async () => (await latestFrame(page)).elapsed, { message: 'der Countdown ist vorbei' }).toBeGreaterThan(0);
+  const field = page.locator('#ch-word'), word = await page.evaluate(() => lastState.g.board.slice(0, lastState.g.size).join('')); // die oberste Zeile ist immer ein Wort
+  const answer = line.holdAnswer('expeditionAction');
+  await field.fill(word); await field.press('Enter'); await answer.happened();
+  await field.evaluate((el) => { window.__taken = el; });
+  await watcher.locator('#kg-dock [data-kit="sit"]').click();
+  await expect.poll(() => page.evaluate(() => window.__taken.isConnected), { message: 'die Leiste hat sich neu gezeichnet' }).toBe(false);
+  await field.press('End'); await page.keyboard.type('AB'); // schon das nächste Wort
+  answer.release();
+  await expect.poll(async () => (await latestFrame(page)).accepted).toEqual([word]);
+  await expect(field).toHaveValue('AB');
+  await leave(); await close();
+});
+
+test('Wortjagd: Ein Buchstabe, den man während der Prüfung antippt, gehört schon zum nächsten Wort', async ({ page, app }) => {
+  const line = await badLine(page);
+  await hostRoom(page, app, 'wortjagd', { bots: 1, start: true }); await recordFrames(page);
+  await expect.poll(async () => (await latestFrame(page)).elapsed, { message: 'der Countdown ist vorbei' }).toBeGreaterThan(0);
+  const { board, size } = await page.evaluate(() => lastState.g), field = page.locator('#ch-word'), tap = (cell) => tapCell(page, cell, { cols: size, rows: size }, false, 5 / 6);
+  for (let cell = 0; cell < size; cell++) await tap(cell); // die oberste Zeile ist immer ein Wort
+  await expect(field).toHaveValue(board.slice(0, size).join(''));
+  const answer = line.holdAnswer('expeditionAction'), [next, over] = [2 * size - 1, 2 * size - 2];
+  await page.locator('.ch-word-form button[type=submit]').click(); await answer.happened();
+  await tap(next); answer.release();
+  await expect(field).toHaveValue(board[next]);
+  await tap(over); await expect(field).toHaveValue(board[next] + board[over]);
+});
+
+test('Löst eine Rückfrage eine andere ab, ist die erste verneint, und die Antwort gilt der zweiten', async ({ page, app }) => {
+  await login(page, app);
+  await page.evaluate(() => { window.__answers = {}; for (const title of ['Eins?', 'Zwei?']) ask(() => ({ title, danger: true })).then((answer) => { window.__answers[title] = answer; }); });
+  const answers = () => page.evaluate(() => window.__answers);
+  await expect(page.locator('#dlg-title')).toHaveText('Zwei?');
+  await expect.poll(answers).toEqual({ 'Eins?': false }); // „close“ der ersten kommt erst an, wenn die zweite schon offen ist
+  await page.locator('#dlg-ok').click();
+  await expect.poll(answers).toEqual({ 'Eins?': false, 'Zwei?': true });
 });
 
 test('Zwei schnelle Klicks auf „Tisch erstellen“ bei langsamer Leitung eröffnen nur einen Tisch', async ({ page, app }) => {

@@ -38,8 +38,8 @@ function soloGame(def) {
     if (kit.S?.gamePaused) return;
     if (submitted) return;
     submitted = true;
-    const r = await (parked ? attempt : send)('solo', { payload }); // auf der Startseite ohne Meldung
-    if (r?.ok) { if (!parked) sfx?.('chips'); return; }
+    const r = await send('solo', { payload });
+    if (r?.ok) { sfx?.('chips'); return; }
     submitted = false; // die Meldung zeigt send()
     if (r?.lost || auto) unsure = kit.S;
   }
@@ -49,19 +49,15 @@ function soloGame(def) {
     const sg = def.sig(c);
     if (area.dataset.sig !== sg) { area.dataset.sig = sg; area.innerHTML = def.render(c); }
   }
-  // Wer während der Spielzeit auf die Startseite geht, kann weiterspielen, wenn er rechtzeitig zurück ist. Sonst gibt ein Spiel mit Zeitfenster
-  // seinen Stand am Ende auch von dort ab, statt null Punkte zu zählen. So lange bleibt der Platz besetzt (parkRoom in core.js).
-  let handedIn = null;
-  const awaited = (S) => !!(S && !S.gamePaused && session?.game === def.id && S.g?.stage === 'write') && (!parked || def.timed && (submitted ? !!handedIn : ctxOf(S).canPlay));
+  // Nur am Tisch: Auf der Startseite ist der Platz schon frei, und der Server nähme nichts mehr an. Wer vor dem Ende der Zeit zurück ist, spielt weiter.
   function loop() {
     raf = 0;
     const S = kit?.S;
-    if (document.hidden) return;
-    if (!awaited(S)) { handedIn?.(); handedIn = null; return; }
+    if (!S || S.gamePaused || parked || session?.game !== def.id || S.g?.stage !== 'write' || document.hidden) return;
     const c = ctxOf(S);
     if (c.round && c.canPlay) {
       refresh(c);
-      if (def.timed && c.t >= c.G.playMs && socket.connected) submit(def.payload(c), true).then(() => { handedIn?.(); handedIn = null; });
+      if (def.timed && c.t >= c.G.playMs && socket.connected) submit(def.payload(c), true);
     }
     raf = requestAnimationFrame(loop);
   }
@@ -96,7 +92,6 @@ function soloGame(def) {
     afterRender(S) {
       if (!S.gamePaused && S.g?.stage === 'write' && !raf) raf = requestAnimationFrame(loop);
     },
-    onHide: () => (def.timed && awaited(kit.S) && ctxOf(kit.S).canPlay ? new Promise((resolve) => { handedIn = resolve; }) : undefined),
   });
   kit.on(document, 'keydown', (e) => {
     const S = kit.S;

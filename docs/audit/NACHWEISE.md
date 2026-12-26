@@ -900,7 +900,7 @@ Zwei unabhängige Prüfer bekamen je eine eigene Kopie von 3.39.0 und daneben 3.
 | Handy: Nach dem Senden springt der Fokus zurück ins Feld (QC-F-1227) | neu, 3.38.0 | Tastatur verdeckt die nächste Frage | bleibt zu |
 | Eine mit dem Rad verschobene Ansicht springt zurück (QC-F-1228) | neu, 3.38.0 | bei jedem Zug der anderen | bleibt |
 | „&nbsp;“ steht als Text in Schlagfertig (QC-F-1229) | neu, 3.39.0 | bei jeder Aufgabe mit Lücke | Lücke |
-| Zeitspiel läuft ab, während man auf der Startseite ist (QC-F-1231) | alt | 162 Anfragen, dann trennt der Server | eine Abgabe |
+| Zeitspiel läuft ab, während man auf der Startseite ist (QC-F-1231) | alt | 162 Anfragen, dann trennt der Server | eine Abgabe, seit 3.40.3 keine (Nachlauf 3.40.3) |
 | Trennt der Server, verbindet sich die Seite nicht neu (QC-F-1232) | alt | bis zum Neuladen tot | nach 2 s wieder da |
 | Ein Rechenprozess startet nicht (QC-F-1219) | alt | die Ausnahme beendet den Server | der Bot zieht ohne Rechnen |
 | Der Hex-Bot hält alle Tische an (QC-F-1221) | alt | bis 81 ms je Zug | bis 10 ms, dieselben Züge |
@@ -979,6 +979,29 @@ Alle neuen Tests dazu sind mit 3.40.0 rot. Der Solitaire-Test spielt jetzt ein z
 
 - **Langzeitlauf zu 3.40.1:** [Lauf 51843454731](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51843454731), Störungen 96 von 96, Browser 1.353 von 1.354. Rot war der Sprach-Rundgang in Lügenbaron, ein Fehler der Messung (QC-F-1259). Im zweiten Versuch grün war Monopoly Deal, dort steckte ein echter Fehler (QC-F-1257).
 - **Vor dem Push:** 2.891 von 2.891 im schnellen Lauf, 122 von 122 in den betroffenen Browser-Dateien, dazu der Sprach-Rundgang mit dem Startwert des nächsten Langzeitlaufs auf beiden Geräteprofilen.
+
+### Nachlauf 3.40.3
+
+- **Volle CI zu 3.40.2:** [Lauf 51854550250](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51854550250) auf `534e612`, grün. 3.149 Node-Tests, 2.277 Browser-Tests, 1.501 übersprungen, kein zweiter Versuch.
+- **Langzeitlauf zu 3.40.2:** [Lauf 51854565578](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51854565578), grün. Störungen 96 von 96, Browser 1.354 von 1.354, drei davon im zweiten Versuch. Zwei zeigen einen echten Fehler, den Schatten auf der eigenen Karte beim Poker (QC-F-1268), einer einen Fehler im Test (QC-F-1269).
+
+**Unabhängige Prüfung der Änderungen aus RF-20.** Der erste Durchgang in RF-20 galt den Paketen davor. Die Korrekturen selbst (3.39.0 bis 3.40.2, 52 Dateien Produktcode) hatte noch niemand außer mir gelesen. Ein Prüfer mit eigener Kopie fand sieben eigene Fehler, alle nachgestellt:
+
+| Fehler | seit | mit 3.40.2 | jetzt |
+| --- | --- | --- | --- |
+| Zeitspiel, Startseite, anderer Tisch: Der alte Platz bleibt besetzt (QC-F-1260) | 3.40.0 | Die anderen warten 11,7 und 18,1 s je Runde, der Tisch schließt nie | sofort frei |
+| Wer bin ich?: „Кошка“ gilt als „Москва“ (QC-F-1261) | 3.40.0 | Treffer | die anderen stimmen ab |
+| Wer bin ich?: „Elefant“ für den Zettel „Elefanten“ (QC-F-1262) | 3.40.0 | Abstimmung | Treffer |
+| Halb getippter Text steht in der nächsten Partie im Feld (QC-F-1263) | 3.40.1 | „4711“ | leer |
+| Wortjagd: Ein angenommenes Wort bleibt im Feld (QC-F-1264) | 3.40.1 | „POLEAB“ | „AB“ |
+| Monopoly: Der Haken wandert auf ein anderes Grundstück (QC-F-1265) | 3.40.1 | Feld 5 statt 14 | Feld 14 |
+| Malen & Raten am Handy: Nach jeder falschen Vermutung ist das Feld zu (QC-F-1266) | 3.40.0 | zu | offen |
+
+- **Zeitspiele:** 3.40.0 hielt den Platz bis zur Abgabe besetzt, damit der Stand auch von der Startseite aus zählt. Das ist zurückgenommen. Wer beim Ende der Zeit nicht am Tisch ist, bekommt null Punkte, wie bis 3.39.0. Die Flut von Anfragen (QC-F-1231) bleibt behoben.
+- **Nachprüfung der Korrekturen:** Derselbe Prüfer sah sich auch diese an. Er fand einen älteren Fehler, der ebenfalls besetzte Plätze hinterlässt (QC-F-1270), und zwei Lücken in den Korrekturen, die vor dem Push geschlossen sind.
+- **Ohne Befund:** 6.000 Partien Monopoly Junior, 6.000 zufällige Runden der UNO-Varianten mit Abgängen, 12.000 Wegkosten bei Hex, 800.000 Proben im Wörterbuch und 3.000 Vergleiche der Bestenliste mit 3.39.0, dazu 150 Läufe des Journals mit einer Kopie nach jedem Schritt. Bei Wer bin ich? gelten alle 535 Begriffe unter ihren 1.230 Namen und keiner von rund 657.000 fremden.
+
+Alle neuen Tests dazu sind mit 3.40.2 rot. **Vor dem Push:** 2.895 von 2.895 im schnellen Lauf, 106 von 106 in den am stärksten betroffenen Browser-Dateien auf beiden Geräteprofilen, 222 von 222 in zehn weiteren am Computer.
 
 ### Nicht geprüft
 

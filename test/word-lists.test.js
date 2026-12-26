@@ -51,6 +51,24 @@ test('Wer bin ich: Wer einen anderen Begriff nennt, liegt daneben, auch wenn er 
   } finally { room.dispose(); }
 });
 
+test('Wer bin ich: Auf einem selbst geschriebenen Zettel zählt der fast gleiche Begriff aus dem Katalog, ein leerer Tipp nie', () => {
+  const guess = (note, text, settings = {}, own = []) => {
+    const { room, ids: [a, b, c] } = table('wer-bin-ich', ['Anna', 'Ben', 'Cem'], { mode: 'mutual', ...settings });
+    try {
+      room.custom = own; room.start(a);
+      if (room.stage === 'words') { for (const id of [a, b, c]) room.drafts[id] = 'Hase'; room.assignWords(); }
+      room.words[a] = note; room.solved = []; room.q = room.gv = null; room.sub = 'ask'; room.turn = room.order.indexOf(a);
+      room.guess(a, text); return room.solved.includes(a);
+    } finally { room.dispose(); }
+  };
+  const written = [['Elefanten', 'Elefant'], ['Giraffee', 'Giraffe'], ['Harry Poter', 'Harry Potter'], ['Banane', 'Banana'], ['Schildkröten', 'Schildkröte'], ['Giraffe', 'Giraffen']];
+  for (const [note, text] of written) assert.ok(guess(note, text), `${text} für ${note}`);
+  for (const [note, text] of [['Polen', 'Irland'], ['Москва', 'Кошка'], ['Москва', '??'], ['東京', '大阪'], ['🦄🦄', '!!']]) assert.equal(guess(note, text), false, `${text} für ${note}: Das entscheiden die anderen`);
+  const list = ['Elefanten', 'Opa Heinz', 'Oma Heinz', 'Kermit'];
+  assert.ok(guess('Elefanten', 'Elefant', { mode: 'custom' }, list), 'die eigene Liste kennt nur „Elefanten“');
+  assert.equal(guess('Opa Heinz', 'Oma Heinz', { mode: 'custom' }, list), false, 'zwei verschiedene von der eigenen Liste');
+});
+
 test('Wer bin ich: englischer Zettel für alle, die ihn sehen dürfen, und Raten in beiden Sprachen', () => {
   const { room, ids: [a, b, c], watcher } = table('wer-bin-ich', ['Anna', 'Ben', 'Cem'], { mode: 'category', cats: ['tiere'] });
   try {

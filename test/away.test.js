@@ -95,3 +95,14 @@ test('Alle weg → der Tisch wird gelöscht', async () => {
   assert.match(r.error, /gibt es nicht/);
   late.disconnect();
 });
+
+test('Mitten in der Hand entfernt und schon an einem anderen Tisch: Der alte schließt trotzdem, sobald alle anderen weg sind', async () => {
+  const { code, all: [a, b, c] } = await table(['Anna', 'Ben', 'Carla']), viewer = client();
+  assert.ok((await a.ask('start')).ok); await until(() => b.state.hand && !b.state.hand.done);
+  assert.ok((await a.ask('kick', { id: b.state.you.id })).ok);
+  assert.ok((await b.ask('create', { game: 'kniffel', name: 'Ben' })).ok);
+  a.disconnect(); c.disconnect();
+  await wait(3000); // bewusst feste Zeit: Frist (1,2 s) plus Prüftakt. Wer vorher nachsähe, säße selbst am Tisch und hielte ihn offen
+  assert.match((await viewer.ask('join', { code, name: 'Lena' })).error || 'noch offen', /gibt es nicht/);
+  b.disconnect(); viewer.disconnect();
+});

@@ -1,3 +1,4 @@
+import { settled } from './exp-helpers.js';
 import { expectRoomAction as command } from './room-action.js';
 import { test, expect } from './helpers.js';
 import { hostRoom } from './table.js';
@@ -104,4 +105,15 @@ test('Hold’em: Nach einem Sprachwechsel behält die Seitenleiste ihre eigene �
   await expect(title).toHaveText('My settings');
   await page.locator('#panel [data-language]').selectOption('de');
   await expect(title).toHaveText('Meine Einstellungen');
+});
+
+// Am Handy liegt das Schild je nach Höhe der Leiste nur 7 Pixel über den Karten. Bis 3.40.2 dunkelte sein Schatten die rechte ab, rote Zahlen hatten dort zu wenig Kontrast.
+for (const [game, cards] of [['poker', 2], ['omaha', 4]]) test(`${game}: „Du bist dran“ wirft keinen Schatten auf die eigenen Karten`, async ({ page, app }) => {
+  await hostRoom(page, app, game, { sit: { seat: 0 }, settings: { turnTime: 0 }, bots: 1, start: true });
+  await expect.poll(() => page.evaluate(() => !!lastState.legal)).toBe(true);
+  const banner = page.locator('.turn-banner'), hand = page.locator('#dock .mine .cards');
+  await expect(banner).toBeVisible(); await expect(hand.locator('.card')).toHaveCount(cards); await settled(page);
+  const picture = async () => (await hand.screenshot({ animations: 'disabled' })).toString('base64'), withBanner = await picture();
+  await banner.evaluate((el) => { el.style.visibility = 'hidden'; });
+  expect(await picture() === withBanner, 'mit und ohne Schild sehen die Karten gleich aus').toBe(true);
 });

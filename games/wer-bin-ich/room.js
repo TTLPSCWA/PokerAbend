@@ -53,8 +53,9 @@ export function matches(guess, word) {
   if (!g || !w) return false;
   return g === w || (w.length >= 6 && distance(g, w) <= 2);
 }
-// Alles, was im Katalog steht, in beiden Sprachen
-const KNOWN = new Set([...Object.values(CATALOG).flatMap(({ words }) => words), ...[...ENGLISH.values()].flat()].map(normalize));
+// Welche Begriffe des Katalogs heißen so? In beiden Sprachen
+const CALLED = new Map();
+for (const word of Object.values(CATALOG).flatMap(({ words }) => words)) for (const name of [word, ...ENGLISH.get(word) || []].map(normalize)) CALLED.set(name, [...CALLED.get(name) || [], word]);
 export const majority = (counts) => (counts.ja > counts.nein ? 'ja' : counts.nein > counts.ja ? 'nein' : 'unklar');
 
 export class Room extends TurnRoom {
@@ -211,10 +212,14 @@ export class Room extends TurnRoom {
   }
 
   // ---------- Raten ----------
-  /** Getroffen, vielleicht mit Tippfehler? Wer genau einen anderen Begriff nennt, hat sich nicht vertippt: „Irland“ ist kein falsch geschriebenes „Poland“ */
+  /** Getroffen, vielleicht mit Tippfehler? Stehen beide Begriffe auf derselben Liste, ist der andere kein Tippfehler: „Irland“ ist kein falsch geschriebenes
+   *  „Poland“. Steht der gesuchte auf keiner, etwa „Elefanten“ auf einem selbst geschriebenen Zettel, trifft auch „Elefant“. */
   hits(id, guess) {
-    const names = [this.words[id], ...this.english[id] || []], g = normalize(guess), same = (text) => normalize(text) === g;
-    return names.some(same) || !KNOWN.has(g) && !this.custom.some(same) && names.some((name) => matches(guess, name));
+    const word = this.words[id], g = normalize(guess), w = normalize(word);
+    if (!g) return false; // nur Satzzeichen oder eine andere Schrift: Darüber stimmen die anderen ab
+    const own = this.custom.map(normalize), here = CALLED.get(g), there = CALLED.get(w);
+    const other = own.includes(g) && own.includes(w) || here && there && !here.some((entry) => there.includes(entry));
+    return [word, ...this.english[id] || []].some((name) => normalize(name) === g || !other && matches(guess, name));
   }
   guess(id, text) {
     this.requireAsk(id);

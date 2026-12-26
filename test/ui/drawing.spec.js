@@ -86,6 +86,21 @@ test('Malen & Raten: Werkzeuge, Finger/Maus, geteilte Zeichnung, Neuladen, gehei
   } finally { await groupOf.close(); }
 });
 
+test('Malen & Raten: Nach einer falschen Vermutung ist das Feld leer und bleibt offen, nach der richtigen ist es weg', async ({ page, app, browser }, info) => {
+  const groupOf = await group(page, app, browser, info, 'malen-raten'), [, ben] = groupOf.pages, field = ben.locator('#pk-in');
+  try {
+    if (info.project.name === 'mobil') await field.tap(); else await field.click();
+    for (const word of ['Haus', 'Baum']) {
+      await ben.keyboard.type(word); await ben.keyboard.press('Enter');
+      await expect.poll(() => ben.evaluate(() => lastState.g.mine)).toBe(word);
+      await expect(field).toHaveValue(''); await ben.waitForTimeout(750); // bewusst: Der Server nimmt alle 0,7 s eine Vermutung an, und der Fokus soll auch dann noch da sein
+      await expect(field).toBeFocused();
+    }
+    await ben.keyboard.type('Regenschirm'); await ben.keyboard.press('Enter');
+    await expect(ben.locator('#kg')).toContainText('Richtig!'); await expect(field).toHaveCount(0);
+  } finally { await groupOf.close(); }
+});
+
 test('Kritzelpost: drei Menschen schreiben, zeichnen, beschreiben und decken ihre Ketten auf', async ({ page, app, browser }, info) => {
   const groupOf = await group(page, app, browser, info, 'kritzelpost');
   try {
