@@ -142,8 +142,10 @@ export function measureLayout() {
       if (!contained && !(e.parentElement && e.parentElement.getBoundingClientRect().right > W + 1)) culprits.push({ el: path(e), right: Math.round(r.right) });
     }
   }
+  // Der Spieltisch füllt genau das Fenster. Ragt darunter etwas heraus, auch unsichtbar, steht unter Windows rechts eine Bildlaufleiste.
+  const taller = document.querySelector('#game-root:not([hidden])') ? Math.max(0, doc.scrollHeight - H) : 0;
   return {
-    overflow, culprits,
+    overflow, culprits, taller,
     scrollWidth: Math.max(doc.scrollWidth, document.body.scrollWidth),
     clipped: clipped.slice(0, 15), clippedCount: clipped.length,
     covered: covered.slice(0, 10), coveredCount: covered.length,

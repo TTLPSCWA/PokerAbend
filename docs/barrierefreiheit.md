@@ -24,7 +24,7 @@ Die Beschriftung allein genügt nie. Sie ändert sich mit Sprache und Spielstand
 | Seitenleiste oder Dialog zu | der Knopf, der sie geöffnet hat, auch wenn er inzwischen neu gezeichnet ist |
 | Zurück und Vor im Browser | dort, wo man in dieser Ansicht zuletzt war |
 | Neuer Tisch | der Anfang der Spielfläche |
-| Rundenende | der wichtigste Knopf im Ergebnis. Wer gerade in einer Seitenleiste oder einem Dialog schreibt, bleibt dort |
+| Rundenende | der erste Knopf im Ergebnis. Wer gerade in einer Seitenleiste oder einem Dialog schreibt, bleibt dort |
 | Eine Eingabe absichtlich verlassen | bleibt verlassen |
 | Ein Textfeld zeichnet sich neu, während jemand tippt | dasselbe Feld mit Schreibmarke und Auswahl. In Zahlenfeldern steht die Schreibmarke am Ende, der Browser verrät sie dort nicht |
 | Die Ansicht ist mit Rad oder Finger woandershin geschoben | derselbe Knopf, aber die Ansicht bleibt, wo sie ist |
@@ -38,13 +38,14 @@ Wer Maus oder Finger benutzt, merkt nichts davon: Der Baustein wird erst mit der
 | Einmalige Aktion | Enter und Leertaste auf jedem Knopf, Poker-Kürzel F, C und R, ein Zug bei 2048, Rückgängig, Tipp, Pause, Pfeile bei Pfeilfieber | wirkt einmal |
 | Auswahl bewegen | Pfeiltasten in Rastern, Listen und Schiebereglern, Schritte bei Sokoban | wiederholt sich |
 | Durchgehende Bewegung | Steuerung der Echtzeitspiele, Dehnen und Laufen | hält an, bis man loslässt |
-| Fokus rückt von selbst weiter | nächste Karte, erster Knopf im Ergebnis, Rückkehr nach einer Pause | löst nie etwas aus. 350 ms lang nimmt der neue Knopf auch keinen neuen Tastendruck an |
+| Fokus rückt von selbst weiter | nächste Karte, erster Knopf im Ergebnis, Rückkehr nach einer Pause | löst nie etwas aus. 350 ms lang nimmt der neue Knopf auch keinen neuen Tastendruck an. Beim Ergebnis ist es eine Sekunde, gerechnet ab dem Moment, in dem es zu sehen ist. Wer weiterdrückt, verlängert das, höchstens auf drei Sekunden. Wer mit Tabulator, Pfeiltaste oder Maus selbst weitergeht, muss nicht warten |
 
 Wer eigene Tasten abfragt, prüft `event.repeat` für alles, was nur einmal gelten soll.
 
 ## Regeln für neue Oberflächen
 
 - **Knöpfe wiedererkennbar machen:** `data-g`, `data-card` und Ähnliches vorher und nachher gleich. Kein eigener Code, der den Fokus zurücksetzt.
+- **Erscheint etwas von selbst und bekommt den Fokus,** etwa ein Ergebnis: `KeepFocus.arrive(el)` statt `el.focus()`. Sonst schließt es, wer im Spiel noch auf eine Taste drückt. Bleibt es zuerst verborgen, kommt die Wartezeit in Millisekunden dazu.
 - **Den Fokus nie bei jedem neuen Stand setzen.** Für „das Eingabefeld ist jetzt dran“ gibt es `kit.focusInput(selector, key)`: einmal je `key`.
 - **Etwas liegt über dem Tisch?** Was darunter liegt, bekommt `inert`. Das Ergebnis macht das schon.
 - **Ansagen** mit `announce(text)` in den festen Bereich `#say`. Ein Meldebereich, der mit dem Tisch neu gezeichnet wird, bleibt stumm oder redet dauernd. Uhren tragen `aria-live="off"`.

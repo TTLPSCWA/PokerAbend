@@ -11,6 +11,7 @@ export function layoutProblems(measurements) {
   const found = [];
   for (const m of measurements) {
     if (m.overflow) found.push(`${m.viewport}: breiter als das Fenster (${m.culprits.map((c) => c.el).join(', ') || `${m.scrollWidth} px`})`);
+    if (m.taller) found.push(`${m.viewport}: Seite am Spieltisch ${m.taller} px höher als das Fenster`);
     for (const [key, text] of [['clipped', 'abgeschnitten'], ['covered', 'verdeckt'], ['unreachable', 'nicht erreichbar'], ['empty', 'ohne Beschriftung']]) {
       if (m[`${key}Count`]) found.push(`${m.viewport}: ${text}: ${m[key].map((x) => x.label || x.el).join(', ')}`);
     }

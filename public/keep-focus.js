@@ -6,9 +6,10 @@
   const CONTROL = 'a[href], button, input, select, textarea, summary, [tabindex]', PRESSED = 'a[href], button, summary, [role=button], input';
   const TYPING = 'textarea, select, input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range])';
   const WAIT = 250;  // So lange darf ein Knopf gesperrt sein, etwa bis der Server antwortet. Danach rückt der Fokus auf seinen Bereich.
-  const GRACE = 350; // So lange nimmt ein Knopf keine Taste an, auf den der Fokus von selbst gerückt ist.
+  const GRACE = 350; // So lange nimmt ein Knopf keine Taste an, auf den der Fokus von selbst gerückt ist. Wer selbst weitergeht, hebt das auf.
+  const ARRIVAL = 1000, AT_MOST = 3000; // Dasselbe für etwas, das von selbst erschienen ist, etwa das Ergebnis. Jede weitere Taste verlängert das, höchstens bis AT_MOST.
   const trails = new Map(); // Ansicht → zuletzt benutzte Bedienelemente, das neueste vorn
-  let keyboard = false, typing = false, last = null, standing = null, quietUntil = 0, waiting = 0, again = 0, tried = 0, scrolledAway = false;
+  let keyboard = false, typing = false, last = null, standing = null, quietUntil = 0, arrival = null, moving = false, waiting = 0, again = 0, tried = 0, scrolledAway = false;
 
   const shown = (el) => (el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : el.getClientRects().length > 0);
   const usable = (el) => !!el && el.isConnected && !el.matches(':disabled') && !el.closest('[inert]') && shown(el);
@@ -80,7 +81,9 @@
   }
   function focus(el, was) {
     const away = scrolledAway; // wer mit Rad oder Finger woanders hingeschoben hat, liest dort: nur den Fokus setzen, nicht die Ansicht zurückziehen
+    const pause = [quietUntil, arrival];
     el.focus({ preventScroll: true });
+    [quietUntil, arrival] = pause; // ein neu gezeichneter Knopf ist kein eigener Schritt
     if (was) caret(was, el);
     if (!away && cutOff(el)) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     scrolledAway = away;
@@ -98,6 +101,17 @@
     area.focus({ preventScroll: true });
   }
 
+  // Fokus auf etwas, das von selbst erschienen ist. Wer im Spiel noch auf die Leertaste drückt, schlösse sonst das Ergebnis, bevor er es sieht.
+  // hidden: So viele Millisekunden bleibt es noch unsichtbar, etwa hinter dem Schachmatt. Die Pause gilt nur für diesen einen Knopf.
+  window.KeepFocus = { arrive(el, hidden = 0) {
+    if (!el) return;
+    el.focus();
+    const from = performance.now() + hidden;
+    arrival = { same: selector(el), until: from + ARRIVAL, atMost: from + AT_MOST };
+  } };
+  /** Wer selbst weitergeht, meint den Knopf, auf dem er dann steht */
+  function ownStep() { quietUntil = 0; arrival = null; }
+
   /** Fokus zurücksetzen, wenn das Neuzeichnen ihn verloren hat. late: Der Knopf ist schon länger weg. */
   function restore(late = false) {
     const root = view();
@@ -109,10 +123,11 @@
       if (!area) continue; // zugeklappt: eins zurück, etwa auf den Knopf, der die Leiste geöffnet hat
       const next = counterpart(record, area, root);
       if (next) {
-        // Rückt der Fokus auf einen anderen Knopf oder erst nach einer Pause zurück, gilt eine Taste, die gerade gedrückt wird, noch nicht für ihn
-        if (!next.exact || standing) quietUntil = performance.now() + GRACE;
+        const unasked = !next.exact || standing;
         standing = null; clearTimeout(waiting); waiting = 0;
         focus(next.el, next.exact && record.was.deref());
+        // Rückt der Fokus auf einen anderen Knopf oder erst nach einer Pause zurück, gilt eine Taste, die gerade gedrückt wird, noch nicht für ihn
+        if (unasked) quietUntil = performance.now() + GRACE;
         return;
       }
       if (late && standing !== area) stand(area);
@@ -144,6 +159,7 @@
   document.addEventListener('focusin', (e) => {
     const el = e.target, root = el.matches?.(CONTROL) && viewOf(el);
     if (!root || el === standing) return;
+    if (moving) ownStep();
     scrolledAway = false;
     standing = null; clearTimeout(waiting); waiting = 0; last = root;
     const record = describe(el), before = (trails.get(root) || []).filter((r) => r.same !== record.same || r.nth !== record.nth);
@@ -157,7 +173,7 @@
       else if (root) { trails.set(root, []); typing = false; } // absichtlich verlassen, etwa damit am Handy die Tastatur zugeht: nichts zurückholen
     });
   });
-  document.addEventListener('pointerdown', () => { keyboard = typing = false; }, true);
+  document.addEventListener('pointerdown', () => { keyboard = typing = false; ownStep(); }, true);
   document.addEventListener('input', (e) => { typing = !!e.target.matches?.(TYPING); }, true);
   document.addEventListener('submit', () => { typing = false; }, true);
   // Hilfsmittel lösen einen Knopf ohne Taste und ohne Zeiger aus. Bleibt der Fokus dabei in einem Textfeld, hat nur die Eingabetaste der
@@ -168,12 +184,15 @@
     if (keyboard && el?.matches(CONTROL)) scrolledAway = cutOff(el);
   }, { capture: true, passive: true });
   document.addEventListener('keydown', (e) => {
+    moving = true; setTimeout(() => { moving = false; }); // Rückt der Fokus jetzt weiter, dann durch diese Taste: Tabulator, Pfeiltasten in Hand und Rastern
     if (!e.target.matches?.(TYPING) || e.key === 'Tab' || matchMedia('(pointer: fine)').matches) keyboard = true; // sonst tippt da vielleicht nur die Bildschirmtastatur
     if (e.key === 'Enter' && !e.target.matches?.('textarea')) typing = false; // abgeschickt
     if (e.key === 'Tab' && waiting && lost()) restore(true); // von dort geht es gleich weiter
     // Eine gehaltene Taste löst nur einmal aus. Sonst träfe die Wiederholung nach dem Neuzeichnen schon den nächsten Knopf.
     if (e.key !== 'Enter' && e.key !== ' ' || !e.target.matches?.(PRESSED) || e.key === ' ' && e.target.matches(TYPING)) return;
-    if (e.repeat || performance.now() < quietUntil) e.preventDefault();
+    const now = performance.now(), early = arrival && now < arrival.until && e.target.matches(arrival.same);
+    if (early) arrival.until = Math.max(arrival.until, Math.min(now + ARRIVAL, arrival.atMost));
+    if (e.repeat || early || now < quietUntil) e.preventDefault();
   }, true);
   document.addEventListener('DOMContentLoaded', () => {
     // „Zum Inhalt springen“: an Navigation und Kopfleiste vorbei. Kein Link, denn die Startseite steuert ihre Seiten über den Teil nach # in der Adresse.

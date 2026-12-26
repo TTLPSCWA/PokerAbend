@@ -59,6 +59,11 @@ test('EXP-088: Schachmatt – König kippt, Brett dimmt, Ergebnisfenster wartet;
   try {
     await move(white, 'f2', 'f3'); await move(black, 'e7', 'e5'); await move(white, 'g2', 'g4');
     await soundLog(page); await soundLog(black); await recordAnimations(page);
+    await black.evaluate(() => { // Das Konfetti ist schnell wieder weg. Wer erst danach nachsieht, findet auf einem langsamen Rechner nichts.
+      window.confetti = { from: 0, to: 0 };
+      const look = () => { if (document.querySelector('.kg-over .winner-paper')) { confetti.from ||= performance.now(); confetti.to = performance.now(); } requestAnimationFrame(look); }; look();
+    });
+    await page.evaluate(() => { window.arrivals = []; const { arrive } = KeepFocus; KeepFocus.arrive = (el, hidden) => { window.arrivals.push([el.dataset.kit, hidden]); arrive(el, hidden); }; });
     await move(black, 'd8', 'h4'); // Narrenmatt
     await expect.poll(() => page.evaluate(() => lastState.phase)).toBe('over');
     await expect(page.locator('#kg')).toHaveClass(/xp-hold/);
@@ -66,6 +71,9 @@ test('EXP-088: Schachmatt – König kippt, Brett dimmt, Ergebnisfenster wartet;
     await expect(page.locator('.ch-cell.xp-mated')).toHaveAttribute('data-square', 'e1');
     await expect(page.locator('.ch-cell.xp-mating')).toHaveAttribute('data-square', 'h4');
     await expect(page.locator('.kg-over')).toHaveCSS('opacity', '0');
+    // Der Fokus liegt schon auf dem verborgenen Ergebnis: Die Pause für Tasten rechnet die Wartezeit mit, sonst schlösse Enter es ungesehen.
+    const [[button, hidden]] = await page.evaluate(() => arrivals);
+    expect(button).toBe('closeResult'); expect(hidden).toBeGreaterThan(1000);
     await expectSound(page, 'highlight');
     await page.waitForTimeout(900); // bewusst: Nachweisbild mitten im zeitgesteuerten Highlight (König gekippt, Ergebnis noch verborgen)
     await evidence(page, info, 'EXP-088', 'schachmatt');
@@ -74,7 +82,7 @@ test('EXP-088: Schachmatt – König kippt, Brett dimmt, Ergebnisfenster wartet;
     await expect(page.locator('.kg-over')).toHaveCSS('opacity', '1');
     await expect(page.locator('.kg-over .winner-stage')).toBeVisible();
     // Die Feier beginnt erst jetzt und läuft weiter, obwohl der Server das Rundenende zweimal schickt.
-    await expect(black.locator('.kg-over .winner-paper').first()).toBeAttached();
+    await expect.poll(() => black.evaluate(() => confetti.to - confetti.from), { message: 'so lange war das Konfetti zu sehen' }).toBeGreaterThan(300);
     await expectSound(black, { event: 'win', palette: 'schach' });
     expectOnlyTransformOpacity(await animations(page));
     await evidence(page, info, 'EXP-088', 'ergebnis');

@@ -2,6 +2,13 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.40.4 – 26. Dezember 2026
+
+- **Ergebnis am Rundenende:** Drückst du beim Ende der Runde noch auf die Leertaste oder Enter, schließt das nicht mehr gleich das Ergebnis. Bisher war es in Actionspielen wie Laser-Hüpfer und Bomben-Duell oft sofort wieder weg.
+- **Tastatur:** Gehst du gleich nach deinem Zug mit Tabulator, Pfeiltaste oder Maus weiter, gilt die nächste Taste sofort. Seit 3.38.0 ging sie manchmal verloren. Und nach dem Abschicken einer Antwort bleibt am Computer das Feld ausgewählt.
+- **Spieltisch am Computer:** Die überflüssige Bildlaufleiste am rechten Rand ist weg. Sie war seit 3.38.0 da, vor allem unter Windows.
+- **Mauszeiger:** Karten, die nur gezeigt werden, und gesperrte Stapel bei Skip-Bo und Phase 10 sehen nicht mehr anklickbar aus.
+
 ## 3.40.3 – 26. Dezember 2026
 
 - **Pfeilfieber und Sortierstation:** Gehst du mitten in der Runde auf die Startseite, wird dein Platz wieder sofort frei, und niemand wartet auf dich. Bist du vor dem Ende der Zeit zurück, spielst du weiter, sonst zählt die Runde null Punkte. Seit 3.40.0 konnte der Platz besetzt bleiben, obwohl du schon an einem anderen Tisch warst.

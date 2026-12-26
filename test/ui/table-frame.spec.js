@@ -20,6 +20,8 @@ const frameProblems = () => {
   if (!document.querySelector('#kg-main.ring') && meets(help, box('#kg-main'))) found.push('„?“ über dem Spielfeld');
   if (help.width < 44 || help.height < 44) found.push(`„?“ nur ${help.width} × ${help.height} px`);
   if (name.scrollWidth > name.clientWidth) found.push(`Name abgeschnitten: ${name.textContent}`);
+  const { scrollHeight } = document.documentElement; // auch ein unsichtbares Element unter dem Tisch gibt der Seite eine Bildlaufleiste
+  if (scrollHeight > innerHeight) found.push(`Seite ${scrollHeight - innerHeight} px höher als das Fenster`);
   return found;
 };
 

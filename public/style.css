@@ -65,12 +65,14 @@ body {
 }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
+button:disabled { cursor: default; }
 :focus-visible { outline: 2px solid var(--gold-text); outline-offset: 2px; }
 [tabindex='-1']:focus-visible { outline-offset: -3px; } /* ein ganzer Bereich, auf dem der Fokus wartet (keep-focus.js) */
 [hidden] { display: none !important; }
 .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 .ico.fill { fill: currentColor; stroke: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#say { top: 0; } /* ohne Platz läge er unter der Seite, und jeder Spieltisch bekäme eine Bildlaufleiste */
 #skip { position: fixed; left: 8px; top: 8px; z-index: 100; padding: 10px 16px; border: 0; border-radius: var(--r-m); background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; }
 #skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 
@@ -497,7 +499,8 @@ body.kg-myturn .kg-dock { box-shadow: inset 0 3px 0 var(--gold); }
 .standings th.num { text-align: right; }
 /* Karten */
 .kc { --w: 56px; width: var(--w); aspect-ratio: 5 / 7; border-radius: 8px; border: 0; padding: 0; position: relative; display: grid; place-items: center; flex: none;
-  background: var(--paper); color: var(--ink); font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: pointer; transition: transform .12s, box-shadow .12s; }
+  background: var(--paper); color: var(--ink); font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.35); transition: transform .12s, box-shadow .12s; }
+button.kc { cursor: pointer; } /* Eine nur gezeigte Karte übernimmt den Zeiger von dem, worin sie liegt. Schlägt das Greifen von [draggable]. */
 .kc:disabled { cursor: default; }
 .kc.big { --w: 84px; }
 .kc.can { box-shadow: 0 0 0 3px var(--gold), 0 4px 10px rgba(0,0,0,.4); transform: translateY(-6px); }
@@ -507,8 +510,8 @@ body.marks .kc .cm { display: block; }
 .btn .cm, .toggle small .cm { display: inline-block; width: 13px; height: 13px; fill: currentColor; vertical-align: -1px; }
 body:not(.marks) .btn .cm { display: none; }
 .kc.sel { box-shadow: 0 0 0 3px var(--info), 0 4px 10px rgba(0,0,0,.4); transform: translateY(-8px); }
-.kc-back { cursor: default; background: repeating-linear-gradient(45deg, #1F5A44 0 6px, #184836 6px 12px); color: #F2F6F3; font-size: 15px; border: 3px solid #E9DFC6; }
-.kc-empty { cursor: default; border: 2px dashed rgba(255,255,255,.28); background: transparent; box-shadow: none; }
+.kc-back { background: repeating-linear-gradient(45deg, #1F5A44 0 6px, #184836 6px 12px); color: #F2F6F3; font-size: 15px; border: 3px solid #E9DFC6; }
+.kc-empty { border: 2px dashed rgba(255,255,255,.28); background: transparent; box-shadow: none; }
 .kc-fr .r { position: absolute; top: 5px; left: 6px; font-size: calc(var(--w) * .3); line-height: 1; }
 .kc-fr .s { font-size: calc(var(--w) * .5); margin-top: 18%; }
 .kc-fr.red { color: var(--suit-red); }
@@ -521,7 +524,6 @@ body:not(.marks) .btn .cm { display: none; }
 .die.kept { box-shadow: 0 0 0 4px var(--gold), 0 2px 5px rgba(0,0,0,.35); transform: translateY(-4px); }
 .die.hidden { background: #2B3A35; box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); }
 .die.old { opacity: .45; }
-button.die { cursor: pointer; }
 .dice { display: flex; gap: 10px; justify-content: center; }
 .btn.wish { min-width: 92px; }
 @media (max-width: 640px) {

@@ -196,7 +196,10 @@ function partyGame(def) {
     const text = input?.value.trim() ?? '';
     if (!text) { toast(I18n.t('Schreib erst etwas hin'), true); input?.focus(); return; }
     const r = await def.submit(f.dataset.pk, text, f);
-    if (r?.ok) { sfx('chips'); if (f.dataset.pk !== 'keep') input.blur?.(); }
+    if (!r?.ok) return;
+    sfx('chips');
+    // Am Handy geht die Bildschirmtastatur zu. Am Computer bleibt der Fokus im Feld, gleich ob zuerst die Bestätigung oder der neue Stand ankommt.
+    if (f.dataset.pk !== 'keep' && !matchMedia('(pointer: fine)').matches) input.blur?.();
   });
   kit.on(document, 'input', (e) => {
     if (!mine(kit.S)) return;

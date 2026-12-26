@@ -1011,6 +1011,26 @@ Alle neuen Tests dazu sind mit 3.40.2 rot. **Vor dem Push:** 2.895 von 2.895 im 
 
 **Zufall in den Node-Tests.** 81 Tests in 41 Dateien spielten Partien mit echtem Zufall (QC-F-1273). Jede Testdatei beginnt jetzt immer an derselben Stelle ([`fixed-random.js`](../../test/helpers/fixed-random.js)), und der wöchentliche Lauf spielt alle Node-Tests mit neuem Zufall. Damit das keine seltenen Fehler nur zudeckt, liefen vorher 32 Dateien mit solchen Partien (714 Tests) mit 19 verschiedenen Startwerten, die meisten davon auch achtmal mit echtem Zufall. Alles grün. Die ganze Node-Suite lief zweimal, einmal mit dem festen Startwert und einmal mit dem des nächsten Langzeitlaufs: jeweils 3.157 von 3.157.
 
+### Nachlauf 3.40.4
+
+- **Volle CI auf `246e9eb`, nur Tests:** [Lauf 51882383583](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51882383583), grün. 3.157 Node-Tests, 2.295 Browser-Tests, 1.501 übersprungen, einer davon im zweiten Versuch. Der zeigt einen echten Fehler (QC-F-1274).
+- **Langzeitlauf dazu, zum ersten Mal mit allen Node-Tests:** [Lauf 51882383626](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51882383626), rot. Alle Node-Tests mit neuem Zufall grün, im Browser 1.353 von 1.354. Der eine zeigt einen alten Schönheitsfehler (QC-F-1276).
+
+Beim Nachstellen fielen weitere auf:
+
+| Fehler | seit | vorher | jetzt |
+| --- | --- | --- | --- |
+| Der Fokus rückt von selbst weiter, man geht mit Tabulator, Pfeiltaste oder Maus zum nächsten Knopf, und die Taste dort geht verloren (QC-F-1274) | 3.38.0 | bis 350 ms lang | gilt sofort |
+| Wer beim Rundenende noch auf die Leertaste drückt, schließt das Ergebnis und bekommt es nicht wieder (QC-F-1275) | alt | nach rund 100 ms weg, in 3.35.4 genauso | bleibt mindestens eine Sekunde, beim Weiterdrücken bis zu drei. Wer selbst weitergeht, muss nicht warten |
+| Karten, die nur gezeigt werden, und gesperrte Stapel haben den Zeigefinger wie ein Knopf (QC-F-1276) | alt | Skip-Bo und Phase 10 | in 20 Karten- und Würfelspielen nur, was sich drücken lässt |
+| Am Spieltisch steht rechts eine Bildlaufleiste, unter der nichts ist (QC-F-1277) | 3.38.0 | 15 px breit, Seite 1 px höher als das Fenster | weg |
+| Nach dem Abschicken einer Antwort ist am Computer selten kein Feld mehr ausgewählt (QC-F-1279) | alt | wenn die Bestätigung vor dem neuen Stand ankommt | bleibt immer |
+
+- **Unabhängige Prüfung vor dem Push, zwei Durchgänge:** Ein Prüfer, der die Korrekturen nicht geschrieben hat, fand im ersten drei Lücken. Spielbare Handkarten hätten statt des Zeigefingers eine Greifhand gezeigt, nach einem Schachmatt lief die Pause ab, bevor das Ergebnis zu sehen war, und wer in ruhigem Takt weiterdrückte, schloss es nach einer Sekunde doch. Im zweiten fand er eine weitere: Startete gleich die nächste Runde, galt die Pause dort noch. Alle sind geschlossen, seine Abläufe laufen jetzt wie gewollt.
+- **Ein Test sah im falschen Moment nach (QC-F-1278):** Bei Schach suchte er das Konfetti, das nach gut einer Sekunde wieder weg ist. Mit zwei Browsern gleichzeitig scheiterten so 5 von 12 Läufen mit 3.40.3. Jetzt schreibt er mit, wie lange es zu sehen war: 12 von 12 grün.
+- **Warum die Bildlaufleiste nicht auffiel:** Die Testbrowser blenden solche Leisten aus, und gemessen wurde nur die Breite. Der Rahmentest und der wöchentliche Lauf messen jetzt auch die Höhe der Seite am Tisch. Mit dem alten Stand rot, jetzt in 16 Spielen und 16 Fenstergrößen grün.
+- **Der Schutz aus RF-18 bleibt:** Eine gehaltene Taste und eine, die noch dem alten Knopf galt, lösen weiterhin nichts aus.
+
 ### Nicht geprüft
 
 Echtes iOS-Safari, Bildschirmtastatur und Screenreader. Der Weg über das echte Discord. Windows. Ein echter Stromausfall. Firefox und WebKit laufen vollständig nur in der CI.

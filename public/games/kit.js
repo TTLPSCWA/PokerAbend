@@ -816,7 +816,7 @@ function kitGame(def) {
       render();
       if (cue && !['win','end'].includes(cue) && !xp) GameDesign.pulse($('#kg'), cue); // Spiele mit Erlebnis-Modul zeigen die Aktion selbst
       // Neues Rundenende: Fokus ins Ergebnisfenster (Tastatur, Bildschirmleser). Wer gerade in der Seitenleiste arbeitet oder schreibt, bleibt dort.
-      if (st.phase === 'over' && prev?.phase === 'playing' && !document.activeElement?.closest('.panel, dialog')) $('#kg .kg-over .btn-brass, #kg .kg-over .btn')?.focus();
+      if (st.phase === 'over' && prev?.phase === 'playing' && !document.activeElement?.closest('.panel, dialog')) KeepFocus.arrive($('#kg .kg-over .btn'), xp?.hold(st)?.wait);
     },
     onPrefs() { dockKeyPrev = null; if (S&&!def.cardUX) sortHand(S); render(); if (panel) { $('#kg-panel-title').textContent = I18n.t(TITLES[panel]); renderPanel(true); } },
   });

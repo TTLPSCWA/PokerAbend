@@ -59,6 +59,54 @@ test.describe('Baustein', () => {
     expect(await clicks(page)).toEqual(['9h']);
   });
 
+  test('Fokus selbst bewegt: Wer nach dem Wechsel mit Tabulator, Pfeiltaste oder Maus weitergeht, dessen nächste Taste gilt sofort', async ({ page }) => {
+    // Pfeiltasten bewegen den Fokus in der Hand wie an den echten Kartentischen
+    await page.evaluate(() => addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') document.activeElement.previousElementSibling?.focus(); }));
+    const back = async () => { // gesperrt, wieder frei: Der Fokus kommt von selbst auf 9h zurück
+      await page.evaluate(() => draw({ off: true })); await page.clock.runFor(300);
+      await page.evaluate(() => draw()); await page.clock.runFor(120);
+      expect(await active(page)).toBe('9h');
+    };
+    await at(page, '9h').focus();
+    await back(); await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
+    expect(await clicks(page), 'Tabulator').toEqual(['Th']);
+    await page.clock.runFor(400); await at(page, '9h').focus();
+    await back(); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Space');
+    expect(await clicks(page), 'Pfeiltaste').toEqual(['Th', '8h']);
+    await page.clock.runFor(400); await at(page, '9h').focus();
+    await back(); await page.mouse.click(5, page.viewportSize().height - 5); await at(page, '7h').focus(); await page.keyboard.press('Enter');
+    expect(await clicks(page), 'Maus').toEqual(['Th', '8h', '7h']);
+    // Eine Taste, die den Fokus nicht bewegt, hebt nichts auf
+    await page.clock.runFor(400); await at(page, '9h').focus();
+    await back(); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Enter');
+    expect(await clicks(page), 'andere Taste').toHaveLength(3);
+  });
+
+  test('Fokus Ergebnis: Wer beim Rundenende noch auf die Leertaste drückt, schließt es nicht, danach und nach eigenem Weitergehen schon', async ({ page }) => {
+    const result = '<button type="button" id="closeResult">Schließen</button>';
+    const appear = (hidden) => page.evaluate(([more, ms]) => { draw({ more }); KeepFocus.arrive(document.getElementById('closeResult'), ms); }, [result, hidden]);
+    /** Drückt im Takt weiter und liefert, nach wie vielen Millisekunden das Ergebnis zuging */
+    const closedAfter = async (rhythm, until = 6000) => {
+      for (let t = rhythm; t <= until; t += rhythm) {
+        await page.clock.runFor(rhythm); await page.keyboard.press('Space');
+        if (t === 2 * rhythm) await page.evaluate((more) => draw({ more }), result); // der Server schickt das Ende mehrmals
+        if ((await clicks(page)).length) return t;
+      }
+      return null;
+    };
+    const fresh = async (hidden) => { await page.clock.runFor(4000); await page.evaluate(() => { clicks.length = 0; }); await at(page, '9h').focus(); await page.clock.runFor(50); await appear(hidden); };
+    await fresh(); expect(await closedAfter(1100), 'eine Sekunde später').toBe(1100);
+    for (const rhythm of [100, 300, 650]) { await fresh(); expect(await closedAfter(rhythm), `im Takt von ${rhythm} ms`).toBeGreaterThanOrEqual(3000); } // höchstens drei Sekunden, sonst ginge es nie zu
+    await fresh(1900); expect(await closedAfter(2500), 'noch unsichtbar hinter einem Highlight').toBe(5000);
+    await fresh(); await closedAfter(300, 900); await page.clock.runFor(1050); await page.keyboard.press('Enter'); // kurz innehalten genügt
+    expect(await clicks(page)).toEqual(['closeResult']);
+    await fresh(); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Enter'); // wer selbst weitergeht, muss nicht warten
+    expect(await clicks(page)).toEqual(['Th']);
+    await fresh(); await closedAfter(400, 800); // Startet gleich die nächste Runde, gilt die Taste dort sofort, auch wenn das Spiel den Fokus setzt
+    await page.evaluate(() => { draw({ more: '<button type="button" id="answer">Antworten</button>' }); document.getElementById('answer').focus(); }); await page.clock.runFor(100); await page.keyboard.press('Enter');
+    expect(await clicks(page)).toEqual(['answer']);
+  });
+
   test('Fokus gesperrt: Die Tabulatortaste geht vom Bereich aus weiter, und wer weitergeht, bleibt dort', async ({ page }) => {
     await at(page, '9h').focus();
     await page.evaluate(() => draw({ off: true, more: '<button type="button" id="sort">Sortieren</button>' }));
@@ -175,8 +223,9 @@ async function countSent(page) {
 test.describe('Tisch', () => {
   test.use({ seed: 11 });
 
-  test('Tastatur Handy: Nach „Senden“ auf der Bildschirmtastatur bleibt sie zu, am Computer bleibt der Fokus am Tisch', async ({ page, app }, info) => {
+  for (const late of [false, true]) test(`Tastatur Handy: Nach „Senden“ auf der Bildschirmtastatur bleibt sie zu, am Computer bleibt der Fokus am Tisch${late ? ', auch wenn der neue Stand nach der Bestätigung kommt' : ''}`, async ({ page, app }, info) => {
     await hostRoom(page, app, 'schaetzmeister', { name: 'Anna', bots: 2, start: true });
+    if (late) await page.evaluate(() => { const handlers = socket.listeners('state'); socket.off('state'); socket.on('state', (...state) => setTimeout(() => handlers.forEach((handle) => handle(...state)), 60)); });
     const field = page.locator('#pk-in'), touch = info.project.name === 'mobil';
     if (touch) await field.tap(); else await field.focus();
     await page.keyboard.type('42'); await page.keyboard.press('Enter');
@@ -251,12 +300,18 @@ test.describe('Tisch', () => {
       for (let i = 0; i < 3; i++) { await command(first, 'drop', { col: 0 }); await command(other, 'drop', { col: 1 }); }
       await expect.poll(async () => (await roomState(first)).turn).toBe((await roomState(first)).me);
       const sent = await countSent(first);
+      await first.evaluate(() => new MutationObserver((_, o) => { // ein neuer Tastendruck, sobald das Ergebnis da ist
+        if (!document.querySelector('.kg-over')) return;
+        const e = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }), button = document.activeElement; o.disconnect(); button.dispatchEvent(e);
+        window.early = [button.dataset.kit, e.defaultPrevented];
+      }).observe(document.body, { childList: true, subtree: true }));
       await take(first, '[data-g=col][data-c="0"]');
       for (let i = 0; i < 25; i++) { await first.keyboard.down('Enter'); await first.evaluate(() => new Promise(requestAnimationFrame)); }
       await first.keyboard.up('Enter');
       await expect(first.locator('.kg-over .btn:focus')).toHaveCount(1);
       expect((await roomState(first)).phase).toBe('over');
       expect(await sent('drop')).toBe(1); expect(await sent('start')).toBe(0);
+      expect(await first.evaluate(() => early), 'das Ergebnis nimmt noch keine Taste an').toEqual(['closeResult', true]);
       await first.keyboard.press('Escape');
       await expect(first.locator('.kg-over')).toHaveCount(0);
     } finally { await table.close(); }
