@@ -27,8 +27,8 @@ for (const id of Object.keys(GAMES).filter(only)) test(`Sprachen ${id}: Lobby, P
     if (!german) return;
     const table = '#game-root, dialog[open]', before = await read(page, table); // ohne #toast: Er gehört zu dem Augenblick, in dem er kam
     await speak(page, 'de'); note(await leftovers(page, table, before, own)); note(await wrongNumbers(page, table));
-    await page.evaluate(() => { document.querySelector('#toast').textContent = ''; }); // eine Meldung, die in diesem deutschen Augenblick kam
     await speak(page, 'en');
+    await page.evaluate(() => { document.querySelector('#toast').textContent = ''; }); // Eine Meldung aus dem deutschen Augenblick bleibt deutsch. Sie kann bis zum Umschalten kommen
   };
   const nav = poker ? 'panel' : 'kitPanel', attribute = poker ? 'data-panel' : 'data-kit-panel';
   const panels = async (when) => {

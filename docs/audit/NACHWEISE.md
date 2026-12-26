@@ -1003,6 +1003,10 @@ Alle neuen Tests dazu sind mit 3.40.0 rot. Der Solitaire-Test spielt jetzt ein z
 
 Alle neuen Tests dazu sind mit 3.40.2 rot. **Vor dem Push:** 2.895 von 2.895 im schnellen Lauf, 106 von 106 in den am stärksten betroffenen Browser-Dateien auf beiden Geräteprofilen, 222 von 222 in zehn weiteren am Computer.
 
+- **Volle CI zu 3.40.3:** [Lauf 51868594550](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51868594550) auf `0266630`, grün. 3.154 Node-Tests, 2.295 Browser-Tests, 1.501 übersprungen, kein zweiter Versuch. Abdeckung 99,30 % der Zeilen, 94,61 % der Zweige, 97,36 % der Funktionen.
+- **Langzeitlauf zu 3.40.3:** [Lauf 51868616099](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51868616099), grün. Störungen 96 von 96, Browser 1.354 von 1.354, einer davon im zweiten Versuch. Das war ein Fehler im Sprach-Rundgang selbst (QC-F-1271), behoben ohne Änderung an der Seite.
+- **Gegenprobe zu QC-F-1270:** In allen 96 Spielen mitten in der Runde jemanden entfernt, über den echten Server. Jeder erfährt es sofort, danach kommt nichts mehr an, der Tisch läuft weiter und lässt sich schließen. Mit 3.40.2 erfahren es Entfernte bei Poker und Omaha nicht.
+
 ### Nicht geprüft
 
 Echtes iOS-Safari, Bildschirmtastatur und Screenreader. Der Weg über das echte Discord. Windows. Ein echter Stromausfall. Firefox und WebKit laufen vollständig nur in der CI.
