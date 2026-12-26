@@ -1,23 +1,21 @@
-import crypto from 'node:crypto';
-import { syncBuiltinESMExports } from 'node:module';
 import { seededRandom } from '../../games/bot-strategies/index.js';
+import { current, from, install } from './random-source.js';
 
 export const seeded = (seed = 1) => seededRandom(seed);
 
-const real = { random: Math.random, randomInt: crypto.randomInt };
-function useRandom(random, randomInt) { Math.random = random; crypto.randomInt = randomInt; syncBuiltinESMExports(); }
+const usual = current(); // der Zufall der Testdatei (fixed-random.js), ohne ihn der echte
 
 /** Mischen und Würfel der Räume (crypto.randomInt) und Math.random folgen ab jetzt im ganzen Prozess dem Startwert (Testserver).
  *  Schlüssel, Tokens und Sitzungen (crypto.randomBytes) bleiben echt zufällig. */
 export function seedProcess(seed) {
   const next = seededRandom(seed);
-  useRandom(next, (from, to) => (typeof to === 'number' ? from + Math.floor(next() * (to - from)) : Math.floor(next() * from)));
+  install(from(next));
   return next;
 }
 /** Macht einen ganzen Test wiederholbar. Scheitert er, läuft er mit demselben Startwert genauso ab. Ein zweiter Aufruf beginnt
- *  von vorn, nach dem Test gilt wieder echter Zufall. Gibt den Zufall für Bot-Züge zurück. */
+ *  von vorn, nach dem Test geht es weiter wie davor. Gibt den Zufall für Bot-Züge zurück. */
 export function seedAll(t, seed) {
-  t.after(() => useRandom(real.random, real.randomInt));
+  t.after(() => install(usual));
   return seedProcess(seed);
 }
 

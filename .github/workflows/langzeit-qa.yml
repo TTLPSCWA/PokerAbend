@@ -1,7 +1,8 @@
 name: Langzeit-QA
 
 # Die Prüfungen, die für jeden Push zu lange dauern: jedes Spiel und jedes Einzelspiel bis zum Ende, jede Oberfläche in 16 Fenstergrößen
-# und auf Barrierefreiheit, Störungen am Tisch mit jedes Mal neuem Zufall. Baut kein Image, veröffentlicht nichts und braucht keine Zugangsdaten.
+# und auf Barrierefreiheit, alle Node-Tests und Störungen am Tisch mit jedes Mal neuem Zufall. Baut kein Image, veröffentlicht nichts und braucht
+# keine Zugangsdaten.
 # Von Hand: Actions → Langzeit-QA → Run workflow. Ablauf, Kosten und Auswertung: docs/langzeit-qa.md
 on:
   schedule:
@@ -104,8 +105,8 @@ jobs:
           retention-days: 14
           compression-level: 0
 
-  stoerungen:
-    name: Störungen am Tisch mit neuem Zufall
+  node:
+    name: Node-Tests und Störungen am Tisch mit neuem Zufall
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -123,9 +124,13 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
 
-      - name: 40 Abläufe je Spielvariante, Startwert aus der Nummer des Laufs
-        run: npm run test:long -- --only=node --reports=reports/langzeit-stoerungen
+      - name: Lokale 3D-Ressourcen bauen
+        run: npm run build:3d
+
+      - name: Alle Node-Tests, 40 gestörte Abläufe je Spielvariante, Startwert aus der Nummer des Laufs
+        run: npm run test:long -- --only=node --reports=reports/langzeit-node
         env:
+          TEST_SEED: ${{ github.run_number }}
           DISTURB_RUNS: '40'
           DISTURB_SEED: ${{ github.run_number }}
 
@@ -133,15 +138,15 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: langzeit-bericht-stoerungen
-          path: reports/langzeit-stoerungen
+          name: langzeit-bericht-node
+          path: reports/langzeit-node
           if-no-files-found: ignore
           retention-days: 30
 
   bericht:
     name: Zusammenfassung
     if: always()
-    needs: [oberflaeche, stoerungen]
+    needs: [oberflaeche, node]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

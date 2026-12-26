@@ -5,6 +5,7 @@ import { BOTS } from '../games/bots.js';
 import { spinWheel } from '../games/spiel-des-lebens/room.js';
 import { lifeBoard, HOUSES } from '../public/games/spiel-des-lebens/data.js';
 import { seeded } from './sim-helpers.js';
+import { seedAll } from './helpers/seeded-random.js';
 function setup(variant = 'classic', count = 2) {
   const r = GAMES['spiel-des-lebens'].create('LIFE', { variant }, () => {});
   const ids = Array.from({ length: count }, (_, i) => { const p = r.addPlayer(`P${i}`, null); r.sit(p.id); return p.id; }); r.start(ids[0]); return { r, ids };
@@ -45,21 +46,35 @@ test('Lebenskarten bleiben für alle verdeckt; Endwertung verkauft Häuser und t
   for (const viewer of [a, b, null]) { const g = r.gameView(viewer); assert.equal(g.people[a].lifeCards, 2); assert.equal(g.people[a].life, undefined); assert.equal(g.breakdown, null); assert.ok(!('lifeDeck' in g)); }
   r.spinValue = () => 2; r.finish(); const row = r.breakdown[a]; assert.equal(row.sales[0].value, HOUSES[0].sale[1]); assert.equal(row.debt, 120000); assert.equal(row.total, 700000); assert.equal(r.people[a].loans, 0); assert.deepEqual(r.gameView(null).breakdown[a].life, [50000, 250000]); r.dispose();
 });
+test('Endwertung: Mehr Schulden als Geld lässt das Geld ins Minus rutschen, Lebenskarten und Kinder zählen trotzdem', () => {
+  const { r, ids: [a, b] } = setup(); Object.assign(r.people[a], { money: 80000, loans: 7, kids: 2, houses: ['cottage'], life: [250000, 200000] }); Object.assign(r.people[b], { money: 90000, loans: 3, life: [] });
+  r.spinValue = () => 2; r.finish(); const house = HOUSES[0].sale[1], money = 80000 + house - 7 * 60000;
+  assert.ok(money < 0); assert.equal(r.people[a].money, money); assert.equal(r.people[a].loans, 0); assert.equal(r.breakdown[a].total, money + 450000 + 100000);
+  assert.equal(r.people[b].money, -90000); assert.equal(r.breakdown[b].total, -90000); assert.deepEqual(r.result.winners, [a]); r.dispose();
+});
 test('Ruhestand: 4/3/2/1/1/1 Bonuskarten, alle Ankünfte führen zur Abrechnung', () => {
   const { r, ids } = setup('short', 6); r.spinValue = () => 1;
   ids.forEach((id, i) => { r.turn = r.order.indexOf(id); r.choice = null; r.people[id].started = true; const before = r.people[id].life.length; r.retire(id); assert.equal(r.people[id].life.length - before, Math.max(1, 4 - i)); });
   assert.equal(r.phase, 'over'); assert.equal(Object.keys(r.breakdown).length, 6); r.dispose();
 });
-for (const variant of ['classic', 'short']) test(`Spiel des Lebens ${variant}: 240 vollständige Botpartien ohne Informationsleck`, () => {
-  const rng = seeded(2802);
+for (const variant of ['classic', 'short']) test(`Spiel des Lebens ${variant}: 240 vollständige Botpartien ohne Informationsleck`, (t) => {
+  const rng = seedAll(t, 2802);
   for (let n = 0; n < 240; n++) {
     const { r } = setup(variant, 2 + n % 5); r.spinValue = () => 1 + Math.floor(rng() * 10); let steps = 0;
     while (r.phase === 'playing' && steps++ < 1500) {
       BOTS['spiel-des-lebens'](r, r.currentId, rng);
-      for (const p of Object.values(r.people)) { assert.ok(Number.isSafeInteger(p.money) && p.money >= 0, `${r.phase}: ${p.money}`); assert.ok(Number.isSafeInteger(p.loans) && p.loans >= 0); }
-      if (r.phase === 'playing') for (const p of Object.values(r.gameView(null).people)) assert.equal(p.life, undefined);
+      if (r.phase !== 'playing') break;
+      for (const p of Object.values(r.people)) { assert.ok(Number.isSafeInteger(p.money) && p.money >= 0, `Partie ${n}: ${p.money}`); assert.ok(Number.isSafeInteger(p.loans) && p.loans >= 0); }
+      for (const p of Object.values(r.gameView(null).people)) assert.equal(p.life, undefined);
     }
-    assert.equal(r.phase, 'over', `Partie ${n} hängt nach ${steps}`); assert.ok(r.result.winners.length); r.dispose();
+    assert.equal(r.phase, 'over', `Partie ${n} hängt nach ${steps}`); assert.ok(r.result.winners.length);
+    // Die Abrechnung zieht die Kredite vom Geld ab, das darf danach unter null liegen. Deshalb zählt hier die Rechnung selbst.
+    for (const [id, row] of Object.entries(r.breakdown)) {
+      const p = r.people[id], add = (list) => list.reduce((sum, v) => sum + v, 0);
+      assert.equal(p.loans, 0); assert.equal(p.money, row.cash + add(row.sales.map((h) => h.value)) - row.debt); assert.equal(row.total, p.money + add(row.life) + row.children);
+      assert.ok(row.cash >= 0 && row.debt >= 0, `Partie ${n}`); assert.deepEqual(row.life, p.life); assert.equal(row.children, p.kids * 50000);
+    }
+    r.dispose();
   }
 });
 test('Weggabelung: Nur die beiden Wege des Felds zählen, eingebaute Namen und Listen werden abgelehnt', () => {

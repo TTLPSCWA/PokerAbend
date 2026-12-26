@@ -13,15 +13,16 @@ Manche Prüfungen dauern für jeden Push zu lange. Früher liefen sie nur, wenn 
 | Deutsch und Englisch | `test/ui/language-audit.spec.js` (`LANGUAGE_AUDIT=1`) | An jedem Tisch spielt ein Roboter zehn Sekunden mit. Auf keinem Bildschirm steht ein deutsches Wort oder „1 cards“, und nach dem Umschalten mitten in der Partie bleibt nichts englisch. Dazu alle Seitenleisten, das Fenster zum Eröffnen und die Einzelspiele ([Einzelheiten](languages.md)) |
 | Spiele bei schlechter Verbindung | `test/ui/bad-connection.spec.js` (`RELEASE_AUDIT=1`) | In jedem Spiel klickt jemand neun Sekunden lang wild, während Nachrichten zu spät kommen und die Verbindung abreißt. Danach zeigt die Seite dasselbe wie frisch geladen |
 | Störungen am Tisch | `test/room-disturbances.test.js` (`DISTURB_RUNS`, `DISTURB_SEED`) | Jede Spielvariante übersteht 40 Abläufe mit doppelten, verspäteten und falschen Eingaben, Abgängen, Hostwechsel und Pause. Der Zufall ist jede Woche ein anderer |
+| Alle übrigen Node-Tests | `test/*.test.js` (`TEST_SEED`) | Dieselben Tests wie bei jedem Volllauf, aber mit anderen Karten, Würfen und Bot-Zügen |
 
-Der Störungstest gehört auch zum normalen Volllauf, dort mit einem festen Startwert und einem Ablauf je Variante.
+Der Störungstest gehört auch zum normalen Volllauf, dort mit einem festen Startwert und einem Ablauf je Variante. Auch alle anderen Node-Tests beginnen dort immer an derselben Stelle (`test/helpers/fixed-random.js`). Vorher scheiterte ein seltener Fall einmal und ließ sich nicht wiederholen.
 
 ## Wann und wo
 
 - **Von selbst:** sonntags gegen 13:41 Uhr UTC, `.github/workflows/langzeit-qa.yml`. GitHub startet geplante Läufe oft einige Stunden später.
 - **Von Hand:** GitHub → Actions → Langzeit-QA → Run workflow. Das Feld „Spiele“ grenzt die Browser-Prüfungen ein, zum Beispiel `poker,schach`.
 - **Wenn sich der Ablauf selbst ändert:** Ein Push, der `langzeit-qa.yml` ändert, startet ihn einmal. Alle anderen Pushes bleiben so kurz wie vorher.
-- **Lokal:** `npm run test:long`, mit `-- --only=ui` oder `-- --only=node` nur ein Teil. `RELEASE_GAMES=poker,schach`, `B24_GAMES=poker`, `A11Y_GAMES=poker` und `LANGUAGE_GAMES=poker` grenzen ein. Den Zufall in den Rundgängen legen `A11Y_SEED` und `LANGUAGE_SEED` fest, im Ablauf ist es die Nummer des Laufs. Sie steht in jeder Fehlermeldung. Die Bilder liegen danach in `artifacts/release` und `artifacts/b24`.
+- **Lokal:** `npm run test:long`, mit `-- --only=ui` oder `-- --only=node` nur ein Teil. `RELEASE_GAMES=poker,schach`, `B24_GAMES=poker`, `A11Y_GAMES=poker` und `LANGUAGE_GAMES=poker` grenzen ein. Den Zufall in den Rundgängen legen `A11Y_SEED` und `LANGUAGE_SEED` fest, im Ablauf ist es die Nummer des Laufs. Sie steht in jeder Fehlermeldung. Für die Node-Tests heißt er `TEST_SEED`. Die Bilder liegen danach in `artifacts/release` und `artifacts/b24`.
 
 Der Ablauf darf das Repository nur lesen, kennt keine Zugangsdaten, baut kein Image und stellt nichts bereit.
 
@@ -36,6 +37,7 @@ Die Zusammenfassung des Laufs nennt den geprüften Commit und zählt getrennt: a
 | `langzeit-bilder-…` | Bilder aller Oberflächen, auch der bestandenen | 14 Tage |
 
 - **Bilder durchsehen:** Nach größeren Änderungen an der Oberfläche die Bilder ansehen. Ein Kasten mit unlesbarer Schrift und ein Schild über dem Namen eines Mitspielers fielen nur so auf.
+- **Node-Test nachstellen:** Der Startwert steht im Protokoll in der Zeile „=== Node-Tests“. Mit `TEST_SEED=<Nummer des Laufs> node --import ./test/helpers/fixed-random.js --test test/<Datei>` spielt die Datei genau dieselben Partien.
 - **Störung nachstellen:** Die Meldung nennt Spiel, Variante, Startwert und die letzten Schritte. Mit derselben Nummer läuft derselbe Ablauf: `DISTURB_SEED=<Nummer des Laufs> DISTURB_RUNS=40 node --test --test-name-pattern="UNO" test/room-disturbances.test.js`.
 
 ## Wenn ein Test einmal sehr langsam ist
@@ -51,7 +53,7 @@ Mit `WATCH_NEAR=0` meldet sich jeder Test. So lassen sich Zeiten lokal vergleich
 
 ## Kosten
 
-Das Repository ist öffentlich, die Rechenzeit bei GitHub kostet deshalb nichts. Begrenzt ist die Zahl gleichzeitiger Jobs. Der Lauf teilt sich in sechs Teile mit je zwei gleichzeitigen Browsern und einen für die Störungen, der nächtliche Volllauf braucht 18. Der Sonntagnachmittag liegt deshalb abseits der Nacht. Der erste vollständige Lauf dauerte 18 Minuten und brauchte zusammen gut eine Stunde Rechenzeit.
+Das Repository ist öffentlich, die Rechenzeit bei GitHub kostet deshalb nichts. Begrenzt ist die Zahl gleichzeitiger Jobs. Der Lauf teilt sich in sechs Teile mit je zwei gleichzeitigen Browsern und einen für die Node-Tests, der nächtliche Volllauf braucht 18. Der Sonntagnachmittag liegt deshalb abseits der Nacht. Der erste vollständige Lauf dauerte 18 Minuten und brauchte zusammen gut eine Stunde Rechenzeit.
 
 ## Eine neue lange Prüfung
 

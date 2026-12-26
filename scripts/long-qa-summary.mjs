@@ -27,7 +27,7 @@ const problems = [];
 if (ui.length < Number(expected)) problems.push(`Es fehlen Teilberichte (Browser ${ui.length}/${expected}). Ein Teil ist abgestürzt oder wurde abgebrochen.`);
 const cut = ui.filter(({ file, data: { parts: { ui } } }) => ui.noReport || ui.exitCode && !ui.failed || !existsSync(join(dirname(file), 'playwright.json')));
 if (cut.length) problems.push(`${cut.length} von ${ui.length} Browser-Teilen endeten mit einem Fehler, ohne eine gescheiterte Prüfung zu nennen. Hier kann etwas fehlen, die Ursache steht im Protokoll des Teils.`);
-if (!node.length) problems.push('Der Bericht zu den Störungen am Tisch fehlt.');
+if (!node.length) problems.push('Der Bericht zu den Node-Tests fehlt.');
 const others = [...new Set(parts.map(({ data }) => data.commit))].filter((sha) => sha !== commit);
 if (commit && others.length) problems.push(`Nicht alle Teile haben denselben Commit geprüft: ${others.map((sha) => sha || 'unbekannt').join(', ')}`);
 
@@ -37,11 +37,11 @@ const groupName = (c) => `${NAMES[c.file.split('/').at(-1)] || c.file}, ${c.proj
 for (const name of [...new Set(cases.map(groupName))].sort((a, b) => a.localeCompare(b, 'de'))) out.push(row(name, cases.filter((c) => groupName(c) === name)));
 for (const { data } of node) {
   const p = data.parts.node;
-  out.push(`| Störungen am Tisch mit neuem Zufall | ${p.total - p.skipped} | ${p.passed} | – | ${p.failed} | ${p.skipped} | ${minutes(p.seconds)} |`);
+  out.push(`| Node-Tests und Störungen am Tisch mit neuem Zufall | ${p.total - p.skipped} | ${p.passed} | – | ${p.failed} | ${p.skipped} | ${minutes(p.seconds)} |`);
 }
 const failed = cases.filter((c) => c.status === 'failed'), retried = cases.filter((c) => c.status === 'retried'), skipped = cases.filter((c) => c.status === 'skipped');
 const badNode = node.filter(({ data }) => data.parts.node.failed || data.parts.node.exitCode);
-if (badNode.length) problems.push('Störungen am Tisch: Die Meldung mit Spiel, Variante und Startwert steht im Protokoll und in node-tests.xml.');
+if (badNode.length) problems.push('Node-Tests: Welcher gescheitert ist, steht im Protokoll und in node-tests.xml. Mit dem Startwert aus dem Protokoll läuft er genauso noch einmal (docs/langzeit-qa.md).');
 out.push('', `Längster Teil: ${minutes(Math.max(0, ...parts.map(({ data }) => data.totalSeconds || 0)))}`);
 if (problems.length) out.push('', '### Achtung', '', list(problems));
 out.push('', '### Gescheitert', '', list(failed.map((c) => `${c.label}\n  ${firstLine(c.error)}`)));

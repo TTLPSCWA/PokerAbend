@@ -52,6 +52,13 @@ test('Node-Tests: fester Startwert statt echtem Zufall, keine losen Ausgaben, Te
   });
 });
 
+test('Jeder Befehl startet die Node-Tests mit festem Zufall je Datei, sonst scheitert ein seltener Fall einmal und nie wieder', () => {
+  const commands = ['package.json', ...tree('scripts/', (f) => f.endsWith('.mjs')), ...tree('scripts/lib/', (f) => f.endsWith('.mjs')), ...tree('.github/workflows/', (f) => f.endsWith('.yml'))];
+  const starts = commands.flatMap((f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8').split('\n').filter((line) => /(?<![\w-])--test(?![\w-])/.test(line)).map((line) => [f, line.includes('./test/helpers/fixed-random.js')]));
+  assert.deepEqual(starts.filter(([, fixed]) => !fixed), [], 'NODE_TEST aus scripts/lib/node-tests.mjs nutzen');
+  assert.deepEqual(starts.map(([f]) => f).sort(), ['package.json', 'scripts/lib/node-tests.mjs']);
+});
+
 test('Kein Test läuft versehentlich allein oder ohne Grund gar nicht', () => {
   const all = [...source.keys()];
   forbid(all, /\b(test|it|describe)\.only\(/, '.only entfernen');

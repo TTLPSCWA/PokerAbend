@@ -11,12 +11,14 @@
 //   --no-coverage              Node-Tests ohne Coverage (schneller)
 //   --reports=<Ordner>         Berichtsordner (Standard: reports)
 //   -- <Argumente>             alles danach geht an Playwright (z. B. -- -g "Blackjack" --project=desktop)
-//   Umgebung: PLAYWRIGHT_CHANNEL (Standard: chrome; unter Linux chromium), TEST_ALL_NODE_GLOB (Standard: test/*.test.js)
+//   Umgebung: PLAYWRIGHT_CHANNEL (Standard: chrome; unter Linux chromium), TEST_ALL_NODE_GLOB (Standard: test/*.test.js),
+//   TEST_SEED (anderer Zufall für alle Node-Tests, Standard: 0)
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LONG_SPECS, LONG_SWITCHES } from './lib/long-qa.mjs';
+import { NODE_TEST } from './lib/node-tests.mjs';
 import { readCases } from './lib/playwright-cases.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -38,7 +40,7 @@ if (shard && !/^\d+\/\d+$/.test(shard)) { console.error('--shard erwartet die Fo
 
 const env = { ...process.env };
 if (!env.PLAYWRIGHT_CHANNEL && process.platform === 'linux') env.PLAYWRIGHT_CHANNEL = 'chromium'; // auf Linux gibt es meist kein installiertes Chrome
-if (long) { Object.assign(env, LONG_SWITCHES); env.TEST_ALL_NODE_GLOB ||= 'test/room-disturbances.test.js'; }
+if (long) Object.assign(env, LONG_SWITCHES);
 
 const run = (command, argv, extraEnv = {}) => new Promise((done) => {
   const started = Date.now();
@@ -63,8 +65,8 @@ async function nodeTests() {
   const wanted = new RegExp(`^${glob.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')}$`);
   const files = readdirSync(join(root, 'test')).map((f) => `test/${f}`).filter((f) => f.endsWith('.test.js') && wanted.test(f)).sort();
   if (!files.length) throw new Error(`Keine Testdatei passt zu TEST_ALL_NODE_GLOB=${glob}`);
-  const testArgs = ['--test', '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=junit', `--test-reporter-destination=${xml}`, ...(shard ? [`--test-shard=${shard}`] : []), ...files];
-  console.log(`\n=== Node-Tests${withCoverage ? ' mit Coverage' : ''}${shard ? ` (Teil ${shard})` : ''}: ${files.length} Dateien (${glob}) ===\n`);
+  const testArgs = [...NODE_TEST, '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=junit', `--test-reporter-destination=${xml}`, ...(shard ? [`--test-shard=${shard}`] : []), ...files];
+  console.log(`\n=== Node-Tests${withCoverage ? ' mit Coverage' : ''}${shard ? ` (Teil ${shard})` : ''}: ${files.length} Dateien (${glob}), Startwert ${env.TEST_SEED || 0} ===\n`);
   let result;
   if (withCoverage) {
     rmSync(coverageDir, { recursive: true, force: true });

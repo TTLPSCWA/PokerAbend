@@ -13,7 +13,7 @@
     "audit:coverage": "node scripts/audit-coverage.mjs report",
     "monopoly:theme-build": "node scripts/build-monopoly-theme.mjs",
     "monopoly:theme-verify": "node scripts/verify-monopoly-theme.mjs",
-    "test": "node --test \"test/*.test.js\"",
+    "test": "node --import ./test/helpers/fixed-random.js --test \"test/*.test.js\"",
     "test:ui": "playwright test",
     "test:smoke": "playwright test test/ui/smoke.spec.js",
     "test:coverage": "node scripts/test-all.mjs --only=node",

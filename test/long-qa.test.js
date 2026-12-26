@@ -27,6 +27,7 @@ test('Der Ablauf läuft wöchentlich und von Hand, darf nur lesen und veröffent
   assert.equal(workflow.match(/uses: actions\/checkout@/g).length, workflow.match(/persist-credentials: false/g).length, 'kein Zugang bleibt im Arbeitsordner');
   assert.doesNotMatch(workflow, /run:[^\n]*\$\{\{ *(?:inputs|github\.event)/, 'Eingaben stehen nie in einem Befehl');
   assert.match(workflow, /npm run test:long -- --only=ui/); assert.match(workflow, /npm run test:long -- --only=node/);
+  for (const name of ['TEST_SEED', 'DISTURB_SEED', 'A11Y_SEED', 'LANGUAGE_SEED']) assert.match(workflow, new RegExp(`${name}: \\$\\{\\{ github\\.run_number \\}\\}`), 'jede Woche ein anderer Zufall');
 });
 
 test('Der normale Push bleibt so kurz wie vorher, und beide Abläufe benutzen dasselbe Browser-Image', () => {
@@ -58,7 +59,7 @@ function reports(t, { parts = 2, commit = SHA, ui = { exitCode: 0, failed: 0 }, 
     writeFileSync(join(at, 'summary.json'), JSON.stringify({ commit: part === 1 ? SHA : commit, totalSeconds: 60 * part, parts: { ui } }));
     if (!ui.noReport) writeFileSync(join(at, 'playwright.json'), JSON.stringify({ suites: [{ title: 'release-games.spec.js', file: 'release-games.spec.js', specs: part === 1 ? cases : [cases[0]] }] }));
   }
-  if (node) { const at = join(dir, 'langzeit-bericht-stoerungen'); mkdirSync(at); writeFileSync(join(at, 'summary.json'), JSON.stringify({ commit: SHA, totalSeconds: 700, parts: { node } })); }
+  if (node) { const at = join(dir, 'langzeit-bericht-node'); mkdirSync(at); writeFileSync(join(at, 'summary.json'), JSON.stringify({ commit: SHA, totalSeconds: 700, parts: { node } })); }
   return dir;
 }
 const summarize = (dir, expected = 2) => { const run = spawnSync(process.execPath, [join(root, 'scripts/long-qa-summary.mjs'), dir, String(expected), SHA], { encoding: 'utf8' }); assert.equal(run.stderr, ''); return run; };
@@ -67,7 +68,7 @@ test('Die Zusammenfassung zählt ausgeführt, übersprungen, zweiten Versuch und
   const { stdout, status } = summarize(reports(t));
   assert.match(stdout, new RegExp(`Geprüfter Commit: \`${SHA}\` \\(Version \\d`));
   assert.match(stdout, /\| Spiele bis zum Ende, Handy \| 5 \| 3 \| 1 \| 1 \| 1 \| 2 min 0 s \|/);
-  assert.match(stdout, /\| Störungen am Tisch mit neuem Zufall \| 96 \| 96 \| – \| 0 \| 0 \| 11 min 40 s \|/);
+  assert.match(stdout, /\| Node-Tests und Störungen am Tisch mit neuem Zufall \| 96 \| 96 \| – \| 0 \| 0 \| 11 min 40 s \|/);
   assert.match(stdout, /### Gescheitert\n\n- mobil › release-games\.spec\.js:7 › kaputt\n {2}Knopf fehlt · Call log\n/);
   assert.match(stdout, /### Erst im zweiten Versuch bestanden\n\n- .*erst später\n {2}zu spät\n/);
   assert.match(stdout, /### Übersprungen\n\n- .*nur Rechner: nur am Rechner\n/);
@@ -75,19 +76,19 @@ test('Die Zusammenfassung zählt ausgeführt, übersprungen, zweiten Versuch und
   assert.equal(status, 1, 'ein gescheiterter Test macht den Lauf rot');
 });
 
-test('Die Zusammenfassung meldet fehlende Teile, einen anderen Commit und gescheiterte Störungen', (t) => {
+test('Die Zusammenfassung meldet fehlende Teile, einen anderen Commit und gescheiterte Node-Tests', (t) => {
   const missing = summarize(reports(t, { node: null }), 6);
-  assert.match(missing.stdout, /Es fehlen Teilberichte \(Browser 2\/6\)/); assert.match(missing.stdout, /Der Bericht zu den Störungen am Tisch fehlt/); assert.equal(missing.status, 1);
+  assert.match(missing.stdout, /Es fehlen Teilberichte \(Browser 2\/6\)/); assert.match(missing.stdout, /Der Bericht zu den Node-Tests fehlt/); assert.equal(missing.status, 1);
   assert.match(summarize(reports(t, { commit: 'b'.repeat(40) })).stdout, /Nicht alle Teile haben denselben Commit geprüft: b{40}/);
   for (const ui of [{ exitCode: 1, failed: 0, noReport: true }, { exitCode: 1, failed: 0 }]) { // abgestürzt, bevor oder während der Bericht entstand
     const crashed = summarize(reports(t, { ui }));
     assert.match(crashed.stdout, /2 von 2 Browser-Teilen endeten mit einem Fehler/); assert.equal(crashed.status, 1);
   }
-  assert.match(summarize(reports(t, { node: { total: 96, passed: 95, failed: 1, skipped: 0, seconds: 1, exitCode: 1 } })).stdout, /Startwert steht im Protokoll/);
+  assert.match(summarize(reports(t, { node: { total: 96, passed: 95, failed: 1, skipped: 0, seconds: 1, exitCode: 1 } })).stdout, /Mit dem Startwert aus dem Protokoll/);
 });
 
 test('Die Anleitung beschreibt den Ablauf', () => {
   assert.ok(existsSync(join(root, 'docs/langzeit-qa.md')));
   const doc = read('docs/langzeit-qa.md');
-  for (const word of ['npm run test:long', 'DISTURB_SEED', ...Object.keys(LONG_SWITCHES)]) assert.ok(doc.includes(word), word);
+  for (const word of ['npm run test:long', 'TEST_SEED', 'DISTURB_SEED', ...Object.keys(LONG_SWITCHES)]) assert.ok(doc.includes(word), word);
 });

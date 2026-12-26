@@ -62,21 +62,30 @@ test('Ordner für Testdaten verschwinden: nach dem Test und spätestens mit dem 
   const own = tempDir('helfer-'); assert.deepEqual(readdirSync(own), []);
 });
 
-test('seedAll: derselbe Startwert ergibt dieselbe Partie, ein anderer eine andere, danach gilt wieder echter Zufall', async (t) => {
+test('Fester Zufall: Jede Testdatei beginnt immer an derselben Stelle, TEST_SEED wählt andere Partien, unmögliche Grenzen fallen auf', (t) => {
+  const dir = testDirectory(t, 'zufall-'), code = "import { randomInt } from 'node:crypto'; const limits = [[0], [5, 5], [1.5], [-1]].map((a) => { try { return randomInt(...a); } catch (e) { return e instanceof Error; } }); console.log(JSON.stringify([Array.from({ length: 200 }, () => randomInt(3, 9)), [0].map(Math.random)[0], limits]));";
+  for (const name of ['eins', 'zwei']) writeFileSync(join(dir, `${name}.test.mjs`), code);
+  const run = (name, seed) => { const { TEST_SEED, ...env } = process.env; return JSON.parse(spawnSync(process.execPath, ['--import', './test/helpers/fixed-random.js', join(dir, `${name}.test.mjs`)], { cwd: root, encoding: 'utf8', env: seed ? { ...env, TEST_SEED: seed } : env }).stdout); };
+  const first = run('eins');
+  assert.deepEqual(run('eins'), first); assert.notDeepEqual(run('zwei'), first); assert.notDeepEqual(run('eins', '2'), first); assert.deepEqual(run('eins', '2'), run('eins', '2'));
+  assert.deepEqual([...new Set(first[0])].sort(), [3, 4, 5, 6, 7, 8]); assert.ok(first[1] >= 0 && first[1] < 1); assert.deepEqual(first[2], [true, true, true, true]);
+});
+
+test('seedAll: derselbe Startwert ergibt dieselbe Partie, ein anderer eine andere, danach geht es weiter wie davor', async (t) => {
   const play = (inner, id, seed) => {
     const rng = seedAll(inner, seed), { r } = setup(GAMES[id]), seat = (who) => r.order.indexOf(who), course = [];
     r.start(r.hostId);
     for (let step = 0; step < 40 && r.phase === 'playing' && r.currentId; step++) { const who = r.currentId; stepBot(r, who, { rng }); course.push([seat(who), r.view(who).moves?.at(-1)?.t, JSON.stringify(r.view(who).g?.hand ?? null)]); }
     return course;
   };
-  const real = [Math.random, (await import('node:crypto')).randomInt];
+  const before = [Math.random, (await import('node:crypto')).randomInt];
   for (const id of ['maumau', 'farbenchaos', 'stapelrennen', 'schwimmen', 'kniffel', 'monopoly-deal'].filter((game) => BOTS[game])) {
     await t.test(id, (inner) => {
       const first = play(inner, id, 5);
       assert.ok(first.length > 3); assert.deepEqual(play(inner, id, 5), first); assert.notDeepEqual(play(inner, id, 6), first);
     });
   }
-  assert.deepEqual([Math.random, (await import('node:crypto')).randomInt], real);
+  assert.deepEqual([Math.random, (await import('node:crypto')).randomInt], before);
 });
 
 test('Uhr und Rechenzeit: Zeit vergeht nur auf Ansage, Fristen melden sich, Warten zählt nicht als Rechnen', async (t) => {
