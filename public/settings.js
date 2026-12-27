@@ -6,7 +6,7 @@ const Settings = (() => {
   const tx = I18n.content;
   const KEY = 'poker:settings';
   const DEFAULTS = { display: { theme: 'classic', cardSize: 'normal', calm: false, reduceGlass: false, language: 'de' }, controls: { doubleTap: true, confirmations: true }, hub: { hiddenCategories: [], defaultFilter: 'all', hiddenBlocks: [] }, sound: { enabled: true, master: 1, effects: 1, atmosphere: 0, speech: 1, mutedGames: [] } };
-  const CATEGORIES = [['karten', 'Kartenspiele', 'Card games'], ['wuerfel', 'Würfelspiele', 'Dice games'], ['brett', 'Brettspiele', 'Board games'], ['party', 'Party', 'Party'], ['einzelspieler', 'Einzelspieler', 'Single player'], ['idle', 'Idle', 'Idle']];
+  const CATEGORIES = [['karten', 'Kartenspiele', 'Card games'], ['wuerfel', 'Würfelspiele', 'Dice games'], ['brett', 'Brettspiele', 'Board games'], ['party', 'Party', 'Party'], ['einzelspieler', 'Einzelspieler', 'Single player']];
   const BLOCKS = [['presence', 'Gerade online', 'Who is online'], ['recent', 'Zuletzt gespielt', 'Recently played'], ['favorites', 'Favoriten (Reiter und Startseite)', 'Favourites (tab and start page)'], ['achievements', 'Erfolge', 'Achievements'], ['leaderboard', 'Bestenliste', 'Leaderboard'], ['reviews', 'Abend-Rückblicke', 'Evening recaps'], ['planning', 'Abend planen', 'Plan an evening'], ['roadmap', 'Roadmap', 'Roadmap'], ['tickets', 'Tickets', 'Tickets'], ['tables', 'Offene Tische', 'Open tables']];
   const FILTERS = [['all', 'Alle Spiele', 'All games'], ['fav', 'Nur Favoriten', 'Favourites only'], ['p2', '2 Spieler', '2 players'], ['p34', '3–4 Spieler', '3–4 players'], ['p56', '5–6 Spieler', '5–6 players'], ['p7', '7 und mehr', '7 or more']];
   const SECTIONS = ['anzeige', 'bedienung', 'hub', 'ton', 'datenschutz', 'daten'];
@@ -20,6 +20,7 @@ const Settings = (() => {
     ['hidden', 'Mein Profil ganz verbergen', 'Hide my profile entirely', 'Niemand außer dir kann es öffnen.', 'Nobody but you can open it.'],
   ];
   const clone = (v) => JSON.parse(JSON.stringify(v));
+  const RETIRED = ['idle']; // Kategorie bis 3.40.6: Gespeicherte Listen, die sie nennen, gelten weiter, nur ohne diesen Eintrag
   const bool = (v) => typeof v === 'boolean';
   const volume = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
   const gameIds = (v) => Array.isArray(v) && v.length <= 200 && v.every(id => typeof id === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(id));
@@ -28,12 +29,12 @@ const Settings = (() => {
   const VALID = {
     display: { theme: oneOf(['classic', 'night']), cardSize: oneOf(['normal', 'large', 'xl']), calm: bool, reduceGlass: bool, language: oneOf(['de', 'en']) },
     controls: { doubleTap: bool, confirmations: bool },
-    hub: { hiddenCategories: subset(CATEGORIES.map((c) => c[0])), defaultFilter: oneOf(FILTERS.map((f) => f[0])), hiddenBlocks: subset(BLOCKS.map((b) => b[0])) },
+    hub: { hiddenCategories: subset([...CATEGORIES.map((c) => c[0]), ...RETIRED]), defaultFilter: oneOf(FILTERS.map((f) => f[0])), hiddenBlocks: subset(BLOCKS.map((b) => b[0])) },
     sound: { enabled: bool, master: volume, effects: volume, atmosphere: volume, speech: volume, mutedGames: gameIds },
   };
   function sanitize(input) {
     const out = clone(DEFAULTS);
-    for (const [s, fields] of Object.entries(VALID)) for (const [k, ok] of Object.entries(fields)) { const v = input?.[s]?.[k]; if (ok(v)) out[s][k] = Array.isArray(v) ? [...new Set(v)] : v; }
+    for (const [s, fields] of Object.entries(VALID)) for (const [k, ok] of Object.entries(fields)) { const v = input?.[s]?.[k]; if (ok(v)) out[s][k] = Array.isArray(v) ? [...new Set(v)].filter((x) => k !== 'hiddenCategories' || !RETIRED.includes(x)) : v; }
     return out;
   }
   function readLocal() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
@@ -119,8 +120,7 @@ const Settings = (() => {
   const page = { mounted: false };
   const toggle = (path, label, hint) => { const [s, k] = path.split('.'); return `<label class="toggle set-toggle"><span>${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ''}</span><input type="checkbox" role="switch" data-set="${path}" ${state[s][k] ? 'checked' : ''}></label>`; };
   const select = (path, label, options) => { const [s, k] = path.split('.'); return `<label class="field set-field"><span>${esc(label)}</span><select class="input" data-set="${path}">${options.map(([v, text]) => `<option value="${v}" ${state[s][k] === v ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`; };
-  let categoryAvailable = () => true; // Idle erscheint erst, wenn ein Idle-Spiel registriert ist (vom Hub gesetzt)
-  const listToggle = (path, items) => items.filter(([id]) => path !== 'hub.hiddenCategories' || categoryAvailable(id)).map(([id, de, en]) => { const [s, k] = path.split('.'); return `<label class="toggle set-toggle"><span>${esc(tx(de, en))}</span><input type="checkbox" role="switch" data-set-list="${path}" data-value="${id}" ${state[s][k].includes(id) ? '' : 'checked'}></label>`; }).join('');
+  const listToggle = (path, items) => items.map(([id, de, en]) => { const [s, k] = path.split('.'); return `<label class="toggle set-toggle"><span>${esc(tx(de, en))}</span><input type="checkbox" role="switch" data-set-list="${path}" data-value="${id}" ${state[s][k].includes(id) ? '' : 'checked'}></label>`; }).join('');
   const head = (id, de, en, section) => `<div class="set-head"><h2>${esc(tx(de, en))}</h2>${section ? `<button type="button" class="btn btn-ghost" data-set-reset="${section}">${esc(tx('Zurücksetzen', 'Reset'))}</button>` : ''}</div>`;
   const soundSlider = (key, label, hint = '') => `<label class="field set-field"><span>${esc(label)} <output data-sound-value="${key}">${Math.round(state.sound[key] * 100)} %</output></span>${hint ? `<small>${esc(hint)}</small>` : ''}<input type="range" min="0" max="100" step="1" value="${Math.round(state.sound[key] * 100)}" data-sound-level="${key}" aria-label="${esc(label)}"></label>`;
   function syncSoundMute() {
@@ -249,7 +249,6 @@ const Settings = (() => {
   apply();
   return {
     get: () => state, page: pageHTML, fromPrefs, sync, reset, SECTIONS, CATEGORIES,
-    setCategoryAvailable: (fn) => { categoryAvailable = typeof fn === 'function' ? fn : () => true; },
     categoryHidden: (id) => state.hub.hiddenCategories.includes(id), blockHidden: (id) => state.hub.hiddenBlocks.includes(id),
   };
 })();

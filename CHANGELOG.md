@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.41.0 – 27. Dezember 2026
+
+- **Idle-Spiele entfernt:** Die Spielhalle, Game Studio Tycoon und Factory Empire gibt es nicht mehr. Alle anderen Spiele, Einzelspieler und Bestenlisten bleiben, wie sie sind.
+- **Dein alter Idle-Spielstand** steckt weiter in „Meine Daten herunterladen“. Er wird nur gelöscht, wenn du dein Konto löschst.
+- **Einstellungen:** Hattest du Idle-Spiele ausgeblendet, bleiben deine übrigen ausgeblendeten Kategorien ausgeblendet.
+
 ## 3.40.6 – 27. Dezember 2026
 
 - **Städtehandel, Monopoly und Gebietskampf:** Lange Partien zwischen Computerspielern kommen besser voran. Die Bots nutzen gezielter Bankhandel, Bauaktionen und Angriffe. An Tischen mit menschlichen Mitspielern bleibt das bisherige Bot-Verhalten erhalten.
@@ -563,7 +569,7 @@ Aus 107 Spielen sind **109** geworden.
 
 ## 3.25.1 – 22. November 2026
 
-- Auf kleinen Bildschirmen bleiben in Game Studio Tycoon und Factory Empire die aktiven Tabs bei der laufenden Aktualisierung sichtbar. In Factory Empire benennt der Inspektor einen nicht verbundenen Ausgang und zeigt, wie er sich verbinden lässt. [Qualitätsprüfung der drei Idle-Spiele](docs/idle-quality.md)
+- Auf kleinen Bildschirmen bleiben in Game Studio Tycoon und Factory Empire die aktiven Tabs bei der laufenden Aktualisierung sichtbar. In Factory Empire benennt der Inspektor einen nicht verbundenen Ausgang und zeigt, wie er sich verbinden lässt. Qualitätsprüfung der drei Idle-Spiele
 
 ## 3.25.0 – 22. November 2026
 

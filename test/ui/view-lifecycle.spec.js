@@ -15,9 +15,6 @@ async function installViewTimers(page) {
       ['/core.js', 3000, false, 'notice'],
       ['/ops.js', 1000, true, 'banner'],
       ['/singleplayer/collection-runtime.js', 50, true, 'solo'],
-      ['/idle/factory.js', 10000, true, 'factory'],
-      ['/idle/studio.js', 5000, true, 'studio'],
-      ['/idle/spielhalle.js', 5000, true, 'spielhalle'],
     ];
     let next = -1, fixedTime;
     const now = Date.now.bind(Date);
@@ -300,54 +297,6 @@ test('solo collection starts the simulation clock only for a running board', asy
   await page.evaluate(() => { location.hash = '#start'; });
   await expect(pause).toHaveCount(0);
   expect(await active(page, 'solo')).toBe(0);
-});
-
-test('all Idle renders release their root, window and document listeners when reusing the root', async ({ page, app }) => {
-  await installViewTimers(page);
-  await login(page, app);
-  await page.route(/\/api\/idle\/(factory|studio|spielhalle)(?:\/|$)/, route => route.fulfill({ json: {} }));
-  const counts = await page.evaluate(async () => {
-    const rows = [];
-    const root = document.createElement('div');
-    document.body.append(root);
-    try {
-      for (const [id, exportName] of [['factory', 'mountFactory'], ['studio', 'mountStudio'], ['spielhalle', 'mountHall']]) {
-        const { [exportName]: mount } = await import('/idle/' + id + '.js');
-        const refs = [], source = '/idle/' + id + '.js';
-        function observe(target) {
-          const { addEventListener, removeEventListener } = target;
-          target.addEventListener = function (type, listener, options) {
-            if (new Error().stack?.includes(source)) refs.push({ target, type, listener, signal: options?.signal });
-            return addEventListener.call(target, type, listener, options);
-          };
-          target.removeEventListener = function (type, listener, options) {
-            const found = refs.find(ref => ref.target === target && ref.type === type && ref.listener === listener);
-            if (found) found.removed = true;
-            return removeEventListener.call(target, type, listener, options);
-          };
-          return () => { target.addEventListener = addEventListener; target.removeEventListener = removeEventListener; };
-        }
-        const restore = [observe(root), observe(window), observe(document)];
-        const measure = () => [
-          refs.filter(ref => !ref.removed && !ref.signal?.aborted).length,
-          window.viewTimers.active(id),
-        ];
-        try {
-          for (let cycle = 0; cycle < 3; cycle++) {
-            const view = mount(root, { english: false, esc: String, played() {} });
-            try { rows.push([id, 'mounted', ...measure()]); }
-            finally { view.destroy(); }
-            rows.push([id, 'closed', ...measure()]);
-          }
-        } finally { restore.forEach(undo => undo()); }
-      }
-    } finally { root.remove(); }
-    return rows;
-  });
-  // Je Spiel eigene Zuhörer, dazu gemeinsam (public/idle/client.js): gedrückter Knopf 4, Schließen-Nachfrage 1, Sichtbarkeit 1
-  const expected = { factory: 4 + 6, studio: 6 + 6, spielhalle: 3 + 6 };
-  expect(counts).toEqual(Object.entries(expected).flatMap(([id, listeners]) =>
-    Array.from({ length: 3 }, () => [[id, 'mounted', listeners, 1], [id, 'closed', 0, 0]]).flat()));
 });
 
 /**

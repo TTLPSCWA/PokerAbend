@@ -24,9 +24,7 @@ Würfeln, Partyspielen und eigenen Spielwelten. Freunde einladen, Raumcode teile
   <img src="docs/design/screenshots/poker/desktop-table-1440x900.jpg" width="920" alt="Spieleabend: Pokertisch im Browser" />
 </p>
 
-<p align="center"><strong>96 Mehrspieler-Spiele · 13 lokale Solo-Spiele · 3 optionale Idle-Welten</strong></p>
-
-<p align="center"><em>Die Idle-Welten sind auf einem Server nur mit expliziter Freigabe und korrekt eingerichtetem Schlüsselring aktiv.</em></p>
+<p align="center"><strong>96 Mehrspieler-Spiele · 13 lokale Solo-Spiele</strong></p>
 
 ---
 
@@ -35,7 +33,7 @@ Würfeln, Partyspielen und eigenen Spielwelten. Freunde einladen, Raumcode teile
 | Zusammen spielen | Auch allein weiterspielen |
 | --- | --- |
 | **Raumcodes & Einladungslinks** – Freunde treten direkt einer gemeinsamen Partie bei. | **13 Solo-Spiele** – darunter Sudoku, 2048, Snake, Wellenwacht und Mahjong Solitaire. |
-| **Server als Schiedsrichter** – Aktionen, Karten, Würfel und Ergebnisse werden zentral geprüft. | **3 eigenständige Idle-Spiele** – Die Spielhalle, Game Studio Tycoon und Factory Empire (optional aktivierbar). |
+| **Server als Schiedsrichter** – Aktionen, Karten, Würfel und Ergebnisse werden zentral geprüft. | **Ohne Anmeldung am Tisch** – Solo-Spiele laufen direkt im Browser, der Spielstand bleibt auf dem Gerät. |
 | **Bots, Zuschauer und Reconnect** – je nach Spiel und unterstützten Funktionen. | **Browserfreundlich** – responsive Layouts für kleine Handys bis hin zu Ultrawide-Monitoren. |
 
 ## Einblicke
@@ -57,8 +55,8 @@ Würfeln, Partyspielen und eigenen Spielwelten. Freunde einladen, Raumcode teile
       <br /><sub><strong>Gemeinsame Runden</strong> – große Spielbretter direkt im Browser.</sub>
     </td>
     <td width="50%">
-      <img src="docs/idle-quality/studio-desktop-de.png" alt="Game Studio Tycoon im Spieleabend" />
-      <br /><sub><strong>Idle-Welten</strong> – aufbauen, optimieren und später zurückkehren.</sub>
+      <img src="docs/design/screenshots/mahjong-solitaire/desktop-playing.jpg" alt="Mahjong Solitaire im Spieleabend" />
+      <br /><sub><strong>Solo-Spiele</strong> – auch allein weiterspielen.</sub>
     </td>
   </tr>
 </table>
@@ -74,7 +72,6 @@ Würfeln, Partyspielen und eigenen Spielwelten. Freunde einladen, Raumcode teile
 | **Brett & Strategie** | Schach, Vier gewinnt, Monopoly, Scotland Yard, Hex |
 | **Party & Arcade** | Schätzmeister, Schubsarena, Rhythmus-Rausch, Puzzle-Panik |
 | **Solo** | Sudoku, 2048, Memory, Snake, Sokoban, Nonogramm |
-| **Idle (optional)** | Die Spielhalle, Game Studio Tycoon, Factory Empire |
 
 *Die vollständige Spielebibliothek und alle aktuellen Möglichkeiten findest du in der Anwendung. Die Entwicklungsplanung liegt unter [docs/roadmap](docs/roadmap/README.md).*
 
@@ -134,12 +131,11 @@ npm run test:long   # lange Prüfungen, sonst einmal pro Woche, siehe docs/langz
 | Geplante und umgesetzte Entwicklung | [Roadmap](docs/roadmap/README.md) |
 | Design, Oberflächen und Screenshots | [UI-Redesign](docs/ui-redesign.md) |
 | Responsive Layouts | [Responsive-Konzept](docs/design/RESPONSIVE.md) |
-| Idle-Engine und Savepoints | [Idle-Engine](docs/idle-engine.md) |
 | Verbindliche Regeln für Agenten und Commits | [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) |
 
 ## Projektstand und Arbeitsweise
 
-Spielesammlung mit 109 Spielen: 96 Online-/Partyspiele für die Freundesgruppe und 13 lokale Solo-Spiele. Die Version steht in `package.json` (jetzt **3.40.6**) und klein unter dem Schriftzug „Spieleabend“.
+Spielesammlung mit 109 Spielen: 96 Online-/Partyspiele für die Freundesgruppe und 13 lokale Solo-Spiele. Die Version steht in `package.json` (jetzt **3.41.0**) und klein unter dem Schriftzug „Spieleabend“.
 
 **Verbindlicher Entwicklungsworkflow** (ausführlich in [AGENTS.md](AGENTS.md) und [CLAUDE.md](CLAUDE.md)):
 

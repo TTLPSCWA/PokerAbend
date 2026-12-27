@@ -230,8 +230,7 @@ test('Anfragen an die eigene API: Schutz-Kopfzeile bei jedem Schreibzugriff, nir
     assert.deepEqual({ ...options.headers }, { 'Content-Type': 'application/json', 'X-Requested-With': 'spieleabend' }); assert.equal(options.body, '{}');
   }
   assert.equal(context.apiOptions('POST', { a: 1 }).body, '{"a":1}');
-  // Die Idle-Spiele sind eigene Module mit eigener Anfrageschicht (Lease, Quittung)
-  assert.deepEqual(clients.filter((file) => read('public/' + file).includes("'X-Requested-With'") && !file.startsWith('idle/')), ['core.js']);
+  assert.deepEqual(clients.filter((file) => read('public/' + file).includes("'X-Requested-With'")), ['core.js']);
 });
 
 test('Planung und Tickets: Schreibzugriffe tragen Profil und Schutz-Kopfzeile, Lesezugriffe nicht', async () => {

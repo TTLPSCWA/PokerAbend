@@ -98,7 +98,9 @@ test('ROAD-T03: kein done oder verified ohne Commit und Nachweis; fehlende Nachw
 
 test('ROAD-T04: kein Eintrag verschwindet, kein Status fällt gegenüber dem eingefrorenen Ausgangsindex zurück', () => {
   assert.ok(baseline.entries.length >= 488);
-  for (const b of baseline.entries) {
+  // Mit den Idle-Spielen (3.41.0) ist diese offene Prüfung gegenstandslos geworden, nicht verloren gegangen
+  const withdrawn = ['open-item:OPEN-NAV-IDLE'];
+  for (const b of baseline.entries.filter((e) => !withdrawn.includes(e.key))) {
     const e = entry(committed, b.key);
     assert.ok(e, `Eintrag fehlt: ${b.key}`);
     if (b.status === 'historical') continue;
@@ -147,11 +149,11 @@ test('ROAD-T07: der Generator verändert keine Quelle (nur lesen, eine Zieldatei
   assert.ok(tier('verified') > tier('done') && tier('done') > tier('partial') && tier('partial') > tier('planned'));
 });
 
-test('ROAD-T08: keine Vault-Inhalte und keine Idle-Spiele ohne Registrierung im Index', () => {
+test('ROAD-T08: keine Vault-Inhalte und keine Idle-Spiele im Index', () => {
   const text = serialize(committed) + read('scripts/build-roadmap-index.mjs') + read('docs/roadmap/roadmap-index-input.json');
   assert.doesNotMatch(text, /SpieleAbendVault|SpieleAbendCodeVault|Vault-Backups|[\\/]Vault1/i);
-  assert.equal(committed.entries.filter((e) => /idle/i.test(e.id) && e.namespace !== 'open-item').length, 0, 'kein Idle-Eintrag ohne Registrierung');
-  assert.equal(committed.entries.filter((e) => e.namespace === 'game' && e.category === 'idle').length, src.registry.filter((g) => g.category === 'idle').length);
+  assert.equal(committed.entries.filter((e) => /idle/i.test(e.id) && e.namespace !== 'open-item').length, 0, 'kein Idle-Eintrag');
+  assert.equal(committed.entries.some((e) => e.category === 'idle'), false);
   for (const s of committed.sources) assert.doesNotMatch(s.file, /vault/i);
   assert.equal(committed.production_observation.commit, 'cb2c167');
   assert.ok(committed.entries.every((e) => e.stages.deployed !== true), 'Produktivstand nur mit Beleg');

@@ -19,7 +19,7 @@ export const PRIVACY_DEFAULTS = Object.freeze({ hidden: false, showDiscord: fals
 export const PRIVACY_KEYS = Object.keys(PRIVACY_DEFAULTS);
 const emptyState = () => ({ schemaVersion: SCHEMA_VERSION, accounts: {}, externals: {}, audit: [] });
 
-export function createAccountStore(dir, { now = Date.now, onChange = () => {}, beforeMerge = () => false, beforeDelete = () => {} } = {}) {
+export function createAccountStore(dir, { now = Date.now, onChange = () => {}, beforeDelete = () => {} } = {}) {
   const file = join(dir, 'accounts.json');
   let state = emptyState(), dirty = false, unreadable = null, readFromDisk = false;
   try {
@@ -110,26 +110,10 @@ export function createAccountStore(dir, { now = Date.now, onChange = () => {}, b
     merge(from, to) {
       const f = resolve(from), t = resolve(to);
       if (!f || !t || f === t) return false;
-      const persist = beforeMerge(f, t);
-      // Idle records can stay at the original owner. Commit the account alias
-      // before acknowledging access to that record on a different account.
-      const previous = persist ? { target: structuredClone(state.accounts[t]), audit: state.audit.slice(), dirty } : null;
       { const src = state.accounts[f], dst = state.accounts[t]; if (src.achievements) { dst.achievements = dst.achievements || {}; for (const [k, v] of Object.entries(src.achievements)) if (!dst.achievements[k] || v < dst.achievements[k]) dst.achievements[k] = v; } }
       if (state.accounts[f].settings && !state.accounts[t].settings) state.accounts[t].settings = state.accounts[f].settings;
       state.accounts[f].mergedInto = t; byGameId.delete(state.accounts[f].gameId);
       audit('Geräte verbunden', `${state.accounts[f].gameId} → ${state.accounts[t].gameId}`);
-      if (previous) {
-        try { save({ flush: true }); }
-        catch {
-          state.accounts[f].mergedInto = null;
-          state.accounts[t] = previous.target;
-          state.audit = previous.audit;
-          dirty = previous.dirty;
-          byGameId.set(state.accounts[f].gameId, f);
-          throw Object.assign(new Error('Die Verbindung mit dem Idle-Spielstand konnte nicht gespeichert werden.'),
-            { status: 503, code: 'idle-storage-unavailable' });
-        }
-      }
       return true;
     },
     // Vorbereitung für V2-02: eine externe Identität (z. B. „discord“) hängt an genau einem Konto
@@ -203,7 +187,7 @@ export function createAccountStore(dir, { now = Date.now, onChange = () => {}, b
           state.audit = previous.audit;
           dirty = previous.dirty;
           throw Object.assign(new Error('Die Kontolöschung konnte nicht gespeichert werden. Bitte erneut versuchen.'),
-            { status: 503, code: 'idle-storage-unavailable' });
+            { status: 503, code: 'account-storage-unavailable' });
         }
       }
       return removed;

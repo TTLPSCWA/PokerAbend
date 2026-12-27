@@ -96,16 +96,12 @@ async function joinAndEnter(code, mode = '', join = (data) => attempt('join', da
 // ---------- Seiten und Navigation ----------
 const GAME_CATEGORIES = Settings.CATEGORIES; // [Kennung, deutscher Titel, englischer Titel]: eine Liste für Bibliothek und Einstellungen
 // Ausgeblendete Kategorien fehlen in Bibliothek und Listen, bleiben aber über Adresse (#spiele/brett) und Einladungslinks erreichbar
-const catalogGames = () => [...(account.games || []), ...(account.singleplayerGames || []), ...(account.idleGames || [])];
+const catalogGames = () => [...(account.games || []), ...(account.singleplayerGames || [])];
 const libraryGames = () => catalogGames().filter((g) => !Settings.categoryHidden(g.category || 'karten') || route.sub === (g.category || 'karten'));
-const idleGame = (id) => (account.idleGames || []).find((g) => g.id === id);
 const displayName = (g) => g.nameEn ? I18n.content(g.name, g.nameEn) : I18n.t(g.name);
 const displayDescription = (g) => g.descriptionEn ? I18n.content(g.description, g.descriptionEn) : I18n.t(g.description || '');
 // NAV-01: eine gemeinsame Sichtbarkeitsregel für Seitenleiste, Mobil-Tabs, Kategorie-Chips und Startseite.
-// Idle gibt es erst mit einem registrierten Idle-Spiel; ausgeblendet ist nur die Anzeige, nie der Zugriff.
-const catOffered = (id) => id !== 'idle' || catalogGames().some((g) => g.category === 'idle');
-const catShown = (id) => catOffered(id) && !Settings.categoryHidden(id);
-Settings.setCategoryAvailable(catOffered);
+const catShown = (id) => !Settings.categoryHidden(id);
 const hubVisible = () => !$('#hub').hidden;
 const ico = (d) => `<svg class="hub-ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -120,25 +116,23 @@ const ICONS = {
   wuerfel: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/>',
   brett: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/>',
   party: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
-  idle: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
   roadmap: '<path d="M6 4v16M6 5h12l-3 4 3 4H6"/><circle cx="6" cy="20" r="1"/>',
   rueckblick: '<path d="M4 5h16v15H4zM8 3v4M16 3v4M4 10h16M8 14h3M8 17h7"/>',
   planung: '<path d="M4 5h16v15H4zM8 3v4M16 3v4M4 10h16m-9 4h6m-3-3v6"/>',
   tickets: '<path d="M4 4h16v5a3 3 0 0 0 0 6v5H4v-5a3 3 0 0 0 0-6z"/><path d="M12 7v2m0 3v2m0 3v1"/>',
   einstellungen: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3m-2.6-6.4-2.1 2.1M8.7 15.3l-2.1 2.1m0-10.8 2.1 2.1m6.6 6.6 2.1 2.1"/>',
 };
-const PAGES = ['start', 'spiele', 'favoriten', 'tische', 'bestenliste', 'roadmap', 'tickets', 'rueckblick', 'planung', 'erfolge', 'solo', 'idle', 'einstellungen'];
+const PAGES = ['start', 'spiele', 'favoriten', 'tische', 'bestenliste', 'roadmap', 'tickets', 'rueckblick', 'planung', 'erfolge', 'solo', 'einstellungen'];
 const discordPages = new Set(['bestenliste', 'tickets', 'rueckblick', 'planung']);
 const discordBlocks = new Set(['leaderboard', 'tickets', 'reviews', 'planning']);
 // V2-05/V2-15: ausgeblendete Bereiche betreffen nur die Anzeige; Adressen und Einladungslinks funktionieren weiter
 const blockHidden = (id) => Settings.blockHidden(id) || (discordBlocks.has(id) && !DiscordAccess.allowed());
 const show = (id, html) => (blockHidden(id) ? '' : html);
 let route = { page: 'start', sub: '' };
-let idleView = null;
 function parseRoute() {
   const [p = 'start', s = ''] = location.hash.replace(/^#/, '').split('/');
   const page = PAGES.includes(p) ? p : 'start';
-  return { page, sub: page === 'spiele' && GAME_CATEGORIES.some(([id]) => id === s && catOffered(id)) || page === 'solo' && Singleplayer.ids.includes(s) || page === 'idle' && idleGame(s) || page === 'einstellungen' && Settings.SECTIONS.includes(s) || page === 'tickets' && /^[1-9]\d{0,8}$/.test(s) || page === 'roadmap' && s === 'verlauf' || page === 'rueckblick' && EveningReviews.validId(s) || page === 'planung' && EveningPlans.validId(s) ? s : '' };
+  return { page, sub: page === 'spiele' && GAME_CATEGORIES.some(([id]) => id === s) || page === 'solo' && Singleplayer.ids.includes(s) || page === 'einstellungen' && Settings.SECTIONS.includes(s) || page === 'tickets' && /^[1-9]\d{0,8}$/.test(s) || page === 'roadmap' && s === 'verlauf' || page === 'rueckblick' && EveningReviews.validId(s) || page === 'planung' && EveningPlans.validId(s) ? s : '' };
 }
 const hashOf = (page, sub = '') => `#${page}${sub ? '/' + sub : ''}`;
 let hubTables = [];                      // offene Tische (vom Server, siehe Teil H3)
@@ -172,13 +166,11 @@ const TITLES = { start: 'Start', spiele: 'Spiele', favoriten: 'Favoriten', tisch
 let renderedPage = null;
 function renderHub(focus = false) {
   route = parseRoute();
-  idleView?.destroy();
-  idleView = null;
   if (route.page === 'spiele' && route.sub === 'einzelspieler' && RANGES[gamesFilter]) gamesFilter = 'all';
   Singleplayer.leave(route.page === 'solo' ? route.sub : '');
   $('#hub-language').innerHTML = I18n.selector();
   drawNavigation();
-  const page = { start: pageStart, spiele: pageGames, favoriten: pageGames, tische: pageTables, bestenliste: pageBoard, roadmap: pageRoadmap, tickets: pageTickets, rueckblick: EveningReviews.page, planung: EveningPlans.page, erfolge: Achievements.page, solo: pageSolo, idle: pageIdle, einstellungen: Settings.page }[route.page];
+  const page = { start: pageStart, spiele: pageGames, favoriten: pageGames, tische: pageTables, bestenliste: pageBoard, roadmap: pageRoadmap, tickets: pageTickets, rueckblick: EveningReviews.page, planung: EveningPlans.page, erfolge: Achievements.page, solo: pageSolo, einstellungen: Settings.page }[route.page];
   const main = $('#hub-main');
   $('#hub').dataset.page = route.page;
   const catalog = ['spiele', 'favoriten'].includes(route.page);
@@ -188,14 +180,12 @@ function renderHub(focus = false) {
   main.innerHTML = locked
     ? I18n.html`<section class="hub-head"><h1>${I18n.t(TITLES[route.page])}</h1>${DiscordAccess.notice()}</section>`
     : page();
-  const title = route.page === 'idle' ? (idleGame(route.sub) ? displayName(idleGame(route.sub)) : I18n.t('Spiele')) :
-    route.page === 'solo' ? (libraryGames().find((g) => g.id === route.sub)?.name || I18n.t('Einzelspieler')) : I18n.t(TITLES[route.page]);
+  const title = route.page === 'solo' ? (libraryGames().find((g) => g.id === route.sub)?.name || I18n.t('Einzelspieler')) : I18n.t(TITLES[route.page]);
   document.title = I18n.html`${title} – Spieleabend`;
   if (focus || renderedPage !== route.page + route.sub) { main.focus({ preventScroll: true }); scrollTo(0, 0); } else main.scrollTop = scroll;
   renderedPage = route.page + route.sub;
   if (!locked) afterPage?.();
   if (route.page === 'solo' && route.sub) Singleplayer.mount($('#singleplayer-root'), route.sub);
-  if (route.page === 'idle' && route.sub) mountIdle($('#hall-root'), route.sub);
 }
 window.addEventListener('discordaccesschange', () => queueMicrotask(() => {
   if (!hubVisible()) return;
@@ -205,38 +195,11 @@ window.addEventListener('discordaccesschange', () => queueMicrotask(() => {
   } else drawNavigation();
 }));
 function pageSolo() { return route.sub ? '<div id="singleplayer-root" aria-live="off"></div>' : `<p><a href="#spiele/einzelspieler">${I18n.t('Einzelspieler')}</a></p>`; }
-function pageIdle() {
-  return route.sub ? '<div id="hall-root"></div>' :
-    `<p>${I18n.content('Dieses Spiel ist hier nicht freigegeben.','This game is unavailable on this server.')}</p><p><a href="#spiele">${I18n.t('Spiele')}</a></p>`;
-}
-async function mountIdle(root, id) {
-  try {
-    const mount = id === 'factory' ? (await import('/idle/factory.js')).mountFactory :
-      id === 'studio' ? (await import('/idle/studio.js')).mountStudio :
-      (await import('/idle/spielhalle.js')).mountHall;
-    if (root.isConnected) idleView = mount(root, { english: I18n.language === 'en', esc, played: () => markPlayed(id) });
-  } catch {
-    if (root.isConnected) root.textContent = id === 'factory' ?
-      I18n.content('Die Fabrik konnte nicht geladen werden.', 'The factory could not load.') : id === 'studio' ?
-      I18n.content('Das Studio konnte nicht geladen werden.', 'The studio could not load.') :
-      I18n.content('Die Spielhalle konnte nicht geladen werden.', 'The game hall could not load.');
-  }
-}
 let afterPage = null;
 $('#hub-more').addEventListener('click', () => $('#hub-menu').showModal());
 $('#hub-menu-nav').addEventListener('click', (e) => { if (e.target.closest('a')) $('#hub-menu').close(); });
 window.addEventListener('hashchange', () => {
   if (!hubVisible() || roomCodeFromUrl()) return;
-  const next = parseRoute();
-  const confirmLeave = route.sub === 'factory' ?
-    I18n.content('Du hast ungespeicherte Aktionen. Fabrik verlassen?', 'You have unsaved actions. Leave the factory?') : route.sub === 'studio' ?
-    I18n.content('Du hast ungespeicherte Aktionen. Studio verlassen?', 'You have unsaved actions. Leave the studio?') :
-    I18n.content('Du hast ungespeicherte Aktionen. Spielhalle verlassen?', 'You have unsaved actions. Leave the game hall?');
-  if (route.page === 'idle' && (next.page !== 'idle' || next.sub !== route.sub) && idleView?.unsaved() &&
-      !window.confirm(confirmLeave)) {
-    history.replaceState(null, '', hashOf(route.page, route.sub));
-    return;
-  }
   renderHub(true);
 });
 
@@ -406,7 +369,7 @@ function filterGames(list) {
     if (route.sub && (g.category || 'karten') !== route.sub) return false;
     if (filter === 'fav') return !g.planned && f.has(g.id);
     if (RANGES[filter]) return g.minPlayers <= RANGES[filter][1] && g.maxPlayers >= RANGES[filter][0];
-    if (filter === 'short') return !g.idle && g.duration < 15;
+    if (filter === 'short') return g.duration < 15;
     return true;
   }).filter((g) => !q || [g.name, g.description || '', displayName(g), displayDescription(g)].some((text) => text.toLocaleLowerCase(I18n.locale).includes(q))));
 }
@@ -415,12 +378,10 @@ function gameHTML(g, tiles, favorites) {
   const fav = favorites.has(g.id);
   const name = esc(displayName(g));
   const count = g.minPlayers === g.maxPlayers ? g.minPlayers : `${g.minPlayers}–${g.maxPlayers}`;
-  const meta = g.idle ? `<span class="gr-meta">${I18n.content('Offline-Fortschritt', 'Offline progress')}</span>` :
-    I18n.html`<span class="gr-meta"><span aria-label="${esc(playersText(g))}">${ico(ICONS.tische)}${esc(count)}</span><span>${ico('<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>')}ca. ${g.duration} Min.</span></span>`;
+  const meta = I18n.html`<span class="gr-meta"><span aria-label="${esc(playersText(g))}">${ico(ICONS.tische)}${esc(count)}</span><span>${ico('<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>')}ca. ${g.duration} Min.</span></span>`;
   const star = g.planned ? '' : `<button type="button" class="star" data-fav="${esc(g.id)}" aria-pressed="${fav}" aria-label="${uiText(g.name)} ${fav ? I18n.t('aus den Favoriten nehmen') : I18n.t('zu den Favoriten')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg></button>`;
   const detail = g.planned ? I18n.html`<button type="button" class="btn btn-ghost" data-plan="${esc(g.id)}" aria-label="${uiText(g.name)}: Beschreibung und Regeln">Regeln</button>` : '';
   const action = g.planned ? `<span class="soon">${g.status === 'next' ? I18n.t('Bald') : I18n.t('Geplant')}</span>` :
-    g.idle ? `<a class="btn btn-brass" href="#idle/${esc(g.id)}">${I18n.t('Spielen')}</a>` :
     g.local ? `<button type="button" class="btn btn-brass" data-solo-start="${esc(g.id)}">${Singleplayer.hasSave(g.id) ? I18n.t('Fortsetzen') : I18n.t('Spielen')}</button>` :
     I18n.html`<button type="button" class="btn btn-brass" data-host="${esc(g.id)}" aria-label="${name} hosten">Hosten</button>`;
   return `<li class="game-${tiles ? 'tile' : 'row'} cat-${esc(g.category)}${g.planned ? ' planned' : ''}" data-id="${esc(g.id)}" ${g.planned ? 'aria-disabled="true"' : ''}>
@@ -541,8 +502,7 @@ document.addEventListener('click', (e) => {
   const selected = e.target.closest('[data-game-open]');
   if (selected) {
     const id = selected.dataset.gameOpen;
-    if (idleGame(id)) location.hash = '#idle/' + id;
-    else if (Singleplayer.ids.includes(id)) location.hash = '#solo/' + id;
+    if (Singleplayer.ids.includes(id)) location.hash = '#solo/' + id;
     else openHost(id);
     return;
   }

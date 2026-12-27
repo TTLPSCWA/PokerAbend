@@ -106,7 +106,7 @@ function showTickets(data) {
     <td class="row"><button type="button" data-ticket-save="${x.id}">Speichern</button><button class="ghost" type="button" data-ticket-comment="${x.id}">Kommentieren</button><button class="danger" type="button" data-ticket-delete="${x.id}" data-label="${esc(x.title)}">Löschen</button></td></tr>`).join('')}</tbody></table>` : html('<p class="muted">Keine Tickets.</p>');
 }
 // Rubriken wie in der Spielebibliothek (eine Tabelle für Liste und Sammelaktionen)
-const CATEGORY_TITLES = { karten: 'Kartenspiele', wuerfel: 'Würfelspiele', brett: 'Brettspiele', party: 'Partyspiele', einzelspieler: 'Einzelspieler', idle: 'Idle-Games' };
+const CATEGORY_TITLES = { karten: 'Kartenspiele', wuerfel: 'Würfelspiele', brett: 'Brettspiele', party: 'Partyspiele', einzelspieler: 'Einzelspieler' };
 const SOURCE = { admin: 'Admin-Einstellung', env: '.env', standard: 'Standard' };
 let featureState = null;
 function renderFeatures() {
@@ -116,7 +116,7 @@ function renderFeatures() {
     <td class="row"><button class="${f.value ? 'danger' : ''}" type="button" data-flag="${esc(f.name)}" data-value="${f.value ? 0 : 1}" data-label="${esc(f.label)}">${t(f.value ? 'Ausschalten' : 'Einschalten')}</button>${f.source === 'admin' ? html`<button class="ghost" type="button" data-flag="${esc(f.name)}" data-value="reset" data-label="${esc(f.label)}">Zurücksetzen</button>` : ''}</td></tr>`).join('')}</tbody></table>`;
   const q = $('#feature-filter').value.trim().toLowerCase(), view = $('#feature-view').value, only = $('#feature-cat')?.value || '';
   const CAT = CATEGORY_TITLES;
-  const KIND = { multiplayer: 'Mehrspieler', solo: 'Einzelspieler', idle: 'Idle' };
+  const KIND = { multiplayer: 'Mehrspieler', solo: 'Einzelspieler' };
   const open = new Set([...document.querySelectorAll('#feature-games details[open]')].map((d) => d.dataset.cat));
   const searching = !!q || view !== 'all' || !!only;
   const cats = Object.keys(CAT).map((c) => {
@@ -238,7 +238,7 @@ $('#players').addEventListener('click', async (e) => {
   if (from) { mergeFrom = from.dataset.mergeFrom; showMerge(); } else if (to) { mergeTo = to.dataset.mergeTo; showMerge(); } else if (one) await deletePlayers([one.dataset.deleteOne]);
 });
 $('#merge-clear').addEventListener('click', () => { mergeFrom = mergeTo = null; showMerge(); });
-const sideHTML = (s) => html`<div><b>${esc(s.avatar)} ${esc(s.name || '–')}</b> <code>${esc(s.gameId)}</code><br>${t(s.discord ? 'Discord verknüpft' : 'Gast')}<br>Erstellt ${esc(fmtDate(s.createdAt))}<br>Zuletzt aktiv ${esc(fmtDate(s.lastSeen))}<br>${s.played} gewertete Spiele, ${s.wins} Siege<br>${s.achievements} Erfolge · ${s.idleSaves} Idle-Spielstände</div>`;
+const sideHTML = (s) => html`<div><b>${esc(s.avatar)} ${esc(s.name || '–')}</b> <code>${esc(s.gameId)}</code><br>${t(s.discord ? 'Discord verknüpft' : 'Gast')}<br>Erstellt ${esc(fmtDate(s.createdAt))}<br>Zuletzt aktiv ${esc(fmtDate(s.lastSeen))}<br>${s.played} gewertete Spiele, ${s.wins} Siege<br>${s.achievements} Erfolge</div>`;
 $('#merge-compare').addEventListener('click', async () => {
   const from = mergeFrom, to = mergeTo; // zusammengeführt wird, was verglichen wurde, auch wenn inzwischen jemand anderes ausgewählt ist
   try {
@@ -256,7 +256,7 @@ $('#merge-compare').addEventListener('click', async () => {
 async function deletePlayers(ids) {
   try {
     const pre = await call('/players/delete-preview', 'POST', { ids });
-    const names = pre.items.slice(0, 8).map((i) => html`${i.name || '–'} ${i.gameId} (${i.played} Spiele, ${i.achievements} Erfolge, ${i.idleSaves} Idle)`).join('; ');
+    const names = pre.items.slice(0, 8).map((i) => html`${i.name || '–'} ${i.gameId} (${i.played} Spiele, ${i.achievements} Erfolge)`).join('; ');
     const go = await dangerDialog({ title: html`${pre.count} Spieler endgültig löschen?`, lines: [names + (pre.count > 8 ? ' …' : ''), ...pre.effects.map((x) => named(x)), ...(pre.active ? [html`ACHTUNG: ${pre.active} sitzen gerade an einem Tisch – die Löschung wird abgelehnt.`] : []), t('Vorher entsteht eine geprüfte Sicherung.')], ok: t('Endgültig löschen') });
     if (!go) return;
     const r = await call('/players/delete', 'POST', { ids, token: pre.token });

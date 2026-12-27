@@ -1,6 +1,6 @@
 # Deutsch und Englisch
 
-Stand: 25.12.2026, Version 3.39.0. Startseite, alle 96 Tische, die Einzelspiele und Idle-Spiele, Meldungen, Anmeldung, Datenschutzseite und Verwaltung gibt es auf Deutsch und Englisch. In der Auswahl steht weiterhin „English (Beta)“, weil noch kein Mensch die Übersetzung im Ganzen gelesen hat ([was dabei zu prüfen ist](#sprachliche-abnahme-durch-einen-menschen)).
+Stand: 25.12.2026, Version 3.39.0. Startseite, alle 96 Tische, die Einzelspiele, Meldungen, Anmeldung, Datenschutzseite und Verwaltung gibt es auf Deutsch und Englisch. In der Auswahl steht weiterhin „English (Beta)“, weil noch kein Mensch die Übersetzung im Ganzen gelesen hat ([was dabei zu prüfen ist](#sprachliche-abnahme-durch-einen-menschen)).
 
 ## Bedienung
 

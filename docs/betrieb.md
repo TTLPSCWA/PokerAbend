@@ -1,8 +1,8 @@
 # Betrieb: Spieleabend aufsetzen, aktualisieren, sichern, reparieren
 
-Stand: Version **3.40.6** (27. Dezember 2026). Eine eigene Build-Stufe erzeugt die [lokalen 3D-Dateien](design/THREE_D_ASSETS.md#betrieb-und-verwendung) für Hold’em und Kniffel. Meme-Duell verwaltet redaktionelle Beiträge im Admin-Bereich und optionale Chart-Metadaten in `meme-packs.json`. Die Datei liegt im Datenverzeichnis, zusammen mit den vorhandenen Sicherungsdaten. [Moderation und Quellen](meme-duell.md#externe-vorlagen). Die technische Monopoly-Anbindung enthält keine privaten Theme-Inhalte. Diese Datei ist die vollständige Betriebsanleitung. Das README beschreibt die Spiele und die Entwicklung, hier steht alles für den Server.
+Stand: Version **3.41.0** (27. Dezember 2026). Eine eigene Build-Stufe erzeugt die [lokalen 3D-Dateien](design/THREE_D_ASSETS.md#betrieb-und-verwendung) für Hold’em und Kniffel. Meme-Duell verwaltet redaktionelle Beiträge im Admin-Bereich und optionale Chart-Metadaten in `meme-packs.json`. Die Datei liegt im Datenverzeichnis, zusammen mit den vorhandenen Sicherungsdaten. [Moderation und Quellen](meme-duell.md#externe-vorlagen). Die technische Monopoly-Anbindung enthält keine privaten Theme-Inhalte. Diese Datei ist die vollständige Betriebsanleitung. Das README beschreibt die Spiele und die Entwicklung, hier steht alles für den Server.
 
-Für einen autorisierten, isolierten Testserver können Betreiber [Die Spielhalle](spielhalle.md), [Game Studio Tycoon](studio.md) und [Factory Empire](factory.md) über ihre getrennten Spielschalter und einen gültigen serverseitigen [Idle-Schlüsselring](idle-engine.md#schlüsselring-und-rotation) verfügbar machen. Die drei Einstellungen sind standardmäßig aus. Der einzelne schreibende Prozess braucht ein eigenes, beschreibbares Datenverzeichnis.
+Die Idle-Spiele (Die Spielhalle, Game Studio Tycoon, Factory Empire) sind seit 3.41.0 entfernt. Was mit vorhandenen Spielständen und Einstellungen geschieht, steht unter [Alte Daten der Idle-Spiele](#alte-daten-der-idle-spiele).
 
 **Inhalt**
 
@@ -116,10 +116,6 @@ Alles oder nichts: `DISCORD_CLIENT_SECRET` und `PUBLIC_URL` müssen zusammen ges
 | `DISCORD_GUILD_ID` | `900000000000000001` | Optional. Mit Server-ID ermöglicht bestätigte Mitgliedschaft den Seitenzugang per Discord. Ohne Server-ID stehen OAuth und Verknüpfung nach regulärem Seitenzugang zur Verfügung. |
 | `DISCORD_ROLE_ID` | `900000000000000002` | Optional: nur Mitglieder mit dieser Rolle kommen per Discord hinein. |
 | `DISCORD_EXCLUSIVE_MODULES` | `off` | Standard aus. Mit `on` erfordern Tickets, Abendplanung, Ranglisten, Altnamen und Abend-Rückblicke einschließlich Modulexporten eine aktive, zum Konto passende Discord-Sitzung. |
-| `IDLE_SAVE_KEYRING` | leer | Serverseitiger JSON-Schlüsselring für die Signatur von Idle-Spielständen. Einrichtung und Rotation stehen in der [Idle-Betriebsdokumentation](idle-engine.md#schlüsselring-und-rotation). |
-| `IDLE_SPIELHALLE_ENABLED` | `off` | Schaltet die Spielhalle auf diesem Server ausdrücklich frei. Sichtbar im Hub nur mit gültigem Idle-Schlüsselring. |
-| `IDLE_STUDIO_ENABLED` | `off` | Schaltet Game Studio Tycoon auf diesem Server ausdrücklich frei. Sichtbar im Hub nur mit gültigem Idle-Schlüsselring. |
-| `IDLE_FACTORY_ENABLED` | `off` | Schaltet Factory Empire auf diesem Server ausdrücklich frei. Sichtbar im Hub nur mit gültigem Idle-Schlüsselring. |
 
 Den Exklusivschalter erst nach einer gesonderten Betriebsfreigabe setzen. Eine gesetzte Rollen-ID setzt eine gültige Guild-ID voraus. Fehlende OAuth-Pflichtwerte, eine ungültige Mitgliedsrichtlinie oder deaktiviertes Discord führen bei aktiver Modulsperre zu HTTP 503 mit `discord-configuration`. Eine fehlende, widerrufene oder kontofremde Sitzung führt zu HTTP 403 mit `discord-required`. Das Gruppenpasswort gilt unverändert. Der unabhängige Adminzugang unter `/admin` enthält Ticket- und Statistikmoderation. Ticket-Markdown ist dort unter `/admin/api/tickets/export.md` und `/admin/api/tickets/:id/export.md` abrufbar.
 
@@ -308,7 +304,7 @@ Kontodaten werden vor abhängigen Tischständen über die bestehende atomare Dat
 
 **Was gesichert wird:** das ganze Volume (`/app/data`): Tische, Verläufe, Bestenliste, Konten, Tickets, Planungen, Admin-Protokoll, `secret.key`, `features.json`.
 
-Sobald Idle-Bestandsdaten unter `/app/data/idle` vorliegen, Server für eine konsistente Sicherung von Konten und Idle-Savepoints stoppen. Die Schlüsselkonfiguration getrennt sichern. Hinweise zu Writer-Sperre, defekten Daten und Wiederherstellung stehen in der [Idle-Betriebsdokumentation](idle-engine.md#datenablage-und-betrieb).
+Ein Ordner `/app/data/idle` mit Spielständen der bis 3.40.6 vorhandenen Idle-Spiele gehört zum Volume und wird mitgesichert.
 
 **Einrichten** (einmal auf dem Server):
 
@@ -331,7 +327,7 @@ Das Skript entpackt reguläre Dateien und Verzeichnisse in einen privaten tempor
 
 **Daten-Rollback:** Vor der Freigabe das Archiv mit `scripts/restore-test.sh` prüfen. Die Daten in ein neues, eindeutig benanntes Volume wiederherstellen und das bisherige Volume unverändert aufbewahren. Vor dem Umschalten den vorgesehenen Image-Digest mit dieser Kopie, dem richtigen Schlüsselstand und geeigneten isolierten Zugangsdaten prüfen. Ein reiner Image-Rollback kann dasselbe Volume nur verwenden, wenn die Rückwärtskompatibilität für den tatsächlichen Datenstand belegt ist. Nach Freigabe und Umschaltung den aktiven Mount und `scripts/release-check.sh nachher` kontrollieren.
 
-`secret.key`, ein separat gesetztes `SESSION_SECRET` und der Idle-Signaturschlüsselring haben getrennte Aufgaben. Die Volume-Sicherung erfasst die Datei im Volume. Separat gesetzte Geheimnisse müssen zum restaurierten Stand passen und getrennt gesichert sein. Ein abweichender Sitzungsschlüssel entwertet die damit signierten Zugangs- und Gast-Cookies. Idle-Dateien verwenden den eigenen Signaturschlüsselring.
+`secret.key` und ein separat gesetztes `SESSION_SECRET` haben getrennte Aufgaben. Die Volume-Sicherung erfasst die Datei im Volume. Separat gesetzte Geheimnisse müssen zum restaurierten Stand passen und getrennt gesichert sein. Ein abweichender Sitzungsschlüssel entwertet die damit signierten Zugangs- und Gast-Cookies.
 
 ### Bestenliste mit Journal (optional, seit 3.36.0)
 
@@ -377,23 +373,18 @@ scripts/release-check.sh                                         # prüft .env, 
 | Ein Spiel fehlt in der Liste | Es ist ausgeschaltet. | `/admin` → Funktionen & Spiele, oder `DISABLED_GAMES` prüfen. |
 | Runden zählen nicht für Ranked | Ranked aus, oder Gäste/Bots/zu wenige registrierte Menschen am Tisch. | Unter „Stand“ am Tisch („Nicht gewertet · Grund“), `/admin` → Funktionen. |
 | Tische nach dem Neustart weg | `rooms.json` fehlt/ist defekt, oder das Volume wurde neu angelegt. | Im Datenordner nach `rooms.json.unlesbar-*` suchen; ggf. Sicherung zurückspielen. |
-| Spieler meldet: „Dein gespeicherter Stand … wurde deshalb nicht geöffnet“ | Der Idle-Spielstand widerspricht den Regeln, ist beschädigt oder stammt aus einer anderen Version. Er liegt unverändert auf dem Server. | [Idle-Spielstand lässt sich nicht öffnen](#ein-idle-spielstand-lässt-sich-nicht-öffnen) |
 | Update-Banner hängt | Eine Runde läuft noch. | Läuft maximal `UPDATE_DRAIN_MAX_MIN` Minuten nach Fristende; sonst `/admin` → Raum schließen. |
 | Container „unhealthy“ | `/health` antwortet nicht in 3 s. | `logs poker`; `docker exec <container> wget -qO- http://localhost:3000/health`. |
 | Datenträger voll | Alte Sicherungen, Verläufe. | `df -h`, `BACKUP_DIR` aufräumen (`KEEP_DAYS`), `/admin` → Datendateien zeigt die Größen. |
 
-### Ein Idle-Spielstand lässt sich nicht öffnen
+### Alte Daten der Idle-Spiele
 
-Der Server ersetzt oder repariert einen solchen Stand nie von selbst. Die Datei unter `/app/data/idle/<spiel>/` bleibt, wie sie ist. Nicht löschen und nicht von Hand ändern.
+Der Server lädt, ändert und löscht vorhandene Stände unter `/app/data/idle/<spiel>/` nicht mehr von selbst. Sie bleiben in jeder Sicherung.
 
-1. **Grund ansehen:** `logs poker | grep "Idle-Spielstand"`. Die Zeile nennt Spiel, Fehlercode, verletzte Regel und Zeitpunkt des Stands, zum Beispiel `Idle-Spielstand factory: invalid-game-state, Auftragsstand (Stand vom 2026-12-20T18:04:11.000Z)`. Konto und Inhalt stehen nicht darin.
-2. **Nach dem Fehlercode vorgehen:**
-   - `unsupported-version`: Der Stand kommt aus einer anderen Version des Spiels, meist nach einem Zurückrollen. Mit dem Image, das ihn geschrieben hat, geht er wieder auf.
-   - `invalid-game-state` bei mehreren Spielern oder gleich nach einem Update: wahrscheinlich eine zu strenge Regel. Die Protokollzeile an die Entwicklung geben. Mit der Korrektur öffnen sich die Stände wieder.
-   - `invalid-game-state` bei einem einzelnen Stand oder `corrupt-save`: Die Daten sind beschädigt. Eine Sicherung von vor dem Schaden prüfen und zurückspielen, Ablauf unter [Sichern und Wiederherstellen](#7-sichern-und-wiederherstellen). Welche Fälle eine Entscheidung des Betreibers brauchen, steht in der [Entscheidungsvorlage](idle-engine.md#entscheidungsvorlage-zur-wiederherstellung).
-3. **Dem Spieler sagen**, dass sein Stand noch da ist. Den Rohinhalt bekommt er in den Einstellungen über „Meine Daten herunterladen“.
-
-`unsaved-state` heißt: Der laufende Stand einer Sitzung hat sich widersprochen und wurde nicht gespeichert. Das ist ein Programmfehler. Der letzte gespeicherte Stand ist in Ordnung, die Protokollzeile gehört an die Entwicklung.
+- **Spieler** bekommen ihren alten Stand weiter über „Meine Daten herunterladen“. Beim Löschen des Kontos verschwindet er mit.
+- **Umgebung:** `IDLE_SAVE_KEYRING`, `IDLE_SPIELHALLE_ENABLED`, `IDLE_STUDIO_ENABLED` und `IDLE_FACTORY_ENABLED` haben keine Wirkung mehr und können aus der `.env` entfernt werden. Für ein Zurückrollen den Schlüsselring getrennt aufbewahren.
+- **Einstellungen:** Eine gespeicherte Auswahl ausgeblendeter Kategorien gilt weiter, nur ohne den Eintrag `idle`.
+- **Zurückrollen auf 3.40.6:** Die Stände sind unverändert und gehen mit demselben Schlüsselring wieder auf.
 
 ## 9. Was Sebi für Traefik wissen muss
 
@@ -442,7 +433,7 @@ Ende 0 = keine Fehler (Warnungen sind erlaubt), Ende 1 = mindestens ein Fehler: 
 
 ## Spieler und Bestenliste bereinigen (Adminseite)
 
-- **Spieler löschen** nutzt die Konto-Löschung der App (Konto, Geräte, Discord-Verknüpfung, Einstellungen, Erfolge, Idle-Spielstände). Ergebnisse anderer bleiben, der Name wird anonymisiert; Tickets und Planungen verlieren nur die Kontozuordnung. Spieler an einem Tisch werden nicht gelöscht.
+- **Spieler löschen** nutzt die Konto-Löschung der App (Konto, Geräte, Discord-Verknüpfung, Einstellungen, Erfolge, alte Idle-Spielstände). Ergebnisse anderer bleiben, der Name wird anonymisiert; Tickets und Planungen verlieren nur die Kontozuordnung. Spieler an einem Tisch werden nicht gelöscht.
 - **Alle Spieler löschen** verlangt aktuelle Voranzeige, Admin-Passwort, den Text „ALLE SPIELER LÖSCHEN“ und eine erfolgreich geprüfte Sicherung (`data/backups/…`).
 - **Statistik endgültig löschen / Bestenliste zurücksetzen** entfernt Runden und Zähler (`leaderboard.json`), nicht die Konten und nicht bereits freigeschaltete Erfolge. „Gesamte Bestenliste“ verlangt zusätzlich Passwort und Text „BESTENLISTE ZURÜCKSETZEN“. Ausblenden einzelner Partien bleibt umkehrbar im Bereich „Partien“.
 - Vor jeder dieser Aktionen entsteht eine geprüfte Sicherung mit allen aktiven Datendateien. Für eine Rückkehr den folgenden Offline-Ablauf verwenden.

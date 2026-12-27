@@ -51,7 +51,7 @@ Zusätzlich wirken Höhen- und Seitenverhältnis-Bedingungen: `max-height: 480�
 - *Poker (Texas Hold'em):* Neuzeichnen beim Größenwechsel über den gedrosselten Takt statt bei jedem `resize`-Ereignis; Handstärke schrumpft statt abgeschnitten zu werden; auf niedrigen Handys kompakteres Dock (Chancen im Hände-Panel, unter 600 px Höhe ohne Schnelleinsätze – Regler und Zahlenfeld bleiben); flaches Querformat unter 641 px mit Tisch links und Aktionen rechts; auf QHD/Ultrawide wachsen Tisch (bis 1700 px), Plätze und Karten, die Aktionen rücken zur Mitte.
 - *Mau-Mau (Kartenspiel):* über das gemeinsame Querformat-Layout und die Dock-Regeln; auf Ultrawide größere Karten und zusammengerückter Rundtisch.
 - *Vier gewinnt (Brett):* unter 375 px passen die sieben Spalten (vorher Spalte 6 und 7 abgeschnitten); Steine bleiben kreisrund.
-- *Kniffel (Würfel), Schätzmeister (Party), Spielhalle (Idle), 2048 (Solo):* in allen Viewports ohne Befund; geprüft in `responsive.spec.js`.
+- *Kniffel (Würfel), Schätzmeister (Party), 2048 (Solo):* in allen Viewports ohne Befund; geprüft in `responsive.spec.js`.
 
 ### Integration (B24-C)
 
@@ -127,19 +127,19 @@ Geprüft und verworfen: das nächstgelegene Feld annehmen, wenn jemand auf die L
 
 ## Unterstützte Viewports und Testmatrix
 
-| Gerätetyp | Viewport | Hub | Lobby | Partie (95 Spiele) | Solo (12) | Idle (3) |
-| --- | --- | --- | --- | --- | --- | --- |
-| Kleines Smartphone | 320 × 568 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Smartphone | 390 × 844 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Tablet hoch | 768 × 1024 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Tablet quer | 1024 × 768 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Kleiner Laptop | 1280 × 720 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Full HD | 1920 × 1080 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| QHD | 2560 × 1440 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Ultrawide | 3440 × 1440 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Super-Ultrawide | 5120 × 1440 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| 200 % Zoom auf 1280 × 720 | 640 × 360 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| 200 % Zoom auf 1920 × 1080 | 960 × 540 | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Gerätetyp | Viewport | Hub | Lobby | Partie (95 Spiele) | Solo (12) |
+| --- | --- | --- | --- | --- | --- |
+| Kleines Smartphone | 320 × 568 | ✓ | ✓ | ✓ | ✓ |
+| Smartphone | 390 × 844 | ✓ | ✓ | ✓ | ✓ |
+| Tablet hoch | 768 × 1024 | ✓ | ✓ | ✓ | ✓ |
+| Tablet quer | 1024 × 768 | ✓ | ✓ | ✓ | ✓ |
+| Kleiner Laptop | 1280 × 720 | ✓ | ✓ | ✓ | ✓ |
+| Full HD | 1920 × 1080 | ✓ | ✓ | ✓ | ✓ |
+| QHD | 2560 × 1440 | ✓ | ✓ | ✓ | ✓ |
+| Ultrawide | 3440 × 1440 | ✓ | ✓ | ✓ | ✓ |
+| Super-Ultrawide | 5120 × 1440 | ✓ | ✓ | ✓ | ✓ |
+| 200 % Zoom auf 1280 × 720 | 640 × 360 | ✓ | ✓ | ✓ | ✓ |
+| 200 % Zoom auf 1920 × 1080 | 960 × 540 | ✓ | ✓ | ✓ | ✓ |
 
 ✓ = automatisch gemessen ohne Befund (Ausnahmen unter „Bekannte Sonderfälle“). Gemessen werden je Viewport: horizontaler Seiten-Overflow, abgeschnittene Bedienelemente (mit Ursache), dauerhaft verdeckte Bedienelemente, unerreichbare Elemente in fixierten Ebenen und leere Knöpfe. Jede Partie wird **einmal** gestartet und dann durch alle Viewports gezogen; danach wird geprüft, dass die Seite nicht neu geladen wurde und Raum, Identität und Spiel erhalten sind.
 
@@ -148,7 +148,7 @@ Geprüft und verworfen: das nächstgelegene Feld annehmen, wenn jemand auf die L
 | Prüfung | Datei | Wann |
 | --- | --- | --- |
 | Messfunktion und Viewport-Liste | `test/ui/responsive-measure.js` | gemeinsam genutzt |
-| Regression (Pilotspiele Poker, Mau-Mau, UNO, Vier gewinnt, Schach, Kniffel, Schätzmeister; Hub, Dialoge, Navigation, lange Namen/Englisch, Solo 2048, Spielhalle, Studio, Factory, Tastatur und Touch, Spielerzahlen 2–4) | `test/ui/responsive.spec.js` | jeder Browser-Lauf (nachts in der CI, Chrome) |
+| Regression (Pilotspiele Poker, Mau-Mau, UNO, Vier gewinnt, Schach, Kniffel, Schätzmeister; Hub, Dialoge, Navigation, lange Namen/Englisch, Solo 2048, Tastatur und Touch, Spielerzahlen 2–4) | `test/ui/responsive.spec.js` | jeder Browser-Lauf (nachts in der CI, Chrome) |
 | Barrierefreiheit (Tastaturfokus, Touchziele, Safe Areas, Bildschirmtastatur und dynamische Höhe, vergrößerte Standardschrift) | `test/ui/b24-a11y.spec.js` | jeder Browser-Lauf (Chrome); Schrift nur im Firefox-Projekt |
 | Browserübergreifend: Regression und Barrierefreiheit in Firefox, WebKit, WebKit mit Touch, Firefox mit 24-px-Standardschrift | `playwright.crossbrowser.config.js` | nachts in der CI; einzeln: `npx playwright test -c playwright.crossbrowser.config.js responsive b24-a11y` |
 | Gesamt-Audit aller Oberflächen mit Screenshots. Scheitert, wenn etwas über den Rand ragt oder etwas Bedienbares abgeschnitten, verdeckt oder unerreichbar ist | `test/ui/b24-responsive-audit.spec.js` | einmal pro Woche ([Langzeitprüfungen](../langzeit-qa.md)); von Hand: `B24_AUDIT=1 B24_RUN=<name> npx playwright test test/ui/b24-responsive-audit.spec.js --project=desktop --workers=4` → `artifacts/b24/<name>/` |
@@ -208,7 +208,7 @@ Keine reproduzierbaren Kompatibilitätsfehler gefunden; deshalb keine CSS-Änder
 
 Die bestehende Responsive-Schicht beobachtet verfügbare Höhe und Seitenverhältnis zusätzlich zur Breite. Der Zustand für eine Bildschirmtastatur wird nur bei fokussierter Eingabe ohne Pinch-Zoom gesetzt. Die Werte des Visual Viewport, Safe Areas und vorhandene CSS-Breakpoints bleiben für die einzelnen Spieloberflächen verfügbar. Das Layout reserviert bei wenig Höhe weniger Platz für die HUD-Zeile.
 
-Der Chromium-Katalogaudit erfasst Lobby und laufende Partie für alle 96 Raumspiele, 13 Solo-Spiele sowie drei Idle-Ansichten und prüft Hub und Resize-Verhalten separat. Bei 114 Fällen und 3.664 Messungen gab es keine horizontale Seitenüberbreite und keine unerreichbaren Elemente. Die erste Messung fand abgeschnittene Backgammon-Felder und überlagerte Schwimmen-Elemente. Die beiden Spiele sowie Kniffel, Meme-Duell und Slot Arcade wurden nach den Korrekturen mit 160 Messungen ohne erneuten Befund geprüft. Der Audit versieht die künstlich halbierten Viewports gesondert mit dem Präfix `zoom200`.
+Der Chromium-Katalogaudit erfasst Lobby und laufende Partie für alle 96 Raumspiele, 13 Solo-Spiele (bis 3.40.6 auch drei Idle-Ansichten) und prüft Hub und Resize-Verhalten separat. Bei 114 Fällen und 3.664 Messungen gab es keine horizontale Seitenüberbreite und keine unerreichbaren Elemente. Die erste Messung fand abgeschnittene Backgammon-Felder und überlagerte Schwimmen-Elemente. Die beiden Spiele sowie Kniffel, Meme-Duell und Slot Arcade wurden nach den Korrekturen mit 160 Messungen ohne erneuten Befund geprüft. Der Audit versieht die künstlich halbierten Viewports gesondert mit dem Präfix `zoom200`.
 
 Nativer Chromium-Seitenzoom wurde für Kniffel und Slot Arcade bei 60, 100, 125, 150 und 200 Prozent mit dem Browser-Zoomregler der Test-Erweiterung geprüft. Bei 200 Prozent änderten sich die CSS-Breite von 1.666 auf 833 und die Pixeldichte von 1 auf 2. Den Zustand der Kniffel-Partie und den Zugriff auf Würfel, Punkteblatt und Slot-Start deckt diese Probe ab.
 
@@ -226,7 +226,6 @@ Gilt erst als bestanden, wenn sie auf dem Gerät tatsächlich durchgeführt wurd
 | Poker: eigene Karten, Raise-Betrag per Bildschirmtastatur eingeben, Feld bleibt sichtbar, Aktionen erreichbar | offen | offen | offen |
 | Mau-Mau oder UNO: Karte antippen und spielen, Hand bleibt erreichbar, Querformat mit Aktionen neben dem Tisch | offen | offen | offen |
 | Schach oder Vier gewinnt: Brett vollständig sichtbar, Züge per Tippen | offen | offen | offen |
-| Spielhalle, Studio oder Factory: Tabs, Speichern, Drehen ohne Verlust des Spielstands | offen | offen | offen |
 | Systemschrift vergrößert (Bedienungshilfen): keine abgeschnittenen Knöpfe | offen | offen | offen |
 | Browser-Zoom bzw. Seitenzoom 200 % | offen | offen | offen |
 

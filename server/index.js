@@ -19,7 +19,6 @@ import { fileURLToPath } from 'node:url';
 import { GAMES, DEFAULT_GAME, SINGLEPLAYER_GAMES, gameEvents } from '../games/index.js';
 import { createFeatures, parseSwitch } from './features.js';
 import { GAME_IDS, gameMeta, siteCatalog, hostableGame, isGame, gameDisabled } from './game-catalog.js';
-import { explain } from './refused.js';
 import { createMemePackLibrary } from './meme-pack-library.js';
 import { configureReviewedMemeCards } from '../games/meme-duell/room.js';
 import { maintenance, assertNewRoundAllowed, createUpdateFlow } from './maintenance.js';
@@ -60,9 +59,7 @@ import { createPlanAPI } from './plan-api.js';
 import { createAchievements } from './achievements.js';
 import { createProfiles, createProfileAPI } from './profile.js';
 import { createMeAPI } from './settings-api.js';
-import { createIdleRuntime, isIdleRequest } from './idle/runtime.js';
-import { idleGame } from './idle/catalog.js';
-import { idleEngines } from './idle/registry.js';
+import { createRetiredSaves } from './retired-saves.js';
 import { variantOf, scoreKey, buildGameScoreInfo } from '../games/variants.js';
 import { themeRegistry } from '../public/games/theme-worlds/registry.js';
 import { msg, pair, spoken, word } from '../public/message.js';
@@ -82,10 +79,7 @@ const PORT = Number(process.env.PORT || 3000);
 const privateMonopoly = configurePrivateMonopoly();
 const DATA_DIR = process.env.DATA_DIR || join(__dirname, '..', 'data');
 assertNoPendingRestore(DATA_DIR);
-const idle = createIdleRuntime({
-  dataDir: DATA_DIR, engines: idleEngines, keyring: process.env.IDLE_SAVE_KEYRING,
-  accountMembers: (id) => accounts.members(id), persistAccounts: () => accounts.save({ flush: true }),
-});
+const retiredSaves = createRetiredSaves(DATA_DIR); // Spielstände entfernter Spiele: bleiben liegen, gehen nur mit dem Konto
 // V2-01: vor der ersten Nutzung des neuen Formats die vorhandenen Dateien einmalig sichern (nur kopieren)
 try {
   const backup = backupBeforeIdentityMigration(DATA_DIR);
@@ -129,9 +123,8 @@ const MODE = SITE_PASSWORD ? 'password' : 'open';
 const SECRET = loadSecret(DATA_DIR);
 const auth = createAuth({ password: SITE_PASSWORD, secret: SECRET });
 const accounts = createAccountStore(DATA_DIR, {
-  onChange: () => save(), beforeMerge: idle.beforeMerge, beforeDelete: idle.beforeDelete,
+  onChange: () => save(), beforeDelete: retiredSaves.erase,
 });
-idle.assertAccountHistory(accounts.loadedFromDisk);
 // Feature-Flags (V2-10): .env (FEATURE_*, DISABLED_GAMES) und /admin → Funktionen; Standard: nichts ändert sich, nur die Kamera ist aus
 const features = createFeatures({ dir: DATA_DIR, knownGames: GAME_IDS, gameMeta });
 const discordOn = () => !!discord && features.enabled('discord');
@@ -270,9 +263,6 @@ app.use(function siteAccessGate(req, res, next) {
     if (isPage(req) && passwordOk(req)) res.setHeader('Set-Cookie', cookieHeader(auth.issue(), { secure: isSecure(req) }));
     return next();
   }
-  if (idleEngines.length && isIdleRequest(req.path)) {
-    return res.set('Cache-Control', 'no-store').status(401).json({ code: 'site-access-required', error: 'Bitte melde dich bei Spieleabend an.' });
-  }
   if (req.method === 'GET' && !req.path.includes('.') && req.path !== '/me') {
     return res.redirect(`/login?next=${encodeURIComponent(req.originalUrl)}`);
   }
@@ -285,10 +275,7 @@ const accountOf = (cookieHeader) => {
   return account ? accounts.ensure(account.id) : null; // keep lastSeen without creating a missing account
 };
 app.use((req, res, next) => {
-  // An Idle API request can use an existing account, never create one from an old cookie.
-  const existingOnly = idleEngines.length && isIdleRequest(req.path);
-  let account = existingOnly ? accounts.get(identity.verify(parseCookies(req.headers.cookie)[GUEST_COOKIE]))
-    : accountOf(req.headers.cookie);
+  let account = accountOf(req.headers.cookie);
   const issues = isPage(req) || req.path.startsWith('/api/identity');
   if (!account && issues) {
     // Wer ohne Cookie immer wieder die Seite lädt, würde sonst unbegrenzt Konten anlegen
@@ -309,13 +296,6 @@ app.use('/api', (req, res, next) => {
   res.setHeader('Retry-After', apiLimit.retryAfter(ip));
   res.status(429).json({ error: 'Zu viele Anfragen – bitte kurz warten' });
 });
-const idleRouter = idle.router(accounts, TRUST_PROXY);
-// ADMIN-GAMES-02: ein ausgeblendetes Idle-Spiel ist auch serverseitig nicht erreichbar; gespeicherte Spielstände bleiben unberührt
-if (idleRouter) app.use('/api/idle', function idleGameSwitch(req, res, next) {
-  const id = req.path.split('/')[1];
-  if (idleGame(id) && !features.gameEnabled(id)) return res.status(404).json({ code: 'game-disabled', ...explain(gameDisabled(id)) });
-  next();
-}, idleRouter);
 function discordAccess(req) {
   const configured = discordOn() && discord.config.policyValid;
   const active = !!(configured && discord.sessionReference(req.headers.cookie, req.accountId));
@@ -337,7 +317,7 @@ app.get('/api/discord-access', noStore, (req, res) => res.json(discordAccess(req
 app.get('/me', noStore, (req, res) => res.json({
   mode: MODE, discord: { enabled: discordOn(), login: discordOn() && !!discord.config.guildId }, discordAccess: discordAccess(req),
   features: { ranked: features.enabled('ranked'), camera: features.enabled('camera') }, version: VERSION.version, commit: VERSION.short,
-  ...siteCatalog(features, idle.availableGames()),
+  ...siteCatalog(features),
 }));
 app.get('/api/whats-new', noStore, (_req, res) => res.json({ version: VERSION.version, commit: VERSION.short, releases: RELEASES }));
 // Admin-Seite: nur mit ADMIN_PASSWORD, eigener Cookie – das Gruppenpasswort gibt hier keinen Zugang
@@ -362,7 +342,7 @@ if (ADMIN_PASSWORD) {
     system: sampler, version: VERSION, rooms: () => adminRooms(), closeRoom: (code) => adminCloseRoom(code), online: () => adminOnline(),
     announce: (minutes, by) => updateFlow.announce(minutes, by), cancelUpdate: () => updateFlow.cancel(), features, memePacks,
     catalog: () => buildCatalog({ app, publicDir: PUBLIC_DIR, categories: Object.entries(CATEGORY_LABELS), mounts: [['/auth/discord', discord?.router]], openPaths: [...OPEN, '/login', '/logout', '/health'] }),
-    removeBlockedSeat: adminRemoveBlockedSeat, tickets: ticketAPI.admin, tools: createAdminTools({ reviews, leaderboard, accounts, mergeAccounts, changed: () => { leaderboard.save(); save(); }, erase: eraseAccount, backup: (label) => { saveNow(); return createDataBackup(DATA_DIR, label); }, idleSaves: (id) => idle.accountStates(id)?.length || 0, gameIds: () => new Set([...Object.keys(GAMES), ...Object.keys(SINGLEPLAYER_GAMES)]),
+    removeBlockedSeat: adminRemoveBlockedSeat, tickets: ticketAPI.admin, tools: createAdminTools({ reviews, leaderboard, accounts, mergeAccounts, changed: () => { leaderboard.save(); save(); }, erase: eraseAccount, backup: (label) => { saveNow(); return createDataBackup(DATA_DIR, label); }, gameIds: () => new Set([...Object.keys(GAMES), ...Object.keys(SINGLEPLAYER_GAMES)]),
       activeAccounts: () => { const out = new Set(); for (const room of rooms.values()) for (const p of room.players.values()) { const a = p.accountId && accounts.get(p.accountId); if (a) out.add(a.id); } return out; } }),
     claims: () => leaderboard.claims().map((c) => ({ key: c.key, name: c.name, by: c.by, gameId: accounts.get(c.claimedBy)?.gameId || '', claimedAt: c.claimedAt })),
     undoClaim: (key) => { const info = leaderboard.unclaim(key); if (!info) return null; save(); return { name: info.name, gameId: accounts.get(info.claimedBy)?.gameId || '' }; },
@@ -386,7 +366,7 @@ function mergeAccounts(from, to, { fromGameId, toGameId } = {}) {
 app.use(['/api/identity/legacy', '/api/identity/claim'], requireDiscordModules);
 app.use('/api/identity', createIdentityAPI({ identity, accounts, leaderboard, secure: isSecure, trustProxy: TRUST_PROXY, onMerge: mergeAccounts, onChange: () => save(), discordEnabled: discordOn, competitionAllowed }));
 app.use('/api/me', createMeAPI({ accounts, leaderboard, achievements, games: Object.values(GAMES), erase: eraseAccount,
-  exportIdle: idle.accountStates, secure: isSecure, trustProxy: TRUST_PROXY, onChange: () => save() }));
+  retiredSaves: (id) => retiredSaves.states(accounts.members(id)), secure: isSecure, trustProxy: TRUST_PROXY, onChange: () => save() }));
 app.use('/api/profile', createProfileAPI({ profiles: createProfiles({ accounts, leaderboard, achievements, games: Object.values(GAMES) }),
   accounts, competitionAllowed, trustProxy: TRUST_PROXY, onChange: () => { presence.changed(); save(); } }));
 app.use(['/api/evenings', '/api/leaderboard', '/api/ranked'], requireDiscordModules);

@@ -74,9 +74,6 @@ export function createIdentityAPI({ identity, accounts, leaderboard, secure = ()
   }));
 
   router.use((error, _req, res, _next) => {
-    if (error.code?.startsWith('idle-') && [409, 503].includes(error.status)) {
-      return res.status(error.status).json({ code: error.code, error: error.message });
-    }
     const status = error.status >= 400 && error.status < 500 ? error.status : 500;
     res.status(status).json(error.type === 'entity.parse.failed' ? { error: 'Ungültiges JSON' } : status === 500 ? { error: 'Das hat nicht geklappt' } : explain(error));
   });

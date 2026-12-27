@@ -220,9 +220,8 @@ test('NAV-01: Server- und Browserlisten für Kategorien und Bereiche stimmen üb
   assert.deepEqual(ids(client, 'BLOCKS'), BLOCKS, 'public/settings.js ↔ server/settings.js (Bereiche)');
   assert.match(hub, /const GAME_CATEGORIES = Settings\.CATEGORIES;/, 'public/hub.js nutzt die Liste aus public/settings.js');
   assert.match(client, /\breturn \{[^}]*\bCATEGORIES\b/s, 'public/settings.js gibt sie heraus');
-  // games/index.js (durch Beweisprüfungen fest verankert) kennt nur die fünf Spielkategorien; Idle wird erst mit einer Registrierung ergänzt
   const { CATEGORIES: gameCategories } = await import('../games/index.js');
-  assert.deepEqual(gameCategories.map((c) => c[0]), CATEGORIES.filter((c) => c !== 'idle'), 'games/index.js ↔ server/settings.js (ohne idle)');
+  assert.deepEqual(gameCategories.map((c) => c[0]), CATEGORIES, 'games/index.js ↔ server/settings.js');
 });
 
 test('NAV-01: alte Einstellungen bleiben gültig, neue Schalter werden gespeichert', () => {
@@ -231,9 +230,12 @@ test('NAV-01: alte Einstellungen bleiben gültig, neue Schalter werden gespeiche
   assert.equal(patchProblem(old), '');
   assert.deepEqual(sanitizeSettings(old).hub.hiddenCategories, ['brett', 'party']);
   assert.deepEqual(sanitizeSettings(old).hub.hiddenBlocks, ['presence', 'tickets']);
-  // neue Kennungen: Idle, Offene Tische; Favoriten gab es schon als Bereich
-  for (const patch of [{ hiddenCategories: ['idle'] }, { hiddenBlocks: ['tables'] }, { hiddenBlocks: ['favorites', 'tables'] }]) assert.equal(patchProblem({ hub: patch }), '', JSON.stringify(patch));
+  // neue Kennung: Offene Tische; Favoriten gab es schon als Bereich
+  for (const patch of [{ hiddenBlocks: ['tables'] }, { hiddenBlocks: ['favorites', 'tables'] }]) assert.equal(patchProblem({ hub: patch }), '', JSON.stringify(patch));
   assert.deepEqual(sanitizeSettings({ hub: { hiddenBlocks: ['tables', 'favorites'] } }).hub.hiddenBlocks, ['tables', 'favorites']);
+  // Bis 3.40.6 gab es die Kategorie „idle“: Eine gespeicherte Liste bleibt gültig, nur dieser Eintrag fällt weg
+  assert.equal(patchProblem({ hub: { hiddenCategories: ['idle', 'brett'] } }), '');
+  assert.deepEqual(sanitizeSettings({ hub: { hiddenCategories: ['idle', 'brett'] } }).hub.hiddenCategories, ['brett']);
   // unbekannte Kennungen werden weiterhin abgelehnt
   assert.notEqual(patchProblem({ hub: { hiddenCategories: ['gibtesnicht'] } }), '');
   assert.notEqual(patchProblem({ hub: { hiddenBlocks: ['tables', 'x'] } }), '');

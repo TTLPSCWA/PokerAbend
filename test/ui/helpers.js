@@ -12,18 +12,10 @@ import { startServer } from '../helpers/server.js';
 import { tempDir } from '../helpers/temp-dir.js';
 
 const password = 'BlockA-Testpasswort';
-// Startcode des Testservers: Ansichten für die Leck-Prüfung mitschreiben, Idle-Spiele auf Wunsch mit gestellter Uhr, Bots mit kürzerer Denkpause.
+// Startcode des Testservers: Ansichten für die Leck-Prüfung mitschreiben, Bots mit kürzerer Denkpause.
 const BOOT = `
-  const { replaceExport, shortenBotDelay } = await import('./test/helpers/replace-export.mjs');
+  const { shortenBotDelay } = await import('./test/helpers/replace-export.mjs');
   shortenBotDelay();
-  if (process.env.IDLE_SPIELHALLE_ENABLED === 'on' || process.env.IDLE_STUDIO_ENABLED === 'on' || process.env.IDLE_FACTORY_ENABLED === 'on') {
-    replaceExport('server/idle/runtime.js', 'createIdleRuntime', 'return original({ ...options, now: () => globalThis.fixtureIdleNow });');
-    globalThis.fixtureIdleNow = 1790000000000;
-    process.on('message', ({ request, idleNow }) => {
-      globalThis.fixtureIdleNow = idleNow;
-      process.send({ request, idleNow });
-    });
-  }
   if (process.env.TEST_SEED) (await import('./test/helpers/seeded-random.js')).seedProcess(Number(process.env.TEST_SEED));
   const { http, enableRoomViewAuditForTests } = await import('./server/index.js');
   enableRoomViewAuditForTests();
@@ -43,9 +35,6 @@ export const test = base.extend({
   adminPassword: ['', { option: true }],
   // Discord-Anmeldung gegen den Nachbau (app.provider); 'guild': Mitglieder des Servers kommen damit auch ohne Gruppenpasswort hinein
   discordOAuth: [false, { option: true }],
-  idleHall: [false, { option: true }],
-  idleStudio: [false, { option: true }],
-  idleFactory: [false, { option: true }],
   // Dateien (Name → JSON-Inhalt), die vor dem Serverstart im Datenordner liegen sollen (z. B. eine vorbefüllte Bestenliste)
   seedFiles: [{}, { option: true }],
   createLimit: ['6', { option: true }],
@@ -57,9 +46,8 @@ export const test = base.extend({
   expectedErrors: [null, { option: true }],
   // Meldet, was der Rechner tat, wenn ein Test seiner Zeitgrenze nahe kommt. machine.mark(name) benennt einen Abschnitt.
   machine: [async ({}, use, info) => watchTest(use, info), { auto: true }],
-  app: async ({ ticketAdminPassword, adminPassword, createLimit, seedFiles, discordOAuth, idleHall, idleStudio, idleFactory, botDelay, seed }, use) => {
+  app: async ({ ticketAdminPassword, adminPassword, createLimit, seedFiles, discordOAuth, botDelay, seed }, use) => {
     const dataDir = tempDir('spieleabend-ui-');
-    const idle = idleHall || idleStudio || idleFactory;
     for (const [name, content] of Object.entries(seedFiles)) writeFileSync(join(dataDir, name), JSON.stringify(content));
     const port = discordOAuth ? await freePort() : 0;
     const provider = discordOAuth ? await fakeDiscord() : null;
@@ -70,19 +58,14 @@ export const test = base.extend({
     let server;
     try {
       server = await startServer({
-        entry: ['--input-type=module', '-e', BOOT], ipc: Boolean(idle), botDelay, dataDir, timeoutMs: 45_000, // auf ausgelasteten Rechnern braucht der Start länger
+        entry: ['--input-type=module', '-e', BOOT], botDelay, dataDir, timeoutMs: 45_000, // auf ausgelasteten Rechnern braucht der Start länger
         env: {
           PORT: String(port), SITE_PASSWORD: password, TICKET_ADMIN_PASSWORD: ticketAdminPassword, ADMIN_PASSWORD: adminPassword, CREATE_LIMIT: createLimit,
           TEST_SEED: seed ? String(seed) : '',
-          IDLE_SPIELHALLE_ENABLED: idleHall ? 'on' : 'off',
-          IDLE_STUDIO_ENABLED: idleStudio ? 'on' : 'off',
-          IDLE_FACTORY_ENABLED: idleFactory ? 'on' : 'off',
-          IDLE_SAVE_KEYRING: idle ? JSON.stringify({ active: 'ui-test', keys: [{ id: 'ui-test', key: 'ab'.repeat(32) }] }) : '',
           ...discordEnv,
         },
       });
-      const setIdleTime = idle ? async (idleNow) => { expect((await server.ask({ idleNow })).idleNow).toBe(idleNow); } : undefined;
-      await use({ url: server.url, password, ticketAdminPassword, adminPassword, provider, setIdleTime, dataDir });
+      await use({ url: server.url, password, ticketAdminPassword, adminPassword, provider, dataDir });
     } finally {
       await server?.stop({ keepData: false });
       if (provider) await new Promise((resolve) => provider.server.close(resolve));

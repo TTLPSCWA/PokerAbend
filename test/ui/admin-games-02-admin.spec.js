@@ -7,20 +7,15 @@ test.describe('Adminseite (ADMIN-GAMES-02)', () => {
 
   const noOverflow = (admin) => fitsWidth(admin);
 
-  test('Spiele nach Kategorie, alle drei Idle-Games, Kategorie ausblenden wirkt in der Bibliothek', async ({ page, app }, info) => {
+  test('Spiele nach Kategorie, Kategorie ausblenden wirkt in der Bibliothek', async ({ page, app }, info) => {
     await login(page, app);
     const { admin, errors } = await openAdmin(page.context(), app);
     try {
       const section = admin.locator('#mod-features');
-      await section.locator('#feature-cat').selectOption('idle');
-      const idle = section.locator('details[data-cat="idle"]');
-      await expect(idle).toBeVisible();
-      for (const name of ['Die Spielhalle', 'Game Studio Tycoon', 'Factory Empire']) await expect(idle).toContainText(name);
-      await section.locator('#feature-cat').selectOption('');
       const titles = await section.locator('details.cat > summary > span:first-child').allTextContents();
-      expect(titles).toEqual(['Kartenspiele', 'Würfelspiele', 'Brettspiele', 'Partyspiele', 'Einzelspieler', 'Idle-Games']);
+      expect(titles).toEqual(['Kartenspiele', 'Würfelspiele', 'Brettspiele', 'Partyspiele', 'Einzelspieler']);
       const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
-      for (const cat of ['karten', 'wuerfel', 'brett', 'party', 'einzelspieler', 'idle']) {
+      for (const cat of ['karten', 'wuerfel', 'brett', 'party', 'einzelspieler']) {
         const names = await section.locator(`details[data-cat="${cat}"] .game-card b`).allTextContents();
         expect(names.length, cat).toBeGreaterThan(0);
         expect(names, `${cat} A–Z`).toEqual([...names].sort(collator.compare));
@@ -141,28 +136,5 @@ test.describe('Adminseite (ADMIN-GAMES-02)', () => {
       await admin.screenshot({ path: info.outputPath('admin-players.png') });
       expect(errors).toEqual([]);
     } finally { await admin.close(); }
-  });
-});
-
-test.describe('Idle-Spiel ausblenden (ADMIN-GAMES-02)', () => {
-  test.use({ adminPassword: 'Admin-Test-0202', idleHall: true });
-
-  test('Ausgeblendet: nicht in /me und serverseitig gesperrt; Einblenden stellt es wieder her', async ({ page, app }) => {
-    await login(page, app);
-    const meGames = async () => (await (await page.request.get(app.url + '/me')).json()).idleGames.map((g) => g.id);
-    expect(await meGames()).toContain('spielhalle');
-    const open = await page.request.get(app.url + '/api/idle/spielhalle');
-    expect(open.status()).not.toBe(404);
-    const admin = (path, value) => page.request.post(app.url + '/admin/api' + path, { data: value, headers: { 'x-requested-with': 'spieleabend', origin: app.url } });
-    expect((await admin('/login', { password: 'Admin-Test-0202' })).status()).toBe(200);
-    expect((await admin('/features/games/spielhalle', { value: false })).status()).toBe(200);
-    expect(await meGames()).not.toContain('spielhalle');
-    const closed = await page.request.get(app.url + '/api/idle/spielhalle');
-    expect(closed.status()).toBe(404);
-    expect((await closed.json()).code).toBe('game-disabled');
-    expect((await page.request.post(app.url + '/api/idle/spielhalle/save', { data: {}, headers: { origin: app.url } })).status()).toBe(404);
-    expect((await admin('/features/games/spielhalle', { value: true })).status()).toBe(200);
-    expect(await meGames()).toContain('spielhalle');
-    expect((await page.request.get(app.url + '/api/idle/spielhalle')).status()).not.toBe(404);
   });
 });

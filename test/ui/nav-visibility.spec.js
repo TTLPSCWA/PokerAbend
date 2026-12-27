@@ -11,13 +11,6 @@ const hrefs = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(
 const NAVS = ['#side-nav', '#hub-menu-nav'];
 const toggle = (page, path, value) => page.locator(`[data-set-list="${path}"][data-value="${value}"]`);
 const stored = (page) => page.evaluate(async () => (await (await fetch('/api/me/settings', { credentials: 'same-origin' })).json()).settings.hub);
-const idleGame = { id: 'idle-test', name: 'Idle-Test', category: 'idle', minPlayers: 1, maxPlayers: 1, desc: 'Testspiel', icon: '⏳' };
-const withIdle = (page) => page.route('**/me', async (route) => {
-  if (route.request().method() !== 'GET' || new URL(route.request().url()).pathname !== '/me') return route.fallback();
-  const res = await route.fetch(), body = await res.json();
-  body.singleplayerGames = [...(body.singleplayerGames || []), idleGame];
-  await route.fulfill({ response: res, json: body });
-});
 
 test('N01: jede Kategorie ausblenden – Seitenleiste, Menü, Chips, Bibliothek und Zähler stimmen überein', async ({ page, app }) => {
   await login(page, app);
@@ -126,32 +119,21 @@ test('N01: Eure Spieleabende folgt den Schaltern für Abend planen und Rückblic
   await expect(page.locator('#hub')).toBeVisible();
 });
 
-test('N05: Idle erscheint erst mit einem registrierten Spiel und folgt dann demselben Sichtbarkeitspfad', async ({ page, app }) => {
+test('N05: Alte Idle-Adressen und gespeicherte Idle-Einträge führen auf vorhandene Seiten und stören nichts', async ({ page, app }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('poker:recent', JSON.stringify({ spielhalle: 2, kniffel: 1 }));
+    const saved = JSON.parse(localStorage.getItem('poker:settings') || 'null');
+    if (!saved) localStorage.setItem('poker:settings', JSON.stringify({ v: { hub: { hiddenCategories: ['idle', 'party'] } }, at: 1, dirty: false }));
+  });
   await login(page, app);
-  // ohne Registrierung: kein Filter, kein Schalter, keine leere Karte, Direktlink fällt auf die Bibliothek zurück
+  expect(await page.evaluate(() => Settings.categoryHidden('party'))).toBe(true); // der übrige Teil der Liste gilt weiter
   for (const nav of NAVS) expect(await hrefs(page, nav)).not.toContain('#spiele/idle');
-  await settings(page);
-  await expect(toggle(page, 'hub.hiddenCategories', 'idle')).toHaveCount(0);
   await go(page, '#spiele/idle');
   await expect(page.locator('.library-head h1')).toContainText('Spielebibliothek');
-  expect(await hrefs(page, '.category-tabs')).not.toContain('#spiele/idle');
-  expect(await page.evaluate(() => document.body.textContent.includes('Idle-Test'))).toBe(false);
-  // mit registriertem Spiel (Test-Registry über die Kontoantwort)
-  const second = await page.context().newPage();
-  await withIdle(second);
-  await second.goto(app.url);
-  await expect(second.locator('#hub')).toBeVisible();
-  await go(second, '#spiele/idle');
-  await expect(second.locator('.library-head h1')).toContainText('Idle');
-  expect(await hrefs(second, '#side-nav')).toContain('#spiele/idle');
-  await settings(second);
-  await expect(toggle(second, 'hub.hiddenCategories', 'idle')).toBeChecked();
-  await toggle(second, 'hub.hiddenCategories', 'idle').uncheck();
-  for (const nav of NAVS) expect(await hrefs(second, nav)).not.toContain('#spiele/idle');
-  await go(second, '#spiele');
-  expect(await hrefs(second, '.category-tabs')).not.toContain('#spiele/idle');
-  // bestehende Kategorien bleiben unberührt
-  for (const id of CATEGORIES) expect(await hrefs(second, '.category-tabs')).toContain(`#spiele/${id}`);
+  await go(page, '#idle/factory');
+  await expect(page.locator('#hub-main > *').first()).toBeVisible();
+  expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/Idle|Factory Empire|Game Studio|Die Spielhalle/);
+  expect((await page.request.get(app.url + '/api/idle/factory')).status()).toBe(404);
 });
 
 test('N04: Einstellungen bleiben nach dem Neuladen und in einer zweiten Browserinstanz erhalten, Reset stellt Standard her', async ({ page, app, browser }) => {

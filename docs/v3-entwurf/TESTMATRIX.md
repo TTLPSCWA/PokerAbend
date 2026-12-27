@@ -27,7 +27,7 @@ Die folgenden Fälle sind Sollabnahmen für die spätere Implementierung. Testda
 | N02 | Ausgeblendetes Solo bzw. Multiplayer; direkter Link, Reconnect | Spiel und Tisch per vorhandener URL erreichbar. Zustandswechsel und Browser-Historie bleiben korrekt. Favoriten- und Zuletzt-gespielt-Daten bleiben gespeichert. |
 | N03 | Exklusivmodus an, Gast, Desktop-/Mobilnavigation und direkter Hash/URL | Geschützte Reiter und Startseiteneinstiege werden ausgeblendet. Direktlink zeigt Anmeldeoption mit bestätigtem Rücksprungziel. Bei Konfigurationsfehler steht der Grund anstelle unbrauchbarer Anmeldung. Direkte REST-/Exportaufrufe bleiben gesperrt. |
 | N04 | Bestehende Einstellungen, zweite Browserinstanz, Offline-Änderung, Teilpatch, Reset | Gültige alte Werte bleiben bestehen. Synchronisierung, Konfliktauflösung und Konto-Trennung werden mit dem vorhandenen Datenpfad geprüft. |
-| N05 | Idle fehlt bzw. ist in einer Test-Registry tatsächlich verfügbar | Ohne Registrierung kein Filter und keine leere Karte. Mit registriertem Spiel gilt derselbe Sichtbarkeitspfad. Keine Änderungen an bestehenden 107 IDs und Varianten. |
+| N05 | Alte Idle-Adressen, gespeicherte Einträge und Ordner nach der Entfernung (3.41.0) | Kein Filter und keine leere Karte. Alte Links führen auf vorhandene Seiten. Übrige Einträge gespeicherter Listen gelten weiter. |
 | N06 | Keyboard, Fokus nach Filteränderung, Mobile-Menü, DE/EN, leere Vorschau | Fokus bleibt bedienbar, Zustände und Gründe sind zugänglich, kein toter Einstieg und keine blinde Abfrage. |
 | R01 | Quellinventar und Mapping | Alle bestehenden IDs und Status-/Belegfelder erhalten, Aliaszuordnung und Generatoren geprüft. Historische Pakete bleiben historisch. |
 | R02 | Besucherprojektion, öffentliche URL, DE/EN, unbekannter Produktivstand, nur GHCR oder Rollback | Nur freigegebene Besucherfelder. „Neu veröffentlicht“ ausschließlich nach Bestätigung des Produktivdeployments mit passendem Commit. Bei unklarem Stand alte Status beibehalten. Aliasse, Filter und Zugang zur Änderungshistorie bleiben konsistent. Ein interner Abschluss ohne Produktivbeleg löst auch über „Was ist neu“ keinen Veröffentlichungsstatus aus. |
@@ -45,7 +45,7 @@ Die Matrix oben bleibt die Sollmatrix bei `c3d3cd6`. Stand der NAV-Fälle nach d
 | N02 | teilweise: Direktlinks, Zurück und Favoriten (Markieren, Ansicht, Kategorie, Neuladen) geprüft. Offen: Entfernen per Stern, Reconnect, zweite Browserinstanz. |
 | N03 | **offen**, abhängig von AUTH-01. |
 | N04 | erfüllt für Neuladen, zweite Instanz und Zurücksetzen; Offline und Konfliktauflösung stützen sich auf bestehende Tests. |
-| N05 | erfüllt (ohne Registrierung, mit Registrierung, ausgeblendet). Offen: Idle unter Mehrspieler-Spielen. |
+| N05 | erfüllt, `test/ui/nav-visibility.spec.js`. |
 | N06 | teilweise: Schalter per Tastatur, Fokus, Englisch, Mobil-Menü (HTML und Öffnen). Offen: Tab-Navigation im geöffneten Mobil-Menü, Überlaufen im Englischen mit allen Schaltern. |
 
 Alle A-, R- und PUB-Fälle bleiben unverändert offen.

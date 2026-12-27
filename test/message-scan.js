@@ -8,7 +8,7 @@ export const ROOT = resolve(import.meta.dirname, '..');
 const parser = new Linter();
 const NO_SOURCE = /\.(?:test|spec)\.js$|cases\.js$|playwright\.config\.js$|^games\/(?:.+\/bot|bots|.+\/build-catalog)\.js$/; // Bots der Spiele rufen nur Züge auf
 const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true })
-  .flatMap((e) => (e.isDirectory() ? (/^(?:fixtures|admin|idle)$/.test(e.name) ? [] : walk(`${dir}/${e.name}`)) : e.name.endsWith('.js') && !NO_SOURCE.test(`${dir}/${e.name}`) ? [`${dir}/${e.name}`] : []));
+  .flatMap((e) => (e.isDirectory() ? (/^(?:fixtures|admin)$/.test(e.name) ? [] : walk(`${dir}/${e.name}`)) : e.name.endsWith('.js') && !NO_SOURCE.test(`${dir}/${e.name}`) ? [`${dir}/${e.name}`] : []));
 /** Server, Spielräume und die Solo-Logik, die Browser und Server gemeinsam nutzen */
 export const messageFiles = () => [...['server', 'games'].flatMap(walk), ...readdirSync(join(ROOT, 'public/games')).map((id) => `public/games/${id}/logic.js`).filter((file) => existsSync(join(ROOT, file)))];
 

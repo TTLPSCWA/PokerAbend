@@ -7,7 +7,7 @@ import { germanTexts, read, wrongNumbers } from './page-language.js';
 import { hostRoom } from './table.js';
 
 test.use({ adminPassword: 'Admin-Test-RF19', seedFiles: profileFiles() });
-const PAGE = '#app .top, #app section:not(:has(#log))', CODES = [/^\/\S*$/gu, 'datenschutz.html', ...Object.keys({ ...GAMES, ...SINGLEPLAYER_GAMES }).filter((id) => id.length > 3), 'spielhalle'], own = ['Wolfgang', 'BESTENLISTE ZURÜCKSETZEN', 'ALLE SPIELER LÖSCHEN', ...CODES]; // Pfade, Dateien, Kennungen und Bestätigungen, die der Server genau so verlangt
+const PAGE = '#app .top, #app section:not(:has(#log))', CODES = [/^\/\S*$/gu, 'datenschutz.html', ...Object.keys({ ...GAMES, ...SINGLEPLAYER_GAMES }).filter((id) => id.length > 3)], own = ['Wolfgang', 'BESTENLISTE ZURÜCKSETZEN', 'ALLE SPIELER LÖSCHEN', ...CODES]; // Pfade, Dateien, Kennungen und Bestätigungen, die der Server genau so verlangt
 const english = async (admin, scope) => { expect(await germanTexts(admin, scope, own), scope).toEqual([]); expect(await wrongNumbers(admin, scope), scope).toEqual([]); };
 
 test('Verwaltung auf Englisch: Anmeldung, alle Bereiche, Rückfragen und Zurückschalten', async ({ page, app }) => {

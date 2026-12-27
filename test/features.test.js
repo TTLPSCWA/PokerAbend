@@ -219,7 +219,7 @@ test('ADMIN-GAMES-01: Spieleverwaltung gruppiert nach Kategorie, A–Z, Sammelak
   assert.deepEqual(again.disabledGames(), []);
 });
 
-test('ADMIN-GAMES-01: Admin-Sammelaktion und Katalog – geschützt, ohne Geheimnisse, sortiert, Idle-Spiele ausblendbar', async () => {
+test('ADMIN-GAMES-01: Admin-Sammelaktion und Katalog – geschützt, ohne Geheimnisse, sortiert', async () => {
   const v = await visitor();
   assert.equal((await v.post('/admin/api/features/games', { ids: ['poker'], value: false })).status, 401);
   assert.equal((await v.get('/admin/api/catalog')).status, 401);
@@ -227,9 +227,9 @@ test('ADMIN-GAMES-01: Admin-Sammelaktion und Katalog – geschützt, ohne Geheim
   assert.equal((await v.post('/admin/api/features/games', { ids: ['poker'], value: false }, { 'x-requested-with': '' })).status, 403);
   assert.equal((await v.post('/admin/api/features/games', { ids: ['nixda'], value: false })).status, 404);
   const state = await (await v.get('/admin/api/features')).json();
-  const cats = ['karten', 'wuerfel', 'brett', 'party', 'einzelspieler', 'idle'];
+  const cats = ['karten', 'wuerfel', 'brett', 'party', 'einzelspieler'];
   assert.ok(state.games.every((g) => g.name && cats.includes(g.category)));
-  assert.ok(state.games.some((g) => g.category === 'idle') && state.games.some((g) => g.category === 'einzelspieler'));
+  assert.ok(state.games.some((g) => g.category === 'einzelspieler'));
   const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
   for (const c of cats) { const names = state.games.filter((g) => g.category === c).map((g) => g.name); assert.deepEqual(names, [...names].sort(collator.compare), c); }
   const ids = state.games.filter((g) => g.category === 'wuerfel').map((g) => g.id);

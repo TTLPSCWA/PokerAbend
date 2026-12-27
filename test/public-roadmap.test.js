@@ -47,7 +47,7 @@ test('PUB-T02: jeder Eintrag hat eine gültige interne Zuordnung mit passendem S
       else assert.ok(!['done', 'verified'].includes(ref.status), `${e.id}: Erledigtes als Vorhaben`);
     }
   }
-  // keine Idle-Spiele ohne Freigabe, keine internen Pakete als öffentliche ID
+  // keine Idle-Spiele (in 3.41.0 entfernt), keine internen Pakete als öffentliche ID
   assert.equal(data.entries.filter((e) => /idle/i.test(JSON.stringify([e.id, e.title, e.text]))).length, 0);
   for (const e of data.entries) assert.doesNotMatch(e.id, /^(v2|vis|exp|art|cux|auth|nav|roadmap|qa)-/i);
 });

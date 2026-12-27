@@ -75,7 +75,6 @@
   "open_items": [
     { "id": "OPEN-NAV-N02", "title": "N02: Entfernen eines Favoriten per Stern, Reconnect und zweite Browserinstanz für Favoriten automatisiert prüfen", "area": "E", "source": "docs/v3-entwurf/NAV-01.md" },
     { "id": "OPEN-NAV-N06", "title": "N06: Tab-Navigation im geöffneten Mobil-Menü und Überlaufen im Englischen mit allen Schaltern prüfen", "area": "E", "source": "docs/v3-entwurf/NAV-01.md" },
-    { "id": "OPEN-NAV-IDLE", "title": "Idle-Spiel unter den Mehrspieler-Spielen in den Sichtbarkeitstests abdecken", "area": "E", "source": "docs/v3-entwurf/NAV-01.md" },
     { "id": "OPEN-NAV-N03", "title": "N03: Exklusivmodus, Gast, Direktlink mit Anmeldeoption", "area": "B", "source": "docs/v3-entwurf/TESTMATRIX.md", "resolved_by": "AUTH-01" },
     { "id": "OPEN-AUTH-BETRIEB", "title": "Betriebsprüfung und separate Freigabe des Discord-Exklusivmodus", "area": "E", "source": "docs/v3-entwurf/AUTH-01.md" },
     { "id": "OPEN-QA-AUDIO", "title": "Zweiter Audio-Fallback aus QA-CI-01", "area": "E", "source": "docs/agents/sessions/QA-CI-01-NACHBESSERUNG.md" },

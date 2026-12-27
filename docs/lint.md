@@ -24,7 +24,7 @@ ESLint und die Namensliste `globals` sind Entwicklungswerkzeuge mit fester Versi
 | --- | --- |
 | Server, Spielregeln, Skripte, Node-Tests | Node |
 | Klassische Skripte der Seite (`index.html` und je Spiel eines) | Browser, `io` und die Namen der anderen Skripte. Die eigenen gelten als fremd, damit eine zweite Definition auffällt |
-| Module im Browser (`public/idle`, `public/singleplayer`, `graphics/3d` …) | Browser und die Namen der Seite |
+| Module im Browser (`public/singleplayer`, `graphics/3d` …) | Browser und die Namen der Seite |
 | Verwaltung (`server/admin`) | Browser, ohne die Skripte der Spiele |
 | Service Worker, Physik-Worker | Worker |
 | Browser-Tests, Aufnahme-Skripte | Node außen, Seite innen (`page.evaluate`) |

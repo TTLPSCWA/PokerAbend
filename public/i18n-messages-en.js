@@ -640,7 +640,7 @@ window.EN_MESSAGES = {
   // ---------- Abgelehnte Anfragen im Hub: gemeinsame Gründe ----------
   'Ein Update steht an – neue Runden starten erst nach dem Neustart': 'An update is coming – new rounds start only after the restart', 'Ungültige Anfrage': 'Invalid request', 'Ungültiges JSON': 'Invalid JSON',
   'Bitte JSON senden': 'Please send JSON', 'Die Anfrage ist zu groß': 'The request is too large', 'Diese Aktion muss von der Spieleabend-Seite kommen': 'This action has to come from the Spieleabend page',
-  'Nicht angemeldet': 'Not signed in', 'Bitte melde dich bei Spieleabend an.': 'Please sign in to Spieleabend.', 'Zu viele Anfragen – bitte kurz warten': 'Too many requests – please wait a moment',
+  'Nicht angemeldet': 'Not signed in', 'Zu viele Anfragen – bitte kurz warten': 'Too many requests – please wait a moment',
   'Zu viele Anfragen. Bitte warte kurz': 'Too many requests. Please wait a moment', 'Zu viele Anfragen. Bitte versuche es später erneut': 'Too many requests. Please try again later',
   'Zu viele Abfragen. Bitte warte kurz': 'Too many requests. Please wait a moment', 'Zu viele Änderungen. Bitte warte kurz': 'Too many changes. Please wait a moment',
   'Zu viele Versuche. Bitte warte ein paar Minuten': 'Too many attempts. Please wait a few minutes',
@@ -660,7 +660,6 @@ window.EN_MESSAGES = {
   'Dieses Gerät gehört schon zu dieser Person': 'This device already belongs to this person', 'Bitte einen alten Namen wählen': 'Please choose an old name',
   'Du kannst höchstens {0} alte Namen übernehmen': 'You can take over at most {0} old names', 'Diesen alten Namen gibt es nicht': 'This old name does not exist',
   'Dieser alte Name wurde schon übernommen': 'This old name has already been taken over',
-  'Die Verbindung mit dem Idle-Spielstand konnte nicht gespeichert werden.': 'The link with the idle save could not be stored.',
   'Die Kontolöschung konnte nicht gespeichert werden. Bitte erneut versuchen.': 'The account deletion could not be stored. Please try again.',
   'Diese externe Identität gehört schon zu einem anderen Konto': 'This external identity already belongs to another account',
   'Die Discord-Anmeldung ist nicht richtig eingerichtet.': 'Discord sign-in is not set up correctly.',

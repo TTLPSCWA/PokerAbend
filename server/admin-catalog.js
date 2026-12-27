@@ -9,7 +9,7 @@
 // Wo keines davon nachweisbar ist, lautet die Aussage „Schutzprüfung erforderlich“.
 import { readdirSync } from 'node:fs';
 
-const HUB_PAGES = [['start', 'Start'], ['spiele', 'Spielebibliothek'], ['favoriten', 'Favoriten'], ['tische', 'Offene Tische'], ['bestenliste', 'Bestenliste'], ['roadmap', 'Roadmap'], ['tickets', 'Tickets'], ['rueckblick', 'Abend-Rückblick'], ['planung', 'Abend planen'], ['erfolge', 'Erfolge'], ['solo', 'Einzelspieler'], ['idle', 'Idle'], ['einstellungen', 'Einstellungen']];
+const HUB_PAGES = [['start', 'Start'], ['spiele', 'Spielebibliothek'], ['favoriten', 'Favoriten'], ['tische', 'Offene Tische'], ['bestenliste', 'Bestenliste'], ['roadmap', 'Roadmap'], ['tickets', 'Tickets'], ['rueckblick', 'Abend-Rückblick'], ['planung', 'Abend planen'], ['erfolge', 'Erfolge'], ['solo', 'Einzelspieler'], ['einstellungen', 'Einstellungen']];
 const DISCORD_PAGES = new Set(['bestenliste', 'tickets', 'rueckblick', 'planung']);
 const HIDDEN_CHAIN = new Set(['query', 'expressInit', 'jsonParser', 'urlencodedParser', 'corsMiddleware', 'serveStatic', 'bound dispatch']);
 
@@ -19,7 +19,6 @@ const DESCRIPTIONS = [
   [/^\/api\/me(\/|$)/, 'Eigenes Konto: Daten, Export, Löschen'],
   [/^\/api\/profile(\/|$)/, 'Profil und Sichtbarkeit'],
   [/^\/api\/identity(\/|$)/, 'Identität, Game-ID, Altnamen'],
-  [/^\/api\/idle(\/|$)/, 'Idle-Spiele: Spielstand und Aktionen'],
   [/^\/api\/plans(\/|$)/, 'Abendplanung'],
   [/^\/api\/tickets(\/|$)/, 'Tickets (Wünsche und Fehler)'],
   [/^\/api\/evenings(\/|$)/, 'Abend-Rückblicke'],
@@ -81,8 +80,8 @@ export function protectionOf(path, chain, openPaths = []) {
   return { level: 'unknown', text: 'Schutzprüfung erforderlich (keine bekannte Prüfung in der Middleware-Kette)' };
 }
 
-const groupOf = (path) => path.startsWith('/admin') ? 'Administration' : path.startsWith('/auth') ? 'Anmeldung' : path.startsWith('/api/idle') ? 'Idle-Spiele' : /^\/api\/(ranked|leaderboard|achievements)/.test(path) ? 'Spiele & Wertung' : /^\/api\/(plans|tickets|evenings|roadmap|whats-new)/.test(path) || path === '/roadmap' ? 'Gemeinschaft' : /^\/(api\/)?(me|profile|identity)/.test(path) || path.startsWith('/api/identity') || path.startsWith('/api/profile') ? 'Konto & Profil' : path.startsWith('/api') ? 'APIs' : 'System';
-const GROUP_ORDER = ['Konto & Profil', 'Spiele & Wertung', 'Idle-Spiele', 'Gemeinschaft', 'APIs', 'Anmeldung', 'Administration', 'System'];
+const groupOf = (path) => path.startsWith('/admin') ? 'Administration' : path.startsWith('/auth') ? 'Anmeldung' : /^\/api\/(ranked|leaderboard|achievements)/.test(path) ? 'Spiele & Wertung' : /^\/api\/(plans|tickets|evenings|roadmap|whats-new)/.test(path) || path === '/roadmap' ? 'Gemeinschaft' : /^\/(api\/)?(me|profile|identity)/.test(path) || path.startsWith('/api/identity') || path.startsWith('/api/profile') ? 'Konto & Profil' : path.startsWith('/api') ? 'APIs' : 'System';
+const GROUP_ORDER = ['Konto & Profil', 'Spiele & Wertung', 'Gemeinschaft', 'APIs', 'Anmeldung', 'Administration', 'System'];
 
 /** Idempotente, nebenwirkungsfreie GET-Seiten, die sich ohne Gefahr öffnen lassen */
 const SAFE_LINKS = new Set(['/roadmap', '/health']);

@@ -37,7 +37,7 @@ test('wo die 1 nichts zählt oder nur im Wert steht, bleibt der Satz, wie er ist
 });
 
 // Diese Wörter heißen in Ein- und Mehrzahl gleich
-const SAME = /(?:Spieler|Mitspieler|Würfel|Treffer|Fehler|Deckel|Leben|Teilnehmer|Abzeichen|Zeichen|Zähler|Gegner|Pkt|Idle-Spielstände|Spielstände)\.?$/;
+const SAME = /(?:Spieler|Mitspieler|Würfel|Treffer|Fehler|Deckel|Leben|Teilnehmer|Abzeichen|Zeichen|Zähler|Gegner|Pkt|Spielstände)\.?$/;
 // Hier steht nie eine 1: Im Topf liegt nichts oder mindestens eine gewürfelte 2
 const NEVER_ONE = new Set(['{0} würfelt eine 1 und verliert {1} ungesicherte Punkte']);
 test('jede Vorlage mit einer Zahl kennt in beiden Sprachen die Einzahl', () => {

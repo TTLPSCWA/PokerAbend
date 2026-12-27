@@ -22,7 +22,7 @@
 | GitHub Actions | Push-Läufe grün (zuletzt #225, `c3d3cd6`); **Nachtläufe #220–#223 (16.–19.11.) alle rot** | Nachweis |
 | Agentenkoordination (`docs/agents/`) | Sitzungsarchive, Sperren | Betrieb, nicht Produktplanung |
 
-Außerhalb des Repositorys (nur Vault, nicht Teil der Quellen dieses Plans): Idle-Spiele `IDLE-*` (Implementierungspakete `planned`, privater Designstand separat), Aufgaben und Fehlerlisten.
+Außerhalb des Repositorys (nur Vault, nicht Teil der Quellen dieses Plans): Aufgaben und Fehlerlisten.
 
 ### Befunde
 
@@ -42,7 +42,7 @@ Die Gesamtstruktur hat sieben Bereiche. Jedes Paket hat genau eine fachliche Que
 | --- | --- | --- |
 | A. Aktive Entwicklung | was gerade in Arbeit oder freigegeben ist | neu (aus den Bereichen B–E abgeleitet) |
 | B. Plattform und Funktionen | Konten, Discord, Ranked, Profile, Einstellungen, Presence, Tickets, Planung, Navigation, Roadmap | V2-Pakete, `roadmap.js`, AUTH-01, NAV-01, ROADMAP-01/02 |
-| C. Spiele und Varianten | Spielekatalog, Varianten, Bots, neue Spiele (z. B. Idle) | `games/index.js`, Backlog, `planned.js`, Poker-Extras |
+| C. Spiele und Varianten | Spielekatalog, Varianten, Bots, neue Spiele | `games/index.js`, Backlog, `planned.js`, Poker-Extras |
 | D. Design und Assets | VIS, EXP, ART, CUX, Themenwelten, Lizenzen | `docs/design/*` |
 | E. Sicherheit, Betrieb und Tests | Datenschutz, Backups, Nachtlauf, Deployment, Migration | V2-09/V2-10, `betrieb.md`, CI |
 | F. Ideen und Zukunft | Tischkamera (V2-08), Discord-Bot, 3D, Saisons, App | Ausblick in `roadmap.js` |
@@ -64,7 +64,7 @@ Dazu **Regeln zur maßgeblichen Quelle** (Abschnitt 3) und ein **Index**, der di
 | Version, Änderungen | `package.json`, `CHANGELOG.md` | README/Betrieb-Versionszeile | `planning-consistency.test.js` |
 | Produktivstand (P1) | Beobachtung des produktiven Healthchecks plus Commit-/Deploymentnachweis | Produktiver Status in der öffentlichen Projektion | Version, Build-Commit, Zeitpunkt und Deploymentstatus separat dokumentieren |
 | CI-Nachweis | GitHub Actions am `main`-Commit | – | Abfrage, nie von Hand eintragen |
-| Idle und Vault-Aufgaben | Vault (privat) bis ein Paket **freigegeben und im Repo** ist | – | Übergabe als eigenes Paket |
+| Vault-Aufgaben | Vault (privat) bis ein Paket **freigegeben und im Repo** ist | – | Übergabe als eigenes Paket |
 
 Allgemeine Regeln: **Ein Status gehört genau einer Quelle.** Erledigt nur mit Commit-Nachweis und (bei Spielen) Registrierung. Eine geplante Funktion wird nie als erledigt ausgegeben; eine erledigte nie erneut als offen. IDs werden nicht umnummeriert. Interne Techniknotizen fließen **nie** automatisch in die öffentliche Sicht.
 
@@ -76,7 +76,7 @@ Unberührt: alle `plan.json`/`*-roadmap.json`, `consolidation.json`, `CHANGELOG.
 
 ## 5. Abhängigkeiten
 
-Der interne Quellenabgleich kann unabhängig von AUTH-01 und NAV-01 vorbereitet werden. ROADMAP-02 baut auf ROADMAP-01 auf. QA-CI-01 gibt den dokumentierten Ausgangszustand für die Regression vor. Idle erst nach Freigabe in die Struktur aufnehmen. Jede Änderung an Versions- oder Roadmap-Dateien braucht `@git` nach der Agentenregel.
+Der interne Quellenabgleich kann unabhängig von AUTH-01 und NAV-01 vorbereitet werden. ROADMAP-02 baut auf ROADMAP-01 auf. QA-CI-01 gibt den dokumentierten Ausgangszustand für die Regression vor. Jede Änderung an Versions- oder Roadmap-Dateien braucht `@git` nach der Agentenregel.
 
 ## 6. Umsetzungsstrategie
 

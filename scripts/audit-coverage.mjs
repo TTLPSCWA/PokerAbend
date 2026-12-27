@@ -55,9 +55,9 @@ export function areaOf(path) {
     return /^test\/(helpers\/|[^/]*(fake|helper|audit|free-port))/.test(path) ? 'test/hilfen' : 'test/node';
   }
   const rules = [
-    [/^server\/idle\//, 'server/idle'], [/^server\/admin/, 'server/admin'], [/^server\//, 'server'],
+    [/^server\/admin/, 'server/admin'], [/^server\//, 'server'],
     [/^games\/singleplayer\//, 'games/singleplayer'], [/^games\/[^/]+\/engine\//, 'games/engine'], [/^games\/[^/]+\/(room|rules|bot)/, 'games/room'], [/^games\//, 'games'],
-    [/^public\/(idle)\//, 'public/idle'], [/^public\/singleplayer\//, 'public/singleplayer'], [/^public\/games\/.*\.css$/, 'public/games-css'],
+    [/^public\/singleplayer\//, 'public/singleplayer'], [/^public\/games\/.*\.css$/, 'public/games-css'],
     [/^public\/games\//, 'public/games'], [/^public\/(sound|audio)\//, 'public/audio'], [/^public\/.*3d|^public\/assets\/3d\//, 'public/3d'],
     [/^public\/.*\.css$/, 'public/css'], [/^public\//, 'public/app'], [/^scripts\//, 'scripts'],
   ];

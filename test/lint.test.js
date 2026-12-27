@@ -19,7 +19,7 @@ const broken = {
   'public/games/farbenchaos/farbenchaos.js': without('public/games/farbenchaos/farbenchaos.js', '    pendingText:', '    pendingHint:'), // QC-F-1055: Option weg, Baukasten liest sie weiter
   'public/games/backlog-kit.js': without('public/games/backlog-kit.js', 'plainName,loadData};', 'plainName};'),
   'public/games/kit.js': without('public/games/kit.js', 'return { on, every,', 'return { every,'),
-  'public/idle/client.js': without('public/idle/client.js', 'export function createLease', 'function createLease'),
+  'public/games/shedding-events.js': without('public/games/shedding-events.js', 'export function skipped', 'function skipped'),
   'public/games/doppelagent/doppelagent.js': source('public/games/doppelagent/doppelagent.js').replace(/\bmain\b/, 'mian'),
   'public/games/world-kit.js': source('public/games/world-kit.js') + '\nconst toast = () => {};\n',
 };
@@ -49,10 +49,10 @@ test('Ein fehlendes Mitglied gemeinsamer Objekte und des Baukastens fällt auf',
 });
 
 test('Ein Import ohne passenden Export oder ohne Datei fällt auf, auch bei await import()', () => {
-  finds('public/idle/factory.js', 'spieleabend/module-names', 'createLease');
+  finds('public/games/farbenchaos/experience.js', 'spieleabend/module-names', 'skipped');
   assert.deepEqual(rules("import { gibtEsNicht } from './random.js';\nexport default gibtEsNicht;\n", 'server/beispiel.js'), ['spieleabend/module-names']);
   assert.deepEqual(rules("import './gibt-es-nicht.js';\n", 'server/beispiel.js'), ['spieleabend/module-names']);
-  assert.deepEqual(rules("const { falsch } = await import('/idle/engine.js');\nexport default falsch;\n", 'public/idle/beispiel.js'), ['spieleabend/module-names']);
+  assert.deepEqual(rules("const { falsch } = await import('/games/shedding-events.js');\nexport default falsch;\n", 'public/games/beispiel.js'), ['spieleabend/module-names']);
   assert.deepEqual(rules("import { die, shuffle as mix } from './random.js';\nexport default [die, mix];\n", 'server/beispiel.js'), []);
 });
 
@@ -61,11 +61,11 @@ test('Zwei Skripte der Seite dürfen denselben Namen nicht vergeben', () => find
 test('Jede Umgebung kennt ihre eigenen Namen und keine fremden', () => {
   assert.deepEqual(check('export default lastState;\n', 'server/beispiel.js').map((m) => m.message), ["'lastState' is not defined."]);
   assert.deepEqual(rules('export default document.title;\n', 'games/beispiel/room.js'), ['no-undef']);
-  assert.deepEqual(rules('export default process.env;\n', 'public/idle/beispiel.js'), ['no-undef'], 'kein Node im Browser');
-  assert.deepEqual(rules('export default [document.title, I18n.t("x"), socket.connected];\n', 'public/idle/beispiel.js'), []);
+  assert.deepEqual(rules('export default process.env;\n', 'public/games/beispiel.js'), ['no-undef'], 'kein Node im Browser');
+  assert.deepEqual(rules('export default [document.title, I18n.t("x"), socket.connected];\n', 'public/games/beispiel.js'), []);
   assert.deepEqual(rules('export default (page) => page.evaluate(() => [lastState, document.title, process.version]);\n', 'test/ui/beispiel.spec.js'), []);
   assert.deepEqual(rules('export default lastState;\n', 'test/beispiel.test.js'), ['no-undef'], 'Node-Test ohne Seite');
-  assert.deepEqual(rules('export default name;\n', 'public/idle/beispiel.js'), ['no-restricted-globals'], 'window.name statt einer vergessenen Variable');
+  assert.deepEqual(rules('export default name;\n', 'public/games/beispiel.js'), ['no-restricted-globals'], 'window.name statt einer vergessenen Variable');
   assert.deepEqual(rules('document.title = I18n.t("x");\n', 'server/admin/admin.js'), []);
   assert.deepEqual(rules('document.title = lastState.code;\n', 'server/admin/admin.js'), ['no-undef'], 'die Verwaltung lädt nur i18n.js, nicht die Skripte der Spiele');
 });
@@ -91,7 +91,7 @@ test('Erlaubt bleibt, was kein Fehler ist: freie Parameter, == null, begründete
 
 test('Geprüft wird der eigene Code, nicht Fremdes, Erzeugtes und eingefrorene Vergleichsstände', async () => {
   const eslint = new ESLint({ cwd: ROOT });
-  for (const file of ['server/index.js', 'games/uno/index.js', 'public/core.js', 'public/idle/client.js', 'scripts/test-fast.mjs', 'test/lint.test.js', 'test/ui/helpers.js', 'eslint.config.js']) assert.equal(await eslint.isPathIgnored(file), false, file);
+  for (const file of ['server/index.js', 'games/uno/index.js', 'public/core.js', 'public/games/shedding-events.js', 'scripts/test-fast.mjs', 'test/lint.test.js', 'test/ui/helpers.js', 'eslint.config.js']) assert.equal(await eslint.isPathIgnored(file), false, file);
   for (const file of ['public/vendor/x.js', 'public/assets/3d/generated/engine.mjs', 'test/fixtures/source-archive/x/server/index.js', 'games/five-card-draw/fixtures/poker-baseline.js']) assert.equal(await eslint.isPathIgnored(file), true, file);
 });
 

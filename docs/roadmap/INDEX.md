@@ -41,7 +41,7 @@ Die normale Prüfung und `--check` brauchen keinen Netzwerkzugriff. Der Test `te
 | historisch | `consolidation.json`, `CONSOLIDATION_2026-10-30.md`, `MASTERPROMPT_V2_SOURCE.md`, `PROMPT.md` | keine Aufträge |
 | Nachweis | `CHANGELOG.md`, `docs/v3-entwurf/README.md` | Version, V3-Plan und Nachträge |
 
-Der Vault (Wissens- und Code-Vault) ist keine Quelle. Idle-Spiele erscheinen erst, wenn ein freigegebenes Repository-Paket oder eine Registrierung sie führt.
+Der Vault (Wissens- und Code-Vault) ist keine Quelle. Idle-Spiele sind seit 3.41.0 entfernt und stehen nicht im Index.
 
 ## Aufbau
 

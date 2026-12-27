@@ -898,7 +898,7 @@ document.addEventListener('change', (e) => {
 });
 
 // ADMIN-GAMES-02: Spiele-Auswahlfelder gruppiert nach Kategorie (feste Reihenfolge wie die Bibliothek), darin A–Z
-const GAME_CATEGORY_TITLES = [['karten', 'Kartenspiele'], ['wuerfel', 'Würfelspiele'], ['brett', 'Brettspiele'], ['party', 'Partyspiele'], ['einzelspieler', 'Einzelspieler'], ['idle', 'Idle-Games']];
+const GAME_CATEGORY_TITLES = [['karten', 'Kartenspiele'], ['wuerfel', 'Würfelspiele'], ['brett', 'Brettspiele'], ['party', 'Partyspiele'], ['einzelspieler', 'Einzelspieler']];
 function gameOptionsByCategory(list, selected = '') {
   const known = new Set(GAME_CATEGORY_TITLES.map(([id]) => id));
   return GAME_CATEGORY_TITLES.map(([id, title]) => [id, title, list.filter((g) => (known.has(g.category) ? g.category : 'karten') === id).sort((x, y) => GAME_COLLATOR.compare(I18n.t(x.name), I18n.t(y.name)) || GAME_COLLATOR.compare(x.id, y.id))])

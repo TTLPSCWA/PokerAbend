@@ -181,9 +181,9 @@
       "done": 13
     },
     "open-item/open-item": {
-      "total": 13,
+      "total": 12,
       "done": 1,
-      "planned": 12
+      "planned": 11
     },
     "package/art": {
       "total": 7,
@@ -16605,7 +16605,7 @@
       "group": "open-item",
       "source": {
         "file": "docs/roadmap/roadmap-index-input.json",
-        "ptr": "open_items[4]",
+        "ptr": "open_items[3]",
         "reference": "docs/v3-entwurf/AUTH-01.md"
       },
       "source_status": "open",
@@ -16634,7 +16634,7 @@
       "group": "open-item",
       "source": {
         "file": "docs/roadmap/roadmap-index-input.json",
-        "ptr": "open_items[10]",
+        "ptr": "open_items[9]",
         "reference": "docs/v3-entwurf/QA-CI-01.md"
       },
       "source_status": "open",
@@ -16663,7 +16663,7 @@
       "group": "open-item",
       "source": {
         "file": "docs/roadmap/roadmap-index-input.json",
-        "ptr": "open_items[11]",
+        "ptr": "open_items[10]",
         "reference": "docs/v3-entwurf/README.md"
       },
       "source_status": "open",
@@ -16692,7 +16692,7 @@
       "group": "open-item",
       "source": {
         "file": "docs/roadmap/roadmap-index-input.json",
-        "ptr": "open_items[12]",
+        "ptr": "open_items[11]",
         "reference": "docs/v3-entwurf/ROADMAP-01.md"
       },
       "source_status": "open",
@@ -16722,7 +16722,7 @@
       "group": "open-item",
       "source": {
         "file": "docs/roadmap/roadmap-index-input.json",
-        "ptr": "open_items[9]",
+        "ptr": "open_items[8]",
         "reference": "CHANGELOG.md"
       },
       "source_status": "open",
@@ -16751,37 +16751,8 @@
       "group": "open-item",
       "source": {
         "file": "docs/roadmap/roadmap-index-input.json",
-        "ptr": "open_items[8]",
+        "ptr": "open_items[7]",
         "reference": "CHANGELOG.md"
-      },
-      "source_status": "open",
-      "status": "planned",
-      "stages": {
-        "planned": true,
-        "implemented": false,
-        "ci_accepted": null,
-        "deployed": null
-      },
-      "evidence": {
-        "commit": null,
-        "completed_at": null,
-        "tests": 0,
-        "refs": 0
-      },
-      "links": {},
-      "diagnostics": []
-    },
-    {
-      "key": "open-item:OPEN-NAV-IDLE",
-      "namespace": "open-item",
-      "id": "OPEN-NAV-IDLE",
-      "title": "Idle-Spiel unter den Mehrspieler-Spielen in den Sichtbarkeitstests abdecken",
-      "area": "E",
-      "group": "open-item",
-      "source": {
-        "file": "docs/roadmap/roadmap-index-input.json",
-        "ptr": "open_items[2]",
-        "reference": "docs/v3-entwurf/NAV-01.md"
       },
       "source_status": "open",
       "status": "planned",
@@ -16838,7 +16809,7 @@
       "group": "open-item",
       "source": {
         "file": "docs/roadmap/roadmap-index-input.json",
-        "ptr": "open_items[3]",
+        "ptr": "open_items[2]",
         "reference": "docs/v3-entwurf/TESTMATRIX.md"
       },
       "source_status": "resolved",
@@ -16898,7 +16869,7 @@
       "group": "open-item",
       "source": {
         "file": "docs/roadmap/roadmap-index-input.json",
-        "ptr": "open_items[5]",
+        "ptr": "open_items[4]",
         "reference": "docs/agents/sessions/QA-CI-01-NACHBESSERUNG.md"
       },
       "source_status": "open",
@@ -16927,7 +16898,7 @@
       "group": "open-item",
       "source": {
         "file": "docs/roadmap/roadmap-index-input.json",
-        "ptr": "open_items[7]",
+        "ptr": "open_items[6]",
         "reference": "docs/agents/sessions/QA-CI-01.md"
       },
       "source_status": "open",
@@ -16956,7 +16927,7 @@
       "group": "open-item",
       "source": {
         "file": "docs/roadmap/roadmap-index-input.json",
-        "ptr": "open_items[6]",
+        "ptr": "open_items[5]",
         "reference": "docs/agents/sessions/QA-CI-01-NACHBESSERUNG-2.md"
       },
       "source_status": "open",

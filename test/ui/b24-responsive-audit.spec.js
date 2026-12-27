@@ -54,7 +54,7 @@ test('Hub, Navigation und Dialoge', async ({ page, app }) => {
   test.setTimeout(240000);
   await login(page, app);
   const out = {};
-  for (const hash of ['#start', '#spiele', '#spiele/karten', '#spiele/einzelspieler', '#spiele/idle', '#tische', '#bestenliste']) {
+  for (const hash of ['#start', '#spiele', '#spiele/karten', '#spiele/einzelspieler', '#tische', '#bestenliste']) {
     // Route wechseln und auf das gezeichnete Ziel warten (gleiche Route: kein hashchange)
     await page.evaluate((h) => new Promise((done) => {
       const drawn = () => requestAnimationFrame(() => requestAnimationFrame(done));
@@ -128,32 +128,6 @@ for (const id of Object.keys(SINGLEPLAYER_GAMES).filter(only)) {
     expect(entry.failure, `${id}: audit reached the game`).toBeUndefined();
     expect(entry.errors, `${id}: browser errors`).toEqual([]);
     expect(layoutProblems([...entry.setup, ...entry.playing]), `${id}: layout`).toEqual([]);
-  });
-}
-
-for (const [id, flag, start] of [['spielhalle', 'idleHall', 'Spiel starten'], ['studio', 'idleStudio', 'Studio starten'], ['factory', 'idleFactory', 'Fabrik starten']]) {
-  if (!only(id)) continue;
-  idleTest.describe(() => {
-    idleTest.use({ [flag]: true });
-    idleTest(`Idle ${id} in allen Viewports`, async ({ page, app }) => {
-      idleTest.setTimeout(180000);
-      const entry = { id, errors: [] };
-      page.on('pageerror', error => entry.errors.push(error.message));
-      try {
-        await page.setViewportSize({ width: 1280, height: 720 });
-        await login(page, app);
-        await page.evaluate(() => { location.hash = '#spiele/idle'; });
-        await page.locator(`li[data-id="${id}"] a`).first().click();
-        await page.getByRole('button', { name: start, exact: true }).click({ timeout: 15000 });
-        await expect(page.getByRole('button', { name: start, exact: true })).toHaveCount(0);
-        await settled(page);
-        entry.playing = await sweep(page, 'idle-' + id);
-      } catch (e) { entry.failure = e.message; }
-      record('idle-' + id, entry);
-      expect(entry.failure, `${id}: audit reached the idle game`).toBeUndefined();
-      expect(entry.errors, `${id}: browser errors`).toEqual([]);
-      expect(layoutProblems(entry.playing), `${id}: layout`).toEqual([]);
-    });
   });
 }
 

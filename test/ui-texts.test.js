@@ -1,4 +1,4 @@
-// Jeder verfasste Text der Seiten ist auf Englisch zu haben: Startseite, Tische, Einzel- und Idle-Spiele, Anmeldung und Verwaltung.
+// Jeder verfasste Text der Seiten ist auf Englisch zu haben: Startseite, Tische, Einzelspiele, Anmeldung und Verwaltung.
 // Gelesen wird der Quelltext (ui-text-scan.js), also auch, was ein Rundgang im Browser nie öffnet. Meldungen des Servers prüft messages.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,7 +39,7 @@ const KEEPS = [
 // Ein kleines Wort kann Kennung oder Text sein. Diese sind Kennungen: Seiten, Reiter, Klassen, Effekte, Klänge, Browserereignisse
 const IDS = new Set((`abend altstadt amor anklage anzeige auftauchen aussehen aussetzen auto bedienung bestenliste betrieb blindmode brett danach daten datenschutz eieruhr einstellungen einzelspieler erfindung erfolge favoriten fehler festnahme feuer
   frosch funktion funktionen gerettet ghosthunt grandhand grassblock hase hashchange hexe highpass hochzeit holz jahrmarkt jetzt kamin karten katze kneipe komfort korn kupfer lichtshow liebende matt monopol nacht oder plakette planung pointercancel
-  pointerdown pointermove pyramide rausch regeln ritter ruhig schlaf schwall settingschange siegpunkt sonne spiel spiele spielhalle stadtregen stammtisch stapel strassenbau stylesheet tabindex thronsaal tische ton verlauf vollmond voxel weg weiss wolle
+  pointerdown pointermove pyramide rausch regeln ritter ruhig schlaf schwall settingschange siegpunkt sonne spiel spiele stadtregen stammtisch stapel strassenbau stylesheet tabindex thronsaal tische ton verlauf vollmond voxel weg weiss wolle
   zeit zeitwechsel zugestellt`).split(/\s+/).concat(Object.keys(GAMES), Object.keys(SINGLEPLAYER_GAMES)));
 
 /** Texte ohne englische Fassung; changed ersetzt Dateien, damit der Test einen Fehler einbauen kann */

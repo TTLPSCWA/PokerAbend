@@ -95,14 +95,7 @@ Zwei Stellen galten als ungenutzt und waren es nicht. Beide sind behoben und mit
 
 ## Lauf 18 – Gemeinsame Teile der Idle-Oberflächen (RF-02)
 
-Version 3.34.36, Ausgangsstand `53ba3f4`. Betroffen sind QC-F-615 bis QC-F-617, QC-F-619 bis QC-F-625 und QC-F-627. Die Bereinigung von Zuhörern und Takten aus 3.34.30 (QC-F-618, QC-F-626) bestand schon und blieb erhalten.
-
-- **Gemeinsam:** [`public/idle/client.js`](../../public/idle/client.js) enthält Anfragen, Netzausfall, Schlüssel der Schreibsitzung, Import und Sicherungsdatei, Rückfrage, Fokus, Reiter, HTML-Bausteine und Hintergrundabfrage. Vorher standen sie zwei- oder dreimal in `factory.js`, `studio.js` und `spielhalle.js`.
-- **Hintergrundabfrage:** Alle drei verwenden den Ablauf, der im Studio schon galt. Eigene Aktionen gehen vor, ein gedrückter Knopf bleibt stehen, eine verspätete Antwort verfällt. Im verborgenen Tab und bei offener Rückfrage läuft nur das Lebenszeichen einmal je Minute. Vorher endete es in allen drei Spielen, solange eine Rückfrage offen war, und die Schreibsitzung lief nach fünf Minuten ab.
-- **Gesperrter Speicher:** Das Studio brach beim Start ab, wenn der Browser `sessionStorage` sperrt. Jetzt lebt die Schreibsitzung dann im Arbeitsspeicher, wie in den beiden anderen Spielen.
-- **Unverändert:** Wirtschaft, Spielstandformat, Signatur, Schlüsselring, Kontobindung, Schreibsitzung, Revisionen und der Vertrag für Export und Import. An `server/idle` und `engine.js` wurde nichts geändert.
-- **Zuhörer je geöffnetem Spiel (Wurzel, Fenster, Dokument):** Factory 10, Studio 12, Spielhalle 9, nach dem Schließen jeweils 0, über drei Durchgänge. Je Spiel läuft ein Takt.
-- **Tests:** [`test/idle-client.test.js`](../../test/idle-client.test.js) (16 Prüfungen mit gestellter Uhr) und für jedes Spiel im Browser: Speichern während der Abfrage, gedrückter Knopf, Rückfrage über sechs Minuten, Netzausfall mit gleicher Anfrage, gesperrter Speicher. Nur synthetische Testkonten.
+Betraf die Idle-Spiele, die 3.41.0 entfernt hat. Einzelheiten und Messwerte stehen in der Git-Historie dieser Datei (`git show 84bc55a1:docs/audit/NACHWEISE.md`).
 
 ## Lauf 19 – Zuhörer, Takte und Zeichenschleifen (RF-03)
 
@@ -382,37 +375,8 @@ Bisher suchte ein Linter außerhalb des Projekts nach nicht definierten Namen, g
 
 ## Lauf 27 – Prüfung gespeicherter Idle-Stände (RF-10)
 
-Der Auftrag legt fest: Bestehende gültige Stände bleiben vollständig nutzbar, Widersprüche werden weder repariert noch überschrieben. Wie ein Stand jetzt geprüft wird, steht in [idle-engine.md](../idle-engine.md#prüfung-eines-spielstands-rf-10).
+Betraf die Idle-Spiele, die 3.41.0 entfernt hat. Einzelheiten und Messwerte stehen in der Git-Historie dieser Datei (`git show 84bc55a1:docs/audit/NACHWEISE.md`).
 
-| Spiel | Neu geprüft | Regeln |
-| --- | --- | ---: |
-| Factory Empire (QC-F-716) | jedes Konto mit Obergrenze, Docks, Bauwerke und Kaufpreise, Freischaltungen, Kreisläufe, Strecken und Fracht, Aufträge, Zweckbindung, Mengenbilanz von Erz, Motoren und Modulen, Blaupausen, Patente | 28 |
-| Die Spielhalle (QC-F-725) | Räume in Reihenfolge, belegte gegen freigeschaltete Fläche je Standort, Stationen, Personal, Forschung, Automatik, Ereignisse, Gästezähler, Meilensteine | 17 |
-| Game Studio Tycoon (QC-F-731) | Verweise zwischen Projekten, Titeln, Reihen und Verträgen, Buchungen, Absatz zum Zeitpunkt des Stands, Einnahmen, Kasse auf den Cent, Trophäen | 24 |
-
-- **Aufbau und Zusammenhänge getrennt:** Der Aufbau (jedes Feld, seine Art, sein Bereich) läuft wie bisher in jedem Rechenschritt. Die Zusammenhänge laufen an der Grenze zum Speicher: beim Laden, beim Import und vor jedem Schreiben. Dazu kommen die Bedingungen aller erreichten Phasen.
-- **Räume der Spielhalle:** Das Spiel ordnet Stationen keinem Raum zu, es kennt nur die offene Fläche eines Standorts. Überschneidungen gibt es deshalb nicht. Der alte Vergleich nahm immer alle fünf Räume an, jetzt zählen nur die offenen.
-- **Unverändert:** Signatur, Schlüsselring, Kontobindung, Revisionen, Schreibsitzung, Import- und Exportregeln, Preise, Raten, Prestige und Offline-Rechnung. Der Import prüft Signatur und Konto weiter vor dem Inhalt. Ein Test zählt mit, dass eine Übernahme bei falscher Signatur nicht beginnt.
-- **Erste Fassung der Fabrik (QC-F-1082):** Stände aus 3.25.0 bis 3.26.x gehen wieder auf. Ergänzt wird allein `skipped: '0'` an fahrenden Zügen.
-- **Bewusst nicht ergänzt:** Fehlt in Spielhalle oder Studio ein Feld, das sich ausrechnen ließe, bleibt der Stand zu. Es gab nie eine Fassung ohne dieses Feld, also ist er beschädigt.
-- **Meldungen (QC-F-1081):** Vier Fälle, Deutsch und Englisch, in Server und allen drei Oberflächen dieselben. Die verletzte Regel steht im Serverprotokoll. Das Vorgehen für den Betreiber beschreibt [betrieb.md](../betrieb.md#ein-idle-spielstand-lässt-sich-nicht-öffnen).
-
-**Nachweise**
-
-| Prüfung | Umfang | Ergebnis |
-| --- | --- | --- |
-| Durchläufe aller Phasen mit dem Code von 3.23.0, 3.24.0, 3.27.0 und 3.34.44 | 1.077 Stände | alle gültig |
-| Zufällige Spieler ab beliebigen Ständen dieser Durchläufe, Pausen bis 400 Tage | 261.344 Stände | alle gültig |
-| Stände der Fabrik 3.25.0 und 3.25.1, übernommen und 7 Tage fortgesetzt | 14.640 Stände | alle gültig |
-| Alte gegen neue Fassung: Befehle, Zeitspannen, Ansichten, Fehler | 199.994 Vergleiche | kein Unterschied |
-| Testmatrix des Auftrags je Spiel: Formate, Werte, Verweise, Signatur, Konto, Revision, Tabs, Neustart | 20 Fälle, ein ergänzbares Feld gibt es nur in der Fabrik | bestanden |
-
-| Rechenzeit je Stand am Ende des Spiels | Vorher | Nachher |
-| --- | ---: | ---: |
-| Aufbau, in jedem Rechenschritt: Fabrik / Studio / Spielhalle | 0,50 / 0,10 / 0,07 ms | 0,60 / 0,09 / 0,14 ms |
-| Volle Prüfung beim Laden und Speichern | – | 2,1 / 0,2 / 0,7 ms |
-
-- **Historische Stände** liegen in `test/fixtures/idle-saves`, erzeugt mit dem damaligen Code und dessen Durchläufen, ohne Daten von Spielern.
 - **CI von RF-09:** [Lauf 51306264141](https://github.com/TTLPSCWA/PokerAbend/actions/runs/51306264141) auf `dc77dfa`, 3.34.44. Im ersten Durchgang waren 19 von 21 Jobs grün. Der Browser-Teil 7 scheiterte am Handy-Test der Schatzinsel, auch im zweiten Versuch, und damit auch die Zusammenfassung. Als wiederholter Job bestand er ohne Änderung. RF-09 berührt dieses Spiel nicht. Das Image 3.34.44 ist veröffentlicht.
 - **Offen (QC-F-1084):** Warum der Test scheiterte, ist nicht geklärt. Er bestand lokal 52-mal hintereinander bei voll ausgelasteten Kernen. Seine Meldung nennt jetzt den Grund, falls es wieder vorkommt. Geprüft wird dasselbe wie vorher.
 - **Neu und behoben (QC-F-1083):** Der Test N04 zu den Einstellungen wartete auf den vorletzten Schalter und las danach auch den letzten.

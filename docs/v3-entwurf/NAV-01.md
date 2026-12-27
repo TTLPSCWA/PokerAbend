@@ -31,9 +31,9 @@ Der obige Text ist der Planungsstand bei `c3d3cd6`. „Umsetzung separat freigeb
 
 **Abweichungen und Entscheidungen gegenüber dem Plan:**
 
-- Die erlaubten Kategorien kommen weiterhin aus statischen Client- und Serverlisten (jetzt mit `idle`); ein Test vergleicht beide. Die Sichtbarkeit von Idle hängt an der Registrierung, nicht an der Liste.
+- Die erlaubten Kategorien kommen weiterhin aus statischen Client- und Serverlisten; ein Test vergleicht beide. Die Kategorie `idle` ist seit 3.41.0 entfernt.
 - Entscheidung des Projektinhabers: Die Auswahl unter „Tisch erstellen“ bietet weiterhin alle Spiele an, auch aus ausgeblendeten Kategorien. Das ersetzt die Planaussage, der Kategoriefilter wirke auch auf die Host-Auswahl.
-- Neue Einstellungs-IDs (`tables`, `idle`) werden von älteren Servern abgewiesen. Server und Seite gemeinsam aus- und zurückrollen; siehe `docs/betrieb.md`.
+- Neue Einstellungs-IDs (`tables`) werden von älteren Servern abgewiesen. Server und Seite gemeinsam aus- und zurückrollen; siehe `docs/betrieb.md`.
 - Der historische Nachweis zu `public/hub.js` (V2-13/14) liegt jetzt als archivierte Datei vor; die Prüfung nutzt dafür zusätzlich den aktuellen Hash.
 
 **Nicht erfüllt oder nicht automatisiert geprüft (Folgeaufgaben):**
@@ -41,7 +41,6 @@ Der obige Text ist der Planungsstand bei `c3d3cd6`. „Umsetzung separat freigeb
 - N03 (Exklusivmodus, Gast, Direktlink mit Anmeldeoption) bleibt von AUTH-01 abhängig und ist nicht umgesetzt.
 - N02: Entfernen eines Favoriten per Stern, Reconnect an einem laufenden Tisch und zweite Browserinstanz für Favoriten (Favoriten liegen nur im lokalen Browserspeicher).
 - N06: ein geöffnetes Mobil-Menü per Tastatur, Fokus nach Filteränderung im Menü, Überlaufen im Englischen mit allen Schaltern.
-- Ein Idle-Spiel unter den Mehrspieler-Spielen (die Tests simulieren ein Solo-Spiel).
 - Zwei bekannte Lastflakes in bestehenden Tests, nicht durch NAV-01 verursacht (siehe Nachtrag in [QA-CI-01](QA-CI-01.md)).
 
 ## N03 in Version 3.20.0

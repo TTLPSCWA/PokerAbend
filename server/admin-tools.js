@@ -8,7 +8,7 @@ import { msg } from '../public/message.js';
 
 const DAY = 86400000, PAGE_SIZES = [25, 50, 100], DELETE_ALL = 'ALLE SPIELER LÖSCHEN', MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts, changed = () => {}, erase = null, activeAccounts = () => new Set(), backup = null, idleSaves = () => 0, now = () => Date.now(), gameIds = null }) {
+export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts, changed = () => {}, erase = null, activeAccounts = () => new Set(), backup = null, now = () => Date.now(), gameIds = null }) {
   // Alle Konten zu einer Suche, sortiert: list() zeigt davon eine Seite, ids() die Game-IDs
   function playerRows({ q = '', filter = 'all', sort = 'recent' } = {}) {
     if (!['all', 'guest', 'discord', 'active', 'inactive'].includes(filter) || !['recent', 'name', 'created', 'wins'].includes(sort)) throw refused(400, 'Ungültige Auswahl');
@@ -117,14 +117,14 @@ export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts
       // Vergleich vor dem Zusammenführen
       compare(fromGameId, toGameId) {
         const [from, to] = pair(fromGameId, toGameId);
-        const side = (a) => ({ gameId: a.gameId, name: a.name || '', avatar: a.avatar || '', discord: accounts.isRegistered(a.id), createdAt: a.createdAt || 0, lastSeen: a.lastSeen || 0, ...leaderboard.accountSummary(a.id), achievements: Object.keys(a.achievements || {}).length, idleSaves: idleSaves(a.id) });
-        return { from: side(from), to: side(to), effects: ['Statistik, Runden, Erfolge, Tickets, Planungen und Idle-Spielstände der Quelle gehören danach dem Ziel.', 'Das Quellkonto zeigt anschließend auf das Zielkonto; die Bestenliste führt beide als eine Person.', 'Der Anzeigename des Ziels bleibt.'] };
+        const side = (a) => ({ gameId: a.gameId, name: a.name || '', avatar: a.avatar || '', discord: accounts.isRegistered(a.id), createdAt: a.createdAt || 0, lastSeen: a.lastSeen || 0, ...leaderboard.accountSummary(a.id), achievements: Object.keys(a.achievements || {}).length });
+        return { from: side(from), to: side(to), effects: ['Statistik, Runden, Erfolge, Tickets und Planungen der Quelle gehören danach dem Ziel.', 'Das Quellkonto zeigt anschließend auf das Zielkonto; die Bestenliste führt beide als eine Person.', 'Der Anzeigename des Ziels bleibt.'] };
       },
       // Löschen: Voranzeige mit Auswirkungen und Prüfwert (nur wer die Voranzeige kennt, kann bestätigen)
       deletePreview(ids) {
         const list = resolveMany(ids), online = activeAccounts();
-        const items = list.map((a) => ({ gameId: a.gameId, name: a.name || '', discord: accounts.isRegistered(a.id), ...leaderboard.accountSummary(a.id), achievements: Object.keys(a.achievements || {}).length, idleSaves: idleSaves(a.id), active: online.has(a.id) }));
-        return { count: items.length, active: items.filter((i) => i.active).length, items: items.slice(0, 100), effects: ['Konto, Geräteverknüpfungen, Discord-Verknüpfung, Einstellungen, Freigaben, Erfolge und Idle-Spielstände werden gelöscht.', 'Ergebnisse anderer Spieler bleiben; der Name wird in den Runden anonymisiert.', 'Tickets und Planungen bleiben ohne Kontozuordnung bestehen.'], token: tokenOf(list) };
+        const items = list.map((a) => ({ gameId: a.gameId, name: a.name || '', discord: accounts.isRegistered(a.id), ...leaderboard.accountSummary(a.id), achievements: Object.keys(a.achievements || {}).length, active: online.has(a.id) }));
+        return { count: items.length, active: items.filter((i) => i.active).length, items: items.slice(0, 100), effects: ['Konto, Geräteverknüpfungen, Discord-Verknüpfung, Einstellungen, Freigaben und Erfolge werden gelöscht.', 'Ergebnisse anderer Spieler bleiben; der Name wird in den Runden anonymisiert.', 'Tickets und Planungen bleiben ohne Kontozuordnung bestehen.'], token: tokenOf(list) };
       },
       remove(ids, token) {
         return exclusive(() => {
@@ -141,7 +141,7 @@ export function createAdminTools({ reviews, leaderboard, accounts, mergeAccounts
       },
       removeAllPreview() {
         const list = accounts.all(), online = activeAccounts();
-        return { count: list.length, active: list.filter((a) => online.has(a.id)).length, discord: list.filter((a) => accounts.isRegistered(a.id)).length, rounds: leaderboard.roundCount(), phrase: DELETE_ALL, token: tokenOf(list), effects: ['Alle Konten, Geräteverknüpfungen, Discord-Verknüpfungen, Erfolge und Idle-Spielstände werden gelöscht.', 'Die Bestenlisten-Runden bleiben anonymisiert erhalten; zum Leeren die Bestenliste getrennt zurücksetzen.', 'Vorher wird eine geprüfte Sicherung des gesamten Datenordners angelegt.'] };
+        return { count: list.length, active: list.filter((a) => online.has(a.id)).length, discord: list.filter((a) => accounts.isRegistered(a.id)).length, rounds: leaderboard.roundCount(), phrase: DELETE_ALL, token: tokenOf(list), effects: ['Alle Konten, Geräteverknüpfungen, Discord-Verknüpfungen und Erfolge werden gelöscht.', 'Die Bestenlisten-Runden bleiben anonymisiert erhalten; zum Leeren die Bestenliste getrennt zurücksetzen.', 'Vorher wird eine geprüfte Sicherung des gesamten Datenordners angelegt.'] };
       },
       // Alle Konten löschen: Bestätigungstext, aktuelle Voranzeige, keine aktive Sitzung und geprüfte Sicherung – erst danach wird etwas verändert.
       removeAll({ confirm, token }) {

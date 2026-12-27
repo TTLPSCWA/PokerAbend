@@ -233,57 +233,6 @@ test('B24 Solo 2048: Spielfeld bleibt quadratisch und der Spielstand bleibt erha
   expect(await saved()).toBe(before);
 });
 
-test.describe('B24 Idle', () => {
-  test.use({ idleHall: true });
-  test('Spielhalle: kein Überlauf und der Spielstand überlebt jeden Größenwechsel', async ({ page, app }, info) => {
-    desktopOnly(info);
-    test.setTimeout(90000);
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await login(page, app);
-    await page.evaluate(() => { location.hash = '#spiele/idle'; });
-    await page.locator('li[data-id="spielhalle"] a[href="#idle/spielhalle"]').click();
-    await page.getByRole('button', { name: 'Spiel starten', exact: true }).click();
-    await expect(page.locator('.hall-shell')).toHaveAttribute('data-phase', 'SH-P1');
-    await page.getByRole('button', { name: /Kartenrunde spielen/ }).click();
-    // Ohne Autogeber gibt es kein passives Einkommen: die Münzen bleiben während des Durchlaufs gleich.
-    const resources = () => page.locator('.hall-resources').first().innerText();
-    await expect.poll(resources).toMatch(/30/);
-    const before = await resources();
-    await page.evaluate(() => { window.__b24Mark = 1; });
-    await sweep(page, 'Spielhalle');
-    expect(await page.evaluate(() => window.__b24Mark)).toBe(1);
-    expect(await resources()).toBe(before);
-    await expect(page.locator('.hall-shell')).toHaveAttribute('data-phase', 'SH-P1');
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await expect(button(page, 'Speichern')).toBeEnabled();
-  });
-});
-const button = (page, label) => page.getByRole('button', { name: label, exact: true });
-
-// Game Studio Tycoon und Factory Empire: Oberfläche, Tabs und Speichern überstehen jeden Größenwechsel.
-for (const [id, flag, start, shell] of [['studio', 'idleStudio', 'Studio starten', '.gs-shell'], ['factory', 'idleFactory', 'Fabrik starten', '.fe-shell']]) {
-  test.describe(`B24 Idle ${id}`, () => {
-    test.use({ [flag]: true });
-    test(`${id}: kein Überlauf, Phase und Spielstand bleiben bei jedem Größenwechsel`, async ({ page, app }, info) => {
-      desktopOnly(info);
-      test.setTimeout(90000);
-      await page.setViewportSize({ width: 1280, height: 720 });
-      await login(page, app);
-      await page.evaluate(() => { location.hash = '#spiele/idle'; });
-      await page.locator(`li[data-id="${id}"] a[href="#idle/${id}"]`).click();
-      await button(page, start).click();
-      await expect(button(page, 'Speichern')).toBeEnabled();
-      const phase = await page.locator(shell).getAttribute('data-phase');
-      await page.evaluate(() => { window.__b24Mark = 1; });
-      await sweep(page, id);
-      expect(await page.evaluate(() => window.__b24Mark)).toBe(1);
-      await expect(page.locator(shell)).toHaveAttribute('data-phase', phase);
-      await page.setViewportSize({ width: 1280, height: 720 });
-      await expect(button(page, 'Speichern')).toBeEnabled();
-    });
-  });
-}
-
 test('B24 Tastatur und Touch: Aktionsleiste ist in kleinen Viewports erreichbar und bedienbar', async ({ page, app }, info) => {
   test.setTimeout(90000);
   await hostRoom(page, app, 'viergewinnt');

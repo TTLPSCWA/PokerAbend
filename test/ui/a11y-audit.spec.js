@@ -1,5 +1,5 @@
 // Barrierefreiheit aller Oberflächen: jeder Spieltisch vor dem Start und in der laufenden Runde, seine Seitenleisten und Themenwelten, Einzelspiele,
-// Idle-Spiele, Startseite und Dialoge. Beim Rundgang spielt ein Roboter mit, damit auch spätere Phasen drankommen (Startwert A11Y_SEED). Lang laufend, daher nur mit A11Y_AUDIT=1 und einmal pro Woche (docs/langzeit-qa.md).
+// Startseite und Dialoge. Beim Rundgang spielt ein Roboter mit, damit auch spätere Phasen drankommen (Startwert A11Y_SEED). Lang laufend, daher nur mit A11Y_AUDIT=1 und einmal pro Woche (docs/langzeit-qa.md).
 // Was gemessen wird, die Ausnahmen und die Grenzen: docs/barrierefreiheit.md
 import { test, expect, login } from './helpers.js';
 import { GAMES, SINGLEPLAYER_GAMES } from '../../games/index.js';
@@ -93,25 +93,12 @@ for (const id of Object.keys(SINGLEPLAYER_GAMES).filter(only)) test(`Einzelspiel
   expect([...new Set(found)], id).toEqual([]);
 });
 
-for (const [id, flag, start] of [['spielhalle', 'idleHall', 'Spiel starten'], ['studio', 'idleStudio', 'Studio starten'], ['factory', 'idleFactory', 'Fabrik starten']].filter(([id]) => only(id))) test.describe(() => {
-  test.use({ [flag]: true });
-  test(`Idle ${id}: Tastatur, Namen, Kontrast und Ansagen`, async ({ page, app }) => {
-    test.setTimeout(120_000);
-    await login(page, app);
-    await page.evaluate(() => { location.hash = '#spiele/idle'; });
-    await page.locator(`li[data-id="${id}"] a`).first().click();
-    const button = page.getByRole('button', { name: start, exact: true });
-    await button.click({ timeout: 15_000 }); await expect(button).toHaveCount(0); await settled(page);
-    expect(await problems(page, '#hub', 'Partie'), id).toEqual([]);
-  });
-});
-
 test('Startseite, Navigation und Dialoge: Tastatur, Namen, Kontrast und Ansagen', async ({ page, app }) => {
   test.setTimeout(240_000);
   await page.goto(app.url); await settled(page);
   const found = await problems(page, 'body', 'Anmeldung');
   await login(page, app);
-  for (const hash of ['#start', '#spiele', '#spiele/karten', '#spiele/einzelspieler', '#spiele/idle', '#tische', '#bestenliste', '#tickets', '#planung', '#rueckblick', '#roadmap', '#einstellungen', ...['anzeige', 'bedienung', 'hub', 'ton', 'datenschutz', 'daten'].map((part) => '#einstellungen/' + part)]) {
+  for (const hash of ['#start', '#spiele', '#spiele/karten', '#spiele/einzelspieler', '#tische', '#bestenliste', '#tickets', '#planung', '#rueckblick', '#roadmap', '#einstellungen', ...['anzeige', 'bedienung', 'hub', 'ton', 'datenschutz', 'daten'].map((part) => '#einstellungen/' + part)]) {
     await page.evaluate((hash) => { location.hash = hash; }, hash); await expect(page.locator('#hub-main > *').first()).toBeVisible(); await settled(page);
     found.push(...await problems(page, '#hub', hash));
   }

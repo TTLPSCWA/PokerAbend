@@ -38,7 +38,7 @@ Eigenschaften: kurze Titel, ein bis zwei Sätze, Kategorie (Spiele, Funktionen, 
 | P2 | Wer pflegt die Besuchertexte | **kuratierte, versionierte Datei** (z. B. `docs/roadmap/public-roadmap.json`), von Menschen geprüft; keine Erzeugung aus Notizen oder Vault |
 | P3 | Sichtbarkeit für Gäste | bleibt wie heute (alle mit Seitenzugang); keine Verbindung zu AUTH-01 |
 | P4 | Mehrsprachigkeit | DE und EN Pflichtfelder je Eintrag (das Projekt führt beide Sprachen) |
-| P5 | Idle-Spiele und andere Pläne ohne Repo-Stand | nur öffentlich, wenn ausdrücklich zur Veröffentlichung freigegeben; bis dahin nicht aufnehmen |
+| P5 | Pläne ohne Repo-Stand | nur öffentlich, wenn ausdrücklich zur Veröffentlichung freigegeben; bis dahin nicht aufnehmen |
 
 ## 4. Betroffene Dateien
 

@@ -11,9 +11,7 @@ const read = (f) => readFileSync(new URL(f, dir), 'utf8');
 // Begründete Ausnahmen: eigener Startweg ist Teil dessen, was der Test prüft
 const OWN_SERVER_START = {
   'data-safety.test.js': 'prüft den Start über server/index.js als Hauptprogramm samt Datenmigration',
-  'idle-integration.test.js': 'Loader-Haken ersetzt Module, Uhr per IPC, erwartete Startfehler werden ausgewertet',
   'release-check.test.js': 'startet keinen Spieleserver, sondern einen eigenen Healthcheck-Prozess',
-  'idle-quality.test.js': 'startet keinen Spieleserver (Worker für Spielstände)',
   'restore-integrity.test.js': 'startServer für den Spieleserver; separater Restore-Worker für echte Prozessabbrüche',
   'leaderboard-journal.test.js': 'startServer für den Spieleserver; eigener Schreibprozess für echte Prozessabbrüche und das Offline-Skript',
   'test-helpers.test.js': 'prüft, dass Server und Testordner mit dem Testprozess enden, und braucht dafür einen eigenen Testprozess',

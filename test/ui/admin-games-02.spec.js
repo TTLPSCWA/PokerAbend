@@ -2,7 +2,7 @@
 import { test, expect, login, selectGame } from './helpers.js';
 import { inGame } from './table.js';
 
-const CATEGORY_ORDER = ['karten', 'wuerfel', 'brett', 'party', 'einzelspieler', 'idle'];
+const CATEGORY_ORDER = ['karten', 'wuerfel', 'brett', 'party', 'einzelspieler'];
 
 test('Host-Menü „Spiel wechseln“: Kategorien in fester Reihenfolge, darin A–Z, Wechsel funktioniert', async ({ page, app }) => {
   await login(page, app);
