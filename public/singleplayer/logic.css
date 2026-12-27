@@ -16,6 +16,8 @@
 
 .solo-logic [data-content] { container-type:inline-size; }
 .lg-start { display:grid; gap:18px; }
+.solo-logic .sp-metrics { scroll-margin-top:12px; }
+@media(max-width:820px) { .solo-logic .sp-metrics { scroll-margin-top:84px; } }
 .lg-resume { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--lg-accent); border-radius:12px; padding:12px 16px; }
 .lg-resume p { margin:0; display:grid; gap:4px; }
 .lg-resume span { color:var(--sp-muted); }

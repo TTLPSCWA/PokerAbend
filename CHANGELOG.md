@@ -2,6 +2,15 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.44.0 – 27. Dezember 2026
+
+- **Sokoban mit 100 Lagern:** Fünf Welten vom Hafenspeicher bis zur Sternwarte, jede mit eigenem Aussehen. Alle Lager sind nachweislich lösbar, und du siehst, wie wenige Schübe reichen.
+- **Hinweise in Sokoban:** Erst die Kiste, dann die Richtung, zuletzt auf Wunsch der Schub selbst. Geht das Lager nicht mehr auf, sagt dir das Spiel, wie weit du zurückmusst.
+- **Bequemer schieben:** Tippe auf ein freies Feld, und die Figur läuft hin. Am Handy passt das ganze Lager auf den Bildschirm.
+- **Nonogramm mit 106 Motiven:** Sechs Kapitel von kleinen Zeichen bis zu großen Bildern. Gelöste Bilder werden bunt.
+- **Einzelspieler in Safari:** Die Seite springt beim Spielen nicht mehr an den Anfang.
+- **Angefangene Spiele** gehen weiter.
+
 ## 3.43.0 – 27. Dezember 2026
 
 - **Wellenwacht mit Kampagne:** 15 Missionen auf eigenen Karten, mit 20 bis 50 Wellen. Manche haben ein besonderes Ziel, zum Beispiel höchstens zwölf Türme. Für jede gibt es eine Medaille.

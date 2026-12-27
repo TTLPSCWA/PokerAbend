@@ -1,6 +1,7 @@
 // Oberfläche von Wellenwacht: Missionen, Einsatzbesprechung, Spielfeld mit Bauleiste. Regeln stehen in wellenwacht-logic.js.
 import * as td from './wellenwacht-logic.js';
 import * as saves from './storage.js';
+import {keepScroll} from './scroll.js';
 import {CHAPTERS} from './wellenwacht-maps.js';
 import {createScene,paintThumb} from './wellenwacht-art.js';
 import {readProgress,recordResult,nextOpen} from './progress.js';
@@ -35,7 +36,8 @@ export function mount(root,id,memory,ctx){
     root.innerHTML=`<section class="singleplayer solo-wellenwacht solo-logic" aria-label="Wellenwacht" data-solo="${ID}"><header class="sp-heading"><div><a href="#spiele/einzelspieler">← ${tx('Einzelspieler','Single player')}</a><h1>Wellenwacht</h1></div><div class="sp-common sp-actions">${button('pause',tx('Pause','Pause'),!state)}${button('new',tx('Übersicht','Overview'))}</div></header><p data-save class="sp-save" role="status"></p><div data-content></div><details class="sp-details"><summary>${tx('Regeln & Bedienung','Rules & controls')}</summary><p>${tx('Wähle einen Turm und tippe auf ein freies Feld. Du siehst Reichweite und Platz, ein zweiter Tipp baut. Auf offenem Gelände suchen die Gegner immer den kürzesten Weg um deine Türme herum. Ganz zumauern kannst du ihn nicht. Flieger nehmen den geraden Weg über alles hinweg.','Pick a tower and tap a free cell. You see its range, a second tap builds. On open ground enemies always take the shortest way around your towers. You cannot wall it off completely. Flyers go straight over everything.')}</p><p>${tx('Jeder Turm hat vier Stufen. Bei der vierten wählst du eine von zwei Spezialisierungen. Verkaufen bringt 65 % zurück. Anhöhen geben mehr Reichweite, Morast bremst die Gegner.','Every tower has four levels. At the fourth you choose one of two specialisations. Selling returns 65%. High ground adds range, mud slows enemies.')}</p><p>${tx('Gold gibt es, wenn noch 90 % der Basis stehen, Silber ab der Hälfte. Auf „Leicht“ ist Silber das Höchste.','Gold needs 90% of the base intact, silver half of it. On Easy, silver is the best rating.')}</p><p>${tx('Tasten: Pfeile bewegen die Auswahl, 1–7 wählt den Turm, Enter baut, U baut aus, N startet die Welle, Leertaste pausiert.','Keys: arrows move the selection, 1–7 pick a tower, Enter builds, U upgrades, N starts the wave, Space pauses.')}</p></details><details class="sp-details"><summary>${tx('Einstellungen','Settings')}</summary><div class="sp-settings">${ctx.preferences()}</div><p>${tx('Effekte und Atmosphäre regelst du getrennt in den allgemeinen Einstellungen unter „Ton“.','Effects and atmosphere have separate volumes in the general settings under “Sound”.')}</p></details><p class="sp-footnote">${tx('Spielstände, Bewertungen und Bestwerte bleiben in diesem Browser. Keine öffentliche Rangliste. Beim Verlassen oder im Hintergrund pausiert das Spiel.','Saves, ratings and bests stay in this browser. No public leaderboard. Leaving or hiding the tab pauses the game.')}</p></section>`;
     updateSave();
   }
-  function render(){
+  function render(){keepScroll(paintPage);}
+  function paintPage(){
     const scroller=q('.ww-scroll');if(scroller)viewScroll={x:scroller.scrollLeft,y:scroller.scrollTop};
     const back=focusBack();cancelAnimationFrame(raf);raf=0;observer?.disconnect();observer=null;uiKey='';
     const pause=q('.sp-heading [data-action="pause"]');pause.disabled=setup||state?.status!=='playing';pause.textContent=!setup&&state?.paused?tx('Fortsetzen','Resume'):tx('Pause','Pause');q('.sp-heading [data-action="new"]').disabled=setup;

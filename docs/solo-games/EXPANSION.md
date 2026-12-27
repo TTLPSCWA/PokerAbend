@@ -7,8 +7,8 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | ID | Inhalt | Braucht | Stand |
 | --- | --- | --- | --- |
 | S1 | Gemeinsamer Fortschritt, Hinweise für Sudoku und Nonogramm, neue Oberfläche dieser beiden Spiele, 120 Sudokus (SOLO-EXP-02) | – | umgesetzt in 3.42.0, CI grün (Lauf 415), Langzeit-QA offen |
-| S2 | Wellenwacht: Kampagne, Bosse, Endlosmodus, neue Darstellung (SOLO-EXP-01) | S1 | umgesetzt in 3.43.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
-| S3 | Sokoban und Nonogramm: Level, Welten, Motive (SOLO-EXP-03, -04) | S1 | geplant |
+| S2 | Wellenwacht: Kampagne, Bosse, Endlosmodus, neue Darstellung (SOLO-EXP-01) | S1 | umgesetzt in 3.43.0, CI grün (Lauf 416), Langzeit-QA offen |
+| S3 | Sokoban und Nonogramm: Level, Welten, Motive (SOLO-EXP-03, -04) | S1 | umgesetzt in 3.44.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
 | S4 | Match-3-Kampagne und Mahjong-Aufbauten (SOLO-EXP-05, -06) | S1 | geplant |
 | S5 | 2048, Snake, Memory, Minesweeper, Block Puzzle, Solitaire (SOLO-EXP-07) | S1 | geplant |
 | S6 | Spielübergreifende Herausforderungen, Balancing, Gesamtabnahme | S2–S5 | geplant |
@@ -18,9 +18,9 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | Spiel | Vor dem Ausbau | Heute | Ziel | Hilfen heute | Paket |
 | --- | --- | --- | --- | --- | --- |
 | Sudoku | freies Spiel, vier Stufen nach Vorgabenzahl | 120 Kampagnenrätsel, Tages- und Wochenrätsel, sechs Stufen nach Lösungsweg | 120 | Denkanstoß, Erklärung, Auflösung mit Budget | S1 |
-| Nonogramm | sechs Motive | sechs Motive mit Kampagne und Galerie | 100 | wie Sudoku | S1, S3 |
+| Nonogramm | sechs Motive | 106 mehrfarbige Motive in sechs Kapiteln mit Galerie | 100 | wie Sudoku | S1, S3 |
 | Wellenwacht | zwei Karten, zwölf Wellen, vier Türme, vier Gegner | 15 Missionen mit 20 bis 50 Wellen, Endlosspiel, sieben Türme, neun Gegner, drei Endgegner | 15 Karten | Vorschau auf Welle und Reichweite | S2 |
-| Sokoban | sechs Level, Löser vorhanden | unverändert | 100 | keine, nur Rückgängig | S3 |
+| Sokoban | sechs Level, Löser vorhanden | 100 Lager in fünf Welten ([Einzelheiten](SOKOBAN_DESIGN.md)) | 100 | wie Sudoku, warnt vor Sackgassen | S3 |
 | Match-3 | neun Level | unverändert | 150 | zeigt einen gültigen Tausch, unbegrenzt | S4 |
 | Mahjong Solitaire | drei Aufbauten | unverändert | 30 | zeigt das beste Paar und mischt neu, beides unbegrenzt | S4 |
 | 2048 | freies Spiel | unverändert | 30 Aufgaben | keine, nur Rückgängig | S5 |
@@ -40,7 +40,8 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | `progress.js` | Medaillen, Bestwerte und Tagesergebnisse je Spiel |
 | `hints.js` | Budget, dreistufige Hilfe, Medaillenregel |
 | `campaign-ui.js` | Kapitel, Levelkacheln, Medaillen |
-| `logic-runtime.js`, `logic.css` | Startseite, Spielablauf und Aussehen der Logikrätsel |
+| `logic-runtime.js`, `logic.css` | Startseite, Spielablauf und Aussehen von Sudoku, Nonogramm und Sokoban |
+| `scroll.js` | hält die Seite beim Neuzeichnen an ihrer Stelle |
 
 Regeln für alle Pakete:
 
@@ -51,6 +52,8 @@ Regeln für alle Pakete:
 - **Nur lokal.** Ergebnisse aus dem Browser lassen sich verändern. Sie sind kein Leistungsnachweis und erscheinen in keiner Rangliste.
 
 ## Nonogramm
+
+106 eigene Motive in `nonogramm-levels.js`: 22 kleine Zeichen (5×5), 56 mittlere in den Kapiteln Garten, Tiere und Wesen, Zuhause und Unterwegs (10×10) sowie 28 große Bilder (15×15). Jedes hat genau eine Lösung. Die Farben erscheinen erst, wenn das Bild gelöst ist, vorher verrät die Übersicht nichts. Vier frühere Motive sind ersetzt. Angefangene Spiele damit gehen weiter.
 
 Ein Hinweis nennt zuerst die Zeile oder Spalte, die sich lohnt, dann die Folgerung daraus. Er stützt sich nur auf die Zahlen und die bereits gesetzten Felder, nie auf das fertige Bild. Budget: 5 Hinweise bei 5×5 und 10×10, 4 bei 15×15, davon 2, 2 und 1 zum Auflösen. Mit gedrückter Maus oder dem Finger lassen sich mehrere Felder in einem Zug füllen, das zählt als ein Schritt beim Zurücknehmen.
 

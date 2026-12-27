@@ -1,17 +1,20 @@
-// Oberfläche der Logikrätsel Sudoku und Nonogramm: Start mit Kampagne, Hilfe, Fortschritt. Brett und Texte liefert die jeweilige Ansicht.
+// Oberfläche der Denkspiele Sudoku, Nonogramm und Sokoban: Start mit Kampagne, Hilfe, Fortschritt. Brett und Texte liefert die jeweilige Ansicht.
 import * as saves from './storage.js';
+import {keepScroll} from './scroll.js';
 import {left,medal} from './hints.js';
 import {readProgress,recordResult,nextOpen} from './progress.js';
 import {campaignHTML,medalHTML,medalName} from './campaign-ui.js';
 import {sudokuView} from './sudoku-view.js';
 import {nonogramView} from './nonogramm-view.js';
+import {sokobanView} from './sokoban-view.js';
 
-const VIEWS={sudoku:sudokuView,nonogramm:nonogramView};
+const VIEWS={sudoku:sudokuView,nonogramm:nonogramView,sokoban:sokobanView};
 const {formatTime}=saves;
 export function mount(root,id,memory,ctx){
   const {tx}=ctx,view=VIEWS[id](ctx),{engine}=view,abort=new AbortController(),storage=saves.openStorage(()=>localStorage);
   const loaded=memory?{state:memory.state,status:memory.saveStatus}:saves.load(storage,id,engine.restore);
-  let state=loaded.state,saveStatus=loaded.status,setup=memory?.setup??!state,draft=memory?.draft||{},progress=readProgress(storage,id,legacy),message='',result=null,last=performance.now(),lastSave=last,dead=false,search=0,searches=0,stroke=null,strokeEnd=-1e9;
+  let state=loaded.state,saveStatus=loaded.status,setup=memory?.setup??!state,draft=memory?.draft||{},progress=readProgress(storage,id,legacy),message='',result=null,last=performance.now(),lastSave=last,dead=false,search=0,searches=0,stroke=null,strokeEnd=-1e9,tapped=-1e9;
+  const words=view.words||{reveal:tx('Feld auflösen','Reveal cell'),direct:(n)=>tx(`davon <b>${n}</b> zum Auflösen`,`<b>${n}</b> to reveal a cell`),used:tx('aufgelöst','revealed')};
   const on=(target,type,fn)=>target.addEventListener(type,fn,{signal:abort.signal}),q=(s)=>root.querySelector(s);
   const button=(action,text,disabled=false,extra='')=>`<button type="button" class="btn btn-ghost" data-action="${action}" ${disabled?'disabled':''} ${extra}>${text}</button>`;
   const playing=()=>!!state&&!setup&&!state.paused&&state.status==='playing';
@@ -20,17 +23,21 @@ export function mount(root,id,memory,ctx){
   function persist(){if(!state)return;saveStatus=saves.save(storage,id,state)?'saved':'unavailable';lastSave=performance.now();updateSave();}
   function updateSave(){const el=q('[data-save]');if(el)el.textContent=saveStatus==='unavailable'||progress.status==='unavailable'?tx('Speichern nicht verfügbar – halte diesen Tab offen.','Saving unavailable — keep this tab open.'):state?tx('Automatisch in diesem Browser gespeichert','Automatically saved in this browser'):tx('Private Spielstände in diesem Browser','Private saves in this browser');}
   function frame(){
-    root.innerHTML=`<section class="singleplayer solo-${id} solo-logic" aria-label="${view.title}" data-solo="${id}"><header class="sp-heading"><div><a href="#spiele/einzelspieler">← ${tx('Einzelspieler','Single player')}</a><h1>${view.title}</h1></div><div class="sp-common sp-actions">${button('pause',tx('Pause','Pause'),!state)}${button('new',tx('Übersicht','Overview'))}</div></header><p data-save class="sp-save" role="status"></p><div data-content></div><details class="sp-details"><summary>${tx('Regeln & Bedienung','Rules & controls')}</summary><p>${view.rules}</p><p>${tx('Gold gibt es ohne Hilfe, Silber mit Hinweisen, Bronze mit aufgelösten Feldern. Verbrauchte Hilfen kommen in derselben Partie nicht zurück. Ein Neustart zählt als neuer Versuch. Im Training ist alles unbegrenzt, dafür gibt es keine Bewertung.','Gold means no help, silver used hints, bronze used revealed cells. Help you have used does not come back in the same game. Restarting counts as a new attempt. Training has no limits and no rating.')}</p></details><details class="sp-details"><summary>${tx('Einstellungen','Settings')}</summary><div class="sp-settings">${ctx.preferences()}</div></details><p class="sp-footnote">${tx('Spielstände, Bewertungen und Bestzeiten bleiben in diesem Browser. Keine öffentliche Rangliste. Beim Verlassen oder im Hintergrund pausiert das Spiel.','Saves, ratings and best times stay in this browser. No public leaderboard. Leaving or hiding the page pauses the game.')}</p></section>`;
+    root.innerHTML=`<section class="singleplayer solo-${id} solo-logic" aria-label="${view.title}" data-solo="${id}"><header class="sp-heading"><div><a href="#spiele/einzelspieler">← ${tx('Einzelspieler','Single player')}</a><h1>${view.title}</h1></div><div class="sp-common sp-actions">${button('pause',tx('Pause','Pause'),!state)}${button('new',tx('Übersicht','Overview'))}</div></header><p data-save class="sp-save" role="status"></p><div data-content></div><details class="sp-details"><summary>${tx('Regeln & Bedienung','Rules & controls')}</summary><p>${view.rules}</p><p>${tx('Gold gibt es ohne Hilfe, Silber mit Hinweisen, Bronze, wenn dir das Spiel einen Zug abgenommen hat. Verbrauchte Hilfen kommen in derselben Partie nicht zurück. Ein Neustart zählt als neuer Versuch. Im Training ist alles unbegrenzt, dafür gibt es keine Bewertung.','Gold means no help, silver used hints, bronze means the game made a move for you. Help you have used does not come back in the same game. Restarting counts as a new attempt. Training has no limits and no rating.')}</p></details><details class="sp-details"><summary>${tx('Einstellungen','Settings')}</summary><div class="sp-settings">${ctx.preferences()}</div></details><p class="sp-footnote">${tx('Spielstände, Bewertungen und Bestzeiten bleiben in diesem Browser. Keine öffentliche Rangliste. Beim Verlassen oder im Hintergrund pausiert das Spiel.','Saves, ratings and best times stay in this browser. No public leaderboard. Leaving or hiding the page pauses the game.')}</p></section>`;
     updateSave();
   }
-  function render(){
+  function render(){keepScroll(paintPage);}
+  function paintPage(){
     const scroller=q('.sp-board-wrap'),scroll=scroller&&[scroller.scrollLeft,scroller.scrollTop],focus=document.activeElement?.closest?.('[data-cell],[data-action],[data-chapter],[data-filter]');
     const selector=focus&&root.contains(focus)?['cell','action','chapter','filter'].filter((k)=>focus.dataset[k]!==undefined).map((k)=>`[data-${k}="${focus.dataset[k]}"]`)[0]:null;
     const pause=q('.sp-heading [data-action="pause"]');pause.disabled=setup||state?.status!=='playing';pause.textContent=!setup&&state?.paused?tx('Fortsetzen','Resume'):tx('Pause','Pause');
     q('.sp-heading [data-action="new"]').disabled=setup;
     root.firstElementChild.classList.toggle('fit',!!draft.fit);q('[data-content]').innerHTML=setup?startHTML():gameHTML();
+    globalThis.Sound?.ambient(playing()&&view.scene?.(state)||null);
     const next=q('.sp-board-wrap');if(next&&scroll)[next.scrollLeft,next.scrollTop]=scroll;
     if(selector)q(selector)?.focus({preventScroll:true});
+    // Ein eben gesperrter Knopf nimmt keinen Fokus an. Ohne Fokus im Spiel wären die Tasten tot.
+    if(selector&&playing()&&!root.contains(document.activeElement))q('.lg-board [tabindex="0"]')?.focus({preventScroll:true});
   }
   function startHTML(){
     const warning={corrupt:tx('Der gespeicherte Spielstand ist beschädigt. Du kannst ein neues Spiel starten.','The saved game is damaged. You can start a new game.'),version:tx('Dieser Spielstand hat eine andere Version. Er wird erst beim Start eines neuen Spiels ersetzt.','This save uses a different version. It is replaced only when you start a new game.'),unavailable:tx('Browserspeicher ist gesperrt. Spielen ist möglich, Speichern derzeit nicht.','Browser storage is blocked. You can play, but saving is unavailable.')}[saveStatus]
@@ -44,46 +51,57 @@ export function mount(root,id,memory,ctx){
   function helpHTML(){
     const s=state,limits=engine.limits(s),rest=left(s,limits),locked=!playing(),tip=s.tip,text=message||(tip?view.tipText(s,tip):tx('Ein Denkanstoß zeigt, wo du hinschauen solltest. Die Erklärung dazu kostet nichts extra.','A nudge shows where to look. Its explanation costs nothing extra.'));
     if(limits&&!limits.hints)return `<section class="lg-help"><h2>${tx('Hilfe','Help')}</h2><p>${tx('Auf dieser Stufe gibt es keine Hinweise.','This level has no hints.')}</p></section>`;
-    return `<section class="lg-help" aria-label="${tx('Hilfe','Help')}"><h2>${tx('Hilfe','Help')}</h2><p class="lg-budget">${limits?`<span data-hints-left="${rest.hints}">${tx(`Noch <b>${rest.hints}</b> von ${limits.hints} Hinweisen`,`<b>${rest.hints}</b> of ${limits.hints} hints left`)}</span>${limits.direct?`<span data-direct-left="${rest.direct}">${tx(`davon <b>${rest.direct}</b> zum Auflösen`,`<b>${rest.direct}</b> to reveal a cell`)}</span>`:''}`:tx('Training: unbegrenzt','Training: unlimited')}</p><div class="sp-actions">${button('hint',tx('Denkanstoß','Nudge'),locked)}${button('explain',tx('Erklärung','Explain'),locked||tip?.stage!==1)}${!limits||limits.direct?button('reveal',tx('Feld auflösen','Reveal cell'),locked):''}</div><p class="lg-tip" role="status" data-stage="${tip?.stage||0}">${text}</p></section>`;
+    return `<section class="lg-help" aria-label="${tx('Hilfe','Help')}"><h2>${tx('Hilfe','Help')}</h2><p class="lg-budget">${limits?`<span data-hints-left="${rest.hints}">${tx(`Noch <b>${rest.hints}</b> von ${limits.hints} Hinweisen`,`<b>${rest.hints}</b> of ${limits.hints} hints left`)}</span>${limits.direct?`<span data-direct-left="${rest.direct}">${words.direct(rest.direct)}</span>`:''}`:tx('Training: unbegrenzt','Training: unlimited')}</p><div class="sp-actions">${button('hint',tx('Denkanstoß','Nudge'),locked)}${button('explain',tx('Erklärung','Explain'),locked||tip?.stage!==1)}${!limits||limits.direct?button('reveal',words.reveal,locked):''}</div><p class="lg-tip" role="status" data-stage="${tip?.stage||0}">${text}</p></section>`;
   }
   function resultHTML(){
     const m=medal(state),level=currentLevel(),next=level&&nextOpen(chapterOf(level).levels,progress.levels,level.id),best=result?.entry?.best?.timeMs;
-    return `<section class="sp-result lg-result" role="status"><h2>${view.solved(state)}</h2>${m?`<p class="lg-medal">${medalHTML(m)}<b>${medalName(m,tx)}</b></p>`:''}<p>${state.training?tx('Trainingsrunde, ohne Bewertung.','Training round, not rated.'):m===3?tx('Ganz ohne Hilfe.','Without any help.'):`${tx('Hinweise','Hints')}: ${state.hints} · ${tx('aufgelöst','revealed')}: ${state.direct}`}</p><p>${tx('Zeit','Time')} ${formatTime(state.elapsedMs)}${best===undefined?'':` · ${tx('Bestzeit ohne Hilfe','best without help')} ${formatTime(best)}`}</p><div class="sp-actions">${next?button('next',tx('Nächstes Level','Next level')):''}${level?button('retry',tx('Noch einmal','Play again')):''}${button('new',tx('Zur Übersicht','Back to overview'))}</div></section>`;
+    return `<section class="sp-result lg-result" role="status"><h2>${view.solved(state)}</h2>${m?`<p class="lg-medal">${medalHTML(m)}<b>${medalName(m,tx)}</b></p>`:''}<p>${state.training?tx('Trainingsrunde, ohne Bewertung.','Training round, not rated.'):m===3?tx('Ganz ohne Hilfe.','Without any help.'):`${tx('Hinweise','Hints')}: ${state.hints} · ${words.used}: ${state.direct}`}</p><p>${tx('Zeit','Time')} ${formatTime(state.elapsedMs)}${best===undefined?'':` · ${tx('Bestzeit ohne Hilfe','best without help')} ${formatTime(best)}`}</p><div class="sp-actions">${next?button('next',tx('Nächstes Level','Next level')):''}${level?button('retry',tx('Noch einmal','Play again')):''}${button('new',tx('Zur Übersicht','Back to overview'))}</div></section>`;
   }
   const chapterOf=(level)=>view.chapters.find((c)=>c.levels.includes(level)),currentLevel=()=>view.chapters.flatMap((c)=>c.levels).find((l)=>l.id===state?.level);
   function gameHTML(){
     const s=state,locked=!playing();
     return `<div class="sp-metrics"><span>${view.label(s)}</span><span data-clock>${formatTime(s.elapsedMs)}</span>${view.metric(s)}</div><div class="lg-layout"><div class="lg-board"><div class="sp-board-wrap">${view.boardHTML(s,locked)}${s.paused&&s.status==='playing'?`<div class="sp-paused"><h2>${tx('Spiel pausiert','Game paused')}</h2><p>${tx('Dein Fortschritt wartet auf dich.','Your progress is waiting for you.')}</p>${button('pause',tx('Fortsetzen','Resume'))}</div>`:''}</div></div><div class="lg-tools">${s.status==='won'?resultHTML():`${view.toolsHTML(s,locked,button)}<label class="sp-check lg-fit"><input type="checkbox" data-fit ${draft.fit?'checked':''}>${tx('Ganzes Brett zeigen (kleinere Felder)','Show the whole board (smaller cells)')}</label>`}</div>${s.status==='won'?'':helpHTML()}</div>`;
   }
-  function open(next){state=next;setup=false;message='';result=null;last=performance.now();ctx.recent();persist();render();q('.lg-board [tabindex="0"]')?.focus({preventScroll:true});}
+  function open(next){state=next;setup=false;message='';result=null;last=performance.now();ctx.recent();persist();render();q('.lg-board [tabindex="0"]')?.focus({preventScroll:true});
+    // Wer weiter unten auf der Seite startet, soll das Brett sehen
+    const box=q('.lg-board')?.getBoundingClientRect();if(box&&(box.top<0||box.bottom>innerHeight))q('.sp-metrics').scrollIntoView({block:'start',behavior:'instant'});}
   const training=()=>!!draft.training;
   // Schwere Rätsel brauchen einige Hundert Versuche. Gesucht wird in kurzen Stücken, damit der Browser bedienbar bleibt.
   function find(run,build){
     if(!run){open(build());return;}
-    const mine=search=++searches;render();
+    const mine=search=++searches;render();slices(run,()=>mine===search,(value)=>{search=0;open(build(value));});
+  }
+  function slices(run,wanted,done){
     (function slice(){
-      if(dead||mine!==search)return;const end=performance.now()+12;let step;
+      if(dead||!wanted())return;const end=performance.now()+12;let step;
       do step=run.next();while(!step.done&&performance.now()<end);
-      if(step.done){search=0;open(build(step.value));}else setTimeout(slice);
+      if(step.done)done(step.value);else setTimeout(slice);
     })();
   }
   const startLevel=(level)=>open(view.level(level,training()));
   // Jede gelöste Partie zählt genau einmal, beim Übergang von „läuft“ zu „gelöst“
   function change(fn){
-    if(!state||setup)return;const before=state.status;message='';if(fn()===false)return;
+    if(!state||setup)return;const before=state.status,mark=view.mark?.(state);message='';if(fn()===false)return;
     if(before==='playing'&&state.status==='won'&&!state.training){
-      const name=state.level||view.freeId(state);progress=recordResult(storage,id,name,{medal:medal(state),best:state.hints?{}:{timeMs:state.elapsedMs}},legacy);result={entry:progress.levels[name]||progress.days[name]};
+      const name=state.level||view.freeId(state);progress=recordResult(storage,id,name,{medal:medal(state),best:state.hints?{}:view.best?.(state)||{timeMs:state.elapsedMs}},legacy);result={entry:progress.levels[name]||progress.days[name]};
     }
-    persist();render();if(before==='playing'&&state.status==='won'&&!ctx.calm())view.celebrate(root);
+    persist();render();view.after?.(root,state,mark,ctx.calm());if(before==='playing'&&state.status==='won'&&!ctx.calm())view.celebrate(root);
   }
   const NOTES={again:tx('Der letzte Hinweis gilt noch und kostet nichts.','Your last hint still applies and costs nothing.'),empty:tx('Dein Hilfebudget ist aufgebraucht.','You have used all your help.'),none:tx('Hier hilft gerade kein Verfahren weiter.','No technique applies right now.'),pick:tx('Wähle zuerst ein Feld, das noch leer oder falsch ist.','Select a cell that is still empty or wrong first.')};
   const help=(fn)=>change(()=>{const r=fn(state);if(r===false)return false;message=r==='again'?`${NOTES.again} ${view.tipText(state,state.tip)}`:NOTES[r]||'';});
+  // Manche Hilfe rechnet erst. Hat sich das Spiel inzwischen verändert, verfällt das Ergebnis.
+  let thinking=0;
+  function think(name){
+    if(!playing()||!engine.think)return help(engine[name]);
+    const mine=++thinking,game=state,at=JSON.stringify([state.player,state.crates]);
+    slices(engine.think(state),()=>mine===thinking&&game===state&&playing(),(plan)=>{if(JSON.stringify([state.player,state.crates])===at)help((s)=>engine[name](s,plan));});
+  }
   function togglePause(){if(!state||setup||state.status!=='playing')return;state.paused=!state.paused;last=performance.now();persist();render();}
   function overview(){search=0;if(state?.status==='playing')state.paused=true;persist();progress=readProgress(storage,id,legacy);if(currentLevel())draft.chapter=chapterOf(currentLevel()).id;setup=true;message='';render();}
   const ACTIONS={
     pause:togglePause,new:overview,'cancel-new':()=>{search=0;setup=false;if(state.status==='playing')state.paused=false;last=performance.now();persist();render();},
     next:()=>startLevel(nextOpen(chapterOf(currentLevel()).levels,progress.levels,state.level)),retry:()=>{draft.training=state.training;startLevel(currentLevel());},
-    hint:()=>help(engine.hint),explain:()=>help(engine.explain),reveal:()=>help(engine.reveal),undo:()=>change(()=>engine.undo(state)),
+    hint:()=>think('hint'),explain:()=>help(engine.explain),reveal:()=>think('reveal'),undo:()=>change(()=>engine.undo(state)),
   };
   on(root,'submit',(event)=>{if(!event.target.matches('[data-setup]'))return;event.preventDefault();const seed=crypto.getRandomValues(new Uint32Array(1))[0],plan=view.free(Object.fromEntries(new FormData(event.target)),seed,training());find(plan.run,plan.build);});
   on(root,'change',(event)=>{
@@ -94,7 +112,10 @@ export function mount(root,id,memory,ctx){
     else if(state&&!setup&&view.changed?.(state,t)){persist();render();}
   });
   on(root,'click',(event)=>{
-    const t=event.target.closest('button');if(!t||t.disabled||!root.contains(t))return;const {action,chapter,level,challenge,cell}=t.dataset;
+    const t=event.target.closest('button');if(!t||t.disabled||!root.contains(t)||performance.now()-tapped<500)return;press(t);
+  });
+  function press(t){
+    const {action,chapter,level,challenge,cell}=t.dataset;
     t.focus({preventScroll:true}); // Safari gibt angeklickten Knöpfen keinen Fokus, die Zifferntasten liefen sonst ins Leere
     if(chapter){draft.chapter=chapter;render();}
     else if(level)startLevel(view.chapters.flatMap((c)=>c.levels).find((l)=>l.id===level));
@@ -103,21 +124,29 @@ export function mount(root,id,memory,ctx){
       if(playing()&&performance.now()-strokeEnd>600)change(()=>view.press(state,Number(cell)));}
     else if(action&&ACTIONS[action])ACTIONS[action]();
     else if(action)change(()=>view.action(state,action));
-  });
+  }
   on(root,'keydown',(event)=>{
     if(!playing()||event.ctrlKey||event.metaKey||event.altKey||event.target.closest('input,select,textarea,summary,.sp-settings'))return;
     // Der Fokus kann auch ohne Pfeiltasten auf ein anderes Feld gelangt sein
-    const focused=event.target.closest('[data-cell]');if(focused)state.selected=Number(focused.dataset.cell);
+    const focused=event.target.closest('[data-cell]');if(focused&&state.selected!==undefined)state.selected=Number(focused.dataset.cell);
     const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
-    if(step&&focused){
+    if(step&&focused&&state.selected!==undefined){
       event.preventDefault();const n=view.width(state),x=Math.max(0,Math.min(n-1,state.selected%n+step[0])),y=Math.max(0,Math.min(n-1,Math.floor(state.selected/n)+step[1]));
       state.selected=y*n+x;persist();render();q(`[data-cell="${state.selected}"]`)?.focus({preventScroll:true});return;
     }
     if(event.key.toLowerCase()==='h'){event.preventDefault();if(!event.repeat)ACTIONS.hint();return;}
-    const act=view.key(state,event);if(act){event.preventDefault();if(!event.repeat)change(act);}
+    const act=view.key(state,event);if(act){event.preventDefault();if(!event.repeat||act.repeat)change(act);}
   });
   // Ziehen über mehrere Felder. Passt das Brett nicht auf den Schirm, gehört die Wischgeste dem Verschieben.
   const cellAt=(event)=>document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-cell]');
+  // Nach einem schnellen Wischen lässt Chromium den Klick des nächsten Antippens manchmal aus. Die Richtungsknöpfe handeln daher schon beim Loslassen.
+  let swipe=null,pad=null;
+  on(root,'pointerdown',(event)=>{pad=event.pointerType==='touch'&&event.target.closest('[data-dir]');swipe=view.swipe&&playing()&&event.target.closest('.sp-board-wrap')?{id:event.pointerId,x:event.clientX,y:event.clientY}:null;});
+  on(document,'pointerup',(event)=>{
+    if(pad){const t=pad;pad=null;if(!t.disabled&&document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-dir]')===t){press(t);tapped=performance.now();}return;}
+    if(!swipe||swipe.id!==event.pointerId)return;const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;swipe=null;if(!playing()||Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+    strokeEnd=performance.now();change(()=>view.swipe(state,Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up'));
+  });
   on(root,'pointerdown',(event)=>{
     const cell=view.paint&&event.target.closest('[data-cell]'),wrap=q('.sp-board-wrap');stroke=null;if(!cell||!playing()||![0,2].includes(event.button))return;
     if(event.pointerType==='touch'&&wrap.scrollWidth>wrap.clientWidth+1)return;
@@ -129,7 +158,7 @@ export function mount(root,id,memory,ctx){
     if(i!==stroke.at&&engine.stroke(state,i,stroke.value)){stroke.at=i;view.repaint(cell,stroke.value);}
   });
   const finishStroke=(event)=>{if(!stroke||stroke.id!==event.pointerId)return;stroke=null;strokeEnd=performance.now();change(()=>{engine.end(state);});q(`[data-cell="${state.selected}"]`)?.focus({preventScroll:true});};
-  on(document,'pointerup',finishStroke);on(document,'pointercancel',finishStroke);
+  on(document,'pointerup',finishStroke);on(document,'pointercancel',finishStroke);on(document,'pointercancel',()=>{swipe=pad=null;});
   on(root,'contextmenu',(event)=>{if(view.paint&&event.target.closest('[data-cell]'))event.preventDefault();});
   on(document,'visibilitychange',()=>{if(document.hidden&&playing()){state.paused=true;persist();render();}});
   on(window,'pagehide',()=>{if(state){state.paused=true;persist();}});
@@ -138,5 +167,5 @@ export function mount(root,id,memory,ctx){
     const now=performance.now(),passed=Math.min(1000,now-last);last=now;if(dead||!playing()||document.hidden)return;
     view.tick(state,passed);const clock=q('[data-clock]');if(clock)clock.textContent=formatTime(state.elapsedMs);if(now-lastSave>1500)persist();
   },250);
-  return {destroy(pause=true){dead=true;abort.abort();clearInterval(timer);if(state){if(pause)state.paused=true;persist();}return {state,saveStatus,setup,draft};}};
+  return {destroy(pause=true){dead=true;abort.abort();clearInterval(timer);globalThis.Sound?.ambient(null);if(state){if(pause)state.paused=true;persist();}return {state,saveStatus,setup,draft};}};
 }

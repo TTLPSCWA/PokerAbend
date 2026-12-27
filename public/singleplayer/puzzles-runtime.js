@@ -4,6 +4,7 @@ import * as solitaire from './solitaire-logic.js';
 import * as mahjong from './mahjong-logic.js';
 import * as match3 from './match3-logic.js';
 import * as saves from './storage.js';
+import {keepScroll} from './scroll.js';
 import {MAHJONG,mahjongSvg,PLANTS,plantSvg} from './puzzle-art.js';
 
 const ENGINES={'block-puzzle':blockpuzzle,solitaire,'mahjong-solitaire':mahjong,'match-3':match3};
@@ -117,7 +118,8 @@ export function mount(root,id,remember,ctx){
   const pct=Math.min(100,Math.round(s.score/lv.target*100));
   return `<div class="m3-goal"><div class="m3-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${lv.target}" aria-valuenow="${Math.min(s.score,lv.target)}" aria-label="${tx('Zielpunkte','Target score')}"><span style="width:${pct}%"></span></div><small>${s.score} / ${lv.target}</small></div><div class="solo-scroll"><div class="m3-board" role="grid" aria-label="${tx('Spielfeld','Board')}">${cells}</div></div>${s.notice==='invalid'?`<p class="sp-note" role="status">${tx('Dieser Tausch ergibt keine Reihe – er kostet keinen Zug.','That swap makes no line – it costs no move.')}</p>`:s.notice==='shuffled'?`<p class="sp-note" role="status">${tx('Kein Zug mehr möglich – das Brett wurde neu gemischt.','No move left – the board was reshuffled.')}</p>`:''}${toolbar()}`;
  }
- function render(){
+ function render(){keepScroll(paintPage);}
+ function paintPage(){
   const scrolls=[...root.querySelectorAll('.solo-scroll')].map(el=>({x:el.scrollLeft,y:el.scrollTop}));
   const focused=document.activeElement,action=focused?.closest?.('[data-action]')?.dataset.action,cell=focused?.closest?.('[data-cell]')?.dataset.cell,tile=focused?.closest?.('[data-tile]')?.dataset.tile,solKey=focused?.closest?.('[data-sol]')?focused.outerHTML.match(/data-sol="(\w+)"(?: data-col="(\d)")?(?: data-index="(\d+)")?(?: data-suit="(\d)")?/):null,piece0=focused?.closest?.('[data-piece]')?.dataset.piece;
   if(setup){renderSetup();return;}

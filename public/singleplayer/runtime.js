@@ -1,5 +1,6 @@
 import * as number from './2048-logic.js';
 import * as saves from './storage.js';
+import {keepScroll} from './scroll.js';
 
 // Oberfläche von 2048
 export function mount(root,id,memory,ctx){
@@ -21,7 +22,8 @@ export function mount(root,id,memory,ctx){
     root.innerHTML=`<section class="singleplayer solo-${id}" aria-label="2048" data-solo="${id}"><header class="sp-heading"><div><a href="#spiele/einzelspieler">← ${tx('Einzelspieler','Single player')}</a><p class="eyebrow">${tx('Dein Spiel. Dein Tempo.','Your game. Your pace.')}</p><h1>2048</h1></div><span class="sp-private">${tx('Lokal · nur für dich','Local · just for you')}</span></header><div class="sp-common"><span data-save class="sp-save" role="status"></span><div class="sp-actions">${button('pause',tx('Pause','Pause'),!state)}${button('new',tx('Neues Spiel','New game'))}</div></div><div data-content></div><details class="sp-details"><summary>${tx('Regeln & Bedienung','Rules & controls')}</summary><p>${rules()}</p></details><details class="sp-details"><summary>${tx('Einstellungen','Settings')}</summary><div class="sp-settings">${ctx.preferences()}</div><p>${tx('Die gemeinsamen Anzeigeeinstellungen gelten auch hier. Die neuen Spiele verwenden keine eigenen Töne.','Shared display preferences apply here too. The new games have no custom sounds.')}</p></details><p class="sp-footnote">${tx('Spielstände und Bestleistungen bleiben in diesem Browser. Keine öffentliche Rangliste. Beim Verlassen oder im Hintergrund pausiert das Spiel.','Saves and personal bests stay in this browser. No public leaderboard. Leaving or hiding the tab pauses the game.')}</p></section>`;
     updateSave();
   }
-  function render(){
+  function render(){keepScroll(paintPage);}
+  function paintPage(){
     const focus=document.activeElement?.closest('[data-action],[data-dir]');const focusSelector=focus?.hasAttribute('data-action')?`[data-action="${focus.dataset.action}"]`:null;
     if(setup){renderSetup();return;}
     q('[data-content]').innerHTML=numberHTML();

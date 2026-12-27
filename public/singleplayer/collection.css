@@ -23,16 +23,8 @@
 .mine-cell.open[data-number="2"] { color:#28613e; }.mine-cell.open[data-number="3"] { color:#963a2c; }.mine-cell.open[data-number="4"] { color:#563b86; }
 .mine-cell.hit { background:#953c31; color:#ffe1b6; }
 .mine-field.zoom { --cell:44px; }
-.singleplayer.solo-sokoban { background:#332c25; --sp-edge:#c4a27755; }
-.warehouse-field { --cell:38px; min-width:calc(var(--columns)*var(--cell)); max-width:630px; background:#32291e; border:3px solid #826d4b; margin:auto; border-radius:8px; overflow:hidden; touch-action:none; }
-.warehouse-field.zoom { --cell:44px; touch-action:pan-x pan-y; }
-.warehouse-cell { aspect-ratio:1; min-height:0; min-width:0; padding:0; border:1px solid #866f4938; border-radius:0; background:#ba9c6c; font-size:clamp(20px,3.5vw,37px); color:#305e51; }
-.warehouse-cell.wall { background:repeating-linear-gradient(0deg,#5b5b50,#5b5b50 9px,#686858 10px,#686858 19px); border:2px solid #353a32; }
-.warehouse-cell.crate span { display:grid; place-items:center; width:80%; height:80%; margin:auto; color:#efcf90; background:#89522f; border:2px solid #d6a36c; border-radius:3px; }
-.warehouse-cell.crate.goal span { background:#345f4a; border-color:#b0d28d; }
-.warehouse-cell.worker span { display:grid; place-items:center; background:#e1e5c6; border:3px solid #487c69; border-radius:50%; width:70%; height:70%; margin:auto; }
 .solo-collection .solo-cell-grid button:focus-visible { outline-offset:-3px; outline:3px solid #eeb945; z-index:1; }
-@media(max-width:740px){.mine-field{--cell:24px}.warehouse-field{--cell:29px}.memory-card{padding:4px;border-radius:7px}.solo-collection .sp-metrics>span{font-size:12px}.solo-collection .sp-private{font-size:11px}.solo-collection .sp-setup{margin:20px auto}}
+@media(max-width:740px){.mine-field{--cell:24px}.memory-card{padding:4px;border-radius:7px}.solo-collection .sp-metrics>span{font-size:12px}.solo-collection .sp-private{font-size:11px}.solo-collection .sp-setup{margin:20px auto}}
 
 /* ---------- VIS-099 … VIS-103: individuelle Spielwelten der fünf lokalen Sammlungsspiele (nur Darstellung, Regeln und Speicher unverändert) ---------- */
 /* Snake: klare Leuchtspur auf dunklem Raster – der Körper verblasst zum Schwanz, Kopf mit hellem Rand; Spur auch ohne Glühen erkennbar */
@@ -51,5 +43,3 @@
 .mine-cell.open[data-number] { font-variant-numeric: tabular-nums; }
 /* Nonogramm: Papier-Logiktafel – Hinweise auf Karopapier, fertige Felder kräftig */
 /* Sokoban: kleine Lagerhäuser aus lesbaren 2D-Kacheln – Mauern gemauert, Kisten mit Kreuz, Ziele als Ringe */
-.warehouse-field { border-radius: 6px; box-shadow: 0 8px 20px #0005; }
-.warehouse-cell { background-image: linear-gradient(#0000000d 1px, transparent 1px), linear-gradient(90deg, #0000000d 1px, transparent 1px); background-size: 50% 50%; }

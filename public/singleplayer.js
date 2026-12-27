@@ -10,7 +10,7 @@ window.Singleplayer=(()=>{
     if(!ids.includes(id))return;const token=++generation;pending=id;
     try {
       const modulePath = id === 'slot-arcade' ? '/singleplayer/slots-runtime.js'
-        : ['sudoku','nonogramm'].includes(id) ? '/singleplayer/logic-runtime.js'
+        : ['sudoku','nonogramm','sokoban'].includes(id) ? '/singleplayer/logic-runtime.js'
         : id === 'wellenwacht' ? '/singleplayer/wellenwacht-runtime.js'
         : id === '2048' ? '/singleplayer/runtime.js'
           : puzzles.includes(id) ? '/singleplayer/puzzles-runtime.js' : '/singleplayer/collection-runtime.js';

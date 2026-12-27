@@ -1,0 +1,45 @@
+/* Sokoban: fünf Lagerwelten. Farben je Welt, Aufbau aus logic.css */
+.singleplayer.solo-sokoban { --sp-ink:#f6efe2; --sp-muted:#cdbfa8; --lg-accent:#ffc46b; background:#2b2219f7; }
+.solo-sokoban .cp-levels { grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); }
+.solo-sokoban .cp-level { grid-template-columns:auto 1fr; justify-items:start; padding:8px; }
+.solo-sokoban .cp-level small { display:none; }
+.solo-sokoban .cp-level .cp-medal { justify-self:end; align-self:center; }
+.wh-plan { grid-column:1/-1; grid-row:1; width:100%; height:68px; }
+@media(min-width:821px) { .solo-sokoban .lg-layout { grid-template-columns:minmax(0,680px) minmax(260px,1fr); grid-template-areas:"board tools" "board help"; grid-template-rows:auto 1fr; } }
+.wh-field { position:relative; display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); width:min(100%,calc(var(--columns)*68px),calc((100vh - 220px)*var(--columns)/var(--rows))); min-width:min(100%,280px); margin:auto; padding:6px; touch-action:none; user-select:none;
+  --wh-floor:#d8c09a; --wh-line:#0000001a; --wh-top:#5d7891; --wh-face:#3f5468; --wh-coat:#e4793a; --wh-cap:#2f6f9f; --wh-goal:#a5341f; }
+.wh-field[data-world=garden] { --wh-floor:#cfd6b4; --wh-top:#6f9a5f; --wh-face:#4b7145; --wh-coat:#4f8fc0; --wh-cap:#e0b43f; --wh-goal:#8c3f7a; }
+.wh-field[data-world=kiln] { --wh-floor:#e0cdb8; --wh-top:#a5654d; --wh-face:#74412f; --wh-coat:#5b7f4a; --wh-cap:#f2c14b; --wh-goal:#2f5f8f; }
+.wh-field[data-world=ice] { --wh-floor:#dcebf3; --wh-top:#7fa9c4; --wh-face:#547d99; --wh-coat:#c2453f; --wh-cap:#f5f7fa; --wh-goal:#1f4f8a; }
+.wh-field[data-world=stars] { --wh-floor:#b9b3dc; --wh-top:#5a4a96; --wh-face:#3a2d68; --wh-coat:#e0b84a; --wh-cap:#8d3f6e; --wh-goal:#6b1f54; }
+.wh-cell,.wh-wall,.wh-void { position:relative; aspect-ratio:1; min-width:0; min-height:0; }
+.solo-sokoban .wh-cell { padding:0; border:0; border-radius:0; background:var(--wh-floor); box-shadow:inset 0 0 0 .5px var(--wh-line); }
+/* Wand von oben gesehen. Unter ihr liegt Boden: Dann zeigt sie ihre Vorderseite. */
+.wh-wall { background:var(--wh-top); box-shadow:inset 0 0 0 1px #ffffff14; }
+.wh-wall.face { background:linear-gradient(var(--wh-top) 58%,var(--wh-face) 58%); }
+.wh-wall.face::after { content:''; position:absolute; inset:100% 0 auto; height:14%; background:linear-gradient(#0003,transparent); z-index:1; pointer-events:none; }
+[data-world=harbor] .wh-wall.face { background:repeating-linear-gradient(90deg,transparent 0 23%,#0002 23% 25%),linear-gradient(var(--wh-top) 58%,var(--wh-face) 58%); }
+[data-world=garden] .wh-wall { background:radial-gradient(circle at 30% 30%,#8fbb7c 0 16%,transparent 17%),radial-gradient(circle at 72% 60%,#8fbb7c 0 12%,transparent 13%),var(--wh-top); }
+[data-world=garden] .wh-wall.face { background:radial-gradient(circle at 30% 26%,#8fbb7c 0 14%,transparent 15%),linear-gradient(var(--wh-top) 58%,var(--wh-face) 58%); }
+[data-world=kiln] .wh-wall.face { background:linear-gradient(90deg,transparent 48%,#0003 48% 52%,transparent 52%) 0 100%/100% 42% no-repeat,linear-gradient(var(--wh-top) 58%,#0003 58% 60%,var(--wh-face) 60% 78%,#0003 78% 80%,var(--wh-face) 80%); }
+[data-world=ice] .wh-wall { background:linear-gradient(135deg,#ffffff40 0 22%,transparent 23%),var(--wh-top); }
+[data-world=ice] .wh-wall.face { background:linear-gradient(135deg,#ffffff40 0 18%,transparent 19%),linear-gradient(var(--wh-top) 58%,var(--wh-face) 58%); }
+[data-world=stars] .wh-wall { background:radial-gradient(circle at 26% 34%,#fff 0 3%,transparent 4%),radial-gradient(circle at 70% 22%,#ffe9a8 0 4%,transparent 5%),var(--wh-top); }
+[data-world=stars] .wh-wall.face { background:radial-gradient(circle at 26% 24%,#fff 0 3%,transparent 4%),linear-gradient(var(--wh-top) 58%,var(--wh-face) 58%); }
+/* Ziel: Ring und Kreuz, damit es nicht nur an der Farbe hängt */
+.wh-cell.goal::before { content:''; position:absolute; inset:17%; border:3px solid var(--wh-goal); border-radius:50%; background:linear-gradient(var(--wh-goal),var(--wh-goal)) center/38% 3px no-repeat,linear-gradient(var(--wh-goal),var(--wh-goal)) center/3px 38% no-repeat,#ffffff4d; }
+.wh-cell.tip-unit { background:color-mix(in srgb,var(--wh-floor) 45%,#ffe27a); }
+.wh-cell.tip-cell::after { content:''; position:absolute; inset:0; z-index:3; border:4px solid #fff; outline:3px solid #a3151f; outline-offset:-1px; border-radius:6px; pointer-events:none; }
+.solo-sokoban .wh-cell:focus-visible { outline:3px solid #10243a; outline-offset:-3px; }
+@media(hover:hover) { .wh-cell:hover { filter:brightness(1.06); } }
+.wh-crate,.wh-worker { position:absolute; inset:2%; width:96%; height:96%; z-index:2; pointer-events:none; filter:drop-shadow(0 3px 2px #0005); }
+.wh-worker { z-index:4; }
+.wh-field.won .wh-cell { background:color-mix(in srgb,var(--wh-floor) 70%,#ffe9a0); }
+.wh-pad { display:grid; grid-template-columns:repeat(3,64px); gap:8px; justify-content:center; }
+.wh-pad .btn { min-height:56px; padding:0; font-size:24px; }
+.wh-pad [data-dir=up] { grid-column:2; }.wh-pad [data-dir=left] { grid-column:1; }.wh-pad [data-dir=down] { grid-column:2; }.wh-pad [data-dir=right] { grid-column:3; }
+.wh-pad [data-dir=left],.wh-pad [data-dir=down],.wh-pad [data-dir=right] { grid-row:2; }
+.solo-sokoban .lg-fit { display:none; }
+@media(max-width:820px) { .wh-field { width:min(100%,calc(var(--columns)*68px)); padding:2px; }.solo-sokoban .lg-tools { justify-items:center; } }
+/* Feste Breite: Sonst bricht die Zeile beim Zählen um, und das Brett rutscht unter dem Finger weg */
+.solo-sokoban .sp-metrics b { display:inline-block; min-width:3ch; }

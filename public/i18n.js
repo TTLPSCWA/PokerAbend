@@ -60,7 +60,7 @@ window.I18n = (() => {
   // ---------- Einzahl ----------
   // Deutsche Vorlagen nennen die Mehrzahl. Kommt als Zahl genau eine 1 hinein, steht das Wort dahinter in der Einzahl: „1 Karte“, „1 verdeckte Lebenskarte“.
   // Hier stehen die Wortenden. Englische Vorlagen geben beide Formen selbst an: {0|card|cards}.
-  const ONE = { karten: 'karte', punkte: 'punkt', punkten: 'punkt', chips: 'chip', spiele: 'spiel', spielen: 'spiel', partien: 'partie', runden: 'runde', züge: 'zug', zügen: 'zug',
+  const ONE = { karten: 'karte', punkte: 'punkt', punkten: 'punkt', chips: 'chip', spiele: 'spiel', spielen: 'spiel', partien: 'partie', runden: 'runde', züge: 'zug', schübe: 'schub', zügen: 'zug',
     stiche: 'stich', stichen: 'stich', steine: 'stein', steinen: 'stein', augen: 'auge', würfe: 'wurf', würfen: 'wurf', würfeln: 'würfel', stimmen: 'stimme', fragen: 'frage',
     antworten: 'antwort', beiträge: 'beitrag', sätze: 'satz', begriffe: 'begriff', folgen: 'folge', felder: 'feld', feldern: 'feld', schiffe: 'schiff', klappen: 'klappe', striche: 'strich',
     strichen: 'strich', grundstücke: 'grundstück', häuser: 'haus', hotels: 'hotel', kredite: 'kredit', kinder: 'kind', truppen: 'truppe', gebiete: 'gebiet', phasen: 'phase', etappen: 'etappe',

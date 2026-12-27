@@ -1,16 +1,22 @@
 import {base,validBase,restoreBase,playable,clock,array,integer} from './puzzle-base.js';
 import {ask as askHelp,reveal as revealHelp,restoreHelp} from './hints.js';
+import {PICTURES} from './nonogramm-levels.js';
 export const DIFFICULTIES={easy:5,normal:10,hard:15};
 export const HELP={easy:{hints:5,direct:2},normal:{hints:5,direct:2},hard:{hints:4,direct:1}};
-const expand=(rows,scale)=>rows.flatMap(row=>Array(scale).fill([...row].map(v=>v.repeat(scale)).join(''))).map(row=>[...row].map(Number)).flat();
+// Kapitel und ihre Rastergröße
+export const CHAPTERS={small:'easy',garden:'normal',animals:'normal',home:'normal',travel:'normal',large:'hard'};
+const expand=(rows,scale)=>rows.flatMap(row=>Array(scale).fill([...row].map(v=>v.repeat(scale)).join('')));
+// Bis 3.43.0 waren das vergrößerte 5×5-Bilder. Sie stehen nicht mehr in der Auswahl, angefangene und gelöste bleiben gültig.
+const RETIRED=[
+ ['house','normal',['Giebelhaus','Gabled house'],['..o..','.ooo.','ooooo','o.o.o','ooooo']],
+ ['flag','normal',['Wimpel','Pennant'],['yyyy.','y....','yyy..','y....','y....']],
+ ['tree','hard',['Tanne','Fir tree'],['..g..','.ggg.','ggggg','..g..','.ggg.']],
+ ['castle','hard',['Pixelburg','Pixel castle'],['v.v.v','vvvvv','.vvv.','.v.v.','vvvvv']],
+].map(([id,difficulty,name,rows])=>({id,difficulty,name,retired:true,rows:expand(rows,DIFFICULTIES[difficulty]/5)}));
 export const LEVELS=[
- ['gem','easy',['Raute','Diamond'],['00100','01110','11111','01110','00100']],
- ['heart','easy',['Herz','Heart'],['01010','11111','11111','01110','00100']],
- ['house','normal',['Giebelhaus','Gabled house'],['00100','01110','11111','10101','11111']],
- ['flag','normal',['Wimpel','Pennant'],['11110','10000','11100','10000','10000']],
- ['tree','hard',['Tanne','Fir tree'],['00100','01110','11111','00100','01110']],
- ['castle','hard',['Pixelburg','Pixel castle'],['10101','11111','01110','01010','11111']],
-].map(([id,difficulty,name,rows])=>({id,difficulty,name,size:DIFFICULTIES[difficulty],solution:expand(rows,DIFFICULTIES[difficulty]/5)}));
+ ...Object.entries(PICTURES).flatMap(([chapter,list])=>list.map(([id,name,rows],i)=>({id,chapter,number:i+1,difficulty:CHAPTERS[chapter],name,rows:rows.split(' ')}))),
+ ...RETIRED,
+].map(({rows,...l})=>({...l,size:rows.length,colors:rows.join(''),solution:[...rows.join('')].map(c=>Number(c!=='.'))}));
 export function runs(line){const out=[];let n=0;for(const v of [...line,0]){if(v)n++;else if(n){out.push(n);n=0;}}return out.length?out:[0];}
 export function clues(solution,n){return {rows:Array.from({length:n},(_,y)=>runs(solution.slice(y*n,(y+1)*n))),columns:Array.from({length:n},(_,x)=>runs(Array.from({length:n},(_,y)=>solution[y*n+x])))};}
 export function patterns(n,clue){if(clue.length===1&&clue[0]===0)return [0];const out=[];function add(k,start,mask){if(k===clue.length){out.push(mask);return;}const remaining=clue.slice(k+1).reduce((a,b)=>a+b,0)+clue.length-k-1;for(let i=start;i<=n-clue[k]-remaining;i++)add(k+1,i+clue[k]+1,mask|((1<<clue[k])-1)<<i);}add(0,0,0);return out;}
