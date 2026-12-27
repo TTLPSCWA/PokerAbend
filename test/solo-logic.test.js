@@ -96,7 +96,7 @@ test('medals: gold without help, silver with hints, bronze with revealed cells',
 test('progress: keeps the best result, separates it from saves, and survives damaged, newer and blocked storage',()=>{
   const store=memory(),at=key('sudoku')+':progress';
   progress.recordResult(store,'sudoku','sdk-easy-01',{medal:3,best:{timeMs:90000}});progress.recordResult(store,'sudoku','sdk-easy-01',{medal:1,best:{}});
-  let p=progress.recordResult(store,'sudoku','sdk-easy-01',{medal:2,best:{timeMs:60000.4}});assert.deepEqual(p.levels['sdk-easy-01'],{medal:3,runs:3,best:{timeMs:60000}});assert.equal(store.m.has(key('sudoku')),false);
+  let p=progress.recordResult(store,'sudoku','sdk-easy-01',{medal:2,best:{timeMs:60000.4}});{const {on,...rest}=p.levels['sdk-easy-01'];assert.deepEqual(rest,{medal:3,runs:3,best:{timeMs:60000}});assert.ok(on>20200101);};assert.equal(store.m.has(key('sudoku')),false);
   // Ein zweiter Tab hat inzwischen etwas anderes gelöst
   progress.recordResult(store,'sudoku','sdk-easy-02',{medal:2});p=progress.recordResult(store,'sudoku','d2026-12-27',{medal:3});assert.ok(p.levels['sdk-easy-02']);assert.ok(p.days['d2026-12-27']);
   progress.recordResult(store,'sudoku','__proto__',{medal:3});assert.equal({}.medal,undefined);

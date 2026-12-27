@@ -40,7 +40,7 @@ test('every world draws its own warehouse; solving with help is silver, training
     const l=soko.LEVELS.filter((x)=>x.world===world)[13],s=soko.create({difficulty:l.difficulty,level:l.id}),path=solve(l).solution;for(const {at,d}of path.slice(0,-1)){if(s.player!==at-d)soko.go(s,at-d);soko.move(s,names(l)[d]);}
     const last=path.at(-1);if(s.player!==last.at-last.d)soko.go(s,last.at-last.d);s.hints=1;s.training=world==='stars';await put(page,s);await expect(page.locator('.wh-field')).toHaveAttribute('data-world',world);await shot(page,info,'sokoban-'+world);expect(await fitsWidth(page)).toBe(true);
     if(info.project.use.hasTouch)await page.locator(`[data-dir=${names(l)[last.d]}]`).tap();else await page.keyboard.press(keys[names(l)[last.d]]);await expect(page.locator('.lg-result')).toBeVisible();
-    if(world==='stars')expect((await progress(page)).levels[l.id]).toBeUndefined();else expect((await progress(page)).levels[l.id]).toEqual({medal:2,runs:1});}
+    if(world==='stars')expect((await progress(page)).levels[l.id]).toBeUndefined();else expect((await progress(page)).levels[l.id]).toMatchObject({medal:2,runs:1});}
 });
 test('a save and best times from before the campaign are taken over',async({page,app})=>{
   await open(page,app);const s=soko.create({difficulty:'hard',level:'pillars'});soko.move(s,'up')||soko.move(s,'left');for(const k of ['hints','direct','training','tip'])delete s[k];

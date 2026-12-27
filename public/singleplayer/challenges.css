@@ -1,0 +1,30 @@
+/* Einzelspieler-Seite: Tages- und Wochenaufgaben, Fortschritt über alle Spiele */
+.solo-challenges { container-type:inline-size; min-height:260px; margin-bottom:18px; --sp-muted:#c9c4b4; --lg-accent:#e9c27a; }
+.solo-challenges ul { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.solo-challenges .hub-block-head>span,.sc-block>p,.sc-note { color:var(--sp-muted); font-size:14px; }
+.sc-columns { display:grid; gap:20px; }
+.sc-block { min-width:0; }
+.sc-block summary { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+.sc-block h3 { margin:0 auto 0 0; font-size:18px; }
+.sc-block summary span { color:var(--lg-accent); font-size:14px; }
+.sc-block>p { margin:4px 0 10px; }
+.sc-item { display:flex; align-items:center; gap:12px; min-height:56px; padding:5px 14px 5px 6px; border:1px solid var(--hub-edge); border-radius:12px; background:#0003; color:#f0ece2; text-decoration:none; }
+.sc-item:hover,.sc-all li a:hover { border-color:var(--lg-accent); background:#ffffff12; }
+.sc-item:focus-visible,.sc-all a:focus-visible,.solo-challenges summary:focus-visible { outline:3px solid var(--lg-accent); outline-offset:2px; }
+.sc-item.solved { background:#e9c27a1c; border-color:#e9c27a80; }
+.sc-art { flex:none; width:44px; height:44px; border-radius:9px; overflow:hidden; }
+.sc-art svg { display:block; width:100%; height:100%; }
+.sc-text { display:grid; gap:1px; min-width:0; margin-right:auto; }
+.sc-text span,.sc-done { color:var(--sp-muted); font-size:13px; }
+.sc-done { display:grid; justify-items:center; gap:4px; flex:none; }
+.sc-go { font-size:20px; color:var(--lg-accent); }
+.sc-note { margin:14px 0 8px; }
+.solo-challenges summary { min-height:44px; cursor:pointer; font-weight:600; }
+.sc-all summary { display:flex; align-items:center; }
+.solo-challenges summary::before { content:'+'; width:14px; color:var(--lg-accent); }
+.solo-challenges details[open]>summary::before { content:'–'; }
+.sc-all ul { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); padding-top:8px; }
+.sc-all li a { display:grid; gap:5px; min-height:44px; padding:8px 12px; border:1px solid var(--hub-edge); border-radius:10px; color:#f0ece2; text-decoration:none; }
+.sc-all li a span { color:var(--sp-muted); font-size:13px; }
+@container(min-width:620px) { .sc-columns { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container(min-width:1200px) { .sc-columns { grid-template-columns:minmax(0,1fr) minmax(0,2fr); }.sc-block[data-challenges=week] ul { grid-template-columns:repeat(2,minmax(0,1fr)); } }

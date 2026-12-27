@@ -2,6 +2,11 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.48.0 – 27. Dezember 2026
+
+- **Herausforderungen für Einzelspieler:** Jeden Tag drei Level aus drei Spielen, jede Woche fünf aus fünf Spielen, von leicht bis schwer. Sie sind für alle gleich, und ein Tippen führt direkt zum Level. Ein ausgelassener Tag kostet nichts.
+- **Dein Fortschritt auf einen Blick:** Die Einzelspieler-Seite zeigt, wie viele der 801 Level du gelöst hast und wie viele davon mit Gold, einzeln für jedes Spiel.
+
 ## 3.47.0 – 27. Dezember 2026
 
 - **Block-Puzzle mit 50 Aufgaben:** Fünf Werkstätten aus Holz, Fliesen, Glas, Stein und Metall. Du räumst Reihen, sammelst Kristalle, zerlegst Steine oder räumst mehrere Reihen zugleich. Das Endlosspiel bleibt.

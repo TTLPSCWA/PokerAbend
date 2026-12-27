@@ -66,7 +66,7 @@ Je Spiel gibt es in `public/singleplayer/` vier Dateien: `<spiel>-levels.js` (Au
 - **Medaille:** Es zählt die Zeit, beim Überleben zählen die Punkte.
 - **Bedienung:** Tasten, Richtungsknöpfe oder Wischen. Zwei Richtungen werden vorgemerkt. Knöpfe und Wischen wirken schon beim Aufsetzen und in der Bewegung, nicht erst beim Loslassen.
 - **Darstellung:** Die Schlange gleitet zwischen zwei Schritten, gerechnet wird nur im festen Takt. Bei reduzierter Bewegung springt sie von Feld zu Feld.
-- **Fairness:** `node scripts/snake-balance.mjs` spielt jede Mission mit einem Wegsucher. Er schafft je Mission 87 bis 100 % der Partien.
+- **Fairness:** `node scripts/snake-balance.mjs` spielt jede Mission mit einem Wegsucher. Er schafft je Mission 85 bis 100 % der Partien.
 
 ## Alte Spielstände
 

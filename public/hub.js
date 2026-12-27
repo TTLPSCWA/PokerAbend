@@ -130,9 +130,9 @@ const blockHidden = (id) => Settings.blockHidden(id) || (discordBlocks.has(id) &
 const show = (id, html) => (blockHidden(id) ? '' : html);
 let route = { page: 'start', sub: '' };
 function parseRoute() {
-  const [p = 'start', s = ''] = location.hash.replace(/^#/, '').split('/');
+  const [p = 'start', s = '', level = ''] = location.hash.replace(/^#/, '').split('/');
   const page = PAGES.includes(p) ? p : 'start';
-  return { page, sub: page === 'spiele' && GAME_CATEGORIES.some(([id]) => id === s) || page === 'solo' && Singleplayer.ids.includes(s) || page === 'einstellungen' && Settings.SECTIONS.includes(s) || page === 'tickets' && /^[1-9]\d{0,8}$/.test(s) || page === 'roadmap' && s === 'verlauf' || page === 'rueckblick' && EveningReviews.validId(s) || page === 'planung' && EveningPlans.validId(s) ? s : '' };
+  return { page, sub: page === 'spiele' && GAME_CATEGORIES.some(([id]) => id === s) || page === 'solo' && Singleplayer.ids.includes(s) || page === 'einstellungen' && Settings.SECTIONS.includes(s) || page === 'tickets' && /^[1-9]\d{0,8}$/.test(s) || page === 'roadmap' && s === 'verlauf' || page === 'rueckblick' && EveningReviews.validId(s) || page === 'planung' && EveningPlans.validId(s) ? s : '', level: page === 'solo' ? level : '' };
 }
 const hashOf = (page, sub = '') => `#${page}${sub ? '/' + sub : ''}`;
 let hubTables = [];                      // offene Tische (vom Server, siehe Teil H3)
@@ -185,7 +185,13 @@ function renderHub(focus = false) {
   if (focus || renderedPage !== route.page + route.sub) { main.focus({ preventScroll: true }); scrollTo(0, 0); } else main.scrollTop = scroll;
   renderedPage = route.page + route.sub;
   if (!locked) afterPage?.();
-  if (route.page === 'solo' && route.sub) Singleplayer.mount($('#singleplayer-root'), route.sub);
+  if (route.page === 'solo' && route.sub) {
+    // Der Levelhinweis gilt einmal: Zeichnet sich die Seite neu, läuft das Spiel weiter
+    if (route.level) history.replaceState(null, '', hashOf('solo', route.sub));
+    Singleplayer.mount($('#singleplayer-root'), route.sub, route.level);
+  }
+  const challenges = $('[data-solo-challenges]');
+  if (challenges) Singleplayer.challenges(challenges, (account.singleplayerGames || []).map((g) => ({ id: g.id, name: displayName(g), art: g.art })));
 }
 window.addEventListener('discordaccesschange', () => queueMicrotask(() => {
   if (!hubVisible()) return;
@@ -406,7 +412,7 @@ function pageGames() {
   const solo = route.page === 'spiele' && route.sub === 'einzelspieler';
   const title = route.page === 'favoriten' ? I18n.t('Deine Favoriten') : route.sub ? catTitle(route.sub) : I18n.t('Spielebibliothek');
   return I18n.html`<section class="hub-head library-head"><div><h1>${esc(title)}</h1><p>${solo ? I18n.content('Für dich allein. Starte eine Runde oder setze deinen Spielstand fort.','Just for you. Start a round or continue your saved game.') : route.page === 'favoriten' ? I18n.t('Deine Auswahl, nur in diesem Browser gespeichert.') : I18n.t('Entdecke neue Spiele. Finde eure nächste Runde. Gemeinsam mehr Spieleabende erleben.')}</p></div>${solo ? '' : '<button type="button" class="btn btn-brass" data-create-table>⊕ ' + I18n.t('Tisch erstellen') + '</button>'}</section>
-    ${categoryTabsHTML(true)}<div class="home-layout library-layout"><div class="home-primary"><section class="home-panel library-panel"><div class="hub-block-head"><h2>${solo ? I18n.content('Deine Solo-Spiele','Your solo games') : route.page === 'favoriten' ? I18n.t('Deine Auswahl') : I18n.t('Alle Spiele')}</h2><span class="library-count">${solo ? (account.singleplayerGames || []).length : libraryGames().length} spielbar</span></div><div class="games-tools"><div id="games-toolbar" class="toolbar">${gamesToolbarHTML()}</div></div><div id="games-body">${gamesBodyHTML()}</div></section></div><aside class="home-secondary" aria-label="${solo ? I18n.t('Einzelspieler') : I18n.t('Deine Runde')}">${localGamesHTML('favorites')}${solo ? '<section class="hub-block home-panel"><h2>' + I18n.content('Dein Spielstand wartet','Your saved game is waiting') + '</h2><p>' + I18n.content('Dein Fortschritt bleibt in diesem Browser. Beim Verlassen pausieren wir für dich.','Your progress stays in this browser. We pause for you when you leave.') + '</p><p>' + I18n.content('Regeln und Einstellungen findest du direkt im Spiel.','Rules and settings are available inside each game.') + '</p></section>' : '<section class="hub-block home-panel" id="presence-slot">' + presenceHTML() + '</section>' + codeBoxHTML()}</aside></div>`;
+    ${categoryTabsHTML(true)}<div class="home-layout library-layout"><div class="home-primary">${solo ? '<section class="home-panel solo-challenges" data-solo-challenges></section>' : ''}<section class="home-panel library-panel"><div class="hub-block-head"><h2>${solo ? I18n.content('Deine Solo-Spiele','Your solo games') : route.page === 'favoriten' ? I18n.t('Deine Auswahl') : I18n.t('Alle Spiele')}</h2><span class="library-count">${solo ? (account.singleplayerGames || []).length : libraryGames().length} spielbar</span></div><div class="games-tools"><div id="games-toolbar" class="toolbar">${gamesToolbarHTML()}</div></div><div id="games-body">${gamesBodyHTML()}</div></section></div><aside class="home-secondary" aria-label="${solo ? I18n.t('Einzelspieler') : I18n.t('Deine Runde')}">${localGamesHTML('favorites')}${solo ? '<section class="hub-block home-panel"><h2>' + I18n.content('Dein Spielstand wartet','Your saved game is waiting') + '</h2><p>' + I18n.content('Dein Fortschritt bleibt in diesem Browser. Beim Verlassen pausieren wir für dich.','Your progress stays in this browser. We pause for you when you leave.') + '</p><p>' + I18n.content('Regeln und Einstellungen findest du direkt im Spiel.','Rules and settings are available inside each game.') + '</p></section>' : '<section class="hub-block home-panel" id="presence-slot">' + presenceHTML() + '</section>' + codeBoxHTML()}</aside></div>`;
 }
 function categoryTabsHTML(all) {
   if (!all && !GAME_CATEGORIES.some(([id]) => catShown(id))) return ''; // kein leerer Navigationscontainer

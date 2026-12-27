@@ -29,7 +29,7 @@ test('Sudoku campaign: hints explain, budgets hold through double clicks, undo a
   await act(page,'undo').click();expect((await saved(page,'sudoku')).direct).toBe(1);await page.locator(`[data-cell="${free}"]`).press('h');await page.locator(`[data-cell="${free}"]`).press('h');expect((await saved(page,'sudoku')).hints).toBeLessThanOrEqual(3);
   await almost(page);s=await saved(page,'sudoku');expect(s.direct).toBe(1);for(let i=0;i<81;i++)if(!s.values[i]){await page.locator(`[data-cell="${i}"]`).click();await page.keyboard.press(String(solution[i]));}
   await expect(page.locator('.lg-result')).toBeVisible();await expect(page.locator('.lg-medal')).toContainText('Bronze');await shot(page,info,'sudoku-ergebnis');
-  expect((await progress(page,'sudoku')).levels).toEqual({'sdk-hard-01':{medal:1,runs:1}});await page.reload();expect((await progress(page,'sudoku')).levels['sdk-hard-01'].runs).toBe(1);
+  expect((await progress(page,'sudoku')).levels).toEqual({'sdk-hard-01':{medal:1,runs:1,on:expect.any(Number)}});await page.reload();expect((await progress(page,'sudoku')).levels['sdk-hard-01'].runs).toBe(1);
   await page.locator('.lg-result [data-action=next]').click();s=await saved(page,'sudoku');expect([s.level,s.hints,s.direct]).toEqual(['sdk-hard-02',0,0]);
   await page.locator('.sp-common [data-action=new]').click();await expect(page.locator('[data-level=sdk-hard-01] [data-medal="1"]')).toHaveCount(1);await page.locator('[data-filter]').selectOption('open');await expect(page.locator('[data-level]')).toHaveCount(19);
 });
@@ -55,7 +55,7 @@ test('Nonogram: dragging fills a line as one step, unsolved pictures stay hidden
   if(!info.project.use.hasTouch){await page.mouse.move(...await box(10));await page.mouse.down();await page.mouse.move(...await box(12),{steps:6});await page.mouse.move(...await box(14),{steps:6});await page.mouse.up();let s=await saved(page,'nonogramm');expect(s.cells.slice(10,15)).toEqual([1,1,1,1,1]);expect(s.undo).toHaveLength(1);await act(page,'undo').click();expect((await saved(page,'nonogramm')).cells.some(Boolean)).toBe(false);await page.locator('[data-cell="0"]').click({button:'right'});expect((await saved(page,'nonogramm')).cells[0]).toBe(-1);}
   await act(page,'hint').click();await act(page,'explain').click();await expect(page.locator('.tip-line')).toHaveCount(1);await shot(page,info,'nonogramm-erklaerung');
   for(const [i,v]of PICTURES[0].solution.entries())if(v&&(await saved(page,'nonogramm')).cells[i]!==1)await page.locator(`[data-cell="${i}"]`).click();
-  await expect(page.locator('.lg-result')).toContainText('Raute');await expect(page.locator('.lg-medal')).toContainText('Silber');expect((await progress(page,'nonogramm')).levels.gem).toEqual({medal:2,runs:1});
+  await expect(page.locator('.lg-result')).toContainText('Raute');await expect(page.locator('.lg-medal')).toContainText('Silber');expect((await progress(page,'nonogramm')).levels.gem).toMatchObject({medal:2,runs:1});
   await page.locator('.lg-result [data-action=new]').click();await expect(page.locator('[data-level=gem] .ng-picture path')).toHaveCount(1);await expect(page.locator('[data-level=heart] .ng-picture path')).toHaveCount(0);await expect(page.locator('.cp-chapters button')).toHaveCount(6);await shot(page,info,'nonogramm-galerie');expect(await fitsWidth(page)).toBe(true);
 });
 test('phone: the whole board fits on request, without sideways scrolling',async({page,app},info)=>{

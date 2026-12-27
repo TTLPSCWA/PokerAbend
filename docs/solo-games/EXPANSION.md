@@ -12,7 +12,7 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | S4 | Match-3-Kampagne und Mahjong-Aufbauten (SOLO-EXP-05, -06) | S1 | umgesetzt in 3.45.0, CI (Lauf 418) und Langzeit-QA (Lauf 18) grün |
 | S5a | 2048, Snake, Memory, Minesweeper (SOLO-EXP-07) | S1 | umgesetzt in 3.46.0. CI-Lauf 52163940859 rot wegen zwei veralteter Tests, behoben in 3.47.0. Langzeit-QA offen |
 | S5b | Block Puzzle, Solitaire, Aussehen der Slot Arcade (SOLO-EXP-07) | S5a | umgesetzt in 3.47.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
-| S6 | Spielübergreifende Herausforderungen, Balancing, Gesamtabnahme | S2–S5 | als Nächstes |
+| S6 | Spielübergreifende Herausforderungen, Balancing, Gesamtabnahme | S2–S5 | umgesetzt in 3.48.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
 
 ## Bestand und Ziel
 
@@ -42,6 +42,8 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | `hints.js` | Budget, dreistufige Hilfe, Medaillenregel |
 | `campaign-ui.js` | Kapitel, Levelkacheln, Medaillen |
 | `logic-runtime.js`, `logic.css` | Startseite, Spielablauf und Aussehen aller Spiele mit Kampagne außer Wellenwacht. Jedes Spiel liefert seine Ansicht über `createView` |
+| `challenges.js`, `challenges-view.js`, `challenges.css` | Tages- und Wochenaufgaben, Fortschritt über alle Spiele |
+| `challenge-catalog.js` | Kapitel und Level-IDs aller Spiele, erzeugt mit `node scripts/build-challenge-catalog.mjs` |
 | `scroll.js` | hält die Seite beim Neuzeichnen an ihrer Stelle |
 
 Regeln für alle Pakete:
@@ -51,6 +53,27 @@ Regeln für alle Pakete:
 - **Medaillen bei Logikrätseln:** Gold ohne Hilfe, Silber mit Hinweisen, Bronze mit aufgelösten Feldern. Training zählt nicht. Eine Bestzeit zählt nur ohne Hilfe.
 - **Tages- und Wochenrätsel** entstehen aus dem Datum und sind damit für alle gleich. Keine Serien, keine Wartezeiten, keine Strafe für verpasste Tage.
 - **Nur lokal.** Ergebnisse aus dem Browser lassen sich verändern. Sie sind kein Leistungsnachweis und erscheinen in keiner Rangliste.
+
+## Herausforderungen über alle Spiele
+
+Die Einzelspieler-Seite zeigt drei Tagesaufgaben (leicht, mittel, schwer) und fünf Wochenaufgaben, jede aus einem anderen Spiel. Es sind Level aus den Kampagnen, die Auswahl folgt allein aus dem Datum. Wellenwacht kommt wegen der langen Partien nur in der Woche vor, Slot Arcade gar nicht.
+
+- **Geschafft** ist ein Level, das am selben Tag oder in derselben Woche gelöst wurde. Ein früherer Erfolg zählt nicht. Dazu merkt sich der Fortschritt je Level den Tag der letzten Lösung. Das Training zählt nicht.
+- **Ein Link startet nichts von selbst.** `#solo/<spiel>/<level>` zeigt das Level auf der Startseite des Spiels an. Eine angefangene Partie bleibt, bis man das Level startet.
+- **Nach jeder Änderung an Leveln** die Levelliste neu erzeugen. `test/solo-challenges.test.js` schlägt sonst fehl.
+
+## Gesamtprüfung
+
+Stand 3.48.0, alle Prüfungen mit den Skripten im Repository:
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Lösbarkeit | Sudoku, Nonogramm, Sokoban, Mahjong, Minesweeper und Solitaire: jedes Level nachgewiesen |
+| Balancing mit Testspielern | Match-3, 2048, Snake, Memory, Block Puzzle und Wellenwacht: jedes Level zu schaffen |
+| Aufbau | alle zwölf Spiele mit Kampagne haben dieselbe Startseite mit Kapiteln, freiem Spiel, Pause und Regeln |
+| Ressourcen | nach 20 weiteren Besuchen je Spiel gleich viele Ereignishörer und Seitenelemente, danach läuft keine Animation weiter |
+
+Die Testspieler ersetzen keine Menschen. Ob sich ein Level richtig schwer anfühlt, zeigt erst das Spielen.
 
 ## Nonogramm
 

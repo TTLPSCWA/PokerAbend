@@ -6,7 +6,8 @@ window.Singleplayer=(()=>{
     generation++;pending=null;
     if(current){memory.set(current.id,current.view.destroy(next!==current.id));current=null;}
   }
-  async function mount(root,id){
+  // level: Aus einem Link wie #solo/sudoku/sdk-easy-01. Das Spiel zeigt es auf seiner Startseite an und startet nichts von selbst.
+  async function mount(root,id,level=''){
     if(!ids.includes(id))return;const token=++generation;pending=id;
     try {
       const modulePath = id === 'slot-arcade' ? '/singleplayer/slots-runtime.js'
@@ -14,10 +15,13 @@ window.Singleplayer=(()=>{
           : '/singleplayer/logic-runtime.js';
       const [{mount},game]=await Promise.all([import(modulePath),campaigns[id]&&import(`/singleplayer/${campaigns[id]}.js`)]);
       if(token!==generation||!root.isConnected)return;
-      const view=mount(root,id,memory.get(id),{tx:(de,en)=>I18n.content(de,en),esc,preferences:()=>UITheme.preferences(),calm:()=>motionOff(),recent:()=>markPlayed(id),createView:game?.createView});
+      const view=mount(root,id,memory.get(id),{tx:(de,en)=>I18n.content(de,en),esc,preferences:()=>UITheme.preferences(),calm:()=>motionOff(),recent:()=>markPlayed(id),createView:game?.createView,level});
       current={id,view};pending=null;
     }catch{if(token===generation){root.textContent=I18n.content('Das Spiel konnte nicht geladen werden. Bitte lade die Seite neu.','The game could not load. Please reload the page.');pending=null;}}
   }
+  async function challenges(root,games){
+    try{const view=await import('/singleplayer/challenges-view.js');if(root.isConnected)view.show(root,{tx:(de,en)=>I18n.content(de,en),esc,games});}catch{root.remove();}
+  }
   const hasSave=(id)=>{try{return ids.includes(id)&&!!localStorage.getItem(`poker:singleplayer:${id}`);}catch{return false;}};
-  return {ids,mount,leave,hasSave,get active(){return current?.id||pending;}};
+  return {ids,mount,leave,challenges,hasSave,get active(){return current?.id||pending;}};
 })();

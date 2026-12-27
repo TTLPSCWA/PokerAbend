@@ -7,10 +7,10 @@ const ID=/^[a-z0-9][a-z0-9-]{0,39}$/,DAY=/^(d\d{4}-\d\d-\d\d|w\d{4}-\d\d)$/;
 const isObject=(x)=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const count=(v,max=1e12)=>Number.isInteger(v)&&v>=0&&v<=max;
 const at=(id)=>key(id)+':progress';
-// medal 0–3, runs: gelöste Versuche, dazu die jeweils besten Werte
+// medal 0–3, runs: gelöste Versuche, on: Tag der letzten Lösung als JJJJMMTT, dazu die jeweils besten Werte
 function entry(x){
   if(!isObject(x)||!count(x.medal,3)||!count(x.runs,1e6)||!x.runs)return null;
-  const e={medal:x.medal,runs:x.runs};if(isObject(x.best))for(const [k,v]of Object.entries(x.best).slice(0,4))if(/^[a-zA-Z]{1,12}$/.test(k)&&count(v))(e.best||={})[k]=v;
+  const e={medal:x.medal,runs:x.runs};if(count(x.on,99991231)&&x.on>19700101)e.on=x.on;if(isObject(x.best))for(const [k,v]of Object.entries(x.best).slice(0,4))if(/^[a-zA-Z]{1,12}$/.test(k)&&count(v))(e.best||={})[k]=v;
   return e;
 }
 const entries=(x,test,max)=>Object.fromEntries(Object.entries(isObject(x)?x:{}).filter(([k])=>test.test(k)).map(([k,v])=>[k,entry(v)]).filter(([,v])=>v).slice(-max));
@@ -28,12 +28,12 @@ export function readProgress(storage,id,legacy){
 // Bei diesen Werten zählt der größte, bei allen anderen der kleinste
 const HIGHER=new Set(['wave','score']);
 // Liest frisch, damit ein zweiter Tab nichts verliert. Ein Stand aus einer neueren Version wird nie überschrieben.
-export function recordResult(storage,id,name,result,legacy){
+export function recordResult(storage,id,name,result,legacy,now=new Date()){
   const p=readProgress(storage,id,legacy);if(p.status==='version'||p.status==='unavailable')return p;
   const kind=DAY.test(name)?'days':ID.test(name)?'levels':null;if(!kind)return p;
   const old=p[kind][name],best={...old?.best};
   for(const [k,v]of Object.entries(result.best||{}))if(count(Math.round(v)))best[k]=HIGHER.has(k)?Math.max(best[k]??0,Math.round(v)):Math.min(best[k]??Infinity,Math.round(v));
-  const next=entry({medal:Math.max(old?.medal||0,result.medal),runs:(old?.runs||0)+1,best});if(!next)return p;
+  const next=entry({medal:Math.max(old?.medal||0,result.medal),runs:(old?.runs||0)+1,on:Number(dayKey(now).replace(/\D/g,'')),best});if(!next)return p;
   delete p[kind][name];p[kind][name]=next;p.days=entries(p.days,DAY,MAX_DAYS);
   try{
     // Ein unlesbarer Stand bleibt einmalig als Kopie liegen
