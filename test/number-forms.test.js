@@ -54,8 +54,8 @@ test('jede Vorlage mit einer Zahl kennt in beiden Sprachen die Einzahl', () => {
 
 const files = readdirSync(join(ROOT, 'public'), { recursive: true }).map((file) => file.replaceAll('\\', '/')).filter((file) => file.endsWith('.js') && !/^(?:assets|vendor)\//.test(file));
 // Eine Mehrzahl, die direkt hinter einer Zahl im Quelltext steht, kennt keine Einzahl. Hier kommt nie eine 1 vor: Für eine Minute und ein Haus steht
-// daneben ein eigener Text, Startchips sind immer viele, eine Etappe verlangt mindestens zwei Karten je Gruppe.
-const ALWAYS_MANY = { 'games/monopoly/monopoly.js': 1, 'games/poker/poker.js': 1, 'games/zehnetappen/zehnetappen.js': 2, 'ops.js': 1 };
+// daneben ein eigener Text, Startchips sind immer viele, eine Etappe verlangt mindestens zwei Karten je Gruppe. Ziele in 2048 und Snake nennen immer mehr als eins.
+const ALWAYS_MANY = { 'games/monopoly/monopoly.js': 1, 'games/poker/poker.js': 1, 'games/zehnetappen/zehnetappen.js': 2, 'ops.js': 1, 'singleplayer/2048-view.js': 2, 'singleplayer/snake-view.js': 2 };
 test('Englische Texte im Quelltext der Seiten schreiben hinter eine Zahl nie einfach die Mehrzahl', () => {
   const found = {};
   for (const file of files) {

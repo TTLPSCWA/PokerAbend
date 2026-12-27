@@ -32,6 +32,7 @@ const KEEPS = [
   ['public/games/maumau/maumau.js', /^ein(?:e|en)? /, 'Teile eines deutschen Satzes, playHint() hat daneben einen englischen'],
   ['public/games/kit.js', /^(?:Unter|Ober|König)$/, 'Karten des deutschen Blatts, erst als „Eichel Unter“ übersetzt (acorns in messages.test.js)'],
   ['public/datenschutz.js', /^Datenschutz · /, 'Seitentitel, der englische steht daneben'],
+  ['public/singleplayer/', /\|[\p{Lu}\d][^|]+$/u, 'Levelzeilen: Der Name steht darin auf Deutsch und danach auf Englisch'],
   ['server/admin/admin.js', /^BESTENLISTE ZURÜCKSETZEN$/, 'Bestätigungstext, den der Server genau so verlangt'],
   ['public/games/monopoly/themes.js', /./, 'Prüfung einer Design-Datei, steht nur in der Konsole'], ['public/games/monopoly/theme-manifest.js', /./, 'Prüfung einer Design-Datei, steht nur in der Konsole'],
   ['public/games/theme-worlds/registry.js', /./, 'Prüfung einer Design-Datei, steht nur in der Konsole'], ['public/material/index.js', /./, 'Namen und Fehler der Materialbibliothek, nur im Code'],

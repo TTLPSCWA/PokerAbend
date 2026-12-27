@@ -7,7 +7,7 @@ Stand: 31.10.2026. **49 bestehende Raum-/Partyspiele plus drei neue lokale Einze
 | Paket | Spiel | Einstieg | Umfang |
 | --- | --- | --- | --- |
 | SOLO-001 | Sudoku | `/#solo/sudoku` | Seit 3.42.0: 120 Kampagnenrätsel, Tages- und Wochenrätsel, sechs Stufen nach Lösungsweg, erklärende Hinweise, Notizen, Undo/Redo, Uhr, Pause und Save |
-| SOLO-002 | 2048 | `/#solo/2048` | Tastatur, Touch, Richtungstasten, Punkte, Undo, 2048-Sieg/Weiterspielen, Niederlage, lokaler Highscore und Save |
+| SOLO-002 | 2048 | `/#solo/2048` | Seit 3.46.0: 30 Aufgaben, vier Rastergrößen, vier Farbwelten, Undo, Weiterspielen nach dem Ziel, lokaler Highscore und Save ([Einzelheiten](ARCADE_DESIGN.md)) |
 | SOLO-003 | Wellenwacht | `/#solo/wellenwacht` | Kampagne mit 15 Missionen und Endgegnern, Endlosspiel, freies Spiel mit zwölf Wellen, sieben Türme mit Spezialisierungen, drei Schwierigkeiten ([Einzelheiten](TOWER_DEFENSE_DESIGN.md)) |
 
 Die Kategorie **Einzelspieler** ist über die Kategorie-Navigation der bestehenden Spielebibliothek erreichbar, auch mobil. Lokale Spiele lassen sich favorisieren, suchen und erneut auswählen. Sie haben einen eigenen Spielknopf. Der Mehrspieler-Hostdialog enthält weiterhin ausschließlich Raumspiele. Ein direkter Solo-Einstieg benötigt keinen Profilnamen und keinen Discord-Account; der vorhandene Seitenschutz bleibt bestehen.
@@ -48,4 +48,4 @@ Keine serverseitigen Statistiken. Bei Wellenwacht treffen Schüsse sofort, die G
 
 [Neun weitere Spiele](SOLO_GAMES_ROADMAP.md) bleiben **planned** und besitzen eigene GitHub-Issues #5–#13. Sie wurden nicht implementiert. Minenlauf, Puzzle-Panik und Monsterwürfel bleiben erhalten. Die visuelle Inventur umfasst VIS-096 bis VIS-107 zusätzlich zu den unveränderten bisherigen IDs. VIS-096 bis VIS-098 sind mit tatsächlichem Implementierungscommit `904cd0751fd3c89d9ea2169de09edbb3197e58ad`, Tests und permanenten Bildern abgeschlossen; die neun Zukunftskonzepte bleiben geplant. Gesamtbestand: 7 abgeschlossene und 100 geplante VIS-Pakete.
 
-Weitere Details: [Sudoku](SUDOKU_DESIGN.md), [Sokoban](SOKOBAN_DESIGN.md), [Tower Defense](TOWER_DEFENSE_DESIGN.md). Kein Produktivdeployment wurde beauftragt; der vorhandene Main-Workflow testet und veröffentlicht lediglich das GHCR-Image.
+Weitere Details: [Sudoku](SUDOKU_DESIGN.md), [Sokoban](SOKOBAN_DESIGN.md), [2048, Minesweeper, Memory und Snake](ARCADE_DESIGN.md), [Tower Defense](TOWER_DEFENSE_DESIGN.md). Kein Produktivdeployment wurde beauftragt; der vorhandene Main-Workflow testet und veröffentlicht lediglich das GHCR-Image.

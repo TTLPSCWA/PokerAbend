@@ -1,0 +1,30 @@
+/* Memory: vier Motivwelten. Rückseite in der Farbe der Welt, Vorderseite immer hell, damit die Bilder gut zu erkennen sind */
+.singleplayer.solo-memory { --sp-ink:#f5f0fa; --sp-muted:#c9c0d8; --lg-accent:#ffcf5a; background:#2a2140f7; }
+.solo-memory .lg-fit { display:none; }
+.mm-field { --back:#4f8a4a; --back2:#3f7440; --cloth:#24402a; display:grid; grid-template-columns:repeat(var(--w),minmax(0,1fr)); gap:clamp(6px,1vw,12px); width:min(100%,calc(var(--w)*124px)); margin:auto; padding:clamp(8px,1.2vw,14px); border-radius:18px; background:var(--cloth); box-shadow:inset 0 0 0 2px #ffffff14; }
+.mm-field[data-world=sea],.mm-plan[data-world=sea] { --back:#2683b0; --back2:#1b6a96; --cloth:#0f3a55; }
+.mm-field[data-world=space],.mm-plan[data-world=space] { --back:#5b4bb0; --back2:#463893; --cloth:#191636; }
+.mm-field[data-world=kitchen],.mm-plan[data-world=kitchen] { --back:#c4623f; --back2:#a84e30; --cloth:#4e2a20; }
+.solo-memory .mm-card { position:relative; display:grid; place-items:center; aspect-ratio:1; min-width:0; min-height:0; padding:9%; border:0; border-radius:14%; background:linear-gradient(150deg,var(--back),var(--back2)); box-shadow:inset 0 0 0 3px #ffffff47,0 4px 0 #0000004d,0 6px 12px #0004; cursor:pointer; touch-action:manipulation; }
+.mm-card svg { display:block; width:100%; height:100%; pointer-events:none; }
+.solo-memory .mm-card.face { background:#fdf8ea; box-shadow:inset 0 0 0 3px #e2d5b4,0 3px 0 #0000004d; cursor:default; }
+.solo-memory .mm-card.matched { background:#e2f3d4; box-shadow:inset 0 0 0 4px #4c9a3f; }
+.mm-card.matched::after { content:'✓'; position:absolute; top:-6px; right:-6px; display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#2f7a2a; color:#fff; font:800 13px/1 sans-serif; }
+.solo-memory .mm-card.miss { box-shadow:inset 0 0 0 4px #c8372d; }
+.solo-memory .mm-card:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+@media(hover:hover) { .mm-card:not(.face):hover { filter:brightness(1.13); } }
+.mm-peek { position:relative; margin:0 auto 12px; padding:10px 14px 14px; max-width:620px; border-radius:10px; background:var(--lg-panel); text-align:center; overflow:hidden; }
+.mm-peek i { position:absolute; left:0; bottom:0; width:100%; height:5px; background:var(--lg-accent); transform-origin:left; animation:mm-peek linear both; }
+@keyframes mm-peek { from { transform:scaleX(var(--left)); } to { transform:scaleX(0); } }
+.mm-found { border:1px solid var(--lg-line); border-radius:14px; background:var(--lg-panel); padding:14px 16px; }
+.mm-found h2 { margin:0 0 10px; font-size:17px; }.mm-found p { display:flex; flex-wrap:wrap; gap:8px; margin:0; min-height:46px; color:var(--sp-muted); }
+.mm-found span { width:46px; height:46px; padding:5px; border-radius:9px; background:#fdf8ea; }.mm-found svg { display:block; width:100%; height:100%; }
+.solo-memory .cp-levels { grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); }
+.solo-memory .cp-level { align-content:start; }
+.solo-memory .cp-name { font-size:13px; line-height:1.3; min-height:2.6em; }
+.mm-plan { --back:#6fae62; display:grid; grid-template-columns:repeat(var(--w),7px); gap:2px; min-height:52px; align-content:center; }
+.mm-plan i { width:7px; height:7px; border-radius:2px; background:color-mix(in srgb,var(--back) 75%,#fff); }
+.mm-size { font-size:12px; color:var(--sp-muted); }
+@media(max-width:600px) { .solo-memory .mm-field { grid-template-columns:repeat(var(--n),minmax(0,1fr)); gap:6px; padding:7px; }.mm-card.matched::after { width:17px; height:17px; font-size:10px; top:-4px; right:-4px; } }
+@media(min-width:821px) { .solo-memory .lg-layout { grid-template-columns:minmax(0,760px) minmax(240px,1fr); } }
+@container(min-width:1240px) { .solo-memory .lg-layout { grid-template-areas:'board tools'; grid-template-columns:minmax(0,900px) minmax(260px,1fr); } }

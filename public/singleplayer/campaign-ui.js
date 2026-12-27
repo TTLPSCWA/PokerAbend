@@ -13,3 +13,11 @@ export function campaignHTML({chapters,done,view,tx,formatTime,preview}){
 <div class="cp-row"><p>${open.text}</p><label>${tx('Anzeigen','Show')} <select data-filter>${FILTERS.map((f)=>`<option value="${f}" ${f===(view.filter||'all')?'selected':''}>${filterName[f]}</option>`).join('')}</select></label></div>
 <div class="cp-levels">${shown.map((l)=>{const e=done[l.id],time=e?.best?.timeMs;return `<button type="button" class="cp-level${e?' solved':''}${l===next?' next':''}" data-level="${l.id}" aria-label="${tx('Level','Level')} ${l.number}${l.title?`, ${l.title}`:''}${e?`, ${medalName(e.medal,tx)}${time===undefined?'':`, ${tx('Bestzeit','best time')} ${formatTime(time)}`}`:l===next?`, ${tx('als Nächstes','up next')}`:''}"><b>${l.number}</b>${l.title?`<span class="cp-name">${l.title}</span>`:''}${preview?.(l,!!e)||''}${medalHTML(e?.medal||0)}<small>${time===undefined?'':formatTime(time)}</small></button>`;}).join('')||`<p>${tx('Hier ist nichts mehr offen.','Nothing left here.')}</p>`}</div></section>`;
 }
+// Richtungsknöpfe für Sokoban, 2048 und Snake
+const ARROWS={up:'↑',left:'←',down:'↓',right:'→'};
+export const KEYS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
+export const directionOf=(event)=>KEYS[event.key.length===1?event.key.toLowerCase():event.key];
+export function padHTML(tx,button,locked){
+  const name={up:tx('Hoch','Up'),down:tx('Runter','Down'),left:tx('Links','Left'),right:tx('Rechts','Right')};
+  return `<div class="lg-pad" role="group" aria-label="${tx('Richtung','Direction')}">${Object.keys(ARROWS).map((d)=>button(d,`<span aria-hidden="true">${ARROWS[d]}</span><span class="sr-only">${name[d]}</span>`,locked,`data-dir="${d}"`)).join('')}</div>`;
+}

@@ -1,4 +1,4 @@
-// VIS-099 … VIS-107: die neun lokalen Solo-Spiele (Snake, Memory, Minesweeper, Nonogramm, Sokoban, Block Puzzle, Solitaire, Mahjong Solitaire, Match-3).
+// VIS-099 … VIS-107: die lokalen Solo-Spiele (2048, Snake, Memory, Minesweeper, Nonogramm, Sokoban, Block Puzzle, Solitaire, Mahjong Solitaire, Match-3).
 // Zustände: Start, Spiel, Pause, Wiederladen, Englisch, sechs Größen ohne seitliches Überlaufen. Screenshots: VIS_P1_CAPTURE=1 → docs/design/screenshots/<spiel>/ (JPEG).
 import { test, expect, login } from './helpers.js';
 import { resize } from './responsive-measure.js';
@@ -6,7 +6,7 @@ import { settled } from './exp-helpers.js';
 import { SCREENS, takeShot, fitsWidth } from './screens.js';
 import { faintText } from './text-checks.js';
 
-const GAMES = { snake: '.snake-field', memory: '.memory-field', minesweeper: '.mine-field', nonogramm: '.ng-field', sokoban: '.wh-field', 'block-puzzle': '.bp-board', solitaire: '.sol-board', 'mahjong-solitaire': '.mj-area', 'match-3': '.m3-field' };
+const GAMES = { '2048': '.zz-grid', snake: '.sn-field', memory: '.mm-field', minesweeper: '.ms-field', nonogramm: '.ng-field', sokoban: '.wh-field', 'block-puzzle': '.bp-board', solitaire: '.sol-board', 'mahjong-solitaire': '.mj-area', 'match-3': '.m3-field' };
 const only = process.env.VIS_P1_ONLY ? process.env.VIS_P1_ONLY.split(',') : Object.keys(GAMES);
 
 for (const id of only) {

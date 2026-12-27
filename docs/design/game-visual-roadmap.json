@@ -16622,13 +16622,13 @@
       "existing_visual_work": {
         "level": "individual_local_world",
         "evidence": [
-          "public/singleplayer/runtime.js",
+          "public/singleplayer/logic-runtime.js",
           "public/singleplayer/singleplayer.css"
         ],
         "assessment": "Eigenständige lokale Spieloberfläche implementiert und auf Desktop/Mobile geprüft; tatsächlicher Implementierungscommit und permanente Bildnachweise sind dokumentiert."
       },
       "current_frontend_files": [
-        "public/singleplayer/runtime.js",
+        "public/singleplayer/logic-runtime.js",
         "public/singleplayer/sudoku-logic.js",
         "public/singleplayer/singleplayer.css"
       ],
@@ -16752,13 +16752,13 @@
       "existing_visual_work": {
         "level": "individual_local_world",
         "evidence": [
-          "public/singleplayer/runtime.js",
+          "public/singleplayer/logic-runtime.js",
           "public/singleplayer/singleplayer.css"
         ],
         "assessment": "Eigenständige lokale Spieloberfläche implementiert und auf Desktop/Mobile geprüft; tatsächlicher Implementierungscommit und permanente Bildnachweise sind dokumentiert."
       },
       "current_frontend_files": [
-        "public/singleplayer/runtime.js",
+        "public/singleplayer/logic-runtime.js",
         "public/singleplayer/2048-logic.js",
         "public/singleplayer/singleplayer.css"
       ],
@@ -16885,13 +16885,13 @@
       "existing_visual_work": {
         "level": "individual_local_world",
         "evidence": [
-          "public/singleplayer/runtime.js",
+          "public/singleplayer/logic-runtime.js",
           "public/singleplayer/singleplayer.css"
         ],
         "assessment": "Eigenständige lokale Spieloberfläche implementiert und auf Desktop/Mobile geprüft; tatsächlicher Implementierungscommit und permanente Bildnachweise sind dokumentiert."
       },
       "current_frontend_files": [
-        "public/singleplayer/runtime.js",
+        "public/singleplayer/logic-runtime.js",
         "public/singleplayer/wellenwacht-logic.js",
         "public/singleplayer/singleplayer.css",
         "public/singleplayer/wellenwacht-art.js"
@@ -17026,15 +17026,15 @@
         "level": "individual_world",
         "evidence": [
           "public/singleplayer/snake-logic.js",
-          "public/singleplayer/collection-runtime.js",
-          "public/singleplayer/collection.css"
+          "public/singleplayer/logic-runtime.js",
+          "public/singleplayer/logic.css"
         ],
         "assessment": "Individuelle Spielwelt umgesetzt und auf Desktop/Mobile geprüft; Commit und Screenshots sind dokumentiert."
       },
       "current_frontend_files": [
         "public/singleplayer/snake-logic.js",
-        "public/singleplayer/collection-runtime.js",
-        "public/singleplayer/collection.css"
+        "public/singleplayer/logic-runtime.js",
+        "public/singleplayer/logic.css"
       ],
       "shared_frontend_files": [
         "public/singleplayer.js",
@@ -17147,16 +17147,16 @@
         "level": "individual_world",
         "evidence": [
           "public/singleplayer/memory-logic.js",
-          "public/singleplayer/collection-runtime.js",
-          "public/singleplayer/collection.css",
+          "public/singleplayer/logic-runtime.js",
+          "public/singleplayer/logic.css",
           "public/singleplayer/memory-art.js"
         ],
         "assessment": "Individuelle Spielwelt umgesetzt und auf Desktop/Mobile geprüft; Commit und Screenshots sind dokumentiert."
       },
       "current_frontend_files": [
         "public/singleplayer/memory-logic.js",
-        "public/singleplayer/collection-runtime.js",
-        "public/singleplayer/collection.css",
+        "public/singleplayer/logic-runtime.js",
+        "public/singleplayer/logic.css",
         "public/singleplayer/memory-art.js"
       ],
       "shared_frontend_files": [
@@ -17270,15 +17270,15 @@
         "level": "individual_world",
         "evidence": [
           "public/singleplayer/minesweeper-logic.js",
-          "public/singleplayer/collection-runtime.js",
-          "public/singleplayer/collection.css"
+          "public/singleplayer/logic-runtime.js",
+          "public/singleplayer/logic.css"
         ],
         "assessment": "Individuelle Spielwelt umgesetzt und auf Desktop/Mobile geprüft; Commit und Screenshots sind dokumentiert."
       },
       "current_frontend_files": [
         "public/singleplayer/minesweeper-logic.js",
-        "public/singleplayer/collection-runtime.js",
-        "public/singleplayer/collection.css"
+        "public/singleplayer/logic-runtime.js",
+        "public/singleplayer/logic.css"
       ],
       "shared_frontend_files": [
         "public/singleplayer.js",
@@ -17391,15 +17391,15 @@
         "level": "individual_world",
         "evidence": [
           "public/singleplayer/nonogramm-logic.js",
-          "public/singleplayer/collection-runtime.js",
-          "public/singleplayer/collection.css"
+          "public/singleplayer/logic-runtime.js",
+          "public/singleplayer/logic.css"
         ],
         "assessment": "Individuelle Spielwelt umgesetzt und auf Desktop/Mobile geprüft; Commit und Screenshots sind dokumentiert."
       },
       "current_frontend_files": [
         "public/singleplayer/nonogramm-logic.js",
-        "public/singleplayer/collection-runtime.js",
-        "public/singleplayer/collection.css"
+        "public/singleplayer/logic-runtime.js",
+        "public/singleplayer/logic.css"
       ],
       "shared_frontend_files": [
         "public/singleplayer.js",
@@ -17512,15 +17512,15 @@
         "level": "individual_world",
         "evidence": [
           "public/singleplayer/sokoban-logic.js",
-          "public/singleplayer/collection-runtime.js",
-          "public/singleplayer/collection.css"
+          "public/singleplayer/logic-runtime.js",
+          "public/singleplayer/logic.css"
         ],
         "assessment": "Individuelle Spielwelt umgesetzt und auf Desktop/Mobile geprüft; Commit und Screenshots sind dokumentiert."
       },
       "current_frontend_files": [
         "public/singleplayer/sokoban-logic.js",
-        "public/singleplayer/collection-runtime.js",
-        "public/singleplayer/collection.css"
+        "public/singleplayer/logic-runtime.js",
+        "public/singleplayer/logic.css"
       ],
       "shared_frontend_files": [
         "public/singleplayer.js",

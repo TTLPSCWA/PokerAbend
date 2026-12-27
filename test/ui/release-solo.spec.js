@@ -41,7 +41,8 @@ async function finish(p,id){
   const s=await saved(p,id);for(const value of new Set(s.cards))for(const i of s.cards.flatMap((v,i)=>v===value?[i]:[]))await tap(p,`[data-cell="${i}"]`);return;
  }
  if(id==='minesweeper'){
-  await tap(p,'[data-cell="0"]');const s=await saved(p,id);expect(s.mines).not.toContain(0);
+  // Das Startfeld ist beim Spiel ohne Raten schon offen
+  const s=await saved(p,id);expect(s.opened.some(Boolean)).toBe(true);
   for(let i=0;i<s.opened.length;i++){const t=await saved(p,id);if(t.status!=='playing')break;if(!t.opened[i]&&!s.mines.includes(i))await tap(p,`[data-cell="${i}"]`);}return;
  }
  if(id==='nonogramm'){const s=await saved(p,id),level=nonogram.LEVELS.find(l=>l.id===s.level);for(const [i,v]of level.solution.entries())if(v)await tap(p,`[data-cell="${i}"]`);return;}

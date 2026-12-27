@@ -129,3 +129,9 @@
 .solo-logic .lg-fit { display:none; }
 @media (max-width:600px),(pointer:coarse) { .solo-logic .lg-fit { display:flex; } }
 @media(prefers-reduced-motion:no-preference) { .cp-level,.cp-chapters button { transition:border-color .15s; } }
+
+/* Richtungsknöpfe (campaign-ui.js) */
+.lg-pad { display:grid; grid-template-columns:repeat(3,64px); gap:8px; justify-content:center; }
+.lg-pad .btn { min-height:56px; padding:0; font-size:24px; }
+.lg-pad [data-dir=up] { grid-column:2; }.lg-pad [data-dir=left] { grid-column:1; }.lg-pad [data-dir=down] { grid-column:2; }.lg-pad [data-dir=right] { grid-column:3; }
+.lg-pad [data-dir=left],.lg-pad [data-dir=down],.lg-pad [data-dir=right] { grid-row:2; }

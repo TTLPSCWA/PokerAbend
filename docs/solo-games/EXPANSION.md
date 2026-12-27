@@ -6,11 +6,12 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 
 | ID | Inhalt | Braucht | Stand |
 | --- | --- | --- | --- |
-| S1 | Gemeinsamer Fortschritt, Hinweise für Sudoku und Nonogramm, neue Oberfläche dieser beiden Spiele, 120 Sudokus (SOLO-EXP-02) | – | umgesetzt in 3.42.0, CI grün (Lauf 415), Langzeit-QA offen |
-| S2 | Wellenwacht: Kampagne, Bosse, Endlosmodus, neue Darstellung (SOLO-EXP-01) | S1 | umgesetzt in 3.43.0, CI grün (Lauf 416), Langzeit-QA offen |
-| S3 | Sokoban und Nonogramm: Level, Welten, Motive (SOLO-EXP-03, -04) | S1 | umgesetzt in 3.44.0, CI grün (Lauf 417), Langzeit-QA offen |
-| S4 | Match-3-Kampagne und Mahjong-Aufbauten (SOLO-EXP-05, -06) | S1 | umgesetzt in 3.45.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
-| S5 | 2048, Snake, Memory, Minesweeper, Block Puzzle, Solitaire (SOLO-EXP-07) | S1 | geplant |
+| S1 | Gemeinsamer Fortschritt, Hinweise für Sudoku und Nonogramm, neue Oberfläche dieser beiden Spiele, 120 Sudokus (SOLO-EXP-02) | – | umgesetzt in 3.42.0, CI grün (Lauf 415), Langzeit-QA grün auf 3.45.0 (Lauf 18) |
+| S2 | Wellenwacht: Kampagne, Bosse, Endlosmodus, neue Darstellung (SOLO-EXP-01) | S1 | umgesetzt in 3.43.0, CI grün (Lauf 416), Langzeit-QA grün auf 3.45.0 (Lauf 18) |
+| S3 | Sokoban und Nonogramm: Level, Welten, Motive (SOLO-EXP-03, -04) | S1 | umgesetzt in 3.44.0, CI grün (Lauf 417), Langzeit-QA grün auf 3.45.0 (Lauf 18) |
+| S4 | Match-3-Kampagne und Mahjong-Aufbauten (SOLO-EXP-05, -06) | S1 | umgesetzt in 3.45.0, CI (Lauf 418) und Langzeit-QA (Lauf 18) grün |
+| S5a | 2048, Snake, Memory, Minesweeper (SOLO-EXP-07) | S1 | umgesetzt in 3.46.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
+| S5b | Block Puzzle, Solitaire, Aussehen der Slot Arcade (SOLO-EXP-07) | S5a | als Nächstes |
 | S6 | Spielübergreifende Herausforderungen, Balancing, Gesamtabnahme | S2–S5 | geplant |
 
 ## Bestand und Ziel
@@ -23,15 +24,15 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | Sokoban | sechs Level, Löser vorhanden | 100 Lager in fünf Welten ([Einzelheiten](SOKOBAN_DESIGN.md)) | 100 | wie Sudoku, warnt vor Sackgassen | S3 |
 | Match-3 | neun Level | 150 Level in sechs Gärten ([Einzelheiten](MATCH3_MAHJONG_DESIGN.md)) | 150 | wie Sudoku, nennt den Tausch mit dem größten Nutzen | S4 |
 | Mahjong Solitaire | drei Aufbauten | 30 Aufbauten auf drei Tischen ([Einzelheiten](MATCH3_MAHJONG_DESIGN.md)) | 30 | wie Sudoku, nennt in Sackgassen den Weg zurück, Mischen begrenzt | S4 |
-| 2048 | freies Spiel | unverändert | 30 Aufgaben | keine, nur Rückgängig | S5 |
-| Snake | drei Tempostufen | unverändert | 50 Aufgaben | keine | S5 |
-| Memory | drei Größen | unverändert | 40 Aufgaben | keine | S5 |
-| Minesweeper | drei Größen | unverändert | 60 Aufgaben | keine | S5 |
-| Block Puzzle | drei Stufen | unverändert | 50 Aufgaben | schlägt einen Platz vor, unbegrenzt | S5 |
-| Solitaire | drei Stufen | unverändert | 50 lösbare Verteilungen | zeigt einen Zug, legt am Ende selbst ab | S5 |
-| Slot Arcade | Spielgeld-Automaten | unverändert | bleibt so | – | – |
+| 2048 | freies Spiel | 30 Aufgaben, vier Raster, vier Farbwelten ([Einzelheiten](ARCADE_DESIGN.md)) | 30 | Rückgängig, in Aufgaben dreimal | S5a |
+| Snake | drei Tempostufen | 50 Missionen, fünf endlose Karten ([Einzelheiten](ARCADE_DESIGN.md)) | 50 | keine | S5a |
+| Memory | drei Größen | 40 Aufgaben, 48 Motive in vier Welten, fünf Größen ([Einzelheiten](ARCADE_DESIGN.md)) | 40 | keine | S5a |
+| Minesweeper | drei Größen | 60 Level ohne Raten, freies Spiel wahlweise ohne Raten ([Einzelheiten](ARCADE_DESIGN.md)) | 60 | wie Sudoku | S5a |
+| Block Puzzle | drei Stufen | unverändert | 50 Aufgaben | schlägt einen Platz vor, unbegrenzt | S5b |
+| Solitaire | drei Stufen | unverändert | 50 lösbare Verteilungen | zeigt einen Zug, legt am Ende selbst ab | S5b |
+| Slot Arcade | Spielgeld-Automaten | unverändert | Mechanik bleibt, neues Aussehen | – | S5b |
 
-**Prüfung der übrigen Hilfen:** Block Puzzle und Solitaire zeigen beliebig oft den nächsten Zug. Wer immer wieder fragt, wird so durch das ganze Spiel geführt. Sobald diese Spiele bewertete Level bekommen (S5), gilt dort dasselbe Budget wie in den anderen Spielen. Das freie Spiel darf großzügiger bleiben.
+**Prüfung der übrigen Hilfen:** Block Puzzle und Solitaire zeigen beliebig oft den nächsten Zug. Wer immer wieder fragt, wird so durch das ganze Spiel geführt. Sobald diese Spiele bewertete Level bekommen (S5b), gilt dort dasselbe Budget wie in den anderen Spielen. Das freie Spiel darf großzügiger bleiben.
 
 ## Gemeinsame Bausteine
 

@@ -27,7 +27,7 @@ test('keyboard: arrows and WASD move wherever the focus is, holding a key walks 
 test('the page keeps its place: the board comes into view on start and nothing jumps while playing',async({page,app})=>{
   await page.setViewportSize({width:900,height:500});await open(page,app);await page.locator('[data-chapter=stars]').click();await page.locator('[data-level=sok-stars-20]').click();
   const top=()=>page.evaluate(()=>[scrollY,Math.round(document.querySelector('.lg-board').getBoundingClientRect().top)]),before=await top();expect(before[0]).toBeGreaterThan(50);expect(before[1]).toBeGreaterThanOrEqual(0);expect(before[1]).toBeLessThan(400);
-  await page.evaluate(()=>document.querySelector('.wh-pad button:not(:disabled)').click());await page.evaluate(()=>document.querySelector('[data-action=pause]').click());const after=await top();for(const i of [0,1])expect(Math.abs(after[i]-before[i])).toBeLessThanOrEqual(2);
+  await page.evaluate(()=>document.querySelector('.lg-pad button:not(:disabled)').click());await page.evaluate(()=>document.querySelector('[data-action=pause]').click());const after=await top();for(const i of [0,1])expect(Math.abs(after[i]-before[i])).toBeLessThanOrEqual(2);
 });
 test('help in three steps: the crate, the direction, the push itself; a lost position names the way back',async({page,app},info)=>{
   await open(page,app);await put(page,soko.create({difficulty:'normal',level:'courtyard'}));await act(page,'hint').click();await expect(page.locator('.wh-cell.tip-cell.crate')).toHaveCount(1);await expect(page.locator('.lg-tip')).toContainText('als Nächste dran');await expect(page.locator('.wh-cell.tip-unit')).toHaveCount(0);

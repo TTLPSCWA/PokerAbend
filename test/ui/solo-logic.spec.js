@@ -66,5 +66,6 @@ test('leaving and returning thirty times leaves no timer behind and keeps the ga
   test.skip(info.project.name!=='desktop','ein Gerät genügt');await page.addInitScript(()=>{const live=window.liveTimers=new Set(),set=window.setInterval,clear=window.clearInterval;window.setInterval=(fn,ms,...a)=>{const id=set(fn,ms,...a);if(ms===250)live.add(id);return id;};window.clearInterval=(id)=>{live.delete(id);clear(id);};});
   await open(page,app,'sudoku');await page.locator('[data-level=sdk-beginner-01]').click();const first=await page.evaluate(()=>window.liveTimers.size);
   for(let i=0;i<30;i++){await page.evaluate(()=>{location.hash='#spiele/einzelspieler';});await expect(page.locator('[data-solo-start=sudoku]')).toBeVisible();await page.evaluate(()=>{location.hash='#solo/sudoku';});await expect(page.locator('.sdk-grid')).toBeVisible();}
-  expect(await page.evaluate(()=>window.liveTimers.size)).toBe(first);expect((await saved(page,'sudoku')).level).toBe('sdk-beginner-01');
+  // In der Pause läuft gar keine Uhr, beim Weiterspielen genau eine
+  expect(first).toBe(1);expect(await page.evaluate(()=>window.liveTimers.size)).toBe(0);await page.locator('.sp-paused [data-action=pause]').click();expect(await page.evaluate(()=>window.liveTimers.size)).toBe(1);expect((await saved(page,'sudoku')).level).toBe('sdk-beginner-01');
 });

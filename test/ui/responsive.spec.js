@@ -223,11 +223,11 @@ test('B24 Solo 2048: Spielfeld bleibt quadratisch und der Spielstand bleibt erha
   await login(page, app);
   await page.evaluate(() => { location.hash = '#solo/2048'; });
   await page.locator('[data-setup] button[type=submit]').click();
-  await expect(page.locator('.number-tile.filled')).toHaveCount(2);
+  await expect(page.locator('.zz-tile')).toHaveCount(2);
   const saved = () => page.evaluate(() => localStorage.getItem('poker:singleplayer:2048'));
   const before = await saved();
   await sweep(page, '2048', async (vp) => {
-    const b = await page.locator('.number-grid').boundingBox();
+    const b = await page.locator('.zz-grid').boundingBox();
     expect(Math.abs(b.width - b.height), `2048 quadratisch @ ${vp.key}`).toBeLessThan(2);
   });
   expect(await saved()).toBe(before);

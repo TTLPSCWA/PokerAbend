@@ -1,8 +1,11 @@
-@import url('/singleplayer/collection.css');
 @import url('/singleplayer/puzzles.css');
 @import url('/singleplayer/slots.css');
 @import url('/singleplayer/logic.css');
 @import url('/singleplayer/sokoban.css');
+@import url('/singleplayer/2048.css');
+@import url('/singleplayer/minesweeper.css');
+@import url('/singleplayer/memory.css');
+@import url('/singleplayer/snake.css');
 @import url('/singleplayer/match3.css');
 @import url('/singleplayer/mahjong.css');
 @import url('/singleplayer/wellenwacht.css');
@@ -42,22 +45,11 @@
 .sp-check { display:flex; align-items:center; gap:10px; min-height:44px; margin-top:10px; }
 .sp-check input { width:22px; height:22px; accent-color:#d8c382; }
 @media (max-width:600px), (pointer:coarse) {
-  .solo-minesweeper .mine-field { --cell:48px; }
   .solo-block-puzzle .bp-board { min-width:calc(var(--n)*47px + 17px); }
   .solo-solitaire .sol-board { --w:44px; min-width:350px; }
 }
 .solo-2048 { background:#302a20f7; --sp-muted:#d0c5ae; }
-.number-stage { display:grid; grid-template-columns:minmax(240px,470px) minmax(200px,1fr); gap:30px; align-items:center; }
-.number-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:10px; background:#635640; border-radius:14px; touch-action:none; aspect-ratio:1; }
-.number-tile { display:grid; place-items:center; aspect-ratio:1; border-radius:7px; background:#3b332a; font-weight:800; font-size:clamp(19px,3vw,39px); font-variant-numeric:tabular-nums; color:#201d17; }
-.number-tile.filled { background:hsl(39 54% var(--tile-tone)); box-shadow:inset 0 1px 0 #fff4,0 2px 4px #0002; }
-.number-tile[data-value="2"],.number-tile[data-value="4"],.number-tile[data-value="8"] { color:#f9efdd; }
-.number-pad { display:grid; grid-template-columns:repeat(3,50px); justify-content:start; gap:6px; margin:14px 0; }
-.number-pad [data-dir=up] { grid-column:2; }
-.number-pad [data-dir=left] { grid-column:1; }
-.number-pad [data-dir=down] { grid-column:2; }
-.number-pad [data-dir=right] { grid-column:3; }
-@media(max-width:740px) { .number-stage { grid-template-columns:1fr; gap:18px; }.sp-heading { gap:8px; }.sp-private { font-size:11px; }.sp-metrics { gap:6px; }.sp-metrics>span { font-size:13px; padding:6px 8px; }.number-controls { text-align:center; }.number-pad { justify-content:center; }.singleplayer { padding:12px; }.sp-paused p { margin:0; }.sp-paused h2 { margin:0; } }
+@media(max-width:740px) { .sp-heading { gap:8px; }.sp-private { font-size:11px; }.sp-metrics { gap:6px; }.sp-metrics>span { font-size:13px; padding:6px 8px; }.singleplayer { padding:12px; }.sp-paused p { margin:0; }.sp-paused h2 { margin:0; } }
 [data-page=solo] #hub-search-slot { visibility:hidden; }
 .game-tile.cat-einzelspieler .gr-desc { display:block; font-size:13px; line-height:1.5; color:var(--hub-muted); white-space:normal; }
 @media(max-width:380px) { [data-page=solo] .hub-top .wordmark { font-size:23px; } }

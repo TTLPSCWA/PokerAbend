@@ -2,6 +2,16 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.46.0 – 27. Dezember 2026
+
+- **2048 mit 30 Aufgaben:** Ziele wie zwei 64er zugleich, schmale und große Raster, Steine, die liegen bleiben. Frei spielst du auf vier Rastergrößen und in vier Farbwelten.
+- **Snake mit 50 Missionen:** Fünf Neonwelten mit Wänden, offenen Rändern, Portalen, Kristallen und Drohnen, dazu fünf endlose Karten. Die klassische Karte bleibt, wie sie war.
+- **Memory mit 40 Aufgaben:** 48 eigene Motive in vier Welten. Im Meer wandern Karten, im Weltall siehst du sie vorab kurz, in der Küche suchst du Drillinge.
+- **Minesweeper mit 60 Leveln:** Alle sind nachweislich ohne Raten lösbar. Hinweise zeigen erst die wichtigen Zahlen und erklären dann den Schluss. Flaggen setzt du auch per Rechtsklick oder mit langem Druck.
+- **Medaillen:** In allen vier Spielen gibt es Gold, Silber und Bronze.
+- **Pause mit P** gibt es jetzt in jedem Einzelspiel mit Kampagne.
+- **Angefangene Spiele** gehen weiter, Bestwerte bleiben.
+
 ## 3.45.0 – 27. Dezember 2026
 
 - **Match-3 mit 150 Leveln:** Sechs Gärten vom Frühbeet bis zum Nachtgarten, mit verschiedenen Beeten und Zielen. Du sammelst Pflanzen, gießt trockene Erde, räumst Steine und löst Ranken.

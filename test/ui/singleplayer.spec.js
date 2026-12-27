@@ -19,8 +19,8 @@ test('single-player library separates local games from all registered room games
   await page.locator('.category-tabs a[href="#spiele/einzelspieler"]').click();await expect(page.locator('[data-solo-start]')).toHaveCount(SOLO_COUNT);await expect(page.locator('#games-body [data-host]')).toHaveCount(0);
   await expect(page.locator('.library-count')).toContainText(String(SOLO_COUNT));await expect(page.locator('.library-head [data-create-table]')).toHaveCount(0);await expect(page.locator('[data-id=sudoku] .gr-desc')).toBeVisible();
   for(const id of ['sudoku','2048','wellenwacht']){const reply=await page.evaluate((game)=>new Promise((resolve)=>socket.emit('create',{game,name:'Anna'},resolve)),id);expect(reply.ok).toBe(false);}
-  await shot(page,info,'library');await page.locator('[data-solo-start="2048"]').click();await expect(page.locator('[data-setup]')).toBeVisible();await shot(page,info,'2048-start');await start(page);await expect(page.locator('.number-tile.filled')).toHaveCount(2);
-  const before=await saved(page,'2048');await page.locator('[data-dir="down"]').click();await page.locator('.sp-common [data-action=pause]').click();const paused=await saved(page,'2048');expect(paused.paused).toBe(true);await page.locator('.number-grid').press('ArrowLeft',{force:true});expect((await saved(page,'2048')).board).toEqual(paused.board);
+  await shot(page,info,'library');await page.locator('[data-solo-start="2048"]').click();await expect(page.locator('[data-setup]')).toBeVisible();await shot(page,info,'2048-start');await start(page);await expect(page.locator('.zz-tile')).toHaveCount(2);
+  const before=await saved(page,'2048');await page.locator('[data-dir="down"]').click();await page.locator('.sp-common [data-action=pause]').click();const paused=await saved(page,'2048');expect(paused.paused).toBe(true);await page.locator('.zz-grid').press('ArrowLeft',{force:true});expect((await saved(page,'2048')).board).toEqual(paused.board);
   await page.locator('.sp-paused [data-action=pause]').click();await shot(page,info,'2048-playing');await page.locator('.sp-heading a').click();await expect(page.locator('[data-solo-start="2048"]')).toHaveText('Fortsetzen');await page.locator('[data-solo-start="2048"]').click();expect((await saved(page,'2048')).board).not.toEqual([]);expect(before.undo).toEqual([]);
   await page.evaluate(()=>{location.hash='#bestenliste';});await expect(page.locator('#hub-main')).not.toContainText('Wellenwacht');
   const rankings=await page.request.get(app.url+'/api/leaderboard?game=2048').then((r)=>r.json());expect(rankings.game).toBe('poker');expect(rankings.games.some((g)=>['sudoku','2048','wellenwacht'].includes(g.id))).toBe(false);expect(rankings.rows).toEqual([]);
@@ -41,8 +41,8 @@ test('Sudoku completes and keyboard input respects given cells',async({page,app}
 });
 
 test('2048 wins, continues, undoes, swipes and detects a lost board',async({page,app},info)=>{
-  await login(page,app);await route(page,'2048');const s=number();s.board=[1024,1024,...Array(14).fill(0)];await seed(page,'2048',s);await page.locator('.sp-paused [data-action=pause]').click();await page.locator('.number-grid').press('ArrowLeft');await expect(page.locator('.sp-result h2')).toHaveText('2048 erreicht!');await shot(page,info,'2048-won');await page.locator('[data-action=continue]').click();await page.locator('[data-action=undo]').click();expect((await saved(page,'2048')).board).toEqual(s.board);
-  await page.locator('.number-grid').evaluate((grid)=>{grid.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:200,clientY:100,pointerId:1}));grid.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:80,clientY:100,pointerId:1}));});await expect(page.locator('.sp-result h2')).toHaveText('2048 erreicht!');
+  await login(page,app);await route(page,'2048');const s=number();s.board=[1024,1024,...Array(14).fill(0)];await seed(page,'2048',s);await page.locator('.sp-paused [data-action=pause]').click();await page.locator('.zz-grid').press('ArrowLeft');await expect(page.locator('.sp-result h2')).toContainText('Geschafft');await shot(page,info,'2048-won');await page.locator('[data-action=continue]').click();await page.locator('[data-action=undo]').click();expect((await saved(page,'2048')).board).toEqual(s.board);
+  await page.locator('.zz-grid').evaluate((grid)=>{grid.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:200,clientY:100,pointerId:1}));grid.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:80,clientY:100,pointerId:1}));});await expect(page.locator('.sp-result h2')).toContainText('Geschafft');
   const lost=number();lost.board=[2,4,2,4,4,2,4,2,2,4,2,4,4,2,4,2];lost.undo=[number()];await seed(page,'2048',lost);await expect(page.locator('.sp-result h2')).toHaveText('Keine Züge mehr');await shot(page,info,'2048-lost');await page.locator('[data-action=undo]').click();await expect(page.locator('.sp-result')).toHaveCount(0);expect((await saved(page,'2048')).paused).toBe(false);
 });
 
@@ -66,8 +66,8 @@ test('Wellenwacht second map, mobile zoom and end states',async({page,app},info)
 });
 
 test('corrupt and unsupported saves do not crash or silently overwrite existing data',async({page,app})=>{
-  await login(page,app);await route(page,'2048');for(const raw of ['{bad',JSON.stringify({version:99,id:'2048',updatedAt:0,state:{}})]){await page.evaluate((raw)=>localStorage.setItem('poker:singleplayer:2048',raw),raw);await page.reload();await expect(page.locator('.sp-setup .error')).toBeVisible();expect(await page.evaluate(()=>localStorage.getItem('poker:singleplayer:2048'))).toBe(raw);}
-  await start(page);await expect(page.locator('.number-grid')).toBeVisible();expect((await saved(page,'2048')).board).toHaveLength(16);
+  await login(page,app);await route(page,'2048');for(const raw of ['{bad',JSON.stringify({version:99,id:'2048',updatedAt:0,state:{}})]){await page.evaluate((raw)=>localStorage.setItem('poker:singleplayer:2048',raw),raw);await page.reload();await expect(page.locator('.lg-start .error')).toBeVisible();expect(await page.evaluate(()=>localStorage.getItem('poker:singleplayer:2048'))).toBe(raw);}
+  await start(page);await expect(page.locator('.zz-grid')).toBeVisible();expect((await saved(page,'2048')).board).toHaveLength(16);
 });
 
 test('direct solo entry works without a profile or Discord and has no horizontal page overflow',async({page,app})=>{
@@ -82,7 +82,7 @@ test('all nine additional single-player games are completed on the roadmap and p
 });
 
 test('blocked browser storage still allows local play and reduced motion prevents tile animations',async({page,app})=>{
-  await login(page,app);await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError');}});});await route(page,'2048');await expect(page.locator('.sp-setup .error')).toContainText('Browserspeicher ist gesperrt');await start(page);await page.locator('[data-dir=left]').click();await expect(page.locator('[data-save]')).toContainText('Speichern nicht verfügbar');expect(await page.locator('.number-grid').evaluate((grid)=>grid.getAnimations({subtree:true}).length)).toBe(0);await page.locator('.sp-heading a').click();await expect(page.locator('[data-solo-start]')).toHaveCount(SOLO_COUNT);
+  await login(page,app);await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError');}});});await route(page,'2048');await expect(page.locator('.lg-start .error')).toContainText('Browserspeicher ist gesperrt');await start(page);await page.locator('[data-dir=left]').click();await expect(page.locator('[data-save]')).toContainText('Speichern nicht verfügbar');expect(await page.locator('.zz-grid').evaluate((grid)=>grid.getAnimations({subtree:true}).length)).toBe(0);await page.locator('.sp-heading a').click();await expect(page.locator('[data-solo-start]')).toHaveCount(SOLO_COUNT);
 });
 
 test('local games stay responsive across six viewports and keep settings across language changes',async({page,app},info)=>{

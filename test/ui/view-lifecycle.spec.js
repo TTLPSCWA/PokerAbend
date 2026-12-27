@@ -14,7 +14,7 @@ async function installViewTimers(page) {
       ['/identity.js', 1000, true, 'code'],
       ['/core.js', 3000, false, 'notice'],
       ['/ops.js', 1000, true, 'banner'],
-      ['/singleplayer/collection-runtime.js', 50, true, 'solo'],
+      ['/singleplayer/logic-runtime.js', 40, true, 'solo'],
     ];
     let next = -1, fixedTime;
     const now = Date.now.bind(Date);

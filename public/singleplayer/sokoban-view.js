@@ -1,6 +1,7 @@
 // Sokoban-Ansicht: fünf Lagerwelten, Figur, Kisten und Hinweistexte
 import * as engine from './sokoban-logic.js';
 import {walk} from './sokoban-solver.js';
+import {padHTML,KEYS,directionOf} from './campaign-ui.js';
 // Farben der Lagerpläne in der Levelauswahl, die großen Lager färbt sokoban.css
 const PLAN={harbor:['#5d7891','#d9a35f'],garden:['#5f8a5a','#d98b5b'],kiln:['#9b5f4a','#e0b060'],ice:['#4f7f9f','#a9e0f5'],stars:['#6a5aa8','#e59ad0']};
 const SCENE={harbor:'meer',garden:'wald-nacht',kiln:'kamin',ice:'stadtregen',stars:'wald-nacht'};
@@ -47,7 +48,6 @@ export function createView({tx}){
     return `${tx('Schiebe die markierte Kiste','Push the marked crate')} ${DIR[t.dir]}: ${I18n.count(t.count,'Felder','cell|cells')}.`;
   }
   function tone(kind,freq,ms,vol){globalThis.Sound?.tone(`wh-${kind}`,{freq,glideTo:freq*(kind==='push'?.8:1.25),glideMs:ms,ms:ms+40,vol,type:kind==='push'?'triangle':'sine',releaseLevel:.0005,releaseMs:ms},{game:'sokoban'});}
-  const arrows={up:'↑',left:'←',down:'↓',right:'→'};
   return {
     engine,chapters,tipText,boardHTML,title:'Sokoban',plan,
     words:{reveal:tx('Schub ausführen','Do the push'),direct:(n)=>tx(`davon <b>${n}</b> zum Ausführen`,`<b>${n}</b> can do the push`),used:tx('ausgeführt','carried out')},
@@ -61,11 +61,11 @@ export function createView({tx}){
     formHTML:(draft,state)=>{const d=draft.difficulty||state?.difficulty||'easy',levels=engine.LEVELS.filter((l)=>l.difficulty===d);return `<label>${tx('Schwierigkeit','Difficulty')}<select name="difficulty">${Object.keys(NAMES).map((k)=>`<option value="${k}" ${k===d?'selected':''}>${NAMES[k]}</option>`).join('')}</select></label><label>${tx('Lager','Warehouse')}<select name="level">${levels.map((l)=>`<option value="${l.id}" ${l.id===(draft.level||state?.level)?'selected':''}>${WORLD[l.world][0]} ${l.number}</option>`).join('')}</select></label>`;},
     free:(form,seed,training)=>({build:()=>engine.create({...form,seed,training})}),
     level:(l,training)=>engine.create({difficulty:l.difficulty,level:l.id,training}),
-    toolsHTML:(s,locked,button)=>`<div class="wh-pad" role="group" aria-label="${tx('Richtung','Direction')}">${Object.keys(arrows).map((d)=>button(d,`<span aria-hidden="true">${arrows[d]}</span><span class="sr-only">${DIR[d]}</span>`,locked,`data-dir="${d}"`)).join('')}</div><div class="sp-actions">${button('undo',tx('Schritt zurück','Undo step'),locked||!s.undo.length)}${button('undo-push',tx('Schub zurück','Undo push'),locked||!s.pushes||!s.undo.length)}${button('again',tx('Von vorn','Start over'),locked||!s.undo.length)}</div>`,
+    toolsHTML:(s,locked,button)=>`${padHTML(tx,button,locked)}<div class="sp-actions">${button('undo',tx('Schritt zurück','Undo step'),locked||!s.undo.length)}${button('undo-push',tx('Schub zurück','Undo push'),locked||!s.pushes||!s.undo.length)}${button('again',tx('Von vorn','Start over'),locked||!s.undo.length)}</div>`,
     press:(s,i)=>engine.go(s,i),swipe:(s,dir)=>engine.move(s,dir),
     // „Von vorn“ behält verbrauchte Hilfen, sonst wäre es ein Weg, das Budget aufzufüllen
-    action:(s,a)=>a==='undo-push'?engine.undoPush(s):a==='again'?engine.reset(s):arrows[a]?engine.move(s,a):false,
-    key:(s,event)=>{const k=event.key.length===1?event.key.toLowerCase():event.key,dir={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'}[k];const act=dir?()=>engine.move(s,dir):k==='z'?()=>engine.undo(s):k==='u'?()=>engine.undoPush(s):null;return act&&Object.assign(act,{repeat:true});},
+    action:(s,a)=>a==='undo-push'?engine.undoPush(s):a==='again'?engine.reset(s):Object.values(KEYS).includes(a)?engine.move(s,a):false,
+    key:(s,event)=>{const k=event.key.toLowerCase(),dir=directionOf(event);const act=dir?()=>engine.move(s,dir):k==='z'?()=>engine.undo(s):k==='u'?()=>engine.undoPush(s):null;return act&&Object.assign(act,{repeat:true});},
     tick:engine.tick,
     mark:(s)=>({player:s.player,crates:[...s.crates],pushes:s.pushes}),
     // Figur und Kiste gleiten vom alten zum neuen Feld

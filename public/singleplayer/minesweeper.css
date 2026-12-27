@@ -1,0 +1,37 @@
+/* Minesweeper: sechs Gelände. Verdeckte Felder haben eine erhabene Oberfläche, offener Boden ist hell und flach */
+.singleplayer.solo-minesweeper { --sp-ink:#f0f3ec; --sp-muted:#bfcabb; --lg-accent:#ffd05c; background:#1f2b26f7; }
+.ms-field { --min:30px; --cover:#68a548; --cover2:#5c983e; --rim:#ffffff59; --shade:#2d5a1c; --ground:#efe8d2; --line:#cfc3a0; display:grid; grid-template-columns:repeat(var(--w),minmax(0,1fr)); gap:2px; width:min(100%,calc(var(--w)*54px)); min-width:calc(var(--w)*var(--min)); margin:auto; padding:5px; border-radius:12px; background:#0003; user-select:none; -webkit-touch-callout:none; }
+.ms-field[data-look=beach] { --cover:#e0b96f; --cover2:#d6ab5b; --shade:#96702f; --ground:#e2f2f1; --line:#b4d3d4; }
+.ms-field[data-look=canyon] { --cover:#bf683d; --cover2:#b15c32; --shade:#6d3118; --ground:#f5e3ce; --line:#dcbf9e; }
+.ms-field[data-look=moor] { --cover:#5b7050; --cover2:#516547; --rim:#ffffff40; --shade:#2b3a25; --ground:#e3e7d3; --line:#bcc4a4; }
+.ms-field[data-look=ice] { --cover:#7db4dc; --cover2:#6da8d3; --rim:#ffffff94; --shade:#3a739f; --ground:#f1f8fc; --line:#c1d8e6; }
+.ms-field[data-look=lava] { --cover:#574a54; --cover2:#4d414b; --rim:#ff9a4a80; --shade:#241c23; --ground:#f3decd; --line:#dcb69c; }
+.solo-minesweeper .ms-cell { position:relative; display:grid; place-items:center; aspect-ratio:1; min-width:0; min-height:0; padding:0; border:0; border-radius:6px; background:linear-gradient(145deg,var(--cover),var(--cover2)); box-shadow:inset 0 2px 0 var(--rim),inset 0 -4px 0 var(--shade); font:800 clamp(15px,1.7vw,24px)/1 sans-serif; font-variant-numeric:tabular-nums; cursor:pointer; touch-action:manipulation; }
+.solo-minesweeper .ms-cell.open { background:var(--ground); box-shadow:inset 0 0 0 1px var(--line); border-radius:3px; cursor:default; }
+.ms-cell[data-number="1"] { color:#1a4b9c; }.ms-cell[data-number="2"] { color:#17602f; }.ms-cell[data-number="3"] { color:#a8231b; }.ms-cell[data-number="4"] { color:#582888; }
+.ms-cell[data-number="5"] { color:#7d3500; }.ms-cell[data-number="6"] { color:#00575f; }.ms-cell[data-number="7"] { color:#222; }.ms-cell[data-number="8"] { color:#5a3d00; }
+.ms-gap { aspect-ratio:1; }
+.ms-flag,.ms-mine { width:72%; height:72%; pointer-events:none; }
+.solo-minesweeper .ms-cell.hit { background:#d7263d; box-shadow:inset 0 0 0 3px #ffd05c; }
+.solo-minesweeper .ms-cell.wrong { background:#5c6068; }
+.ms-cell.wrong::after { content:''; position:absolute; inset:8%; background:linear-gradient(45deg,transparent 45%,#fff 45% 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#fff 45% 55%,transparent 55%); }
+.solo-minesweeper .ms-cell.tip-from { box-shadow:inset 0 0 0 4px #b3261e; }
+.solo-minesweeper .ms-cell.tip-safe { box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px #0b6b3a; }
+.solo-minesweeper .ms-cell:focus-visible { outline:3px solid #fff; outline-offset:-1px; box-shadow:inset 0 0 0 3px #14202b; z-index:2; }
+@media(hover:hover) { .ms-cell:not(.open):hover { filter:brightness(1.12); } }
+.ms-blast { position:absolute; inset:-90%; border-radius:50%; background:radial-gradient(circle,#fff7c2 0 12%,#ffb03b 30%,#e2452499 52%,transparent 70%); pointer-events:none; z-index:3; animation:ms-blast .45s ease-out both; }
+@keyframes ms-blast { from { transform:scale(.1); opacity:1; } to { transform:scale(1.25); opacity:0; } }
+.ms-modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.ms-modes .btn { display:flex; align-items:center; justify-content:center; gap:10px; min-height:56px; }
+.ms-modes .ms-flag { width:26px; height:26px; }
+.ms-spade { width:22px; height:22px; border-radius:5px; background:#efe8d2; box-shadow:inset 0 0 0 2px #8a7b52; }
+.ms-note { margin:0; color:var(--sp-muted); font-size:14px; }
+.sp-metrics .ms-flag { width:20px; height:20px; vertical-align:-4px; }
+.solo-minesweeper .cp-levels { grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); }
+.solo-minesweeper .cp-level { align-content:start; }
+.solo-minesweeper .cp-name { font-size:13px; line-height:1.3; min-height:2.6em; }
+.ms-plan { height:46px; max-width:90%; }
+.ms-size { font-size:12px; color:var(--sp-muted); }
+/* Sehr breite Felder bekommen die ganze Zeile, Werkzeug und Hilfe stehen darunter */
+@media(min-width:821px) { .solo-minesweeper .lg-layout:has(.wide) { grid-template-columns:1fr 1fr; grid-template-areas:'board board' 'tools help'; grid-template-rows:auto; } }
+@media(max-width:600px),(pointer:coarse) { .ms-field { gap:1px; padding:3px; min-width:calc(var(--w)*45px + 5px); }.solo-logic.fit .ms-field { min-width:0; padding:2px; }.solo-logic.fit .ms-cell { font-size:clamp(9px,2.7vw,18px); border-radius:3px; } }
