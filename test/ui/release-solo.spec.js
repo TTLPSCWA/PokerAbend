@@ -5,6 +5,7 @@ import {selection} from './long-audit.js';
 import * as nonogram from '../../public/singleplayer/nonogramm-logic.js';
 import * as block from '../../public/singleplayer/blockpuzzle-logic.js';
 import * as sol from '../../public/singleplayer/solitaire-logic.js';
+import {run} from '../../public/singleplayer/solitaire-solver.js';
 import * as mahjong from '../../public/singleplayer/mahjong-logic.js';
 import * as match from '../../public/singleplayer/match3-logic.js';
 import { randomInt } from 'node:crypto';
@@ -17,17 +18,15 @@ const tap=async(p,selector,options)=>{const target=p.locator(selector).first();a
 async function start(p,difficulty){if(difficulty&&await p.locator('[name=difficulty]').count())await p.locator('[name=difficulty]').selectOption(difficulty);await tap(p,'[data-setup] button[type=submit]');await expect(p.locator('[data-setup]')).toHaveCount(0);/* ein Fingertipp wirkt erst nach tap(): Bis dahin steht im localStorage noch die vorige Partie */}
 const position=s=>JSON.stringify([s.tableau,s.stock,s.waste,s.foundations]);
 function finishesItself(s){const preview=structuredClone(s);if(sol.canAutoFinish(s))sol.autoFinish(preview);return preview.status==='won';}
-/** Startwert eines zufälligen Blatts, das aufgeht, wenn man immer dem Tipp folgt */
+/** Startwert und Zugfolge eines zufälligen Blatts, das nachweislich aufgeht */
 function winnable(){
  for(let tries=0;tries<200;tries++){
-  const seed=randomInt(2**32),s=sol.create({difficulty:'easy',seed}),seen=new Set();
-  for(let h;!finishesItself(s)&&!seen.has(position(s))&&(h=sol.hint(s));h.draw?sol.draw(s):sol.move(s,h.from,h.to))seen.add(position(s));
-  if(finishesItself(s))return seed;
+  const seed=randomInt(2**32),way=run(sol.search(sol.create({difficulty:'easy',seed}),4000));if(way)return {seed,way};
  }throw Error('kein Blatt gefunden');
 }
 async function solitaireMove(p,s,h){
  if(h.draw)return tap(p,'[data-sol=stock]');
- const from=h.from.k==='waste'?'[data-sol=waste]':`[data-sol=tab][data-col="${h.from.col}"][data-index="${h.from.index}"]`;
+ const from=h.from.k==='waste'?'[data-sol=waste]':h.from.k==='found'?`[data-sol=found][data-suit="${h.from.suit}"]`:`[data-sol=tab][data-col="${h.from.col}"][data-index="${h.from.index}"]`;
  await tap(p,from,{position:{x:8,y:6}});
  if(h.to.k==='found')await tap(p,`[data-sol=found][data-suit="${sol.SUITS.indexOf(sol.cardsAt(s,h.from)[0][1])}"]`);
  else await p.locator(`[data-sol=tab][data-col="${h.to.col}"],[data-sol=col][data-col="${h.to.col}"]`).last().click({position:{x:8,y:6}});
@@ -69,15 +68,15 @@ async function finish(p,id){
   for(let i=0;i<60;i++){await expect(p.locator('.m3-show')).toHaveCount(0);const s=await saved(p,id);if(s.status!=='playing')return;const best=match.best(s);expect(best).toBeTruthy();for(const cell of [best.a,best.b])await tap(p,`[data-cell="${cell}"]`);}throw Error('Match-3 move budget exhausted');
  }
  if(id==='solitaire'){
-  // Knapp jedes dritte Blatt geht mit dieser einfachen Spielweise auf. Welches, zeigt sich im Kopf schneller: Die Seite teilt dann genau so eins aus.
-  const seed=winnable();await tap(p,'.sp-common [data-action=new]');
+  // Nicht jedes gemischte Blatt geht auf. Die Seite teilt eines aus, für das der Löser einen Weg kennt.
+  const {seed,way}=winnable();await tap(p,'.sp-common [data-action=new]');
   await p.evaluate(seed=>{const real=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=array=>{crypto.getRandomValues=real;array[0]=seed;return array;};},seed);
   await start(p,'easy');expect((await saved(p,id)).seed).toBe(seed);
-  for(let n=0;n<450;n++){
+  for(let n=0;n<=way.length;n++){
    const s=await saved(p,id);if(s.status==='won')return;
    // Sobald alles offen liegt, räumt die Seite den Rest selbst ab. Einen Knopf dafür gibt es dann vielleicht schon nicht mehr.
    if(finishesItself(s)){await expect(p.locator('.sp-result')).toBeVisible({timeout:15000});return;}
-   await solitaireMove(p,s,sol.hint(s));await expect.poll(async()=>position(await saved(p,id)),{message:'Zug ist angekommen'}).not.toBe(position(s));
+   await solitaireMove(p,s,way[n]);await expect.poll(async()=>position(await saved(p,id)),{message:'Zug ist angekommen'}).not.toBe(position(s));
   }throw Error('Das Blatt, das aufgehen sollte, ging nicht auf');
  }
 }

@@ -38,5 +38,5 @@ test('Solo logic touch: actual touch swipes and taps drive the crates and pixel 
  const swipeOn=async(selector,dx,dy)=>{const b=await page.locator(selector).boundingBox();await swipe(page,{x:b.x+b.width/2,y:b.y+b.height/2},{dx,dy,steps:1});};
  await route(page,'sokoban');await start(page,'easy','first');await swipeOn('.wh-field',45,0);expect((await saved(page,'sokoban')).moves).toBe(1);await touchElement(page,'[data-dir=up]');await expect(page.locator('.sp-result')).toBeVisible();
  await route(page,'nonogramm');await start(page,'easy','gem');await page.locator('[data-cell="2"]').tap();expect((await saved(page,'nonogramm')).cells[2]).toBe(1);await page.locator('[data-action=mark]').tap();await page.locator('[data-cell="0"]').tap();expect((await saved(page,'nonogramm')).cells[0]).toBe(-1);
- await page.locator('.sp-heading a').click();await page.evaluate(()=>I18n.select('en'));await expect(page.locator('[data-id=memory] .gr-desc')).toContainText('Original illustrated motifs');await expect(page.locator('[data-id=nonogramm] .game-title')).toHaveText('Nonogram');
+ await page.locator('.sp-heading a').click();await page.evaluate(()=>I18n.select('en'));await expect(page.locator('[data-id=memory] .gr-desc')).toContainText('four picture worlds');await expect(page.locator('[data-id=nonogramm] .game-title')).toHaveText('Nonogram');
 });

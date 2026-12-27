@@ -10,9 +10,9 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | S2 | Wellenwacht: Kampagne, Bosse, Endlosmodus, neue Darstellung (SOLO-EXP-01) | S1 | umgesetzt in 3.43.0, CI grün (Lauf 416), Langzeit-QA grün auf 3.45.0 (Lauf 18) |
 | S3 | Sokoban und Nonogramm: Level, Welten, Motive (SOLO-EXP-03, -04) | S1 | umgesetzt in 3.44.0, CI grün (Lauf 417), Langzeit-QA grün auf 3.45.0 (Lauf 18) |
 | S4 | Match-3-Kampagne und Mahjong-Aufbauten (SOLO-EXP-05, -06) | S1 | umgesetzt in 3.45.0, CI (Lauf 418) und Langzeit-QA (Lauf 18) grün |
-| S5a | 2048, Snake, Memory, Minesweeper (SOLO-EXP-07) | S1 | umgesetzt in 3.46.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
-| S5b | Block Puzzle, Solitaire, Aussehen der Slot Arcade (SOLO-EXP-07) | S5a | als Nächstes |
-| S6 | Spielübergreifende Herausforderungen, Balancing, Gesamtabnahme | S2–S5 | geplant |
+| S5a | 2048, Snake, Memory, Minesweeper (SOLO-EXP-07) | S1 | umgesetzt in 3.46.0. CI-Lauf 52163940859 rot wegen zwei veralteter Tests, behoben in 3.47.0. Langzeit-QA offen |
+| S5b | Block Puzzle, Solitaire, Aussehen der Slot Arcade (SOLO-EXP-07) | S5a | umgesetzt in 3.47.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
+| S6 | Spielübergreifende Herausforderungen, Balancing, Gesamtabnahme | S2–S5 | als Nächstes |
 
 ## Bestand und Ziel
 
@@ -28,11 +28,11 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | Snake | drei Tempostufen | 50 Missionen, fünf endlose Karten ([Einzelheiten](ARCADE_DESIGN.md)) | 50 | keine | S5a |
 | Memory | drei Größen | 40 Aufgaben, 48 Motive in vier Welten, fünf Größen ([Einzelheiten](ARCADE_DESIGN.md)) | 40 | keine | S5a |
 | Minesweeper | drei Größen | 60 Level ohne Raten, freies Spiel wahlweise ohne Raten ([Einzelheiten](ARCADE_DESIGN.md)) | 60 | wie Sudoku | S5a |
-| Block Puzzle | drei Stufen | unverändert | 50 Aufgaben | schlägt einen Platz vor, unbegrenzt | S5b |
-| Solitaire | drei Stufen | unverändert | 50 lösbare Verteilungen | zeigt einen Zug, legt am Ende selbst ab | S5b |
-| Slot Arcade | Spielgeld-Automaten | unverändert | Mechanik bleibt, neues Aussehen | – | S5b |
+| Block Puzzle | drei Stufen | 50 Aufgaben in fünf Werkstätten, Endlosspiel in drei Stufen ([Einzelheiten](TABLES_DESIGN.md)) | 50 | wie Sudoku | S5b |
+| Solitaire | drei Stufen | 50 nachweislich lösbare Verteilungen an fünf Tischen, freies Spiel in drei Stufen ([Einzelheiten](TABLES_DESIGN.md)) | 50 | wie Sudoku, nennt in Sackgassen den Weg zurück | S5b |
+| Slot Arcade | Spielgeld-Automaten | gleiche Mechanik, drei neue Gehäuse ([Einzelheiten](TABLES_DESIGN.md)) | Mechanik bleibt, neues Aussehen | – | S5b |
 
-**Prüfung der übrigen Hilfen:** Block Puzzle und Solitaire zeigen beliebig oft den nächsten Zug. Wer immer wieder fragt, wird so durch das ganze Spiel geführt. Sobald diese Spiele bewertete Level bekommen (S5b), gilt dort dasselbe Budget wie in den anderen Spielen. Das freie Spiel darf großzügiger bleiben.
+**Hilfen:** Seit 3.47.0 gilt in jedem Spiel mit Hilfe dasselbe Prinzip: erst Denkanstoß, dann Erklärung, dann Auflösung, alles mit Budget. Das freie Spiel ist etwas großzügiger.
 
 ## Gemeinsame Bausteine
 

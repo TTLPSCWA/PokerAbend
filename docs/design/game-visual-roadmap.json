@@ -17633,15 +17633,15 @@
         "level": "individual_world",
         "evidence": [
           "public/singleplayer/blockpuzzle-logic.js",
-          "public/singleplayer/puzzles-runtime.js",
-          "public/singleplayer/puzzles.css"
+          "public/singleplayer/blockpuzzle-view.js",
+          "public/singleplayer/blockpuzzle.css"
         ],
         "assessment": "Individuelle Spielwelt umgesetzt und auf Desktop/Mobile geprüft; Commit und Screenshots sind dokumentiert."
       },
       "current_frontend_files": [
         "public/singleplayer/blockpuzzle-logic.js",
-        "public/singleplayer/puzzles-runtime.js",
-        "public/singleplayer/puzzles.css"
+        "public/singleplayer/blockpuzzle-view.js",
+        "public/singleplayer/blockpuzzle.css"
       ],
       "shared_frontend_files": [
         "public/singleplayer.js",
@@ -17754,15 +17754,15 @@
         "level": "individual_world",
         "evidence": [
           "public/singleplayer/solitaire-logic.js",
-          "public/singleplayer/puzzles-runtime.js",
-          "public/singleplayer/puzzles.css"
+          "public/singleplayer/solitaire-view.js",
+          "public/singleplayer/solitaire.css"
         ],
         "assessment": "Individuelle Spielwelt umgesetzt und auf Desktop/Mobile geprüft; Commit und Screenshots sind dokumentiert."
       },
       "current_frontend_files": [
         "public/singleplayer/solitaire-logic.js",
-        "public/singleplayer/puzzles-runtime.js",
-        "public/singleplayer/puzzles.css"
+        "public/singleplayer/solitaire-view.js",
+        "public/singleplayer/solitaire.css"
       ],
       "shared_frontend_files": [
         "public/singleplayer.js",
@@ -17875,15 +17875,15 @@
         "level": "individual_world",
         "evidence": [
           "public/singleplayer/mahjong-logic.js",
-          "public/singleplayer/puzzles-runtime.js",
-          "public/singleplayer/puzzles.css"
+          "public/singleplayer/mahjong-view.js",
+          "public/singleplayer/mahjong.css"
         ],
         "assessment": "Individuelle Spielwelt umgesetzt und auf Desktop/Mobile geprüft; Commit und Screenshots sind dokumentiert."
       },
       "current_frontend_files": [
         "public/singleplayer/mahjong-logic.js",
-        "public/singleplayer/puzzles-runtime.js",
-        "public/singleplayer/puzzles.css"
+        "public/singleplayer/mahjong-view.js",
+        "public/singleplayer/mahjong.css"
       ],
       "shared_frontend_files": [
         "public/singleplayer.js",
@@ -17996,15 +17996,15 @@
         "level": "individual_world",
         "evidence": [
           "public/singleplayer/match3-logic.js",
-          "public/singleplayer/puzzles-runtime.js",
-          "public/singleplayer/puzzles.css"
+          "public/singleplayer/match3-view.js",
+          "public/singleplayer/match3.css"
         ],
         "assessment": "Individuelle Spielwelt umgesetzt und auf Desktop/Mobile geprüft; Commit und Screenshots sind dokumentiert."
       },
       "current_frontend_files": [
         "public/singleplayer/match3-logic.js",
-        "public/singleplayer/puzzles-runtime.js",
-        "public/singleplayer/puzzles.css"
+        "public/singleplayer/match3-view.js",
+        "public/singleplayer/match3.css"
       ],
       "shared_frontend_files": [
         "public/singleplayer.js",

@@ -3,9 +3,11 @@ import { mkdirSync } from 'node:fs';
 import { newArcade } from '../../public/singleplayer/slots-session.js';
 import { serialize } from '../../public/singleplayer/slots-logic.js';
 import { hostRoom } from './table.js';
+import { takeShot } from './screens.js';
 
 const slotKey = 'poker:singleplayer:slot-arcade';
 const cabinet = '[data-machine]';
+const shot = (page, info, name) => takeShot(page, info, name, { keep: 'SOLO_TABLES_CAPTURE', dir: 'docs/solo-games/collection-screenshots', jpeg: 72 });
 const saved = (page) => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.state, slotKey);
 
 async function enter(page, app) {
@@ -26,7 +28,7 @@ test('cabinet switching, exact single booking, reload, and returning to the solo
   await page.locator('[data-slot-spin]').evaluate(button => { button.click(); button.click(); });
   await expect.poll(async () => (await saved(page))?.machines['lucky-sevens'].spins).toBe(1);
   await expect(page.locator('.slot-reels')).not.toHaveClass(/is-rolling/);
-  await page.screenshot({path:info.outputPath('lucky-sevens.png')});
+  await shot(page,info,'slot-arcade-lucky-sevens');
   const first = await saved(page);
   const result = first.histories['lucky-sevens'][0];
   expect(first.machines['lucky-sevens'].balance).toBe(1000 - result.bet + result.total);
@@ -42,7 +44,7 @@ test('cabinet switching, exact single booking, reload, and returning to the solo
   await page.locator('[data-slot-spin]').press('Space');
   await expect.poll(async () => (await saved(page)).machines['neon-nights'].spins).toBe(1);
   await expect(page.locator('.slot-reels')).not.toHaveClass(/is-rolling/);
-  await page.screenshot({path:info.outputPath('neon-nights.png')});
+  await shot(page,info,'slot-arcade-neon-nights');
   const neon = await saved(page);
   expect(neon.machines['neon-nights'].balance).toBe(950 + neon.histories['neon-nights'][0].total);
 
@@ -51,7 +53,7 @@ test('cabinet switching, exact single booking, reload, and returning to the solo
   await page.locator('[data-slot-spin]').press('Space');
   await expect.poll(async () => (await saved(page)).machines['dragons-fortune'].spins).toBe(1);
   await expect(page.locator('.slot-reels')).not.toHaveClass(/is-rolling/);
-  await page.screenshot({path:info.outputPath('dragons-fortune.png')});
+  await shot(page,info,'slot-arcade-dragons-fortune');
   await page.locator('.slot-header a').click();
   await expect(page.locator('[data-solo-start="slot-arcade"]')).toHaveText('Fortsetzen');
   await page.locator('[data-solo-start="slot-arcade"]').click();
@@ -90,7 +92,7 @@ test('slots respect the central mixer, hidden tab and navigation without replayi
     window.__soundLog = [];
     const set = window.setTimeout.bind(window);
     window.setTimeout = (fn, delay, ...args) => set(fn,
-      window.holdSlotFinish && delay === 480 && new Error().stack?.includes('/singleplayer/slots-runtime.js') ? 30000 : delay, ...args);
+      window.holdSlotFinish && delay === 860 && new Error().stack?.includes('/singleplayer/slots-runtime.js') ? 30000 : delay, ...args);
   });
   await hostRoom(page, app, 'poker', { sit: false });
   await page.locator('[data-home="open"]').click();

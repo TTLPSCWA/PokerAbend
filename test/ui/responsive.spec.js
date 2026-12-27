@@ -224,13 +224,14 @@ test('B24 Solo 2048: Spielfeld bleibt quadratisch und der Spielstand bleibt erha
   await page.evaluate(() => { location.hash = '#solo/2048'; });
   await page.locator('[data-setup] button[type=submit]').click();
   await expect(page.locator('.zz-tile')).toHaveCount(2);
-  const saved = () => page.evaluate(() => localStorage.getItem('poker:singleplayer:2048'));
+  // Die Uhr läuft weiter und wird mitgespeichert, alles andere muss gleich bleiben
+  const saved = () => page.evaluate(() => { const { elapsedMs, ...state } = JSON.parse(localStorage.getItem('poker:singleplayer:2048')).state; return state; });
   const before = await saved();
   await sweep(page, '2048', async (vp) => {
     const b = await page.locator('.zz-grid').boundingBox();
     expect(Math.abs(b.width - b.height), `2048 quadratisch @ ${vp.key}`).toBeLessThan(2);
   });
-  expect(await saved()).toBe(before);
+  expect(await saved()).toEqual(before);
 });
 
 test('B24 Tastatur und Touch: Aktionsleiste ist in kleinen Viewports erreichbar und bedienbar', async ({ page, app }, info) => {

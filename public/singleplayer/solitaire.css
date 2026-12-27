@@ -1,0 +1,57 @@
+/* Solitär: fünf Tische. Alle Kartenmaße hängen an der Tischbreite, --w ist eine Kartenbreite */
+.singleplayer.solo-solitaire { --sp-ink:#eef4ec; --sp-muted:#bfcdc2; --lg-accent:#f0cd7c; background:#16261ff7; }
+.solo-solitaire .lg-fit { display:none; }
+.sol-table { --felt:#1f6148; --deep:#0f3829; --line:#d9bd74; --back:#8c2f39; --gap:clamp(4px,1.4cqw,14px); --fan:.27; --cap:3.1; position:relative; overflow:hidden; container-type:inline-size; width:min(100%,960px,max(520px,118vh)); margin:auto; border-radius:18px; border:6px solid #6b4326; background:radial-gradient(110% 90% at 50% 20%,var(--felt),var(--deep)); box-shadow:inset 0 0 0 2px #0006,0 14px 30px #0006; user-select:none; }
+.sol-table[data-look=library] { --felt:#6b2f2b; --deep:#331415; --line:#e0b684; --back:#264a63; border-color:#3f2817; }
+.sol-table[data-look=garden] { --felt:#4e8a83; --deep:#1f4a4a; --line:#e6f2d4; --back:#3b7042; border-color:#d7dccb; }
+.sol-table[data-look=train] { --felt:#2b3f6d; --deep:#111a35; --line:#c9d3f5; --back:#453a7a; border-color:#7a5a38; }
+.sol-table[data-look=tower] { --felt:#55524d; --deep:#211f1e; --line:#e3a05e; --back:#8a4d22; border-color:#a2632f; }
+.sol-top,.sol-cols { --w:calc((100cqw - 2*var(--pad) - 6*var(--gap))/7); --h:calc(var(--w)*1.4); --pad:var(--gap); position:relative; display:grid; grid-template-columns:repeat(7,var(--w)); gap:var(--gap); padding:var(--pad); }
+.sol-cols { padding-top:4px; align-items:start; min-height:calc(var(--h)*2.4); }
+.sol-top { min-height:calc(var(--h) + 2*var(--pad)); }
+.sol-defs { position:absolute; width:0; height:0; }
+.sol-art { position:absolute; left:8%; top:36%; width:84%; fill:none; stroke:var(--line); stroke-width:1.6; stroke-linecap:round; opacity:.2; pointer-events:none; }
+.solo-solitaire .sol-card,.solo-solitaire .sol-slot { position:relative; display:block; width:var(--w); height:var(--h); min-width:0; min-height:0; padding:0; margin:0; border-radius:clamp(5px,1cqw,10px); box-sizing:border-box; }
+.solo-solitaire .sol-card { --ink:#1c2230; border:1px solid #2b241c66; background:#fffdf6; color:var(--ink); box-shadow:0 1px 2px #0007; }
+.solo-solitaire .sol-card.red { --ink:#b3202c; }
+.sol-card[data-cell]:not(.sol-stock) { cursor:grab; touch-action:none; }
+.solo-solitaire .sol-slot { display:grid; place-items:center; border:2px dashed color-mix(in srgb,var(--line) 60%,transparent); background:#0002; color:var(--line); font-size:clamp(18px,3.4cqw,34px); }
+.sol-slot .sol-sign { width:44%; opacity:.75; }
+.solo-solitaire .sol-card.down { border:3px solid #fff8ea; background:var(--back); }
+.sol-pattern { position:absolute; inset:0; border-radius:inherit; background:repeating-linear-gradient(45deg,#fff3 0 2px,#0000 2px 9px),repeating-linear-gradient(-45deg,#fff3 0 2px,#0000 2px 9px); }
+[data-back=waves] .sol-pattern { background:radial-gradient(circle at 50% 100%,#0000 38%,#ffffff57 40% 46%,#0000 48%) 0 0/16px 10px; }
+[data-back=stars] .sol-pattern { background:radial-gradient(circle,#fff 0 1.3px,#0000 1.8px) 0 0/17px 17px,radial-gradient(circle,#ffe9a8 0 2px,#0000 2.6px) 8px 9px/17px 17px; }
+[data-back=leaves] .sol-pattern { background:radial-gradient(ellipse 3px 7px at 30% 50%,#ffffff70 95%,#0000) 0 0/16px 18px,radial-gradient(ellipse 7px 3px at 70% 40%,#ffffff45 95%,#0000) 0 0/16px 18px; }
+.sol-stock b { position:absolute; left:50%; bottom:6%; transform:translateX(-50%); padding:1px 8px; border-radius:20px; background:#101418; color:#fff; font-size:clamp(12px,1.9cqw,17px); }
+.sol-waste { grid-column:span 2; position:relative; }
+.solo-solitaire .sol-waste .sol-card { position:absolute; left:calc(var(--i)*var(--w)*.46); top:0; }
+.sol-col { position:relative; --up:min(var(--fan),(var(--cap) - var(--downs,0)*.1)/var(--ups,1)); height:calc(var(--h)*(1 + var(--downs,0)*.1 + var(--last,0)*var(--up))); }
+.solo-solitaire .sol-col .sol-card { position:absolute; left:0; top:calc(var(--h)*(var(--d)*.1 + var(--u)*var(--up))); }
+.sol-ix { position:absolute; left:7%; top:3%; display:flex; align-items:center; gap:.12em; font:750 clamp(18px,3cqw,28px)/1 'Palatino Linotype',Palatino,'Times New Roman',serif; letter-spacing:-.04em; }
+.sol-ix .sol-sign { width:.72em; }
+.sol-sign { display:block; }
+.sol-middle { position:absolute; inset:16% 0 0; width:100%; height:81%; }
+.sol-big { display:none; position:absolute; left:50%; bottom:7%; width:56%; transform:translateX(-50%); }
+[data-face=bold] .sol-middle { display:none; }
+[data-face=bold] .sol-big { display:block; }
+[data-face=bold] .sol-ix { font:850 clamp(21px,4.1cqw,40px)/1 system-ui,sans-serif; }
+[data-face=bold] .sol-card[data-suit-sign=d] { --ink:#c25400; background:#fff5e6; }
+[data-face=bold] .sol-card[data-suit-sign=h] { background:#fff0f0; }
+[data-face=bold] .sol-card[data-suit-sign=c] { --ink:#0d6b45; background:#effaf2; }
+.solo-solitaire .sol-table .picked { outline:3px solid #ffdf7a; outline-offset:-1px; background:#fff5cf; }
+.solo-solitaire .sol-table .legal { box-shadow:0 0 0 3px #7dffc0,0 0 16px #7dffc0; }
+.solo-solitaire .sol-table .tip-cell { box-shadow:0 0 0 4px #ffe25c,0 0 14px #ffe25c; }
+.solo-solitaire .sol-table button:focus-visible { outline:3px solid #fff; outline-offset:-3px; box-shadow:0 0 0 3px #14202b; }
+.sol-table .lifted { opacity:.18; }
+.sol-float { position:fixed; z-index:80; pointer-events:none; filter:drop-shadow(0 14px 12px #0009); }
+.solo-solitaire .sol-float .sol-card,.solo-solitaire .sol-jump { position:absolute; }
+.sol-jump { pointer-events:none; z-index:70; }
+.sol-style { display:grid; gap:10px; }
+.sol-style label { display:grid; gap:6px; }
+.sol-open { display:flex; justify-content:center; gap:2px; max-width:100%; }
+.sol-open i { min-width:13px; padding:2px 1px; border-radius:3px; background:#fffdf6; color:#1c2230; font:700 11px/1.2 system-ui,sans-serif; text-align:center; }
+.sol-open .red { color:#b3202c; }
+.solo-solitaire .cp-levels { grid-template-columns:repeat(auto-fill,minmax(124px,1fr)); }
+@container(max-width:520px) { .sol-middle { display:none; }.sol-big { display:block; }.sol-top,.sol-cols { --gap:3px; --pad:1px; --h:calc(var(--w)*1.52); --fan:.34; --cap:4; padding-block:4px; }.solo-solitaire .sol-card.down { border-width:2px; } }
+@media(max-width:600px) { .sol-table { border-width:1px; border-radius:10px; } }
+@media(min-width:821px) { .solo-solitaire .lg-layout { grid-template-columns:minmax(0,960px) minmax(230px,1fr); grid-template-areas:'board tools' 'board help'; grid-template-rows:auto 1fr; } }

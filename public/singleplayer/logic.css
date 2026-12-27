@@ -23,11 +23,12 @@
 .lg-resume span { color:var(--sp-muted); }
 .lg-training { margin:0; }
 .lg-columns { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:clamp(18px,3vw,36px); align-items:start; }
-.lg-side { display:grid; gap:18px; }
-.lg-card { display:grid; gap:12px; border:1px solid var(--lg-line); border-radius:14px; background:var(--lg-panel); padding:16px; }
+.lg-side { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+.lg-card { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; border:1px solid var(--lg-line); border-radius:14px; background:var(--lg-panel); padding:16px; }
+.lg-card select { max-width:100%; }
 .lg-card h2,.lg-card p,.lg-help h2,.lg-help p { margin:0; }
 .lg-card p { color:var(--sp-muted); font-size:14px; line-height:1.5; }
-.lg-card label { display:grid; gap:6px; }
+.lg-card label { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; }
 .lg-challenge { display:flex; align-items:center; gap:10px; min-height:52px; padding:8px 14px; text-align:left; color:var(--sp-ink); background:#0003; border:1px solid var(--lg-line); border-radius:10px; }
 .lg-challenge span:first-of-type { margin-right:auto; color:var(--sp-muted); }
 

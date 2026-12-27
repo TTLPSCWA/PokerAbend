@@ -1880,8 +1880,8 @@ Object.assign(window.EN, {
   '60 Level in sechs Landschaften, alle ohne Raten lösbar, mit Hinweisen, die den Schluss erklären.': '60 levels in six landscapes, all solvable without guessing, with hints that explain the reasoning.',
   'Über 100 eigene Pixelbilder von 5×5 bis 15×15, alle ohne Raten lösbar, mit erklärenden Hinweisen und Galerie.': 'Over 100 original pixel pictures from 5×5 to 15×15, all solvable without guessing, with explaining hints and a gallery.',
   '100 eigene Lager in fünf Welten: Kisten schieben, vorausplanen, und ein Denkanstoß hilft weiter.': '100 original warehouses in five worlds: push crates, plan ahead, and a nudge helps when you are stuck.',
-  'Setze drei Formen aufs Raster, räume volle Reihen und Spalten ab und halte das Feld frei.': 'Place three shapes on the grid, clear full rows and columns and keep the board free.',
-  'Klassisches Klondike mit einer oder drei Karten, Rückgängig, Tipp und automatischem Ablegen.': 'Classic Klondike with one or three cards, undo, hints and automatic moves to the foundations.',
+  '50 Aufgaben in fünf Werkstätten: Formen ziehen, Reihen räumen, Kristalle holen. Dazu ein Endlosspiel.': '50 challenges in five workshops: drag shapes, clear lines, collect crystals. Plus an endless game.',
+  'Klondike an fünf Tischen: 50 nachweislich lösbare Verteilungen und freies Spiel mit einer oder drei Karten.': 'Klondike at five tables: 50 deals proven to be solvable, plus free play with one or three cards.',
   '30 Aufbauten auf drei Tischen, alle am Anfang lösbar. Räume Paare ab, Lage für Lage.': '30 layouts on three tables, all solvable at the start. Clear pairs, layer by layer.',
   '150 Level in sechs Gärten: Pflanzen tauschen, Spezialpflanzen züchten, Steine und Ranken lösen.': '150 levels in six gardens: swap plants, grow special ones, clear stones and vines.',
   'Scotland Yard, Hex & Würfelduell': 'Scotland Yard, Hex & Dice Duel',
@@ -2100,7 +2100,7 @@ Object.assign(window.EN, {
 });
 Object.assign(window.EN, {
   // Spielekatalog
-  'Drei eigenständige Spielautomaten mit kostenlosen Spielchips, Gewinnlinien und Freispielen.': 'Three distinct slot cabinets with free play chips, paylines and free spins.',
+  'Drei Automaten mit eigener Bauart, drehenden Walzen und Freispielen. Nur kostenlose Spielchips ohne Geldwert.': 'Three cabinets of their own design with spinning reels and free spins. Free play chips only, no monetary value.',
   'Kleine Wette': 'Small bet',
   'Große Wette': 'Big bet',
 });

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as bp from '../public/singleplayer/blockpuzzle-logic.js';
 import * as sol from '../public/singleplayer/solitaire-logic.js';
+import {run} from '../public/singleplayer/solitaire-solver.js';
 import * as mj from '../public/singleplayer/mahjong-logic.js';
 import * as m3 from '../public/singleplayer/match3-logic.js';
 import * as saves from '../public/singleplayer/storage.js';
@@ -39,10 +40,10 @@ test('Block-Puzzle: Setzen prüft Rand und Belegung, räumt Reihe und Spalte gle
 test('Block-Puzzle: nach drei gesetzten Formen kommen drei neue, Rückgängig stellt alles genau wieder her',()=>{
   const s=bp.create({seed:5}),before=clone(s);
   assert.equal(bp.undo(s),false);
-  for(let i=0;i<3;i++){const h=bp.hint(s);assert.ok(h);assert.ok(bp.place(s,h.piece,h.row,h.col));}
+  for(let i=0;i<3;i++){const h=bp.plan(s,4);assert.ok(h);assert.ok(bp.place(s,h.piece,h.row,h.col));}
   assert.ok(s.pieces.every(p=>p!==null),'neue Formen');assert.equal(s.history.length,3);
   assert.ok(bp.undo(s)&&bp.undo(s)&&bp.undo(s));
-  const after=clone(s);delete after.history;delete before.history;delete after.lastCleared;delete before.lastCleared;assert.deepEqual(after,before);
+  assert.equal(s.undone,3);const after=clone(s);after.undone=0;for(const k of ['history','lastCleared']){delete after[k];delete before[k];}assert.deepEqual(after,before);
 });
 test('Block-Puzzle: Ende nur, wenn keine angebotene Form mehr passt',()=>{
   const s=bp.create({difficulty:'hard',seed:4}),n=bp.size(s);
@@ -52,40 +53,16 @@ test('Block-Puzzle: Ende nur, wenn keine angebotene Form mehr passt',()=>{
   assert.equal(s.status==='lost'||s.pieces.some(p=>p!==null),true);
   const t=bp.create({seed:8});t.pieces=[9,9,9];t.grid=Array(100).fill(1);t.grid[0]=0;
   const u=bp.restore(clone({...t,status:'playing'}));assert.equal(u,null,'ein Stand ohne möglichen Zug darf nicht „läuft“ heißen');
-  let g=0;const r=bp.create({seed:11});while(r.status==='playing'&&g++<2000){const h=bp.hint(r);if(!h)break;bp.place(r,h.piece,h.row,h.col);}
+  const r=bp.create({seed:11}),spot=()=>{for(let i=0;i<3;i++)if(r.pieces[i]!==null)for(let q=0;q<100;q++)if(bp.canPlace(r,r.pieces[i],Math.floor(q/10),q%10))return [i,Math.floor(q/10),q%10];}; // immer das erste freie Feld: Das Brett läuft voll
+  for(let g=0;r.status==='playing'&&g<2000;g++)assert.ok(bp.place(r,...spot()));
   assert.equal(r.status,'lost');assert.ok(r.score>0);assert.ok(!r.pieces.some(p=>p!==null&&bp.fitsAnywhere(r,p)));
 });
 
-test('Block-Puzzle: hint matches the best real placement and leaves the saved game untouched', () => {
-  for (const difficulty of Object.keys(bp.DIFFICULTIES)) {
-    const s = bp.create({ difficulty, seed: 9 });
-    const n = bp.size(s);
-    s.pieces = [0, 0, null];
-    s.combo = 3;
-    for (let col = 1; col < n; col++) s.grid[col] = 1;
-    for (let row = 1; row < n; row++) s.grid[row * n] = 1;
-    s.history = Array.from({ length: bp.HISTORY }, () => ({
-      grid: s.grid.slice(), pieces: s.pieces.slice(), score: s.score, combo: s.combo, placed: s.placed, seed: s.seed,
-    }));
-    const before = structuredClone(s);
-    for (const state of [s, { ...s, pieces: [null, 9, null] }]) {
-      let best = null, most = -Infinity;
-      for (let piece = 0; piece < state.pieces.length; piece++) {
-        for (let row = 0; row < n; row++) {
-          for (let col = 0; col < n; col++) {
-            const trial = structuredClone(state);
-            if (bp.place(trial, piece, row, col) && trial.score > most) {
-              most = trial.score;
-              best = { piece, row, col };
-            }
-          }
-        }
-      }
-      assert.deepEqual(bp.hint(state), best);
-    }
-    assert.deepEqual(bp.hint(s), { piece: 0, row: 0, col: 0 }, 'preserves tie order');
-    assert.deepEqual(s, before);
-    assert.equal(bp.hint({ ...s, paused: true }), null);
+test('Block-Puzzle: Der Hinweis nennt einen erlaubten Zug, nimmt eine offene Räumung mit und verändert das Brett nicht',()=>{
+  for(const difficulty of Object.keys(bp.DIFFICULTIES)){
+    const s=bp.create({difficulty,seed:9}),n=bp.size(s);s.pieces=[0,0,null];for(let c=1;c<n;c++)s.grid[c]=1;for(let r=1;r<n;r++)s.grid[r*n]=1;
+    const before=clone(s);assert.deepEqual(bp.plan(s),{piece:0,row:0,col:0,lines:2,gems:0,stones:0});assert.deepEqual(clone(s),before);
+    assert.equal(bp.hint(s),'new');assert.deepEqual(s.grid,before.grid);assert.equal(s.placed,0);assert.equal(bp.hint({...s,paused:true}),false);
   }
 });
 
@@ -140,9 +117,9 @@ test('Solitär: automatisches Ablegen – nur wenn alles offen und der Vorrat le
 });
 test('Solitär: Hilfe nennt nur erlaubte Züge; ein Spiel mit Hilfe bleibt gültig und speicherbar',()=>{
   for(let seed=1;seed<=10;seed++){
-    const s=sol.create({difficulty:'easy',seed});let g=0;
+    const s=sol.create({difficulty:'easy',seed});let g=0,way=null;
     while(s.status==='playing'&&g++<300){
-      const h=sol.hint(s);if(!h)break;
+      const h=(way??=run(sol.search(s))||[]).shift();if(!h)break;
       if(h.draw)assert.ok(sol.draw(s));else{assert.ok(sol.canMove(s,h.from,h.to));assert.ok(sol.move(s,h.from,h.to));}
       assert.equal([...s.stock,...s.waste,...s.tableau.flat().map(e=>e.c),...s.foundations.flat()].length,52,'keine Karte geht verloren');
     }
@@ -165,7 +142,7 @@ test('Alle vier: Speichern und Wiederherstellen ist verlustfrei, Pause bleibt, d
   for(const [id,engine] of Object.entries(engines)){
     assert.ok(saves.IDS.includes(id));
     const s=engine.create({difficulty:'normal',seed:21});
-    if(id==='block-puzzle'){const h=bp.hint(s);bp.place(s,h.piece,h.row,h.col);}else if(id==='solitaire')sol.draw(s);else if(id==='mahjong-solitaire')mj.press(s,mj.pairs(s)[0][0]);else m3.swap(s,...m3.validSwaps(s)[0]);
+    if(id==='block-puzzle'){const h=bp.plan(s,4);bp.place(s,h.piece,h.row,h.col);}else if(id==='solitaire')sol.draw(s);else if(id==='mahjong-solitaire')mj.press(s,mj.pairs(s)[0][0]);else m3.swap(s,...m3.validSwaps(s)[0]);
     s.paused=true;
     assert.equal(saves.save(storage,id,s),true);
     const back=saves.load(storage,id,engine.restore);assert.equal(back.status,'saved');assert.equal(back.state.paused,true,'wird pausiert fortgesetzt');

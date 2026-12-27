@@ -1,4 +1,3 @@
-import { extent, size } from '../../public/singleplayer/blockpuzzle-logic.js';
 import { contrastProblems } from './a11y-measure.js';
 import {test,expect,login} from './release-helpers.js';
 import { fitsWidth } from './screens.js';
@@ -40,77 +39,35 @@ test('Release regression: the unranked notice does not cover the UNO table headi
 test('Release regression: enlarged phone boards retain horizontal position when selecting and editing cells', async ({ page, app }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, app);
-  const touch = Boolean(info.project.use.hasTouch);
-
-  for (const id of ['sudoku', 'block-puzzle']) await test.step(id, async () => {
-    await page.evaluate(game => { location.hash = '#solo/' + game; }, id);
-    const game = page.locator('[data-solo="' + id + '"]');
-    await expect(game).toBeVisible();
-    const sudoku = id === 'sudoku';
-    if (!sudoku) await game.locator('[name=difficulty]').selectOption('hard');
-    await game.locator('[data-setup] button[type=submit]').click();
-    const save = () => page.evaluate(gameId => JSON.parse(localStorage.getItem('poker:singleplayer:' + gameId)).state, id);
-    const state = await save();
-    const cell = sudoku
-      ? state.givens.findIndex((value, i) => !value && i % 9 >= 7)
-      : size(state) - extent(state.pieces[0]).cols;
-    expect(cell).toBeGreaterThan(0);
-    const boardSelector = sudoku ? '.sp-board-wrap' : '.solo-scroll';
-    const cellSelector = boardSelector + ' [data-cell="' + cell + '"]';
-    const target = game.locator(cellSelector);
-    const piece = game.locator('[data-piece="0"]');
-
-    if (!sudoku) {
-      await piece.click();
-      await expect(piece).toHaveAttribute('aria-pressed', 'true');
-      // Off the board: scrolling it under the pointer would redraw the preview in the middle of the measurement. click() leaves a mouse there, on phones too.
-      await page.mouse.move(2, 2);
-    }
-    await target.scrollIntoViewIfNeeded();
-    // Measured from the game, which stays: every redraw replaces the board, and one that is already gone always reports 0.
-    const offset = await game.evaluate((root, selector) => {
-      const board = root.querySelector(selector);
-      board.scrollLeft = board.scrollWidth;
-      return board.scrollLeft;
-    }, boardSelector);
-    expect(offset).toBeGreaterThan(0);
-
-    async function visiblePoint() {
-      const point = await game.evaluate((root, selector) => {
-        const el = root.querySelector(selector), box = el.getBoundingClientRect();
-        const x = box.x + box.width / 2, y = box.y + box.height / 2;
-        return { x, y, onTop: el.contains(document.elementFromPoint(x, y)) };
-      }, cellSelector);
-      expect(point.onTop).toBe(true);
-      return point;
-    }
-    const assertOffset = async () => expect(await game.evaluate((root, selector) => root.querySelector(selector).scrollLeft, boardSelector)).toBe(offset);
-    const clickCell = async () => {
-      const { x, y } = await visiblePoint();
-      if (touch) await page.touchscreen.tap(x, y);
-      else await page.mouse.click(x, y);
-    };
-
-    if (sudoku) {
-      await clickCell();
-      await expect(target).toHaveAttribute('aria-selected', 'true');
-      await assertOffset();
-      await page.keyboard.press('1');
-      expect((await save()).values[cell]).toBe(1);
-    } else {
-      // Hover creates a new board before the mouse can place the shape.
-      // Touch shows the same preview on the first tap.
-      if (touch) await clickCell();
-      else {
-        const { x, y } = await visiblePoint();
-        await page.mouse.move(x, y);
-      }
-      await expect(target).toHaveAttribute('tabindex', '0');
-      await assertOffset();
-      await clickCell();
-      expect((await save()).placed).toBe(state.placed + 1);
-    }
-    await assertOffset();
-    expect(await fitsWidth(page)).toBe(true);
-  });
+  await page.evaluate(() => { location.hash = '#solo/sudoku'; });
+  const game = page.locator('[data-solo="sudoku"]');
+  await expect(game).toBeVisible();
+  await game.locator('[data-setup] button[type=submit]').click();
+  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('poker:singleplayer:sudoku')).state);
+  const cell = (await save()).givens.findIndex((value, i) => !value && i % 9 >= 7);
+  expect(cell).toBeGreaterThan(0);
+  const boardSelector = '.sp-board-wrap', cellSelector = boardSelector + ' [data-cell="' + cell + '"]';
+  const target = game.locator(cellSelector);
+  await target.scrollIntoViewIfNeeded();
+  // Measured from the game, which stays: every redraw replaces the board, and one that is already gone always reports 0.
+  const offset = await game.evaluate((root, selector) => {
+    const board = root.querySelector(selector);
+    board.scrollLeft = board.scrollWidth;
+    return board.scrollLeft;
+  }, boardSelector);
+  expect(offset).toBeGreaterThan(0);
+  const assertOffset = async () => expect(await game.evaluate((root, selector) => root.querySelector(selector).scrollLeft, boardSelector)).toBe(offset);
+  const { x, y, onTop } = await game.evaluate((root, selector) => {
+    const el = root.querySelector(selector), box = el.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    return { x, y, onTop: el.contains(document.elementFromPoint(x, y)) };
+  }, cellSelector);
+  expect(onTop).toBe(true);
+  if (info.project.use.hasTouch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await expect(target).toHaveAttribute('aria-selected', 'true');
+  await assertOffset();
+  await page.keyboard.press('1');
+  expect((await save()).values[cell]).toBe(1);
+  await assertOffset();
+  expect(await fitsWidth(page)).toBe(true);
 });

@@ -111,6 +111,8 @@ ${view.noHelp?'':`<label class="sp-check lg-training"><input type="checkbox" dat
     next:()=>startLevel(nextOpen(chapterOf(currentLevel()).levels,progress.levels,state.level)),retry:()=>{draft.training=state.training;const level=currentLevel();if(level)startLevel(level);else open(view.again(state));},
     hint:()=>think('hint'),explain:()=>help(engine.explain),reveal:()=>think('reveal'),undo:()=>change(()=>engine.undo(state)),
   };
+  // Eigene Zeigergesten der Ansicht, zum Beispiel Ziehen und Ablegen. drop() verhindert, dass das Loslassen noch als Klick zählt.
+  view.bind?.({root,on,change,state:()=>state,playing,drop:()=>{strokeEnd=performance.now()-540;}});
   on(root,'submit',(event)=>{if(!event.target.matches('[data-setup]'))return;event.preventDefault();const seed=crypto.getRandomValues(new Uint32Array(1))[0],plan=view.free(Object.fromEntries(new FormData(event.target)),seed,training());find(plan.run,plan.build);});
   on(root,'change',(event)=>{
     const t=event.target;if(t.matches('[data-training]'))draft.training=t.checked;
@@ -120,7 +122,7 @@ ${view.noHelp?'':`<label class="sp-check lg-training"><input type="checkbox" dat
     else if(state&&!setup&&view.changed?.(state,t)){persist();render();}
   });
   on(root,'click',(event)=>{
-    const t=event.target.closest('button');if(!t||t.disabled||!root.contains(t)||performance.now()-tapped<500&&(t.dataset.dir||t.dataset.cell===heldCell))return;press(t);
+    const t=event.target.closest('button,[data-cell]');if(!t||t.disabled||!root.contains(t)||performance.now()-tapped<500&&(t.dataset.dir||t.dataset.cell===heldCell))return;press(t);
   });
   function press(t){
     const {action,chapter,level,challenge,cell}=t.dataset;

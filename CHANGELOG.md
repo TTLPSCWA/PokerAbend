@@ -2,6 +2,16 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.47.0 – 27. Dezember 2026
+
+- **Block-Puzzle mit 50 Aufgaben:** Fünf Werkstätten aus Holz, Fliesen, Glas, Stein und Metall. Du räumst Reihen, sammelst Kristalle, zerlegst Steine oder räumst mehrere Reihen zugleich. Das Endlosspiel bleibt.
+- **Formen ziehen:** Beim Ziehen schwebt die Form über dem Finger, rastet ein und zeigt, welche Reihen verschwinden. Antippen und Tastatur gehen weiterhin.
+- **Solitär mit 50 Verteilungen:** Alle sind nachweislich lösbar. Fünf Tische bringen eigene Regeln mit, etwa eine Zuggrenze oder nur einen Durchgang durch den Vorrat.
+- **Neue Karten:** Eigene Bildkarten, vier Rückseiten und auf Wunsch vier Farben. Du ziehst Karten oder tippst sie an, erlaubte Plätze leuchten.
+- **Slot-Arcade mit neuem Aussehen:** Jeder Automat hat sein eigenes Gehäuse, die Walzen drehen sich wirklich, und Gewinnlinien sind klar zu sehen. Gewinnchancen und Regeln sind unverändert, Spielchips bleiben kostenlos.
+- **Hinweise mit Budget:** Block-Puzzle und Solitär zeigen erst, wo es weitergeht, und erklären dann, warum. In beiden gibt es Medaillen.
+- **Angefangene Spiele** gehen weiter, Bestwerte bleiben.
+
 ## 3.46.0 – 27. Dezember 2026
 
 - **2048 mit 30 Aufgaben:** Ziele wie zwei 64er zugleich, schmale und große Raster, Steine, die liegen bleiben. Frei spielst du auf vier Rastergrößen und in vier Farbwelten.
