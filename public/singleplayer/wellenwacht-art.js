@@ -1,6 +1,6 @@
 // Darstellung von Wellenwacht auf Canvas 2D. Liest den Spielstand nur: Geschosse und Funken sind Schmuck, Treffer entscheidet allein der Spielkern.
 import {MAPS,TOWERS,ENEMIES,position,route,flight,statsOf,towerStats,placement} from './wellenwacht-logic.js';
-import {paintTerrain,WORLDS} from './wellenwacht-terrain.js';
+import {paintTerrain} from './wellenwacht-terrain.js';
 const TAU=Math.PI*2,at=(m,i)=>[i%m.width+.5,Math.floor(i/m.width)+.5];
 const dot=(c,x,y,r,fill,ry=r)=>{c.fillStyle=fill;c.beginPath();c.ellipse(x,y,r,ry,0,0,TAU);c.fill();};
 function poly(c,points,fill,stroke,width=.035){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
@@ -135,4 +135,3 @@ export function paintThumb(canvas){
   else if(turret)fit(canvas,1.3,1.35,(c)=>{c.translate(.62,.82);drawTower(c,{kind:turret,level:+step,branch:canvas.dataset.fork},{angle:-Math.PI/2});});
   else if(foe){const n=ENEMIES[foe].boss?1.9:.95;fit(canvas,n,n,(c)=>{c.translate(n/2,n/2);drawEnemy(c,foe,{phase:1});});}
 }
-export const worldColor=(map)=>WORLDS[MAPS[map].theme].ground[0];

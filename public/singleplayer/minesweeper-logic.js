@@ -1,7 +1,7 @@
 // Minesweeper: 60 feste Felder ohne Raten, freies Spiel mit oder ohne Garantie, Hinweise mit Begründung
 import {base,validBase,restoreBase,playable,clock,array,indices,integer} from './puzzle-base.js';
 import {rng,shuffle} from './random.js';
-import {ask,reveal as spend,restoreHelp,medal as helpMedal} from './hints.js';
+import {ask,reveal as spend,trial,restoreHelp,medal as helpMedal} from './hints.js';
 import {around,step,solve,TECHS} from './minesweeper-solver.js';
 import {ROWS,holes} from './minesweeper-levels.js';
 export const DIFFICULTIES={easy:{w:8,h:8,mines:10},normal:{w:12,h:12,mines:22},hard:{w:16,h:16,mines:45}};
@@ -48,7 +48,7 @@ export function chord(s,i){
 }
 export const press=(s,i)=>s.opened[i]?chord(s,i):reveal(s,i);
 const find=(s)=>{if(!s.started)return null;const f=field(s),num=numbers(s);return step({...f,opened:s.opened,num:(i)=>num[i],mines:f.mines});};
-export const hint=(s)=>playable(s)?ask(s,limits(s),{find:()=>find(s),settled:settled(s)}):false;
+export const hint=(s)=>playable(s)?ask(s,limits(s),{find:()=>find(s),settled:settled(s),wins:(t)=>trial(s,(c)=>{for(const i of t.safe)if(!c.opened[i])reveal(c,i);})}):false;
 export function explain(s){if(!playable(s)||!s.tip||s.tip.stage!==1)return false;s.tip.stage=2;return true;}
 export function revealSafe(s){return playable(s)?spend(s,limits(s),()=>{const t=s.tip||find(s),i=t?.safe.find((j)=>!s.opened[j]);if(i===undefined)return false;s.flags[i]=false;s.selected=i;dig(s,i);finish(s);return true;}):false;}
 // Gold ohne Hilfe und in der Goldzeit, langsamer höchstens Silber

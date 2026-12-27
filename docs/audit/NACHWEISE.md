@@ -1025,3 +1025,32 @@ Die vier neuen Regressionen scheiterten am Vorgänger in den vorgesehenen Zustä
 - **QC-F-1286 und QC-F-1287, Tests.** Der Sprachscanner wertet auf Windows dieselben relativen Importpfade aus wie in der CI. Die Prüfungen der Workflow-Struktur und der Spielanleitungen behandeln CRLF und LF gleich.
 - **Lokal.** 2.901 Schnelltests bestanden, zwei plattformbedingt vorgesehene Auslassungen. Der erweiterte Störungslauf (`DISTURB_RUNS=8`, `DISTURB_SEED=412`) mit Bot-, Timer-, Privatsphäre- und Ergebnisprüfungen bestand mit 240 Fällen für 96 Spielgruppen. Die originalen 53 simulierten Bot-Partien, 68 Spieltests und 22 Browserfälle gelten weiterhin für den unveränderten Bot-Diff.
 - **Offen.** Main-Nachweis und vollständige CI für den neuen Commit sind separat auszuweisen. QC-F-1053 und QC-F-1247 brauchen eine eigene Sicherheitsfreigabe. Für QC-F-1103 ist der historische Timeout weiterhin ohne reproduzierte Ursache. Die produktive Journal-Aktivierung (QC-F-1145) bleibt eine Betreiberentscheidung.
+
+## QC-DISCORD-WARTUNG-01 und Abschluss der letzten vier Befunde (3.48.1)
+
+- **QC-F-1053 und QC-F-1247, Discord-Anmeldung.** Freigegeben war nur ein Umbau ohne Verhaltensänderung. `cookieLine` steht jetzt einmal in `server/security.js`, die Discord-Anmeldung und das Gast-Cookie nutzen es gemeinsam. Die ungenutzte Laufvariable und zwei nirgends importierte Exporte sind weg. Damit entfällt auch die Lint-Ausnahme für `server/auth-discord.js`.
+- **Nachweis.** `test/discord-cookies.test.js` hält jeden `Set-Cookie`-Header Zeichen für Zeichen fest: Start, Rücksprung, erneute Anmeldung, falscher Rücksprung, Abmelden, überall abmelden und Trennen, je über HTTP und hinter einem HTTPS-Proxy. Die Tests waren am unveränderten Code grün und sind es nach dem Umbau ohne Anpassung.
+- **Bewusst unverändert (QC-F-1247).** Die Aufteilung von `createDiscordAuth`, die Markierung in `sessionReference` und die Kopie einer unlesbaren Sitzungsdatei. Das beträfe Sitzungen und Kontobindung, ein Fehler im Verhalten ist nicht bekannt.
+- **QC-F-1103, Kniffel-Test.** Als derzeit nicht reproduzierbar geschlossen. `test/ui/machine-watch.js` und die Abschnittsmarken bleiben. Tritt die Verzögerung wieder auf, bekommt der Befund den Status `erneut-aufgetreten`.
+- **QC-F-1145, Bestenlisten-Journal.** Technisch fertig. Es bleibt ausgeschaltet, bis etwa 10.000 Runden oder 7 MB `leaderboard.json` erreicht sind. Vor dem Einschalten gehören eine Sicherung und ein Restore-Test dazu ([Ablauf](../betrieb.md#bestenliste-mit-journal-optional-seit-3360)).
+- **Deltaprüfung.** Die 56 Dateien, die sich mit 3.40.6 und 3.41.0 seit ihrer Prüfung geändert hatten oder neu waren, sind gegen `ff1b05f` nachgelesen. Kein neuer Befund. Vorbereitet war die Wartung als 3.41.1. Veröffentlicht ist sie nach erneuter Prüfung gegen 3.48.0 mit 3.48.1.
+
+## SINGLEPLAYER-FINAL-01 · Abnahme und Deltaprüfung der Einzelspiele (3.48.1)
+
+**Level.** `node scripts/solo-acceptance.mjs` hat alle 801 Level an ihrer Definition geprüft, ohne Auffälligkeit. 481 sind nachweislich lösbar, 320 mit Zufallsanteil statistisch geprüft. Zahlen je Spiel: [LEVEL-NACHWEIS.md](../solo-games/LEVEL-NACHWEIS.md).
+
+**Befunde, alle behoben:**
+
+- **QC-F-1288, kostenloser Prüfknopf.** Bei verbrauchtem Budget antwortete „Feld auflösen“ auf einen richtigen Eintrag anders als auf einen falschen. Durch Ausprobieren waren 100 von 120 Sudokus und alle 106 Nonogramme mit Silber zu lösen. Nach der Korrektur keines.
+- **QC-F-1289, Fehlerhinweis im Nonogramm.** Ein bezahlter Fehlerhinweis ließ sich weiter auf andere Felder anwenden. Er gilt jetzt nur für das genannte Feld.
+- **QC-F-1290, Siege nur mit Hilfe.** Einzelne kleine Level in Sokoban, Match-3 und Nonogramm gingen allein mit Hilfeknöpfen auf. Der gewinnende Schritt bleibt jetzt beim Spielenden, 5×5 hat ein kleineres Budget. `test/solo-help-budget.test.js` prüft alle Level mit Hilfe, bei Solitaire eine Stichprobe.
+- **QC-F-1291, Tageswechsel.** Über Mitternacht zeigte eine offene Seite weiter die Aufgaben von gestern.
+- **QC-F-1292, Sprache.** Ein Sprachwechsel am Tisch galt nicht als ungespeicherte Änderung. Nach sofortigem Neuladen gewann der alte Stand vom Server. Das war auch die Ursache des roten WebKit-Tests in Lauf #419.
+- **QC-F-1293, Ziehen.** In Browsern, die einen Größen-Container noch als Bezug für `position:fixed` nehmen, schwebten Karten und Formen rund 300 Pixel daneben. Nachgestellt in Chromium, Firefox und WebKit.
+- **QC-F-1294, abgeschwächte Tests.** Nach Lauf #419 waren sieben Zusicherungen beim Umbau auf die neuen Oberflächen schwächer geworden. Sie sind wieder da, etwa ruhende Maus nach dem Neuzeichnen, Pause mit Neuladen und die englischen Regeltexte.
+- **QC-F-1295, Journal-Test.** Ein Test wartete fest 20 Millisekunden und scheiterte unter Last (1 von 6 Läufen). Er wartet jetzt auf die Meldung, danach 14 von 14 Läufen grün. Das Journal selbst ist unverändert.
+- **QC-F-1296, toter Code.** Drei ungenutzte Exporte, eine überschriebene Stilzeile und eine nie erfüllte Bedingung sind weg. Der gleiche Stilblock für Levelkacheln stand in fünf Dateien und steht jetzt einmal in `logic.css`.
+
+**Ohne Befund:** Ereignishörer hängen alle an einem Abbruchsignal. Zeitgeber, Animationen und Größenbeobachter enden beim Verlassen. Der größte Spielstand hat 67.601 von erlaubten 250.000 Zeichen. Die Suche nach einem Minenfeld ohne Raten dauert höchstens 0,5 Sekunden.
+
+**SEC-SOCKET-01.** Lauf #414 gilt als Ersatznachweis. `server/socket-access.js` und `test/ui/sec-socket-01.spec.js` sind seit der geprüften Fassung bytegleich. Die ursprüngliche Testdatei mit ihren elf Fällen besteht unverändert gegen den heutigen Code, die umgebaute ebenfalls. Alle 41 Zusicherungen sind erhalten, eine kam dazu. Lauf #284 bleibt als roter Lauf dokumentiert, der Mau-Mau-Fehler daraus bleibt ein eigener offener Punkt.

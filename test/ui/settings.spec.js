@@ -159,3 +159,23 @@ test('Meine Daten: Export als JSON und Löschen mit Game-ID-Bestätigung', async
   await expect.poll(() => page.evaluate(() => Identity.gameId)).not.toBe(id);   // ein neuer Besuch bekommt ein neues Konto
   expect(await page.evaluate(() => localStorage.getItem('poker:settings'))).toBeNull();
 });
+
+test.describe(() => {
+test.use({ expectedErrors: /Failed to load resource/ });
+test('Sprachwechsel am Tisch und sofort neu geladen: Bricht die Übertragung ab, bleibt die Sprache und erreicht danach das Konto', async ({ page, app }) => {
+  await login(page, app);
+  const stored = () => page.evaluate(async () => (await (await fetch('/api/me/settings')).json()).settings.display);
+  // Am Konto liegen schon Einstellungen: Sie gewinnen beim Laden gegen alles, was nicht als ungesendet vermerkt ist
+  await page.evaluate(() => fetch('/api/me/settings', apiOptions('PUT', { display: { language: 'de', cardSize: 'large' } })));
+  await page.reload();
+  await expect.poll(async () => (await stored()).cardSize).toBe('large');
+  // Der erste Versuch kommt nie an, wie bei einem Neuladen mitten in der Übertragung
+  let cut = 0;
+  await page.route('**/api/me/settings', (route) => (route.request().method() === 'PUT' && !cut++ ? route.abort() : route.continue()));
+  await page.evaluate(() => I18n.select('en'));
+  await expect.poll(() => cut).toBe(1);
+  await page.reload();
+  await expect.poll(async () => (await stored()).language).toBe('en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+});

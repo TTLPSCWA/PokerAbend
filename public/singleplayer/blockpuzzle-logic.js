@@ -1,7 +1,7 @@
 // Block-Puzzle: drei angebotene Formen auf ein Raster setzen, volle Reihen und Spalten verschwinden. Formen werden nicht gedreht.
 import {base,validBase,restoreBase,playable,clock,integer} from './puzzle-base.js';
 import {next} from './random.js';
-import {ask,reveal as resolve,medal as helpMedal,restoreHelp} from './hints.js';
+import {ask,reveal as resolve,trial,medal as helpMedal,restoreHelp} from './hints.js';
 import {LEVELS,CHAPTERS} from './blockpuzzle-levels.js';
 import {SHAPES,extent} from './blockpuzzle-shapes.js';
 import {search} from './blockpuzzle-plan.js';
@@ -16,7 +16,6 @@ const POOLS={small:SHAPES.map((s,i)=>s.length<=4?i:-1).filter(i=>i>=0),normal:SH
 export const level=s=>LEVELS.find(l=>l.id===s.level)||null;
 const field=s=>level(s)||DIFFICULTIES[s.difficulty];
 export const size=s=>field(s).size;
-export const cellsOf=id=>SHAPES[id];
 export const colorOf=id=>1+id%6;
 function deal(s){const pool=POOLS[field(s).pool];s.pieces=[0,1,2].map(()=>{const r=next(s.seed);s.seed=r.seed;return pool[Math.floor(r.value*pool.length)];});}
 export function create({difficulty='normal',seed=1,level:id,training=false}={}){
@@ -71,7 +70,7 @@ export const limits=s=>s.training?null:HELP[level(s)?.chapter]||FREE;
 export const medal=s=>{const m=helpMedal(s),l=level(s);return m&&l&&s.placed>l.gold?Math.min(m,s.placed>l.silver?1:2):m;};
 /** Bester nächster Zug: {piece,row,col,lines,gems,stones} oder null */
 export const plan=(s,width)=>search(s,size(s),level(s)?.goal,width);
-export const hint=s=>playable(s)&&ask(s,limits(s),{find:()=>plan(s),settled:()=>false});
+export const hint=s=>playable(s)&&ask(s,limits(s),{find:()=>plan(s),settled:()=>false,wins:(t)=>trial(s,(c)=>place(c,t.piece,t.row,t.col))});
 export function explain(s){if(!playable(s)||s.tip?.stage!==1)return false;s.tip.stage=2;return true;}
 export function reveal(s){return playable(s)&&resolve(s,limits(s),()=>{const t=s.tip||plan(s);return !!t&&place(s,t.piece,t.row,t.col);});}
 export const tick=(s,ms)=>{clock(s,ms);return false;};

@@ -96,15 +96,16 @@ function find(s){
   const [at]=mistakes(s);if(at!==undefined)return {tech:'mistake',unit:18+box(at),cells:[],at};
   return findStep(s.values,candidatesOf(s.values,s.excluded));
 }
-export function hint(s){return playing(s)&&askHelp(s,limits(s),{find:()=>find(s),settled:settled(s)});}
+export function hint(s){return playing(s)&&askHelp(s,limits(s),{find:()=>find(s),settled:settled(s),wins:(t)=>!!t.place&&s.values.filter((v)=>!v).length===1});}
 // Erklärte Ausschlüsse bleiben bekannt, damit der nächste Hinweis darauf aufbaut
 export function explain(s){
   if(!playing(s)||s.tip?.stage!==1)return false;s.tip.stage=2;
   for(const [i,m]of s.tip.elim||[])s.excluded[i]|=m;return true;
 }
 // Löst genau das gewählte Feld auf und springt nie weiter: Ein Doppelklick kostet nur einmal.
+// Gewertet muss das Feld leer sein. Sonst verriete die Antwort kostenlos, ob ein ausprobierter Eintrag stimmt.
 export function reveal(s){
-  if(!playing(s))return false;const i=s.selected;if(s.givens[i]||s.values[i]===s.solution[i])return 'pick';
+  if(!playing(s))return false;const i=s.selected;if(s.givens[i]||s.values[i]===s.solution[i]||s.values[i]&&!s.training)return 'pick';
   return revealHelp(s,limits(s),()=>{remember(s);s.values[i]=s.solution[i];s.notes[i]=0;finish(s);return true;});
 }
 export function fillNotes(s){if(s.paused||s.status!=='playing')return false;remember(s);s.notes=s.values.map((v,i)=>v?0:candidates(s.values,i));return true;}

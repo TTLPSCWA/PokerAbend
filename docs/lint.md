@@ -67,6 +67,6 @@ Geprüft und bewusst weggelassen:
 2. Sonst eine einzelne Zeile ausnehmen und den Grund dazuschreiben: `// eslint-disable-next-line no-new-func -- führt nur den eigenen Quelltext aus`. Eine Ausnahme, die nichts mehr unterdrückt, ist selbst ein Fehler.
 3. Eine Regel ganz abschalten nur mit Begründung in `scripts/lint/config.mjs`.
 
-Derzeit gibt es drei solche Zeilen in Tests und eine Ausnahme für `server/auth-discord.js`: Die Discord-Anmeldung ist von Aufräumarbeiten ausgenommen, dort bleibt eine ungenutzte Variable (QC-F-1053).
+Derzeit gibt es drei solche Zeilen in Tests und keine Ausnahme für ganze Dateien.
 
 Neue Spiele, gemeinsame Funktionen und Baukästen erkennt die Prüfung von selbst. Eine Option, die ein Baukasten nur in manchen Spielen braucht, liest er mit `?.` oder nach einer Abfrage. Lässt sich das nicht am Code erkennen, gehört sie mit Grund in `SOMETIMES` in `scripts/lint/rules.mjs`.

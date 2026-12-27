@@ -1,6 +1,7 @@
 // Solitär-Ansicht: fünf Tische, eigene Karten, Ziehen und Ablegen, fliegende Karten, Ziele und Begründungen
 import * as engine from './solitaire-logic.js';
 import {defs,sign,middle,ORNAMENT} from './solitaire-art.js';
+import {floatAt} from './campaign-ui.js';
 const {SUITS,red}=engine,SCENE={salon:'salon',library:'kamin',garden:'stadtregen',train:null,tower:null},LOOK={easy:'salon',normal:'library',hard:'train'},BACK={salon:'lattice',library:'waves',garden:'leaves',train:'stars',tower:'lattice'};
 const tone=(kind,freq,ms,vol,to=1)=>globalThis.Sound?.tone(`sol-${kind}`,{freq,glideTo:freq*to,glideMs:ms,ms:ms+40,vol,type:'triangle',releaseLevel:.0005,releaseMs:ms},{game:'solitaire'});
 const STOCK=0,WASTE=1,FOUND=2,TAB=10,ROW=30;
@@ -132,9 +133,9 @@ export function createView({tx}){
         if(!drag||event.pointerId!==drag.id)return;if(!playing()){end(false);return;}const s=state(),dx=event.clientX-drag.x,dy=event.clientY-drag.y;
         if(!drag.el){
           if(Math.hypot(dx,dy)<7)return;const cards=engine.cardsAt(s,drag.from).map((c)=>root.querySelector(`button[data-card="${c}"]`)).filter(Boolean);if(!cards.length){drag=null;return;}
-          picked=drag.from;const table=root.querySelector('.sol-table'),el=root.ownerDocument.createElement('div'),a=cards[0].getBoundingClientRect();el.className='sol-float';el.style.left=`${a.left}px`;el.style.top=`${a.top}px`;
+          picked=drag.from;const table=root.querySelector('.sol-table'),el=root.ownerDocument.createElement('div'),a=cards[0].getBoundingClientRect();el.className='sol-float';
           for(const c of cards){const copy=c.cloneNode(true),r=c.getBoundingClientRect();copy.removeAttribute('data-cell');copy.removeAttribute('data-sol');copy.tabIndex=-1;copy.style.cssText=`left:0;top:${r.top-a.top}px;width:${r.width}px;height:${r.height}px`;el.append(copy);}
-          table.append(el);drag.el=el;cards.forEach((c)=>c.classList.add('lifted'));table.querySelectorAll('.legal').forEach((x)=>x.classList.remove('legal'));goals(s).forEach((g)=>g.el.classList.add('legal'));tone('lift',300,40,.025);
+          floatAt(table,el,a.left,a.top);drag.el=el;cards.forEach((c)=>c.classList.add('lifted'));table.querySelectorAll('.legal').forEach((x)=>x.classList.remove('legal'));goals(s).forEach((g)=>g.el.classList.add('legal'));tone('lift',300,40,.025);
         }
         drag.el.style.transform=`translate(${dx}px,${dy}px) rotate(${Math.max(-4,Math.min(4,dx/40))}deg)`;
       });

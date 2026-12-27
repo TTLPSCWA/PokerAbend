@@ -46,6 +46,10 @@
 .cp-level { display:grid; justify-items:center; align-content:center; gap:6px; min-height:84px; padding:8px 4px; color:var(--sp-ink); background:#0003; border:1px solid var(--lg-line); border-radius:10px; font-variant-numeric:tabular-nums; }
 .cp-level b { font-size:20px; }
 .cp-level small { min-height:14px; font-size:12px; color:var(--sp-muted); }
+/* Kacheln mit Levelnamen: oben bündig, Platz für zwei Zeilen */
+:is(.solo-2048,.solo-snake,.solo-memory,.solo-minesweeper,.solo-block-puzzle) .cp-levels { grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); }
+:is(.solo-2048,.solo-snake,.solo-memory,.solo-minesweeper,.solo-block-puzzle) .cp-level { align-content:start; }
+:is(.solo-2048,.solo-snake,.solo-memory,.solo-minesweeper,.solo-block-puzzle) .cp-name { font-size:13px; line-height:1.3; min-height:2.6em; }
 .cp-level.solved { background:var(--lg-panel); }
 .cp-level.next { border:2px solid var(--lg-accent); }
 .cp-level:hover,.cp-chapters button:hover,.lg-challenge:hover:not(:disabled) { border-color:var(--lg-accent); }

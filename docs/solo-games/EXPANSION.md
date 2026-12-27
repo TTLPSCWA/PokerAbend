@@ -32,7 +32,7 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | Solitaire | drei Stufen | 50 nachweislich lösbare Verteilungen an fünf Tischen, freies Spiel in drei Stufen ([Einzelheiten](TABLES_DESIGN.md)) | 50 | wie Sudoku, nennt in Sackgassen den Weg zurück | S5b |
 | Slot Arcade | Spielgeld-Automaten | gleiche Mechanik, drei neue Gehäuse ([Einzelheiten](TABLES_DESIGN.md)) | Mechanik bleibt, neues Aussehen | – | S5b |
 
-**Hilfen:** Seit 3.47.0 gilt in jedem Spiel mit Hilfe dasselbe Prinzip: erst Denkanstoß, dann Erklärung, dann Auflösung, alles mit Budget. Das freie Spiel ist etwas großzügiger.
+**Hilfen:** Seit 3.47.0 gilt in jedem Spiel mit Hilfe dasselbe Prinzip: erst Denkanstoß, dann Erklärung, dann Auflösung, alles mit Budget. Das freie Spiel ist etwas großzügiger. Seit 3.48.1 bleibt der Schritt, der ein Level gewinnt, immer beim Spielenden ([Einzelheiten](LEVEL-NACHWEIS.md#hilfe)).
 
 ## Gemeinsame Bausteine
 
@@ -59,17 +59,18 @@ Regeln für alle Pakete:
 Die Einzelspieler-Seite zeigt drei Tagesaufgaben (leicht, mittel, schwer) und fünf Wochenaufgaben, jede aus einem anderen Spiel. Es sind Level aus den Kampagnen, die Auswahl folgt allein aus dem Datum. Wellenwacht kommt wegen der langen Partien nur in der Woche vor, Slot Arcade gar nicht.
 
 - **Geschafft** ist ein Level, das am selben Tag oder in derselben Woche gelöst wurde. Ein früherer Erfolg zählt nicht. Dazu merkt sich der Fortschritt je Level den Tag der letzten Lösung. Das Training zählt nicht.
+- **Zeitraum:** Es gilt die Uhr des Geräts, Tageswechsel um Mitternacht, Wochenwechsel am Montag. Bleibt die Seite über Mitternacht offen, erscheinen die neuen Aufgaben von selbst.
 - **Ein Link startet nichts von selbst.** `#solo/<spiel>/<level>` zeigt das Level auf der Startseite des Spiels an. Eine angefangene Partie bleibt, bis man das Level startet.
 - **Nach jeder Änderung an Leveln** die Levelliste neu erzeugen. `test/solo-challenges.test.js` schlägt sonst fehl.
 
 ## Gesamtprüfung
 
-Stand 3.48.0, alle Prüfungen mit den Skripten im Repository:
+Alle Prüfungen laufen mit Skripten im Repository. Zahlen je Spiel: [Nachweis für alle 801 Level](LEVEL-NACHWEIS.md).
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| Lösbarkeit | Sudoku, Nonogramm, Sokoban, Mahjong, Minesweeper und Solitaire: jedes Level nachgewiesen |
-| Balancing mit Testspielern | Match-3, 2048, Snake, Memory, Block Puzzle und Wellenwacht: jedes Level zu schaffen |
+| Lösbarkeit | Sudoku, Nonogramm, Sokoban, Mahjong, Minesweeper, Solitaire und Wellenwacht: jedes Level nachgewiesen |
+| Balancing mit Testspielern | Match-3, 2048, Snake, Memory und Block Puzzle: jedes Level in mindestens 77 % der Partien geschafft |
 | Aufbau | alle zwölf Spiele mit Kampagne haben dieselbe Startseite mit Kapiteln, freiem Spiel, Pause und Regeln |
 | Ressourcen | nach 20 weiteren Besuchen je Spiel gleich viele Ereignishörer und Seitenelemente, danach läuft keine Animation weiter |
 
@@ -79,7 +80,7 @@ Die Testspieler ersetzen keine Menschen. Ob sich ein Level richtig schwer anfüh
 
 106 eigene Motive in `nonogramm-levels.js`: 22 kleine Zeichen (5×5), 56 mittlere in den Kapiteln Garten, Tiere und Wesen, Zuhause und Unterwegs (10×10) sowie 28 große Bilder (15×15). Jedes hat genau eine Lösung. Die Farben erscheinen erst, wenn das Bild gelöst ist, vorher verrät die Übersicht nichts. Vier frühere Motive sind ersetzt. Angefangene Spiele damit gehen weiter.
 
-Ein Hinweis nennt zuerst die Zeile oder Spalte, die sich lohnt, dann die Folgerung daraus. Er stützt sich nur auf die Zahlen und die bereits gesetzten Felder, nie auf das fertige Bild. Budget: 5 Hinweise bei 5×5 und 10×10, 4 bei 15×15, davon 2, 2 und 1 zum Auflösen. Mit gedrückter Maus oder dem Finger lassen sich mehrere Felder in einem Zug füllen, das zählt als ein Schritt beim Zurücknehmen.
+Ein Hinweis nennt zuerst die Zeile oder Spalte, die sich lohnt, dann die Folgerung daraus. Er stützt sich nur auf die Zahlen und die bereits gesetzten Felder, nie auf das fertige Bild. Budget: 3 Hinweise bei 5×5, 5 bei 10×10 und 4 bei 15×15, davon 1, 2 und 1 zum Auflösen. Mit gedrückter Maus oder dem Finger lassen sich mehrere Felder in einem Zug füllen, das zählt als ein Schritt beim Zurücknehmen.
 
 ## Speicher
 

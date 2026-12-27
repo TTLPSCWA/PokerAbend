@@ -1,7 +1,7 @@
 // Gelände der zehn Welten. Eigene Zeichnungen, einmal je Karte und Größe auf eine Hintergrundfläche gemalt.
 import {rng} from './random.js';
 import {seedOf} from './progress.js';
-export const WORLDS={
+const WORLDS={
   meadow:{ground:['#6f9a55','#587f47'],spot:'#87b066',road:['#cfae78','#a98755'],fluid:['#4f9fb8','#d9cfa0'],rock:'boulder',stone:['#a8aa9c','#6d7168'],decor:['tuft','flower','tuft'],slab:['#c3b592','#8a7c5c'],high:['#88ad62','#5e6f45']},
   delta:{ground:['#5f9a72','#467a5c'],spot:'#7bb488',road:['#d0b684','#a08857'],fluid:['#3f8fb5','#e0d3a2'],rock:'boulder',stone:['#a7b0ae','#66716f'],decor:['reed','tuft','flower'],slab:['#c3b592','#84795d'],high:['#78a66f','#546a49']},
   forest:{ground:['#3f6a45','#2f5437'],spot:'#4f7f52',road:['#b4936a','#80643f'],fluid:['#3b7f8f','#8a8a5c'],rock:'tree',stone:['#5c9a58','#2f5f3a'],decor:['tuft','mushroom','tuft'],slab:['#b3a27a','#75674a'],high:['#6e9358','#4a5b39']},
@@ -19,7 +19,7 @@ function poly(c,points,fill,stroke,width=.03){c.beginPath();points.forEach(([x,y
 const dot=(c,x,y,rx,ry,fill)=>{c.fillStyle=fill;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();};
 // Zusammenhängende Flächen (Wege, Wasser, Morast): gleiche Nachbarn verschmelzen, der Rand bleibt rund
 function area(c,m,chars,grow,color,drop=0){
-  const has=(x,y)=>x<0||y<0||x>=m.width||y>=m.height?chars.includes('S')&&false:chars.includes(m.terrain[y*m.width+x]);
+  const has=(x,y)=>x>=0&&y>=0&&x<m.width&&y<m.height&&chars.includes(m.terrain[y*m.width+x]);
   c.fillStyle=color;c.beginPath();
   for(let y=0;y<m.height;y++)for(let x=0;x<m.width;x++)if(has(x,y)){
     const g=grow;c.roundRect(x+.1-g,y+.1-g+drop,.8+2*g,.8+2*g,.24);

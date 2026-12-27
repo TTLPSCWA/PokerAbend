@@ -1,7 +1,7 @@
 // Match-3 im Garten: Nachbarn tauschen, Reihen räumen, Spezialpflanzen züchten. Ziele, Hindernisse und Brettform stehen im Level.
 import {base,validBase,restoreBase,playable,clock,integer,array} from './puzzle-base.js';
 import {next} from './random.js';
-import {ask as askHelp,reveal as revealHelp,restoreHelp,medal as helpMedal} from './hints.js';
+import {ask as askHelp,reveal as revealHelp,trial,restoreHelp,medal as helpMedal} from './hints.js';
 import {LEVELS,CHAPTERS} from './match3-levels.js';
 export {LEVELS,CHAPTERS};
 export const SIZE=8,CELLS=64,MAX_CASCADE=40;
@@ -163,7 +163,7 @@ export function worth(s,a,b,l=level(s)){
   const bred=t.made-s.made;return {value:value+(t.score-s.score)/400+bred*2.2,bred,chain,cleared:t.got.reduce((n,v,i)=>n+v-s.got[i],0)};
 }
 export function best(s){let top=null;for(const [a,b]of validSwaps(s)){const w=worth(s,a,b);if(!top||w.value>top.value)top={a,b,...w};const back=sortOf(s.grid[a])&&sortOf(s.grid[b])?worth(s,b,a):null;if(back&&back.value>top.value)top={a:b,b:a,...back};}return top;}
-export const hint=(s)=>playable(s)&&askHelp(s,limits(s),{find:()=>{const m=best(s);return m&&{tech:'swap',a:m.a,b:m.b,bred:m.bred};},settled:(t)=>!useful(s,t.a,t.b)});
+export const hint=(s)=>playable(s)&&askHelp(s,limits(s),{find:()=>{const m=best(s);return m&&{tech:'swap',a:m.a,b:m.b,bred:m.bred};},settled:(t)=>!useful(s,t.a,t.b),wins:(t)=>trial(s,(c)=>swap(c,t.a,t.b))});
 export const explain=(s)=>{if(!playable(s)||s.tip?.stage!==1)return false;s.tip.stage=2;return true;};
 export const reveal=(s)=>playable(s)&&revealHelp(s,limits(s),()=>{const m=s.tip||best(s);return !!m&&swap(s,m.a,m.b);});
 // Gold und Silber verlangen übrige Züge. Hilfe deckelt die Medaille wie in den anderen Spielen.

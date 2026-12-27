@@ -3,6 +3,7 @@
 // Der Client behauptet keine Identität: nur ein vom Server signiertes Cookie zählt.
 import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { ACCOUNT_ID, CODE_ALPHABET } from './account-store.js';
+import { cookieLine } from './security.js';
 
 export const GUEST_COOKIE = 'pa_guest';
 export const GUEST_DAYS = 180;
@@ -28,9 +29,7 @@ export function createIdentity({ secret, now = Date.now }) {
     const a = Buffer.from(parts[2]), b = Buffer.from(sign(`${parts[0]}.${parts[1]}`));
     return a.length === b.length && timingSafeEqual(a, b) ? parts[0] : null;
   }
-  const cookie = (value, { secure = false, maxAgeDays = GUEST_DAYS } = {}) => [
-    `${GUEST_COOKIE}=${encodeURIComponent(value)}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${Math.round(maxAgeDays * 86400)}`, secure ? 'Secure' : '',
-  ].filter(Boolean).join('; ');
+  const cookie = (value, { secure = false, maxAgeDays = GUEST_DAYS } = {}) => cookieLine(GUEST_COOKIE, value, { seconds: Math.round(maxAgeDays * 86400), secure });
 
   function sweep() { for (const [k, v] of codes) if (v.expires <= now()) codes.delete(k); }
   return {

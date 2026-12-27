@@ -39,3 +39,8 @@ test('Ein Link in ein anderes Spiel ersetzt nichts, falsche Level stören nicht,
   await page.locator('[data-action=cancel-new]').click();await expect(page.locator('.lg-board')).toBeVisible();expect(await saved()).toBe(seed);
   await page.evaluate(()=>I18n.select('en'));await library(page);await expect(page.locator('.solo-challenges')).toContainText('Three levels from three games');await expect(page.locator('.sc-all summary')).toContainText('levels solved');
 });
+test('Bleibt die Seite über Mitternacht offen, stehen dort die neuen Aufgaben',async({page,app})=>{
+  const date=new Date(2027,0,6,23,59,30),links=(d)=>challenge('day',d).map((l)=>`#solo/${l.game}/${l.id}`),shown=()=>page.locator('[data-challenges=day] .sc-item').evaluateAll((all)=>all.map((a)=>a.getAttribute('href')));
+  await page.clock.install({time:date});await login(page,app);await library(page);await expect.poll(shown).toEqual(links(date));
+  await page.clock.fastForward(60000);await expect.poll(shown).toEqual(links(new Date(2027,0,7)));
+});

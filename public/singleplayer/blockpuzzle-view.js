@@ -1,6 +1,7 @@
 // Block-Puzzle-Ansicht: fünf Materialien, Ziehen und Ablegen mit Vorschau, Räumen als Welle, Ziele und Begründungen
 import * as engine from './blockpuzzle-logic.js';
 import {recordFor,withRecord} from './storage.js';
+import {floatAt} from './campaign-ui.js';
 const {SHAPES,GEM,STONE,CRACKED}=engine;
 const SCENE={wood:'kamin',tile:null,glass:'stadtregen',stone:null,metal:'kamin'},LOOK={easy:'wood',normal:'tile',hard:'metal'};
 const RIM='<svg class="bp-gem" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 34 15 20 37 6 15Z" fill="#7ff0ff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 15h28M20 4l-7 11 7 22 7-22Z" fill="none" stroke="#1b6d8c" stroke-width="1.8" stroke-linejoin="round"/></svg>';
@@ -119,7 +120,7 @@ export function createView({tx}){
         const id=s.pieces[drag.piece];
         if(!drag.el){
           if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<6)return;
-          picked=drag.piece;const cell=root.querySelector('.bp-cell').getBoundingClientRect().width,el=root.ownerDocument.createElement('div');el.className='bp-float';el.style.setProperty('--cell',`${cell}px`);el.innerHTML=shapeHTML(id);root.querySelector('.bp-world').append(el);drag.el=el;root.querySelector(`[data-piece="${drag.piece}"]`)?.classList.add('lifted');tone('lift',330,40,.03);
+          picked=drag.piece;const cell=root.querySelector('.bp-cell').getBoundingClientRect().width,el=root.ownerDocument.createElement('div');el.className='bp-float';el.style.setProperty('--cell',`${cell}px`);el.innerHTML=shapeHTML(id);floatAt(root.querySelector('.bp-world'),el,0,0);drag.el=el;root.querySelector(`[data-piece="${drag.piece}"]`)?.classList.add('lifted');tone('lift',330,40,.03);
         }
         const x=event.clientX,y=event.clientY-(drag.touch?engine.extent(id).rows*drag.el.firstElementChild.getBoundingClientRect().height/engine.extent(id).rows/2+34:0);
         drag.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;const spot=near(s,id,x,y);if(spot!==at){at=spot;paintGhost(root,s);}

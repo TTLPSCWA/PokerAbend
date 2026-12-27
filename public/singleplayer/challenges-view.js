@@ -11,4 +11,9 @@ export function challengesHTML(o,{tx,esc,games,wide=true}){
 <details class="sc-all"><summary>${tx('Dein Fortschritt','Your progress')}: ${tx(`${o.solved} von ${o.total} Leveln gelöst`,`${o.solved} of ${o.total} levels solved`)} · ${o.gold} × ${tx('Gold','gold')}</summary><ul>${games.map((g)=>[g,o.games.find((x)=>x.game===g.id)]).filter(([,p])=>p).map(([g,p])=>`<li><a href="#solo/${g.id}"><b>${esc(g.name)}</b><span>${p.solved}/${p.total} · ${p.gold} × ${tx('Gold','gold')}</span><span class="cp-bar" aria-hidden="true"><i style="width:${100*p.solved/p.total}%"></i></span></a></li>`).join('')}</ul></details>`;
 }
 // Auf dem Handy ist die Woche zugeklappt, damit die Spiele darunter nicht zu weit wegrutschen
-export function show(root,ctx){root.innerHTML=challengesHTML(overview(openStorage(()=>localStorage),new Date()),{...ctx,wide:matchMedia('(min-width:821px)').matches});}
+// Bleibt die Seite über Mitternacht offen, erscheinen von selbst die neuen Aufgaben. Es gibt immer nur diesen einen Wecker.
+let midnight;
+export function show(root,ctx){
+  const now=new Date();clearTimeout(midnight);midnight=setTimeout(()=>{if(root.isConnected)show(root,ctx);},new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now+1000);
+  root.innerHTML=challengesHTML(overview(openStorage(()=>localStorage),now),{...ctx,wide:matchMedia('(min-width:821px)').matches});
+}

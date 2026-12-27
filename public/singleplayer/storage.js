@@ -27,6 +27,5 @@ export function writeStats(storage,id,value){try {const s=JSON.stringify(value);
 // Bestwerte stehen je Schwierigkeit und Level in stats.records; Unlesbares zählt als „noch kein Bestwert“
 const isObject=(x)=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const recordKey=(state)=>state.difficulty+(state.level?':'+state.level:'');
-export const isBest=(v)=>Number.isFinite(v)&&v>=0&&v<=1e12;
 export function recordFor(stats,state){const r=stats.records?.[recordKey(state)];return isObject(r)?r:{};}
 export const withRecord=(stats,state,record)=>({records:{...(isObject(stats.records)?stats.records:{}),[recordKey(state)]:record}});

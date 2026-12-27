@@ -39,3 +39,29 @@ test('Fortschritt aus älteren Versionen ohne Tagesstempel zählt mit, unbrauchb
   const o=overview(store,day(0));assert.equal(o.solved,2);assert.equal(o.gold,1);assert.equal(o.total,Object.values(LEVELS).flat().length);
   assert.equal(overview({getItem(){throw Error();}},day(0)).solved,0);
 });
+test('Zeitzonen und Zeitumstellung: Jeder Kalendertag hat genau eine Aufgabe, jede Woche beginnt am Montag',(t)=>{
+  const zone=process.env.TZ;t.after(()=>{if(zone===undefined)delete process.env.TZ;else process.env.TZ=zone;});let berlin;
+  // Santiago und Beirut stellen um Mitternacht um, dort gibt es an einem Tag im Jahr kein 0 Uhr
+  for(const name of ['Europe/Berlin','America/Santiago','Asia/Beirut','Pacific/Kiritimati','Pacific/Pago_Pago','Asia/Kathmandu']){
+    process.env.TZ=name;const days=[];if(name==='Pacific/Kiritimati')assert.equal(new Date().getTimezoneOffset(),-840,'die Zeitzone wirkt');
+    for(let n=0;n<800;n++){
+      const first=new Date(2026,0,1+n),last=new Date(new Date(2026,0,2+n)-1),store=memory(),[level]=challenge('day',first);
+      assert.equal(periodKey('day',first),periodKey('day',last),name);assert.equal(periodKey('week',first),periodKey('week',last));
+      assert.equal(periodKey('week',first)===periodKey('week',new Date(2025,11,31+n,12)),first.getDay()!==1,`${name} ${first}`);
+      if(n%20===0||last-first!==864e5-1){recordResult(store,level.game,level.id,{medal:1},undefined,last);assert.equal(overview(store,first).day[0].solved,true,`${name} ${first}`);assert.equal(overview(store,new Date(2026,0,2+n,12)).day.filter((l)=>l.id===level.id&&l.solved).length,0);}
+      days.push(challenge('day',first).map((l)=>l.id).join());
+    }
+    berlin||=days;assert.deepEqual(days,berlin,name+' bekommt dieselben Aufgaben');
+  }
+});
+test('Beschädigter, fremder und mehrfacher Fortschritt: nichts zählt doppelt, die anderen Spiele bleiben erhalten',()=>{
+  const store=memory(),now=day(0),today=challenge('day',now),[a,b]=today,at=(l)=>key(l.game)+':progress';
+  for(let i=0;i<5;i++)recordResult(store,a.game,a.id,{medal:2},undefined,now);recordResult(store,b.game,b.id,{medal:3},undefined,now);
+  let o=overview(store,now);assert.deepEqual([o.solved,o.gold,o.day.filter((l)=>l.solved).length],[2,1,2]);
+  // Freies Spiel und unbekannte Level stehen im Fortschritt, aber nicht in der Kampagne
+  recordResult(store,a.game,'frei-hard',{medal:3},undefined,now);recordResult(store,a.game,'gibt-es-nicht',{medal:3},undefined,now);assert.deepEqual([overview(store,now).solved,overview(store,now).total],[2,801]);
+  for(const bad of ['{kaputt','null','[]','{"version":1,"levels":7}','{"version":99,"levels":{}}']){store.m.set(at(a),bad);o=overview(store,now);assert.deepEqual([o.solved,o.day[0].solved,o.day[1].solved],[1,false,true],bad);}
+  // Ein unlesbarer Stand wird beim nächsten Sieg ersetzt und einmal aufgehoben, einer aus einer neueren Version nie
+  store.m.set(at(a),'{kaputt');recordResult(store,a.game,a.id,{medal:1},undefined,now);assert.equal(overview(store,now).day[0].solved,true);assert.equal(store.m.get(at(a)+':corrupt'),'{kaputt');
+  store.m.set(at(a),'{"version":99}');recordResult(store,a.game,a.id,{medal:1},undefined,now);assert.equal(store.m.get(at(a)),'{"version":99}');
+});

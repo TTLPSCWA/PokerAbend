@@ -75,7 +75,7 @@ export function* think(s){
   const n=s.history.length;for(let back=1;back<=n;back=back<n&&back*2>n?n:back*2){const old={...s,...s.history[n-back]},p=yield* search(old,6000);if(p?.length)return {tech:'back',count:back};}
   return null;
 }
-export const hint=(s,plan)=>playable(s)&&askHelp(s,limits(s),{find:()=>plan,settled:()=>false});
+export const hint=(s,plan)=>playable(s)&&askHelp(s,limits(s),{find:()=>plan,settled:()=>false,wins:(t)=>t.tech==='move'&&t.rest===1});
 export const explain=s=>{if(!playable(s)||s.tip?.stage!==1)return false;s.tip.stage=2;return true;};
 export const reveal=(s,plan)=>playable(s)&&revealHelp(s,limits(s),()=>{if(!plan)return false;if(plan.tech==='back'){for(let i=0;i<plan.count;i++)undo(s);return true;}return plan.draw?draw(s):move(s,plan.from,plan.to);});
 /** Alle Ziele, auf die eine Auswahl gelegt werden darf */

@@ -2,6 +2,14 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.48.1 – 28. Dezember 2026
+
+- **Hilfen lösen kein Level mehr allein:** In gewerteten Leveln machst du den letzten Schritt selbst. „Feld auflösen“ wirkt in Sudoku und Nonogramm nur auf leere Felder und verrät nicht mehr, ob ein ausprobierter Eintrag stimmt. Kleine Nonogramme haben jetzt drei Hinweise, einer davon löst ein Feld auf. Im Training bleibt die Hilfe unbegrenzt.
+- **Neue Aufgaben um Mitternacht:** Bleibt die Einzelspieler-Seite über Mitternacht offen, wechseln die Tages- und Wochenaufgaben von selbst.
+- **Sprache bleibt gemerkt:** Wer am Spieltisch die Sprache wechselt und sofort neu lädt, behält sie jetzt.
+- **Ziehen in älteren Browsern:** Karten in Solitär und Formen im Block-Puzzle bleiben unter dem Finger oder der Maus.
+- **Unter der Haube:** Die Discord-Anmeldung ist aufgeräumt und verhält sich genau wie vorher.
+
 ## 3.48.0 – 27. Dezember 2026
 
 - **Herausforderungen für Einzelspieler:** Jeden Tag drei Level aus drei Spielen, jede Woche fünf aus fünf Spielen, von leicht bis schwer. Sie sind für alle gleich, und ein Tippen führt direkt zum Level. Ein ausgelassener Tag kostet nichts.

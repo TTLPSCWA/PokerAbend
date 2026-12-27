@@ -105,7 +105,7 @@ export function* think(s){
   return null;
 }
 const settled=(s)=>(t)=>t.tech==='pair'?s.tiles[t.a]===null||s.tiles[t.b]===null:s.history.length!==t.left;
-export const hint=(s,plan)=>playable(s)&&askHelp(s,limits(s),{find:()=>plan,settled:settled(s)});
+export const hint=(s,plan)=>playable(s)&&askHelp(s,limits(s),{find:()=>plan,settled:settled(s),wins:(t)=>t.tech==='pair'&&s.removed+1===s.tiles.length/2});
 export const explain=(s)=>{if(!playable(s)||s.tip?.stage!==1)return false;s.tip.stage=2;return true;};
 export const reveal=(s,plan)=>playable(s)&&revealHelp(s,limits(s),()=>{if(!plan)return false;if(plan.tech==='back'){for(let i=0;i<plan.count;i++)undo(s);return true;}s.picked=null;return press(s,plan.a)&&press(s,plan.b);});
 export const medal=(s)=>Math.min(helpMedal(s),s.shuffles?2:3);

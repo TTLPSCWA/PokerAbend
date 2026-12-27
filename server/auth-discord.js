@@ -11,14 +11,13 @@ import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } f
 import { readFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
 import { writeFileAtomic } from './atomic-file.js';
 import { join } from 'node:path';
-import { parseCookies, sameOrigin, clientIp, limiter, safeNext, cleanName } from './security.js';
+import { parseCookies, cookieLine, sameOrigin, clientIp, limiter, safeNext, cleanName } from './security.js';
 
-export const SESSION_COOKIE = 'pa_discord', STATE_COOKIE = 'pa_oauth';
+const SESSION_COOKIE = 'pa_discord', STATE_COOKIE = 'pa_oauth';
 const DAY = 864e5;
 const SESSION_DAYS = 30, IDLE_DAYS = 14, STATE_MINUTES = 10, RETRY_MS = 5 * 60000;
 const sha = (value) => createHash('sha256').update(String(value)).digest('hex');
 const b64 = (buffer) => Buffer.from(buffer).toString('base64url');
-const cookieLine = (name, value, { path = '/', seconds, secure }) => [`${name}=${encodeURIComponent(value)}`, `Path=${path}`, 'HttpOnly', 'SameSite=Lax', `Max-Age=${seconds}`, secure ? 'Secure' : ''].filter(Boolean).join('; ');
 
 // Einstellungen aus der Umgebung; ohne Client-ID, Secret und PUBLIC_URL ist Discord komplett aus
 export function discordConfig(env = process.env) {
@@ -156,7 +155,7 @@ export function createDiscordAuth({ config, secret, dataDir, accounts, identity,
     const old = hasSession(req.headers.cookie); if (old) revoke(old.hash);
     sessions[sha(token)] = { accountId, discordId, guildId: config.guildId, roleId: config.roleId,
       created: t, lastSeen: t, expires: t + SESSION_DAYS * DAY, lastCheck: t, nextTry: 0, rt: encrypt(refreshToken || '') };
-    if (Object.keys(sessions).length > 5000) for (const [h, s] of Object.entries(sessions).sort((a, b) => a[1].lastSeen - b[1].lastSeen).slice(0, 500)) delete sessions[h];
+    if (Object.keys(sessions).length > 5000) for (const [h] of Object.entries(sessions).sort((a, b) => a[1].lastSeen - b[1].lastSeen).slice(0, 500)) delete sessions[h];
     touched();
     res.append('Set-Cookie', cookieLine(SESSION_COOKIE, token, { seconds: SESSION_DAYS * 86400, secure: secure(req) }));
   }

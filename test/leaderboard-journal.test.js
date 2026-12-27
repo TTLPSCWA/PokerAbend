@@ -267,7 +267,8 @@ test('Meldet die Festplatte beim Sichern einen Fehler, schreibt der Server auch 
   fs.fdatasync = (fd, callback) => { callback(Object.assign(new Error('Lesekopf klemmt'), { code: 'EIO' })); setImmediate(failed); };
   syncBuiltinESMExports();
   t.after(() => { fs.fdatasync = original; syncBuiltinESMExports(); });
-  round(8)(lb); lb.save(); await done; await wait(20);
+  round(8)(lb); lb.save(); await done;
+  for (let n = 0; n < 500 && !messages(log).length; n++) await wait(10); // Die Meldung kommt erst, wenn die Datei wieder geschlossen ist
   assert.equal(active(dir), first, 'das Rundenende hat nicht gewartet');
   lb.save(); // kommt mit der nächsten Änderung an irgendeinem Tisch
   assert.notEqual(active(dir), first); assert.deepEqual(messages(log), ['Journal der Bestenliste nicht gesichert: Lesekopf klemmt']);

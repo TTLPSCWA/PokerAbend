@@ -21,3 +21,5 @@ export function padHTML(tx,button,locked){
   const name={up:tx('Hoch','Up'),down:tx('Runter','Down'),left:tx('Links','Left'),right:tx('Rechts','Right')};
   return `<div class="lg-pad" role="group" aria-label="${tx('Richtung','Direction')}">${Object.keys(ARROWS).map((d)=>button(d,`<span aria-hidden="true">${ARROWS[d]}</span><span class="sr-only">${name[d]}</span>`,locked,`data-dir="${d}"`)).join('')}</div>`;
 }
+// Hängt ein schwebendes Element an eine feste Stelle des Fensters. Ältere Browser messen `position:fixed` ab dem Größen-Container, der Versatz wird hier ausgeglichen.
+export function floatAt(parent,el,x,y){el.style.left=`${x}px`;el.style.top=`${y}px`;parent.append(el);const r=el.getBoundingClientRect();el.style.left=`${2*x-r.left}px`;el.style.top=`${2*y-r.top}px`;}

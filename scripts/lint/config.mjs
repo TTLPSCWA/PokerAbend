@@ -66,8 +66,5 @@ export function lintConfig(index = projectIndex()) {
     // Browser-Tests und Aufnahme-Skripte: Node außen, die Seite innen (page.evaluate)
     { files: ['test/ui/**/*.js', 'games/**/*.spec.js', 'games/**/*cases.js', 'scripts/{capture,compare}-*.mjs', 'scripts/build-monopoly-theme.mjs', 'scripts/export-design.mjs'],
       languageOptions: { globals: { ...globals.browser, ...globals.node, io: 'readonly', ...all(shared, 'writable'), ...all(index.testNames(), 'writable') } } },
-
-    // Ausnahme mit Grund: Die Discord-Anmeldung ist von allen Aufräumarbeiten ausgenommen, dort bleibt eine ungenutzte Laufvariable (QC-F-1053).
-    { files: ['server/auth-discord.js'], rules: { 'no-unused-vars': 'off' } },
   ];
 }

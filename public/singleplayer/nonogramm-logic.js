@@ -2,7 +2,7 @@ import {base,validBase,restoreBase,playable,clock,array,integer} from './puzzle-
 import {ask as askHelp,reveal as revealHelp,restoreHelp} from './hints.js';
 import {PICTURES} from './nonogramm-levels.js';
 export const DIFFICULTIES={easy:5,normal:10,hard:15};
-export const HELP={easy:{hints:5,direct:2},normal:{hints:5,direct:2},hard:{hints:4,direct:1}};
+export const HELP={easy:{hints:3,direct:1},normal:{hints:5,direct:2},hard:{hints:4,direct:1}};
 // Kapitel und ihre Rastergröße
 export const CHAPTERS={small:'easy',garden:'normal',animals:'normal',home:'normal',travel:'normal',large:'hard'};
 const expand=(rows,scale)=>rows.flatMap(row=>Array(scale).fill([...row].map(v=>v.repeat(scale)).join('')));
@@ -44,7 +44,8 @@ export const limits=s=>s.training?null:HELP[s.difficulty];
 export const lineCells=(n,k)=>Array.from({length:n},(_,i)=>k<n?k*n+i:i*n+k-n);
 export const lineClue=(s,k)=>{const l=level(s);return runs(lineCells(l.size,k).map(i=>l.solution[i]));};
 export const lineDone=(s,k)=>{const n=level(s).size;return runs(lineCells(n,k).map(i=>s.cells[i]===1?1:0)).join()===lineClue(s,k).join();};
-const wrong=s=>{const l=level(s);return s.cells.findIndex((v,i)=>v===1&&!l.solution[i]||v===-1&&l.solution[i]);};
+const amiss=(s,i)=>s.cells[i]!==0&&(s.cells[i]===1)!==!!level(s).solution[i];
+const wrong=s=>s.cells.findIndex((_,i)=>amiss(s,i));
 // Was folgt aus einer einzelnen Linie und den sichtbaren Markierungen? Die Lösung wird dafür nicht gelesen.
 export function deduce(clue,cells){
  const n=cells.length,all=patterns(n,clue),fits=all.filter(p=>cells.every((v,i)=>v===0||(v===1)===!!(p>>i&1)));if(!fits.length)return null;
@@ -60,11 +61,12 @@ function find(s){
  const rank=['full','overlap','done','marks'];
  return steps.sort((a,b)=>!!b.fill.length-!!a.fill.length||rank.indexOf(a.tech)-rank.indexOf(b.tech)||b.fill.length-a.fill.length)[0]||null;
 }
-const settled=s=>tip=>tip.tech==='mistake'?wrong(s)!==tip.at:tip.fill.length?tip.fill.every(i=>s.cells[i]===1):tip.stage===2;
-export function hint(s){return playable(s)&&askHelp(s,limits(s),{find:()=>find(s),settled:settled(s)});}
+const settled=s=>tip=>tip.tech==='mistake'?!amiss(s,tip.at):tip.fill.length?tip.fill.every(i=>s.cells[i]===1):tip.stage===2;
+export function hint(s){return playable(s)&&askHelp(s,limits(s),{find:()=>find(s),settled:settled(s),wins:t=>complete(s,s.cells.map((v,i)=>t.fill.includes(i)?1:v))});}
 // Erklärte leere Felder bleiben bekannt, auch wenn sie niemand ankreuzt
 export function explain(s){if(!playable(s)||s.tip?.stage!==1)return false;s.tip.stage=2;s.known=[...new Set([...s.known,...s.tip.empty])];return true;}
-export function reveal(s){if(!playable(s))return false;const i=s.selected,want=level(s).solution[i]?1:-1;if(s.cells[i]===want)return 'pick';return revealHelp(s,limits(s),()=>{begin(s,i,want);end(s);return true;});}
+// Gewertet nur auf leeren Feldern: Sonst verriete die Antwort kostenlos, ob eine Markierung stimmt
+export function reveal(s){if(!playable(s))return false;const i=s.selected,want=level(s).solution[i]?1:-1;if(s.cells[i]===want||s.cells[i]&&!s.training)return 'pick';return revealHelp(s,limits(s),()=>{begin(s,i,want);end(s);return true;});}
 export function undo(s){if(!s.undo.length||s.paused&&s.status==='playing')return false;s.cells=s.undo.pop();s.status='playing';s.paused=false;return true;}
 export function tick(s,ms){clock(s,ms);return false;}
 export function restore(x){if(!validBase(x)||x.status==='lost')return null;const l=level(x),n=l?.size**2;if(!l||l.difficulty!==x.difficulty||!array(x.cells,n,v=>[-1,0,1].includes(v))||!integer(x.selected,0,n-1)||!Array.isArray(x.undo)||x.undo.length>100||!x.undo.every(a=>array(a,n,v=>[-1,0,1].includes(v)))||(x.status==='won')!==complete(x)||!x.started&&(x.elapsedMs||x.hints||x.undo.length||x.cells.some(Boolean)))return null;

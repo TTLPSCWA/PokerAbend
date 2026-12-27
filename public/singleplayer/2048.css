@@ -18,9 +18,6 @@
 .zz-target { display:grid; grid-template-columns:auto auto; gap:2px 6px; }
 .zz-target .cp-bar { grid-column:1/-1; display:block; }
 .zz-world { display:grid; gap:6px; }
-.solo-2048 .cp-levels { grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); }
-.solo-2048 .cp-level { align-content:start; }
-.solo-2048 .cp-name { font-size:13px; line-height:1.3; min-height:2.6em; }
 .solo-2048 .cp-level small { display:none; }
 @media(max-width:600px) { .solo-2048 .cp-chapters b { font-size:14px; }.solo-2048 .cp-chapters button { padding-inline:8px; } }
 .zz-plan { height:52px; max-width:90%; }

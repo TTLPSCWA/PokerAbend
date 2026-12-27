@@ -65,6 +65,9 @@ export function parseCookies(header = '') {
   return out;
 }
 
+// Set-Cookie-Zeile für Anmeldung und Gastkonto: immer HttpOnly und SameSite=Lax, Secure nur über HTTPS
+export const cookieLine = (name, value, { path = '/', seconds, secure }) => [`${name}=${encodeURIComponent(value)}`, `Path=${path}`, 'HttpOnly', 'SameSite=Lax', `Max-Age=${seconds}`, secure ? 'Secure' : ''].filter(Boolean).join('; ');
+
 export function cookieHeader(value, { secure, maxAgeDays = COOKIE_DAYS }) {
   return [
     `${COOKIE}=${encodeURIComponent(value)}`, 'Path=/', 'HttpOnly', 'SameSite=Lax',

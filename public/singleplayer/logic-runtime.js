@@ -98,7 +98,7 @@ ${view.noHelp?'':`<label class="sp-check lg-training"><input type="checkbox" dat
     }
     persist();render();view.after?.(root,state,mark,ctx.calm());if(before==='playing'&&state.status==='won'&&!ctx.calm())view.celebrate(root);
   }
-  const NOTES={again:tx('Der letzte Hinweis gilt noch und kostet nichts.','Your last hint still applies and costs nothing.'),empty:tx('Dein Hilfebudget ist aufgebraucht.','You have used all your help.'),none:words.none||tx('Hier hilft gerade kein Verfahren weiter.','No technique applies right now.'),pick:tx('Wähle zuerst ein Feld, das noch leer oder falsch ist.','Select a cell that is still empty or wrong first.')};
+  const NOTES={again:tx('Der letzte Hinweis gilt noch und kostet nichts.','Your last hint still applies and costs nothing.'),empty:tx('Dein Hilfebudget ist aufgebraucht.','You have used all your help.'),none:words.none||tx('Hier hilft gerade kein Verfahren weiter.','No technique applies right now.'),pick:tx('Wähle zuerst ein leeres Feld.','Select an empty cell first.'),last:tx('Den letzten Zug machst du selbst.','The final move is yours.')};
   const help=(fn)=>change(()=>{const r=fn(state);if(r===false)return false;message=r==='again'?`${NOTES.again} ${view.tipText(state,state.tip)}`:NOTES[r]||'';});
   // Manche Hilfe rechnet erst. Hat sich das Spiel inzwischen verändert, verfällt das Ergebnis.
   let thinking=0;

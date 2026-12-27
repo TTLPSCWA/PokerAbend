@@ -1,5 +1,5 @@
 import {base,validBase,restoreBase,playable,clock,indices,integer} from './puzzle-base.js';
-import {ask as askHelp,reveal as revealHelp,restoreHelp} from './hints.js';
+import {ask as askHelp,reveal as revealHelp,trial,restoreHelp} from './hints.js';
 import {search,walk} from './sokoban-solver.js';
 import {HALLS} from './sokoban-levels.js';
 export const DIFFICULTIES={easy:1,normal:3,hard:4};
@@ -62,11 +62,14 @@ export function* think(s){
  while(low<high){const mid=low+high>>1,r=yield* search(l,before[mid]);if(r.exhausted)return null;if(r.solution)low=mid+1;else high=mid;}
  return low?{tech:'back',count:before.length-low+1}:null;}
 const finish=(run)=>{let step;do step=run.next();while(!step.done);return step.value;};
-export function hint(s,plan){return playable(s)&&askHelp(s,limits(s),{find:()=>{const p=plan===undefined?finish(think(s)):plan;return p&&{...p,since:s.pushes};},settled:(t)=>t.since!==s.pushes});}
+// Führt einen empfohlenen Schub aus, bei Bedarf mit dem Weg hinter die Kiste
+function follow(s,p){
+ const behind=destination(level(s),p.at,{up:'down',down:'up',left:'right',right:'left'}[p.dir]);if(s.player!==behind)go(s,behind);
+ for(let i=0;i<p.count;i++)move(s,p.dir);return true;}
+export function hint(s,plan){return playable(s)&&askHelp(s,limits(s),{find:()=>{const p=plan===undefined?finish(think(s)):plan;return p&&{...p,since:s.pushes};},settled:(t)=>t.since!==s.pushes,wins:(t)=>t.tech==='push'&&trial(s,(c)=>follow(c,t))});}
 export function explain(s){if(!playable(s)||s.tip?.stage!==1)return false;s.tip.stage=2;return true;}
 export function reveal(s,plan){
- if(!playable(s))return false;const l=level(s),p=plan===undefined?finish(think(s)):plan;
+ if(!playable(s))return false;const p=plan===undefined?finish(think(s)):plan;
  return revealHelp(s,limits(s),()=>{
   if(!p)return false;if(p.tech==='back'){for(let i=0;i<p.count;i++)undoPush(s);return true;}
-  const behind=destination(l,p.at,{up:'down',down:'up',left:'right',right:'left'}[p.dir]);if(s.player!==behind)go(s,behind);
-  for(let i=0;i<p.count;i++)move(s,p.dir);return true;});}
+  return follow(s,p);});}

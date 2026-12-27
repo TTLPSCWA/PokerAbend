@@ -244,7 +244,7 @@ const Settings = (() => {
   window.addEventListener('identityready', sync);
   // Seite wird verlassen, bevor die verzögerte Übertragung lief: noch schnell senden (die lokale Kopie bleibt als Rückfall)
   window.addEventListener('pagehide', () => { if (Object.keys(pending).length) { try { fetch('/api/me/settings', { ...apiOptions('PUT', pending), keepalive: true }); } catch { /* lokale Kopie reicht */ } } });
-  window.addEventListener('languagechange', (e) => { if (!applying && state.display.language !== e.detail) { state.display.language = e.detail === 'en' ? 'en' : 'de'; changedAt = Date.now(); persist(); push({ display: { language: state.display.language } }); } if (page.mounted && document.getElementById('settings-root')) render(); });
+  window.addEventListener('languagechange', (e) => { if (!applying && state.display.language !== e.detail) { state.display.language = e.detail === 'en' ? 'en' : 'de'; changedAt = Date.now(); version++; dirty = true; persist(); push({ display: { language: state.display.language } }); } if (page.mounted && document.getElementById('settings-root')) render(); });
   window.addEventListener('hashchange', () => { page.mounted = location.hash.startsWith('#einstellungen'); });
   apply();
   return {
