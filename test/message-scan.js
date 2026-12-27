@@ -1,7 +1,7 @@
 // Liest aus dem Quelltext, welche Meldungen der Server an die Tische schickt: Vorlagen, übersetzbare Wörter und feste Sätze.
 // Eine neue Meldung taucht hier von selbst auf; messages.test.js verlangt für jede eine englische Fassung.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { Linter } from 'eslint';
 
 export const ROOT = resolve(import.meta.dirname, '..');
@@ -55,7 +55,9 @@ export function scanMessages(changed = {}) {
   const note = (list, unit, node, more) => found[list].push({ file: unit.file, line: node.loc.start.line, code: unit.code(node), ...more });
   const shared = (file) => file.startsWith('server/') || /^games\/[^/]+\.js$/.test(file);
 
-  const imports = (unit, name, from) => unit.nodes.some((n) => n.type === 'ImportDeclaration' && n.source.value.startsWith('.') && relative(ROOT, resolve(ROOT, dirname(unit.file), n.source.value)) === from && n.specifiers.some((s) => s.local.name === name));
+  // Interne Quellenschlüssel verwenden auf jeder Plattform dieselben Repository-Pfade.
+  const importedFile = (unit, source) => relative(ROOT, resolve(ROOT, dirname(unit.file), source)).split(sep).join('/');
+  const imports = (unit, name, from) => unit.nodes.some((n) => n.type === 'ImportDeclaration' && n.source.value.startsWith('.') && importedFile(unit, n.source.value) === from && n.specifiers.some((s) => s.local.name === name));
   function variableOf(unit, id) {
     for (let node = id; node; node = node.parent) {
       const scope = unit.scopes.acquire(node, true) || unit.scopes.acquire(node);
@@ -67,7 +69,7 @@ export function scanMessages(changed = {}) {
   function valuesOf(unit, id) {
     const variable = variableOf(unit, id), def = variable?.defs[0];
     if (def?.type === 'ImportBinding' && def.node.type === 'ImportSpecifier' && def.parent.source.value.startsWith('.')) {
-      const home = unitOf(relative(ROOT, resolve(ROOT, dirname(unit.file), def.parent.source.value)));
+      const home = unitOf(importedFile(unit, def.parent.source.value));
       const there = home.scopes.globalScope.childScopes[0].set.get(def.node.imported.name);
       return (there?.references || []).filter((r) => r.writeExpr && !r.partial).map((r) => [home, r.writeExpr]);
     }
@@ -163,7 +165,7 @@ export function scanMessages(changed = {}) {
     const def = variableOf(unit, call.callee)?.defs[0];
     let home = unit, fn = def?.type === 'FunctionName' ? def.node : def?.type === 'Variable' ? def.node.init : null;
     if (def?.type === 'ImportBinding' && def.parent.source.value.startsWith('.')) {
-      home = unitOf(relative(ROOT, resolve(ROOT, dirname(unit.file), def.parent.source.value)));
+      home = unitOf(importedFile(unit, def.parent.source.value));
       const there = home.scopes.globalScope.childScopes[0].set.get(def.node.imported?.name)?.defs[0];
       fn = there?.type === 'FunctionName' ? there.node : there?.node.init;
     }

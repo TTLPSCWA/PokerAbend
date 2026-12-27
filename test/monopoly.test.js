@@ -6,7 +6,11 @@ import { join } from 'node:path';
 import { Room, BOARD, PROPERTIES, EVENTS, CHEST } from '../games/monopoly/room.js';
 import { createBoardStore } from '../games/monopoly/boards.js';
 import { botMove } from '../games/monopoly/bot.js';
-import { seedAll } from './helpers/seeded-random.js';
+import { seedAll, seeded } from './helpers/seeded-random.js';
+import { addBot, nextBot } from '../server/bots.js';
+import { stepBot } from '../server/bot-play.js';
+import { botObservation } from '../server/bot-observation.js';
+import { chooseBotAction } from '../games/bot-strategies/index.js';
 import { rolls } from './helpers/rooms.js';
 function table(n = 2, settings = {}) {
   const r = new Room('CITY', settings, () => {});
@@ -131,4 +135,42 @@ test('Monopoly: 100 Bot-Partien enden, Geld und Gebäude bleiben erhalten und ni
     }
     assert.equal(r.phase, 'over', `Partie ${k}: ${steps} Schritte, ${JSON.stringify(r.order.map((id) => ({ money: r.people[id].money, wealth: r.wealth(id) })))}`); invariant(r); r.dispose();
   }
+});
+
+test('QC-F-1283: Zwei leichte Monopoly-Bots bauen und beenden die Partie', (ctx) => {
+  for (const seed of [1, 2, 3]) {
+    seedAll(ctx, seed);
+    const r = new Room('BOTS', { turnTime: 0 }, () => {});
+    ctx.after(() => r.dispose());
+    r.game = 'monopoly';
+    const host = r.addPlayer('Zuschauer', null); host.connected = true;
+    addBot(r, host.id, 'easy');
+    addBot(r, host.id, 'easy');
+    r.start(host.id);
+    const rng = seeded(seed + 100);
+    for (let steps = 0; r.phase === 'playing' && steps < 6500; steps++) {
+      const id = nextBot(r);
+      assert.ok(id);
+      stepBot(r, id, { rng, now: () => 0 });
+    }
+    assert.equal(r.phase, 'over', `Startwert ${seed}, Zug ${r.turnNo}`);
+    assert.equal(r.result.winners.length, 1);
+    invariant(r);
+  }
+});
+
+test('QC-F-1283: Leichte Bots behalten ihre Stufe mit menschlichem Mitspieler', (ctx) => {
+  const { r, ids: [bot, human] } = table();
+  ctx.after(() => r.dispose());
+  r.game = 'monopoly';
+  r.players.get(bot).bot = true;
+  r.owned[1].owner = bot;
+  r.owned[3].owner = bot;
+  r.turnNo = 401;
+  r.step = 'end';
+  const action = () => chooseBotAction(botObservation(r, bot), 'easy', { rng: seeded(11) }).action;
+  assert.equal(action().method, 'endTurn');
+  r.players.get(human).bot = true;
+  // Beide Felder kosten 50. Das Feld mit 20 Miete hat Vorrang vor dem mit 10.
+  assert.deepEqual(action(), { method: 'manage', args: [3, 'build'] });
 });

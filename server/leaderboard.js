@@ -118,7 +118,8 @@ export function createLeaderboard(dataDir, { now = () => new Date(), maxRounds =
     mkdirSync(dataDir, { recursive: true });
     next.schemaVersion = LEADERBOARD_SCHEMA;
     const id = journaling ? journal.create() : null;
-    try { writeFileAtomic(file, fileContent(id ? { ...next, journal: id } : next)); }
+    // Bei einer Journalrotation nur die temporäre Datei spülen. Ein offener Handle am Ziel verhindert unter Windows den nächsten Austausch.
+    try { writeFileAtomic(file, fileContent(id ? { ...next, journal: id } : next), { flush: Boolean(id || active) }); }
     catch (error) { if (id) journal.discard(id); throw error; }
     // Vorige bleiben noch zehn Minuten liegen: Eine Sicherung im Betrieb hat vielleicht gerade eine alte leaderboard.json gelesen.
     if (erased) replaced.clear(); else if (active) replaced.set(active, now().getTime());

@@ -8,7 +8,7 @@ import { join, relative, resolve } from 'node:path';
 import { LONG_SPECS, LONG_SWITCHES } from '../scripts/lib/long-qa.mjs';
 import { tempDir } from './helpers/temp-dir.js';
 
-const root = resolve(import.meta.dirname, '..'), read = (file) => readFileSync(join(root, file), 'utf8');
+const root = resolve(import.meta.dirname, '..'), read = (file) => readFileSync(join(root, file), 'utf8').replaceAll('\r\n', '\n');
 const workflow = read('.github/workflows/langzeit-qa.yml'), nightly = read('.github/workflows/docker.yml');
 
 test('Jede Prüfung, die nur auf Wunsch läuft, gehört zur Langzeitprüfung', () => {

@@ -6,7 +6,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createLeaderboard } from '../server/leaderboard.js';
@@ -77,6 +77,37 @@ function expectedStates(t, events, more) {
   const dir = testDirectory(t, 'lb-bisher-'), lb = open(dir, { ...more, journal: false });
   return [null, ...events.map(({ time, apply }) => { clock.time = time; apply(lb); lb.save(); return fullFile(dir); })];
 }
+
+test('QC-FINAL-01: Ein gespülter Schnappschuss bleibt für den atomaren Austausch frei', (t) => {
+  const dir = testDirectory(t, 'lb-journal-replace-');
+  const board = join(dir, 'leaderboard.json');
+  const fs = createRequire(import.meta.url)('node:fs');
+  const openFile = fs.open, write = fs.writeFileSync;
+  const opened = [], snapshots = [], headers = [];
+  t.mock.method(fs, 'open', (path, ...args) => {
+    opened.push(path);
+    return openFile(path, ...args);
+  });
+  t.mock.method(fs, 'writeFileSync', (path, data, options) => {
+    if (path === board + '.tmp') snapshots.push(options?.flush);
+    else if (typeof path === 'string' && /^leaderboard\.journal-[a-f0-9]{16}$/.test(basename(path))) headers.push(options?.flush);
+    return write(path, data, options);
+  });
+  syncBuiltinESMExports();
+  try {
+    const lb = open(dir, { compactAfter: 1 });
+    round(1)(lb); lb.save();
+    assert.ok(!opened.includes(board), 'Der Hintergrund darf das Ziel der nächsten Rotation nicht offen halten');
+    round(2)(lb); lb.save(); lb.close();
+    assert.deepEqual(snapshots, [true, true, true], 'Spülen, solange die Datei noch den temporären Namen hat');
+    assert.deepEqual(headers, [true, true], 'Die neue Generation muss vor ihrer Referenzierung dauerhaft vorliegen');
+    assert.equal(createLeaderboard(dir).roundCount(), 2);
+    assert.ok(!('journal' in JSON.parse(fullFile(dir))), 'Ein regulärer Abschluss ist ohne Journal lesbar');
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
 
 test('Mit Journal entsteht nach jedem Ereignis dieselbe Datei wie ohne, auch nach Neustart, Absturz und Umschalten', (t) => {
   const seen = { angehängt: 0, übernommen: 0 };

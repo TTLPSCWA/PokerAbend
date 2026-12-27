@@ -183,12 +183,14 @@ export function strategy(o, level, ctx0) {
   // Hauptphase
   const can = g.legal.can || {};
   const knightOn = g.devPlayable.ritter > 0 && !g.devPlayed;
+  // Reine Bot-Tische brauchen nach der Kartenphase einen Weg zu einzelnen fehlenden Rohstoffen.
+  const late = o.onlyBots && (g.deckLeft === 0 || g.turnNo > 200);
   if (!g.devPlayed && level !== 'easy') {
     if (knightOn) {
       const blocked = robberBlocks(c, g, id);
       if (blocked || (level === 'hard' && g.knights[me] === 2 && g.army.holder !== me)) return act('ssPlay', { card: 'ritter' });
     }
-    if (level === 'hard' && g.devPlayable.strassenbau > 0 && g.left.road >= 2 && g.legal.road.length >= 2 && !can.settlement) return act('ssPlay', { card: 'strassenbau' });
+    if ((level === 'hard' || late) && g.devPlayable.strassenbau > 0 && g.left.road >= 2 && g.legal.road.length >= 2 && !can.settlement) return act('ssPlay', { card: 'strassenbau' });
     if (g.devPlayable.erfindung > 0) {
       const goal = goals(g, level).find((x) => x === 'city' || x === 'settlement');
       if (goal) {
@@ -224,17 +226,18 @@ export function strategy(o, level, ctx0) {
   const sequence = order || (goals(g, level).includes('settlement') && have(g, 'korn') >= 2 && have(g, 'kupfer') >= 3 ? ['city', 'settlement', 'dev', 'road'] : ['settlement', 'city', 'dev', 'road']);
   for (const kind of sequence) { const a = tryBuild(kind); if (a) return a; }
 
-  // Fehlt genau eine Karte für ein Ziel? Hafen/Bank, dann ein Angebot an die Mitspieler
-  if (level !== 'easy' || rng() < 0.25) {
-    for (const goal of goals(g, level)) {
-      if (goal === 'road') continue;
+  // Hafen und Bank können im langen Bot-Spiel ein Bauziel schrittweise erreichbar machen.
+  if (level !== 'easy' || late || rng() < 0.25) {
+    const aims = goals(g, level);
+    for (const goal of aims) {
+      if (goal === 'road' && !(late && aims.length === 1)) continue;
       const m = missing(g, COST[goal]), lack = RES.filter((r) => m[r] > 0);
-      if (!lack.length || sum(m) > 2) continue;
+      if (!lack.length || (sum(m) > 2 && !late)) continue;
       const spare = surplusOver(g, COST[goal]);
-      if (lack.length === 1) {
+      if (lack.length === 1 || late) {
         const r = lack[0];
         const give = RES.filter((x) => x !== r && spare[x] >= g.ratios[x]).sort((a, b) => g.ratios[a] - g.ratios[b] || spare[b] - spare[a])[0];
-        if (give && g.bankCards[r] > 0 && m[r] === 1) return act('ssBank', { give, get: r });
+        if (give && g.bankCards[r] > 0 && (m[r] === 1 || late)) return act('ssBank', { give, get: r });
         if (level !== 'easy' && g.offers === 0 && m[r] === 1) {
           const extra = RES.filter((x) => x !== r && spare[x] >= 1).sort((a, b) => spare[b] - spare[a])[0];
           if (extra && g.players.length > 1) return act('ssOffer', { give: { [extra]: 1 }, want: { [r]: 1 } });

@@ -161,10 +161,11 @@ test('Words with two meanings keep the meaning of their own game', () => {
 test('First steps: every sentence has an English version, and whole sentences are never translated twice', () => {
   const { I18n, EN } = client('dame').context, core = readFileSync(new URL('../public/core.js', import.meta.url), 'utf8');
   const introText = vm.runInNewContext(core.match(/const introText = .*;/)[0].replace('const introText =', ''), { I18n });
+  const readSteps = (file) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
   let games = 0;
   for (const id of readdirSync(new URL('../public/games', import.meta.url))) {
     const file = new URL(`../public/games/${id}/${id}.js`, import.meta.url);
-    const source = existsSync(file) ? readFileSync(file, 'utf8') : '', block = (source.match(/\n    (?:intro: |get intro\(\) \{ return )(\[\n[\s\S]*?\n    \])/) || source.match(/"intro":(\[\[.*?\]\])/))?.[1];
+    const source = existsSync(file) ? readSteps(file) : '', block = (source.match(/\n    (?:intro: |get intro\(\) \{ return )(\[\n[\s\S]*?\n    \])/) || source.match(/"intro":(\[\[.*?\]\])/))?.[1];
     if (!block) continue;
     games++;
     const steps = vm.runInNewContext(block, { I18n, BacklogKit: { tx: I18n.content }, tx: I18n.content, t: I18n.content });
@@ -176,7 +177,7 @@ test('First steps: every sentence has an English version, and whole sentences ar
     }
   }
   assert.ok(games >= 40, `${games} games`);
-  const poker = readFileSync(new URL('../public/games/poker/poker.js', import.meta.url), 'utf8').match(/showIntro\('poker',[\s\S]*?\n {6}\]\)/)[0];
+  const poker = readSteps(new URL('../public/games/poker/poker.js', import.meta.url)).match(/showIntro\('poker',[\s\S]*?\n {6}\]\)/)[0];
   for (const [, , text] of poker.matchAll(/\[I18n\.t\('([^']+)'\), '([^']+)'\]/g)) assert.ok(Object.hasOwn(EN, text), text);
   const blackjack = 'So nah wie möglich an 21, ohne drüber: <b>Karte</b> oder <b>Stehen</b>. Mit zwei Karten auch <b>Verdoppeln</b>, bei gleichem Wert <b>Teilen</b>.';
   assert.match(introText(blackjack), /<b>Hit<\/b> or <b>Stand<\/b>/);

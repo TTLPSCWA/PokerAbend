@@ -399,6 +399,26 @@ function finishBots(r, limit = 20000, rng = seeded(7)) {
   while (r.phase === 'playing' && steps++ < limit) { const id = r.botDue(); assert.ok(id, `niemand dran in Stufe ${r.s.stage}`); stepBot(r, id, { rng }); }
   return steps;
 }
+test('QC-F-1282: Zwei leichte Bots beenden Städtehandel nach zwei Abgängen', (ctx) => {
+  for (const seed of [2, 9, 10, 16, 19]) {
+    const { r, host, ids } = room(ctx, 4, {}, [, 'easy', 'easy', 'easy']);
+    ctx.after(() => r.dispose());
+    Object.assign(host, { bot: true, botDifficulty: 'easy' });
+    r.rng = seeded(seed);
+    r.start(host.id);
+    const rng = seeded(seed + 100);
+    finishBots(r, 60, rng);
+    r.players.get(ids[3]).bot = false;
+    r.remove(ids[3]);
+    finishBots(r, 30, rng);
+    r.players.get(ids[2]).bot = false;
+    r.remove(ids[2]);
+    assert.equal(r.order.length, 2);
+    finishBots(r, 6000, rng);
+    assert.equal(r.phase, 'over', `Startwert ${seed}, Zug ${r.s.turnNo}`);
+    assert.equal(r.result.winners.length, 1);
+  }
+});
 test('Spiel registriert: Backlog-Eintrag ersetzt, kein Duplikat, 3–6 Spieler und Bot-Stufen', (ctx) => {
   assert.ok(GAMES.staedtehandel); assert.ok(!PLANNED.some((p) => p.id === 'staedtehandel'));
   assert.equal(GAMES.staedtehandel.name, 'Städtehandel');

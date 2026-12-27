@@ -2,6 +2,7 @@ import { botLevels } from '../games/bot-levels.js';
 
 // Je Spiel ein Eintrag: Was ein Computer-Mitspieler in den Rechenprozess mitnimmt (view) und welche Züge er zurückgeben darf (moves).
 // Nur eigene Karten und ausdrücklich öffentliche Angaben überqueren diese Grenze – nie der Raum, Stapel, fremde Hände, Konten, Tokens oder Rollen.
+const PROGRESS_GAMES = new Set(['monopoly', 'gebietskampf', 'staedtehandel']);
 const own = (g) => g; // die persönliche Spielansicht (gameView) enthält schon nur, was dieser Platz sehen darf
 const only = (...keys) => (g) => Object.fromEntries(keys.map((key) => [key, g[key]]));
 const pokerSeat = (_g, room, id) => {
@@ -56,7 +57,10 @@ export function botObservation(room, id) {
   if (!seat || botLevels(room.game, room.variant, room.settings).length === 1) return null;
   return structuredClone({
     game: room.game, id, variant: room.variant || 'classic', foe: room.order?.find((other) => other !== id) || null,
-    epoch: { round: room.roundNo, move: room.moveNo, hand: room.table?.handNo }, g: seat.view(room.table ? null : room.gameView(id), room, id),
+    epoch: { round: room.roundNo, move: room.moveNo, hand: room.table?.handNo },
+    // Maßgeblich sind die spielenden Plätze. Ein menschlicher Zuschauer ändert die Bot-Stufe nicht.
+    ...(PROGRESS_GAMES.has(room.game) ? { onlyBots: room.order.length > 0 && room.order.every((playerId) => room.players.get(playerId)?.bot === true) } : {}),
+    g: seat.view(room.table ? null : room.gameView(id), room, id),
   });
 }
 

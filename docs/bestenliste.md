@@ -70,7 +70,7 @@ Der Aufwand am Rundenende hängt damit an der Größe der Datei. Mit 50.000 Rund
 | Festplatte voll, Schreibfehler | Der Server versucht die ganze Datei. Geht auch das nicht, bleiben die Runden im Speicher vorgemerkt und werden wie bisher alle zwei Sekunden neu versucht. |
 | `leaderboard.json` oder Journal im Betrieb gelöscht, gekürzt oder ersetzt | Die nächste Runde schreibt die ganze Datei. Es gilt, was der Server im Speicher hat, wie ohne Journal. |
 | Beschädigte Zeile im Journal, auch die erste, oder Journal fehlt beim Start | Was lesbar ist, zählt. Der Server meldet es im Protokoll und hebt eine Kopie als `….unlesbar-<Zeit>` auf. |
-| Stromausfall | Jede Zeile und nach dem Zusammenfassen auch `leaderboard.json` werden gleich danach im Hintergrund auf die Festplatte gesichert. Verloren gehen kann höchstens, was in diesem Augenblick geschrieben wurde. Ohne Journal entscheidet das Betriebssystem, wann die Datei wirklich auf der Festplatte liegt. |
+| Stromausfall | Neue Journalzeilen werden im Hintergrund zur dauerhaften Speicherung gespült. Beim Anlegen einer Generation werden der neue Journalkopf und der temporäre Schnappschuss vor dem atomaren Austausch gespült. Verzeichnis-Metadaten lassen sich nicht auf jedem Dateisystem spülen. Die letzten noch nicht dauerhaft gespeicherten Schreibvorgänge können fehlen. |
 
 ### Zurück zu einer älteren Version
 

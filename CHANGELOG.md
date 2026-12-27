@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.40.6 – 27. Dezember 2026
+
+- **Städtehandel, Monopoly und Gebietskampf:** Lange Partien zwischen Computerspielern kommen besser voran. Die Bots nutzen gezielter Bankhandel, Bauaktionen und Angriffe. An Tischen mit menschlichen Mitspielern bleibt das bisherige Bot-Verhalten erhalten.
+
+- **Bestenliste mit Journal:** Windows kann den vollständigen Spielstand auch beim Zusammenfassen und regulären Beenden zuverlässig austauschen.
+
 ## 3.40.5 – 26. Dezember 2026
 
 - **Blackjack auf kleinen Handys im Querformat:** Der Tisch füllt genau den Bildschirm. Bisher ließ sich die Seite in der Runde ein Stück nach unten schieben.

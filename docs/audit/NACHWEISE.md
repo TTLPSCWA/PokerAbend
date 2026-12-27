@@ -1042,3 +1042,22 @@ Beim Nachstellen fielen weitere auf:
 ### Nicht geprüft
 
 Echtes iOS-Safari, Bildschirmtastatur und Screenreader. Der Weg über das echte Discord. Windows. Ein echter Stromausfall. Firefox und WebKit laufen vollständig nur in der CI.
+
+## QC-BOT-ENDLOSSPIELE-01 · lokaler Kandidat 3.40.6
+
+Ausgangscommit `ff1b05f80b4d640ccd94dacd1162f9797cc562a4`. Runden ohne menschlichen Spielplatz nutzen in der Spätphase vorhandene legale Aktionen konsequenter. Menschliche Zuschauer können wie bisher eine reine Bot-Partie beobachten. Die Bot-Strategie erhält nur die aus den öffentlichen Spielplätzen abgeleitete Angabe. Bei leerem Tisch bleibt die bestehende Anwesenheitsbedingung maßgeblich.
+
+| Befund | 3.40.5 | Kandidat |
+| --- | --- | --- |
+| QC-F-1282 | Fünf feste Startwerte nach zwei Abgängen bleiben nach jeweils 6.090 Aktionen aktiv. | 666–1.831 Aktionen, 251–753 Züge. Alle fünf Runden enden mit einem regulären Sieger. |
+| QC-F-1283 | Sieben von acht leichten Bot-Duellen erreichen nach 6.500 Aktionen noch kein Ergebnis. | Zehn von zehn leichten Bot-Duellen enden nach 1.103–1.325 Aktionen. Mittlere und schwere Stufen wurden separat geprüft. |
+| QC-F-1284 | Große Karte, Startwert 2, Zug 667 nach 10.000 Aktionen. Weitere lange Basisspiele enden regulär. | Startwert 2 endet nach 3.719 Aktionen bei Zug 365. Kleine und große Karte sowie Missionen separat geprüft. |
+
+Die vier neuen Regressionen scheiterten am Vorgänger in den vorgesehenen Zuständen. 53 deterministische Kandidatenpartien endeten regulär. Die Aussage gilt für die getesteten Startwerte und Budgets. Die Einträge und Datei-Hashes im Befundregister beschreiben den lokalen Kandidaten. Ein neuer veröffentlichter Commit, GitHub-Volllauf und Image-Nachweis stehen aus.
+
+## QC-FINAL-01 · Windows- und Bot-Abnahme für 3.40.6
+
+- **QC-F-1285, Journal.** Der Hintergrund-Flush hielt zeitweise die bereits veröffentlichte Bestenlistendatei offen. Windows verweigert dann den Austausch des Ziels. Die neue Journalgeneration und der temporäre Schnappschuss werden vor der Veröffentlichung gespült. Das Anhängen bleibt im normalen Betrieb ohne Warten auf den Hintergrund-Flush.
+- **QC-F-1286 und QC-F-1287, Tests.** Der Sprachscanner wertet auf Windows dieselben relativen Importpfade aus wie in der CI. Die Prüfungen der Workflow-Struktur und der Spielanleitungen behandeln CRLF und LF gleich.
+- **Lokal.** 2.901 Schnelltests bestanden, zwei plattformbedingt vorgesehene Auslassungen. Der erweiterte Störungslauf (`DISTURB_RUNS=8`, `DISTURB_SEED=412`) mit Bot-, Timer-, Privatsphäre- und Ergebnisprüfungen bestand mit 240 Fällen für 96 Spielgruppen. Die originalen 53 simulierten Bot-Partien, 68 Spieltests und 22 Browserfälle gelten weiterhin für den unveränderten Bot-Diff.
+- **Offen.** Main-Nachweis und vollständige CI für den neuen Commit sind separat auszuweisen. QC-F-1053 und QC-F-1247 brauchen eine eigene Sicherheitsfreigabe. Für QC-F-1103 ist der historische Timeout weiterhin ohne reproduzierte Ursache. Die produktive Journal-Aktivierung (QC-F-1145) bleibt eine Betreiberentscheidung.

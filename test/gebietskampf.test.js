@@ -289,3 +289,18 @@ test('Bot-Partien laufen auf beiden Karten und in beiden Siegmodi bis zum Ende',
     for (const t of mapTerritories(s.mapId)) assert.ok(s.armies[t] >= 1 && Number.isInteger(s.armies[t]), 'jedes Gebiet bleibt besetzt');
   }
 });
+
+test('QC-F-1284: Leichte Bots beenden die lange Partie auf der großen Karte', (ctx) => {
+  const { r, host } = room(2, { map: 'full' }, [, 'easy']);
+  ctx.after(() => r.dispose());
+  Object.assign(host, { bot: true, botDifficulty: 'easy' });
+  r.rng = seeded(2);
+  r.start(host.id);
+  const rng = seeded(102);
+  for (let steps = 0; r.phase === 'playing' && steps < 10000; steps++) {
+    stepBot(r, r.currentId, { rng, now: () => 0 });
+  }
+  assert.equal(r.phase, 'over', `Startwert 2, Zug ${r.s.turnNo}`);
+  assert.equal(r.result.winners.length, 1);
+  assert.deepEqual(R.alive(r.s), r.result.winners);
+});

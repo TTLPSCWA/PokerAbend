@@ -18,7 +18,7 @@ const contentOf = (row) => (row[16] === ' ' && checksum(row.slice(17)) === row.s
 
 /** unsafe(): Die Festplatte hat eine schon angehängte Zeile vielleicht nicht angenommen. Dann gehört alles in eine neue Datei. */
 export function createJournal(dir, { unsafe = () => {} } = {}) {
-  const pathOf = (id) => join(dir, `leaderboard.journal-${id}`), board = join(dir, 'leaderboard.json');
+  const pathOf = (id) => join(dir, `leaderboard.journal-${id}`);
   let current = null; // { path, length, entries }: hier wird angehängt
 
   // Das Rundenende wartet nicht auf die Festplatte: Gegen einen Stromausfall sichert der Server jede Datei gleich danach nebenher, eine nach der anderen.
@@ -30,7 +30,7 @@ export function createJournal(dir, { unsafe = () => {} } = {}) {
     [syncing] = due; due.delete(syncing);
     const done = (error) => {
       const last = syncing; syncing = null;
-      if (error && last !== dir && (last === current?.path || last === board)) { // der Ordner selbst lässt sich nicht überall öffnen
+      if (error && last !== dir && last === current?.path) { // der Ordner selbst lässt sich nicht überall öffnen
         if (error.code !== 'ENOENT') console.error('Journal der Bestenliste nicht gesichert:', error.message);
         unsafe();
       }
@@ -62,7 +62,7 @@ export function createJournal(dir, { unsafe = () => {} } = {}) {
     /** Neue, leere Datei. Sie gilt erst, wenn leaderboard.json ihre Kennung nennt. */
     create() {
       const id = randomBytes(8).toString('hex');
-      try { writeFileSync(pathOf(id), rowOf(0, { version: VERSION, id }), { flag: 'wx' }); }
+      try { writeFileSync(pathOf(id), rowOf(0, { version: VERSION, id }), { flag: 'wx', flush: true }); }
       catch (error) { discard(id); throw error; }
       return id;
     },
@@ -70,7 +70,8 @@ export function createJournal(dir, { unsafe = () => {} } = {}) {
     /** Ab jetzt an diese Datei anhängen (null: an keine). leaderboard.json nennt sie seit eben */
     use(id) {
       current = id && { path: pathOf(id), length: rowOf(0, { version: VERSION, id }).length, entries: 0 };
-      if (id) { syncSoon(board); syncSoon(dir); }
+      // Der Schnappschuss wurde vor dem Umbenennen gespült. Das Ziel bleibt für den nächsten Austausch frei.
+      if (id) syncSoon(dir);
     },
     entries: () => current?.entries || 0,
     /** Hängt eine Zeile an. Nach einem Fehler gilt sie als nicht geschrieben, der nächste Versuch überschreibt den Rest. */

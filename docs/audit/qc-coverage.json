@@ -92542,10 +92542,10 @@
     "test/restore-test.test.js"
    ],
    "remaining": [
-    "Standard bleibt der bisherige Weg. Wirksam wird das Journal erst, wenn der Betreiber es einschaltet; nötig ist es erst ab etwa 10.000 Runden."
+    "Produktive Aktivierung durch den Betreiber nach Lastmessung, Backup- und Restore-Nachweis. Standard bleibt der bisherige Speicherweg."
    ],
    "package": "RF-16",
-   "testEvidence": "LEADERBOARD_JOURNAL=on hängt neue Runden an: 1 KB und 0,01 ms je Runde, die ganze Datei nur alle 1.000 Runden. Beide Wege ergeben nach zufälligen Abfolgen Zeichen für Zeichen dieselbe Datei. Jeder Schreibschritt ist einmal abgebrochen und einmal gescheitert, der Wechsel mit der echten Version 3.35.4 geprüft.",
+   "testEvidence": "LEADERBOARD_JOURNAL=on hängt neue Runden an: 1 KB und 0,01 ms je Runde, die ganze Datei nur alle 1.000 Runden. Beide Wege ergeben nach zufälligen Abfolgen Zeichen für Zeichen dieselbe Datei. Jeder Schreibschritt ist einmal abgebrochen und einmal gescheitert, der Wechsel mit der echten Version 3.35.4 geprüft. QC-FINAL-01 hat zusätzlich den störenden Windows-Handle beim Schnappschusswechsel korrigiert (QC-F-1285); Prozessabbruch und Sicherung sind lokal geprüft.",
    "validation": {
     "method": "rf-16",
     "version": "3.36.0"
@@ -98147,6 +98147,230 @@
    "validation": {
     "method": "rf-20",
     "version": "3.40.5"
+   }
+  },
+  "QC-F-1282": {
+   "files": [
+    "games/staedtehandel/bot.js",
+    "server/bot-observation.js"
+   ],
+   "cause": "Die alten Ziel- und Austauschgrenzen lassen leichte Bots nach Abgängen mit fehlenden Baurohstoffen warten.",
+   "description": "Fünf Reproduktionen nach zwei Abgängen erreichten das Schrittbudget.",
+   "measure": "QC-13",
+   "group": "Spielzustände und erlaubte Bot-Aktionen",
+   "priority": "mittel",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "ff1b05f80b4d640ccd94dacd1162f9797cc562a4",
+    "version": "3.40.6",
+    "files": [
+     {
+      "path": "games/staedtehandel/bot.js",
+      "sha256": "e46c1c1683b5cdb03946ff0174871ca25ab44e27ecd2ad03b6c4fda349d4d88d"
+     },
+     {
+      "path": "server/bot-observation.js",
+      "sha256": "6a850ed8c8749e3ac2f127cde211d5f64c67ca951258242d7291dd3c1d768ad6"
+     }
+    ]
+   },
+   "tests": [
+    "test/staedtehandel.test.js"
+   ],
+   "remaining": [],
+   "package": "QC-BOT-ENDLOSSPIELE-01",
+   "testEvidence": "Fünf Reproduktionen nach zwei Abgängen erreichten das Schrittbudget. Der Kandidat endet in 666–1.831 Schritten.",
+   "validation": {
+    "method": "lokale-deterministische-regression",
+    "version": "3.40.6"
+   }
+  },
+  "QC-F-1283": {
+   "files": [
+    "games/bot-strategies/economy.js",
+    "server/bot-observation.js"
+   ],
+   "cause": "Leichte Bots bauen oder handeln in lang laufenden getrennten Farbgruppen zu selten, um eine Partie zu entscheiden.",
+   "description": "Sieben von acht leichten Basisspielen liefen nach 6.500 Aktionen noch.",
+   "measure": "QC-13",
+   "group": "Spielzustände und erlaubte Bot-Aktionen",
+   "priority": "mittel",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "ff1b05f80b4d640ccd94dacd1162f9797cc562a4",
+    "version": "3.40.6",
+    "files": [
+     {
+      "path": "games/bot-strategies/economy.js",
+      "sha256": "bfe44ca97e806aa6900428b4e6e285d1c25027fe739678fed9bb6eac9f7f3cf6"
+     },
+     {
+      "path": "server/bot-observation.js",
+      "sha256": "6a850ed8c8749e3ac2f127cde211d5f64c67ca951258242d7291dd3c1d768ad6"
+     }
+    ]
+   },
+   "tests": [
+    "test/monopoly.test.js"
+   ],
+   "remaining": [],
+   "package": "QC-BOT-ENDLOSSPIELE-01",
+   "testEvidence": "Sieben von acht leichten Basisspielen liefen nach 6.500 Aktionen noch. Alle zehn leichten Kandidatenpartien endeten nach 1.103–1.325 Aktionen. Der Test prüft die Einschränkung auf reine Bot-Spielplätze.",
+   "validation": {
+    "method": "lokale-deterministische-regression",
+    "version": "3.40.6"
+   }
+  },
+  "QC-F-1284": {
+   "files": [
+    "games/gebietskampf/bot.js",
+    "server/bot-observation.js"
+   ],
+   "cause": "Leichte Bots wechseln in langen Partien oft dieselben Gebiete und lassen größere Angriffe liegen.",
+   "description": "Der reproduzierte Langfall war bei 10.000 Aktionen noch offen.",
+   "measure": "QC-13",
+   "group": "Spielzustände und erlaubte Bot-Aktionen",
+   "priority": "mittel",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "ff1b05f80b4d640ccd94dacd1162f9797cc562a4",
+    "version": "3.40.6",
+    "files": [
+     {
+      "path": "games/gebietskampf/bot.js",
+      "sha256": "915ce37460e087a5ce416ff9340d98d7fce8a209b1eed7e8786a92677a52ac1b"
+     },
+     {
+      "path": "server/bot-observation.js",
+      "sha256": "6a850ed8c8749e3ac2f127cde211d5f64c67ca951258242d7291dd3c1d768ad6"
+     }
+    ]
+   },
+   "tests": [
+    "test/gebietskampf.test.js"
+   ],
+   "remaining": [],
+   "package": "QC-BOT-ENDLOSSPIELE-01",
+   "testEvidence": "Der reproduzierte Langfall war bei 10.000 Aktionen noch offen. Der Kandidat endet im selben Lauf nach 3.719 Aktionen bei Zug 365. Andere lange Basisspiele endeten regulär.",
+   "validation": {
+    "method": "lokale-deterministische-regression",
+    "version": "3.40.6"
+   }
+  },
+  "QC-F-1285": {
+   "files": [
+    "server/leaderboard.js",
+    "server/leaderboard-journal.js"
+   ],
+   "cause": "Der eigene asynchrone Flush hält das Atomar-Ziel leaderboard.json offen. Ein geöffnetes Austauschziel liefert unter Windows EPERM.",
+   "description": "Windows kann einen Journal-Schnappschuss beim Zusammenfassen, Sichern oder regulären Stoppen zeitweise nicht ersetzen.",
+   "measure": "QC-07",
+   "group": "Einzelbefunde in Spiel- oder Servermodulen",
+   "priority": "mittel",
+   "risk": "mittel",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "ff1b05f80b4d640ccd94dacd1162f9797cc562a4",
+    "version": "3.40.6",
+    "files": [
+     {
+      "path": "server/leaderboard.js",
+      "sha256": "a612750f083c5dace365dbc766aa625af84c53705c254ff1aa8850e773cda960"
+     },
+     {
+      "path": "server/leaderboard-journal.js",
+      "sha256": "03786a28a75ab5770d91e13eeaaccc80924a722c6372536302ba5ba51a0c6c21"
+     }
+    ]
+   },
+   "tests": [
+    "test/leaderboard-journal.test.js"
+   ],
+   "remaining": [],
+   "package": "QC-FINAL-01",
+   "testEvidence": "Gezielte Negativprobe am Vorgänger, Vorabspülen von Schnappschuss und Kopf, Erhalt von Abbruch-, Restore- und Fehlerprüfungen im vollständigen Windows-Schnelltest.",
+   "validation": {
+    "method": "lokale-deterministische-regression",
+    "version": "3.40.6"
+   }
+  },
+  "QC-F-1286": {
+   "files": [
+    "test/message-scan.js"
+   ],
+   "cause": "Die Importauflösung lieferte Windows-Trennzeichen, während der Scanner Änderungen und Quellenschlüssel im Repositoryformat erwartet.",
+   "description": "Die Test-Fixture mit einem neuen Berufseintrag findet die fehlende englische Übersetzung unter Windows nicht.",
+   "measure": "T-04",
+   "group": "Testlaufzeiten und deterministische Synchronisation",
+   "priority": "niedrig",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "ff1b05f80b4d640ccd94dacd1162f9797cc562a4",
+    "version": "3.40.6",
+    "files": [
+     {
+      "path": "test/message-scan.js",
+      "sha256": "522f283612e641114d7b83e94d409cd1420a9c4b9b7ab4b741b1c8cf6cc368d6"
+     }
+    ]
+   },
+   "tests": [
+    "test/messages.test.js"
+   ],
+   "remaining": [],
+   "package": "QC-FINAL-01",
+   "testEvidence": "Die vorhandene Negativ-Fixture liefert in beiden Plattformformaten denselben Wörterbuchbefund. Sprachtests bestanden unter Windows.",
+   "validation": {
+    "method": "lokale-deterministische-regression",
+    "version": "3.40.6"
+   }
+  },
+  "QC-F-1287": {
+   "files": [
+    "test/long-qa.test.js",
+    "test/release-language.test.js"
+   ],
+   "cause": "Zweckgebundene Mehrzeilenmuster setzen im Eingabetext LF voraus.",
+   "description": "Assertions zu Workflow-Struktur und Spielanleitungen reagieren auf CRLF im Quellcheckout.",
+   "measure": "T-04",
+   "group": "Testlaufzeiten und deterministische Synchronisation",
+   "priority": "niedrig",
+   "risk": "niedrig",
+   "status": "vollstaendig-behoben",
+   "sources": [],
+   "implementation": {
+    "base": "ff1b05f80b4d640ccd94dacd1162f9797cc562a4",
+    "version": "3.40.6",
+    "files": [
+     {
+      "path": "test/long-qa.test.js",
+      "sha256": "236e103ffbff9e66edb28917cbea420993efccac3651d2df693b300475ac7d1b"
+     },
+     {
+      "path": "test/release-language.test.js",
+      "sha256": "35fadd8e6a4c144812209e97cd904ba1ea865f910cab3c6a795ed1c48a8c90e5"
+     }
+    ]
+   },
+   "tests": [
+    "test/long-qa.test.js",
+    "test/release-language.test.js"
+   ],
+   "remaining": [],
+   "package": "QC-FINAL-01",
+   "testEvidence": "Normalisierung beim Lesen erhält die unveränderten fachlichen Assertions auch mit CRLF.",
+   "validation": {
+    "method": "lokale-deterministische-regression",
+    "version": "3.40.6"
    }
   }
  }

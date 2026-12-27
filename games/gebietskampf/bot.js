@@ -67,8 +67,10 @@ function fortifyMove(g, id, c) {
   return null;
 }
 
-export function strategy(o, level, ctx) {
+export function strategy(o, ownLevel, ctx) {
   const g = o.g, id = o.id, rng = ctx.rng, c = context(g, id);
+  // Bei reinen Bot-Tischen lösen entschlossenere Angriffe den langen Tausch derselben Gebiete.
+  const late = o.onlyBots && g.turnNo > 300, level = late ? 'hard' : ownLevel;
   ctx.check?.();
   if (g.pending) {
     const { from, to, extra } = g.pending;
@@ -88,7 +90,7 @@ export function strategy(o, level, ctx) {
       const need = Math.max(1, (level === 'easy' ? 1.6 : level === 'medium' ? 1.35 : 1.15) - press);
       const options = attackOptions(g, id, level, c, rng).filter((x) => x.ratio >= need || (level !== 'easy' && (x.completes || x.lastOne) && x.ratio >= 1));
       const pick = level === 'easy' ? options[Math.floor(rng() * options.length)] : options[0];
-      if (pick) return act('gkAttack', { from: pick.from, to: pick.to, dice: Math.min(3, g.armies[pick.from] - 1), blitz: level !== 'easy' && pick.ratio >= 2 });
+      if (pick) return act('gkAttack', { from: pick.from, to: pick.to, dice: Math.min(3, g.armies[pick.from] - 1), blitz: !!late || (level !== 'easy' && pick.ratio >= 2) });
     }
     return act('gkNext', {});
   }
