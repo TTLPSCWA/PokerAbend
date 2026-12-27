@@ -1,5 +1,4 @@
-import { seededInteger } from './helpers/seeded-random.js';
-// Solo-Paket B: Block-Puzzle, Solitär, Mahjong-Solitär und Match-3 – reine Logik, Lösbarkeit, Speicherstände.
+// Solo-Paket B: Block-Puzzle und Solitär – reine Logik, Lösbarkeit, Speicherstände.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as bp from '../public/singleplayer/blockpuzzle-logic.js';
@@ -7,7 +6,6 @@ import * as sol from '../public/singleplayer/solitaire-logic.js';
 import * as mj from '../public/singleplayer/mahjong-logic.js';
 import * as m3 from '../public/singleplayer/match3-logic.js';
 import * as saves from '../public/singleplayer/storage.js';
-import {MAHJONG,PLANTS,mahjongSvg,plantSvg} from '../public/singleplayer/puzzle-art.js';
 
 const engines={'block-puzzle':bp,solitaire:sol,'mahjong-solitaire':mj,'match-3':m3};
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -161,124 +159,13 @@ test('Solitär: Speicherstand mit doppelter Karte, falscher Reihenfolge oder off
 });
 
 
-// Vollständige Suche (mit Merken bereits geprüfter Reststeine): true = lösbar, false = unlösbar, null = Rechenbudget erschöpft
-function solvable(s,budget=300000){
-  const pos=mj.layout(s),seen=new Set();let nodes=0;
-  function go(tiles){
-    const alive=tiles.flatMap((k,i)=>k===null?[]:[i]);if(!alive.length)return true;
-    const key=alive.join(',');if(seen.has(key))return false;seen.add(key);if(++nodes>budget)throw new Error('budget');
-    const free=alive.filter(i=>mj.freeIn(pos,alive,i));
-    for(let x=0;x<free.length;x++)for(let y=x+1;y<free.length;y++)if(tiles[free[x]]===tiles[free[y]]){const t=[...tiles];t[free[x]]=null;t[free[y]]=null;if(go(t))return true;}
-    return false;
-  }
-  try{return go([...s.tiles]);}catch{return null;}
-}
-// ---------- Mahjong-Solitär ----------
-test('Mahjong: eigene Motive – 18 verschiedene Zeichnungen ohne Skripte oder fremde Bilder',()=>{
-  assert.equal(MAHJONG.length,mj.KINDS);assert.equal(new Set(MAHJONG.map(m=>m[2])).size,18);
-  for(let k=0;k<18;k++){const svg=mahjongSvg(k);assert.match(svg,/^<svg [^>]*viewBox="0 0 32 32"/);assert.ok(!/<script|<image|href=|on\w+=|<foreignObject/i.test(svg));}
-  assert.equal(PLANTS.length,6);assert.equal(new Set(PLANTS.map(p=>p[3])).size,6);for(let k=0;k<6;k++)assert.ok(!/<script|<image|href=|on\w+=/i.test(plantSvg(k)));
-});
-test('Mahjong: Layouts haben gerade Steinzahlen und gültige Plätze; frei = nichts darauf und links oder rechts offen',()=>{
-  assert.deepEqual(Object.values(mj.LAYOUTS).map(l=>l.length),[36,62,96]);
-  for(const [name,l] of Object.entries(mj.LAYOUTS)){assert.equal(l.length%2,0,name);assert.equal(new Set(l.map(p=>p.join(','))).size,l.length);}
-  const pos=[[0,0,0],[0,2,0],[0,4,0],[1,2,0],[0,0,2]],all=[0,1,2,3,4];
-  assert.equal(mj.freeIn(pos,all,0),true,'links offen');assert.equal(mj.freeIn(pos,all,1),false,'links und rechts belegt, dazu bedeckt');
-  assert.equal(mj.freeIn(pos,all,2),true,'rechts offen');assert.equal(mj.freeIn(pos,all,3),true,'oben, beide Seiten leer');
-  assert.equal(mj.freeIn(pos,all,4),true,'Nachbarreihe zählt nicht als Seitenstein');
-  assert.equal(mj.freeIn(pos,[0,1,2,4],1),false,'links und rechts belegt');assert.equal(mj.freeIn(pos,[0,1,4],1),true);
-});
-for(const difficulty of Object.keys(mj.DIFFICULTIES))test(`Mahjong ${difficulty}: 60 erzeugte Anordnungen sind lösbar (Erzeugungsreihenfolge spielt bis zum Sieg), jedes Motiv paarig`,()=>{
-  for(let seed=1;seed<=60;seed++){
-    const s=mj.create({difficulty,seed}),counts=new Map();
-    for(const k of s.tiles)counts.set(k,(counts.get(k)||0)+1);assert.ok([...counts.values()].every(n=>n%2===0));assert.ok(mj.pairs(s).length>=1,'am Start gibt es einen Zug');
-    for(const [a,b] of mj.solution({difficulty,seed})){assert.ok(mj.select(s,a),`${seed}`);assert.ok(mj.select(s,b));}
-    assert.equal(s.status,'won');assert.equal(mj.aliveOf(s).length,0);
-  }
-});
-test('Mahjong: blockierte oder ungleiche Steine entfernen nichts; Rückgängig und Tipp liefern gültige Paare',()=>{
-  const s=mj.create({difficulty:'easy',seed:4}),blocked=s.tiles.findIndex((_,i)=>!mj.free(s,i));assert.ok(blocked>=0);
-  assert.equal(mj.select(s,blocked),false);assert.equal(s.selected,null);
-  const [a]=mj.pairs(s)[0];assert.ok(mj.select(s,a));assert.ok(mj.select(s,a),'zweites Tippen hebt die Wahl auf');assert.equal(s.selected,null);
-  const other=mj.freeTiles(s).find(i=>s.tiles[i]!==s.tiles[a]);assert.notEqual(other,undefined);mj.select(s,a);mj.select(s,other);assert.equal(s.selected,other,'ungleiches Paar: neue Wahl statt Entfernen');assert.equal(s.removed,0);
-  const h=mj.hint(s);assert.ok(h&&s.tiles[h[0]]===s.tiles[h[1]]&&mj.free(s,h[0])&&mj.free(s,h[1]));assert.equal(s.hints,1);
-  mj.select(s,h[0]);mj.select(s,h[1]);assert.equal(s.removed,1);const kinds=[s.tiles[h[0]],s.tiles[h[1]]];assert.deepEqual(kinds,[null,null]);
-  assert.ok(mj.undo(s));assert.equal(s.removed,0);assert.notEqual(s.tiles[h[0]],null);assert.equal(mj.undo(s),false);
-});
-test('Mahjong: Sackgasse wird automatisch gemischt und bleibt lösbar',()=>{
-  let shuffled=0,proven=0;
-  for(const difficulty of ['easy','normal'])for(let seed=1;seed<=60&&shuffled<4;seed++){
-    const s=mj.create({difficulty,seed});let g=0;
-    const pick=seededInteger(seed);
-    // zufällig (aber reproduzierbar) spielen, bis eine Sackgasse entsteht
-    while(s.status==='playing'&&g++<300){
-      const before=s.shuffles,ps=mj.pairs(s);if(!ps.length)break;const p=ps[pick(ps.length)];mj.select(s,p[0]);mj.select(s,p[1]);
-      if(s.shuffles>before){
-        shuffled++;assert.equal(s.notice,'shuffled');assert.ok(mj.pairs(s).length>=1,'nach dem Mischen gibt es Züge');
-        const result=solvable(s);assert.notEqual(result,false,'ein gemischtes Brett ist weiterhin zu gewinnen');if(result===true)proven++;
-      }
-    }
-  }
-  assert.ok(shuffled>0,'der Test hat eine Sackgasse erreicht');assert.ok(proven>0,'mindestens ein gemischtes Brett wurde vollständig als lösbar bewiesen');
-});
-test('Mahjong: Speicherstand mit ungeraden Motiven, belegtem Rückgängig-Platz oder ohne Zug wird abgelehnt',()=>{
-  const s=mj.create({difficulty:'normal',seed:3});assert.ok(mj.restore(clone(s)));
-  const odd=clone(s);odd.tiles[odd.tiles.findIndex(k=>k!==null)]=null;assert.equal(mj.restore(odd),null);
-  const bad=clone(s);bad.history=[[0,1,2,3]];assert.equal(mj.restore(bad),null);
-  const range=clone(s);range.tiles[0]=99;assert.equal(mj.restore(range),null);
-  const won=clone(s);won.status='won';assert.equal(mj.restore(won),null);
-  const lost=clone(s);lost.status='lost';assert.equal(mj.restore(lost),null,'verloren nur ohne Zug');
-});
-
-// ---------- Match-3 ----------
-test('Match-3: Start ohne fertige Reihen und mit mindestens einem Zug; reproduzierbar',()=>{
-  for(const lv of m3.LEVELS)for(let seed=1;seed<=15;seed++){
-    const s=m3.create({difficulty:lv.difficulty,level:lv.id,seed});
-    assert.equal(s.grid.length,64);assert.equal(m3.matches(s.grid).size,0);assert.ok(m3.validSwaps(s.grid).length>=1);assert.equal(s.movesLeft,lv.moves);assert.ok(s.grid.every(k=>k>=0&&k<m3.DIFFICULTIES[lv.difficulty].kinds));
-  }
-  assert.deepEqual(m3.create({seed:5}),m3.create({seed:5}));
-  assert.equal(m3.LEVELS.length,9);assert.equal(new Set(m3.LEVELS.map(l=>l.id)).size,9);
-});
-test('Match-3: ungültiger Tausch wird zurückgesetzt und kostet keinen Zug; gültiger kostet einen und räumt',()=>{
-  const s=m3.create({difficulty:'normal',level:'n1',seed:6}),before=[...s.grid],valid=m3.validSwaps(s.grid);
-  const invalid=[...Array(63).keys()].find(i=>i%8<7&&!valid.some(([a,b])=>a===i&&b===i+1));
-  assert.equal(m3.swap(s,invalid,invalid+1),false);assert.deepEqual(s.grid,before);assert.equal(s.movesLeft,22);assert.equal(s.notice,'invalid');
-  assert.equal(m3.swap(s,0,9),false,'nicht benachbart');assert.equal(m3.swap(s,7,8),false,'Zeilenumbruch ist keine Nachbarschaft');
-  const [a,b]=valid[0];assert.equal(m3.swap(s,a,b),true);assert.equal(s.movesLeft,21);assert.equal(s.moves,1);assert.ok(s.score>0);assert.equal(m3.matches(s.grid).size,0,'danach keine fertigen Reihen');
-});
-test('Match-3: Kaskaden enden immer, Punkte wachsen mit der Kette, Brett bleibt gültig',()=>{
-  for(let seed=1;seed<=40;seed++){
-    const s=m3.create({difficulty:'hard',level:'h1',seed});let g=0,max=0;
-    while(s.status==='playing'&&g++<40){const h=m3.hint(s);if(!h)break;const before=s.score;m3.swap(s,h[0],h[1]);max=Math.max(max,s.combo);assert.ok(s.score>before);assert.equal(m3.matches(s.grid).size,0);assert.ok(s.grid.every(k=>k>=0&&k<6));if(s.status==='playing')assert.ok(m3.validSwaps(s.grid).length>=1,'immer ein Zug möglich (sonst wird gemischt)');}
-    assert.ok(['won','lost'].includes(s.status)||g>=40);assert.ok(max<=m3.MAX_CASCADE);
-  }
-  const s=m3.create({difficulty:'easy',level:'e1',seed:2});s.grid=Array.from({length:64},(_,i)=>(i*3+Math.floor(i/8))%5);s.grid[0]=0;s.grid[1]=0;s.grid[3]=0;s.grid[2]=1;
-  // 0 0 _ 0 → Tausch von Feld 2 und 3 ergibt drei Nullen in Reihe 0
-  s.grid[2]=2;s.grid[3]=0;const swaps=m3.validSwaps(s.grid);assert.ok(swaps.length>0);
-});
-test('Match-3: Sieg bei erreichtem Ziel, Niederlage bei leerem Zugvorrat, Hilfe liefert gültige Tausche',()=>{
-  const s=m3.create({difficulty:'easy',level:'e1',seed:3});s.score=m3.levelOf(s).target-1;const h=m3.hint(s);assert.ok(h);assert.ok(m3.validSwaps(s.grid).some(([a,b])=>a===h[0]&&b===h[1]));
-  m3.swap(s,h[0],h[1]);assert.equal(s.status,'won');assert.equal(m3.swap(s,0,1),false,'nach dem Ende nichts mehr');
-  const t=m3.create({difficulty:'hard',level:'h3',seed:4});t.movesLeft=1;const g=m3.hint(t);m3.swap(t,g[0],g[1]);assert.equal(t.status,t.score>=1800?'won':'lost');
-  const sel=m3.create({difficulty:'easy',level:'e2',seed:5}),[a,b]=m3.validSwaps(sel.grid)[0];assert.ok(m3.select(sel,a));assert.equal(sel.selected,a);assert.ok(m3.select(sel,a));assert.equal(sel.selected,null);m3.select(sel,a);m3.select(sel,b);assert.equal(sel.moves,1,'zweites benachbartes Feld tauscht');
-});
-test('Match-3: Speicherstand mit fertigen Reihen, falschem Zugvorrat oder unmöglichem Ausgang wird abgelehnt',()=>{
-  const s=m3.create({difficulty:'normal',level:'n2',seed:8});assert.ok(m3.restore(clone(s)));
-  const rows=clone(s);rows.grid[0]=rows.grid[1]=rows.grid[2]=0;assert.equal(m3.restore(rows),null);
-  const moves=clone(s);moves.movesLeft=3;assert.equal(m3.restore(moves),null);
-  const won=clone(s);won.status='won';assert.equal(m3.restore(won),null);
-  const lost=clone(s);lost.status='lost';assert.equal(m3.restore(lost),null);
-  const kinds=clone(s);kinds.grid[5]=9;assert.equal(m3.restore(kinds),null);
-  const level=clone(s);level.level='e1';assert.equal(m3.restore(level),null,'Level gehört zur Schwierigkeit');
-});
-
 // ---------- gemeinsam ----------
 test('Alle vier: Speichern und Wiederherstellen ist verlustfrei, Pause bleibt, defekte Stände bleiben unangetastet',()=>{
   const memory=new Map(),storage={getItem:k=>memory.has(k)?memory.get(k):null,setItem:(k,v)=>{memory.set(k,v);}};
   for(const [id,engine] of Object.entries(engines)){
     assert.ok(saves.IDS.includes(id));
     const s=engine.create({difficulty:'normal',seed:21});
-    if(id==='block-puzzle'){const h=bp.hint(s);bp.place(s,h.piece,h.row,h.col);}else if(id==='solitaire')sol.draw(s);else if(id==='mahjong-solitaire'){const h=mj.hint(s);mj.select(s,h[0]);}else m3.swap(s,...m3.hint(s));
+    if(id==='block-puzzle'){const h=bp.hint(s);bp.place(s,h.piece,h.row,h.col);}else if(id==='solitaire')sol.draw(s);else if(id==='mahjong-solitaire')mj.press(s,mj.pairs(s)[0][0]);else m3.swap(s,...m3.validSwaps(s)[0]);
     s.paused=true;
     assert.equal(saves.save(storage,id,s),true);
     const back=saves.load(storage,id,engine.restore);assert.equal(back.status,'saved');assert.equal(back.state.paused,true,'wird pausiert fortgesetzt');

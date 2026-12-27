@@ -2,7 +2,7 @@
 import * as engine from './nonogramm-logic.js';
 import {PALETTE} from './nonogramm-levels.js';
 
-export function nonogramView({tx,esc}){
+export function createView({tx,esc}){
   const NAMES={easy:'5 × 5',normal:'10 × 10',hard:'15 × 15'};
   const CHAPTER={small:[tx('Kleine Zeichen','Small signs'),tx('5 × 5 Felder zum Warmwerden.','5 × 5 cells to warm up.')],garden:[tx('Garten','Garden'),tx('10 × 10: Obst, Blumen und kleine Krabbler.','10 × 10: fruit, flowers and small crawlers.')],animals:[tx('Tiere und Wesen','Creatures'),tx('10 × 10 mit Augen, Ohren und Schwänzen.','10 × 10 with eyes, ears and tails.')],home:[tx('Zuhause','At home'),tx('10 × 10: Dinge, die herumstehen.','10 × 10: things lying around.')],travel:[tx('Unterwegs','On the road'),tx('10 × 10 zu Land, zu Wasser und in der Luft.','10 × 10 by land, sea and air.')],large:[tx('Große Bilder','Large pictures'),tx('15 × 15: Zeilen und Spalten helfen sich gegenseitig.','15 × 15: rows and columns unlock each other.')]};
   const place=(l)=>l.retired?tx('Älteres Motiv','Earlier picture'):`${CHAPTER[l.chapter][0]} ${l.number}`;

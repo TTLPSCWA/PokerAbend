@@ -3,6 +3,8 @@
 @import url('/singleplayer/slots.css');
 @import url('/singleplayer/logic.css');
 @import url('/singleplayer/sokoban.css');
+@import url('/singleplayer/match3.css');
+@import url('/singleplayer/mahjong.css');
 @import url('/singleplayer/wellenwacht.css');
 /* Isolated local game worlds. Shared hub typography and preferences remain authoritative. */
 .singleplayer { --sp-ink:#eee8d7; --sp-muted:#c0c9bb; --sp-edge:#b5bc9c4d; color:var(--sp-ink); background:#15251ff5; border:1px solid var(--sp-edge); border-radius:18px; padding:clamp(14px,2.5vw,30px); max-width:1250px; margin:auto; }
@@ -42,8 +44,6 @@
 @media (max-width:600px), (pointer:coarse) {
   .solo-minesweeper .mine-field { --cell:48px; }
   .solo-block-puzzle .bp-board { min-width:calc(var(--n)*47px + 17px); }
-  .solo-match-3 .m3-board { min-width:389px; }
-  .solo-mahjong-solitaire .mj-board { min-width:calc(var(--w)*30px); }
   .solo-solitaire .sol-board { --w:44px; min-width:350px; }
 }
 .solo-2048 { background:#302a20f7; --sp-muted:#d0c5ae; }

@@ -2,6 +2,16 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.45.0 – 27. Dezember 2026
+
+- **Match-3 mit 150 Leveln:** Sechs Gärten vom Frühbeet bis zum Nachtgarten, mit verschiedenen Beeten und Zielen. Du sammelst Pflanzen, gießt trockene Erde, räumst Steine und löst Ranken.
+- **Spezialpflanzen:** Vier in einer Reihe, eine Ecke oder fünf in einer Reihe lassen etwas Besonderes wachsen. Zwei davon getauscht räumen besonders viel. Jeder Zug läuft sichtbar ab.
+- **Mahjong-Solitär mit 30 Aufbauten:** Holztisch, Steingarten und Lacktisch, mit neuen farbigen Steinen und bis zu fünf Lagen. Freie Steine sind hell, blockierte dunkel und schraffiert.
+- **Mischen ist begrenzt:** In einer Sackgasse mischt Mahjong nicht mehr von selbst. Du nimmst Paare zurück oder setzt eines deiner Mischen ein.
+- **Hinweise mit Budget:** Beide Spiele zeigen erst, wo es weitergeht, und erklären dann, warum. Findet Mahjong keinen Weg mehr, sagt es dir, wie viele Paare du zurücknehmen kannst.
+- **Medaillen:** In beiden Spielen gibt es Gold, Silber und Bronze.
+- **Angefangene Spiele** gehen weiter, geschaffte Level und Bestwerte bleiben.
+
 ## 3.44.0 – 27. Dezember 2026
 
 - **Sokoban mit 100 Lagern:** Fünf Welten vom Hafenspeicher bis zur Sternwarte, jede mit eigenem Aussehen. Alle Lager sind nachweislich lösbar, und du siehst, wie wenige Schübe reichen.

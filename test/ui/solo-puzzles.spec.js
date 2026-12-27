@@ -1,8 +1,6 @@
-// Solo-Paket B im Browser: Block-Puzzle, Solitär, Mahjong-Solitär, Match-3 – Spielen, Speichern, Pause, Neuladen, Touch/Tastatur, Englisch, Ränder.
+// Solo-Paket B im Browser: Block-Puzzle und Solitär (Match-3 und Mahjong: match3-mahjong.spec.js) – Spielen, Speichern, Pause, Neuladen, Touch/Tastatur, Englisch, Ränder.
 import {test,expect,login} from './helpers.js';
 import * as sol from '../../public/singleplayer/solitaire-logic.js';
-import * as mj from '../../public/singleplayer/mahjong-logic.js';
-import * as m3 from '../../public/singleplayer/match3-logic.js';
 import { eachScreen, takeShot, fitsWidth } from './screens.js';
 
 const key=id=>'poker:singleplayer:'+id;
@@ -11,7 +9,7 @@ const stats=(page,id)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k+':stat
 const shot = (page, info, name) => takeShot(page, info, name, { keep: 'SOLO_PUZZLE_CAPTURE', dir: 'docs/solo-games/puzzle-screenshots', projectLast: true });
 const overflow=page=>fitsWidth(page);
 async function route(page,id){await page.evaluate(id=>{location.hash='#solo/'+id;},id);await expect(page.locator(`[data-solo="${id}"]`)).toBeVisible();}
-async function start(page,difficulty='easy',level){await page.locator('[name=difficulty]').selectOption(difficulty);if(level)await page.locator('[name=level]').selectOption(level);await page.locator('[data-setup] button[type=submit]').click();}
+async function start(page,difficulty='easy'){await page.locator('[name=difficulty]').selectOption(difficulty);await page.locator('[data-setup] button[type=submit]').click();}
 // Einen Spielstand ablegen, wie ihn das Spiel selbst speichern würde (wird pausiert fortgesetzt)
 async function inject(page,id,state){
   // Erst pausieren: Beim Neuladen schreibt ein laufendes Spiel sonst seinen Stand über den eingelegten
@@ -113,83 +111,13 @@ test('Solitär: ziehen, Zug 3, Tipp, Doppelklick auf das Fundament, Rückgängig
 async function start0(page){await page.locator('.sp-common [data-action=new]').click();await start(page,'easy');await expect(page.locator('.sol-board')).toBeVisible();await pauseReloadSimple(page);}
 async function pauseReloadSimple(page){await page.locator('.sp-common [data-action=pause]').click();await page.reload();await expect(page.locator('.sp-paused')).toBeVisible();await resume(page);await expect(page.locator('.sol-board')).toBeVisible();}
 
-test('Mahjong-Solitär: Motive, Tipp, Paare entfernen, Rückgängig, Sieg mit Bestzeit, Neuladen und Englisch',async({page,app},info)=>{
-  test.setTimeout(90000);await login(page,app);await route(page,'mahjong-solitaire');
-  await start(page,'easy');await expect(page.locator('.mj-tile')).toHaveCount(36);await expect(page.locator('.mj-tile svg').first()).toBeVisible();
-  expect(await page.locator('.mj-tile.free').count()).toBeGreaterThan(1);expect(await page.locator('.mj-tile.blocked').count()).toBeGreaterThan(0);
-  await page.keyboard.press('h');await expect(page.locator('.mj-tile.hint')).toHaveCount(2);
-  const pair=await page.locator('.mj-tile.hint').evaluateAll(els=>els.map(e=>e.dataset.tile));
-  for(const t of pair)await page.locator(`.mj-tile[data-tile="${t}"]`).click();
-  await expect(page.locator('.mj-tile')).toHaveCount(34);expect((await saved(page,'mahjong-solitaire')).removed).toBe(1);expect((await saved(page,'mahjong-solitaire')).hints).toBe(1);
-  await page.locator('[data-action=undo]').click();await expect(page.locator('.mj-tile')).toHaveCount(36);
-  await page.locator('.mj-tile.free').first().focus();await page.keyboard.press('Enter');await expect(page.locator('.mj-tile.selected')).toHaveCount(1);
-  await shot(page,info,'mahjong-solitaire-playing');
-  await pauseReload(page,'mahjong-solitaire',info);
-  // letztes Paar: Sieg und Bestzeit (ohne Tipp)
-  const end=mj.create({difficulty:'easy',seed:3}),order=mj.solution({difficulty:'easy',seed:3});
-  for(const [a,b] of order.slice(0,-1)){mj.select(end,a);mj.select(end,b);}
-  end.hints=0;end.paused=true;end.elapsedMs=65000;await inject(page,'mahjong-solitaire',end);await page.reload();await resume(page);
-  const [a,b]=order.at(-1);await page.locator(`.mj-tile[data-tile="${a}"]`).click();await page.locator(`.mj-tile[data-tile="${b}"]`).click();
-  await expect(page.locator('.sp-result')).toContainText('Geschafft');await shot(page,info,'mahjong-solitaire-result');
-  expect((await stats(page,'mahjong-solitaire')).records.easy.timeMs).toBeGreaterThanOrEqual(65000);
-  await page.locator('.sp-common [data-action=new]').click();await start(page,'hard');await expect(page.locator('.mj-tile')).toHaveCount(96);
-  await sizes(page,info,'mahjong-solitaire','.mj-board');
-  await english(page,info,'mahjong-solitaire','Remove pairs of identical tiles');
-});
-
-test('Match-3: Level, Tausch per Tippen und Wischen, ungültiger Tausch kostet nichts, Tipp, Sieg, Neuladen und Englisch',async({page,app},info)=>{
-  test.setTimeout(90000);await login(page,app);await route(page,'match-3');
-  // Use the normal start UI and provide its next board seed. This board
-  // stays below the winning score through both exchanges in the pause scenario.
-  const seed = 1;
-  await page.evaluate((seed) => {
-    const original = crypto.getRandomValues;
-    crypto.getRandomValues = function (values) {
-      if (!(values instanceof Uint32Array) || values.length !== 1) return original.call(this, values);
-      crypto.getRandomValues = original;
-      values[0] = seed;
-      return values;
-    };
-  }, seed);
-  await start(page,'easy','e1');await expect(page.locator('.m3-cell')).toHaveCount(64);await expect(page.locator('.m3-cell svg').first()).toBeVisible();
-  const s0=await saved(page,'match-3');expect(s0.movesLeft).toBe(22);
-  expect(s0.grid).toEqual(m3.create({ difficulty: 'easy', level: 'e1', seed }).grid);
-  // ungültiger Tausch
-  const valid=m3.validSwaps(s0.grid),bad=[...Array(63).keys()].find(i=>i%8<7&&!valid.some(([a,b])=>a===i&&b===i+1));
-  await page.locator(`.m3-cell[data-cell="${bad}"]`).click();await page.locator(`.m3-cell[data-cell="${bad+1}"]`).click();
-  await expect(page.locator('.sp-note')).toContainText('keinen Zug');expect((await saved(page,'match-3')).movesLeft).toBe(22);
-  // gültiger Tausch über den Tipp
-  await page.keyboard.press('h');await expect(page.locator('.m3-cell.hint')).toHaveCount(2);
-  const pair=await page.locator('.m3-cell.hint').evaluateAll(els=>els.map(e=>Number(e.dataset.cell)));
-  await page.locator(`.m3-cell[data-cell="${pair[0]}"]`).click();await page.locator(`.m3-cell[data-cell="${pair[1]}"]`).click();
-  await expect.poll(async()=>(await saved(page,'match-3')).movesLeft).toBe(21);expect((await saved(page,'match-3')).score).toBeGreaterThan(0);
-  await expect(page.locator('.m3-bar span')).toBeVisible();await shot(page,info,'match-3-playing');
-  // Wischen (Zeiger gedrückt, bewegt, losgelassen)
-  const now=await saved(page,'match-3'),swaps=m3.validSwaps(now.grid),[a,b]=swaps.find(([x,y])=>y===x+1)||swaps[0],horizontal=b===a+1;
-  const box=await page.locator(`.m3-cell[data-cell="${a}"]`).boundingBox(),dx=horizontal?box.width:0,dy=horizontal?0:box.height;
-  await page.locator(`.m3-cell[data-cell="${a}"]`).dispatchEvent('pointerdown',{pointerId:7,pointerType:'touch',clientX:box.x+box.width/2,clientY:box.y+box.height/2,bubbles:true});
-  await page.locator(`.m3-cell[data-cell="${a}"]`).dispatchEvent('pointerup',{pointerId:7,pointerType:'touch',clientX:box.x+box.width/2+dx*1.2,clientY:box.y+box.height/2+dy*1.2,bubbles:true});
-  await expect.poll(async()=>(await saved(page,'match-3')).movesLeft).toBe(20);
-  expect(await saved(page, 'match-3')).toMatchObject({ status: 'playing', score: 150 });
-  await pauseReload(page,'match-3',info);
-  expect(await saved(page, 'match-3')).toMatchObject({ status: 'playing', movesLeft: 20, score: 150 });
-  // Sieg: ein Zug fehlt bis zum Ziel
-  const win=m3.create({difficulty:'easy',level:'e1',seed:4});win.score=m3.levelOf(win).target-10;win.paused=true;await inject(page,'match-3',win);await page.reload();await resume(page);
-  const [x,y]=m3.validSwaps(win.grid)[0];await page.locator(`.m3-cell[data-cell="${x}"]`).click();await page.locator(`.m3-cell[data-cell="${y}"]`).click();
-  await expect(page.locator('.sp-result')).toContainText('Geschafft');await expect(page.locator('.sp-result [data-action=next]')).toBeVisible();await shot(page,info,'match-3-result');
-  expect((await stats(page,'match-3')).records['easy:e1'].cleared).toBe(true);
-  await page.locator('.sp-common [data-action=new]').click();await start(page,'hard','h2');await expect(page.locator('.sp-metrics')).toContainText('Dschungelpfad');
-  await sizes(page,info,'match-3','.m3-board');
-  await english(page,info,'match-3','Swap two neighbouring plants');
-});
-
 test('Alle vier: Katalog, Pausieren beim Verlassen, defekte Spielstände bleiben erhalten',async({page,app})=>{
   await login(page,app);
   await page.evaluate(()=>{location.hash='#spiele/einzelspieler';});
   for(const id of ['block-puzzle','solitaire','mahjong-solitaire','match-3'])await expect(page.locator(`[data-solo-start="${id}"], [data-game-open="${id}"]`).first()).toBeVisible();
   for(const id of ['block-puzzle','solitaire','mahjong-solitaire','match-3']){
     await page.evaluate(([k])=>localStorage.setItem(k,'{"kaputt":'),[key(id)]);
-    await route(page,id);await expect(page.locator('.sp-setup .error')).toContainText('beschädigt');
+    await route(page,id);await expect(page.locator('[data-solo] .error')).toContainText('beschädigt');
     expect(await page.evaluate(([k])=>localStorage.getItem(k),[key(id)])).toBe('{"kaputt":');
     expect(await overflow(page)).toBe(true);
     await page.evaluate(()=>{location.hash='#spiele/einzelspieler';});

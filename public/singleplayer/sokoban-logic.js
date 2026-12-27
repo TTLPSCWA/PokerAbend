@@ -54,6 +54,7 @@ export const limits=(s)=>s.training?null:HELP[s.difficulty];
 const named=(l,d)=>({[-1]:'left',1:'right',[-l.width]:'up',[l.width]:'down'})[d];
 // Sucht von der jetzigen Stellung aus. Geht nichts mehr, ermittelt es, wie viele Schübe zurück das Lager noch lösbar war.
 // Was einmal unlösbar ist, bleibt es bei jedem weiteren Zug. Deshalb genügt eine Halbierungssuche.
+export const signature=(s)=>JSON.stringify([s.player,s.crates]);
 export function* think(s){
  const l=level(s),now=yield* search(l,s);if(now.exhausted)return null;
  if(now.solution){const [first]=now.solution;let count=0,at=first.at;while(now.solution[count]?.at===at&&now.solution[count].d===first.d){count++;at+=first.d;}return {tech:'push',at:first.at,dir:named(l,first.d),count};}

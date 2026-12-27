@@ -6,7 +6,7 @@ import { settled } from './exp-helpers.js';
 import { SCREENS, takeShot, fitsWidth } from './screens.js';
 import { faintText } from './text-checks.js';
 
-const GAMES = { snake: '.snake-field', memory: '.memory-field', minesweeper: '.mine-field', nonogramm: '.ng-field', sokoban: '.wh-field', 'block-puzzle': '.bp-board', solitaire: '.sol-board', 'mahjong-solitaire': '.mj-board', 'match-3': '.m3-board' };
+const GAMES = { snake: '.snake-field', memory: '.memory-field', minesweeper: '.mine-field', nonogramm: '.ng-field', sokoban: '.wh-field', 'block-puzzle': '.bp-board', solitaire: '.sol-board', 'mahjong-solitaire': '.mj-area', 'match-3': '.m3-field' };
 const only = process.env.VIS_P1_ONLY ? process.env.VIS_P1_ONLY.split(',') : Object.keys(GAMES);
 
 for (const id of only) {

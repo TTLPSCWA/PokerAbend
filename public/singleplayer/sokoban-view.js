@@ -19,7 +19,7 @@ function worker(dir){
   return svg('wh-worker',`<g${dir==='left'?' transform="matrix(-1 0 0 1 100 0)"':''}><path d="M34 92V74h12v18zM54 92V74h12v18z" fill="#2c3550"/><path d="M28 78V56a22 16 0 0 1 44 0v22z" fill="var(--wh-coat)"/>${back?'':`<path d="M${side?56:44} 48h12v30H${side?56:44}z" fill="#fff5" />`}<path d="${side?'M56 58h26':'M26 60v14M74 60v14'}" stroke="var(--wh-coat)" stroke-width="11" stroke-linecap="round"/><circle cx="50" cy="32" r="19" fill="#f0c39a"/><path d="M29 30a21 20 0 0 1 42 0${back?'v10a21 10 0 0 1-42 0':''}z" fill="var(--wh-cap)"/>${back?'':side?'<path d="M66 28h14v6H62z" fill="var(--wh-cap)"/><circle cx="61" cy="38" r="3" fill="#2a2320"/>':'<path d="M27 28h46v6H27z" fill="var(--wh-cap)"/><circle cx="43" cy="40" r="3" fill="#2a2320"/><circle cx="57" cy="40" r="3" fill="#2a2320"/>'}</g>`);
 }
 
-export function sokobanView({tx}){
+export function createView({tx}){
   const WORLD={harbor:[tx('Hafenspeicher','Harbour store'),tx('Zwei Kisten, kurze Wege.','Two crates, short routes.')],garden:[tx('Gewächshaus','Greenhouse'),tx('Die Reihenfolge wird wichtig.','Order starts to matter.')],kiln:[tx('Ziegelei','Brickworks'),tx('Mehr Kisten, enge Gänge.','More crates, narrow aisles.')],ice:[tx('Eiskeller','Ice cellar'),tx('Kisten müssen erst aus dem Weg.','Crates must first get out of the way.')],stars:[tx('Sternwarte','Observatory'),tx('Fünf und sechs Kisten, viele Umwege.','Five and six crates, many detours.')]};
   const NAMES={easy:tx('Leicht','Easy'),normal:tx('Mittel','Medium'),hard:tx('Schwer','Hard')};
   const DIR={up:tx('nach oben','up'),down:tx('nach unten','down'),left:tx('nach links','to the left'),right:tx('nach rechts','to the right')};

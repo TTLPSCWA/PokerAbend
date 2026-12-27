@@ -1,0 +1,29 @@
+/* Mahjong-Solitär: drei Tische, gestapelte Steine. --u ist eine halbe Steinbreite, daraus ergeben sich Höhe, Dicke und Versatz. */
+.singleplayer.solo-mahjong-solitaire { --sp-ink:#f5efe0; --sp-muted:#cfc3a9; --lg-accent:#f2c46a; background:#2a241cf7; }
+.solo-mahjong-solitaire .lg-fit { display:none; }
+.solo-mahjong-solitaire .cp-levels { grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); }
+.solo-mahjong-solitaire .cp-level { min-height:132px; }.solo-mahjong-solitaire .cp-level>b { display:none; }
+.solo-mahjong-solitaire .cp-name { font-weight:700; font-size:14px; }
+.mj-plan { width:100%; height:66px; }
+.mj-plan path { stroke:#241d14; stroke-width:.16; }.mj-plan .z0 { fill:#8d7650; }.mj-plan .z1 { fill:#b0986c; }.mj-plan .z2 { fill:#d1ba8b; }.mj-plan .z3 { fill:#ecdab0; }.mj-plan .z4 { fill:#fff6dc; }
+@media(min-width:821px) { .solo-mahjong-solitaire .lg-layout { grid-template-columns:minmax(0,1fr) 300px; grid-template-areas:"board tools" "board help"; } }
+@media(min-width:1800px) { .solo-mahjong-solitaire .lg-layout { grid-template-columns:minmax(0,1040px) minmax(280px,1fr); } }
+.mj-table { padding:clamp(12px,3%,30px); border-radius:16px; box-shadow:inset 0 0 0 2px #ffffff1c,inset 0 0 60px #0007; }
+.mj-table[data-table=wood] { background:repeating-linear-gradient(92deg,#0000 0 38px,#2b160a4d 38px 40px),repeating-linear-gradient(91deg,#0000 0 7px,#ffd9a00d 7px 9px),linear-gradient(#80502c,#643a1d); --side:#b98849; --edge:#7a5426; --back:#5d3c18; }
+.mj-table[data-table=stone] { background:repeating-radial-gradient(ellipse at 50% 120%,#0000 0 13px,#5a6a624d 13px 15px),linear-gradient(#a3ada0,#7f8a80); --side:#6f9180; --edge:#45604f; --back:#2f4639; }
+.mj-table[data-table=lacquer] { background:radial-gradient(circle at 50% 40%,#7c1f1c,#3f0c10 85%); box-shadow:inset 0 0 0 3px #d5a24a,inset 0 0 0 8px #2b070a,inset 0 0 60px #0009; --side:#2c2a33; --edge:#141218; --back:#000; }
+.mj-area { container-type:inline-size; position:relative; width:min(100%,calc((100vh - 230px)*var(--w)/var(--h)*.8)); min-width:min(100%,280px); aspect-ratio:calc(var(--w) + .8)/calc((var(--h) + .8)*1.25); margin:auto; user-select:none; }
+.mj-tile { --u:calc(100cqw/(var(--w) + .8)); --d:calc(var(--u)*.24); position:absolute; left:calc((var(--x) + .6)*var(--u) - var(--z)*var(--d)); top:calc((var(--y) + .6)*var(--u)*1.25 - var(--z)*var(--d)); width:calc(var(--u)*2); height:calc(var(--u)*2.5); min-width:0; min-height:0; padding:0 calc(var(--u)*.16); display:grid; place-items:center; border:1px solid var(--edge); border-radius:calc(var(--u)*.26);
+  background:linear-gradient(150deg,#fffdf3,#efe3c4); box-shadow:calc(var(--d)*.5) calc(var(--d)*.5) 0 var(--side),var(--d) var(--d) 0 var(--back),calc(var(--d)*1.8) calc(var(--d)*2) calc(var(--u)*.35) #0009; }
+.mj-tile svg { width:100%; height:100%; pointer-events:none; }
+.mj-tile.free { cursor:pointer; }
+.mj-tile.blocked { background:repeating-linear-gradient(135deg,#0000 0 4px,#0000001c 4px 7px),linear-gradient(150deg,#b7ad92,#9b9074); cursor:default; }.mj-tile.blocked svg { opacity:.62; }
+@media(hover:hover) { .mj-tile.free:hover { background:linear-gradient(150deg,#fff,#fff1c9); } }
+.solo-mahjong-solitaire .mj-tile.picked { background:linear-gradient(150deg,#ffe9a0,#f7c95b); outline:3px solid #fff; outline-offset:-1px; translate:calc(var(--d)*-.6) calc(var(--d)*-.6); }
+.solo-mahjong-solitaire .mj-tile.tip-cell { outline:4px solid #b3202a; outline-offset:-1px; background:linear-gradient(150deg,#fff,#ffe08a); }
+.solo-mahjong-solitaire .mj-tile:focus-visible { outline:3px solid #0d4f9e; outline-offset:-3px; }
+.mj-tile.leaving { z-index:9; pointer-events:none; }
+.mj-note { min-height:22px; margin:10px 0 0; text-align:center; color:var(--sp-ink); }
+.mj-tools { display:grid; gap:12px; }.mj-tools label { display:grid; gap:6px; }
+.solo-mahjong-solitaire .sp-metrics b { display:inline-block; min-width:2ch; text-align:right; }
+@media(max-width:820px) { .mj-table { padding:8px; }.mj-area { width:100%; } }

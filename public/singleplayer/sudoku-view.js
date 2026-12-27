@@ -5,7 +5,7 @@ import {LEVELS} from './sudoku-levels.js';
 import {dayKey,weekKey,seedOf} from './progress.js';
 const WEEKDAYS=['expert','easy','medium','hard','medium','hard','expert'];
 
-export function sudokuView({tx}){
+export function createView({tx}){
   const NAMES={beginner:tx('Einsteiger','Beginner'),easy:tx('Leicht','Easy'),medium:tx('Mittel','Medium'),hard:tx('Schwer','Hard'),expert:tx('Experte','Expert'),master:tx('Meister','Master')};
   const TEXTS={
     beginner:tx('Jede Zahl hat im Block nur einen Platz. Gut für den Einstieg.','Every digit has just one place in its box. A gentle start.'),

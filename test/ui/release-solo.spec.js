@@ -62,10 +62,10 @@ async function finish(p,id){
   }throw Error('Block-puzzle move budget exhausted');
  }
  if(id==='mahjong-solitaire'){
-  const s=await saved(p,id),order=mahjong.solution({difficulty:s.difficulty,seed:s.seed});for(const pair of order)for(const i of pair)await tap(p,`[data-tile="${i}"]`);return;
+  const s=await saved(p,id),order=mahjong.solution(s);for(const pair of order)for(const i of pair)await tap(p,`[data-cell="${i}"]`);return;
  }
  if(id==='match-3'){
-  for(let i=0;i<30;i++){const s=await saved(p,id);if(s.status!=='playing')return;const pair=match.validSwaps(s.grid)[0];expect(pair).toBeTruthy();for(const cell of pair)await tap(p,`[data-cell="${cell}"]`);}throw Error('Match-3 move budget exhausted');
+  for(let i=0;i<60;i++){await expect(p.locator('.m3-show')).toHaveCount(0);const s=await saved(p,id);if(s.status!=='playing')return;const best=match.best(s);expect(best).toBeTruthy();for(const cell of [best.a,best.b])await tap(p,`[data-cell="${cell}"]`);}throw Error('Match-3 move budget exhausted');
  }
  if(id==='solitaire'){
   // Knapp jedes dritte Blatt geht mit dieser einfachen Spielweise auf. Welches, zeigt sich im Kopf schneller: Die Seite teilt dann genau so eins aus.

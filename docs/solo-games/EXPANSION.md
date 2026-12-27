@@ -8,8 +8,8 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | --- | --- | --- | --- |
 | S1 | Gemeinsamer Fortschritt, Hinweise für Sudoku und Nonogramm, neue Oberfläche dieser beiden Spiele, 120 Sudokus (SOLO-EXP-02) | – | umgesetzt in 3.42.0, CI grün (Lauf 415), Langzeit-QA offen |
 | S2 | Wellenwacht: Kampagne, Bosse, Endlosmodus, neue Darstellung (SOLO-EXP-01) | S1 | umgesetzt in 3.43.0, CI grün (Lauf 416), Langzeit-QA offen |
-| S3 | Sokoban und Nonogramm: Level, Welten, Motive (SOLO-EXP-03, -04) | S1 | umgesetzt in 3.44.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
-| S4 | Match-3-Kampagne und Mahjong-Aufbauten (SOLO-EXP-05, -06) | S1 | geplant |
+| S3 | Sokoban und Nonogramm: Level, Welten, Motive (SOLO-EXP-03, -04) | S1 | umgesetzt in 3.44.0, CI grün (Lauf 417), Langzeit-QA offen |
+| S4 | Match-3-Kampagne und Mahjong-Aufbauten (SOLO-EXP-05, -06) | S1 | umgesetzt in 3.45.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
 | S5 | 2048, Snake, Memory, Minesweeper, Block Puzzle, Solitaire (SOLO-EXP-07) | S1 | geplant |
 | S6 | Spielübergreifende Herausforderungen, Balancing, Gesamtabnahme | S2–S5 | geplant |
 
@@ -21,8 +21,8 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | Nonogramm | sechs Motive | 106 mehrfarbige Motive in sechs Kapiteln mit Galerie | 100 | wie Sudoku | S1, S3 |
 | Wellenwacht | zwei Karten, zwölf Wellen, vier Türme, vier Gegner | 15 Missionen mit 20 bis 50 Wellen, Endlosspiel, sieben Türme, neun Gegner, drei Endgegner | 15 Karten | Vorschau auf Welle und Reichweite | S2 |
 | Sokoban | sechs Level, Löser vorhanden | 100 Lager in fünf Welten ([Einzelheiten](SOKOBAN_DESIGN.md)) | 100 | wie Sudoku, warnt vor Sackgassen | S3 |
-| Match-3 | neun Level | unverändert | 150 | zeigt einen gültigen Tausch, unbegrenzt | S4 |
-| Mahjong Solitaire | drei Aufbauten | unverändert | 30 | zeigt das beste Paar und mischt neu, beides unbegrenzt | S4 |
+| Match-3 | neun Level | 150 Level in sechs Gärten ([Einzelheiten](MATCH3_MAHJONG_DESIGN.md)) | 150 | wie Sudoku, nennt den Tausch mit dem größten Nutzen | S4 |
+| Mahjong Solitaire | drei Aufbauten | 30 Aufbauten auf drei Tischen ([Einzelheiten](MATCH3_MAHJONG_DESIGN.md)) | 30 | wie Sudoku, nennt in Sackgassen den Weg zurück, Mischen begrenzt | S4 |
 | 2048 | freies Spiel | unverändert | 30 Aufgaben | keine, nur Rückgängig | S5 |
 | Snake | drei Tempostufen | unverändert | 50 Aufgaben | keine | S5 |
 | Memory | drei Größen | unverändert | 40 Aufgaben | keine | S5 |
@@ -31,7 +31,7 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | Solitaire | drei Stufen | unverändert | 50 lösbare Verteilungen | zeigt einen Zug, legt am Ende selbst ab | S5 |
 | Slot Arcade | Spielgeld-Automaten | unverändert | bleibt so | – | – |
 
-**Prüfung der übrigen Hilfen:** Match-3, Mahjong, Block Puzzle und Solitaire zeigen beliebig oft den nächsten Zug. Wer immer wieder fragt, wird so durch das ganze Spiel geführt. Sobald diese Spiele bewertete Level bekommen (S4, S5), gilt dort dasselbe Budget wie bei Sudoku und Nonogramm. Das freie Spiel darf großzügiger bleiben.
+**Prüfung der übrigen Hilfen:** Block Puzzle und Solitaire zeigen beliebig oft den nächsten Zug. Wer immer wieder fragt, wird so durch das ganze Spiel geführt. Sobald diese Spiele bewertete Level bekommen (S5), gilt dort dasselbe Budget wie in den anderen Spielen. Das freie Spiel darf großzügiger bleiben.
 
 ## Gemeinsame Bausteine
 
@@ -40,7 +40,7 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | `progress.js` | Medaillen, Bestwerte und Tagesergebnisse je Spiel |
 | `hints.js` | Budget, dreistufige Hilfe, Medaillenregel |
 | `campaign-ui.js` | Kapitel, Levelkacheln, Medaillen |
-| `logic-runtime.js`, `logic.css` | Startseite, Spielablauf und Aussehen von Sudoku, Nonogramm und Sokoban |
+| `logic-runtime.js`, `logic.css` | Startseite, Spielablauf und Aussehen aller Spiele mit Kampagne außer Wellenwacht. Jedes Spiel liefert seine Ansicht über `createView` |
 | `scroll.js` | hält die Seite beim Neuzeichnen an ihrer Stelle |
 
 Regeln für alle Pakete:
