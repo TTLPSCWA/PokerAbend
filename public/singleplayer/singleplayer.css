@@ -1,6 +1,7 @@
 @import url('/singleplayer/collection.css');
 @import url('/singleplayer/puzzles.css');
 @import url('/singleplayer/slots.css');
+@import url('/singleplayer/logic.css');
 /* Isolated local game worlds. Shared hub typography and preferences remain authoritative. */
 .singleplayer { --sp-ink:#eee8d7; --sp-muted:#c0c9bb; --sp-edge:#b5bc9c4d; color:var(--sp-ink); background:#15251ff5; border:1px solid var(--sp-edge); border-radius:18px; padding:clamp(14px,2.5vw,30px); max-width:1250px; margin:auto; }
 .singleplayer h1 { margin:4px 0; font-size:clamp(30px,4vw,46px); }
@@ -32,35 +33,19 @@
 .sp-settings { max-width:480px; padding:14px 0; }
 .sp-message:empty { display:none; }
 .sp-board-wrap,.ww-board { position:relative; }
-.solo-sudoku .sp-board-wrap { max-width:100%; overflow-x:auto; }
 .sp-paused { position:absolute; inset:0; background:#15251ff5; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; border:1px solid var(--sp-edge); border-radius:12px; text-align:center; padding:12px; z-index:2; }
 .sp-result { border:1px solid #f0d5a1; background:#ffffff0b; border-radius:12px; padding:16px; margin-top:18px; }
 .sp-check { display:flex; align-items:center; gap:10px; min-height:44px; margin-top:10px; }
 .sp-check input { width:22px; height:22px; accent-color:#d8c382; }
-.sdk-layout { display:grid; grid-template-columns:minmax(260px,540px) minmax(220px,1fr); gap:clamp(16px,3vw,40px); align-items:start; }
-.sdk-grid { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); border:3px solid #b1a27b; background:#f2ecd9; border-radius:5px; overflow:hidden; aspect-ratio:1; }
-.sdk-cell { display:grid; place-items:center; min-width:0; min-height:0; padding:0; border:0; border-right:1px solid #b4b39e; border-bottom:1px solid #b4b39e; border-radius:0; background:#f5f1e3; color:#235c69; font:600 clamp(20px,2.7vw,34px)/1 sans-serif; aspect-ratio:1; }
-.sdk-cell.given { color:#253b31; font-weight:800; }
-.sdk-cell.peer { background:#e5e8d6; }
-.sdk-cell[aria-selected=true] { background:#c7d8b6; box-shadow:inset 0 0 0 3px #457655; outline:0; }
-.sdk-cell.wrong { color:#a42323; background:#f2d1bd; text-decoration:underline wavy; }
 @media (max-width:600px), (pointer:coarse) {
-  .solo-sudoku .sdk-grid { min-width:402px; }
   .solo-wellenwacht .ww-board { min-width:616px; }
   .solo-minesweeper .mine-field { --cell:48px; }
-  .solo-nonogramm .ng-field { --cell:44px; }
   .solo-sokoban .warehouse-field { --cell:46px; }
   .solo-block-puzzle .bp-board { min-width:calc(var(--n)*47px + 17px); }
   .solo-match-3 .m3-board { min-width:389px; }
   .solo-mahjong-solitaire .mj-board { min-width:calc(var(--w)*30px); }
   .solo-solitaire .sol-board { --w:44px; min-width:350px; }
 }
-.sdk-cell.box-right { border-right:3px solid #8c8e70; }
-.sdk-cell.box-bottom { border-bottom:3px solid #8c8e70; }
-.sdk-notes { display:grid; grid-template-columns:repeat(3,1fr); width:100%; height:100%; padding:2px; font:500 clamp(8px,1.05vw,12px)/1 sans-serif; color:#3a5c49; }
-.sdk-notes span { display:grid; place-items:center; }
-.sp-keypad { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
-.sp-keypad .btn { font-size:24px; min-height:52px; }
 .solo-2048 { background:#302a20f7; --sp-muted:#d0c5ae; }
 .number-stage { display:grid; grid-template-columns:minmax(240px,470px) minmax(200px,1fr); gap:30px; align-items:center; }
 .number-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:10px; background:#635640; border-radius:14px; touch-action:none; aspect-ratio:1; }
@@ -88,7 +73,7 @@
 .ww-towers small { font-size:11px; }
 .ww-tower-symbol { font-size:27px; color:var(--tower-color); }
 @media(max-width:1100px) { .ww-layout { grid-template-columns:minmax(0,1fr); }.ww-shop { max-width:none; }.ww-towers { grid-template-columns:repeat(4,1fr); } }
-@media(max-width:740px) { .sdk-layout,.number-stage { grid-template-columns:1fr; gap:18px; }.sdk-grid { max-width:500px; margin:auto; }.sp-keypad { grid-template-columns:repeat(5,minmax(44px,1fr)); gap:5px; }.sp-keypad .btn { padding:3px; font-size:21px; min-height:48px; }.sp-heading { gap:8px; }.sp-private { font-size:11px; }.sp-metrics { gap:6px; }.sp-metrics>span { font-size:13px; padding:6px 8px; }.number-controls { text-align:center; }.number-pad { justify-content:center; }.ww-towers { grid-template-columns:repeat(2,1fr); }.singleplayer { padding:12px; }.sdk-cell { font-size:clamp(19px,5.5vw,28px); }.sdk-notes { font-size:9px; }.sp-paused p { margin:0; }.sp-paused h2 { margin:0; } }
+@media(max-width:740px) { .number-stage { grid-template-columns:1fr; gap:18px; }.sp-heading { gap:8px; }.sp-private { font-size:11px; }.sp-metrics { gap:6px; }.sp-metrics>span { font-size:13px; padding:6px 8px; }.number-controls { text-align:center; }.number-pad { justify-content:center; }.ww-towers { grid-template-columns:repeat(2,1fr); }.singleplayer { padding:12px; }.sp-paused p { margin:0; }.sp-paused h2 { margin:0; } }
 [data-page=solo] #hub-search-slot { visibility:hidden; }
 .game-tile.cat-einzelspieler .gr-desc { display:block; font-size:13px; line-height:1.5; color:var(--hub-muted); white-space:normal; }
 @media(max-width:380px) { [data-page=solo] .hub-top .wordmark { font-size:23px; } }

@@ -2,6 +2,15 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.42.0 – 27. Dezember 2026
+
+- **Sudoku mit Kampagne:** 120 Rätsel in sechs Stufen, dazu jeden Tag und jede Woche ein Rätsel, das für alle gleich ist. Die Stufe richtet sich jetzt danach, wie schwer der Lösungsweg ist. Früher waren manche Experten-Rätsel leicht.
+- **Hinweise, die erklären:** In Sudoku und Nonogramm bekommst du erst einen Denkanstoß und auf Wunsch die Begründung dazu. Ein Feld auflösen lassen kannst du nur noch wenige Male, je nach Stufe. Im Training sind alle Hilfen frei.
+- **Medaillen und Bestzeiten:** Gold gibt es ohne Hilfe, Silber mit Hinweisen, Bronze mit aufgelösten Feldern. Alles bleibt in deinem Browser.
+- **Nonogramm:** Gelöste Motive sammelst du in einer Galerie. Mit gedrückter Maus oder dem Finger füllst du mehrere Felder auf einmal.
+- **Neues Aussehen:** Beide Spiele haben eigene Farben. Am Computer stehen Zahlen und Hilfe neben dem Brett.
+- **Angefangene Rätsel** gehen weiter, bekommen aber keine Medaille.
+
 ## 3.41.0 – 27. Dezember 2026
 
 - **Idle-Spiele entfernt:** Die Spielhalle, Game Studio Tycoon und Factory Empire gibt es nicht mehr. Alle anderen Spiele, Einzelspieler und Bestenlisten bleiben, wie sie sind.

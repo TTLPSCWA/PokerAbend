@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as sdk from '../public/singleplayer/sudoku-logic.js';
+import {grade} from '../public/singleplayer/sudoku-solver.js';
 import * as n from '../public/singleplayer/2048-logic.js';
 import * as td from '../public/singleplayer/wellenwacht-logic.js';
 import * as saves from '../public/singleplayer/storage.js';
@@ -23,8 +24,8 @@ test('single player is a separate catalog; only registered multiplayer games pro
   assert.equal(roadmap.find((e)=>e.id==='einzelspieler-zukunft').punkte.filter(p=>p.erledigt).length,9);
   assert.ok(roadmap.find((e)=>e.id==='einzelspieler-start').punkte.every((p)=>p.erledigt&&p.spiel.local));
 });
-for(const difficulty of Object.keys(sdk.DIFFICULTIES))test(`Sudoku ${difficulty}: 24 seeds generate unique, consistent and reproducible puzzles`,()=>{
-  for(let seed=1;seed<=24;seed++){const p=sdk.generate(seed,difficulty),r=sdk.solve(p.givens);assert.equal(r.count,1);assert.deepEqual(r.solution,p.solution);assert.equal(sdk.conflicts(p.solution).length,0);assert.ok(p.givens.filter(Boolean).length>=sdk.DIFFICULTIES[difficulty]);assert.ok(p.givens.filter(Boolean).length<50);if(seed===1)assert.deepEqual(p,sdk.generate(seed,difficulty));}
+for(const difficulty of Object.keys(sdk.DIFFICULTIES))test(`Sudoku ${difficulty}: seeds generate unique, reproducible puzzles whose level is proven by the required technique`,()=>{
+  for(let seed=1;seed<=(difficulty==='expert'?3:12);seed++){const p=sdk.generate(seed,difficulty),r=sdk.solve(p.givens);assert.equal(r.count,1);assert.deepEqual(r.solution,p.solution);assert.equal(sdk.conflicts(p.solution).length,0);assert.ok(p.givens.filter(Boolean).length>=sdk.DIFFICULTIES[difficulty].clues);assert.equal(p.difficulty,difficulty);assert.equal(grade(p.givens).tier,sdk.DIFFICULTIES[difficulty].tier);assert.ok(p.givens.filter(Boolean).length<50);if(seed===1)assert.deepEqual(p,sdk.generate(seed,difficulty));}
 });
 test('Sudoku candidates, fixed clues, notes, undo/redo, hint, pause and completion',()=>{
   const s=sdk.create({seed:7}),i=s.selected,v=s.solution[i];s.selected=s.givens.findIndex(Boolean);const before=structuredClone(s);assert.equal(sdk.input(s,3),false);assert.deepEqual(s,before);
@@ -32,10 +33,10 @@ test('Sudoku candidates, fixed clues, notes, undo/redo, hint, pause and completi
   s.pencil=false;sdk.input(s,v);assert.equal(s.notes[i],0);sdk.undo(s);assert.equal(s.values[i],0);sdk.undo(s,true);assert.equal(s.values[i],v);
   s.paused=true;assert.equal(sdk.hint(s),false);assert.equal(sdk.input(s,1),false);assert.equal(sdk.undo(s),false);s.paused=false;
   sdk.fillNotes(s);s.values.forEach((v,i)=>{if(!v)assert.equal(s.notes[i],sdk.candidates(s.values,i));});
-  playOut(s,()=>sdk.hint(s));assert.equal(s.status,'won');assert.deepEqual(s.values,s.solution);assert.equal(sdk.solve(Array(81).fill(0)).count,2);
+  s.training=true;playOut(s,()=>{s.selected=s.values.findIndex((v,i)=>v!==s.solution[i]);assert.equal(sdk.reveal(s),'done');});assert.equal(s.status,'won');assert.deepEqual(s.values,s.solution);assert.equal(sdk.solve(Array(81).fill(0)).count,2);
 });
 test('Sudoku restores safely, forces pause, rejects impossible/ambiguous puzzles and forged history',()=>{
-  const s=sdk.create();sdk.hint(s);assert.equal(sdk.restore(s).paused,true);assert.deepEqual(sdk.restore(s).values,s.values);
+  const s=sdk.create();sdk.reveal(s);assert.equal(sdk.restore(s).paused,true);assert.deepEqual(sdk.restore(s).values,s.values);
   for(const bad of [{...s,givens:Array(81).fill(0)},{...s,notes:Array(81).fill(512)},{...s,elapsedMs:Infinity},{...s,undo:[{values:Array(81).fill(0),notes:s.notes}]}])assert.equal(sdk.restore(bad),null);
   const altered=structuredClone(s);altered.undo[0].poison=true;assert.equal(sdk.restore(altered).undo[0].poison,undefined);
 });

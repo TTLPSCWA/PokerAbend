@@ -1,20 +1,18 @@
-import * as sdk from './sudoku-logic.js';
 import * as number from './2048-logic.js';
 import * as td from './wellenwacht-logic.js';
 import * as saves from './storage.js';
 import {drawDefense} from './wellenwacht-art.js';
 
-const ENGINES={sudoku:sdk,'2048':number,wellenwacht:td};
-const names={sudoku:'Sudoku','2048':'2048',wellenwacht:'Wellenwacht'};
-const {formatTime}=saves;
+const ENGINES={'2048':number,wellenwacht:td};
+const names={'2048':'2048',wellenwacht:'Wellenwacht'};
 export function mount(root,id,memory,ctx){
-  const engine=ENGINES[id],{tx,esc}=ctx,abort=new AbortController(),storage=saves.openStorage(()=>localStorage);
+  const engine=ENGINES[id],{tx}=ctx,abort=new AbortController(),storage=saves.openStorage(()=>localStorage);
   const loaded=memory?{state:memory.state,status:memory.saveStatus}:saves.load(storage,id,engine.restore);
-  let state=loaded.state,saveStatus=loaded.status,stats=saves.readStats(storage,id),raf=0,timer=0,last=0,lastSave=0,dead=false,setup=memory?.setup??!state,chosen=memory?.chosen||'bolt',zoom=!!memory?.zoom,draft=memory?.draft||{},viewScroll=memory?.viewScroll||{x:0,y:0},message='',pointer=null,observer=null;
+  let state=loaded.state,saveStatus=loaded.status,stats=saves.readStats(storage,id),raf=0,last=0,lastSave=0,dead=false,setup=memory?.setup??!state,chosen=memory?.chosen||'bolt',zoom=!!memory?.zoom,draft=memory?.draft||{},viewScroll=memory?.viewScroll||{x:0,y:0},message='',pointer=null,observer=null;
   const on=(target,type,fn)=>target.addEventListener(type,fn,{signal:abort.signal});
   const q=(s)=>root.querySelector(s);
   const title=names[id];
-  const labelDifficulty=(v)=>({easy:tx('Leicht','Easy'),medium:tx('Mittel','Medium'),normal:tx('Normal','Normal'),hard:tx('Schwer','Hard'),expert:tx('Experte','Expert')})[v];
+  const labelDifficulty=(v)=>({easy:tx('Leicht','Easy'),normal:tx('Normal','Normal'),hard:tx('Schwer','Hard')})[v];
   const button=(action,text,disabled=false,extra='')=>`<button type="button" class="btn btn-ghost" data-action="${action}" ${disabled?'disabled':''} ${extra}>${text}</button>`;
   function persist(){
     if(!state)return;saveStatus=saves.save(storage,id,state)?'saved':'unavailable';lastSave=performance.now();updateSave();
@@ -22,7 +20,6 @@ export function mount(root,id,memory,ctx){
   }
   function updateSave(){const el=q('[data-save]');if(el)el.textContent=!state?tx('Private Spielstände in diesem Browser','Private saves in this browser'):saveStatus==='unavailable'?tx('Speichern nicht verfügbar – halte diesen Tab offen.','Saving unavailable — keep this tab open.'):tx('Automatisch in diesem Browser gespeichert','Automatically saved in this browser');}
   function rules(){
-    if(id==='sudoku')return tx('Fülle jede Zeile, Spalte und jeden 3×3-Block mit den Zahlen 1 bis 9. Vorgegebene Zahlen sind fest. Wähle ein Feld und tippe eine Zahl. Mit Notizen kannst du Kandidaten markieren. Pfeiltasten bewegen die Auswahl, 1–9 trägt ein, Rücktaste löscht. Hilfen füllen ein Feld. Die vier Stufen unterscheiden sich durch die angestrebte Anzahl Vorgaben; jede Aufgabe hat genau eine Lösung.','Fill each row, column and 3×3 box with digits 1 to 9. Given digits are fixed. Select a cell and enter a digit. Notes mark candidates. Arrow keys move selection, 1–9 enters a digit, Backspace clears it. A hint fills one cell. The four levels use different target clue counts; every puzzle has exactly one solution.');
     if(id==='2048')return tx('Schiebe alle Kacheln mit Pfeiltasten, WASD, den Richtungstasten unten oder einer Wischgeste. Gleiche benachbarte Werte verbinden sich einmal pro Zug. Nur nach einer Veränderung erscheint eine neue 2 oder 4. Erreiche 2048 und spiele bei Bedarf weiter. Rückgängig nimmt auch die neue Kachel zurück.','Slide all tiles using arrow keys, WASD, the direction buttons below or a swipe. Equal adjacent values merge once per move. A new 2 or 4 appears only after a changed board. Reach 2048 and continue if you wish. Undo also removes the spawned tile.');
     return tx('Wähle ein freies Feld und bestätige den Turmbau. Jeder Turm verändert die kürzesten Laufwege. Eingänge, Basis und belegte Gegnerfelder bleiben frei; der letzte Weg darf nicht blockiert werden. Starte jede der zwölf Wellen selbst. Türme schießen automatisch auf den nächsten Gegner zur Basis. Nadelwerk: schnell; Glutkessel: Flächenschaden; Raureif: verlangsamt; Funkenmast: Kettenblitze. Zwei Upgrades verbessern Schaden und Reichweite. Verkauf gibt 65 % der Investition zurück. Feldwahl auch mit Pfeiltasten; Leertaste pausiert. Die Zoomansicht bietet größere Felder auf dem Handy.','Select a free cell and confirm the tower purchase. Every tower changes shortest routes. Entrances, the base and occupied enemy cells stay free; the final route cannot be blocked. Start each of twelve waves yourself. Towers automatically target enemies closest to the base. Needlework: rapid fire; Ember cannon: splash; Rime spire: slows; Spark mast: chain lightning. Two upgrades improve damage and range. Selling returns 65% of the investment. Arrow keys also select cells; Space pauses. Zoom provides larger cells on phones.');
   }
@@ -31,27 +28,22 @@ export function mount(root,id,memory,ctx){
     updateSave();
   }
   function render(){
-    const scroller=q(id==='sudoku'?'.sp-board-wrap':'.ww-scroll');if(scroller)viewScroll={x:scroller.scrollLeft,y:scroller.scrollTop};
+    const scroller=q('.ww-scroll');if(scroller)viewScroll={x:scroller.scrollLeft,y:scroller.scrollTop};
     const focus=document.activeElement?.closest('[data-cell],[data-action],[data-dir],[data-tower]');const focusSelector=focus?.hasAttribute('data-cell')?`[data-cell="${focus.dataset.cell}"]`:focus?.hasAttribute('data-action')?`[data-action="${focus.dataset.action}"]`:null;
     cancelAnimationFrame(raf);raf=0;observer?.disconnect();observer=null;
     if(setup){renderSetup();return;}
-    q('[data-content]').innerHTML=id==='sudoku'?sudokuHTML():id==='2048'?numberHTML():defenseHTML();
+    q('[data-content]').innerHTML=id==='2048'?numberHTML():defenseHTML();
     const pause=q('[data-action="pause"]');pause.disabled=!state||state.status!=='playing';pause.textContent=state.paused?tx('Fortsetzen','Resume'):tx('Pause','Pause');
     q('[data-message]').textContent=message;
     if(id==='wellenwacht'){const scroll=q('.ww-scroll');scroll.scrollLeft=viewScroll.x;scroll.scrollTop=viewScroll.y;observer=new ResizeObserver(draw);observer.observe(q('canvas'));draw();schedule();}
-    if(id==='sudoku'){const scroll=q('.sp-board-wrap');scroll.scrollLeft=viewScroll.x;scroll.scrollTop=viewScroll.y;}
     if(focusSelector)q(focusSelector)?.focus({preventScroll:true});
   }
   function renderSetup(){
     const warning=saveStatus==='corrupt'?tx('Der gespeicherte Spielstand ist beschädigt. Du kannst ein neues Spiel starten.','The saved game is damaged. You can start a new game.'):saveStatus==='version'?tx('Dieser Spielstand hat eine andere Version. Er wird erst beim Start eines neuen Spiels ersetzt.','This save uses a different version. It is replaced only when you start a new game.'):saveStatus==='unavailable'?tx('Browserspeicher ist gesperrt. Spielen ist möglich, Speichern derzeit nicht.','Browser storage is blocked. You can play, but saving is unavailable.'):'';
-    q('[data-content]').innerHTML=`<div class="sp-setup"><div class="sp-emblem" aria-hidden="true">${id==='sudoku'?'7 · 3 · 9':id==='2048'?'2 → 2048':'◇ ◈ ◇'}</div><h2>${tx('Bereit für eine Runde?','Ready for a round?')}</h2><p>${id==='sudoku'?tx('81 Felder. Eine eindeutige Lösung. Zeit zum Nachdenken.','81 cells. One unique solution. Time to think.'):id==='2048'?tx('Aus kleinen Zahlen wird ein großer Plan.','Small numbers. Big plans.'):tx('Zwei Landschaften, vier Türme und zwölf Wellen. Deine Wege entscheiden.','Two landscapes, four towers and twelve waves. Your routes decide.')}</p>${warning?`<p class="error" role="status">${warning}</p>`:''}${state?`<p>${tx('Dein bisheriges Spiel bleibt bis zum Neustart erhalten.','Your current game stays saved until you start a new one.')}</p>${button('cancel-new',tx('Vorhandenes Spiel fortsetzen','Continue existing game'))}`:''}<form data-setup>${id!=='2048'?`<label>${tx('Schwierigkeit','Difficulty')}<select name="difficulty">${Object.keys(id==='sudoku'?sdk.DIFFICULTIES:td.DIFFICULTIES).map((d)=>`<option value="${d}" ${d===(draft.difficulty||state?.difficulty||(id==='sudoku'?'medium':'normal'))?'selected':''}>${labelDifficulty(d)}</option>`).join('')}</select></label>`:''}${id==='wellenwacht'?`<label>${tx('Karte','Map')}<select name="map">${Object.entries(td.MAPS).map(([v,m])=>`<option value="${v}" ${(draft.map||state?.map)===v?'selected':''}>${tx(...m.name)}</option>`).join('')}</select></label>`:''}<button class="btn btn-brass" type="submit">${tx('Neues Spiel starten','Start new game')}</button></form></div>`;
+    q('[data-content]').innerHTML=`<div class="sp-setup"><div class="sp-emblem" aria-hidden="true">${id==='2048'?'2 → 2048':'◇ ◈ ◇'}</div><h2>${tx('Bereit für eine Runde?','Ready for a round?')}</h2><p>${id==='2048'?tx('Aus kleinen Zahlen wird ein großer Plan.','Small numbers. Big plans.'):tx('Zwei Landschaften, vier Türme und zwölf Wellen. Deine Wege entscheiden.','Two landscapes, four towers and twelve waves. Your routes decide.')}</p>${warning?`<p class="error" role="status">${warning}</p>`:''}${state?`<p>${tx('Dein bisheriges Spiel bleibt bis zum Neustart erhalten.','Your current game stays saved until you start a new one.')}</p>${button('cancel-new',tx('Vorhandenes Spiel fortsetzen','Continue existing game'))}`:''}<form data-setup>${id!=='2048'?`<label>${tx('Schwierigkeit','Difficulty')}<select name="difficulty">${Object.keys(td.DIFFICULTIES).map((d)=>`<option value="${d}" ${d===(draft.difficulty||state?.difficulty||'normal')?'selected':''}>${labelDifficulty(d)}</option>`).join('')}</select></label>`:''}${id==='wellenwacht'?`<label>${tx('Karte','Map')}<select name="map">${Object.entries(td.MAPS).map(([v,m])=>`<option value="${v}" ${(draft.map||state?.map)===v?'selected':''}>${tx(...m.name)}</option>`).join('')}</select></label>`:''}<button class="btn btn-brass" type="submit">${tx('Neues Spiel starten','Start new game')}</button></form></div>`;
     q('[data-action="pause"]').disabled=true;q('[data-message]').textContent='';
   }
   const pausedHTML=()=>state.paused&&state.status==='playing'?`<div class="sp-paused"><h2>${tx('Spiel pausiert','Game paused')}</h2><p>${tx('Dein Fortschritt wartet auf dich.','Your progress is waiting for you.')}</p>${button('pause',tx('Fortsetzen','Resume'))}</div>`:'';
-  function sudokuHTML(){
-    const s=state,wrong=new Set(s.showErrors?s.values.map((v,i)=>v&&v!==s.solution[i]?i:-1):[]);
-    return `<div class="sp-metrics"><span>${labelDifficulty(s.difficulty)}</span><span data-clock>${formatTime(s.elapsedMs)}</span><span>${tx('Hilfen','Hints')}: ${s.hints}</span><span>${s.values.filter(Boolean).length}/81</span></div><div class="sdk-layout"><div class="sp-board-wrap"><div class="sdk-grid" role="grid" aria-label="Sudoku" ${s.paused?'inert':''}>${s.values.map((v,i)=>`<button type="button" role="gridcell" data-cell="${i}" tabindex="${s.selected===i?0:-1}" aria-selected="${s.selected===i}" aria-label="${tx('Zeile','Row')} ${Math.floor(i/9)+1}, ${tx('Spalte','column')} ${i%9+1}: ${v||tx('leer','empty')}${s.givens[i]?`, ${tx('Vorgabe','given')}`:''}${wrong.has(i)?`, ${tx('Fehler','error')}`:''}${!v&&s.notes[i]?`, ${tx('Notizen','notes')}: ${Array.from({length:9},(_,n)=>s.notes[i]&(1<<n)?n+1:'').filter(Boolean).join(', ')}`:''}" class="sdk-cell ${s.givens[i]?'given':''} ${sdk.peers(i,s.selected)?'peer':''} ${wrong.has(i)?'wrong':''} ${i%9===2||i%9===5?'box-right':''} ${Math.floor(i/9)===2||Math.floor(i/9)===5?'box-bottom':''}">${v||`<span class="sdk-notes">${Array.from({length:9},(_,n)=>`<span>${s.notes[i]&(1<<n)?n+1:''}</span>`).join('')}</span>`}</button>`).join('')}</div>${pausedHTML()}</div><div class="sdk-controls"><div class="sp-keypad">${Array.from({length:9},(_,i)=>button(`digit-${i+1}`,String(i+1),s.paused||s.status!=='playing')).join('')}</div><div class="sp-actions">${button('erase',tx('Löschen','Erase'),s.paused)}${button('pencil',tx('Notizen','Notes'),s.paused,`aria-pressed="${s.pencil}"`)}${button('undo',tx('Zurück','Undo'),s.paused&&s.status==='playing'||!s.undo.length)}${button('redo',tx('Wiederholen','Redo'),s.paused||!s.redo.length)}${button('hint',tx('Hilfe','Hint'),s.paused||s.status!=='playing')}${button('candidates',tx('Kandidaten füllen','Fill candidates'),s.paused||s.status!=='playing')}</div><label class="sp-check"><input type="checkbox" data-errors ${s.showErrors?'checked':''}>${tx('Fehler anzeigen','Show errors')}</label><p class="sp-footnote">${esc(s.id)}</p>${s.status==='won'?`<div class="sp-result" role="status"><h2>${tx('Sudoku gelöst!','Sudoku solved!')}</h2><p>${formatTime(s.elapsedMs)} · ${I18n.count(s.hints, 'Hilfen', 'hint|hints')}</p>${button('new',tx('Nächstes Rätsel','Next puzzle'))}</div>`:''}</div></div>`;
-  }
   function numberHTML(){
     const s=state;return `<div class="sp-metrics"><span>${tx('Punkte','Score')} <b>${s.score}</b></span><span>${tx('Bestwert','Personal best')} <b>${Math.max(Number.isSafeInteger(stats.highscore)?stats.highscore:0,s.score)}</b></span></div><div class="number-stage"><div class="sp-board-wrap"><div class="number-grid" tabindex="0" role="group" aria-label="${tx('2048-Spielfeld; Pfeiltasten oder wischen','2048 board; arrow keys or swipe')}" ${s.paused?'inert':''}>${s.board.map((n,i)=>`<div class="number-tile ${n?'filled':''}" data-value="${n}" data-number="${i}" style="--tile-tone:${n?Math.min(78,22+Math.log2(n)*4):15}%" aria-label="${tx('Feld','Cell')} ${i+1}: ${n||tx('leer','empty')}">${n||''}</div>`).join('')}</div>${pausedHTML()}</div><div class="number-controls"><p>${tx('Pfeiltasten · WASD · Wischen','Arrow keys · WASD · Swipe')}</p><div class="number-pad">${['up','left','down','right'].map((d)=>`<button type="button" class="btn btn-ghost" data-dir="${d}" aria-label="${({up:tx('Oben','Up'),down:tx('Unten','Down'),left:tx('Links','Left'),right:tx('Rechts','Right')})[d]}" ${s.paused||s.status!=='playing'?'disabled':''}>${({up:'↑',left:'←',down:'↓',right:'→'})[d]}</button>`).join('')}</div>${button('undo',tx('Zurück','Undo'),s.paused&&s.status==='playing'||!s.undo.length)}${s.status!=='playing'?`<div class="sp-result" role="status"><h2>${s.status==='won'?tx('2048 erreicht!','2048 reached!'):tx('Keine Züge mehr','No moves left')}</h2>${s.status==='won'?button('continue',tx('Weiterspielen','Keep playing')):''}${button('new',tx('Neues Spiel','New game'))}</div>`:''}</div></div>`;
   }
@@ -80,20 +72,14 @@ export function mount(root,id,memory,ctx){
     if(action==='pause'){togglePause();return;}
     if(!state||setup)return;
     if(action==='undo')change(()=>{if(state.status!=='playing')state.paused=false;return engine.undo(state);});
-    else if(action==='redo')change(()=>sdk.undo(state,true));
     else if(action==='continue')change(()=>{state.paused=false;return number.continueGame(state);});
-    else if(action==='pencil')change(()=>{state.pencil=!state.pencil;});
-    else if(action.startsWith('digit-'))change(()=>sdk.input(state,Number(action.slice(6))));
-    else if(action==='erase')change(()=>sdk.input(state,0));
-    else if(action==='hint')change(()=>sdk.hint(state));
-    else if(action==='candidates')change(()=>sdk.fillNotes(state));
     else if(action==='wave')change(()=>td.startWave(state));
     else if(action==='speed')change(()=>{state.speed=state.speed===1?2:1;});
     else if(action==='build')change(()=>{const r=td.buy(state,state.selected,chosen);message=r.ok?'':tx('Dieser Bau ist nicht möglich. Halte Wege und Gegnerfelder frei.','Cannot build here. Keep routes and occupied enemy cells clear.');return r.ok;});
     else if(action==='upgrade')change(()=>td.upgrade(state,state.selected));
     else if(action==='sell')change(()=>td.sell(state,state.selected));
   });
-  on(root,'change',(event)=>{if(event.target.closest('[data-setup]'))draft[event.target.name]=event.target.value;if(event.target.matches('[data-errors]')&&state){state.showErrors=event.target.checked;persist();render();}if(event.target.matches('[data-zoom]')){zoom=event.target.checked;q('.ww-board')?.classList.toggle('zoom',zoom);}});
+  on(root,'change',(event)=>{if(event.target.closest('[data-setup]'))draft[event.target.name]=event.target.value;if(event.target.matches('[data-zoom]')){zoom=event.target.checked;q('.ww-board')?.classList.toggle('zoom',zoom);}});
   function playNumber(dir){if(id!=='2048'||setup||!state)return;const result=number.move(state,dir);if(!result.changed){persist();render();return;}persist();render();const grid=q('.number-grid');grid?.focus({preventScroll:true});if(!ctx.calm()){
     for(const motion of result.motions){if(motion.from===motion.to)continue;const tile=q(`[data-number="${motion.to}"]`);if(!tile)continue;const w=tile.getBoundingClientRect().width+8;tile.animate([{transform:`translate(${(motion.from%4-motion.to%4)*w}px,${(Math.floor(motion.from/4)-Math.floor(motion.to/4))*w}px)`},{transform:'translate(0,0)'}],{duration:130,easing:'ease-out'});}
     q(`[data-number="${result.spawned}"]`)?.animate([{transform:'scale(.6)',opacity:.3},{transform:'scale(1)',opacity:1}],{duration:160});
@@ -104,8 +90,7 @@ export function mount(root,id,memory,ctx){
     // Gehalten wandert nur die Auswahl. Ein Zug, eine Zahl und die Pause gelten je Tastendruck einmal.
     if(id==='2048'&&dirs[event.key]){event.preventDefault();if(!event.repeat)playNumber(dirs[event.key]);return;}
     if(event.code==='Space'&&id==='wellenwacht'&&!event.target.closest('[data-action],[data-tower]')){event.preventDefault();if(!event.repeat)togglePause();return;}
-    if(event.target.closest('[data-cell]')&&dirs[event.key]&&event.key.startsWith('Arrow')){event.preventDefault();const width=id==='sudoku'?9:td.WIDTH,height=id==='sudoku'?9:td.HEIGHT,i=Math.max(0,state.selected),d=dirs[event.key],x=Math.max(0,Math.min(width-1,i%width+(d==='left'?-1:d==='right'?1:0))),y=Math.max(0,Math.min(height-1,Math.floor(i/width)+(d==='up'?-1:d==='down'?1:0)));state.selected=y*width+x;persist();render();q(`[data-cell="${state.selected}"]`)?.focus({preventScroll:true});return;}
-    if(id==='sudoku'&&(/^[1-9]$/.test(event.key)||['Backspace','Delete'].includes(event.key))){event.preventDefault();if(!event.repeat)change(()=>sdk.input(state,Number(event.key)||0));}
+    if(event.target.closest('[data-cell]')&&dirs[event.key]&&event.key.startsWith('Arrow')){event.preventDefault();const width=td.WIDTH,height=td.HEIGHT,i=Math.max(0,state.selected),d=dirs[event.key],x=Math.max(0,Math.min(width-1,i%width+(d==='left'?-1:d==='right'?1:0))),y=Math.max(0,Math.min(height-1,Math.floor(i/width)+(d==='up'?-1:d==='down'?1:0)));state.selected=y*width+x;persist();render();q(`[data-cell="${state.selected}"]`)?.focus({preventScroll:true});return;}
   });
   on(root,'pointerdown',(e)=>{if(e.target.closest('.number-grid'))pointer={x:e.clientX,y:e.clientY,id:e.pointerId};});
   on(root,'pointerup',(e)=>{if(!pointer||pointer.id!==e.pointerId)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer=null;if(Math.max(Math.abs(dx),Math.abs(dy))>=25)playNumber(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');});
@@ -113,6 +98,5 @@ export function mount(root,id,memory,ctx){
   on(document,'visibilitychange',()=>{if(document.hidden&&state&&!setup&&!state.paused){state.paused=true;persist();render();}});
   on(window,'pagehide',()=>{if(state){state.paused=true;persist();}});
   frame();render();last=performance.now();
-  if(id==='sudoku')timer=setInterval(()=>{if(dead||!state||setup||state.paused||state.status!=='playing'||document.hidden){last=performance.now();return;}const now=performance.now();state.elapsedMs+=Math.min(1000,now-last);const clock=q('[data-clock]');if(clock)clock.textContent=formatTime(state.elapsedMs);if(now-lastSave>1500)persist();last=now;},250);
-  return {destroy(pause=true){dead=true;abort.abort();clearInterval(timer);cancelAnimationFrame(raf);observer?.disconnect();const scroller=q('.ww-scroll');if(scroller)viewScroll={x:scroller.scrollLeft,y:scroller.scrollTop};if(state){if(pause)state.paused=true;persist();}return {state,saveStatus,setup,chosen,zoom,draft,viewScroll};}};
+  return {destroy(pause=true){dead=true;abort.abort();cancelAnimationFrame(raf);observer?.disconnect();const scroller=q('.ww-scroll');if(scroller)viewScroll={x:scroller.scrollLeft,y:scroller.scrollTop};if(state){if(pause)state.paused=true;persist();}return {state,saveStatus,setup,chosen,zoom,draft,viewScroll};}};
 }

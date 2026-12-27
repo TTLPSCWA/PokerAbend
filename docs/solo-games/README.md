@@ -1,10 +1,12 @@
 # Einzelspieler
 
+Aktueller Ausbau, Bestand aller 13 Spiele und Reihenfolge der Pakete: [EXPANSION.md](EXPANSION.md). Der folgende Text beschreibt den ersten Stand.
+
 Stand: 31.10.2026. **49 bestehende Raum-/Partyspiele plus drei neue lokale Einzelspieler = 52 spielbare Spiele.**
 
 | Paket | Spiel | Einstieg | Umfang |
 | --- | --- | --- | --- |
-| SOLO-001 | Sudoku | `/#solo/sudoku` | Vier Stufen, eindeutiger Generator, Notizen/Kandidaten, Undo/Redo, Fehleranzeige, Hilfe, Uhr, Pause und Save |
+| SOLO-001 | Sudoku | `/#solo/sudoku` | Seit 3.42.0: 120 Kampagnenrätsel, Tages- und Wochenrätsel, sechs Stufen nach Lösungsweg, erklärende Hinweise, Notizen, Undo/Redo, Uhr, Pause und Save |
 | SOLO-002 | 2048 | `/#solo/2048` | Tastatur, Touch, Richtungstasten, Punkte, Undo, 2048-Sieg/Weiterspielen, Niederlage, lokaler Highscore und Save |
 | SOLO-003 | Wellenwacht | `/#solo/wellenwacht` | Zwei eigene Karten, vier Türme mit je zwei Upgrades, vier Gegnertypen, zwölf Wellen, drei Schwierigkeiten, Economy, Wegfindung und Save |
 
@@ -38,11 +40,11 @@ DE/EN wird für neue Spielansichten und Roadmap-Metadaten unterstützt. Gemeinsa
 
 Gewöhnliche UI-Testläufe legen Bilder nur im Ausgabeordner des Tests ab (`test-results/`) und verändern die dauerhaften Nachweise nicht. Nur ein bewusster Aufnahmelauf mit `SOLO_CAPTURE_EVIDENCE=1` aktualisiert `docs/solo-games/screenshots`; anschließend muss das Hashmanifest erneut erstellt und geprüft werden. Die Node-Designprüfung prüft auch die gespeicherten Solo-Bildhashes.
 
-Die Sudoku-Tests prüfen 96 Seeds über alle vier Stufen auf genau eine Lösung. Die TD-Prüfungen decken Wegänderungen, vollständige Blockierung, Gegnerreservierungen, Kosten, Treffer, Upgrades, Verkauf, Wellen, Sieg/Niederlage, Pause, 2×-Tempo, unterschiedliche Frameintervalle und Saves ab. Browsertests prüfen reale Passwortanmeldung, lokale Fortsetzung, Sprachwechsel, Touch-/Tastatureingaben und Seitenwechsel.
+Die Sudoku-Prüfungen stehen in [SUDOKU_DESIGN.md](SUDOKU_DESIGN.md). Die TD-Prüfungen decken Wegänderungen, vollständige Blockierung, Gegnerreservierungen, Kosten, Treffer, Upgrades, Verkauf, Wellen, Sieg/Niederlage, Pause, 2×-Tempo, unterschiedliche Frameintervalle und Saves ab. Browsertests prüfen reale Passwortanmeldung, lokale Fortsetzung, Sprachwechsel, Touch-/Tastatureingaben und Seitenwechsel.
 
 ## Grenzen und Planung
 
-Sudoku-Stufen werden anhand der Zielanzahl Vorgaben erzeugt; keine Bewertung menschlicher Lösungstechniken. Einzigartigkeit hat Vorrang vor dem exakten Vorgabenziel. Kein tägliches Rätsel und keine serverseitigen Statistiken. Wellenwacht ist ein eigenständiges Grundspiel mit Hitscan-Schaden und visuellen Geschossen, ohne 3D, Audio, Fluggegner oder komplexe Spezialfähigkeiten. Die drei Schwierigkeitsgrade ändern Startgeld, Leben und Gegnergesundheit; Langzeit-Balancing kann später verfeinert werden.
+Keine serverseitigen Statistiken. Wellenwacht ist ein eigenständiges Grundspiel mit Hitscan-Schaden und visuellen Geschossen, ohne 3D, Audio, Fluggegner oder komplexe Spezialfähigkeiten. Die drei Schwierigkeitsgrade ändern Startgeld, Leben und Gegnergesundheit; Langzeit-Balancing kann später verfeinert werden.
 
 [Neun weitere Spiele](SOLO_GAMES_ROADMAP.md) bleiben **planned** und besitzen eigene GitHub-Issues #5–#13. Sie wurden nicht implementiert. Minenlauf, Puzzle-Panik und Monsterwürfel bleiben erhalten. Die visuelle Inventur umfasst VIS-096 bis VIS-107 zusätzlich zu den unveränderten bisherigen IDs. VIS-096 bis VIS-098 sind mit tatsächlichem Implementierungscommit `904cd0751fd3c89d9ea2169de09edbb3197e58ad`, Tests und permanenten Bildern abgeschlossen; die neun Zukunftskonzepte bleiben geplant. Gesamtbestand: 7 abgeschlossene und 100 geplante VIS-Pakete.
 

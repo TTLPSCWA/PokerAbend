@@ -1,0 +1,67 @@
+# Einzelspieler-Ausbau: Stand und Reihenfolge
+
+Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-OVERHAUL-01. Die Zahlen in der Spalte „Ziel“ sind Richtwerte. Ein Level kommt nur dazu, wenn es geprüft lösbar ist und etwas Neues bietet.
+
+## Pakete
+
+| ID | Inhalt | Braucht | Stand |
+| --- | --- | --- | --- |
+| S1 | Gemeinsamer Fortschritt, Hinweise für Sudoku und Nonogramm, neue Oberfläche dieser beiden Spiele, 120 Sudokus (SOLO-EXP-02) | – | umgesetzt in 3.42.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
+| S2 | Wellenwacht: Kampagne, Bosse, Endlosmodus, neue Darstellung (SOLO-EXP-01) | S1 | geplant |
+| S3 | Sokoban und Nonogramm: Level, Welten, Motive (SOLO-EXP-03, -04) | S1 | geplant |
+| S4 | Match-3-Kampagne und Mahjong-Aufbauten (SOLO-EXP-05, -06) | S1 | geplant |
+| S5 | 2048, Snake, Memory, Minesweeper, Block Puzzle, Solitaire (SOLO-EXP-07) | S1 | geplant |
+| S6 | Spielübergreifende Herausforderungen, Balancing, Gesamtabnahme | S2–S5 | geplant |
+
+## Bestand und Ziel
+
+| Spiel | Vor dem Ausbau | Heute | Ziel | Hilfen heute | Paket |
+| --- | --- | --- | --- | --- | --- |
+| Sudoku | freies Spiel, vier Stufen nach Vorgabenzahl | 120 Kampagnenrätsel, Tages- und Wochenrätsel, sechs Stufen nach Lösungsweg | 120 | Denkanstoß, Erklärung, Auflösung mit Budget | S1 |
+| Nonogramm | sechs Motive | sechs Motive mit Kampagne und Galerie | 100 | wie Sudoku | S1, S3 |
+| Wellenwacht | zwei Karten, zwölf Wellen, vier Türme, vier Gegner | unverändert | 15 Karten | keine | S2 |
+| Sokoban | sechs Level, Löser vorhanden | unverändert | 100 | keine, nur Rückgängig | S3 |
+| Match-3 | neun Level | unverändert | 150 | zeigt einen gültigen Tausch, unbegrenzt | S4 |
+| Mahjong Solitaire | drei Aufbauten | unverändert | 30 | zeigt das beste Paar und mischt neu, beides unbegrenzt | S4 |
+| 2048 | freies Spiel | unverändert | 30 Aufgaben | keine, nur Rückgängig | S5 |
+| Snake | drei Tempostufen | unverändert | 50 Aufgaben | keine | S5 |
+| Memory | drei Größen | unverändert | 40 Aufgaben | keine | S5 |
+| Minesweeper | drei Größen | unverändert | 60 Aufgaben | keine | S5 |
+| Block Puzzle | drei Stufen | unverändert | 50 Aufgaben | schlägt einen Platz vor, unbegrenzt | S5 |
+| Solitaire | drei Stufen | unverändert | 50 lösbare Verteilungen | zeigt einen Zug, legt am Ende selbst ab | S5 |
+| Slot Arcade | Spielgeld-Automaten | unverändert | bleibt so | – | – |
+
+**Prüfung der übrigen Hilfen:** Match-3, Mahjong, Block Puzzle und Solitaire zeigen beliebig oft den nächsten Zug. Wer immer wieder fragt, wird so durch das ganze Spiel geführt. Sobald diese Spiele bewertete Level bekommen (S4, S5), gilt dort dasselbe Budget wie bei Sudoku und Nonogramm. Das freie Spiel darf großzügiger bleiben.
+
+## Gemeinsame Bausteine
+
+| Datei in `public/singleplayer/` | Aufgabe |
+| --- | --- |
+| `progress.js` | Medaillen, Bestwerte und Tagesergebnisse je Spiel |
+| `hints.js` | Budget, dreistufige Hilfe, Medaillenregel |
+| `campaign-ui.js` | Kapitel, Levelkacheln, Medaillen |
+| `logic-runtime.js`, `logic.css` | Startseite, Spielablauf und Aussehen der Logikrätsel |
+
+Regeln für alle Pakete:
+
+- **Level-IDs bleiben.** Ein inhaltlich geändertes Level bekommt eine neue ID. Sonst gehört eine alte Medaille zu einem anderen Rätsel.
+- **Nichts ist gesperrt.** Das nächste offene Level wird empfohlen, spielbar sind alle.
+- **Medaillen:** Gold ohne Hilfe, Silber mit Hinweisen, Bronze mit aufgelösten Feldern. Training zählt nicht. Eine Bestzeit zählt nur ohne Hilfe.
+- **Tages- und Wochenrätsel** entstehen aus dem Datum und sind damit für alle gleich. Keine Serien, keine Wartezeiten, keine Strafe für verpasste Tage.
+- **Nur lokal.** Ergebnisse aus dem Browser lassen sich verändern. Sie sind kein Leistungsnachweis und erscheinen in keiner Rangliste.
+
+## Nonogramm
+
+Ein Hinweis nennt zuerst die Zeile oder Spalte, die sich lohnt, dann die Folgerung daraus. Er stützt sich nur auf die Zahlen und die bereits gesetzten Felder, nie auf das fertige Bild. Budget: 5 Hinweise bei 5×5 und 10×10, 4 bei 15×15, davon 2, 2 und 1 zum Auflösen. Mit gedrückter Maus oder dem Finger lassen sich mehrere Felder in einem Zug füllen, das zählt als ein Schritt beim Zurücknehmen.
+
+## Speicher
+
+Der Fortschritt liegt getrennt vom laufenden Spiel unter `poker:singleplayer:<spiel-id>:progress` (Version 1, höchstens 120.000 Zeichen, 1.000 Level und 120 Tages- oder Wochenergebnisse). 500 Level mit langen Bestwerten und 120 Tageseinträge belegen rund 52.000 Zeichen.
+
+- Vor jedem Schreiben wird frisch gelesen, damit ein zweiter Tab nichts verliert.
+- Ein unlesbarer Stand bleibt als Kopie unter `…:corrupt` liegen. Ein Stand aus einer neueren Version wird nie überschrieben.
+- Laufende Spiele aus früheren Versionen gehen weiter, werden aber nicht bewertet. Schon gelöste Nonogramme bleiben gelöst.
+
+## Später: Fortschritt auf mehreren Geräten
+
+Nur ein Konzept, nicht umgesetzt und nicht freigegeben. Der einfachste Weg ist eine Datei: Fortschritt herunterladen und auf dem anderen Gerät einlesen. Beim Zusammenführen gewinnt je Level die bessere Medaille und der bessere Bestwert. Das braucht weder Server noch Konto. Eine automatische Übertragung über das Konto würde Speicher auf dem Server, eine Löschregel und eine Ergänzung der Datenauskunft brauchen und ist deshalb eine eigene Entscheidung.

@@ -1,0 +1,129 @@
+/* Logikrätsel: gemeinsamer Aufbau (lg-), Levelauswahl (cp-) und je eine eigene Welt für Sudoku und Nonogramm */
+.singleplayer.solo-logic { --lg-line:#ffffff26; --lg-panel:#ffffff0d; --lg-accent:#ffd36b; border-color:var(--lg-line); }
+.singleplayer.solo-sudoku { --sp-ink:#eef3fa; --sp-muted:#b3c1d6; --lg-paper:#f3f6fa; --lg-ink:#16233b; background:#17233af7; }
+.singleplayer.solo-nonogramm { --sp-ink:#f3eefc; --sp-muted:#c3b8d9; --lg-accent:#8ff0d0; background:#251b38f7; }
+#hub-main .solo-logic a { color:var(--lg-accent); }
+.singleplayer.solo-logic .btn { background:var(--lg-panel); border-color:var(--lg-line); color:var(--sp-ink); }
+.singleplayer.solo-logic .btn:hover:not(:disabled) { background:#ffffff1f; }
+.singleplayer.solo-logic .btn-brass { background:var(--lg-accent); color:#1a1626; border-color:transparent; font-weight:750; }
+.singleplayer.solo-logic .btn-brass:hover:not(:disabled) { background:color-mix(in srgb,var(--lg-accent) 85%,#fff); }
+.singleplayer.solo-logic [aria-pressed=true] { outline:2px solid var(--lg-accent); background:#ffffff1f; }
+.solo-logic button:focus-visible,.solo-logic select:focus-visible,.solo-logic input:focus-visible,.solo-logic summary:focus-visible { outline:3px solid var(--lg-accent); }
+.solo-logic select { background:#0003; color:var(--sp-ink); border:1px solid var(--lg-line); border-radius:8px; padding:8px 12px; }
+.solo-logic option { background:#1d1a2b; color:#fff; }
+.solo-logic .sp-common { border:0; padding:0; margin:0; }
+.solo-logic .sp-save { margin:8px 0 14px; }
+
+.solo-logic [data-content] { container-type:inline-size; }
+.lg-start { display:grid; gap:18px; }
+.lg-resume { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--lg-accent); border-radius:12px; padding:12px 16px; }
+.lg-resume p { margin:0; display:grid; gap:4px; }
+.lg-resume span { color:var(--sp-muted); }
+.lg-training { margin:0; }
+.lg-columns { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:clamp(18px,3vw,36px); align-items:start; }
+.lg-side { display:grid; gap:18px; }
+.lg-card { display:grid; gap:12px; border:1px solid var(--lg-line); border-radius:14px; background:var(--lg-panel); padding:16px; }
+.lg-card h2,.lg-card p,.lg-help h2,.lg-help p { margin:0; }
+.lg-card p { color:var(--sp-muted); font-size:14px; line-height:1.5; }
+.lg-card label { display:grid; gap:6px; }
+.lg-challenge { display:flex; align-items:center; gap:10px; min-height:52px; padding:8px 14px; text-align:left; color:var(--sp-ink); background:#0003; border:1px solid var(--lg-line); border-radius:10px; }
+.lg-challenge span:first-of-type { margin-right:auto; color:var(--sp-muted); }
+
+.cp-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; }
+.cp-head h2,.cp-head p { margin:0; }
+.cp-head p,.cp-row { color:var(--sp-muted); }
+.cp-chapters { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:8px; margin:14px 0; }
+.cp-chapters button { display:grid; gap:4px; min-height:72px; padding:8px 12px; color:var(--sp-ink); text-align:left; background:var(--lg-panel); border:1px solid var(--lg-line); border-radius:10px; }
+.cp-chapters span { font-size:12px; font-variant-numeric:tabular-nums; }
+.cp-bar { height:4px; border-radius:2px; background:#ffffff24; overflow:hidden; }
+.cp-bar i { display:block; height:100%; background:var(--lg-accent); }
+.cp-row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+.cp-row p { margin:0; max-width:52ch; line-height:1.5; }
+.cp-levels { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px; }
+.cp-level { display:grid; justify-items:center; align-content:center; gap:6px; min-height:84px; padding:8px 4px; color:var(--sp-ink); background:#0003; border:1px solid var(--lg-line); border-radius:10px; font-variant-numeric:tabular-nums; }
+.cp-level b { font-size:20px; }
+.cp-level small { min-height:14px; font-size:12px; color:var(--sp-muted); }
+.cp-level.solved { background:var(--lg-panel); }
+.cp-level.next { border:2px solid var(--lg-accent); }
+.cp-level:hover,.cp-chapters button:hover,.lg-challenge:hover:not(:disabled) { border-color:var(--lg-accent); }
+.cp-medal { display:inline-flex; gap:4px; }
+.cp-medal i { width:9px; height:9px; border-radius:50%; border:1.5px solid var(--sp-muted); }
+.cp-medal i.on { background:var(--medal,#e0a878); border-color:var(--medal,#e0a878); }
+.cp-medal[data-medal="2"] { --medal:#d5dee9; }
+.cp-medal[data-medal="3"] { --medal:#ffd36b; }
+
+/* Brett links, Eingabe und Hilfe rechts daneben; schmal alles untereinander. Drei Spalten erst, wenn das Brett dabei nicht schrumpft. */
+.lg-layout { display:grid; grid-template-columns:minmax(0,600px) minmax(260px,1fr); grid-template-areas:'board tools' 'board help'; grid-template-rows:auto 1fr; gap:18px clamp(16px,3vw,36px); align-items:start; }
+.lg-board { grid-area:board; min-width:0; }
+.lg-tools { grid-area:tools; display:grid; gap:14px; min-width:0; }
+.lg-help { grid-area:help; display:grid; gap:12px; border-top:3px solid var(--lg-accent); background:var(--lg-panel); border-radius:0 0 12px 12px; padding:14px 16px; }
+.lg-help h2 { font-size:18px; }
+.lg-budget { display:flex; flex-wrap:wrap; gap:6px 16px; color:var(--sp-muted); font-variant-numeric:tabular-nums; }
+.lg-budget b { color:var(--sp-ink); }
+.lg-tip { line-height:1.6; min-height:6.4em; }
+.lg-note { margin:0; color:var(--lg-accent); }
+.lg-result { display:grid; gap:10px; margin:0; border-color:var(--lg-accent); }
+.lg-result h2,.lg-result p { margin:0; }
+.lg-medal { display:flex; align-items:center; gap:10px; font-size:20px; }
+.lg-medal .cp-medal i { width:16px; height:16px; }
+.solo-logic .sp-board-wrap { max-width:100%; overflow-x:auto; }
+@media(min-width:1800px) { .singleplayer.solo-logic { max-width:1500px; } }
+@container(min-width:1240px) { .lg-layout { grid-template-columns:minmax(260px,1fr) 640px minmax(260px,1fr); grid-template-areas:'help board tools'; grid-template-rows:auto; } }
+@media(max-width:820px) { .lg-columns,.lg-layout { grid-template-columns:minmax(0,1fr); } .lg-layout { grid-template-areas:'board' 'tools' 'help'; grid-template-rows:none; } .lg-board { justify-self:center; max-width:100%; width:100%; } }
+
+.solo-sudoku .sdk-grid { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); aspect-ratio:1; overflow:hidden; width:100%; border:3px solid var(--lg-ink); border-radius:8px; background:#aab6c8; gap:1px; box-shadow:0 14px 34px #0005; }
+.solo-sudoku .sdk-cell { position:relative; display:grid; place-items:center; min-width:0; min-height:0; padding:0; border:0; border-radius:0; aspect-ratio:1; background:var(--lg-paper); color:#1b5db0; font:600 clamp(20px,2.6vw,33px)/1 sans-serif; }
+.solo-sudoku .sdk-cell.given { color:var(--lg-ink); font-weight:800; }
+.solo-sudoku .sdk-cell.box-right { box-shadow:2px 0 0 var(--lg-ink); z-index:1; }
+.solo-sudoku .sdk-cell.box-bottom { box-shadow:0 2px 0 var(--lg-ink); z-index:1; }
+.solo-sudoku .sdk-cell.box-right.box-bottom { box-shadow:2px 0 0 var(--lg-ink),0 2px 0 var(--lg-ink),2px 2px 0 var(--lg-ink); }
+.solo-sudoku .sdk-cell.peer { background:#e0e8f3; }
+.solo-sudoku .sdk-cell.same { background:#bdd4f1; }
+.solo-sudoku .sdk-cell.tip-unit { background:#fff0c4; }
+.solo-sudoku .sdk-cell.tip-cell { background:#ffd873; }
+.solo-sudoku .sdk-cell[aria-selected=true] { background:#9fc4f3; outline:3px solid #1b5db0; outline-offset:-3px; }
+.solo-sudoku .sdk-cell.tip-cell[aria-selected=true],.solo-sudoku .sdk-cell.tip-unit[aria-selected=true] { background:#ffd873; }
+.solo-sudoku .sdk-cell.wrong { color:#a3151f; background:#fbd9d6; text-decoration:underline wavy; }
+.solo-sudoku .sdk-cell:focus-visible { outline:3px solid #0d2f5e; outline-offset:-3px; }
+.solo-sudoku .sdk-notes { display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); width:100%; height:100%; padding:2px; color:#3b4f70; font:600 clamp(9px,1vw,13px)/1 sans-serif; }
+.solo-sudoku .sdk-notes span { display:grid; place-items:center; }
+.solo-sudoku .sdk-notes .keep { color:#16233b; background:#fff; border-radius:3px; }
+.solo-sudoku .sdk-notes .cut { color:#a3151f; text-decoration:line-through; text-decoration-thickness:2px; }
+.sdk-keys { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.sdk-keys .btn { display:grid; gap:2px; justify-items:center; min-height:62px; padding:6px; }
+.sdk-keys b { font-size:25px; line-height:1.1; }
+.sdk-keys small { color:var(--sp-muted); font-size:12px; }
+.sdk-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:8px; }
+@media(max-width:820px) { .sdk-keys { grid-template-columns:repeat(9,minmax(0,1fr)); } }
+@media(max-width:560px) { .sdk-keys { grid-template-columns:repeat(5,minmax(44px,1fr)); gap:6px; } .sdk-keys .btn { min-height:50px; } .solo-logic { padding:10px; } }
+
+.solo-nonogramm .ng-field { display:grid; width:max-content; margin:auto; --cell:clamp(28px,calc((min(100vw,600px) - 130px)/var(--columns)),64px); grid-template-columns:auto repeat(var(--columns),var(--cell)); }
+.solo-nonogramm .ng-clue { display:flex; align-items:center; justify-content:flex-end; font-weight:700; gap:8px; min-width:62px; padding:0 10px 0 4px; font-size:15px; color:var(--sp-ink); font-variant-numeric:tabular-nums; border-radius:8px 0 0 8px; }
+.solo-nonogramm .ng-clue.vertical { flex-direction:column; justify-content:flex-end; gap:1px; min-width:0; min-height:74px; padding:6px 0; border-radius:8px 8px 0 0; }
+.solo-nonogramm .ng-clue.done { color:#a497bd; text-decoration:line-through; }
+.solo-nonogramm .ng-clue.tip-line { background:var(--lg-accent); color:#1a1626; }
+.solo-nonogramm .ng-cell { position:relative; width:var(--cell); height:var(--cell); min-width:0; min-height:0; padding:0; background:#efe9fa; border:1px solid #b3a6cf; border-radius:0; touch-action:manipulation; }
+.solo-nonogramm .ng-cell.five-right { border-right:3px solid #251b38; }
+.solo-nonogramm .ng-cell.five-bottom { border-bottom:3px solid #251b38; }
+.solo-nonogramm .ng-cell.tip-unit { background:#c9f7e8; }
+.solo-nonogramm .ng-cell.filled { background:#5b3fa6; box-shadow:inset 0 0 0 2px #7f63cc; }
+.solo-nonogramm .ng-cell.cross { background:#d7cde9; }
+.solo-nonogramm .ng-cell.cross::before,.ng-swatch.cross::before { content:''; position:absolute; inset:28%; background:linear-gradient(45deg,transparent 42%,#4a3b6b 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#4a3b6b 42% 58%,transparent 58%); }
+.solo-nonogramm .ng-cell.tip-cell { outline:3px solid #c2263c; outline-offset:-3px; }
+.solo-nonogramm .ng-cell[aria-label]:focus-visible { outline:3px solid #ffb84d; outline-offset:-3px; z-index:1; }
+.solo-nonogramm .ng-field.won .ng-cell { background:#1a1228; border-color:#1a1228; }
+.solo-nonogramm .ng-field.won .ng-cell.filled { background:var(--motif); box-shadow:none; }
+.solo-nonogramm .ng-field.won .ng-cell::before { display:none; }
+.ng-modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; }
+.ng-modes .btn { display:flex; align-items:center; justify-content:center; gap:10px; }
+.ng-swatch { position:relative; width:22px; height:22px; border-radius:4px; background:#d7cde9; }
+.ng-swatch.filled { background:#7f63cc; }
+.ng-picture { width:56px; height:56px; border-radius:6px; background:#1a1228; }
+.ng-picture.empty { border:1px dashed var(--lg-line); background:none; }
+.solo-nonogramm .cp-levels { grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); }
+@media (max-width:600px),(pointer:coarse) { .solo-nonogramm .ng-field { --cell:max(44px,calc((min(100vw,600px) - 130px)/var(--columns))); } .solo-nonogramm .ng-clue { min-width:52px; font-size:14px; gap:6px; } }
+/* Finger brauchen 44 Pixel große Felder. „Ganzes Brett“ zeigt alles auf einmal, dann mit kleineren Feldern. */
+@media (max-width:600px),(pointer:coarse) { .solo-sudoku .sdk-grid { min-width:412px; } .solo-logic.fit .sdk-grid { min-width:0; } .solo-nonogramm.fit .ng-field { --cell:calc((100cqw - 74px)/var(--columns)); } .solo-nonogramm.fit .ng-clue { min-width:0; gap:4px; font-size:clamp(9px,2.6cqw,14px); padding:0 6px 0 0; } }
+.solo-logic .lg-fit { display:none; }
+@media (max-width:600px),(pointer:coarse) { .solo-logic .lg-fit { display:flex; } }
+@media(prefers-reduced-motion:no-preference) { .cp-level,.cp-chapters button { transition:border-color .15s; } }

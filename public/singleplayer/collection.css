@@ -23,17 +23,6 @@
 .mine-cell.open[data-number="2"] { color:#28613e; }.mine-cell.open[data-number="3"] { color:#963a2c; }.mine-cell.open[data-number="4"] { color:#563b86; }
 .mine-cell.hit { background:#953c31; color:#ffe1b6; }
 .mine-field.zoom { --cell:44px; }
-.singleplayer.solo-nonogramm { background:#e4dcc5; --sp-ink:#263e39; --sp-muted:#405b51; --sp-edge:#54706555; --text-2:#405b51; }
-#hub-main .solo-nonogramm a { color:#3f6252; }.singleplayer.solo-nonogramm .btn-ghost { color:#263e39; border-color:#70867b; background:#f1ead7; }
-.singleplayer.solo-nonogramm .sp-setup select { background:#f5eedc; color:#263e39; }
-.singleplayer.solo-nonogramm [aria-pressed=true] { background:#c5d1b0; }.solo-nonogramm .sp-paused { color:#f5efdf; }
-.ng-field { --cell:32px; display:grid; grid-template-columns:70px repeat(var(--columns),var(--cell)); width:max-content; background:#faf5e6; border:2px solid #60766a; border-radius:4px; overflow:hidden; margin:auto; }
-.ng-field.zoom { --cell:44px; }
-.ng-clue { display:flex; align-items:center; justify-content:flex-end; padding:0 6px; font-size:13px; font-weight:700; border:1px solid #94a38b; letter-spacing:1px; }
-.ng-clue.vertical { flex-direction:column; justify-content:flex-end; min-height:80px; padding:5px 0; letter-spacing:0; }
-.ng-corner { display:grid; place-items:center; color:#426351; font-weight:700; }
-.ng-cell { width:var(--cell); height:var(--cell); min-width:0; min-height:0; padding:0; border:1px solid #94a38b; border-radius:0; background:#faf5e6; color:#3a6152; font-size:22px; }
-.ng-cell.filled { background:#3d705d; box-shadow:inset 0 0 0 2px #649278; }.ng-cell.cross { background:#e9e5d7; }
 .singleplayer.solo-sokoban { background:#332c25; --sp-edge:#c4a27755; }
 .warehouse-field { --cell:38px; min-width:calc(var(--columns)*var(--cell)); max-width:630px; background:#32291e; border:3px solid #826d4b; margin:auto; border-radius:8px; overflow:hidden; touch-action:none; }
 .warehouse-field.zoom { --cell:44px; touch-action:pan-x pan-y; }
@@ -42,8 +31,8 @@
 .warehouse-cell.crate span { display:grid; place-items:center; width:80%; height:80%; margin:auto; color:#efcf90; background:#89522f; border:2px solid #d6a36c; border-radius:3px; }
 .warehouse-cell.crate.goal span { background:#345f4a; border-color:#b0d28d; }
 .warehouse-cell.worker span { display:grid; place-items:center; background:#e1e5c6; border:3px solid #487c69; border-radius:50%; width:70%; height:70%; margin:auto; }
-.solo-collection .solo-cell-grid button:focus-visible,.solo-collection .ng-cell:focus-visible { outline-offset:-3px; outline:3px solid #eeb945; z-index:1; }
-@media(max-width:740px){.mine-field{--cell:24px}.warehouse-field{--cell:29px}.ng-field{--cell:24px}.memory-card{padding:4px;border-radius:7px}.solo-collection .sp-metrics>span{font-size:12px}.solo-collection .sp-private{font-size:11px}.solo-collection .sp-setup{margin:20px auto}}
+.solo-collection .solo-cell-grid button:focus-visible { outline-offset:-3px; outline:3px solid #eeb945; z-index:1; }
+@media(max-width:740px){.mine-field{--cell:24px}.warehouse-field{--cell:29px}.memory-card{padding:4px;border-radius:7px}.solo-collection .sp-metrics>span{font-size:12px}.solo-collection .sp-private{font-size:11px}.solo-collection .sp-setup{margin:20px auto}}
 
 /* ---------- VIS-099 … VIS-103: individuelle Spielwelten der fünf lokalen Sammlungsspiele (nur Darstellung, Regeln und Speicher unverändert) ---------- */
 /* Snake: klare Leuchtspur auf dunklem Raster – der Körper verblasst zum Schwanz, Kopf mit hellem Rand; Spur auch ohne Glühen erkennbar */
@@ -61,7 +50,6 @@
 .mine-field { background: #3b4650; border-color: #c4d1d6; }
 .mine-cell.open[data-number] { font-variant-numeric: tabular-nums; }
 /* Nonogramm: Papier-Logiktafel – Hinweise auf Karopapier, fertige Felder kräftig */
-.ng-field { background-image: linear-gradient(#60766a22 1px, transparent 1px), linear-gradient(90deg, #60766a22 1px, transparent 1px); background-size: 8px 8px; box-shadow: 0 6px 16px #0003; }
 /* Sokoban: kleine Lagerhäuser aus lesbaren 2D-Kacheln – Mauern gemauert, Kisten mit Kreuz, Ziele als Ringe */
 .warehouse-field { border-radius: 6px; box-shadow: 0 8px 20px #0005; }
 .warehouse-cell { background-image: linear-gradient(#0000000d 1px, transparent 1px), linear-gradient(90deg, #0000000d 1px, transparent 1px); background-size: 50% 50%; }
