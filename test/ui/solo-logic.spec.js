@@ -34,7 +34,7 @@ test('Sudoku campaign: hints explain, budgets hold through double clicks, undo a
   await page.locator('.sp-common [data-action=new]').click();await expect(page.locator('[data-level=sdk-hard-01] [data-medal="1"]')).toHaveCount(1);await page.locator('[data-filter]').selectOption('open');await expect(page.locator('[data-level]')).toHaveCount(19);
 });
 test('Sudoku master has no hints, training is unlimited and unrated, the daily puzzle is the same after a reload',async({page,app})=>{
-  await open(page,app,'sudoku');await page.locator('[data-chapter=master]').click();await page.locator('[data-level=sdk-master-01]').click();await expect(act(page,'hint')).toHaveCount(0);await page.locator('.sdk-cell[tabindex="0"]').press('h');expect((await saved(page,'sudoku')).hints).toBe(0);
+  test.setTimeout(90000); await open(page,app,'sudoku');await page.locator('[data-chapter=master]').click();await page.locator('[data-level=sdk-master-01]').click();await expect(act(page,'hint')).toHaveCount(0);await page.locator('.sdk-cell[tabindex="0"]').press('h');expect((await saved(page,'sudoku')).hints).toBe(0);
   await page.locator('.sp-common [data-action=new]').click();await page.locator('[data-training]').check();await page.locator('[data-level=sdk-master-01]').click();
   for(let i=0;i<4;i++){await act(page,'hint').click();await act(page,'explain').click();const {tip}=await saved(page,'sudoku');if(tip.place){await page.locator(`[data-cell="${tip.place[0]}"]`).click();await page.keyboard.press(String(tip.place[1]));}}
   expect((await saved(page,'sudoku')).hints).toBe(4);

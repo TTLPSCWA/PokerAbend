@@ -26,7 +26,7 @@ window.EN = Object.assign(window.EN || {}, {
   'Einzelspieler': 'Single player', 'Spielen': 'Play',
   '120 Kampagnenrätsel, Tagesrätsel und freies Spiel in sechs Stufen, mit Hinweisen, die den Lösungsweg erklären.': '120 campaign puzzles, a daily puzzle and free play in six levels, with hints that explain the way to the solution.',
   'Schiebe, verbinde und plane voraus. Wie weit kommst du nach 2048?': 'Slide, merge and plan ahead. How far can you go beyond 2048?',
-  'Baue deine Verteidigung, forme neue Wege und schütze die Basis vor zwölf Wellen.': 'Build defences, reshape enemy routes and protect the base through twelve waves.',
+  'Schütze die Basis: 15 Missionen mit Endgegnern, sieben Türme und ein Endlosspiel.': 'Protect the base: 15 missions with bosses, seven towers and an endless mode.',
   'Einzelspieler: dein Spiel, dein Tempo': 'Single player: your game, your pace',
   'Sudoku, 2048 und Wellenwacht mit privaten lokalen Spielständen, ohne weiteren Teilnehmer.': 'Sudoku, 2048 and Wellenwacht with private local saves, without another player.',
   'Weitere Einzelspieler-Spiele': 'More single-player games',

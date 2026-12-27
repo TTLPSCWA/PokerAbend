@@ -2,6 +2,7 @@
 @import url('/singleplayer/puzzles.css');
 @import url('/singleplayer/slots.css');
 @import url('/singleplayer/logic.css');
+@import url('/singleplayer/wellenwacht.css');
 /* Isolated local game worlds. Shared hub typography and preferences remain authoritative. */
 .singleplayer { --sp-ink:#eee8d7; --sp-muted:#c0c9bb; --sp-edge:#b5bc9c4d; color:var(--sp-ink); background:#15251ff5; border:1px solid var(--sp-edge); border-radius:18px; padding:clamp(14px,2.5vw,30px); max-width:1250px; margin:auto; }
 .singleplayer h1 { margin:4px 0; font-size:clamp(30px,4vw,46px); }
@@ -32,13 +33,12 @@
 .sp-details p { max-width:85ch; line-height:1.7; }
 .sp-settings { max-width:480px; padding:14px 0; }
 .sp-message:empty { display:none; }
-.sp-board-wrap,.ww-board { position:relative; }
+.sp-board-wrap { position:relative; }
 .sp-paused { position:absolute; inset:0; background:#15251ff5; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; border:1px solid var(--sp-edge); border-radius:12px; text-align:center; padding:12px; z-index:2; }
 .sp-result { border:1px solid #f0d5a1; background:#ffffff0b; border-radius:12px; padding:16px; margin-top:18px; }
 .sp-check { display:flex; align-items:center; gap:10px; min-height:44px; margin-top:10px; }
 .sp-check input { width:22px; height:22px; accent-color:#d8c382; }
 @media (max-width:600px), (pointer:coarse) {
-  .solo-wellenwacht .ww-board { min-width:616px; }
   .solo-minesweeper .mine-field { --cell:48px; }
   .solo-sokoban .warehouse-field { --cell:46px; }
   .solo-block-puzzle .bp-board { min-width:calc(var(--n)*47px + 17px); }
@@ -57,23 +57,7 @@
 .number-pad [data-dir=left] { grid-column:1; }
 .number-pad [data-dir=down] { grid-column:2; }
 .number-pad [data-dir=right] { grid-column:3; }
-.solo-wellenwacht { background:#112c2bf7; }
-.ww-layout { display:grid; grid-template-columns:minmax(0,1fr) 230px; gap:20px; }
-.ww-layout>* { min-width:0; }
-.ww-scroll { overflow:auto; border:2px solid #74917a; border-radius:12px; background:#233e31; }
-.ww-board { width:100%; aspect-ratio:14/9; }
-.ww-board.zoom { min-width:616px; }
-.ww-board canvas { width:100%; height:100%; display:block; }
-.ww-grid { position:absolute; inset:0; display:grid; grid-template-columns:repeat(14,minmax(0,1fr)); grid-template-rows:repeat(9,minmax(0,1fr)); }
-.ww-grid button { border:0; background:transparent; padding:0; min-width:0; min-height:0; border-radius:0; touch-action:manipulation; }
-.ww-grid button:focus-visible { outline-offset:-3px; }
-.ww-shop .btn { width:100%; margin-top:10px; }
-.ww-towers { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.ww-towers button { display:flex; flex-direction:column; justify-content:center; gap:6px; align-items:center; background:#173e36; color:#eee8d7; border:1px solid var(--tower-color); border-radius:10px; padding:10px 5px; min-height:110px; }
-.ww-towers small { font-size:11px; }
-.ww-tower-symbol { font-size:27px; color:var(--tower-color); }
-@media(max-width:1100px) { .ww-layout { grid-template-columns:minmax(0,1fr); }.ww-shop { max-width:none; }.ww-towers { grid-template-columns:repeat(4,1fr); } }
-@media(max-width:740px) { .number-stage { grid-template-columns:1fr; gap:18px; }.sp-heading { gap:8px; }.sp-private { font-size:11px; }.sp-metrics { gap:6px; }.sp-metrics>span { font-size:13px; padding:6px 8px; }.number-controls { text-align:center; }.number-pad { justify-content:center; }.ww-towers { grid-template-columns:repeat(2,1fr); }.singleplayer { padding:12px; }.sp-paused p { margin:0; }.sp-paused h2 { margin:0; } }
+@media(max-width:740px) { .number-stage { grid-template-columns:1fr; gap:18px; }.sp-heading { gap:8px; }.sp-private { font-size:11px; }.sp-metrics { gap:6px; }.sp-metrics>span { font-size:13px; padding:6px 8px; }.number-controls { text-align:center; }.number-pad { justify-content:center; }.singleplayer { padding:12px; }.sp-paused p { margin:0; }.sp-paused h2 { margin:0; } }
 [data-page=solo] #hub-search-slot { visibility:hidden; }
 .game-tile.cat-einzelspieler .gr-desc { display:block; font-size:13px; line-height:1.5; color:var(--hub-muted); white-space:normal; }
 @media(max-width:380px) { [data-page=solo] .hub-top .wordmark { font-size:23px; } }

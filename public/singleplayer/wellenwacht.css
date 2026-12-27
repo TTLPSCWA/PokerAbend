@@ -1,0 +1,98 @@
+/* Wellenwacht: Feldlager bei Nacht. Das Spielfeld bekommt den Platz, Bauleiste darunter, Angaben daneben. */
+.singleplayer.solo-wellenwacht { --sp-ink:#f1ead9; --sp-muted:#b9c2bd; --lg-accent:#ffc861; --lg-line:#ffffff24; --lg-panel:#ffffff0c; max-width:1560px; background:linear-gradient(180deg,#1c2a30f7,#141c22f7); }
+.solo-wellenwacht .cp-levels { grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); }
+.solo-wellenwacht .cp-level { grid-template-columns:auto 1fr auto; align-content:start; justify-items:start; gap:8px 10px; padding:8px; }
+.solo-wellenwacht .cp-level canvas { grid-column:1/-1; grid-row:1; width:100%; aspect-ratio:16/10; border-radius:8px; }
+.solo-wellenwacht .cp-level b { font-size:18px; }
+.solo-wellenwacht .cp-level small { display:none; }
+.cp-name { text-align:left; font-size:15px; }
+.solo-wellenwacht .lg-columns { grid-template-columns:minmax(0,1fr) 280px; }
+.ww-campaign { display:grid; gap:18px; min-width:0; }
+.ww-brief { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:20px; }
+.ww-brief-map { width:100%; aspect-ratio:16/10; border-radius:10px; }
+/* Start direkt unter der Karte, damit er ohne Scrollen zu sehen ist */
+.ww-brief { grid-template-areas:"map text" "go text"; grid-template-rows:auto 1fr; }.ww-brief-map { grid-area:map; }.ww-brief-text { grid-area:text; }.ww-brief-go { grid-area:go; display:grid; gap:12px; align-content:start; }
+.ww-brief-text { display:grid; gap:12px; align-content:start; }
+.lg-card .ww-goal { color:var(--sp-ink); font-size:16px; }
+.ww-brief h3 { margin:0 0 6px; font-size:14px; }
+.ww-brief dl { display:flex; flex-wrap:wrap; gap:8px 20px; margin:0; }
+.ww-brief dt { font-size:12px; color:var(--sp-muted); }
+.ww-brief dd { margin:0; font-weight:700; }
+.ww-icons { display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none; }
+.ww-icons li { display:grid; justify-items:center; gap:2px; width:76px; font-size:11px; text-align:center; overflow-wrap:anywhere; }
+.ww-icons canvas { width:44px; height:46px; }
+.ww-ranks { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.ww-ranks button { min-height:44px; color:var(--sp-ink); background:#0003; border:1px solid var(--lg-line); border-radius:8px; }
+.ww-best { display:flex; align-items:center; gap:8px; }
+
+.ww-hud { scroll-margin-top:12px; display:flex; flex-wrap:wrap; align-items:center; gap:6px 22px; padding:8px 14px; margin-bottom:10px; background:#0004; border-radius:10px; font-variant-numeric:tabular-nums; }
+.ww-hud small { color:var(--sp-muted); font-size:12px; }
+.ww-hud b { font-size:19px; }
+.ww-hud-title { margin-left:auto; color:var(--sp-muted); font-size:14px; }
+.ww-hud-goal { flex-basis:100%; font-size:14px; }
+.ww-life { display:inline-block; width:64px; height:7px; margin-left:8px; vertical-align:middle; border-radius:4px; background:#ffffff26; overflow:hidden; }
+.ww-life i { display:block; height:100%; background:#8fd46a; }
+.ww-layout { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:16px; align-items:start; }
+.ww-main,.ww-side { min-width:0; }
+.ww-side { display:grid; gap:12px; }
+.ww-scroll { overflow:auto; border-radius:12px; background:#0d1216; box-shadow:0 0 0 3px #3a3226,0 0 0 5px #7d6a45; }
+.ww-board { position:relative; width:100%; aspect-ratio:var(--ww-w)/var(--ww-h); max-height:max(420px,calc(100vh - 260px)); margin:auto; }
+/* Das Verhältnis bleibt auch dann richtig, wenn die Höhe begrenzt */
+.ww-board:not(.zoom) { width:min(100%,calc(max(420px,100vh - 260px)*var(--ww-w)/var(--ww-h))); }
+.ww-board.zoom { width:max(100%,calc(var(--ww-w)*44px)); max-height:none; }
+.ww-board canvas { display:block; width:100%; height:100%; }
+.ww-grid { position:absolute; inset:0; display:grid; grid-template-columns:repeat(var(--ww-w),minmax(0,1fr)); grid-template-rows:repeat(var(--ww-h),minmax(0,1fr)); }
+.ww-grid button { min-width:0; min-height:0; padding:0; border:0; border-radius:0; background:transparent; touch-action:manipulation; }
+.solo-wellenwacht .ww-grid button:focus-visible { outline-offset:-3px; }
+@media(hover:hover) { .ww-grid button:hover { background:#ffffff1c; } }
+.ww-banner { position:absolute; top:12%; left:50%; z-index:2; display:grid; gap:2px; margin:0; padding:10px 28px; transform:translateX(-50%); text-align:center; pointer-events:none; color:#fff; background:#10161bd9; border-radius:10px; animation:ww-banner .35s ease-out; }
+.ww-banner[hidden] { display:none; }
+.ww-banner b { font-size:clamp(18px,2.4vw,28px); }
+.ww-banner.boss { background:#5c1f1fe6; box-shadow:0 0 0 2px #ffb08a; }
+@keyframes ww-banner { from { opacity:0; transform:translate(-50%,-14px) scale(.92); } }
+.ww-message { min-height:22px; margin:8px 2px; font-size:14px; color:#ffdf9e; }
+.solo-wellenwacht .ww-message:empty { display:block; }
+.ww-bar { display:flex; gap:12px; align-items:stretch; }
+.ww-towers { display:flex; flex:1; gap:6px; min-width:0; overflow-x:auto; padding:3px; }
+.ww-towers button { flex:1 1 64px; display:grid; justify-items:center; align-content:center; gap:2px; min-width:64px; max-width:128px; min-height:98px; padding:6px 2px; color:var(--sp-ink); background:var(--lg-panel); border:1px solid var(--lg-line); border-radius:10px; }
+.ww-towers canvas { width:48px; height:50px; }
+.ww-towers b { font-size:clamp(10.5px,.8vw,13px); }
+.ww-towers small { font-size:13px; font-variant-numeric:tabular-nums; color:#ffd98a; }
+.ww-towers .poor canvas { opacity:.45; }
+.ww-towers .poor small { color:#ff9f8c; text-decoration:line-through; }
+.ww-run { display:grid; grid-template-columns:1fr 1fr; gap:6px; flex:0 0 216px; }
+.ww-run [data-action=speed]:last-child { grid-column:1/-1; }
+.ww-run .btn-brass { grid-column:1/-1; font-size:17px; }
+.ww-run .btn { padding-inline:8px; }
+.ww-card { display:grid; gap:10px; padding:12px 14px; background:var(--lg-panel); border:1px solid var(--lg-line); border-radius:12px; }
+.ww-card h2 { display:flex; align-items:center; gap:8px; margin:0; font-size:18px; }
+.ww-card h2 canvas { width:44px; height:46px; }
+.ww-card p { margin:0; font-size:14px; line-height:1.45; }
+.ww-card label { display:grid; gap:4px; font-size:14px; }
+.ww-card .ww-hint { color:var(--sp-muted); }
+.ww-stats { display:grid; gap:4px; margin:0; padding:0; list-style:none; font-size:14px; font-variant-numeric:tabular-nums; }
+.ww-stats li { display:flex; justify-content:space-between; }
+.ww-stats span { color:var(--sp-muted); }
+.ww-stats i { font-style:normal; color:#a5e08a; }
+.ww-branches { display:grid; gap:8px; }
+.ww-branches button { display:grid; grid-template-columns:44px 1fr; gap:2px 10px; align-items:center; padding:8px; color:var(--sp-ink); text-align:left; background:#0003; border:1px solid var(--lg-accent); border-radius:10px; }
+.ww-branches canvas { grid-row:1/3; width:44px; height:46px; }
+.ww-branches span { font-size:13px; color:var(--sp-muted); }
+.ww-next ul { display:grid; gap:4px; margin:0; padding:0; list-style:none; }
+.ww-next li { display:grid; grid-template-columns:34px 1fr; column-gap:10px; align-items:center; font-size:14px; }
+.ww-next canvas { grid-row:1/3; width:34px; height:34px; }
+.ww-next b:last-of-type:nth-last-child(2):has(+span:empty) { grid-row:1/3; }
+.ww-next span { font-size:12px; color:var(--sp-muted); }
+.ww-next span:empty { display:none; }
+.ww-result { margin:0; }
+@media(min-width:1700px) { .singleplayer.solo-wellenwacht { max-width:1900px; }.ww-layout { grid-template-columns:minmax(0,1fr) 340px; } }
+@media(max-width:1100px) { .ww-layout { grid-template-columns:minmax(0,1fr) 250px; }.ww-bar { flex-direction:column; }.ww-run { flex:none; grid-template-columns:2fr 1fr 1fr; }.ww-run .btn-brass { grid-column:auto; }.ww-run [data-action=speed]:last-child { grid-column:auto/span 2; } }
+@media(max-width:860px) { .ww-layout,.solo-wellenwacht .lg-columns { grid-template-columns:minmax(0,1fr); }.solo-wellenwacht .cp-levels { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); } }
+@media(max-width:620px) {
+  .ww-brief { grid-template-columns:minmax(0,1fr); grid-template-areas:"map" "text" "go"; grid-template-rows:none; }
+  .ww-hud { scroll-margin-top:70px; gap:4px 14px; padding:6px 10px; }.ww-hud b { font-size:17px; }.ww-hud-title,.ww-life { display:none; }.ww-hud-goal { font-size:13px; }
+  .ww-board:not(.zoom) { width:100%; max-height:none; }
+  /* Türme zum Wischen; der Knopf für die Welle steht direkt unter der Karte, frei von der Navigationsleiste */
+  .ww-run { order:-1; }.ww-message { min-height:20px; margin:6px 2px; }
+  .ww-towers button { flex:0 0 78px; min-height:92px; }.ww-towers b { font-size:12px; }.ww-run { grid-template-columns:1.6fr 1fr 1.2fr; }.ww-run .btn { font-size:14px; }
+}

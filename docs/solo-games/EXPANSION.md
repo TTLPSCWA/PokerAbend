@@ -6,8 +6,8 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 
 | ID | Inhalt | Braucht | Stand |
 | --- | --- | --- | --- |
-| S1 | Gemeinsamer Fortschritt, Hinweise für Sudoku und Nonogramm, neue Oberfläche dieser beiden Spiele, 120 Sudokus (SOLO-EXP-02) | – | umgesetzt in 3.42.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
-| S2 | Wellenwacht: Kampagne, Bosse, Endlosmodus, neue Darstellung (SOLO-EXP-01) | S1 | geplant |
+| S1 | Gemeinsamer Fortschritt, Hinweise für Sudoku und Nonogramm, neue Oberfläche dieser beiden Spiele, 120 Sudokus (SOLO-EXP-02) | – | umgesetzt in 3.42.0, CI grün (Lauf 415), Langzeit-QA offen |
+| S2 | Wellenwacht: Kampagne, Bosse, Endlosmodus, neue Darstellung (SOLO-EXP-01) | S1 | umgesetzt in 3.43.0, Abnahme offen (CI, Langzeit-QA, GHCR) |
 | S3 | Sokoban und Nonogramm: Level, Welten, Motive (SOLO-EXP-03, -04) | S1 | geplant |
 | S4 | Match-3-Kampagne und Mahjong-Aufbauten (SOLO-EXP-05, -06) | S1 | geplant |
 | S5 | 2048, Snake, Memory, Minesweeper, Block Puzzle, Solitaire (SOLO-EXP-07) | S1 | geplant |
@@ -19,7 +19,7 @@ Stand: 27.12.2026. Aufträge SINGLEPLAYER-EXPANSION-01 und SINGLEPLAYER-DESIGN-O
 | --- | --- | --- | --- | --- | --- |
 | Sudoku | freies Spiel, vier Stufen nach Vorgabenzahl | 120 Kampagnenrätsel, Tages- und Wochenrätsel, sechs Stufen nach Lösungsweg | 120 | Denkanstoß, Erklärung, Auflösung mit Budget | S1 |
 | Nonogramm | sechs Motive | sechs Motive mit Kampagne und Galerie | 100 | wie Sudoku | S1, S3 |
-| Wellenwacht | zwei Karten, zwölf Wellen, vier Türme, vier Gegner | unverändert | 15 Karten | keine | S2 |
+| Wellenwacht | zwei Karten, zwölf Wellen, vier Türme, vier Gegner | 15 Missionen mit 20 bis 50 Wellen, Endlosspiel, sieben Türme, neun Gegner, drei Endgegner | 15 Karten | Vorschau auf Welle und Reichweite | S2 |
 | Sokoban | sechs Level, Löser vorhanden | unverändert | 100 | keine, nur Rückgängig | S3 |
 | Match-3 | neun Level | unverändert | 150 | zeigt einen gültigen Tausch, unbegrenzt | S4 |
 | Mahjong Solitaire | drei Aufbauten | unverändert | 30 | zeigt das beste Paar und mischt neu, beides unbegrenzt | S4 |
@@ -46,7 +46,7 @@ Regeln für alle Pakete:
 
 - **Level-IDs bleiben.** Ein inhaltlich geändertes Level bekommt eine neue ID. Sonst gehört eine alte Medaille zu einem anderen Rätsel.
 - **Nichts ist gesperrt.** Das nächste offene Level wird empfohlen, spielbar sind alle.
-- **Medaillen:** Gold ohne Hilfe, Silber mit Hinweisen, Bronze mit aufgelösten Feldern. Training zählt nicht. Eine Bestzeit zählt nur ohne Hilfe.
+- **Medaillen bei Logikrätseln:** Gold ohne Hilfe, Silber mit Hinweisen, Bronze mit aufgelösten Feldern. Training zählt nicht. Eine Bestzeit zählt nur ohne Hilfe.
 - **Tages- und Wochenrätsel** entstehen aus dem Datum und sind damit für alle gleich. Keine Serien, keine Wartezeiten, keine Strafe für verpasste Tage.
 - **Nur lokal.** Ergebnisse aus dem Browser lassen sich verändern. Sie sind kein Leistungsnachweis und erscheinen in keiner Rangliste.
 

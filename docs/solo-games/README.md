@@ -8,7 +8,7 @@ Stand: 31.10.2026. **49 bestehende Raum-/Partyspiele plus drei neue lokale Einze
 | --- | --- | --- | --- |
 | SOLO-001 | Sudoku | `/#solo/sudoku` | Seit 3.42.0: 120 Kampagnenrätsel, Tages- und Wochenrätsel, sechs Stufen nach Lösungsweg, erklärende Hinweise, Notizen, Undo/Redo, Uhr, Pause und Save |
 | SOLO-002 | 2048 | `/#solo/2048` | Tastatur, Touch, Richtungstasten, Punkte, Undo, 2048-Sieg/Weiterspielen, Niederlage, lokaler Highscore und Save |
-| SOLO-003 | Wellenwacht | `/#solo/wellenwacht` | Zwei eigene Karten, vier Türme mit je zwei Upgrades, vier Gegnertypen, zwölf Wellen, drei Schwierigkeiten, Economy, Wegfindung und Save |
+| SOLO-003 | Wellenwacht | `/#solo/wellenwacht` | Kampagne mit 15 Missionen und Endgegnern, Endlosspiel, freies Spiel mit zwölf Wellen, sieben Türme mit Spezialisierungen, drei Schwierigkeiten ([Einzelheiten](TOWER_DEFENSE_DESIGN.md)) |
 
 Die Kategorie **Einzelspieler** ist über die Kategorie-Navigation der bestehenden Spielebibliothek erreichbar, auch mobil. Lokale Spiele lassen sich favorisieren, suchen und erneut auswählen. Sie haben einen eigenen Spielknopf. Der Mehrspieler-Hostdialog enthält weiterhin ausschließlich Raumspiele. Ein direkter Solo-Einstieg benötigt keinen Profilnamen und keinen Discord-Account; der vorhandene Seitenschutz bleibt bestehen.
 
@@ -26,7 +26,7 @@ Beim Verlassen, Tab-Wechsel und `pagehide` wird pausiert und gespeichert. Event-
 
 ## Gestaltung und Bedienung
 
-Sudoku verwendet eine ruhige helle Logiktafel mit festen 3×3-Grenzen und einen getrennten Ziffernblock. 2048 verwendet bernsteinfarbene Typografie-Kacheln, kurze Bewegungen und sichtbare Richtungsaktionen. Wellenwacht zeichnet eigene Landschaften, Turmsilhouetten, Gegnerformen, Reichweiten, Wege und Treffer lokal mit Canvas 2D; das DOM darüber erlaubt Tastaturwahl und zugängliche Feldnamen. Die vier Turmarten unterscheiden sich zusätzlich zur Farbe durch Form und Funktion.
+Sudoku verwendet eine ruhige helle Logiktafel mit festen 3×3-Grenzen und einen getrennten Ziffernblock. 2048 verwendet bernsteinfarbene Typografie-Kacheln, kurze Bewegungen und sichtbare Richtungsaktionen. Wellenwacht zeichnet eigene Landschaften, Turmsilhouetten, Gegnerformen, Reichweiten, Wege und Treffer lokal mit Canvas 2D; das DOM darüber erlaubt Tastaturwahl und zugängliche Feldnamen. Die sieben Turmarten unterscheiden sich zusätzlich zur Farbe durch Form und Funktion.
 
 DE/EN wird für neue Spielansichten und Roadmap-Metadaten unterstützt. Gemeinsame Einstellungen und Betriebssystempräferenz reduzieren Bewegung. Aktionen haben mindestens 44 Pixel Höhe. Die Rasterzellen werden auf kleinen Displays kompakter; Wellenwacht bietet zusätzlich eine intern verschiebbare Ansicht mit 44-Pixel-Feldern und eine getrennte Baubestätigung. Neue Spiele verwenden keine eigenen Tondateien.
 
@@ -44,7 +44,7 @@ Die Sudoku-Prüfungen stehen in [SUDOKU_DESIGN.md](SUDOKU_DESIGN.md). Die TD-Pr�
 
 ## Grenzen und Planung
 
-Keine serverseitigen Statistiken. Wellenwacht ist ein eigenständiges Grundspiel mit Hitscan-Schaden und visuellen Geschossen, ohne 3D, Audio, Fluggegner oder komplexe Spezialfähigkeiten. Die drei Schwierigkeitsgrade ändern Startgeld, Leben und Gegnergesundheit; Langzeit-Balancing kann später verfeinert werden.
+Keine serverseitigen Statistiken. Bei Wellenwacht treffen Schüsse sofort, die Geschosse sind nur Darstellung. Die Missionen sind mit Testspielern abgestimmt, nicht mit Menschen.
 
 [Neun weitere Spiele](SOLO_GAMES_ROADMAP.md) bleiben **planned** und besitzen eigene GitHub-Issues #5–#13. Sie wurden nicht implementiert. Minenlauf, Puzzle-Panik und Monsterwürfel bleiben erhalten. Die visuelle Inventur umfasst VIS-096 bis VIS-107 zusätzlich zu den unveränderten bisherigen IDs. VIS-096 bis VIS-098 sind mit tatsächlichem Implementierungscommit `904cd0751fd3c89d9ea2169de09edbb3197e58ad`, Tests und permanenten Bildern abgeschlossen; die neun Zukunftskonzepte bleiben geplant. Gesamtbestand: 7 abgeschlossene und 100 geplante VIS-Pakete.
 

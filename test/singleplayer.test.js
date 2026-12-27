@@ -75,7 +75,7 @@ test('blocked browser storage degrades to unavailable, best values survive only 
 });
 
 test('Wellenwacht placements charge only valid builds, reroute and prohibit blocking or occupied enemy cells',()=>{
-  for(const map of Object.keys(td.MAPS)){const s=td.create({map});const old=td.route(s),at=old[2];assert.ok(td.buy(s,at,'bolt').ok);assert.equal(s.coins,td.DIFFICULTIES.normal.money-45);const route=td.route(s);assert.ok(route.length>=old.length);assert.notDeepEqual(route,old);assert.ok(!route.includes(at));assert.equal(route.at(-1),td.MAPS[map].goal);
+  for(const map of td.CLASSIC){const s=td.create({map});const old=td.route(s),at=old[2];assert.ok(td.buy(s,at,'bolt').ok);assert.equal(s.coins,td.DIFFICULTIES.normal.money-45);const route=td.route(s);assert.ok(route.length>=old.length);assert.notDeepEqual(route,old);assert.ok(!route.includes(at));assert.equal(route.at(-1),td.MAPS[map].goal);
     const coins=s.coins;for(const bad of [at,td.MAPS[map].goal,...td.MAPS[map].starts,...td.MAPS[map].walls,-1,126]){assert.equal(td.buy(s,bad,'bolt').ok,false);assert.equal(s.coins,coins);}
     s.enemies=[{cell:old[3],next:old[4]}];assert.equal(td.placement(s,old[3],'bolt'),'enemy');assert.equal(td.placement(s,old[4],'bolt'),'enemy');
   }
@@ -84,7 +84,7 @@ test('Wellenwacht placements charge only valid builds, reroute and prohibit bloc
   const before=structuredClone(s);assert.equal(td.buy(s,td.adjacent(goal).at(-1),'bolt').error,'blocked');assert.deepEqual(s,before);
 });
 test('Wellenwacht upgrades, refunds, damage, slowing, splash, chains and wave completion',()=>{
-  for(const kind of Object.keys(td.TOWERS)){
+  for(const kind of Object.keys(td.TOWERS).filter((k)=>td.TOWERS[k].damage)){
     const s=td.create();s.coins=1000;assert.ok(td.buy(s,3+3*14,kind).ok);const t=s.towers[0],initial=td.towerStats(t);assert.ok(td.upgrade(s,t.cell));assert.ok(td.upgrade(s,t.cell));assert.equal(t.level,3);assert.ok(td.towerStats(t).damage>initial.damage);assert.equal(td.upgrade(s,t.cell),false);
     const expected=s.coins+td.sellValue(t);assert.ok(td.sell(s,t.cell));assert.equal(s.coins,expected);
     td.buy(s,3+3*14,kind);td.startWave(s);s.queue=[];s.enemies=Array.from({length:3},(_,i)=>({id:i+1,kind:'crawler',cell:3+4*14,next:null,progress:0,hp:15,maxHp:15,slowUntil:0}));s.nextId=4;td.advance(s,.05);assert.ok(s.enemies.length<3||s.enemies.some((e)=>e.hp<15));if(kind==='frost')assert.ok(s.enemies.some((e)=>e.slowUntil>0));
@@ -108,7 +108,7 @@ test('Wellenwacht full twelve-wave victory, save mid-wave, resume, restart and c
 });
 
 test('Wellenwacht can be won on both maps and all three difficulties using only normal starting money and rewards',()=>{
-  for(const map of Object.keys(td.MAPS))for(const difficulty of Object.keys(td.DIFFICULTIES)){
+  for(const map of td.CLASSIC)for(const difficulty of Object.keys(td.DIFFICULTIES)){
     const s=td.create({map,difficulty}),cells=[44,47,64,67,72,75,92,39,20,23,26,102,105,108,81,11,109];
     playOut(s,()=>{
       for(const at of cells)if(s.towers.length<10)td.buy(s,at,'bolt');

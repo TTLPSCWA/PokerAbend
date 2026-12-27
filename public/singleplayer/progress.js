@@ -7,7 +7,7 @@ const ID=/^[a-z0-9][a-z0-9-]{0,39}$/,DAY=/^(d\d{4}-\d\d-\d\d|w\d{4}-\d\d)$/;
 const isObject=(x)=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const count=(v,max=1e12)=>Number.isInteger(v)&&v>=0&&v<=max;
 const at=(id)=>key(id)+':progress';
-// medal 0–3, runs: gelöste Versuche, dazu die jeweils besten (kleinsten) Werte
+// medal 0–3, runs: gelöste Versuche, dazu die jeweils besten Werte
 function entry(x){
   if(!isObject(x)||!count(x.medal,3)||!count(x.runs,1e6)||!x.runs)return null;
   const e={medal:x.medal,runs:x.runs};if(isObject(x.best))for(const [k,v]of Object.entries(x.best).slice(0,4))if(/^[a-zA-Z]{1,12}$/.test(k)&&count(v))(e.best||={})[k]=v;
@@ -25,12 +25,14 @@ export function readProgress(storage,id,legacy){
     return {levels:entries(x.levels,ID,MAX_LEVELS),days:entries(x.days,DAY,MAX_DAYS),status:'ok'};
   }catch{return {...fresh(),status:'corrupt'};}
 }
+// Bei diesen Werten zählt der größte, bei allen anderen der kleinste
+const HIGHER=new Set(['wave','score']);
 // Liest frisch, damit ein zweiter Tab nichts verliert. Ein Stand aus einer neueren Version wird nie überschrieben.
 export function recordResult(storage,id,name,result,legacy){
   const p=readProgress(storage,id,legacy);if(p.status==='version'||p.status==='unavailable')return p;
   const kind=DAY.test(name)?'days':ID.test(name)?'levels':null;if(!kind)return p;
   const old=p[kind][name],best={...old?.best};
-  for(const [k,v]of Object.entries(result.best||{}))if(count(Math.round(v)))best[k]=Math.min(best[k]??Infinity,Math.round(v));
+  for(const [k,v]of Object.entries(result.best||{}))if(count(Math.round(v)))best[k]=HIGHER.has(k)?Math.max(best[k]??0,Math.round(v)):Math.min(best[k]??Infinity,Math.round(v));
   const next=entry({medal:Math.max(old?.medal||0,result.medal),runs:(old?.runs||0)+1,best});if(!next)return p;
   delete p[kind][name];p[kind][name]=next;p.days=entries(p.days,DAY,MAX_DAYS);
   try{

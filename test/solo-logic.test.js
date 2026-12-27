@@ -120,6 +120,8 @@ test('daily and weekly keys follow the local calendar and always give the same p
 });
 test('the level selection draws only the open chapter and recommends the next open level',()=>{
   const chapters=['a','b'].map((id)=>({id,name:id,text:'',levels:Array.from({length:20},(_,i)=>({id:`${id}-${i+1}`,number:i+1}))})),done={'a-1':{medal:3,runs:1},'a-2':{medal:1,runs:1}},html=(view)=>campaignHTML({chapters,done,view,tx:(de)=>de,formatTime:String});
+  // Ein Nonogramm-Motiv steht im Feld name und darf vor dem Lösen nirgends in der Auswahl stehen
+  assert.doesNotMatch(campaignHTML({chapters:[{...chapters[0],levels:[{id:'x',number:1,name:['Raute','Diamond']}]}],done:{},view:{},tx:(de)=>de,formatTime:String}),/Raute/);
   const count=(h)=>h.match(/data-level=/g)?.length||0;assert.equal(count(html({})),20);assert.match(html({}),/class="cp-level next" data-level="a-3"/);assert.equal(count(html({filter:'open'})),18);assert.equal(count(html({filter:'gold'})),1);assert.ok(!html({chapter:'b'}).includes('data-level="a-'));
   assert.equal(progress.nextOpen(chapters[0].levels,done,'a-20').id,'a-3');assert.equal(progress.nextOpen([{id:'x'}],{x:{}}),null);
 });

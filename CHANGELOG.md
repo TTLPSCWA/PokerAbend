@@ -2,6 +2,15 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.43.0 – 27. Dezember 2026
+
+- **Wellenwacht mit Kampagne:** 15 Missionen auf eigenen Karten, mit 20 bis 50 Wellen. Manche haben ein besonderes Ziel, zum Beispiel höchstens zwölf Türme. Für jede gibt es eine Medaille.
+- **Drei Endgegner und fünf neue Gegner:** Sie fliegen, heilen, teilen sich oder sind gepanzert. Neben dem Feld siehst du, was als Nächstes kommt.
+- **Drei neue Türme:** Sonnenlinse, Giftdorn und Signalturm. Jeder Turm bekommt auf Stufe 4 eine von zwei Spezialisierungen.
+- **Endlosspiel:** Wie weit kommst du? Deine beste Welle bleibt in deinem Browser gespeichert.
+- **Neues Aussehen mit Ton:** Wiese, Moor, Wüste, Eis und Vulkan sehen verschieden aus. Effekte und Atmosphäre stellst du getrennt ein.
+- **Angefangene Spiele** gehen weiter. Das freie Spiel mit zwölf Wellen gibt es weiterhin.
+
 ## 3.42.0 – 27. Dezember 2026
 
 - **Sudoku mit Kampagne:** 120 Rätsel in sechs Stufen, dazu jeden Tag und jede Woche ein Rätsel, das für alle gleich ist. Die Stufe richtet sich jetzt danach, wie schwer der Lösungsweg ist. Früher waren manche Experten-Rätsel leicht.

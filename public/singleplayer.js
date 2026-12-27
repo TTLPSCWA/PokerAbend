@@ -11,7 +11,8 @@ window.Singleplayer=(()=>{
     try {
       const modulePath = id === 'slot-arcade' ? '/singleplayer/slots-runtime.js'
         : ['sudoku','nonogramm'].includes(id) ? '/singleplayer/logic-runtime.js'
-        : ['2048','wellenwacht'].includes(id) ? '/singleplayer/runtime.js'
+        : id === 'wellenwacht' ? '/singleplayer/wellenwacht-runtime.js'
+        : id === '2048' ? '/singleplayer/runtime.js'
           : puzzles.includes(id) ? '/singleplayer/puzzles-runtime.js' : '/singleplayer/collection-runtime.js';
       const {mount}=await import(modulePath);
       if(token!==generation||!root.isConnected)return;
