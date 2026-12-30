@@ -28027,9 +28027,9 @@
    "note": "ohne Befund"
   },
   "test/scotland-visual.test.js": {
-   "sha256": "381503380df95b2f05a56a1089f198c59fcb4be0856c10300c42d933921ed42b",
+   "sha256": "a4f055319ee529268d2191aa12742cd174c37f79016cdb8164fbbd6a878be735",
    "area": "test/node",
-   "lines": 151,
+   "lines": 153,
    "deps": [
     "../games/scotland-yard/map.js",
     "../games/scotland-yard/room.js",
@@ -45185,15 +45185,16 @@
    "note": "Neuer Stadtplan 3.49.0, siehe docs/audit/NACHWEISE.md"
   },
   "scripts/scotland-map/bauen.mjs": {
-   "sha256": "2778c365f2b440b43528ac98cd90dc849e3a6cec9954748afb4c66a899efad76",
+   "sha256": "fb8cbd9b0068f49b2060beb0314d76798f7427450eff0eef8e4020aabef13cd5",
    "area": "scripts",
-   "lines": 64,
+   "lines": 65,
    "deps": [
     "./geometrie.mjs",
     "./linien.mjs",
     "./zeichnen.mjs",
     "node:fs",
-    "node:zlib"
+    "node:zlib",
+    "./rechnen.mjs"
    ],
    "tests": [],
    "status": "inhaltlich-untersucht",
@@ -45209,11 +45210,12 @@
    "note": "Neuer Stadtplan 3.49.0, siehe docs/audit/NACHWEISE.md"
   },
   "scripts/scotland-map/geometrie.mjs": {
-   "sha256": "f5a2c54e9717e324a9b97f74287c2345c4c70b669451db085689c1983ac2f659",
+   "sha256": "7b0f37741cef1ab5f255c5b7e7682ebb430bdef0d360799dae42a13a2054ba4a",
    "area": "scripts",
-   "lines": 66,
+   "lines": 67,
    "deps": [
-    "../../games/scotland-yard/map.js"
+    "../../games/scotland-yard/map.js",
+    "./rechnen.mjs"
    ],
    "tests": [],
    "status": "inhaltlich-untersucht",
@@ -45229,11 +45231,12 @@
    "note": "Neuer Stadtplan 3.49.0, siehe docs/audit/NACHWEISE.md"
   },
   "scripts/scotland-map/koerper.mjs": {
-   "sha256": "3dc50b2023cd7c0e7feb9a1788a2db8df37aef38916ea17aa1ec3ba0adeb9aa8",
+   "sha256": "220339ff3ea82abbb492f1c1fd4aeaec0054329797812dba50e9bbcd1b0de674",
    "area": "scripts",
-   "lines": 59,
+   "lines": 60,
    "deps": [
-    "./geometrie.mjs"
+    "./geometrie.mjs",
+    "./rechnen.mjs"
    ],
    "tests": [],
    "status": "inhaltlich-untersucht",
@@ -45269,7 +45272,7 @@
    "note": "Neuer Stadtplan 3.49.0, siehe docs/audit/NACHWEISE.md"
   },
   "scripts/scotland-map/orte.mjs": {
-   "sha256": "6b332ab573bd25322882c8354b43926c949d2dde2c9752a22f81a63a1b689bf6",
+   "sha256": "e68e14512520e72b58d2aabb28e33ce6660018c2b60347d67689f90e92ccb3a7",
    "area": "scripts",
    "lines": 127,
    "deps": [
@@ -45297,6 +45300,24 @@
     "./geometrie.mjs",
     "./koerper.mjs"
    ],
+   "tests": [],
+   "status": "inhaltlich-untersucht",
+   "findings": [],
+   "potential": null,
+   "measures": [
+    "SCOTLAND-YARD-DESIGN-FINAL-01"
+   ],
+   "testStatus": "Schnelltests, Oberflächentests in Chromium, Firefox und WebKit, unabhängige Lesung durch zweite Claude-Instanz",
+   "checkedCommit": "6fcd079c",
+   "checkedBy": "claude",
+   "precheckedCommit": "6fcd079c",
+   "note": "Neuer Stadtplan 3.49.0, siehe docs/audit/NACHWEISE.md"
+  },
+  "scripts/scotland-map/rechnen.mjs": {
+   "sha256": "bf0046b7e913b53569bcddc451d2cefd50b8bae483da6164d7417ea69a36c532",
+   "area": "scripts",
+   "lines": 14,
+   "deps": [],
    "tests": [],
    "status": "inhaltlich-untersucht",
    "findings": [],
@@ -45355,16 +45376,17 @@
    "note": "Neuer Stadtplan 3.49.0, siehe docs/audit/NACHWEISE.md"
   },
   "scripts/scotland-map/zeichnen.mjs": {
-   "sha256": "856a822bb85ddcd616294e12e097dc67d9c520947d5148377a527bd9be091b9c",
+   "sha256": "a41c5616d10bb32a931fd7ee1ab16a5d5b2cb7caab8b11f2865d9e3761219ea1",
    "area": "scripts",
-   "lines": 100,
+   "lines": 101,
    "deps": [
     "./geometrie.mjs",
     "./koerper.mjs",
     "./orte.mjs",
     "./parks.mjs",
     "./stadt.mjs",
-    "./stil.mjs"
+    "./stil.mjs",
+    "./rechnen.mjs"
    ],
    "tests": [],
    "status": "inhaltlich-untersucht",

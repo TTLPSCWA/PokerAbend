@@ -1,6 +1,7 @@
 // Zeichnet die Stadt Aure als reine Vektorgrafik. Aufruf über bauen.mjs.
 // Klein und schnell wird die Datei durch Zusammenfassen: Flächen gleicher Farbe, die sich nicht verdecken, landen in einem gemeinsamen Pfad.
 // Die Reihenfolge von hinten nach vorn bleibt dabei erhalten (Ebenen), Koordinaten sind ganze Zahlen im Fünffachmaßstab.
+import { hypot } from './rechnen.mjs';
 import { W, H, ST, AVENUES, BRIDGES, ROUTEN, BECKEN, RIVER, HALF, KAI, sub, add, len, mix, unit, inner, area, inset, fluss, zufall, inside, lineDist, ufer } from './geometrie.mjs';
 import { stadt } from './stadt.mjs';
 import { STIL as S } from './stil.mjs';
@@ -12,7 +13,7 @@ const HAFEN = [...BECKEN.slice(0, 2), [939.8, 670.4], [933, 684], BECKEN[3]];
 const M5 = 5, g5 = (v) => Math.round(v * M5), zahl = (a) => a.map((v, i) => (i && v >= 0 ? ' ' : '') + v).join('');
 // Teilpfade relativ aneinanderhängen
 const kette = (polys, zu = true) => { let o = [0, 0], s = ''; for (const p of polys) { const q = p.map(([x, y]) => [g5(x), g5(y)]), d = []; let v = o; for (const a of q) { d.push(a[0] - v[0], a[1] - v[1]); v = a; } s += 'm' + zahl(d) + (zu ? 'z' : ''); o = zu ? q[0] : v; } return s; };
-const ueberlappt = (a, b) => { const T = .3; if (a.x1 - T <= b.x0 || b.x1 - T <= a.x0 || a.y1 - T <= b.y0 || b.y1 - T <= a.y0) return false; for (const [p, q] of [[a.p, b.p], [b.p, a.p]]) for (let i = 0; i < p.length; i++) { const u = p[i], v = p[(i + 1) % p.length], l = Math.hypot(v[0] - u[0], v[1] - u[1]); if (l < 1e-6) continue; const n = [-(v[1] - u[1]) / l, (v[0] - u[0]) / l]; let pm = -1e9, pn = 1e9, qm = -1e9, qn = 1e9; for (const z of p) { const d = z[0] * n[0] + z[1] * n[1]; pm = Math.max(pm, d); pn = Math.min(pn, d); } for (const z of q) { const d = z[0] * n[0] + z[1] * n[1]; qm = Math.max(qm, d); qn = Math.min(qn, d); } if (pm - T <= qn || qm - T <= pn) return false; } return true; };
+const ueberlappt = (a, b) => { const T = .3; if (a.x1 - T <= b.x0 || b.x1 - T <= a.x0 || a.y1 - T <= b.y0 || b.y1 - T <= a.y0) return false; for (const [p, q] of [[a.p, b.p], [b.p, a.p]]) for (let i = 0; i < p.length; i++) { const u = p[i], v = p[(i + 1) % p.length], l = hypot(v[0] - u[0], v[1] - u[1]); if (l < 1e-6) continue; const n = [-(v[1] - u[1]) / l, (v[0] - u[0]) / l]; let pm = -1e9, pn = 1e9, qm = -1e9, qn = 1e9; for (const z of p) { const d = z[0] * n[0] + z[1] * n[1]; pm = Math.max(pm, d); pn = Math.min(pn, d); } for (const z of q) { const d = z[0] * n[0] + z[1] * n[1]; qm = Math.max(qm, d); qn = Math.min(qn, d); } if (pm - T <= qn || qm - T <= pn) return false; } return true; };
 function malen() { // liefert Boden (Text) und Dinge (einzelne Flächen von hinten nach vorn)
   const welt = stadt(), R = zufall(77), zw = (a, b) => a + (b - a) * R(), boden = [], plaetze = orte(S), garten = parks(S);
   const flach = (d, fill, x = '') => boden.push(`<path fill="${fill}"${x} d="${d}"/>`), zug = (d, stroke, w, x = '') => boden.push(`<path fill="none" stroke="${stroke}" stroke-width="${w}"${x} d="${d}"/>`);

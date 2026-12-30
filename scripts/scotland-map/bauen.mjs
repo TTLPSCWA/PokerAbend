@@ -2,6 +2,7 @@
 // Aufruf: node scripts/scotland-map/bauen.mjs   ·   mit --check wird nur geprüft, ob beides zum Generator passt.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import { hypot } from './rechnen.mjs';
 import { ST, ORTE, W, H, len, sub } from './geometrie.mjs';
 import { LINIEN } from './linien.mjs';
 import { karte } from './zeichnen.mjs';
@@ -18,7 +19,7 @@ function platzDerFigur([x0, y0], nr) {
   for (let grad = 0; grad < 360; grad += 10) {
     const a = grad * Math.PI / 180, x = x0 + Math.cos(a) * 40, y = y0 + Math.sin(a) * 40, luft = Math.min(1, ...richtungen.map((b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))));
     let wert = Math.min(.75, luft) * 10 - Math.sin(a) * 2.2 + Math.abs(Math.cos(a)) * .4;
-    if (ST.some((q, j) => j !== nr - 1 && Math.hypot(q[0] - x, q[1] - y) < 34)) wert -= 6;
+    if (ST.some((q, j) => j !== nr - 1 && hypot(q[0] - x, q[1] - y) < 34)) wert -= 6;
     if (x < 30 || x > W - 30 || y < 30) wert -= 6;
     if (!best || wert > best.wert) best = { wert, grad };
   }
@@ -35,7 +36,7 @@ function platzDesNamens([de, en, x0, y0], k, schrift, weit, eigen) {
   for (let x = Math.round(x0 - weit); x <= x0 + weit; x += 3) for (let y = Math.round(y0 - weit); y <= y0 + weit; y += 3) {
     if (x - b < 14 || x + b > W - 14 || y - oben < 14 || y + unten > H - 14) continue;
     const trifft = (cx, cy, rx, ry) => Math.abs(cx - x) < b + rx && cy > y - oben - ry && cy < y + unten + ry;
-    let wert = Math.hypot(x - x0, (y - y0) * 1.2) * .12;
+    let wert = hypot(x - x0, (y - y0) * 1.2) * .12;
     for (const [sx, sy] of ST) if (trifft(sx, sy, d / 2 + 5 / k, d / 2 + 5 / k)) wert += 200;
     figuren.forEach(([fx, fy], n) => { if (trifft(ST[n][0] + (fx - ST[n][0]) * d * .98, ST[n][1] + (fy - ST[n][1]) * d * 1.02, d * .5, d * .56)) wert += 90; });
     for (const [bx, by, bb, bo, bu] of belegt) if (Math.abs(bx - x) < b + bb + 6 && y + unten > by - bo - 4 && y - oben < by + bu + 4) wert += 150;

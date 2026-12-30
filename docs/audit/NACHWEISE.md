@@ -1069,4 +1069,6 @@ Die vier neuen Regressionen scheiterten am Vorgänger in den vorgesehenen Zustä
 - **Reiseverlauf.** Nach dem Drehen oder Verkleinern des Fensters folgte er nicht mehr dem letzten Zug. Regressionstest vorhanden.
 - **Ergebnis über dem Plan.** Zwischen 801 und 895 Pixeln Breite verdeckte es den Fundort. Regressionstest für fünf Breiten vorhanden.
 
+**Nach dem ersten Push gefunden:** Im GitHub-Lauf #425 schlugen „Schnelle Tests“ und Viertel 3 der Node-Tests fehl. Der Kartengenerator nutzte `**` und `Math.hypot`. Beide dürfen je nach Node-Version und Betriebssystem in der letzten Stelle abweichen, und schon eine solche Abweichung verschiebt Häuser im Plan. `scripts/scotland-map/rechnen.mjs` rechnet beides mit genau festgelegten Schritten, ein Test verhindert den Rückfall. Das ausgelieferte Bild ist Byte für Byte dasselbe, die Version bleibt 3.49.0.
+
 **Altbestand, unverändert:** Verlässt ein Detektiv die Partie, rücken die Nummern der übrigen nach.

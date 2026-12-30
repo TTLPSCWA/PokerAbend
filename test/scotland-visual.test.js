@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Room } from '../games/scotland-yard/room.js';
@@ -100,6 +100,8 @@ test('Scotland map: drawn lines match every server connection and never run thro
 });
 
 test('Scotland map: picture and line data come from the generator, without scripts, foreign files or readable data', () => {
+  // Der Vergleich läuft Zeichen für Zeichen. Rechenschritte, die Node je nach Version oder System anders rundet, stehen nur in rechnen.mjs.
+  for (const name of readdirSync(new URL('../scripts/scotland-map/', import.meta.url)).filter((n) => n !== 'rechnen.mjs')) assert.doesNotMatch(file('scripts/scotland-map/' + name), /Math\.(hypot|pow)\b| \*\* /, name);
   assert.match(execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/scotland-map/bauen.mjs', import.meta.url)), '--check'], { encoding: 'utf8' }), /passt zum Generator/);
   const svg = file('public/games/scotland-yard/city-map.svg');
   assert.ok(!/<script|<image|<foreignObject|<text|<title|<desc|href=|url\((?!#w\))|data-|on\w+=/i.test(svg)); assert.ok(svg.length < 560000);

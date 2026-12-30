@@ -1,12 +1,13 @@
 // Grundriss der Stadt Aure für den Stadtplan von Scotland Yard: Stationen, Straßen, Fluss, Parks und Plätze der Sehenswürdigkeiten.
 // Die Stationen liegen wie im Client (layout in public/games/scotland-yard/scotland-yard.js), die Verbindungen kommen vom Server.
+import { hoch3, hypot } from './rechnen.mjs';
 import { CITY } from '../../games/scotland-yard/map.js';
 export const W = 1200, H = 920, EDGES = CITY.edges;
 export const ST = [[105,120],[240,80],[415,110],[560,75],[760,115],[960,75],[1090,130],[85,250],[270,225],[410,275],[570,210],[735,255],[920,225],[1120,275],[140,370],[300,360],[455,410],[615,350],[805,375],[975,360],[1110,410],[80,490],[260,485],[410,520],[575,475],[760,500],[935,495],[1120,530],[150,600],[315,575],[495,625],[645,575],[820,625],[980,590],[1110,635],[85,720],[270,690],[430,740],[590,700],[740,735],[925,700],[1120,755],[150,835],[320,825],[480,855],[640,820],[800,855],[980,830],[1115,860]];
 export const AVENUES = [[[-10,180],[180,160],[340,290],[520,285],[680,160],[870,160],[1220,330]],[[40,35],[180,170],[170,300],[375,537],[360,690],[185,920]],[[490,-10],[515,170],[680,350],[660,545],[870,740],[940,940]],[[820,-20],[715,210],[833,338],[1000,465],[1060,720],[1240,800]],[[-20,730],[180,765],[335,730],[580,780],[920,775],[1220,900]],[[-20,535],[160,467],[354,530],[520,550],[750,688],[940,660],[1230,700]],[[80,40],[310,45],[670,40],[920,45],[1150,190]]];
 export const BRIDGES = [[[87,319],[262,419]],[[533,393],[601,523]],[[962,491],[979,578]]];
 // ---- kleine Geometrie
-export const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1], len = (a) => Math.hypot(...a), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; }, inner = (a, b) => { const d = unit(sub(b, a)); return [-d[1], d[0]]; };
+export const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1], len = (a) => hypot(...a), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; }, inner = (a, b) => { const d = unit(sub(b, a)); return [-d[1], d[0]]; };
 export const area = (p) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
 export const mid = (p) => p.reduce((s, a) => add(s, a, 1 / p.length), [0, 0]);
 export function clip(poly, p, n) { const o = []; poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], da = dot(sub(a, p), n), db = dot(sub(b, p), n); if (da >= 0) o.push(a); if ((da > 0 && db < 0) || (da < 0 && db > 0)) o.push(mix(a, b, da / (da - db))); }); return tidy(o); }
@@ -17,7 +18,7 @@ export const minus = (poly, hole) => { const out = []; let rest = poly; for (let
 export const inside = (p, poly) => { let c = false; poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; }); return c; };
 export const segDist = (p, a, b) => { const d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), d) / (dot(d, d) || 1))); return len(sub(p, add(a, d, t))); };
 export const lineDist = (p, l) => { let m = 1e9; for (let i = 1; i < l.length; i++) m = Math.min(m, segDist(p, l[i - 1], l[i])); return m; };
-export const bez = (a, b, c, d, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [0, 1].map((k) => u ** 3 * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t ** 3 * d[k]); });
+export const bez = (a, b, c, d, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [0, 1].map((k) => hoch3(u) * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + hoch3(t) * d[k]); });
 export function zufall(s) { let x = s; return () => { x = (x * 48271) % 2147483647; return x / 2147483647; }; }
 // ---- Fluss und Parks, genau der heutige Verlauf
 export const RIVER = [...bez([-50,412],[180,295],[280,480],[472,455]), ...bez([472,455],[664,430],[666,375],[816,486]).slice(1), ...bez([816,486],[966,597],[989,601],[1260,532]).slice(1)];
@@ -46,7 +47,7 @@ const quad = (a, c, b, n = 28) => Array.from({ length: n + 1 }, (_, i) => { cons
 const frei = (l, e) => Math.min(...ST.map((p, i) => (i + 1 === e.a || i + 1 === e.b ? 99 : lineDist(p, l))));
 const F = (n) => Math.round(n * 10) / 10;
 const gelegt = []; // schon gezogene Linien: Neue Bögen halten Abstand, wo sie sonst übereinander lägen
-const doppelt = (l) => { let n = 0; for (let i = 2; i < l.length - 2; i++) { const p = l[i], d = unit(sub(l[i + 1], l[i - 1])); if (gelegt.some((g) => g.some((q, j) => j && j < g.length - 1 && Math.hypot(q[0] - p[0], q[1] - p[1]) < 14 && Math.abs(dot(unit(sub(g[j + 1], g[j - 1])), d)) > .94 && Math.abs(dot(sub(q, p), [-d[1], d[0]])) < 9.5))) n++; } return n; };
+const doppelt = (l) => { let n = 0; for (let i = 2; i < l.length - 2; i++) { const p = l[i], d = unit(sub(l[i + 1], l[i - 1])); if (gelegt.some((g) => g.some((q, j) => j && j < g.length - 1 && hypot(q[0] - p[0], q[1] - p[1]) < 14 && Math.abs(dot(unit(sub(g[j + 1], g[j - 1])), d)) > .94 && Math.abs(dot(sub(q, p), [-d[1], d[0]])) < 9.5))) n++; } return n; };
 const RANG = { taxi: 0, bus: 1, underground: 2, ferry: 3 };
 export const ROUTEN = EDGES.map((e, nr) => ({ ...e, nr })).sort((a, b) => RANG[a.mode] - RANG[b.mode]).map((e) => {
   const a = ST[e.a - 1], b = ST[e.b - 1], d = sub(b, a), L = len(d), n = [-d[1] / L, d[0] / L];
