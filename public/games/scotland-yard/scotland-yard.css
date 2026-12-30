@@ -1,72 +1,368 @@
-/* Original city atlas and operations room. Scoped to Scotland Yard. */
-.kg[data-scene='scotland-yard']{--sy-ink:#111c29;--sy-panel:#172331;--sy-edge:#c9ad7a38;--sy-gold:#dfc28b;--sy-muted:#bac3ca;--sy-paper:#e9e2d3;--sy-serif:Georgia,'Times New Roman',serif;background:var(--sy-ink);color:#eee9de}
-[data-scene='scotland-yard'] .topbar,[data-scene='scotland-yard'] .kg-players{background:#101a25ed;border-color:var(--sy-edge)}
-[data-scene='scotland-yard'] .kg-main{position:relative;align-content:start;justify-items:center;padding:clamp(14px,2vw,30px);background:radial-gradient(ellipse at 12% 8%,#856a3d25,transparent 48%),radial-gradient(ellipse at 93% 70%,#334a6133,transparent 55%),repeating-linear-gradient(95deg,transparent 0 84px,#e2bf7b03 85px 86px),#111c29}
-[data-scene='scotland-yard'] .scene-backdrop{display:none}
-[data-scene='scotland-yard'] .kg-dock{background:linear-gradient(120deg,#17212b,#111c27);border-color:var(--sy-edge);padding-block:10px}
-[data-scene='scotland-yard'] .kg-hint{font-size:12px;font-weight:400;color:var(--sy-muted)}
-[data-scene='scotland-yard'] .kg-hint.mine{color:var(--sy-gold)}
-[data-scene='scotland-yard'] .kg-dock-in{gap:8px}
-[data-scene='scotland-yard'] .kg-over-card{background:linear-gradient(145deg,#26313a,#101b27);border-color:#d5bb8366;border-radius:18px;box-shadow:0 30px 100px #0009}
-[data-scene='scotland-yard'] .panel{background:#15212fee;border-color:var(--sy-edge)}
-[data-scene='scotland-yard'] .help-btn{z-index:2;background:#162331;border-color:var(--sy-edge)}
-.sy-icon{width:22px;height:22px;flex:none;vertical-align:middle}
-.sy-eyebrow{font-size:10px;font-weight:600;letter-spacing:.16em;line-height:1.5;color:var(--sy-gold);text-transform:uppercase}
-.sy-muted{color:var(--sy-muted);font-size:12px;line-height:1.6}
-.sy-layout{display:grid;grid-template-columns:minmax(0,1fr) 286px;gap:16px 22px;width:min(100%,1510px);align-items:start;min-width:0}
-.sy-case-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.sy-map-head h2{margin:3px 0 0;font:normal clamp(23px,2.2vw,34px)/1.2 var(--sy-serif);letter-spacing:-.02em;color:#f0e5ce}
-.sy-case-status{display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #b4c2c42b;border-radius:5px;font-size:12px;background:#ffffff04;color:#c5ced2}
-.sy-case-status.is-mine{border-color:#d6b77575;background:#d6b7750c;color:#edd4a1}
-.sy-status-light{width:6px;height:6px;border-radius:50%;background:#849aa4;display:inline-block;flex:none}.is-mine .sy-status-light,.sy-status-light.ready{background:#e6c68b;box-shadow:0 0 9px #dfbc7166}
-.sy-map-card{min-width:0;padding:7px;border:1px solid #ddc69673;border-radius:10px;background:linear-gradient(135deg,#554b3d,#2f2a24);box-shadow:0 14px 40px #0004,inset 0 0 0 2px #121923}
-.sy-board-caption{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:35px;padding:1px 8px 7px;color:#e4d4b5;font-size:11px;letter-spacing:.03em}.sy-board-caption>span{display:flex;align-items:center;gap:8px}.sy-board-caption .sy-icon{width:17px;height:17px}.sy-board-caption b{font-size:13px;font-weight:600;white-space:nowrap}.sy-board-caption small{color:#c6bcaa;font-weight:400}
-.sy-viewport{overflow:auto;max-height:min(64dvh,720px);height:min(56dvh,650px);border:1px solid #c8bba2;border-radius:4px;background:var(--sy-paper);overscroll-behavior:contain;scrollbar-color:#8b806a #d6cdbb;scrollbar-width:thin;touch-action:pan-x pan-y}.sy-viewport:focus-visible{outline:3px solid #f2ca7c;outline-offset:4px}
-.sy-map{position:relative;isolation:isolate;width:max(870px,min(100%,1280px));aspect-ratio:1200/920;background:#e9e2d3 url('/games/scotland-yard/city-board.svg') center/100% 100% no-repeat}.sy-map>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.sy-road{fill:none;stroke:var(--transport);stroke-width:4.5;stroke-linecap:round;opacity:.8}.sy-road.sy-bus{stroke-width:5;stroke-dasharray:13 4}.sy-road.sy-underground{stroke-width:6;stroke-dasharray:2 9;opacity:.78}.sy-road.sy-ferry{stroke-width:5;stroke-dasharray:12 10}.sy-road.is-route{opacity:1;stroke-width:8;filter:drop-shadow(0 0 2px #fff9)}
-.sy-taxi{--transport:#956626}.sy-bus{--transport:#286d62}.sy-underground{--transport:#705677}.sy-ferry{--transport:#317697}.sy-black{--transport:#424652}.sy-double{--transport:#af9253}
-.sy-stop{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:2px solid #a1947c;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#fff9e9,#e9e0cd);color:#34342e;font:600 14px/1 ui-sans-serif,system-ui,sans-serif;box-shadow:0 2px 4px #453c2f33;cursor:default;opacity:1}.sy-stop:disabled{opacity:1;filter:none;color:#4d4c43}
-.sy-stop.can{z-index:3;cursor:pointer;border:2px solid #2b6555;background:#fcfff6;box-shadow:0 0 0 4px #33735c44,0 2px 7px #0003;color:#1c4e3c}.sy-stop.can:hover{background:#d8eadb;box-shadow:0 0 0 5px #2c675c66}.sy-stop.can:focus-visible{outline:3px solid #122e33;outline-offset:5px}.sy-destination-dot{position:absolute;bottom:-5px;width:7px;height:7px;border-radius:50%;background:#2d6b53;border:1px solid #faf4df}
-[data-agent='1']{--agent:#346583}[data-agent='2']{--agent:#a4593e}[data-agent='3']{--agent:#516e48}[data-agent='4']{--agent:#835d8f}[data-agent='5']{--agent:#8e6d29}
-.sy-stop.detective{z-index:4;background:linear-gradient(#ffffff22,#00000012),var(--agent);color:white;border:3px double #f6eed4;box-shadow:0 0 0 2px var(--agent),0 5px 9px #0004}.sy-stop.detective:disabled,.sy-stop.mister:disabled{color:#fff4dc}
-.sy-piece{position:absolute;right:-7px;top:-10px;min-width:21px;height:21px;display:grid;place-items:center;border:1px solid #f0e4c7;border-radius:50%;background:var(--agent,#202c35);color:#fff7e5;font:600 10px/1 system-ui}.sy-piece .sy-icon{width:16px;height:16px}.sy-stop.mister{z-index:4;background:#202b35;color:#ffdf9e;border-color:#bf9b55;box-shadow:0 0 0 3px #27334055,0 5px 10px #0005}.sy-stop.ghost{border:2px dashed #464251;background:#b9ad9566;color:#3f3948}.sy-stop.ghost .sy-piece{background:#6c626c}
-.sy-map-tools{padding:10px 5px 2px}.sy-legend{display:flex;flex-wrap:wrap;gap:8px 16px;color:#efe0c1;font-size:11px}.sy-legend>span{display:flex;align-items:center;gap:5px}.sy-legend .sy-icon{width:15px;height:15px}.sy-legend i{width:20px;border-top:3px solid var(--transport);filter:brightness(1.45)}.sy-legend .sy-bus i,.sy-legend .sy-ferry i{border-top-style:dashed}.sy-legend .sy-underground i{border-top-style:dotted}.sy-map-tools>p{margin:7px 0 0;font-size:10px;letter-spacing:.02em;color:#c5c0b4}
-.sy-travel{display:grid;gap:14px;min-width:0}.sy-clue-card,.sy-log,.sy-team{border:1px solid var(--sy-edge);border-radius:7px;background:linear-gradient(135deg,#202d39df,#17232fd9);box-shadow:0 6px 22px #0002}
-.sy-clue-card{display:grid;grid-template-columns:25px 1fr;gap:10px;padding:16px}.sy-clue-card>.sy-icon{color:var(--sy-gold)}.sy-clue-card .sy-eyebrow{font-size:9px;letter-spacing:.1em}.sy-clue{font-size:12px;line-height:1.65;margin:4px 0 0;color:#eee8dc}
-.sy-private{grid-column:1/-1;border-top:1px solid var(--sy-edge);padding-top:11px;font-size:12px;display:grid;grid-template-columns:1fr auto;align-items:center;color:#dfc99f}.sy-private>b{font:26px/1 var(--sy-serif)}.sy-private>small{font-size:10px;color:var(--sy-muted)}
-.sy-log{padding:15px}.sy-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.sy-section-head>b{font:27px/1 var(--sy-serif);color:#e2c68f}.sy-section-head small{font:11px/1 system-ui;color:#9fadb7}.sy-log h3{font:normal 19px/1.3 var(--sy-serif);margin:7px 0 15px;color:#eee0c5}.sy-log ol{padding:0;margin:0;list-style:none;max-height:260px;overflow:auto;scrollbar-width:thin}
-.sy-log-entry{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid #e7d2a51c;font-size:11px}.sy-log-number{font:13px/1 var(--sy-serif);color:#a6b1b7;min-width:18px}.sy-log-entry>.sy-icon{width:18px;height:18px;color:#d6bb89}.sy-log-entry>span{display:grid;gap:3px;flex:1}.sy-log-entry small{font-size:9px;color:#a8b4bb}.sy-log-entry small .sy-icon{width:12px;height:12px;margin-right:3px}.sy-log-entry strong{font-size:10px;font-weight:500;color:#e8c783;background:#cdb07810;border:1px solid #cdb07850;border-radius:3px;padding:4px}
-.sy-log-empty{display:grid;justify-items:center;text-align:center;gap:9px;padding:22px 3px;color:#b7c3ca;font-size:11px;line-height:1.6}.sy-log-empty>.sy-icon{width:34px;height:34px;color:#b5a079}.sy-log-empty b{font-size:12px;font-weight:500;color:#eee0c7}.sy-log-note{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--sy-edge);font-size:10px;line-height:1.5;color:#acb9c1}
-.sy-team{padding:14px 15px}.sy-team summary{font-size:12px;font-weight:500;color:#e3d2b4;cursor:pointer}.sy-team h3{font-size:11px;font-weight:500;color:#c7ced2;margin:15px 0 8px}.sy-roster{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}.sy-roster>li{display:flex;align-items:center;gap:10px;min-width:0}.sy-roster>li>span:not(.sy-agent):not(.sy-turn-dot){display:grid;gap:2px;min-width:0}.sy-roster b{font-size:12px;font-weight:500;overflow-wrap:anywhere}.sy-roster small{font-size:10px;color:var(--sy-muted);font-weight:400}
-.sy-agent{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid #fff5;background:var(--agent,#475565);color:#fff5df;font:normal 15px/1 var(--sy-serif);box-shadow:0 0 0 2px #ffffff09;flex:none}.sy-agent-x{background:#111b25;color:#dec18a;border-color:#b8a16d}.sy-agent-x .sy-icon{width:21px;height:21px}.sy-turn-dot{width:5px;height:5px;margin-left:auto;border-radius:50%;background:#e5c68c;flex:none}.sy-player-role[data-agent]{border-left:3px solid var(--agent);padding-left:5px}
-.sy-wallet{display:flex;flex-wrap:wrap;gap:6px}.sy-wallet-ticket{display:flex;align-items:center;gap:5px;min-width:0;flex:1 1 45%;padding:5px 7px;border:1px solid #ffffff17;border-radius:4px;background:#ffffff04;font-size:9px;color:#d9d7cf}.sy-wallet-ticket .sy-icon{width:15px;height:15px;color:#d6bb89}.sy-wallet-ticket b{margin-left:auto;font-size:12px;color:#f3dba7}
-.sy-double-note{display:flex;gap:7px;align-items:center;font-size:11px;color:#e5c68b;margin:0;padding:9px;border:1px solid #d0af6655;border-radius:4px;background:#d0af660b}
-.sy-dock{width:min(100%,1150px);min-width:0;display:grid;gap:9px}.sy-tickets{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%}.sy-ticket{display:flex;align-items:center;gap:10px;position:relative;min-height:54px;min-width:128px;padding:9px 13px;border:1px solid #a5b1b43b;border-radius:5px;background:linear-gradient(120deg,#313e48,#202d37);color:#e5e6df;text-align:left;cursor:pointer;font:inherit;box-shadow:inset 0 0 0 3px #ffffff03}
-.sy-ticket::before,.sy-ticket::after{content:'';position:absolute;top:50%;width:7px;height:10px;border:1px solid #81919b55;background:#14202c;transform:translateY(-50%)}.sy-ticket::before{left:-2px;border-left:0;border-radius:0 5px 5px 0}.sy-ticket::after{right:-2px;border-right:0;border-radius:5px 0 0 5px}
-.sy-ticket>span{display:grid;gap:3px;font-size:12px;font-weight:500}.sy-ticket small{font-size:8px;color:#a8b6be;letter-spacing:.06em}.sy-ticket>b{font:normal 22px/1 var(--sy-serif);padding-left:11px;margin-left:auto;border-left:1px dashed #d4bd8d55;color:#eed8aa}.sy-ticket>.sy-icon{color:#ddc18c}
-.sy-ticket[aria-pressed='true']{background:linear-gradient(115deg,#755d3a,#463e31);border-color:#e7c98c;color:#fff0d0;box-shadow:inset 0 0 0 3px #c7a97713,0 2px 12px #0003}.sy-ticket[aria-pressed='true'] small{color:#ded0b5}.sy-ticket:disabled{opacity:.35;cursor:default}.sy-ticket.sy-black{background:linear-gradient(115deg,#27303a,#111b27)}.sy-ticket.sy-black[aria-pressed='true']{border-color:#e5c98f;background:linear-gradient(115deg,#42424a,#19232e)}.sy-ticket.sy-double{border-style:dashed}.sy-ticket:focus-visible,.sy-destination:focus-visible{outline:3px solid #f5d99f;outline-offset:3px}
-.sy-destination-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;font-size:10px;color:#aebbc2}.sy-destinations{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.sy-destination{min-width:44px;min-height:44px;padding:5px 12px;border-radius:5px;border:1px solid #bda57380;background:#d1b77d10;color:#f7e6c0;font-size:15px;cursor:pointer}.sy-destination>span{font-size:11px;color:#ae9871;margin-right:3px}.sy-destination:hover{background:#e5c78d26}
-.sy-waiting{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:7px;font:normal 15px/1.5 var(--sy-serif);color:#dec9a4}.sy-waiting .sy-icon{color:#a68a5c}
-.sy-result-seal{display:grid;justify-items:center;text-align:center;padding:23px 12px 16px;margin-top:10px;border-top:1px solid var(--sy-edge)}.sy-result-seal>.sy-icon{width:48px;height:48px;color:#e3bf7b;margin-bottom:10px}.sy-result-seal h3{font:normal 27px/1.2 var(--sy-serif);color:#eee1c7;margin:8px 0}.sy-result-seal p{font-size:12px;line-height:1.6;color:#bec8cf;margin:0}.sy-result-seal.is-winner>.sy-icon{filter:drop-shadow(0 0 10px #e9c98a55)}
-/* The lobby is a briefing composition rather than a generic empty table. */
-.sy-lobby{width:min(100%,1230px);display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:25px 60px;margin:auto 0;padding:clamp(6px,2vw,24px) 0}.sy-lobby-art{position:relative;min-width:0;display:grid;place-items:center;align-self:stretch;min-height:390px;isolation:isolate}.sy-lobby-art::before{content:'';position:absolute;inset:5% 0;border:1px solid #9b7d4833;border-radius:50%;background:radial-gradient(ellipse,#ddc38912,transparent 70%);z-index:-1}
-.sy-folio{position:relative;width:85%;padding:17px 16px 34px;border:1px solid #b39a72;border-radius:3px;background:linear-gradient(135deg,#cdbda0,#e7d8b8 50%,#c6b08c);transform:rotate(-8deg);box-shadow:12px 22px 45px #0008,-12px -10px 0 -4px #293542,-12px -10px 0 -3px #9c8b69}.sy-folio>span{font:10px/1.5 var(--sy-serif);letter-spacing:.2em;color:#514c42}.sy-folio>img{width:100%;display:block;margin-top:8px;filter:saturate(.7);border:1px solid #8b7a5759}.sy-folio-seal{position:absolute;bottom:-13px;right:-20px;width:106px;height:106px;display:grid;place-items:center;align-content:center;gap:3px;background:#142330;border:1px solid #bda36e;border-radius:50%;color:#e2c38d;box-shadow:0 8px 20px #0006}.sy-folio-seal .sy-icon{width:36px;height:36px}.sy-folio-seal b{font:normal 28px/1 var(--sy-serif)}.sy-lobby-stamp{position:absolute;left:2%;bottom:3%;padding:9px 15px;border:2px solid #d2b47b73;transform:rotate(-13deg);font:11px/1.2 var(--sy-serif);letter-spacing:.14em;color:#c1a87b;background:#172330aa}
-.sy-briefing{min-width:0}.sy-briefing h2{font:normal clamp(38px,4.3vw,66px)/1.05 var(--sy-serif);letter-spacing:-.035em;color:#f1e3c7;margin:18px 0}.sy-lead{font-size:13px;line-height:1.8;max-width:45ch;color:#bdc8ce;margin:0 0 24px}.sy-brief-stats{display:flex;gap:28px;padding-block:15px;border-block:1px solid var(--sy-edge)}.sy-brief-stats>span{display:grid;gap:5px;font-size:10px;color:#aab7c0}.sy-brief-stats b{font:normal 29px/1 var(--sy-serif);color:#e5cd9c}
-.sy-lobby-status{display:flex;align-items:center;gap:9px;margin-top:20px;font-size:12px;color:#dfceac}.sy-lobby-status>span:last-child{margin-left:auto;font-size:11px;color:#b7c3c8}.sy-lobby-status>b{font-weight:500}.sy-role-choice{display:flex;align-items:center;gap:10px;margin-top:18px;padding:12px 0;border-block:1px solid var(--sy-edge)}.sy-role-choice>.sy-icon{color:#d3b77c}.sy-role-choice>span{display:grid;gap:4px;flex:1;min-width:0}.sy-role-choice small{font-size:10px;color:var(--sy-muted)}.sy-role-choice b{font-size:12px;color:#ead5ad;font-weight:500;overflow-wrap:anywhere}.sy-role-choice .btn{font-size:10px;padding:7px 9px;min-height:44px}.sy-brief-hint{font-size:11px;line-height:1.6;color:#aab8c1;margin:12px 0 0}
-.sy-brief-rules{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding:24px 0 0;border-top:1px solid var(--sy-edge);margin-top:16px}.sy-brief-rules article{display:grid;grid-template-columns:26px 1fr;gap:6px 10px}.sy-brief-rules .sy-icon{grid-row:1/3;color:#c4a978}.sy-brief-rules b{font:normal 18px/1.25 var(--sy-serif);color:#e4d2b0}.sy-brief-rules p{font-size:11px;line-height:1.6;color:#aab9c3;margin:0}
-@media(min-width:1700px){.sy-layout{gap:20px 28px;grid-template-columns:minmax(0,1fr) 310px}.sy-viewport{height:60dvh}}
-@media(max-width:1050px){.sy-layout{grid-template-columns:minmax(0,1fr) 245px;gap:14px}.sy-clue-card,.sy-log,.sy-team{padding:12px}.sy-lobby{gap:25px 35px}.sy-briefing h2{font-size:43px}.sy-ticket{min-width:110px;padding:8px 11px;gap:8px}.sy-ticket>span{font-size:11px}.sy-ticket>b{font-size:20px}}
-@media(max-width:800px){
- [data-scene='scotland-yard'] .kg-main{padding:14px}.sy-layout{grid-template-columns:minmax(0,1fr);gap:12px}.sy-case-head{gap:7px;align-items:flex-start}.sy-map-head h2{font-size:25px}.sy-case-status{font-size:10px;padding:7px 8px;max-width:150px}.sy-case-status .sy-status-light{display:none}.sy-viewport{height:43dvh;max-height:440px}
- .sy-travel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.sy-clue-card{grid-column:1/-1;display:flex;align-items:center;gap:10px}.sy-clue-card>div{flex:1}.sy-private{display:block;border:0;border-left:1px solid var(--sy-edge);padding:0 0 0 12px;font-size:10px}.sy-private>b{font-size:22px;margin-left:6px}.sy-private>small{display:block;font-size:9px}.sy-log ol{max-height:200px}.sy-double-note{grid-column:1/-1}.sy-lobby-art{min-height:300px}.sy-lobby{gap:20px}.sy-briefing h2{font-size:38px}.sy-lead{font-size:12px;margin-bottom:15px}.sy-brief-stats{gap:22px}.sy-brief-rules{gap:15px;padding-top:18px}.sy-brief-rules b{font-size:16px}
+/* Scotland Yard: Fahndungsraum und Stadtplan von Aure. Gilt nur für dieses Spiel.
+   Zwei Schriften: Source Serif 4 für Titel und Ortsnamen, Bricolage Grotesque (Schrift der Seite) für alles andere. Kein Text unter 14 Pixeln. */
+@font-face { font-family: 'Source Serif 4'; src: url('/fonts/source-serif-4.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
+.kg[data-scene='scotland-yard'] {
+  --sy-ink: #111c29; --sy-panel: #182532; --sy-edge: #c9ad7a38; --sy-gold: #dfc28b; --sy-muted: #bac3ca; --sy-paper: #f5eedd; --sy-frame: #4b4336;
+  --side: 304px;
+  --sy-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --sy-can: #14694a; --sy-look: #0b3a27; --sy-ghost: #4b2e63; --sy-case: #fffaf0;
+  background: var(--sy-ink); color: #eee9de;
 }
-@media(max-width:540px){
- .sy-travel{display:contents}.sy-clue-card{grid-row:2}.sy-map-card{grid-row:3}.sy-log{grid-row:4}.sy-team{grid-row:5}.sy-double-note{grid-row:3}
- [data-scene='scotland-yard'] .kg-main{padding:12px}.sy-layout{gap:10px}.sy-case-head{display:block;position:relative}.sy-map-head h2{font-size:25px}.sy-eyebrow{font-size:8px}.sy-case-status{display:inline-flex;max-width:none;border:0;padding:5px 0 0;background:none;font-size:10px}.sy-case-status .sy-status-light{display:block;width:4px;height:4px}.sy-map-card{padding:5px}.sy-board-caption{padding:2px 4px 6px;font-size:10px;min-height:30px}.sy-board-caption .sy-icon{width:15px}.sy-board-caption b{font-size:11px}.sy-viewport{height:34dvh;max-height:355px}.sy-map{width:870px}.sy-map-tools{padding:8px 3px 3px}.sy-legend{gap:6px 11px;font-size:9px}.sy-legend .sy-icon{width:13px;height:13px}.sy-legend i{width:12px}.sy-map-tools>p{font-size:9px;margin-top:6px}
- .sy-travel{grid-template-columns:minmax(0,1fr)}.sy-clue-card{padding:11px}.sy-clue-card>.sy-icon{width:20px}.sy-clue-card .sy-eyebrow{font-size:8px}.sy-clue{font-size:11px}.sy-log h3{font-size:18px;margin-bottom:10px}.sy-log ol{display:flex;gap:7px;overflow-x:auto;max-height:none}.sy-log-entry{flex:0 0 134px;display:grid;grid-template-columns:16px 18px 1fr;gap:6px;padding:9px;border:1px solid var(--sy-edge);border-radius:4px;background:#ffffff03}.sy-log-entry>strong,.sy-log-entry>small{grid-column:2/-1}.sy-log-number{font-size:11px}.sy-log-entry>span{font-size:10px}.sy-log-note{font-size:9px}.sy-log-empty{padding:5px 0 9px;display:block;text-align:left}.sy-log-empty>.sy-icon{width:22px;height:22px;margin-right:8px;float:left}.sy-log-empty>span{display:block;margin-top:6px;font-size:10px}.sy-log-empty b{font-size:11px}.sy-section-head>b{font-size:23px}.sy-team .sy-roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}.sy-team h3{margin-top:14px}.sy-wallet-ticket{flex-basis:29%}
- [data-scene='scotland-yard'] .kg-dock{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}.sy-tickets{gap:6px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:3px 2px 7px;scrollbar-width:thin;scrollbar-color:#86744d transparent}.sy-ticket{flex:0 0 103px;min-width:103px;min-height:55px;padding:8px 9px;gap:6px}.sy-ticket>.sy-icon{width:18px;height:18px}.sy-ticket>span{font-size:10px}.sy-ticket small{font-size:7px}.sy-ticket>b{font-size:19px;padding-left:7px}.sy-destination-row{justify-content:flex-start;gap:5px 10px}.sy-destination-row>span{font-size:9px}.sy-destination{min-height:44px;padding:5px 10px}.sy-destinations{gap:5px}.sy-destination-row>small{font-size:9px}.sy-waiting{font-size:13px;text-align:left;padding:4px;min-height:35px}.sy-waiting .sy-icon{width:20px;height:20px}[data-scene='scotland-yard'] .kg-hint{font-size:10px;line-height:1.4}
- .sy-lobby{grid-template-columns:minmax(0,1fr);gap:8px;padding:0 3px}.sy-lobby-art{min-height:200px;max-height:225px;overflow:hidden;border-radius:8px}.sy-folio{width:64%;max-width:250px;padding:10px 10px 22px;transform:rotate(-9deg) translateY(12px)}.sy-folio>span{font-size:7px}.sy-folio-seal{width:65px;height:65px;right:-15px;bottom:4px}.sy-folio-seal .sy-icon{width:24px;height:24px}.sy-folio-seal b{font-size:18px}.sy-lobby-stamp{left:4%;bottom:15%;font-size:8px;padding:6px 9px}.sy-briefing>.sy-eyebrow{font-size:8px}.sy-briefing h2{font-size:39px;margin:10px 0 14px}.sy-lead{font-size:12px;line-height:1.7}.sy-brief-stats{gap:30px;padding-block:13px}.sy-brief-stats b{font-size:26px}.sy-lobby-status{margin-top:15px}.sy-briefing>.sy-roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}.sy-brief-rules{grid-template-columns:1fr;gap:16px;margin-top:10px;padding-top:18px}.sy-brief-rules b{font-size:18px}.sy-brief-hint{font-size:10px}.sy-result-seal h3{font-size:24px}
+/* Farben der Ermittler. 0 ist Mr. X. */
+[data-scene='scotland-yard'] [data-agent='0'] { --agent: #12181f; }
+[data-scene='scotland-yard'] [data-agent='1'] { --agent: #1f5a8c; }
+[data-scene='scotland-yard'] [data-agent='2'] { --agent: #ad3d1e; }
+[data-scene='scotland-yard'] [data-agent='3'] { --agent: #5b6a1c; }
+[data-scene='scotland-yard'] [data-agent='4'] { --agent: #8a3a68; }
+[data-scene='scotland-yard'] [data-agent='5'] { --agent: #56616c; }
+
+/* ---- Rahmen der Seite. Kopfzeile und Abzeichen sind in jedem Spiel gleich, hier gelten zusätzlich 44 Pixel Trefferhöhe und 14 Pixel Schrift. */
+[data-scene='scotland-yard'] .topbar :is(button, .btn) { min-width: 44px; min-height: 44px; }
+[data-scene='scotland-yard'] :is(.code-label, .rank-chip, .meta-sub, .meta-sub b, .game-pause-label, .nav-btn span, .winner-name, .winner-badge, .kg-won, .standings th, .standings small, .kg-over .hint) { font-size: 14px; }
+[data-scene='scotland-yard'] .topbar, [data-scene='scotland-yard'] .kg-players { background: #0e1722; border-color: var(--sy-edge); }
+[data-scene='scotland-yard'] .kg-main { position: relative; align-content: start; justify-items: center; padding: 12px 24px 14px; background: var(--sy-ink); }
+[data-scene='scotland-yard'] .scene-backdrop { display: none; }
+[data-scene='scotland-yard'] .kg-dock { background: #0e1722; border-color: var(--sy-edge); padding-block: 9px; }
+[data-scene='scotland-yard'] .kg-hint { font-size: 14px; line-height: 1.35; font-weight: 400; color: var(--sy-muted); }
+[data-scene='scotland-yard'] .kg-hint.mine { color: var(--sy-gold); }
+[data-scene='scotland-yard'] .kg-dock-in { gap: 8px; }
+[data-scene='scotland-yard'] .kg-over-card { background: var(--sy-panel); border-color: #d5bb8366; border-radius: 6px; overflow-anchor: none; box-shadow: 0 12px 40px #0007; }
+/* Die Knöpfe bleiben am unteren Rand stehen: Der Fokus beim Rundenende rollt die Karte sonst an Überschrift und Gewinnern vorbei. */
+[data-scene='scotland-yard'] .kg-over-acts { position: sticky; z-index: 1; bottom: -22px; margin: 0 -22px -22px; padding: 10px 22px 14px; border-top: 1px solid var(--sy-edge); background: var(--sy-panel); }
+@media (max-width: 640px) { [data-scene='scotland-yard'] .kg-over-acts { bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px 12px; } }
+[data-scene='scotland-yard'] .panel { background: #15212fee; border-color: var(--sy-edge); }
+[data-scene='scotland-yard'] .help-btn { z-index: 2; background: #162331; border-color: var(--sy-edge); }
+[data-scene='scotland-yard'] .kp-txt b { font-size: 14px; }
+[data-scene='scotland-yard'] .kp-txt small { font-size: 14px; }
+.sy-player-role .sy-hat { display: inline-block; width: 19px; height: 21px; margin: -4px 5px -4px 1px; vertical-align: middle; }
+.sy-icon { width: 22px; height: 22px; flex: none; vertical-align: middle; }
+.sy-eyebrow { font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--sy-gold); }
+.sy-muted { margin: 0; color: var(--sy-muted); font-size: 14px; line-height: 1.5; }
+
+/* ---- Figur: Hut mit Band in der Farbe der Person */
+.sy-hat { display: block; width: 100%; height: 100%; overflow: visible; }
+.sy-hat path, .sy-hat circle { stroke: #fffaf0; stroke-width: 1.5; stroke-linejoin: round; paint-order: stroke; }
+.sy-coat, .sy-head { fill: var(--agent, #475565); }
+.sy-brim { fill: #12181f; }
+.sy-hat .sy-band { fill: var(--agent, #475565); stroke: none; }
+.sy-hat text { font: 700 13.5px/1 var(--font); fill: #fff; text-anchor: middle; }
+.sy-hat[data-agent='0'] text { fill: #ffe2a6; }
+.sy-hat[data-agent='0'] .sy-band { fill: #b58a3c; }
+
+/* ---- Verkehrsmittel: Farbe und Muster. --w ist die Breite, --k die Betonung, --u gleicht die Größe des Plans aus. */
+.sy-taxi { --transport: #8a4b00; --w: 4.6; }
+.sy-bus { --transport: #0b5a41; --w: 6.2; }
+.sy-underground { --transport: #64246f; --w: 6.4; }
+.sy-ferry { --transport: #0b4a7a; --w: 5.2; }
+.sy-edge, .sy-ink, .sy-core { fill: none; stroke-linecap: round; }
+.sy-edge { stroke: var(--sy-case); stroke-width: calc((var(--w) * var(--k, 1) + 3.4) * var(--u, 1) * 1px); }
+.sy-ink { stroke: var(--transport); stroke-width: calc(var(--w) * var(--k, 1) * var(--u, 1) * 1px); }
+.sy-core { stroke: var(--sy-case); stroke-linecap: butt; stroke-width: calc(var(--w) * .34 * var(--k, 1) * var(--u, 1) * 1px); }
+.sy-underground .sy-core { stroke-width: calc(var(--w) * .52 * var(--k, 1) * var(--u, 1) * 1px); stroke-dasharray: calc(5px * var(--u, 1)) calc(5px * var(--u, 1)); }
+.sy-ferry .sy-ink { stroke-dasharray: .1 calc(8.4px * var(--u, 1)); }
+.sy-ferry .sy-edge { stroke-linecap: butt; }
+.sy-layer { --k: .72; }
+.sy-layer.is-front { --k: 1.12; }
+.sy-routes { --k: 1.5; }
+.sy-routes .is-look { --k: 2.1; --transport: var(--sy-look); }
+/* Kleine Strichprobe in Legende und Tickets, auf dunklem Grund in hellen Tönen */
+.sy-sample { width: 40px; height: 12px; flex: none; --u: .92; }
+.sy-sample .sy-edge { display: none; }
+.sy-sample .sy-core { stroke: var(--under, var(--sy-frame)); }
+.sy-sample.sy-taxi { --transport: #edb964; }
+.sy-sample.sy-bus { --transport: #7fd0b6; }
+.sy-sample.sy-underground { --transport: #d8aee8; }
+.sy-sample.sy-ferry { --transport: #8cc6ee; }
+
+/* ---- Spieltisch */
+.sy-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 22px; width: 100%; min-width: 0; align-items: start; }
+.sy-case-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 14px; min-width: 0; }
+.sy-map-head { min-width: 0; }
+.sy-map-head h2 { margin: 0; font: 500 24px/1.15 var(--sy-serif); letter-spacing: -.01em; color: #f0e5ce; }
+.sy-case-status { font-size: 14px; line-height: 1.3; color: #c5ced2; overflow-wrap: anywhere; }
+.sy-case-status.is-mine { color: #edd4a1; font-weight: 600; }
+.sy-map-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; padding: 6px; border: 1px solid var(--sy-edge); border-radius: 6px; background: var(--sy-frame); }
+.sy-map-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 6px 5px 0; }
+.sy-move { color: #f3e6ca; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.sy-move small { font-size: 14px; font-weight: 400; color: #d8cfbd; }
+.sy-zoom { display: flex; }
+.sy-zoom button { min-width: 44px; min-height: 44px; margin-left: -1px; padding: 0 12px; border: 1px solid #f0e2c45c; background: none; color: #f3e6ca; font: 500 14px/1 var(--font); white-space: nowrap; cursor: pointer; }
+.sy-zoom button + button { font-size: 18px; }
+.sy-zoom button:first-child { margin-left: 0; border-radius: 3px 0 0 3px; }
+.sy-zoom button:last-child { border-radius: 0 3px 3px 0; }
+.sy-zoom button:hover:not([aria-disabled='true']) { background: #f0e2c41f; }
+.sy-zoom button[aria-pressed='true'] { background: #f0e2c4; color: #2b241b; }
+.sy-zoom button[aria-disabled='true'] { color: #f3e6ca80; cursor: default; }
+.sy-zoom button:focus-visible { z-index: 1; outline: 3px solid #ffd98a; outline-offset: 2px; }
+.sy-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 7px 4px 1px; font-size: 14px; color: #efe0c1; }
+.sy-legend > span { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.sy-viewport { display: grid; justify-items: center; align-items: start; justify-content: safe center; overflow: auto; border-radius: 2px; background: var(--sy-paper); overscroll-behavior: contain; scrollbar-color: #8b806a #d6cdbb; scrollbar-width: thin; touch-action: pan-x pan-y; }
+.sy-viewport:focus-visible { outline: 3px solid #f2ca7c; outline-offset: 3px; }
+
+/* ---- Stadtplan */
+.sy-map { position: relative; isolation: isolate; aspect-ratio: 1200 / 920; background: var(--sy-paper) url('/games/scotland-yard/city-map.svg') center / 100% 100% no-repeat; user-select: none; }
+.sy-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sy-names { font: 600 calc(17px * var(--u, 1)) var(--sy-serif); fill: #33281c; stroke: var(--sy-case); stroke-width: calc(4.4px * var(--u, 1)); stroke-linejoin: round; paint-order: stroke; text-anchor: middle; }
+.sy-names .sy-river { font-style: italic; font-weight: 500; stroke: #a9c7cf; stroke-width: calc(3px * var(--u, 1)); fill: #1f4654; }
+.sy-names .sy-place { display: none; font-size: calc(14px * var(--u, 1)); font-weight: 500; stroke-width: calc(3.6px * var(--u, 1)); }
+.is-near .sy-place { display: block; }
+.is-far .sy-names text:not(.sy-river) { font-size: calc(14px * var(--u, 1)); }
+.sy-stop, .sy-stop:disabled { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: grid; place-items: center; width: var(--d, 34px); height: var(--d, 34px); min-width: 0; min-height: 0; padding: 0; border: max(1.6px, calc(var(--d, 34px) * .055)) solid #3f3221; border-radius: 50%; background: #fffaf0; color: #2a2118; box-shadow: 0 0 0 1.5px var(--sy-case); font: 700 calc(var(--d, 34px) * .5)/1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: -.02em; opacity: 1; filter: none; cursor: inherit; overflow: visible; }
+.sy-stop.ghost, .sy-stop.ghost:disabled { z-index: 3; border: max(2px, calc(var(--d) * .07)) dashed var(--sy-ghost); color: #2f2838; box-shadow: 0 0 0 4px var(--sy-case); }
+/* Erlaubte Ziele: die Schaltfläche misst immer mindestens 44 px, die sichtbare Scheibe darin (::before) bleibt so groß wie jede Station. */
+.sy-stop.can { z-index: 4; isolation: isolate; width: max(44px, var(--d)); height: max(44px, var(--d)); border: 0; background: none; color: #fff; box-shadow: none; cursor: pointer; }
+.sy-stop.can::before { content: ''; position: absolute; z-index: -1; inset: 50%; margin: calc(var(--d) / -2); border: max(1.6px, calc(var(--d) * .055)) solid #fffaf0; border-radius: 50%; background: var(--sy-can); box-shadow: 0 0 0 3px var(--sy-can), 0 0 0 4.5px #fffaf0; }
+.sy-stop.can:hover, .sy-stop.can.is-look { background: none; box-shadow: none; }
+.sy-stop.can:hover::before, .sy-stop.can.is-look::before { background: var(--sy-look); box-shadow: 0 0 0 3px var(--sy-look), 0 0 0 4.5px #fffaf0; }
+.sy-stop.can.ghost::before { border: max(2px, calc(var(--d) * .07)) dashed #fffaf0; }
+.sy-stop.can:focus-visible { outline: 3px solid #0f1a26; outline-offset: 2px; }
+.sy-stop.detective, .sy-stop.detective:disabled { z-index: 5; background: var(--agent); color: #fff; border: max(1.6px, calc(var(--d) * .055)) solid #fffaf0; box-shadow: 0 0 0 2px var(--agent); }
+.sy-stop.detective.ghost, .sy-stop.detective.ghost:disabled { border-style: dashed; }
+.sy-stop.mister, .sy-stop.mister:disabled { z-index: 5; background: #1b1c20; color: #ffe2a6; border: max(1.6px, calc(var(--d) * .055)) solid #d9b566; box-shadow: 0 0 0 2px #1b1c20; }
+/* Die Figur steht neben ihrer Station (Richtung --fx/--fy). translate zentriert, transform bleibt für die Fahrt frei. */
+.sy-piece { position: absolute; left: calc(50% + var(--fx, 0) * var(--d) * .98); top: calc(50% + var(--fy, -1) * var(--d) * 1.02); width: calc(var(--d) * .98); height: calc(var(--d) * 1.1); translate: -50% -50%; pointer-events: none; }
+.sy-piece.is-turn :is(path:not(.sy-band), circle) { stroke: #ffd36b; stroke-width: 2.6; }
+.sy-piece.sy-flag { left: 50%; top: auto; bottom: calc(100% + 7px); width: auto; height: auto; translate: -50% 0; padding: 3px 7px; border-radius: 2px; background: var(--sy-ghost); color: #fff; font: 600 14px/1.15 var(--font); letter-spacing: 0; white-space: nowrap; }
+
+/* ---- Spur, Reiseverlauf, Einsatzteam */
+.sy-travel { display: grid; gap: 10px; min-width: 0; }
+.sy-clue-card, .sy-log, .sy-team { border: 1px solid var(--sy-edge); border-radius: 4px; background: var(--sy-panel); }
+.sy-clue-card { display: grid; grid-template-columns: 25px 1fr; gap: 10px; padding: 11px 14px; }
+.sy-clue-card > .sy-icon { color: var(--sy-gold); }
+.sy-clue { margin: 1px 0 0; font-size: 16px; line-height: 1.35; color: #eee8dc; }
+.sy-private { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: center; padding-top: 9px; border-top: 1px solid var(--sy-edge); font-size: 14px; color: #dfc99f; }
+.sy-private > b { grid-row: 1 / 3; grid-column: 2; font: 600 30px/1 var(--sy-serif); }
+.sy-private > small { grid-column: 1; font-size: 14px; color: var(--sy-muted); }
+.sy-log { padding: 11px 14px; }
+.sy-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sy-section-head h3 { margin: 0; font: 500 18px/1.3 var(--sy-serif); color: #eee0c5; }
+.sy-section-head > b { font: 600 18px/1 var(--sy-serif); color: #e2c68f; white-space: nowrap; }
+.sy-section-head small { font: 400 14px/1 var(--font); color: #9fadb7; }
+.sy-log ol { max-height: 300px; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--sy-edge); overflow: auto; list-style: none; scrollbar-width: thin; }
+.sy-log-entry { display: flex; align-items: center; gap: 9px; padding: 6px 0; font-size: 14px; }
+.sy-log-entry + .sy-log-entry { border-top: 1px solid #e7d2a51c; }
+.sy-log-number { min-width: 20px; font-weight: 500; font-variant-numeric: tabular-nums; color: #a6b1b7; }
+.sy-log-entry > .sy-icon { width: 18px; height: 18px; color: #d6bb89; }
+.sy-log-entry > span { display: grid; flex: 1; }
+.sy-log-entry small { font-size: 14px; color: #a8b4bb; }
+.sy-log-entry small .sy-icon { width: 14px; height: 14px; margin-right: 4px; }
+.sy-log-entry strong { padding: 2px 6px; border-radius: 2px; background: #e8c783; color: #221a10; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.sy-log-empty { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 12px 0 4px; font-size: 14px; line-height: 1.45; color: #b7c3ca; }
+.sy-log-empty > .sy-icon { grid-row: 1 / 3; width: 26px; height: 26px; color: #b5a079; }
+.sy-log-empty b { font-size: 14px; font-weight: 500; color: #eee0c7; }
+.sy-log-note { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--sy-edge); font-size: 14px; line-height: 1.4; color: #acb9c1; }
+.sy-team { padding: 0 14px; }
+.sy-team[open] { padding-bottom: 12px; }
+.sy-team summary { display: list-item; padding: 11px 0; font-size: 14px; line-height: 22px; font-weight: 500; color: #e3d2b4; cursor: pointer; }
+.sy-team h3 { margin: 14px 0 8px; font-size: 14px; font-weight: 500; color: #c7ced2; }
+.sy-roster { display: grid; gap: 9px; margin: 2px 0 0; padding: 0; list-style: none; }
+.sy-roster > li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sy-roster > li > span:not(.sy-agent, .sy-turn-dot) { display: grid; min-width: 0; }
+.sy-roster b { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.sy-roster small { font-size: 14px; font-weight: 400; color: var(--sy-muted); }
+.sy-agent { flex: none; width: 30px; height: 33px; }
+.sy-turn-dot { flex: none; width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: #e5c68c; }
+.sy-wallet { display: flex; flex-wrap: wrap; gap: 6px; }
+.sy-wallet-ticket { display: flex; align-items: center; gap: 6px; flex: 1 1 45%; min-width: 0; padding: 5px 8px; border: 1px solid #ffffff17; border-radius: 3px; font-size: 14px; color: #d9d7cf; }
+.sy-wallet-ticket .sy-icon { width: 16px; height: 16px; color: #d6bb89; }
+.sy-wallet-ticket b { margin-left: auto; font-size: 14px; color: #f3dba7; }
+.sy-double-note { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border: 1px solid #d0af6655; border-radius: 4px; font-size: 14px; color: #e5c68b; }
+
+/* ---- Fahrkarten und Ziele */
+.sy-dock { display: grid; gap: 9px; min-width: 0; max-width: 100%; }
+.sy-tickets { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-width: 0; max-width: 100%; }
+.sy-ticket { --under: #2b3743; display: flex; align-items: center; gap: 10px; min-width: 122px; min-height: 52px; padding: 7px 12px; border: 1px solid #a5b1b43b; border-radius: 4px; background: var(--under); color: #e5e6df; font: inherit; text-align: left; cursor: pointer; }
+.sy-ticket > span { display: grid; gap: 4px; font-size: 16px; font-weight: 500; line-height: 1.15; }
+.sy-ticket :is(em, i) { font-style: normal; }
+.sy-ticket i { display: none; } /* kurzer Name für schmale Leisten */
+.sy-ticket small { font-size: 14px; font-weight: 400; color: #b4c0c7; }
+.sy-ticket > b { margin-left: auto; padding-left: 11px; border-left: 1px dashed #d4bd8d55; font: 600 24px/1 var(--sy-serif); color: #eed8aa; }
+.sy-ticket > .sy-icon { color: #ddc18c; }
+.sy-ticket .sy-sample { width: 44px; }
+.sy-ticket.sy-black { --under: #0b0e13; }
+.sy-ticket.sy-double { border-style: dashed; }
+.sy-ticket:hover:not(:disabled) { border-color: #d4bd8d; }
+.sy-ticket:disabled { opacity: .45; cursor: default; }
+.sy-ticket[aria-pressed='true'] { --under: #efe0bf; border-color: #fff3d6; color: #2a2118; }
+.sy-ticket[aria-pressed='true'] :is(small, .sy-icon), .sy-ticket[aria-pressed='true'] > b, .sy-ticket[aria-pressed='true'] > .sy-icon { color: #2a2118; }
+.sy-ticket[aria-pressed='true'] .sy-taxi { --transport: #8a4b00; }
+.sy-ticket[aria-pressed='true'] .sy-bus { --transport: #0b5a41; }
+.sy-ticket[aria-pressed='true'] .sy-underground { --transport: #64246f; }
+.sy-ticket:focus-visible, .sy-destination:focus-visible { outline: 3px solid #f5d99f; outline-offset: 3px; }
+.sy-destination-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; font-size: 14px; color: #aebbc2; }
+.sy-destination-row small { font-size: 14px; }
+.sy-destinations { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.sy-destination { min-width: 50px; min-height: 44px; padding: 5px 12px; border: 1px solid #cfe6d8; border-radius: 4px; background: var(--sy-can); color: #fff; font: 600 18px/1 var(--font); font-variant-numeric: tabular-nums; cursor: pointer; }
+.sy-destination:hover, .sy-destination.is-look { background: var(--sy-look); }
+.sy-waiting { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 6px; font-size: 16px; line-height: 1.4; color: #dec9a4; }
+.sy-waiting .sy-icon { color: #a68a5c; }
+
+/* ---- Ergebnis */
+/* Zuerst der Ausgang der Fahndung in der Schrift des Spiels, danach die Tabelle der Runde. */
+[data-scene='scotland-yard'] .kg-over-kicker { order: -3; font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+[data-scene='scotland-yard'] .kg-over h2 { order: -2; font: 500 30px/1.15 var(--sy-serif); color: #f1e3c7; }
+.sy-result-seal { order: -1; padding-bottom: 12px; border-bottom: 1px solid var(--sy-edge); }
+.sy-result-seal h3 { margin: 0 0 4px; font: 500 18px/1.3 var(--sy-serif); color: var(--sy-gold); }
+.sy-result-seal p { margin: 0; font-size: 16px; line-height: 1.45; color: #d5dce0; }
+
+/* ---- Auftakt vor der Partie: links der gefaltete Plan, rechts die Lage */
+[data-scene='scotland-yard'] .kg-main:has(> .sy-lobby) { align-content: stretch; }
+.sy-lobby { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 20px 60px; width: min(100%, 1230px); margin: auto 0; padding: 22px 0 10px; }
+.sy-lobby-art { position: relative; display: grid; place-items: center; min-width: 0; min-height: 430px; }
+.sy-sheet { position: relative; width: 91%; padding: 12px 16px 18px; background: #efe3c8; box-shadow: 0 14px 34px #0007; transform: rotate(-5deg); }
+.sy-sheet-title { position: relative; z-index: 1; display: block; margin: 0 0 8px; font: 600 16px/1.2 var(--sy-serif); color: #3f3221; }
+.sy-sheet-plan { position: relative; aspect-ratio: 540 / 400; border: 1.5px solid #3f3221; overflow: hidden; }
+.sy-sheet-plan > img { position: absolute; left: -80.741%; top: -44.5%; width: 222.222%; height: 230% !important; max-width: none !important; }
+.sy-sheet-plan > svg { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; }
+.sy-disc circle { fill: #fffaf0; stroke: #3f3221; stroke-width: 2.2; }
+.sy-disc.is-seen circle { stroke: var(--sy-ghost); stroke-width: 3; stroke-dasharray: 6 4; }
+.sy-disc text { font-family: var(--font); font-weight: 700; fill: #2a2118; text-anchor: middle; }
+.sy-fold { position: absolute; inset: 0; background: linear-gradient(90deg, #0000 24.5%, #2b1e0f3d 25%, #fff3 25.2%, #0000 27%, #0000 47%, #2b1e0f1f 50%, #fff5 50.2%, #0000 53%, #0000 74.5%, #2b1e0f3d 75%, #fff3 75.2%, #0000 77%); }
+.sy-seal { position: absolute; right: -10px; bottom: -12px; display: grid; place-items: center; align-content: center; width: 104px; height: 104px; border: 2px solid #d9b566; border-radius: 50%; background: var(--sy-ink); color: #f0d9a4; }
+.sy-seal .sy-hat { width: 42px; height: 47px; }
+.sy-seal b { font: 600 24px/1 var(--sy-serif); }
+.sy-briefing { min-width: 0; }
+.sy-briefing h2 { margin: 0 0 14px; font: 500 clamp(38px, 4.3vw, 66px)/1.05 var(--sy-serif); letter-spacing: -.02em; color: #f1e3c7; }
+.sy-lead { max-width: 48ch; margin: 0 0 18px; font-size: 16px; line-height: 1.55; color: #c6d0d6; }
+.sy-lobby-status { display: flex; align-items: center; gap: 9px; margin: 14px 0 10px; font-size: 14px; color: #dfceac; }
+.sy-lobby-status > b { font-weight: 500; }
+.sy-lobby-status > span { margin-left: auto; color: #b7c3c8; }
+.sy-lobby .sy-roster { grid-template-columns: 1fr 1fr; }
+.sy-role-choice { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 0; border-block: 1px solid var(--sy-edge); }
+.sy-role-choice > .sy-icon { color: #d3b77c; }
+.sy-role-choice > span { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.sy-role-choice small { font-size: 14px; color: var(--sy-muted); }
+.sy-role-choice b { font-size: 14px; font-weight: 500; color: #ead5ad; overflow-wrap: anywhere; }
+.sy-role-choice .btn { min-height: 44px; font-size: 14px; }
+.sy-brief-hint { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: #aab8c1; }
+.sy-brief-rules { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 8px; padding-top: 18px; border-top: 1px solid var(--sy-edge); }
+.sy-brief-rules article { display: grid; align-content: start; gap: 4px; }
+.sy-brief-rules b { font: 500 18px/1.25 var(--sy-serif); color: #e4d2b0; }
+.sy-brief-rules p { margin: 0; font-size: 14px; line-height: 1.5; color: #b3c0c9; }
+
+/* ---- Breite Fenster: Der Plan nutzt die volle Höhe, Titel und Spuren stehen daneben. Hohe Tablets bis 999 px bleiben gestapelt. */
+@media (min-width: 1000px), (min-width: 801px) and (orientation: landscape) {
+  .sy-layout { grid-template-columns: var(--map-w, minmax(0, 1fr)) var(--side); grid-template-rows: auto minmax(0, 1fr); justify-content: center; }
+  .sy-map-card { grid-area: 1 / 1 / 3 / 2; }
+  .sy-case-head { grid-area: 1 / 2; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .sy-travel { grid-area: 2 / 2; }
 }
-@media(max-height:560px) and (min-width:520px) and (orientation:landscape){
- [data-scene='scotland-yard'] .kg-main{padding:12px}.sy-layout{grid-template-columns:minmax(0,1fr);gap:10px}.sy-case-head{display:block}.sy-map-head h2{font-size:23px}.sy-case-status{display:none}.sy-viewport{height:43dvh;max-height:none}.sy-travel{grid-template-columns:1fr}.sy-clue-card{display:flex}.sy-clue-card>div{flex:1}.sy-team{padding:10px}.sy-ticket{min-width:100%;min-height:50px}.sy-tickets{display:grid;grid-template-columns:1fr;gap:6px}.sy-destination-row>span{width:100%;text-align:center}.sy-destination-row{gap:6px}.sy-destinations{gap:5px}.sy-waiting{font-size:13px}.sy-lobby{grid-template-columns:.7fr 1fr;gap:24px}.sy-lobby-art{min-height:250px}.sy-briefing h2{font-size:34px;margin:8px 0 12px}.sy-brief-stats{padding:10px 0}.sy-lead{font-size:11px}.sy-brief-rules{gap:18px}.sy-brief-rules b{font-size:15px}
+@media (min-width: 1000px) and (min-height: 561px), (min-width: 801px) and (min-height: 561px) and (orientation: landscape) {
+  [data-scene='scotland-yard'] .kg-main:not(.has-program):has(> .sy-layout) { grid-template-rows: minmax(0, 1fr); align-content: stretch; overflow: hidden; }
+  .sy-layout { height: 100%; align-items: stretch; }
+  .sy-map-card { align-self: start; grid-template-columns: 1fr auto; }
+  /* Legende und Kartengröße teilen sich eine Zeile, die gesparte Höhe bekommt der Plan */
+  .sy-map-tools { grid-area: 1 / 2; padding-right: 6px; }
+  .sy-legend { grid-area: 1 / 1; align-items: center; padding: 0 6px 5px; }
+  .sy-viewport { grid-area: 2 / 1 / 3 / 3; }
+  .sy-travel { display: flex; flex-direction: column; min-height: 0; }
+  .sy-log { display: flex; flex-direction: column; flex: 1 1 180px; min-height: 130px; }
+  .sy-log ol { flex: 1; min-height: 0; max-height: none; }
+  .sy-team { flex: 0 1 auto; min-height: 46px; overflow: auto; scrollbar-width: thin; }
+  [data-scene='scotland-yard'] .kg-dock-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 22px; }
+  [data-scene='scotland-yard'] .kg-hint-row { flex: 1 1 19ch; max-width: 28ch; }
+  [data-scene='scotland-yard'] .kg-hint { text-align: left; }
+  .sy-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 22px; }
+  /* Das Ergebnis steht neben dem Plan: Der letzte Fundort bleibt zu sehen */
+  [data-scene='scotland-yard'] .kg-main:has(> .kg-over) { --side: clamp(390px, 28vw, 430px); }
+  [data-scene='scotland-yard']:not(.xp-hold) .kg-main:has(> .kg-over) :is(.sy-case-head, .sy-travel) { visibility: hidden; }
+  [data-scene='scotland-yard'] .kg-main > .kg-over { place-items: stretch end; padding: 12px var(--over, 24px) 14px 24px; background: none; }
+  [data-scene='scotland-yard'] .kg-over-card { width: var(--side); grid-auto-rows: max-content; align-content: start; }
+}
+/* Schmaler als 900 px bleibt neben Legende und Zoomknöpfen weniger Platz für das Ergebnis */
+@media (min-width: 801px) and (max-width: 899px) and (min-height: 561px) and (orientation: landscape) {
+  [data-scene='scotland-yard'] .kg-main:has(> .kg-over) { --side: 310px; }
+}
+@media (min-width: 1000px) and (max-width: 1500px), (min-width: 801px) and (max-width: 999px) and (orientation: landscape) {
+  .sy-legend { gap: 4px 14px; }
+  .sy-legend > span { gap: 6px; }
+  .sy-ticket { min-width: 104px; padding: 7px 10px; gap: 8px; }
+  .sy-ticket > span { font-size: 14px; }
+  .sy-destination-row > span { display: none; }
+}
+@media (min-width: 1700px) and (min-height: 900px) {
+  .kg[data-scene='scotland-yard'] { --side: 390px; }
+  .sy-layout { column-gap: 28px; }
+  .sy-map-head h2 { font-size: 30px; }
+  .sy-lobby { gap: 34px 80px; width: min(100%, 1500px); }
+  .sy-lobby :is(.sy-lead, .sy-role-choice b, .sy-brief-rules p) { font-size: 18px; }
+  .sy-brief-rules { gap: 40px; margin-top: 16px; padding-top: 26px; }
+  .sy-brief-rules b { font-size: 24px; }
+  .sy-clue { font-size: 18px; }
+  .sy-log-entry { padding: 8px 0; font-size: 16px; }
+  .sy-ticket { min-height: 56px; }
+}
+/* ---- Tablet hoch und Handy */
+@media (max-width: 800px), (max-width: 999px) and (orientation: portrait) {
+  [data-scene='scotland-yard'] .kg-main { padding: 10px 12px; }
+  .sy-map-head h2 { font-size: 24px; }
+  .sy-clue-card { display: flex; align-items: center; padding: 8px 12px; }
+  .sy-clue-card > .sy-icon { display: none; }
+  .sy-clue-card > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; flex: 1; }
+  .sy-clue { margin: 0; font-size: 14px; }
+  .sy-private { grid-template-columns: auto auto; gap: 0 8px; padding: 0 0 0 12px; border-top: 0; border-left: 1px solid var(--sy-edge); }
+  .sy-legend { gap: 4px 14px; font-size: 14px; }
+  .sy-legend .sy-sample { width: 28px; }
+  .sy-tickets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .sy-ticket { min-width: 0; min-height: 46px; padding: 5px 9px; gap: 6px; }
+  .sy-ticket > span { font-size: 14px; }
+  .sy-ticket > .sy-icon { display: none; }
+  [data-scene='scotland-yard'] .kg-dock:has(.sy-dock) .kg-hint-row { display: none; }
+  .sy-destination-row { gap: 6px 10px; }
+  /* Mr. X hat bis zu fünf Karten: Name über der Zahl, damit alle nebeneinander passen */
+  .sy-tickets.is-many { grid-template-columns: repeat(5, auto); }
+  .is-many .sy-ticket { flex-direction: column; justify-content: center; gap: 3px; min-width: 44px; padding: 5px 4px; }
+  .is-many .sy-ticket > span { font-size: 14px; }
+  .is-many .sy-ticket > b { margin: 0; padding: 0; border: 0; font-size: 18px; }
+  .is-many .sy-ticket :is(small, .sy-sample) { display: none; }
+  .is-many .sy-ticket em:has(+ i) { display: none; } .is-many .sy-ticket i { display: inline; }
+  .sy-lobby { gap: 16px 30px; }
+  .sy-lobby-art { min-height: 300px; }
+}
+@media (max-width: 540px) {
+  .sy-travel { display: contents; }
+  .sy-case-head { order: 1; } .sy-clue-card { order: 2; } .sy-double-note { order: 3; } .sy-map-card { order: 4; } .sy-log { order: 5; } .sy-team { order: 6; }
+  .sy-clue-card .sy-eyebrow { display: none; }
+  .sy-legend { gap: 2px 10px; }
+  .sy-legend > span { gap: 6px; }
+  .sy-legend .sy-sample { width: 22px; }
+  .sy-log ol { display: flex; gap: 7px; max-height: none; padding: 8px 0 6px; overflow-x: auto; }
+  .sy-log-entry, .sy-log-entry + .sy-log-entry { flex: 0 0 142px; display: grid; grid-template-columns: 18px 18px 1fr; gap: 4px 6px; align-content: start; padding: 8px; border: 1px solid var(--sy-edge); border-radius: 3px; }
+  .sy-log-entry > strong, .sy-log-entry > small { grid-column: 1 / -1; justify-self: start; }
+  .sy-team .sy-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sy-lobby { grid-template-columns: minmax(0, 1fr); padding: 0 3px; }
+  .sy-lobby-art { min-height: 0; margin: 6px 0 12px; }
+  .sy-sheet { width: 94%; padding: 7px 9px 11px; }
+  .sy-sheet-title { margin-bottom: 5px; font-size: 14px; }
+  .sy-seal { right: 0; bottom: -6px; width: 74px; height: 74px; }
+  .sy-seal .sy-hat { width: 29px; height: 33px; }
+  .sy-seal b { font-size: 18px; }
+  .sy-briefing h2 { font-size: 30px; }
+  .sy-brief-rules { grid-template-columns: 1fr; gap: 14px; }
+}
+/* ---- Handy quer: Der Plan steht oben und füllt die Höhe, Fahrkarten daneben, Spuren darunter */
+@media (max-height: 560px) and (min-width: 520px) and (orientation: landscape) {
+  [data-scene='scotland-yard'] .kg-main { padding: 6px 8px; }
+  .sy-layout { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  .sy-map-card { order: 1; } .sy-case-head { order: 2; flex-direction: row; } .sy-travel { order: 3; }
+  .sy-map-tools { min-height: 46px; padding-bottom: 3px; }
+  .sy-map-head h2 { font-size: 24px; }
+  .sy-tickets, .sy-tickets.is-many { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0; overflow: visible; }
+  .sy-ticket { min-width: 0; min-height: 46px; padding: 5px 9px; gap: 6px; }
+  .sy-ticket > span { font-size: 14px; }
+  .sy-ticket > .sy-icon { display: none; }
+  .sy-destination-row { gap: 6px; }
+  .sy-destination-row > span { display: block; flex-basis: 100%; text-align: center; }
+  .sy-waiting { font-size: 14px; }
+  [data-scene='scotland-yard'] .kg-dock:has(.sy-dock) .kg-hint-row { display: none; }
+  .is-many .sy-ticket { flex-direction: row; justify-content: flex-start; padding: 5px 9px; }
+  .is-many .sy-ticket > b { margin-left: auto; }
+  .is-many .sy-ticket small, .is-many .sy-ticket em:has(+ i) { display: none; } .is-many .sy-ticket i { display: inline; }
+  .is-many .sy-ticket .sy-sample { display: block; }
+  .sy-lobby { grid-template-columns: .75fr 1fr; align-items: start; gap: 14px 24px; }
+  .sy-lobby-art { min-height: 0; margin-top: 22px; }
+  .sy-seal { right: -4px; bottom: -14px; width: 74px; height: 74px; }
+  .sy-seal .sy-hat { width: 29px; height: 33px; }
+  .sy-seal b { font-size: 18px; }
+  .sy-briefing h2 { font-size: 30px; }
 }

@@ -5,11 +5,13 @@ import { t } from '../experience-common.js';
 const TIMES = ['tag', 'daemmerung', 'nacht', 'morgen'];
 /** Tageszeit aus der Zahl der gespielten Mr.-X-Züge: alle sechs Züge eine Stufe weiter. */
 export const daytime = (move) => TIMES[Math.floor(Math.max(0, move || 0) / 6) % TIMES.length];
-/** Punkte entlang der gezeichneten Linie (quadratische Kurve wie im Stadtplan), von `from` nach `to`. */
-export function curve(from, to, offset = 0, steps = 6) {
-  const d = Math.hypot(to.x - from.x, to.y - from.y) || 1;
-  const c = { x: (from.x + to.x) / 2 - (to.y - from.y) / d * offset, y: (from.y + to.y) / 2 + (to.x - from.x) / d * offset };
-  return Array.from({ length: steps + 1 }, (_, k) => { const u = k / steps, v = 1 - u; return { x: v * v * from.x + 2 * v * u * c.x + u * u * to.x, y: v * v * from.y + 2 * v * u * c.y + u * u * to.y }; });
+/** Bewegungsbilder einer Fahrt aus den Punkten der gezeichneten Linie (Plankoordinaten), relativ zum Ziel und mit gleichmäßigem Tempo.
+ *  drift: Die Figur steht an Start und Ziel auf verschiedenen Seiten ihrer Station; der Unterschied verteilt sich über die Strecke. */
+export function journey(points, scale = 1, drift = [0, 0]) {
+  const end = points.at(-1), way = [0];
+  for (let k = 1; k < points.length; k++) way.push(way[k - 1] + Math.hypot(points[k][0] - points[k - 1][0], points[k][1] - points[k - 1][1]));
+  const total = way.at(-1) || 1;
+  return points.map(([x, y], k) => ({ x: (x - end[0]) * scale + drift[0] * (1 - way[k] / total), y: (y - end[1]) * scale + drift[1] * (1 - way[k] / total), offset: way[k] / total }));
 }
 /** Welche Detektive sind gefahren und mit welchem Ticket? (aus zwei bestätigten Zuständen) */
 export function trips(before, after) {
@@ -20,7 +22,7 @@ export function trips(before, after) {
     return { id: d.id, from: old.station, to: d.station, ticket };
   }).filter(Boolean);
 }
-/** Linie zwischen zwei Haltestellen: bevorzugt die des Tickets; `ferryOnly`, wenn es nur die Fähre gibt. */
+/** Linie zwischen zwei Stationen: bevorzugt die des Tickets; `ferryOnly`, wenn es nur die Fähre gibt. */
 export function line(edges, a, b, ticket) {
   const all = (edges || []).filter((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a));
   const edge = all.find((e) => e.mode === ticket) || all[0] || null;
@@ -30,17 +32,16 @@ export const arrested = (view) => view?.phase === 'over' && !!view.g && view.g.x
 
 const stop = (x, id) => x.$(`.sy-stop[data-to="${id}"]`);
 const middle = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
-// Figur fährt die Linie von der alten zur bestätigten neuen Haltestelle entlang.
-function ride(x, el, fromStop, toStop, edge, delay = 0) {
-  if (!el || !fromStop || !toStop) return null;
-  const a = middle(fromStop), b = middle(toStop), scale = (x.$('.sy-map')?.offsetWidth || 1200) / 1200;
-  // Die Kurve ist in Kantenrichtung (a → b) gezeichnet; fährt die Figur rückwärts, wird die Punktfolge umgedreht.
-  const forward = !edge || edge.a === Number(fromStop.dataset.to), offset = (globalThis.ScotlandYardMap?.OFFSET[edge?.mode] || 0) * scale; // Wölbung wie im Stadtplan (scotland-yard.js)
-  const points = forward ? curve(a, b, offset) : curve(b, a, offset).reverse();
-  const duration = Math.round(Math.min(900, Math.max(360, 280 + Math.hypot(b.x - a.x, b.y - a.y) * 1.3)));
+// Figur fährt auf der Linie des Stadtplans (scotland-yard.js) von der alten zur bestätigten neuen Station.
+function ride(x, el, from, to, edge) {
+  const plan = globalThis.ScotlandYardMap, target = stop(x, to);
+  if (!el || !target || !plan) return null;
+  const size = target.offsetWidth, a = plan.side(from), b = plan.side(to), scale = (x.$('.sy-map')?.offsetWidth || 1200) / 1200;
+  const steps = journey(edge ? plan.track(edge, from) : [plan.point(from), plan.point(to)], scale, [(a[0] - b[0]) * size * 0.98, (a[1] - b[1]) * size * 1.02]);
+  const duration = Math.round(Math.min(900, Math.max(360, 280 + Math.hypot(steps[0].x, steps[0].y) * 1.3)));
   return (m) => {
     const base = m.base(el);
-    return { el, final: base.inline, duration, delay, frames: points.map((p, k) => ({ transform: `translate(${p.x - b.x}px, ${p.y - b.y}px) ${base.transform}`.trim(), offset: k / (points.length - 1) })) };
+    return { el, final: base.inline, duration, delay: 0, frames: steps.map((p) => ({ transform: `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) ${base.transform}`.trim(), offset: p.offset })) };
   };
 }
 
@@ -65,7 +66,7 @@ export default {
       const edge = known ? line(g.map.edges, pg.xPosition, g.xPosition, entry.ticket) : null;
       // Das Fährhorn würde die Fähre verraten: Es erklingt nur, wenn diese Ansicht die Fahrt ohnehin kennt.
       x.play(entry.ticket === 'black' ? (edge?.ferryOnly ? 'ferry' : 'black') : entry.ticket);
-      if (known) group.push(ride(x, stop(x, g.xPosition)?.querySelector('.sy-piece'), stop(x, pg.xPosition), stop(x, g.xPosition), edge));
+      if (known) group.push(ride(x, stop(x, g.xPosition)?.querySelector('.sy-piece'), pg.xPosition, g.xPosition, edge));
       if (g.lastSeen && g.lastSeen.move !== pg.lastSeen?.move) {
         // Auftauchen: Silhouette im Nebel (Verlauf statt Weichzeichner) und ein Spannungston.
         const at = stop(x, g.lastSeen.station);
@@ -84,7 +85,7 @@ export default {
     for (const trip of trips(pg.detectives, g.detectives)) {
       const edge = line(g.map.edges, trip.from, trip.to, trip.ticket);
       x.play(trip.ticket);
-      group.push(ride(x, stop(x, trip.to)?.querySelector('.sy-piece'), stop(x, trip.from), stop(x, trip.to), edge));
+      group.push(ride(x, stop(x, trip.to)?.querySelector('.sy-piece'), trip.from, trip.to, edge));
     }
     if (daytime(g.move) !== daytime(pg.move)) x.highlight('zeitwechsel', 1400, x.$('.sy-map'));
     // Festnahme: Alle Detektive springen auf das Feld von Mr. X, Handschellen klicken, die Akte wird gestempelt.
@@ -98,7 +99,7 @@ export default {
           group.push(x.plans.frames(el, [{ transform: 'none' }, { transform: `translate(${dx / 2}px, ${dy / 2 - 46}px) scale(1.15)`, offset: 0.2 }, { transform: `translate(${dx}px, ${dy}px)`, offset: 0.36 }, { transform: `translate(${dx}px, ${dy}px)`, offset: 0.88 }, { transform: 'none' }], { duration: 2000, delay: 500 + n * 70 }));
         }
         x.play('cuffs', { after: 1150 }); x.play('stamp', { after: 1500 }); x.play('highlight', { after: 1560 });
-        x.later(() => x.plaque(t('GEFASST', 'CAUGHT'), { anchor: target, ms: 2600, material: null, cls: 'xp-sy-stamp' }), x.animated ? 1500 : 0);
+        x.later(() => x.plaque(t('Gefasst', 'Caught'), { anchor: target, ms: 2600, material: null, cls: 'xp-sy-stamp' }), x.animated ? 1500 : 0);
         x.highlight('festnahme', 2400, x.$('.sy-map'));
       }
     }

@@ -26,6 +26,9 @@ Der Obsidian-Vault (`SpieleAbendVault`) bleibt für Agenten nur lesbar; Entwürf
 1. **Lizenzen.** Eigene Grafiken und jede fremde Datei stehen mit Herkunft in [ART_LICENSES.md](ART_LICENSES.md). Externe Bilder nur unter den dort genannten freien Lizenzen und nur mit Eintrag. Das Export-Skript warnt bei extern verlinkten Bildern (`href="http…"`).
 2. **Entwurf ist keine Bauanweisung.** Ein Entwurf, ein Export oder eine Zustimmung wie „ok, find ich gut“ gibt keine Umsetzung in die Webseite frei. Gebaut wird erst nach ausdrücklicher Freigabe einer konkreten ID (z. B. `ART-044`, `VIS-012`); dann gelten die Regeln des jeweiligen Pakets.
 
+3. **Qualität.** Entwürfe für Spiele folgen dem [SVQS](SVQS.md) mit Briefing und dem [Anti-AI-Slop-Leitfaden](ANTI_AI_SLOP.md). Klickbare Entwürfe liegen in einem eigenen Unterordner.
+4. **Aufräumen.** Nach bestätigter Auswahl und eingebauter Fassung werden alle Entwurfsdateien der Runde gelöscht, auch die Vorschau der gewählten Richtung. Vorher wandert alles, was das Spiel braucht, in die Projektstruktur, und die Verweise werden geprüft. Es bleibt ein kurzer Text mit Entscheidungen und Gründen. Archive verworfener Entwürfe werden nicht angelegt. Beispiel: [SCOTLAND_YARD_HERITAGE.md](SCOTLAND_YARD_HERITAGE.md).
+
 ## Git
 
 - Nur auf `main` arbeiten, keine Branches oder Pull Requests. Vor jedem Schreibvorgang den Remote-Stand prüfen, Divergenz sicher abgleichen, nie Force-Push.

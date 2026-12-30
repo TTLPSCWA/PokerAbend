@@ -2,6 +2,8 @@
 
 Stand: 31.10.2026. Pilot: [Scotland Yard](SCOTLAND_YARD_REDESIGN.md), Implementierungscommit `ef6511d76f78689fc525a63f6e3637c3f14f1252`. Zentrale Planung: [game-visual-roadmap.json](game-visual-roadmap.json); menschenlesbare Einzelpakete: [GAME_VISUAL_ROADMAP.md](GAME_VISUAL_ROADMAP.md).
 
+**Bewertung und Abnahme:** [SVQS](SVQS.md) mit Pflichtkriterien, Punkten und unabhängiger Prüfung, dazu der [Anti-AI-Slop-Leitfaden](ANTI_AI_SLOP.md). Beide gelten für neue Gestaltungen und Revisionen. Werkzeuge: [DESIGN_SOFTWARE.md](DESIGN_SOFTWARE.md).
+
 ## Auftrag und Status zuerst prüfen
 
 1. Nur ein vom Nutzer ausdrücklich freigegebenes Spiel oder VIS-Paket bearbeiten. Spielname und technische ID über die JSON-Datei zuordnen; beispielsweise **Schiffe versenken → `schiffe` → `VIS-013`**.

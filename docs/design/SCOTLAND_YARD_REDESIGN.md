@@ -1,5 +1,7 @@
 # Scotland Yard – visuelles Pilot-Redesign
 
+> **Historischer Nachweis.** Seit Version 3.49.0 gilt die Gestaltung aus [SCOTLAND_YARD_HERITAGE.md](SCOTLAND_YARD_HERITAGE.md). Die Datei `city-board.svg` ist dort durch `city-map.svg` ersetzt.
+
 Stand: 31.10.2026. Auftrag: ausschließlich Scotland Yard visuell implementieren; die anderen Spiele anschließend individuell planen. Ausgangspunkt: `bea4e0d`. Visuelle Paket-ID: `VIS-001`.
 
 Tatsächlicher Implementierungscommit des Piloten: **`ef6511d76f78689fc525a63f6e3637c3f14f1252`** auf `main`. Die folgende Planungsänderung dokumentiert den Pilotabschluss und implementiert kein weiteres Spiel.

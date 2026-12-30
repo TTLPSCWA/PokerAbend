@@ -2,6 +2,15 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.49.0 – 30. Dezember 2026
+
+- **Neuer Stadtplan für Scotland Yard:** Aure ist neu gezeichnet, mit rund 2.000 Häusern, Parks, Kais, Brücken und 14 Sehenswürdigkeiten. Stationen und Verbindungen sind dieselben.
+- **Linien besser zu unterscheiden:** Das gewählte Ticket tritt hervor. Taxi, Bus, U-Bahn und Fähre haben eigene Muster und sind auch ohne Farbe zu erkennen.
+- **Karte bedienen:** „Ganze Stadt“, Plus und Minus, Ziehen mit der Maus und zwei Finger auf dem Handy. Der Ausschnitt bleibt nach jedem Zug stehen. Am Zuganfang sind alle erlaubten Ziele zu sehen.
+- **Mr. X taucht auf:** Liegt die Station außerhalb des Ausschnitts, zeigt der Plan sie kurz und kehrt zurück.
+- **Besser lesbar:** Größere Schrift, das Ergebnis steht am Computer neben dem Plan statt darüber. Auf dem Tablet im Hochformat nutzt der Plan die ganze Breite.
+- **Gleich geblieben:** Regeln, Geheimhaltung, Tageszeiten, Fahrten und Klänge.
+
 ## 3.48.1 – 28. Dezember 2026
 
 - **Hilfen lösen kein Level mehr allein:** In gewerteten Leveln machst du den letzten Schritt selbst. „Feld auflösen“ wirkt in Sudoku und Nonogramm nur auf leere Felder und verrät nicht mehr, ob ein ausprobierter Eintrag stimmt. Kleine Nonogramme haben jetzt drei Hinweise, einer davon löst ein Feld auf. Im Training bleibt die Hilfe unbegrenzt.

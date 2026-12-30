@@ -6,7 +6,7 @@ Stand: 10.11.2026. Ein Paket wird erst nach ausdrücklicher Freigabe seiner ID g
 
 Mit den VIS-Paketen hat jedes Spiel ein eigenes Layout bekommen, mit den EXP-Paketen Klang und Bewegung. Stufe 3 macht das **Material** hochwertiger: Tische, Chips, Karten, Spielfiguren, Schiffe, Spielbretter. Anders als bei VIS und EXP dürfen dafür auch **freie Grafiken von außen** verwendet werden (z. B. Kenney, Quaternius), solange die Lizenz passt.
 
-Die IDs folgen den VIS-Nummern: **ART-002 gehört zu VIS-002 (Texas Hold'em)** usw. Spiele ohne eigenes ART-Paket bleiben unverändert. Weitere Pakete werden mit derselben Nummernlogik ergänzt, wenn sie gebraucht werden.
+Die IDs folgen den VIS-Nummern: **ART-002 gehört zu VIS-002 (Texas Hold'em)** usw. Spiele ohne eigenes ART-Paket bleiben unverändert. Scotland Yard hat kein ART-Paket: Der Stadtplan seit 3.49.0 läuft als Designrevision `VIS-001-R5` ([SCOTLAND_YARD_HERITAGE.md](SCOTLAND_YARD_HERITAGE.md)). Weitere Pakete werden mit derselben Nummernlogik ergänzt, wenn sie gebraucht werden.
 
 ## Leitplanken (gelten für jedes Paket)
 

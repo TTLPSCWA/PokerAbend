@@ -64,6 +64,10 @@ Stufe 3 steht in [docs/design/GAME_ART_ROADMAP.md](docs/design/GAME_ART_ROADMAP.
 
 Themenwelten folgen der separaten ART-W-Reihe in [THEME_WORLDS.md](docs/design/THEME_WORLDS.md) und der [ART-Roadmap](docs/design/GAME_ART_ROADMAP.md). Die Freigabe gilt je Paket-ID.
 
+## Qualitätsstandard für Gestaltung (SVQS)
+
+Jede neue Gestaltung und jede Revision eines Spiels folgt [SVQS](docs/design/SVQS.md) und dem [Anti-AI-Slop-Leitfaden](docs/design/ANTI_AI_SLOP.md): Briefing, Pflichtkriterien, Punkte mit Beleg, unabhängige Prüfung durch einen zweiten Agenten. Wer gestaltet hat, vergibt nicht die Endbewertung. Größere Neugestaltungen beginnen erst nach Auswahl einer Richtung durch den Nutzer. Revisionen stehen als `design_revisions` am bestehenden VIS-Paket, frühere Abnahmen bleiben. Werkzeuge: [DESIGN_SOFTWARE.md](docs/design/DESIGN_SOFTWARE.md).
+
 ## Design-Entwürfe (SVG)
 
 Grundregel in [docs/design/DESIGN_DRAFTS.md](docs/design/DESIGN_DRAFTS.md): Entwürfe als `docs/design/drafts/*.svg`, Export als PNG (doppelte Breite) und PDF (Vektor) mit `npm run export:design` nach `docs/design/drafts/export/`. Vor dem Speichern jeden Entwurf auf fremde Marken und geschützte Figuren prüfen und Treffer melden; Grafiken mit Herkunft in [docs/design/ART_LICENSES.md](docs/design/ART_LICENSES.md). Ein Entwurf oder ein „ok“ ist keine Bauanweisung; Umsetzung in die Webseite nur nach Freigabe einer konkreten ID (z. B. ART-044).

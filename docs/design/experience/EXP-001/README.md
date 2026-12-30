@@ -2,6 +2,8 @@
 
 Implementierung: `b50d72a77e9b23c0dd2ae907e16fe9d1006d4935`, 10.11.2026.
 
+Seit Version 3.49.0 laufen dieselben Bewegungen und Klänge auf dem neuen Stadtplan ([SCOTLAND_YARD_HERITAGE.md](../../SCOTLAND_YARD_HERITAGE.md)). Die Tabelle beschreibt den Stand vom November.
+
 ## Umgesetzt
 
 | Bereich | Umsetzung |

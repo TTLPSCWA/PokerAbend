@@ -6,7 +6,8 @@ import { EventEmitter } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
 import { i18nContext } from './i18n-harness.js';
 import { backlogKitFor, i18nFor, kitStub } from './helpers/client-helpers.js';
-import { curve } from '../public/games/scotland-yard/experience.js';
+import { journey } from '../public/games/scotland-yard/experience.js';
+import { CITY } from '../games/scotland-yard/map.js';
 import { t as pair, spriteCache } from '../public/games/experience-common.js';
 
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -125,13 +126,17 @@ test('Scotland Yard: Figuren fahren auf der gezeichneten Linie jedes Verkehrsmit
   const context = i18nContext({ esc: String, kitGame: () => kitStub() });
   context.BacklogKit = backlogKitFor(context);
   vm.runInContext(read('public/games/scotland-yard/scotland-yard.js'), context);
-  const { OFFSET, route } = context.ScotlandYardMap;
-  assert.deepEqual(Object.keys(OFFSET).sort(), ['bus', 'ferry', 'taxi', 'underground']);
-  for (const mode of Object.keys(OFFSET)) for (const [a, b] of [[1, 2], [9, 30], [49, 7]]) {
-    const [ax, ay, cx, cy, bx, by] = route({ a, b, mode }).match(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g).map(Number);
-    const from = { x: ax, y: ay }, to = { x: bx, y: by }, middle = curve(from, to, OFFSET[mode], 2)[1];
-    assert.ok(Math.abs(middle.x - (ax + 2 * cx + bx) / 4) < 1e-6 && Math.abs(middle.y - (ay + 2 * cy + by) / 4) < 1e-6, `${mode} ${a}–${b}`);
+  const { point, track, side } = context.ScotlandYardMap, near = (p, q, text) => assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6, text), length = (l) => l.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0);
+  for (const e of CITY.edges) {
+    const name = `${e.mode} ${e.a}–${e.b}`, there = track(e, e.a), back = track(e, e.b), straight = Math.hypot(point(e.a)[0] - point(e.b)[0], point(e.a)[1] - point(e.b)[1]);
+    near(there[0], point(e.a), name); near(there.at(-1), point(e.b), name); near(back[0], point(e.b), name); near(back.at(-1), point(e.a), name);
+    assert.ok(length(there) >= straight - 1e-6 && length(there) < straight * 1.7, `${name}: Bogen ohne Schleife`);
+    // Die Animation beginnt neben der alten Station, endet ohne Versatz am Ziel und läuft gleichmäßig.
+    const frames = journey(there, 0.5, [7, -3]), first = frames[0], last = frames.at(-1);
+    near([first.x, first.y], [(there[0][0] - there.at(-1)[0]) / 2 + 7, (there[0][1] - there.at(-1)[1]) / 2 - 3], name); near([last.x, last.y], [0, 0], name);
+    assert.equal(first.offset, 0); assert.equal(last.offset, 1); assert.ok(frames.every((p, i) => !i || p.offset > frames[i - 1].offset), name);
   }
+  for (const { id } of CITY.nodes) assert.ok(Math.abs(Math.hypot(...side(id)) - 1) < 1e-9);
 });
 
 // Die Vorschau im Browser rechnet dieselbe Wertung wie der Server noch einmal, damit sie ohne Rückfrage reagiert. Beide müssen gleich bleiben.

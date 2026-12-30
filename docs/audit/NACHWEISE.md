@@ -1054,3 +1054,19 @@ Die vier neuen Regressionen scheiterten am Vorgänger in den vorgesehenen Zustä
 **Ohne Befund:** Ereignishörer hängen alle an einem Abbruchsignal. Zeitgeber, Animationen und Größenbeobachter enden beim Verlassen. Der größte Spielstand hat 67.601 von erlaubten 250.000 Zeichen. Die Suche nach einem Minenfeld ohne Raten dauert höchstens 0,5 Sekunden.
 
 **SEC-SOCKET-01.** Lauf #414 gilt als Ersatznachweis. `server/socket-access.js` und `test/ui/sec-socket-01.spec.js` sind seit der geprüften Fassung bytegleich. Die ursprüngliche Testdatei mit ihren elf Fällen besteht unverändert gegen den heutigen Code, die umgebaute ebenfalls. Alle 41 Zusicherungen sind erhalten, eine kam dazu. Lauf #284 bleibt als roter Lauf dokumentiert, der Mau-Mau-Fehler daraus bleibt ein eigener offener Punkt.
+
+## SCOTLAND-YARD-DESIGN-FINAL-01 · Neuer Stadtplan (3.49.0)
+
+**Umfang.** Oberfläche, Karte und Bewegungen von Scotland Yard. Regeln, Serverdaten, Bots und Rechte sind unverändert: kein Unterschied in `games/scotland-yard/room.js`, `map.js`, `server/` und `public/games/kit.js`. Gestaltung und Messwerte: [SCOTLAND_YARD_HERITAGE.md](../design/SCOTLAND_YARD_HERITAGE.md).
+
+**Geheimhaltung.** Eine zweite Claude-Instanz hat Serversicht und erzeugtes HTML bei verschiedener geheimer Lage verglichen, für Detektive und Zuschauende. In fünf Läufen mit zusammen 57.116 Vergleichen gab es keinen Unterschied. Ein verdeckter Zug bewegt den Ausschnitt nicht (`test/ui/scotland-map.spec.js`).
+
+**Bei der Prüfung gefunden und vor der Veröffentlichung behoben:**
+
+- **Tastatur nach dem Ziehen.** Wer den Plan mit der Maus gezogen hatte, konnte danach mit Enter keine Station mehr wählen. Regressionstest vorhanden.
+- **Gleiche Figuren.** Zwei Personen mit gleichem Anfangsbuchstaben waren nur an der Farbe zu unterscheiden. Regressionstest vorhanden.
+- **Sichtung außerhalb des Ausschnitts.** Sie war am Handy nicht zu sehen. Der Plan zeigt sie jetzt kurz. Wer dabei selbst rollt, behält seinen Ausschnitt.
+- **Reiseverlauf.** Nach dem Drehen oder Verkleinern des Fensters folgte er nicht mehr dem letzten Zug. Regressionstest vorhanden.
+- **Ergebnis über dem Plan.** Zwischen 801 und 895 Pixeln Breite verdeckte es den Fundort. Regressionstest für fünf Breiten vorhanden.
+
+**Altbestand, unverändert:** Verlässt ein Detektiv die Partie, rücken die Nummern der übrigen nach.

@@ -123,10 +123,12 @@ Diese Reihenfolge gilt erst nach separater Gameplay-Freigabe und tatsächlicher 
 <a id="vis-001"></a>
 ### VIS-001 – Scotland Yard
 
+**Revision VIS-001-R5 (30.12.2026, Version 3.49.0):** „G – Aure: Heritage“ ist gewählt und eingebaut, siehe [SCOTLAND_YARD_HERITAGE.md](SCOTLAND_YARD_HERITAGE.md). Das Dokument fasst auch die Entwurfsrunden R2 bis R4 zusammen. Der Abschluss unten beschreibt den Piloten vom 31.10.2026 und bleibt gültig.
+
 - **Spiel-ID/Kategorie:** `scotland-yard` / Brettspiele.
 - **Implementierung / Design:** playable / **done**.
 - **Priorität / Aufwand:** P0; 0–0 h; individuell aufwendiges Spielfeld.
-- **Frontend:** [public/games/scotland-yard/city-board.svg](../../public/games/scotland-yard/city-board.svg), [public/games/scotland-yard/scotland-yard.css](../../public/games/scotland-yard/scotland-yard.css), [public/games/scotland-yard/scotland-yard.js](../../public/games/scotland-yard/scotland-yard.js)
+- **Frontend:** [public/games/scotland-yard/city-map.svg](../../public/games/scotland-yard/city-map.svg), [public/games/scotland-yard/scotland-yard.css](../../public/games/scotland-yard/scotland-yard.css), [public/games/scotland-yard/scotland-yard.js](../../public/games/scotland-yard/scotland-yard.js)
 - **Gemeinsame Komponenten:** [public/core.js](../../public/core.js), [public/game-design.js](../../public/game-design.js), [public/game-design.css](../../public/game-design.css), [public/ui-theme.css](../../public/ui-theme.css), [public/style.css](../../public/style.css), [public/games/kit.js](../../public/games/kit.js)
 - **Aktueller Stand:** Geprüfter Pilot mit eigener Stadt Aure, Ermittlungsakte, persönlichen Markern und Fahrkarten.
 - **Optische Verbesserungsziele:** Die frühere Rasterkarte und leere Lobby wurden im Pilotauftrag ersetzt; Karte bleibt für lesbare Ziele bewusst verschiebbar.

@@ -1,18 +1,17 @@
 // EXP-001: Darstellungshilfen leiten alles aus bestätigten Zuständen ab und verraten nichts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import experience, { daytime, curve, trips, line, arrested } from '../public/games/scotland-yard/experience.js';
+import experience, { daytime, journey, trips, line, arrested } from '../public/games/scotland-yard/experience.js';
 import { loadPalette } from '../public/sound/engine.js';
 
 test('EXP-001: Tageszeit wechselt alle sechs Züge', () => {
   assert.deepEqual([0, 5, 6, 11, 12, 17, 18, 23, 24].map(daytime), ['tag', 'tag', 'daemmerung', 'daemmerung', 'nacht', 'nacht', 'morgen', 'morgen', 'tag']);
   assert.equal(daytime(undefined), 'tag');
 });
-test('EXP-001: Kurve beginnt und endet an den Haltestellen und biegt zur Linienseite aus', () => {
-  const points = curve({ x: 0, y: 0 }, { x: 100, y: 0 }, 20, 4);
-  assert.equal(points.length, 5); assert.deepEqual(points[0], { x: 0, y: 0 }); assert.deepEqual(points.at(-1), { x: 100, y: 0 });
-  assert.equal(points[2].x, 50); assert.equal(points[2].y, 10);
-  assert.deepEqual(curve({ x: 5, y: 5 }, { x: 5, y: 5 }, 9, 2).at(-1), { x: 5, y: 5 });
+test('EXP-001: Fahrt folgt den Punkten der Linie, endet am Ziel und hält auch ohne Strecke stand', () => {
+  const frames = journey([[0, 0], [30, 40], [30, 90]], 2);
+  assert.deepEqual(frames, [{ x: -60, y: -180, offset: 0 }, { x: 0, y: -100, offset: 0.5 }, { x: 0, y: 0, offset: 1 }]);
+  assert.deepEqual(journey([[5, 5], [5, 5]]).at(-1), { x: 0, y: 0, offset: 0 });
 });
 test('EXP-001: Fahrten der Detektive samt Ticket aus zwei Zuständen', () => {
   const before = [{ id: 'a', station: 3, tickets: { taxi: 10, bus: 8, underground: 4 } }, { id: 'b', station: 9, tickets: { taxi: 10, bus: 8, underground: 4 } }];

@@ -171,3 +171,13 @@ Die originalen Download-Prüfsummen und Lizenzbelege sind zusätzlich pro Datei 
 | `public/assets/3d/quality/wool-arm.webp` | [ambientCG](https://ambientcg.com/view?id=Fabric034) | [CC0-1.0](https://docs.ambientcg.com/license/) | Resampled roughness to 512 px, used full AO and zero metal, packed RGB and encoded WebP. | 69116 | `8d75b3b9efc48710ef6f4bc03839378e25a602c0d7bc932bfed74a6aba137459` |
 | `public/assets/3d/quality/kniffel-tray.glb` | [Innerscene Corp](https://www.innerscene.com/tools/library/3d-parts/tray-with-objects-original-interior-decor-2875e6b0) | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Extracted walnut rim and floor, removed staging objects, centered floor at Y=0 and kept authored walnut texture. | 227040 | `747bc4c81d7f37ffebcd4b1e083b054c401b2e1b6d3a427e2251e99817e5419a` |
 | `public/assets/3d/quality/kniffel-die.glb` | [Innerscene Corp](https://www.innerscene.com/tools/library/3d-parts/dice-set-130faaef) | [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Extracted, centered and resized 0.8-unit ivory die. Preserved atlas and normal detail; aligned all six pip faces to server-result orientation. | 81628 | `55c38bd727f52fdc172a4682700695b8f0ed1b2a4d6003f96ca08a931f9e682f` |
+
+## Scotland Yard, Stadtplan „Aure: Heritage“ (VIS-001-R5)
+
+Kein Bild stammt aus einem Bildmodell. Der Plan nutzt keine Grafik, keinen Stadtplan und keine Figur eines anderen Spiels.
+
+| Datei | Herkunft | Lizenz |
+|---|---|---|
+| `public/games/scotland-yard/city-map.svg` | Eigene Vektorzeichnung, erzeugt mit `node scripts/scotland-map/bauen.mjs`. Ersetzt die eigene Zeichnung `city-board.svg` | wie das Projekt |
+| Hüte, Stationen, Linien und Lobbyplan in `scotland-yard.js`, Spielzeichen `cityHunt()` in `games/art-kit.js` | Eigene Zeichnung | wie das Projekt |
+| `public/fonts/source-serif-4.woff2` | Google Fonts, The Source Serif 4 Project Authors, Teilmenge | SIL OFL 1.1, Text in `source-serif-4-OFL.txt` |

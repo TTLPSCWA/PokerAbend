@@ -834,14 +834,14 @@
       "existing_visual_work": {
         "level": "pilot_redesign_verified",
         "evidence": [
-          "public/games/scotland-yard/city-board.svg",
+          "public/games/scotland-yard/city-map.svg",
           "public/games/scotland-yard/scotland-yard.css",
           "public/games/scotland-yard/scotland-yard.js"
         ],
         "assessment": "Dieser neue Pilotstandard ist geprüft abgeschlossen."
       },
       "current_frontend_files": [
-        "public/games/scotland-yard/city-board.svg",
+        "public/games/scotland-yard/city-map.svg",
         "public/games/scotland-yard/scotland-yard.css",
         "public/games/scotland-yard/scotland-yard.js"
       ],
@@ -972,7 +972,75 @@
         "ef6511d76f78689fc525a63f6e3637c3f14f1252"
       ],
       "implementation_commit": "ef6511d76f78689fc525a63f6e3637c3f14f1252",
-      "completed_at": "2026-10-31"
+      "completed_at": "2026-10-31",
+      "design_revisions": [
+        {
+          "id": "VIS-001-R2",
+          "order": "GAME-DESIGN-MASTERPLAN-01",
+          "status": "superseded",
+          "created_at": "2026-12-30",
+          "document": "docs/design/SCOTLAND_YARD_HERITAGE.md",
+          "preview": null,
+          "directions": [
+            "A Nachtschicht",
+            "B Fahndungssache Aure",
+            "C Leitstelle"
+          ],
+          "selected_direction": null,
+          "independent_review": null,
+          "implementation_commit": null,
+          "note": "Entwürfe ohne Umsetzungsfreigabe. Der Abschluss des Piloten VIS-001 bleibt unverändert gültig. Keine Richtung gewählt, weiter mit VIS-001-R3. Entwurfsdateien nach der Umsetzung gelöscht."
+        },
+        {
+          "id": "VIS-001-R3",
+          "order": "SCOTLAND-YARD-DESIGN-R3",
+          "status": "superseded",
+          "created_at": "2026-12-30",
+          "document": "docs/design/SCOTLAND_YARD_HERITAGE.md",
+          "preview": null,
+          "directions": [
+            "D Aure: Remastered",
+            "E Aure: Blaue Stunde",
+            "F Aure: Stadtatlas"
+          ],
+          "selected_direction": null,
+          "independent_review": null,
+          "implementation_commit": null,
+          "note": "Weiterentwicklung der produktiven Karte. Elemente gewählt: Karte, Stationen und Parks aus F, Figuren aus D, Spielansicht wie heute. Weiter mit VIS-001-R4. Entwurfsdateien nach der Umsetzung gelöscht."
+        },
+        {
+          "id": "VIS-001-R4",
+          "order": "SCOTLAND-YARD-DESIGN-R4",
+          "status": "selected",
+          "created_at": "2026-12-30",
+          "document": "docs/design/SCOTLAND_YARD_HERITAGE.md",
+          "preview": null,
+          "directions": [
+            "G Aure: Heritage",
+            "H Aure: Living City",
+            "I Aure: Grand Atlas"
+          ],
+          "selected_direction": "G Aure: Heritage",
+          "independent_review": null,
+          "implementation_commit": null,
+          "note": "Mischvarianten aus den gewählten Elementen, mit CITY-INTEGRATION-01. G ist gewählt und mit VIS-001-R5 eingebaut. Entwurfsdateien nach der Umsetzung gelöscht."
+        },
+        {
+          "id": "VIS-001-R5",
+          "order": "SCOTLAND-YARD-DESIGN-FINAL-01",
+          "status": "implemented",
+          "created_at": "2026-12-30",
+          "document": "docs/design/SCOTLAND_YARD_HERITAGE.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "G Aure: Heritage",
+          "independent_review": "Zweite Claude-Instanz, vier Durchgänge, 79 von 100 Punkten, Stufe 3, Pflichtkriterien P1 bis P9 erfüllt",
+          "implementation_commit": null,
+          "release_version": "3.49.0",
+          "screenshots": ["docs/design/screenshots/scotland-yard/heritage-vorher-lobby.webp", "docs/design/screenshots/scotland-yard/heritage-lobby.webp", "docs/design/screenshots/scotland-yard/heritage-vorher-plan.webp", "docs/design/screenshots/scotland-yard/heritage-plan.webp", "docs/design/screenshots/scotland-yard/heritage-vorher-handy.webp", "docs/design/screenshots/scotland-yard/heritage-handy.webp"],
+          "note": "Umsetzung im produktiven Client. Eigener Eintrag, der Abschluss des Piloten VIS-001 bleibt unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-002",

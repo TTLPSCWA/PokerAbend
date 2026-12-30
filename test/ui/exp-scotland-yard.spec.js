@@ -80,7 +80,7 @@ test('EXP-001: Auftauchen im Nebel und Festnahme mit Handschellen und Stempel', 
     expect(await arrestScene(page)).toBe(true);
     await expect(page.locator('.sy-map')).toHaveAttribute('data-xp', 'festnahme');
     await expectSound(page, 'cuffs'); await expectSound(page, 'stamp'); await expectSound(page, 'highlight');
-    await expect(page.locator('.xp-plaque.xp-sy-stamp')).toContainText('GEFASST');
+    await expect(page.locator('.xp-plaque.xp-sy-stamp')).toContainText('Gefasst');
     const arrestAnimations = (await animations(page)).filter(animation => animation.target.includes('sy-piece'));
     expect(arrestAnimations.some(animation => animation.duration === 2000)).toBe(true);
     expectOnlyTransformOpacity(await animations(page));
