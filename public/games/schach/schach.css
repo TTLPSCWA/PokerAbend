@@ -8,6 +8,11 @@
 /* Das ganze Brett ist ohne Scrollen zu sehen (--board-space aus game-design.js). Am Handy hochkant zählt die volle Breite, kleiner als 40 px werden Felder sonst nur im flachen Querformat. */
 @media(min-width:751px),(orientation:landscape){.ch-table{width:min(100%,max(336px,var(--board-space,560px)));justify-self:end;margin-inline:auto 0}}
 @media(max-height:560px) and (orientation:landscape){.ch-table{width:min(100%,var(--board-space,560px));justify-self:center;align-self:center;margin-inline:0}.ch-board{border-width:4px}.ch-clocks{margin-bottom:4px}.ch-clock{font-size:15px;min-width:80px;padding:2px 10px}.ch-note{display:none}}
+/* Uhrenzeile: Das Brett ist je nach Fensterhöhe schmal, deshalb zählt hier die Breite der Zeile und nicht die des Fensters. Steht nach den Regeln für Fensterhöhen, damit sie gewinnt. */
+.ch-clocks{container-type:inline-size}.ch-clock{flex:none}.ch-side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:460px){.ch-side{gap:6px}.ch-clock{min-width:calc(5ch + 20px);padding-inline:8px}}
+@media(min-width:751px) and (min-height:561px){@container (max-width:400px){.ch-clock{font-size:20px}}}
+@container (max-width:300px){.ch-side i{display:none}.ch-clock{min-width:calc(5ch + 16px);padding-inline:6px}}
 @media(prefers-reduced-motion:reduce){.ch-piece{filter:none}}
 
 /* Ohne gewählte Themenwelt: Holzbrett im Lampenlicht des Cafés, das Protokoll ist ein Blatt Papier daneben. */

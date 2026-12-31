@@ -52,7 +52,7 @@
 .st-step b { text-align: center; }
 .st-steps2 { display: grid; gap: 4px; margin-bottom: 8px; }
 .st-ans { padding: 6px 10px; border-radius: 99px; border: 1px solid #ffffff33; font-size: 13px; }
-.st-ans.decline { opacity: .6; }
+.st-ans.decline { border-style: dashed; color: #d8cfba; }
 .st-devs li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 @media (max-width: 900px) { .st-two { grid-template-columns: minmax(0, 1fr); } }
 

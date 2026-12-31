@@ -117,7 +117,7 @@ Vorher (3.49.0):
 - Neues Banner: Vier Farbströme aus eigenen Zahlenkarten wirbeln im Kreis um einen Ablagestapel, eine Farbwahlkarte fällt gerade darauf.
 - **Umgesetzt:** Zahl und Farbe der Ablage mit der Hand vergleichen. Der Farbhinweis nennt auch den Farbnamen, die Ablage zeigt die Zahl. Ort: Dunkelgrüner Kartentisch mit weich aufgehellter Mitte, goldenen Linien und vier kräftigen Kartenfarben.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 42 von 60 (7 von 19 Kriterien nicht geprüft). Der bunte Kreis lässt die Farbwahlkarte auch im Quadrat stehen. Die eigene Lobby zeigt den Kartenfächer. Die Partie hebt am Handy eine gelbe Sieben und die spielbare Sechs hervor.
-- Danach behoben: feinschliff: farbenchaos.js:6 verwendet in der Lobby einen Werbesatz. .cw-table-head beansprucht Platz bei nur 53 % Spielfläche am Desktop.
+- Danach behoben: feinschliff: farbenchaos.js:6 verwendet in der Lobby einen Werbesatz. .cw-table-head beansprucht Platz bei nur 53 % Spielfläche am Desktop.; stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus ging auf spielbaren und gewählten Karten im vorhandenen Rahmen unter. → Weißer Rahmen mit dunklem Saum.
 - Bewusst so belassen: stört: Bei 390 px trifft man die rechte Wechselkarte in .kg-hand zunächst nur auf 40 px Breite. → Die angeschnittene Karte zeigt, dass die Hand sich schieben lässt; 40 px bleiben treffbar.
 - Noch offen: nichts
 
@@ -141,7 +141,7 @@ Vorher (3.49.0):
 - Neues Banner: Zehn Steine als ansteigender Weg, auf dem dritten Stein liegen zwei ausgelegte Kartensätze, dahinter die noch leeren Stufen.
 - **Umgesetzt:** Zwei Drillinge zusammenstellen. Getrennte Gruppenplätze und eine Leiste mit zehn Punkten zeigen die Aufgabe und den Fortschritt. Ort: Petrolfarbene Ablage mit hellen Kartenkanten, warm beleuchteter Fortschrittsmarke und dunklen Feldern für Gruppen.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 36 von 60 (7 von 19 Kriterien nicht geprüft). Das Banner verbindet die Figur auf dem zweiten Stein mit Drilling und Folge. In der Partie steht Phase eins oben, die erste Gruppe darunter. Mobil liegt die zweite Gruppe außerhalb des ersten Ausschnitts.
-- Danach behoben: feinschliff: karten-poker.mjs:123 trennt die hinteren Stufen bei 56 px kaum. zehnetappen.js:112 verwendet einen Doppelslogan in der Lobby.; stört: .ze-hand zeigt bei 390 px nur sechs vollständige Karten und 24 px der blauen Fünf. .ze-slots zeigt zunächst nur die erste Gruppe. → Die Karten liegen in zwei Reihen und sind alle ganz zu sehen. Die zweite Gruppe steht weiter unter der ersten.
+- Danach behoben: feinschliff: karten-poker.mjs:123 trennt die hinteren Stufen bei 56 px kaum. zehnetappen.js:112 verwendet einen Doppelslogan in der Lobby.; stört: .ze-hand zeigt bei 390 px nur sechs vollständige Karten und 24 px der blauen Fünf. .ze-slots zeigt zunächst nur die erste Gruppe. → Die Karten liegen in zwei Reihen und sind alle ganz zu sehen. Die zweite Gruppe steht weiter unter der ersten.; stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus ging auf gewählten Karten im vorhandenen Rahmen unter. → Weißer Rahmen mit dunklem Saum.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -165,7 +165,7 @@ Vorher (3.49.0):
 - Neues Banner: Vier Kartentürme wachsen unterschiedlich hoch von 1 Richtung 12, am höchsten legt eine Hand die Sternkarte an.
 - **Umgesetzt:** Vom eigenen Stapel auf vier gemeinsame Reihen aufbauen. Jede Reihe zeigt die nächste Zahl, der Zielstapel steht neben den Ablagen. Ort: Helles Papier auf dunkelblauer Unterlage mit einem schwach beleuchteten eigenen Bereich und goldener Trennlinie.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 43 von 60 (7 von 19 Kriterien nicht geprüft). Die Hand im Banner greift zum Stern auf dem höchsten Stapel. Im Spiel brauchen alle vier Reihen eine Eins. Die fünf eigenen Karten sind im Hochformat vollständig zu sehen.
-- Danach behoben: feinschliff: stapelrennen.js:43 teilt den Lobbyspruch in zwei kurze Sätze. Die kleinen Indizes in .st-build-index konkurrieren mit der nächsten Zahl.
+- Danach behoben: feinschliff: stapelrennen.js:43 teilt den Lobbyspruch in zwei kurze Sätze. Die kleinen Indizes in .st-build-index konkurrieren mit der nächsten Zahl.; stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus ging auf gewählten Karten im vorhandenen Rahmen unter. → Weißer Rahmen mit dunklem Saum.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -261,7 +261,7 @@ Vorher (3.49.0):
 - Neues Banner: Vier Stühle in absteigender Größe um einen Clubtisch, vom Ledersessel bis zum Hocker, in der Mitte ein Paar Zweien auf einem Kartenstapel.
 - **Umgesetzt:** Gleiche Werte zusammen ausspielen und den zuletzt gelegten Satz überbieten. Die Staffelung der freien Rangplätze legt die Reihenfolge fest. Ort: Blaugrüner Clubtisch mit Holzrahmen, Sesseln an den Ecken und vier unterschiedlich hohen Stufen. Helle Kanten liegen oben.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 49 von 65 (6 von 19 Kriterien nicht geprüft). Die Sitztreppe des Banners kehrt als Rangtreppe wieder. Eine ausliegende Neun ersetzt den freien Platz und höhere Handkarten werden markiert. Am Handy füllen vier Ränge eine Zeile.
-- Danach behoben: feinschliff: karten-stich.mjs:83–86 lässt bei 56 px zwar die Stühle, aber kaum die Ränge der Karten erkennen.; stört: praesident.css:27 lässt von den beiden Dreien bei 390 px nur 25 und 26 px Trefferbreite.
+- Danach behoben: feinschliff: karten-stich.mjs:83–86 lässt bei 56 px zwar die Stühle, aber kaum die Ränge der Karten erkennen.; stört: praesident.css:27 lässt von den beiden Dreien bei 390 px nur 25 und 26 px Trefferbreite.; stört: Langzeit-QA #20 (3.50.1): Der Tastaturfokus auf spielbaren Karten war nicht zu sehen. → Eigener Rahmen; spielbar, gewählt, Maus und Tastatur unterscheiden sich auch ohne Farbe.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -711,7 +711,7 @@ Vorher (3.49.0):
 - Neues Banner: Sechs Würfel, drei Einsen herausgelegt, dahinter ein Holz-Zählbrett mit Steckstift kurz vor dem Ziel
 - **Umgesetzt:** Sechs Würfel auf dem Wurfbrett auswählen und riskierte von gesicherten Punkten unterscheiden. Ort: Holzdeck mit aufgewickeltem Seil, Kompass und Schatzkarte. Der gerahmte petrolfarbene Filz bleibt gleichmäßig dunkel.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 55 von 70 (5 von 19 Kriterien nicht geprüft). Drei Einsen sind vorn in der Kiste aufgereiht. Nach dem Wurf erscheinen sechs Würfel über den Fortschrittsbalken. Am Handy rücken die Punkte unter die Überschrift.
-- Danach behoben: feinschliff: zehntausend.css:22 zeigt Gruppenwerte mit 13 px.
+- Danach behoben: feinschliff: zehntausend.css:22 zeigt Gruppenwerte mit 13 px.; stört: Langzeit-QA #20 (3.50.1): „Auswahl punktet nicht ganz“ und „Niete“ hatten auf dem Tuch 3,62 statt 4,5 Kontrast. → 4,83.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -807,7 +807,7 @@ Vorher (3.49.0):
 - Neues Banner: Rote Angriffswürfel und blaue Schildwürfel prallen in der Mitte einer runden Sandarena aufeinander
 - **Umgesetzt:** Angriff und Verteidigung auf gegenüberliegenden Seiten würfeln und den Verlust an Herzen ablesen. Ort: Sandarena zwischen roten und blauen Bannern. Die hellen Steinkanten heben das Duell von den Rängen ab.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 62 von 75 (4 von 19 Kriterien nicht geprüft). Die Würfel prallen zwischen Schwert und Schild aufeinander. Nach dem Angriff bleiben Treffer und Block auf getrennten Seiten sichtbar. Im englischen Ergebnis ist die letzte Paarung noch erkennbar.
-- Danach behoben: stört: .wd-roster stapelt bei 390 px alle Lebensanzeigen untereinander. Die unteren Plätze liegen zunächst hinter den drei Angriffsknöpfen.
+- Danach behoben: stört: .wd-roster stapelt bei 390 px alle Lebensanzeigen untereinander. Die unteren Plätze liegen zunächst hinter den drei Angriffsknöpfen.; stört: Langzeit-QA #20 (3.50.1): Die abgedunkelte Zeile nahm „ausgeschieden“ den Kontrast (3,65). → 9,99, gestrichelter Rand statt Deckkraft. Auf schmalen Handys ragte der Text bis 71 px aus dem Schild. → Die Herzen stehen in eigener Zeile.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -1094,7 +1094,7 @@ Vorher (3.49.0):
 - Neues Banner: Lange Dominokette biegt sich über den Tisch, der Doppelsechser liegt quer, am offenen Ende wird gerade ein Stein angelegt
 - **Umgesetzt:** Passende Augen an einem der beiden Kettenenden anlegen. Die Hand trennt passende von gesperrten Steinen. Ort: Zinnoberrotes Tuch mit Blattmuster am Rand, Kaffeetasse und hellen Steinen. Harte Schatten legen die Steine auf das Tuch.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 57 von 75 (4 von 19 Kriterien nicht geprüft). Der Doppelstein liegt im Banner quer zur Kette. Die Ansichten zeigen die leere Mitte, eine gewachsene Kette mit Endwerten und die blockierte Schlusslage. Passende Handsteine sind hell hervorgehoben.
-- Danach behoben: Beschriftung „Vorrat“ mit genug Kontrast.; feinschliff: .dn-chain bleibt bei einer kurzen Kette sehr klein gegenüber der Statusleiste.
+- Danach behoben: Beschriftung „Vorrat“ mit genug Kontrast.; feinschliff: .dn-chain bleibt bei einer kurzen Kette sehr klein gegenüber der Statusleiste.; stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus änderte nur den Rahmenabstand. → Weißer Rahmen mit dunklem Saum.
 - Bewusst so belassen: stört: .ks-bubble zeigt in allen vier Desktopmessungen einen Breitenunterschied von 12 px. Die Meldung am rechten Platz auf Kürzung prüfen. → kein Fehler: Die 12 px gehören zum Pfeil der Sprechblase, der Text ist nicht gekürzt.
 - Noch offen: nichts
 
@@ -1166,7 +1166,7 @@ Vorher (3.49.0):
 - Neues Banner: Gefalteter Stadtplan von Aure mit Hutfigur am Fluss, drei Detektivfiguren rücken über die Linien an
 - **Umgesetzt:** Mit Fahrscheinen durch Aure fahren. Linienarten, Stationsnummern und Reiseverlauf trennen erlaubte Ziele von der öffentlichen Spur. Ort: Heller gedruckter Stadtplan im dunklen Holzrahmen auf nachtblauer Fläche. Zurückhaltende Schatten unter Papier und Figuren.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 61 von 65 (6 von 19 Kriterien nicht geprüft). Das Banner zeigt zwei Figuren an einem Linienknoten. Die Lobby öffnet den gefalteten Stadtplan. Im Spiel liegen Legende, markierte Ziele und Fahrscheine dicht an der Karte. Mobil bleibt der gewählte Kartenausschnitt zwischen Rolle und Tickets.
-- Danach behoben: nichts
+- Danach behoben: stört: Langzeit-QA #20 (3.50.1): Kurzform „Black“ blieb auf Deutsch englisch, „Underground“ schob die Ticketzahl aus dem Bild. → „Schwarz“ und „Metro“.
 - Bewusst so belassen: feinschliff: scotland-yard.js:175 enthält in der bestehenden Lobby das im Textleitfaden genannte dramatische Satzpaar. Änderung mit dem Erhalt der abgenommenen Fassung abgleichen. → Vom Projektinhaber abgenommene Fassung bleibt unverändert.
 - Noch offen: nichts
 
@@ -1262,7 +1262,7 @@ Vorher (3.49.0):
 - Neues Banner: Weißer Springer im Vordergrund greift den König hinter einer Bauernreihe an, Schachuhr am Rand
 - **Umgesetzt:** Figur und Zielfeld auf dem Koordinatenbrett auswählen. Die Uhren gehören zu den Seiten, das Partieprotokoll erlaubt den Rückblick. Ort: Kaffeetisch aus dunklem Holz mit einem warmen Lichtkreis über dem Brett. Tasse und Schachuhr stehen am Rand.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 49 von 65 (6 von 19 Kriterien nicht geprüft). Im Banner steht der helle Springer vor dem schwarzen König. Die Lobby übernimmt den Lichtkegel. Im Spiel stehen die Uhren über dem Brett, das Protokoll am Desktop daneben und auf dem Handy darunter.
-- Danach behoben: stört: .ch-cell sinkt in der mobilen Messreihe auf 42 × 42 px.; feinschliff: schach.js:20 beginnt die Lobby mit einem Werbesatz über die nächste gute Idee.; feinschliff: schach.css:4 setzt Koordinaten mobil in 11 px.
+- Danach behoben: stört: .ch-cell sinkt in der mobilen Messreihe auf 42 × 42 px.; feinschliff: schach.js:20 beginnt die Lobby mit einem Werbesatz über die nächste gute Idee.; feinschliff: schach.css:4 setzt Koordinaten mobil in 11 px.; stört: Langzeit-QA #20 (3.50.1): „Schwarz“ neben der Uhr war in drei Fenstergrößen verdeckt. → Uhrenzeile richtet sich nach ihrer eigenen Breite.
 - Bewusst so belassen: stört: .ch-ledger liegt bei 390 × 844 teilweise hinter der Aktionsleiste. Vom Protokoll sind vor dem Scrollen nur 25 px Trefferhöhe sichtbar. → Das Brett hat Vorrang und ist ganz zu sehen. Das Protokoll liegt darunter.
 - Noch offen: nichts
 
@@ -1286,7 +1286,7 @@ Vorher (3.49.0):
 - Neues Banner: Seekarte Meridia mit sechs Küsten, farbige Fahnen stoßen an einer Landenge zusammen, Würfel am Kartenrand
 - **Umgesetzt:** Truppen auf den Inseln von Meridia verteilen. Verbindungslinien verknüpfen die Gebiete, die Phasenleiste führt von der Verstärkung zum Angriff. Ort: Brauner Kartentisch mit Papierrollen, Fähnchen und Zirkel. Die Seekarte liegt in einem hellen Rahmen mit dunkler Unterkante.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 52 von 65 (6 von 19 Kriterien nicht geprüft). Im Banner stehen sich Fahnen an einer Landenge gegenüber. Das Spiel zeigt sechs Inselgruppen, Truppenzahlen und die Spielerliste rechts. Am Handy erscheinen Silberland und Eisenland mittig zwischen den Zoomtasten und der Verstärkungsauswahl.
-- Danach behoben: stört: .gk-chip erreicht mit weißem Quadrat auf Gelb nur 1,96 zu 1 und mit Raute auf Grün 2,58 zu 1.; stört: .gk-name bleibt auch im mobilen Zoomausschnitt sehr klein. Mehrere Gebietsnamen sind am Rand nur teilweise sichtbar.; feinschliff: gebietskampf.css:64–65 wiederholt die Ortsregeln.
+- Danach behoben: stört: .gk-chip erreicht mit weißem Quadrat auf Gelb nur 1,96 zu 1 und mit Raute auf Grün 2,58 zu 1.; stört: .gk-name bleibt auch im mobilen Zoomausschnitt sehr klein. Mehrere Gebietsnamen sind am Rand nur teilweise sichtbar.; feinschliff: gebietskampf.css:64–65 wiederholt die Ortsregeln.; stört: Nachprüfung zu 3.50.1: Die abgedunkelte Zeile nahm „ausgeschieden“ den Kontrast (3,82). → Ohne Deckkraft.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -1310,7 +1310,7 @@ Vorher (3.49.0):
 - Neues Banner: Insel Aurelia aus der Luft: Kornfeld, Wald und Lehmgrube, zwei Städte mit Straße, Handelsschiff am Steg
 - **Umgesetzt:** Siedlungen an den Knoten der Rohstoffinsel bauen. Zahlen und Punkte geben den Ertrag an, die eigenen Vorräte bleiben unten greifbar. Ort: Blaue See mit Segelboot, leuchtend hellen Sandufern und grünen Waldflächen. Beschattete Holztafeln rahmen die Aufbauschritte.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 50 von 65 (6 von 19 Kriterien nicht geprüft). Im Banner stehen zwei Städte zwischen Feldern und Wald. Im Spiel geht die Sechseckinsel in die See über. Die hervorgehobenen Bauplätze liegen an den Knoten. Auf dem Handy rücken die Zahlen eng an ihre Punkte.
-- Danach behoben: stört: .st-pchip erreicht auf Gelb nur 1,94 zu 1 und auf Grün 2,58 zu 1.; stört: staedtehandel.js:68 setzt .st-pips sehr nah unter die Ertragszahlen. Die Textbereiche überlappen bei 360, 390 und 1920 px. Im Handybild lassen sich die Ziffern noch lesen.; feinschliff: staedtehandel.css:69–70 wiederholt die Ortsregeln.
+- Danach behoben: stört: .st-pchip erreicht auf Gelb nur 1,94 zu 1 und auf Grün 2,58 zu 1.; stört: staedtehandel.js:68 setzt .st-pips sehr nah unter die Ertragszahlen. Die Textbereiche überlappen bei 360, 390 und 1920 px. Im Handybild lassen sich die Ziffern noch lesen.; feinschliff: staedtehandel.css:69–70 wiederholt die Ortsregeln.; stört: Nachprüfung zu 3.50.1: „Ablehnen“ war durch Deckkraft zu blass (3,93). → 5,97, gestrichelter Rand.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -1334,8 +1334,8 @@ Vorher (3.49.0):
 - Neues Banner: Steinplättchen mit Gang schiebt sich ins Labyrinth und öffnet den Weg zum Kelch, Figur mit Laterne wartet
 - **Umgesetzt:** Mit dem freien Plättchen einen Gang zum gesuchten Schatz öffnen. Auftragsbild, Fundmarke und Einschubpfeile verbinden Aufgabe und Weg. Ort: Graugrüner Steinboden mit Fackeln, Schlüssel und Kelch. An den erhabenen Mauern sind helle Oberkanten und dunkle Seiten erkennbar.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 45 von 65 (6 von 19 Kriterien nicht geprüft). Im Banner schiebt sich eine Platte zwischen Kelch und Figur. Im Quadrat verschwindet die Figur fast ganz. Am Handy sitzt die Karte mit dem Anker über den Gängen, das entsprechende Feld ist hell umrandet.
-- Danach behoben: feinschliff: labyrinth-brett.css:28–29 wiederholt die Ortsregeln.; stört: labyrinth-brett.css:13 lässt die Schatznummern mobil auf 8 px sinken. Die Ziffern liegen dicht an den Symbolen.; stört: .ml-scroll zeigt bei 390 × 844 weder die unteren noch die rechten Einschubpfeile ohne Verschieben.; feinschliff: labyrinth-brett.css:20 gibt dem Link für Grafiknachweise am Desktop nur 24 px Trefferhöhe.
-- Bewusst so belassen: feinschliff: scripts/banner/brett.mjs:279–284 schneidet die Figur im Quadrat ab. → gerendert geprüft: Die Liste zeigt 72 × 54 px (4:3) am Handy und 112 × 63 px am Computer, nie ein Quadrat. Das Motiv ist erkennbar.
+- Danach behoben: feinschliff: labyrinth-brett.css:28–29 wiederholt die Ortsregeln.; stört: labyrinth-brett.css:13 lässt die Schatznummern mobil auf 8 px sinken. Die Ziffern liegen dicht an den Symbolen.; stört: .ml-scroll zeigt bei 390 × 844 weder die unteren noch die rechten Einschubpfeile ohne Verschieben.; feinschliff: labyrinth-brett.css:20 gibt dem Link für Grafiknachweise am Desktop nur 24 px Trefferhöhe.; stört: Langzeit-QA #20 (3.50.1): Sechs Pfeile waren am Handy 43 statt 44 px breit. → 46 px.
+- Bewusst so belassen: feinschliff: scripts/banner/brett.mjs:279–284 schneidet die Figur im Quadrat ab. → gerendert geprüft: Die Liste zeigt 72 × 54 px (4:3) am Handy und 112 × 63 px am Computer, nie ein Quadrat. Das Motiv ist erkennbar.; stört: Beim ganzen Brett sind die Felder am Handy unter 44 px (390 px Breite: 43, 360 px: 39). „Große Felder“ schaltet um. → Bleibt, eine Änderung braucht eine eigene Entscheidung.
 - Noch offen: nichts
 
 ### Schatzinsel
@@ -1454,7 +1454,7 @@ Vorher (3.49.0):
 - Neues Banner: Zwei Mikrofone Kopf an Kopf im Lichtkegel vor Backsteinwand, unten liegen zwei linierte Karteikarten und eine Rose.
 - **Umgesetzt:** Zwei Antwortzettel ausfüllen und im Finale für die besten Pointen stimmen. Ort: Vor der roten Backsteinwand stehen zwei Mikrofone im Lichtkegel zwischen Vorhängen.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 59 von 70 (5 von 19 Kriterien nicht geprüft). Das Mikrofonpaar kehrt auf der Bühne wieder. Linierte Zettel markieren die aktive Aufgabe und tragen später die Beiträge zur Wahl. Am Handy stehen sie untereinander.
-- Danach behoben: feinschliff: .kp-act mit 11 px am Handyrand nur teilweise im Bild.
+- Danach behoben: feinschliff: .kp-act mit 11 px am Handyrand nur teilweise im Bild.; stört: Langzeit-QA #20 (3.50.1): Leermeldung ohne Schild auf der Backsteinwand (4,07), Fokus der gewählten Aufgabe nicht zu sehen. → Eigenes Schild (15,89), weißer Rahmen.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -1478,7 +1478,7 @@ Vorher (3.49.0):
 - Neues Banner: Schale mit gefalteten Zetteln auf rundem Tisch, eine Hand hält einen versiegelten Zettel, ringsum leere Stühle im Lampenlicht.
 - **Umgesetzt:** Eine Antwort anonym in die Schale legen und später den Verfasser am Tisch erraten. Ort: Der runde Holztisch mit blauen Stühlen, Kaffee und Siegelbriefen wirft Schatten nach rechts unten.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 60 von 70 (5 von 19 Kriterien nicht geprüft). Der Umschlag aus dem Banner wird zum Frageblatt. Die anonyme Antwort erscheint später über den Tasten zur Personenwahl. Am Handy fehlen die äußeren Stühle.
-- Danach behoben: feinschliff: .kp-act am rechten Rand der schmalen Spielerleiste angeschnitten.; Hinweis „Noch nicht geantwortet“ mit genug Kontrast.
+- Danach behoben: feinschliff: .kp-act am rechten Rand der schmalen Spielerleiste angeschnitten.; Hinweis „Noch nicht geantwortet“ mit genug Kontrast.; stört: Nachprüfung zu 3.50.1: „Antwort abgegeben“ und die eigene Antwort hatten zu wenig Kontrast (3,69 und 3,39). → 12,57 und 4,94.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -1670,7 +1670,7 @@ Vorher (3.49.0):
 - Neues Banner: Kette aus drei Umschlägen: aus dem ersten ragt eine Katzenkritzelei, die im letzten zur Kartoffel mit Schnurrhaaren geworden ist.
 - **Umgesetzt:** Eine Kette aus Texten und Zeichnungen als Reihe kleiner Briefe verfolgen. Ort: Hellblaue Umschläge mit rotem Stempel am grünen Schalter vor einem hölzernen Sortierregal. Die Schatten fallen nach rechts unten.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 57 von 70 (5 von 19 Kriterien nicht geprüft). Auf dem Banner ändert sich die Katze von Brief zu Brief. Im Spiel sind Schrittzahl und aktueller Umschlag auf der Postsendung markiert.
-- Danach behoben: feinschliff: .kp-txt small bleibt unter 14 px.
+- Danach behoben: feinschliff: .kp-txt small bleibt unter 14 px.; stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Fokus auf der gewählten Farbe nicht zu sehen. → Weißer Rahmen mit dunklem Saum.
 - Bewusst so belassen: feinschliff: scripts/banner/party-a.mjs:76 Im Quadrat fehlt die Verwandlung auf den äußeren Briefen. → gerendert geprüft: Die Liste zeigt 72 × 54 px (4:3) am Handy und 112 × 63 px am Computer, nie ein Quadrat. Das Motiv ist erkennbar.
 - Noch offen: nichts
 
@@ -1694,7 +1694,7 @@ Vorher (3.49.0):
 - Neues Banner: Gerahmte Krakelzeichnung eines Kopfhörers an heller Galeriewand, darunter drei leere Messingschilder zur Auswahl.
 - **Umgesetzt:** Ein Wort vom Museumsschild ablesen und es im Rahmen als Bild für die Gruppe zeichnen. Ort: Heller Lichtkegel an der Galeriewand, Goldschilder unter den Bildern und eine Vase auf dem Sockel.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 60 von 70 (5 von 19 Kriterien nicht geprüft). Das Kopfhörerbild im Banner hängt über drei Schildern. Die Aufgabe steht im Spiel über dem Zeichenrahmen. Mobil verteilen sich Farben und Werkzeuge auf zwei Zeilen.
-- Danach behoben: feinschliff: bildunterschrift.css:25 Der Hinweis unter dem Zeichenrahmen ist nur 13 px groß.
+- Danach behoben: feinschliff: bildunterschrift.css:25 Der Hinweis unter dem Zeichenrahmen ist nur 13 px groß.; stört: Nachprüfung zu 3.50.1: Namen in der Endrangliste kaum lesbar (1,07). → 14,56.; stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Fokus auf der gewählten Farbe nicht zu sehen. → Weißer Rahmen mit dunklem Saum.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -1742,7 +1742,7 @@ Vorher (3.49.0):
 - Neues Banner: Staffelei mit halb fertigem Spinnennetz, Holzpalette mit Farbklecksen davor, von rechts zeigen Hände begeistert darauf.
 - **Umgesetzt:** Den angehefteten Begriff lesen und auf der Staffelei live für die Mitspieler zeichnen. Ort: Tageslicht vom linken Fenster trifft auf die Holzstaffelei vor einer rosafarbenen Wand mit Farben und Pinseln.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 60 von 70 (5 von 19 Kriterien nicht geprüft). Das Boot im Banner ist halb gezeichnet. Dieselbe Staffelei trägt im Spiel den Begriff, die Palette und die weiße Zeichenfläche. Der Hinweis über automatisches Teilen steht unten.
-- Danach behoben: feinschliff: malen-raten.css:25 Der Hinweis zur Stiftführung hat 13 px.
+- Danach behoben: feinschliff: malen-raten.css:25 Der Hinweis zur Stiftführung hat 13 px.; stört: Nachprüfung zu 3.50.1: Namen in der Endrangliste kaum lesbar (1,04). → 14,98.; stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Fokus auf der gewählten Farbe nicht zu sehen. → Weißer Rahmen mit dunklem Saum.; stört: Nachprüfung zu 3.50.1: „… ist noch nicht richtig“ stand hell auf dem hellen Zettel (1,22). → Dunkle Schrift.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -2504,7 +2504,7 @@ Vorher (3.49.0):
 - Neues Banner: Bleistift trägt in ein halb gelöstes Raster auf festem Papier eine Ziffer ein, daneben Radiergummi und Späne
 - **Umgesetzt:** Eine leere Zelle auswählen und über die Zifferntasten ergänzen. Randlinien gliedern die neun Blöcke. Ort: Hellblaues Papier auf nachtblauer Fläche mit kräftigen Linien. Die gleichmäßige Beleuchtung lässt Ziffern und Markierung hervortreten.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 53 von 65 (6 von 19 Kriterien nicht geprüft). Die Bleistiftspitze weist auf die blaue Zwei im Kreuz. Beim Start zeigt eine blaue Umrandung die freie Stelle an. Auf dem Handy steht das Tastenfeld unter dem Raster.
-- Danach behoben: feinschliff: logic.css:104 setzt Restzahlen der Tasten auf 12 px.
+- Danach behoben: feinschliff: logic.css:104 setzt Restzahlen der Tasten auf 12 px.; stört: Langzeit-QA #20 (3.50.1): Kompakte Felder ohne Untergrenze (320 px: 32 px). → Mindestens 35 px, darunter beginnt die große Ansicht mit 44 px.
 - Bewusst so belassen: stört: .solo-logic.fit .sdk-grid hat bei 390 px in der Gesamtansicht Felder von 36 × 36 px. Die Ansicht lässt sich umschalten. → Randabstand verkleinert, die Felder sind größer. Neun Spalten erreichen am Handy keine 44 px, der Umschalter bleibt.
 - Noch offen: nichts
 
@@ -2528,7 +2528,7 @@ Vorher (3.49.0):
 - Neues Banner: Kupfertürme auf grüner Wiese feuern auf eine Reihe Kriecher, die aus einem violetten Portal zur kleinen Burg zieht
 - **Umgesetzt:** Türme zwischen Portal und Burg platzieren, bevor die nächste Welle dem gepunkteten Weg folgt. Ort: Die Kupferwiesen sind von oben zu sehen. Hellgrüne Felder und die Schatten grauer Felsen begrenzen den Weg vom violetten Portal.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 51 von 65 (6 von 19 Kriterien nicht geprüft). Banner und Kartenvorschau verbinden Portal, Felsen und die kleine Burg. Am Handy endet der sichtbare Kartenteil vor der Burg und die Turmauswahl nach dem vierten Eintrag.
-- Danach behoben: nichts
+- Danach behoben: stört: Langzeit-QA #20 (3.50.1): Levelkarten ragten bei 320 px über den Rand. → Der Name hat eine eigene Zeile.
 - Bewusst so belassen: stört: .ww-scroll schneidet bei 390 px die achte sichtbare Spalte auf 24 px an. Der Zielpunkt erfordert Verschieben. → Umschalter „Große Felder“ zeigt die ganze Wiese.; feinschliff: .ww-towers zeigt den nächsten Turm am rechten Rand nur angedeutet. → Der angeschnittene Turm zeigt, dass die Reihe sich schieben lässt.
 - Noch offen: nichts
 
@@ -2672,7 +2672,7 @@ Vorher (3.49.0):
 - Neues Banner: Lagerarbeiter mit blauer Mütze stemmt sich gegen eine Holzkiste, vor ihm der Zielring, eine zweite Kiste steht in der Ecke fest
 - **Umgesetzt:** Den Hafenarbeiter hinter die Kiste führen und sie auf das rot markierte Ziel schieben. Ort: Blaugraue Wellblechwände umgeben den sandfarbenen Speicherboden. Der Schatten unter der Kiste hebt sie vom Raster ab.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 57 von 65 (6 von 19 Kriterien nicht geprüft). Der Arbeiter im orangefarbenen Hemd schiebt die Kiste im Banner. In der ersten Halle liegen Kiste und Ziel übereinander. Die Pfeiltasten sitzen auf dem Handy direkt darunter.
-- Danach behoben: feinschliff: .sp-metrics verteilt Schübe, Schritte und Zielanzahl auf dem Handy auf mehrere Zeilen mit 13 px Schrift.
+- Danach behoben: feinschliff: .sp-metrics verteilt Schübe, Schritte und Zielanzahl auf dem Handy auf mehrere Zeilen mit 13 px Schrift.; feinschliff: Nachprüfung zu 3.50.1: „Hafenspeicher“ ragte bei schmalen Fenstern über den Kapitelknopf. → 14 px Schrift, weniger Rand.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -2696,7 +2696,7 @@ Vorher (3.49.0):
 - Neues Banner: Hand setzt eine glasierte Fliesenform in die letzte Lücke, die volle Reihe leuchtet auf und löst sich
 - **Umgesetzt:** Eine von drei Formen auswählen und in freie Felder setzen, um eine Reihe zu vervollständigen. Ort: Dunkelblaues Brett mit vertieften Feldern und hellen Kanten an den aufliegenden Fliesen. Die Vorlage liegt unterhalb des Brettes.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 48 von 65 (6 von 19 Kriterien nicht geprüft). Die Hand überdeckt im kleinen Banner den rechten Teil des orangefarbenen Winkels. Auf dem Handy stehen zwei weiße Formen und eine blaue Form unter dem leeren Raster.
-- Danach behoben: feinschliff: scripts/banner/solo.mjs:189 lässt in der kleinen Ansicht die Hautfarbe der Hand mit den orangefarbenen Steinen verschmelzen.; feinschliff: blockpuzzle.css:41 zeigt die Zusatzmarkierung mit 13 px.
+- Danach behoben: feinschliff: scripts/banner/solo.mjs:189 lässt in der kleinen Ansicht die Hautfarbe der Hand mit den orangefarbenen Steinen verschmelzen.; feinschliff: blockpuzzle.css:41 zeigt die Zusatzmarkierung mit 13 px.; feinschliff: Nachprüfung zu 3.50.1: Lange Kapitelnamen ragten bei schmalen Fenstern über den Kapitelknopf. → 14 px Schrift, weniger Rand.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -2720,7 +2720,7 @@ Vorher (3.49.0):
 - Neues Banner: Abgelegter Herzkönig landet auf der wachsenden Reihe, rundum grüner Filz, Karten fächern sich in sieben Reihen
 - **Umgesetzt:** Karten in absteigender Folge mit wechselnden Farben anlegen und vier Stapel nach Farben aufbauen. Ort: Grüner Filz mit hellem Zentrum und dunklem Holzrand. Helle Karten mit gemusterten roten Rücken stehen vor goldenen Ablagesymbolen.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 49 von 65 (6 von 19 Kriterien nicht geprüft). Die rote Sieben nähert sich im Banner einer Pik-Acht. Über der Acht liegt fälschlich eine schwarze Neun. Alle sieben Spalten und die vier Ablagen sind am Handy sichtbar.
-- Danach behoben: fehler: scripts/banner/solo.mjs:198 legt Pik-Acht unter Kreuz-Neun. Die Folge verletzt den Farbwechsel aus public/singleplayer/solitaire-logic.js:40.; feinschliff: solitaire.css:25 verkleinert die Vorratszahl am Handy auf 12 px.
+- Danach behoben: fehler: scripts/banner/solo.mjs:198 legt Pik-Acht unter Kreuz-Neun. Die Folge verletzt den Farbwechsel aus public/singleplayer/solitaire-logic.js:40.; feinschliff: solitaire.css:25 verkleinert die Vorratszahl am Handy auf 12 px.; feinschliff: Nachprüfung zu 3.50.1: Lange Kapitelnamen ragten bei schmalen Fenstern über den Kapitelknopf. → 14 px Schrift, weniger Rand.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 

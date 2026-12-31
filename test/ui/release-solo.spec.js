@@ -12,10 +12,25 @@ import { randomInt } from 'node:crypto';
 test.describe.configure({mode:'parallel'});
 test.skip(process.env.RELEASE_AUDIT !== '1','Long fresh-game release audit; enable explicitly with RELEASE_AUDIT=1.');
 const ids=['sudoku','2048','wellenwacht','snake','memory','minesweeper','nonogramm','sokoban','block-puzzle','solitaire','mahjong-solitaire','match-3'].filter(selection('RELEASE_GAMES'));
+// Neun Sudoku-Felder passen am Handy nicht mit je 44 px nebeneinander. Nur im kompakten Modus (.fit) gilt für sie eine kleinere Grenze, ungerundet gemessen:
+// docs/design/RESPONSIVE.md, „Felder unter 44 Pixeln“. Die große Ansicht und alles andere erreichen 44 px.
+const denseBoardCell=(id,{cls,fit,edge})=>id==='sudoku'&&/\bsdk-cell\b/.test(cls)&&fit&&edge>=35;
+const tooSmall=(id,sample)=>sample.small.filter((c)=>!denseBoardCell(id,c));
 const saved=(p,id)=>p.evaluate(id=>JSON.parse(localStorage.getItem('poker:singleplayer:'+id))?.state,id);
-async function measure(p){return p.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,small:[...document.querySelectorAll('[data-solo] button:not(:disabled),[data-solo] summary,[data-solo] select')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>{const b=e.getBoundingClientRect();return {label:e.getAttribute('aria-label')||e.textContent.trim().slice(0,60),width:Math.round(b.width),height:Math.round(b.height),cls:e.className};}).filter(b=>b.width<44||b.height<44)}));}
+async function measure(p){return p.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,small:[...document.querySelectorAll('[data-solo] button:not(:disabled),[data-solo] summary,[data-solo] select')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>{const b=e.getBoundingClientRect();return {label:e.getAttribute('aria-label')||e.textContent.trim().slice(0,60),width:Math.round(b.width),height:Math.round(b.height),cls:e.className,fit:!!e.closest('.solo-logic.fit'),edge:Math.min(b.width,b.height)};}).filter(b=>b.width<44||b.height<44)}));}
 const tap=async(p,selector,options)=>{const target=p.locator(selector).first();await (p._releaseTouch?target.tap(options):target.click(options));};
 async function start(p,difficulty){if(difficulty&&await p.locator('[name=difficulty]').count())await p.locator('[name=difficulty]').selectOption(difficulty);await tap(p,'[data-setup] button[type=submit]');await expect(p.locator('[data-setup]')).toHaveCount(0);/* ein Fingertipp wirkt erst nach tap(): Bis dahin steht im localStorage noch die vorige Partie */}
+// Beide Ansichten des Sudoku-Bretts am Handy: kompakt mindestens 35 px, groß mindestens 44 px. Wo 35 px nicht hineinpassen, beginnt das Spiel groß.
+async function sudokuViews(p,id){
+ const phone=p.viewportSize(),board=p.locator('.solo-sudoku'),whole=p.locator('[data-fit]'),narrow={...phone,width:320,height:568};
+ await expect(board,'Bei dieser Breite steht das ganze Brett da').toHaveClass(/\bfit\b/);
+ await p.setViewportSize(narrow);await expect(whole,'Bei 320 px beginnt die große Ansicht').not.toBeChecked();
+ for(const size of [narrow,phone]){
+  await p.setViewportSize(size);
+  await whole.uncheck();await expect(board).not.toHaveClass(/\bfit\b/);const large=await measure(p);expect(large.small,`Große Ansicht bei ${size.width} px: alles mindestens 44 px`).toEqual([]);expect(large.overflow).toBe(false);
+  await whole.check();await expect(board).toHaveClass(/\bfit\b/);const compact=await measure(p);expect(tooSmall(id,compact),`Kompakt bei ${size.width} px: Felder mindestens 35 px, der Rest 44 px`).toEqual([]);expect(compact.overflow).toBe(false);
+ }
+}
 const position=s=>JSON.stringify([s.tableau,s.stock,s.waste,s.foundations]);
 function finishesItself(s){const preview=structuredClone(s);if(sol.canAutoFinish(s))sol.autoFinish(preview);return preview.status==='won';}
 /** Startwert und Zugfolge eines zufälligen Blatts, das nachweislich aufgeht */
@@ -91,7 +106,8 @@ for(const id of ids)test(`Release solo ${id}: fresh game to natural end, pause, 
   await page.reload();await expect(page.locator('.sp-paused')).toBeVisible();const after=await saved(page,id);expect(after.paused).toBe(true);r.checks.reconnect=true;
   await page.evaluate(()=>I18n.select('en'));await tap(page,'.sp-paused [data-action=pause]');r.englishText=await page.locator('[data-solo]').innerText();
   r.samples.push({stage:'playing',...await measure(page)});await page.screenshot({path:dir+'/playing.png',fullPage:true});
-  if(info.project.name==='mobil')expect(r.samples.at(-1).small,'All measured solo controls and board cells are at least 44px').toEqual([]);
+  if(info.project.name==='mobil')expect(tooSmall(id,r.samples.at(-1)),'All measured solo controls and board cells are at least 44px').toEqual([]);
+  if(info.project.name==='mobil'&&id==='sudoku'){await sudokuViews(page,id);r.checks.boardViews=true;}
   await page.locator('.sp-details').first().locator('summary').click();r.rulesText=await page.locator('.sp-details').first().innerText();r.checks.rulesVisible=!!r.rulesText;await page.locator('.sp-details').first().locator('summary').click();
   await finish(page,id);await expect(page.locator('.sp-result')).toBeVisible();r.checks.ended=(await saved(page,id)).status!=='playing';r.checks.resultVisible=true;
   r.resultText=await page.locator('[data-solo]').innerText();r.samples.push({stage:'result',...await measure(page)});await page.screenshot({path:dir+'/result.png',fullPage:true});

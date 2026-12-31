@@ -2,6 +2,18 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.50.1 – 31. Dezember 2026
+
+- **Besser lesbar:** Meldungen bei Zehntausend und Schlagfertig, „ausgeschieden“ bei Würfelduell und Gebietskampf, „Ablehnen“ bei Städtehandel, die Antwort auf einen falschen Tipp bei Malen & Raten und die Rangliste am Ende der Partyspiele heben sich klar vom Hintergrund ab.
+- **Karten bei Präsident:** Spielbar, ausgewählt, mit der Maus berührt und mit der Tastatur angesteuert sieht jeweils anders aus, auch ohne Farbe.
+- **Mit der Tastatur:** Auch bei UNO, Skip-Bo, Phase 10, Domino, bei der Farbwahl der Zeichenspiele und bei Schlagfertig ist jetzt deutlich zu sehen, was gerade angesteuert ist.
+- **Schach:** Neben der Uhr ist „Schwarz“ und „Weiß“ in allen geprüften Fenstergrößen zu lesen.
+- **Labyrinth am Handy:** Die Pfeile an den Spalten sind groß genug für den Finger.
+- **Sudoku am Handy:** Das ganze Brett bleibt der Standard. Auf sehr schmalen Handys beginnt das Spiel mit großen Feldern zum Verschieben, damit kein Feld zu klein wird.
+- **Wellenwacht:** Die Levelkarten passen auch auf sehr schmale Handys, lange Namen haben eine eigene Zeile. Auch die Kapitelnamen bei Sokoban, Block-Puzzle und Solitaire bleiben in ihrem Knopf.
+- **Scotland Yard:** Das Black-Ticket heißt am Handy auf Deutsch „Schwarz“, die U-Bahn auf Englisch „Metro“. Die Zahl der Tickets ist immer zu sehen.
+- **Gleich geblieben:** Regeln, Spielstände, Banner und Schauplätze.
+
 ## 3.50.0 – 31. Dezember 2026
 
 - **Jedes Spiel hat ein eigenes Bild:** Alle 109 Spiele zeigen in der Übersicht und in der Lobby eine gezeichnete Szene aus dem Spiel statt eines kleinen Symbols.

@@ -1,7 +1,8 @@
 import { contrastProblems } from './a11y-measure.js';
 import {test,expect,login} from './release-helpers.js';
 import { fitsWidth } from './screens.js';
-import { hostRoom } from './table.js';
+import { hostRoom, fullTable, startRound, drawn } from './table.js';
+import { holdStates } from './room-state.js';
 async function start(page,app,id){
  await hostRoom(page,app,id,{bots:1,start:true});
  await page.evaluate(()=>I18n.select('en'));
@@ -71,4 +72,45 @@ test('Release regression: enlarged phone boards retain horizontal position when 
   expect((await save()).values[cell]).toBe(1);
   await assertOffset();
   expect(await fitsWidth(page)).toBe(true);
+});
+/** Zeichnet den Tisch mit einem abgewandelten Stand: change bekommt window.changed, eine Kopie. Neue Stände vom Server warten so lange. */
+async function show(page, change, value) {
+  await drawn(page); await holdStates(page);
+  await page.evaluate(() => { window.changed = structuredClone(lastState); });
+  await page.evaluate(change, value);
+  await page.evaluate(() => current.onState(window.changed));
+}
+// Bis 3.50.0 ragte „ausgeschieden“ auf schmalen Handys aus seinem Schild, weil die Herzen in derselben Zeile standen.
+test('Release regression: Dice duel keeps "eliminated" inside its chip on narrow phones', async ({ page, app }) => {
+  await hostRoom(page, app, 'wuerfelduell', { bots: 2, start: true });
+  await show(page, () => { const s = window.changed; s.g.health[s.players.find((p) => p.id !== s.you.id).id] = 0; });
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const over = await page.locator('.wd-roster li.out .wk-chip').first().evaluate((chip) => { const text = document.createRange(); text.selectNodeContents(chip); return text.getBoundingClientRect().right - chip.getBoundingClientRect().right; });
+    expect(over, `${width} px`).toBeLessThanOrEqual(0);
+  }
+});
+// Der Platz neben der angesteuerten Karte verschwand beim Drücken: Die Reihe rutschte weg und der Tipp traf keine Karte.
+test('Release regression: President shows keyboard focus and keeps the next click on a card', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await hostRoom(page, app, 'praesident', { bots: 2, start: true });
+  const hand = ['3s', '4h', '5d', '6c', '7s', '9h', 'Ts', 'Td', 'Qh', 'Kc', 'Ad', 'As', '2h', '3h', '3d', '6h', 'Kd', '9d'];
+  await show(page, (hand) => { const s = window.changed; s.turnId = s.you.id; s.g.hand = hand; s.g.table = { count: 1, rank: '8', by: s.players.find((p) => p.id !== s.you.id).id, cards: ['8s'] }; }, hand);
+  const card = (c) => page.locator(`.kg-hand [data-c="${c}"]`), look = (c) => card(c).evaluate((e) => { const s = getComputedStyle(e); return [s.outlineStyle, s.outlineWidth, s.boxShadow].join(); });
+  const focused = '9h', next = 'Kc', before = await look(focused);
+  await page.keyboard.press('Shift'); await card(focused).focus();
+  expect(await look(focused), 'Der Rahmen kommt mit dem Fokus dazu').not.toBe(before);
+  const at = await card(next).evaluate((e) => { const r = e.getBoundingClientRect(), y = r.top + r.height / 2, xs = []; for (let x = r.left + 1; x < r.right; x++) if (document.elementFromPoint(x, y)?.closest('.kc') === e) xs.push(x); return { x: xs[xs.length >> 1], y }; });
+  await page.mouse.click(at.x, at.y);
+  await expect(card(next)).toHaveClass(/\bsel\b/);
+});
+// Die helle Kleinschrift dunkler Tische stand auf dem hellen Zettel.
+test('Release regression: Draw and guess shows a readable message after a wrong guess', async ({ page, app, browser }) => {
+  const table = await fullTable(page, app, browser, 'malen-raten');
+  try {
+    await startRound(page);
+    await show(page, () => { const s = window.changed; Object.assign(s.g, { stage: 'write', artist: s.players.find((p) => p.id !== s.you.id).id, prompt: null, draw: false, canWrite: true, mine: 'Boot', ready: false }); });
+    await expect(page.locator('.pk-q small')).toContainText('Boot');
+    expect(await contrastProblems(page, '.pk-q')).toEqual([]);
+  } finally { await table.close(); }
 });

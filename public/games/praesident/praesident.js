@@ -58,7 +58,7 @@
       const counts = {};
       for (const c of g.hand || []) counts[c[0]] = (counts[c[0]] || 0) + 1;
       const fits = (c) => myTurn && t && counts[c[0]] >= t.count && pw(c) > ORDER.indexOf(t.rank); // bei freiem Tisch passt jede Karte, dann hebt der Rand nichts hervor
-      const hand = (g.hand || []).map((c) => frenchCard(c, { cls: `${sel.has(c) ? 'sel' : ''} ${fits(c) ? 'can' : ''}`, attrs: myTurn ? `data-g="pick" data-c="${c}"` : 'disabled' })).join('');
+      const hand = (g.hand || []).map((c) => frenchCard(c, { cls: `${sel.has(c) ? 'sel' : ''} ${fits(c) ? 'can' : myTurn && t ? 'cannot' : ''}`, attrs: myTurn ? `data-g="pick" data-c="${c}"` : 'disabled' })).join('');
       const n = sel.size;
       const ok = n && (!t || n === t.count);
       const acts = myTurn ? `<button class="btn btn-brass" data-g="play" ${ok ? '' : 'disabled'}>${n ? I18n.html`${n} × ${rn([...sel][0][0])} ablegen` : I18n.t('Karten wählen')}</button>
@@ -84,4 +84,15 @@
         <li>Punkte: Präsident bekommt die meisten, das Schlusslicht keinen.</li>
       </ul>`,
   });
+  // Einzeilige Handleiste, Bedienung mit der Tastatur: Die nächste Karte macht dem Rahmen Platz, und eine halb sichtbare Karte kommt ganz ins Bild.
+  // Der Platz bleibt bis nach dem Klick. Verschwände er schon beim Drücken, rutschte die Reihe unter dem Finger weg und der Tipp ginge verloren.
+  const closeGap = () => document.querySelectorAll('.kg-praesident .kc.make-room').forEach((c) => c.classList.remove('make-room'));
+  kit.on(document, 'focusin', (e) => {
+    if (!e.target.matches?.(':focus-visible')) return;
+    closeGap();
+    if (!e.target.matches('.kg-praesident .kg-hand.overlap > .kc')) return;
+    if (getComputedStyle(e.target.parentElement).flexWrap === 'nowrap') e.target.nextElementSibling?.classList.add('make-room');
+    e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  kit.on(document, 'click', () => { if (!document.querySelector('.kg-praesident .kg-hand.overlap > .kc:focus-visible')) closeGap(); }); // Enter und Leertaste klicken auch, der Rahmen bleibt dann stehen
 }

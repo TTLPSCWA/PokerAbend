@@ -6,6 +6,7 @@
 .kg-malen-raten .pk-table { --text: #2f1a12; --text-2: #2f1a12; --gold-text: #6a2010; --gold: #7d3a24; --muted: #2f1a12; --platz: 330px; width: min(100%, 880px); gap: 12px; padding-bottom: 14px; color: #2f1a12; }
 .kg-malen-raten .pk-stage { border-radius: 3px; background: #fffdf6; }
 .kg-malen-raten .pk-done { font-weight: 600; }
+.kg-malen-raten .pk-final { --panel: #fff3df; }
 .kg-malen-raten .pk-progress { padding: 7px 18px 10px; background: #fff3df; box-shadow: 5px 7px 0 #00000030; }
 .kg-malen-raten .pk-bar { border-radius: 0; background: #dcbfa6; }
 .kg-malen-raten .pk-bar i { background: #2f6f9f; }

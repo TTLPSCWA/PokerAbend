@@ -24,7 +24,8 @@
 /* Ratephase: Tablett mit dem Zettel, davor die Tischkarten */
 .wh-stage { --wk-bg: #2f6a6c; --wk-ink: #fdf7e6; --wk-accent: #f3dfae; --wk-max: 760px; padding: 20px 26px 26px; border: 12px solid; border-color: #7fb3b0 #24565a #1b464a #5d9695; border-radius: 34px; box-shadow: 12px 15px 0 #00000047; }
 .kg-werhatdasgesagt .wh-stage .wk-chip { border-color: #5a2a10; background: #f4ead2; color: #2b1a0c; }
-.kg-werhatdasgesagt .wh-stage .wk-chip.good { background: #cfe6c6; }
+.kg-werhatdasgesagt .wk-chip.good { background: #cfe6c6; }
+.kg-werhatdasgesagt .pk-wait .pk-mine b { color: inherit; }
 .kg-werhatdasgesagt .wk-chip.warn { background: #f6d28f; }
 .wh-stage .pk-mine { color: #fdf7e6; }
 .wh-answer { position: relative; margin: 0; width: 100%; padding: 26px 34px 24px; border-radius: 2px; background: linear-gradient(90deg, #0000 50%, #0000000f 50%), #f4ead2; color: #2b1a0c; box-shadow: inset 4px 4px 0 #fdf7e6, inset -4px -5px 0 #d9c69c, 7px 9px 0 #00000047; }

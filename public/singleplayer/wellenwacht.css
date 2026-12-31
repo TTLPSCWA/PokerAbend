@@ -1,10 +1,12 @@
 /* Wellenwacht: Feldlager bei Nacht. Das Spielfeld bekommt den Platz, Bauleiste darunter, Angaben daneben. */
 .singleplayer.solo-wellenwacht { --sp-ink:#f1ead9; --sp-muted:#b9c2bd; --lg-accent:#ffc861; --lg-line:#ffffff24; --lg-panel:#ffffff0c; max-width:1560px; background:linear-gradient(180deg,#1c2a30f7,#141c22f7); }
 .solo-wellenwacht .cp-levels { grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); }
-.solo-wellenwacht .cp-level { grid-template-columns:auto 1fr auto; align-content:start; justify-items:start; gap:8px 10px; padding:8px; }
+/* Der Name bekommt eine eigene Zeile: Neben Nummer und Medaille sprengte ein langer Name die Kachel */
+.solo-wellenwacht .cp-level { grid-template-columns:minmax(0,1fr) auto; align-content:start; align-items:center; justify-items:start; gap:8px 10px; padding:8px; }
 .solo-wellenwacht .cp-level canvas { grid-column:1/-1; grid-row:1; width:100%; aspect-ratio:16/10; border-radius:8px; }
 .solo-wellenwacht .cp-level b { font-size:18px; }
 .solo-wellenwacht .cp-level small { display:none; }
+.solo-wellenwacht .cp-name { grid-column:1/-1; grid-row:3; max-width:100%; overflow-wrap:anywhere; }
 .cp-name { text-align:left; font-size:15px; }
 .solo-wellenwacht .lg-columns { grid-template-columns:minmax(0,1fr) 280px; }
 .ww-campaign { display:grid; gap:18px; min-width:0; }

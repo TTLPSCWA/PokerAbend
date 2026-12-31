@@ -115,6 +115,7 @@ Bis 3.36.0 waren es am Handy zum Beispiel 19 px bei Reversi, 15 px bei Reversi q
 - **Hochkant ab 360 px Breite** erreichen alle Bretter außer Schiffe versenken 44 px. Dafür reichen sie dort von Rand zu Rand.
 - **Quer** zählt die Höhe: 390 px geteilt durch acht Felder und Kopfleiste ergeben höchstens 42. Das Handy hochkant zu drehen, macht die Felder größer.
 - **Schiffe versenken** feuert erst mit einem zweiten Tipp auf „Feuer“. Wer danebentippt, wählt einfach ein anderes Feld.
+- **Sudoku** (Einzelspiel) zeigt am Handy das ganze Brett mit mindestens 35 px je Feld (360 px Breite: 36, 390 px: 39). Ein Fehltipp wählt nur ein anderes Feld aus. Ist „Ganzes Brett zeigen“ aus, sind die Felder mindestens 44 px groß und das Brett lässt sich verschieben. Unter etwa 350 px Breite beginnt das Spiel so. Kleiner als 35 px werden die Felder auch dort nicht, dann rollt auch das ganze Brett ein Stück.
 - **Gebietskampf und Städtehandel** zeigen am Handy zuerst einen vergrößerten Ausschnitt; die Zoomknöpfe sind 44 px groß.
 - **Zoom mit zwei Fingern** ist überall erlaubt.
 

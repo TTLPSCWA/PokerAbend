@@ -21,7 +21,22 @@ body:not([data-theme-world]) .pr-stage { border: 0; background: none; box-shadow
 .pr-step i { display: grid; place-items: center; min-width: 28px; padding: 1px 6px; border: 2px solid; border-color: #f2d48c #94692a #7d5720 #e6c06c; background: #d3a549; color: #2b1c08; font: 700 16px/1.25 Georgia, serif; }
 .kg-table .pr-step small { font-size: 13px; line-height: 1.15; color: #fff; }
 .kg-praesident .kg-hand .kc { --w: 46px; min-height: 44px; }
-.kg-praesident .kg-hand .kc.can { outline: 0; box-shadow: 0 0 0 3px #e8b64c, 0 3px 0 3px #0006; }
+/* Jeder Zustand hat sein eigenes Zeichen, so bleiben auch Kombinationen lesbar: spielbar = angehoben mit Goldrand, nicht spielbar = flach und matt,
+   ausgewählt = weiter angehoben mit Haken, Maus = Strich am unteren Rand, Tastatur = heller Rahmen mit Abstand um alles herum. */
+.kg-praesident .kg-hand { padding-top: 14px; }
+.kg-praesident .kg-hand.overlap { padding: 24px 12px 10px; scroll-padding-inline: 12px; } /* Platz für den Rahmen: Diese Handleiste schneidet ab. */
+.kg-praesident .kg-hand .kc { --ring: 0 0 #0000; --up: 0px; }
+.kg-praesident .kg-hand .kc.can { --ring: 0 0 0 3px #e8b64c, 0 3px 0 3px #0006; --up: -6px; box-shadow: var(--ring); }
+.kg-praesident .kg-hand .kc.cannot { background: #e2dccb; box-shadow: none; }
+.kg-praesident .kg-hand .kc.sel { --up: -11px; }
+.kg-praesident .kg-hand .kc:is(.can, .sel) { transform: translateY(var(--up)); }
+.kg-praesident .kg-hand .kc.sel::after { content: '✓'; position: absolute; left: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid #fff; border-radius: 50%; background: #17463f; color: #fff; font: 700 13px/1 sans-serif; }
+@media (hover: hover) {
+  .kg-praesident .kg-hand .kc:not(:disabled):hover { transform: translateY(calc(var(--up) - 3px)); }
+  .kg-praesident .kg-hand .kc:not(:disabled):hover::before { content: ''; position: absolute; inset: auto 18px 4px; height: 4px; border-radius: 2px; background: #17463f; }
+}
+.kg-praesident .kg-hand .kc:focus-visible { z-index: 3; outline: 3px solid #fff; outline-offset: 4px; box-shadow: var(--ring), 0 0 0 9px #0b1a17; }
+.kg-praesident .kg-hand.overlap > .kc.make-room { margin-left: 10px; } /* Die nächste Karte rückt zur Seite, sonst läge sie über dem Rahmen oder unter der Karte und wäre nicht zu treffen. */
 .kc.mini { --w: 30px; vertical-align: middle; box-shadow: none; }
 @media (max-width: 640px) {
   .kg-praesident .kg-hand .kc { --w: 42px; }

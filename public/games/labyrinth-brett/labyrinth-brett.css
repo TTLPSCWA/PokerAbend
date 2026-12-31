@@ -55,6 +55,10 @@
  .ml-task{flex-direction:column;gap:6px;padding:12px}.ml-task .ml-treasure{width:64px;height:64px}.ml-who{flex:1 0 100%;flex-direction:column;align-items:flex-start}.ml-task+.ml-who{margin:12px 0}
  .ml-grid:not(.zoom){width:min(100%,720px,calc(100dvh - var(--topbar,57px) - var(--dock-h,90px) - 122px))}
 }
+/* Pfeile stehen nur an jeder zweiten Linie, daneben ist Platz: Sie bleiben 44 px groß, auch wenn die Felder schmaler sind, und schieben die Reihen dabei nicht auseinander. */
+.ml-arrow{position:relative;z-index:1}
+.ml-arrow[data-axis=column]{justify-self:center;width:max(100%,46px)}
+.ml-arrow[data-axis=row]{align-self:center;height:max(100%,46px);margin-block:-8px}
 /* Handy: Das Brett reicht von Rand zu Rand. Alle Pfeile sind da, seitliches Schieben braucht nur noch „Große Felder“. */
 @media (max-width: 640px) and (orientation: portrait){
  .kg-labyrinth-brett .kg-main{padding-inline:0}.kg-labyrinth-brett .ml-world{padding-inline:0}.kg-labyrinth-brett .ml-world>header{margin-inline:8px}

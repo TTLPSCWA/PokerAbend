@@ -315,7 +315,7 @@
   .is-many .sy-ticket > span { font-size: 14px; }
   .is-many .sy-ticket > b { margin: 0; padding: 0; border: 0; font-size: 18px; }
   .is-many .sy-ticket :is(small, .sy-sample) { display: none; }
-  .is-many .sy-ticket em:has(+ i) { display: none; } .is-many .sy-ticket i { display: inline; }
+  .sy-ticket em:has(+ i) { display: none; } .sy-ticket i { display: inline; }
   .sy-lobby { gap: 16px 30px; }
   .sy-lobby-art { min-height: 300px; }
 }
@@ -340,6 +340,8 @@
   .sy-briefing h2 { font-size: 30px; }
   .sy-brief-rules { grid-template-columns: 1fr; gap: 14px; }
 }
+/* Drei Fahrkarten bei 320 px: Auch die „10“ steht ganz in ihrem Knopf */
+@media (max-width: 359px) { .sy-ticket .sy-sample { width: 36px; } .sy-ticket > b { padding-left: 6px; } }
 /* ---- Handy quer: Der Plan steht oben und füllt die Höhe, Fahrkarten daneben, Spuren darunter */
 @media (max-height: 560px) and (min-width: 520px) and (orientation: landscape) {
   [data-scene='scotland-yard'] .kg-main { padding: 6px 8px; }
@@ -357,7 +359,7 @@
   [data-scene='scotland-yard'] .kg-dock:has(.sy-dock) .kg-hint-row { display: none; }
   .is-many .sy-ticket { flex-direction: row; justify-content: flex-start; padding: 5px 9px; }
   .is-many .sy-ticket > b { margin-left: auto; }
-  .is-many .sy-ticket small, .is-many .sy-ticket em:has(+ i) { display: none; } .is-many .sy-ticket i { display: inline; }
+  .is-many .sy-ticket small, .sy-ticket em:has(+ i) { display: none; } .sy-ticket i { display: inline; }
   .is-many .sy-ticket .sy-sample { display: block; }
   .sy-lobby { grid-template-columns: .75fr 1fr; align-items: start; gap: 14px 24px; }
   .sy-lobby-art { min-height: 0; margin-top: 22px; }

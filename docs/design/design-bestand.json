@@ -343,7 +343,8 @@
           ]
         },
         "behoben": [
-          "feinschliff: farbenchaos.js:6 verwendet in der Lobby einen Werbesatz. .cw-table-head beansprucht Platz bei nur 53 % Spielfläche am Desktop."
+          "feinschliff: farbenchaos.js:6 verwendet in der Lobby einen Werbesatz. .cw-table-head beansprucht Platz bei nur 53 % Spielfläche am Desktop.",
+          "stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus ging auf spielbaren und gewählten Karten im vorhandenen Rahmen unter. → Weißer Rahmen mit dunklem Saum."
         ],
         "offen": [],
         "bewusst": [
@@ -753,7 +754,8 @@
         },
         "behoben": [
           "feinschliff: karten-poker.mjs:123 trennt die hinteren Stufen bei 56 px kaum. zehnetappen.js:112 verwendet einen Doppelslogan in der Lobby.",
-          "stört: .ze-hand zeigt bei 390 px nur sechs vollständige Karten und 24 px der blauen Fünf. .ze-slots zeigt zunächst nur die erste Gruppe. → Die Karten liegen in zwei Reihen und sind alle ganz zu sehen. Die zweite Gruppe steht weiter unter der ersten."
+          "stört: .ze-hand zeigt bei 390 px nur sechs vollständige Karten und 24 px der blauen Fünf. .ze-slots zeigt zunächst nur die erste Gruppe. → Die Karten liegen in zwei Reihen und sind alle ganz zu sehen. Die zweite Gruppe steht weiter unter der ersten.",
+          "stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus ging auf gewählten Karten im vorhandenen Rahmen unter. → Weißer Rahmen mit dunklem Saum."
         ],
         "offen": [],
         "bewusst": []
@@ -858,7 +860,8 @@
           ]
         },
         "behoben": [
-          "feinschliff: stapelrennen.js:43 teilt den Lobbyspruch in zwei kurze Sätze. Die kleinen Indizes in .st-build-index konkurrieren mit der nächsten Zahl."
+          "feinschliff: stapelrennen.js:43 teilt den Lobbyspruch in zwei kurze Sätze. Die kleinen Indizes in .st-build-index konkurrieren mit der nächsten Zahl.",
+          "stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus ging auf gewählten Karten im vorhandenen Rahmen unter. → Weißer Rahmen mit dunklem Saum."
         ],
         "offen": [],
         "bewusst": []
@@ -1571,7 +1574,8 @@
           ]
         },
         "behoben": [
-          "feinschliff: zehntausend.css:22 zeigt Gruppenwerte mit 13 px."
+          "feinschliff: zehntausend.css:22 zeigt Gruppenwerte mit 13 px.",
+          "stört: Langzeit-QA #20 (3.50.1): „Auswahl punktet nicht ganz“ und „Niete“ hatten auf dem Tuch 3,62 statt 4,5 Kontrast. → 4,83."
         ],
         "offen": [],
         "bewusst": []
@@ -1874,7 +1878,8 @@
           ]
         },
         "behoben": [
-          "feinschliff: .kp-act mit 11 px am Handyrand nur teilweise im Bild."
+          "feinschliff: .kp-act mit 11 px am Handyrand nur teilweise im Bild.",
+          "stört: Langzeit-QA #20 (3.50.1): Leermeldung ohne Schild auf der Backsteinwand (4,07), Fokus der gewählten Aufgabe nicht zu sehen. → Eigenes Schild (15,89), weißer Rahmen."
         ],
         "offen": [],
         "bewusst": []
@@ -1975,7 +1980,8 @@
         },
         "behoben": [
           "feinschliff: .kp-act am rechten Rand der schmalen Spielerleiste angeschnitten.",
-          "Hinweis „Noch nicht geantwortet“ mit genug Kontrast."
+          "Hinweis „Noch nicht geantwortet“ mit genug Kontrast.",
+          "stört: Nachprüfung zu 3.50.1: „Antwort abgegeben“ und die eigene Antwort hatten zu wenig Kontrast (3,69 und 3,39). → 12,57 und 4,94."
         ],
         "offen": [],
         "bewusst": []
@@ -2180,7 +2186,8 @@
         },
         "behoben": [
           "feinschliff: karten-stich.mjs:83–86 lässt bei 56 px zwar die Stühle, aber kaum die Ränge der Karten erkennen.",
-          "stört: praesident.css:27 lässt von den beiden Dreien bei 390 px nur 25 und 26 px Trefferbreite."
+          "stört: praesident.css:27 lässt von den beiden Dreien bei 390 px nur 25 und 26 px Trefferbreite.",
+          "stört: Langzeit-QA #20 (3.50.1): Der Tastaturfokus auf spielbaren Karten war nicht zu sehen. → Eigener Rahmen; spielbar, gewählt, Maus und Tastatur unterscheiden sich auch ohne Farbe."
         ],
         "offen": [],
         "bewusst": []
@@ -2990,7 +2997,8 @@
         },
         "behoben": [
           "Beschriftung „Vorrat“ mit genug Kontrast.",
-          "feinschliff: .dn-chain bleibt bei einer kurzen Kette sehr klein gegenüber der Statusleiste."
+          "feinschliff: .dn-chain bleibt bei einer kurzen Kette sehr klein gegenüber der Statusleiste.",
+          "stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus änderte nur den Rahmenabstand. → Weißer Rahmen mit dunklem Saum."
         ],
         "offen": [],
         "bewusst": [
@@ -3798,7 +3806,8 @@
           ]
         },
         "behoben": [
-          "feinschliff: .kp-txt small bleibt unter 14 px."
+          "feinschliff: .kp-txt small bleibt unter 14 px.",
+          "stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Fokus auf der gewählten Farbe nicht zu sehen. → Weißer Rahmen mit dunklem Saum."
         ],
         "offen": [],
         "bewusst": [
@@ -3901,7 +3910,9 @@
           ]
         },
         "behoben": [
-          "feinschliff: bildunterschrift.css:25 Der Hinweis unter dem Zeichenrahmen ist nur 13 px groß."
+          "feinschliff: bildunterschrift.css:25 Der Hinweis unter dem Zeichenrahmen ist nur 13 px groß.",
+          "stört: Nachprüfung zu 3.50.1: Namen in der Endrangliste kaum lesbar (1,07). → 14,56.",
+          "stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Fokus auf der gewählten Farbe nicht zu sehen. → Weißer Rahmen mit dunklem Saum."
         ],
         "offen": [],
         "bewusst": []
@@ -4104,7 +4115,10 @@
           ]
         },
         "behoben": [
-          "feinschliff: malen-raten.css:25 Der Hinweis zur Stiftführung hat 13 px."
+          "feinschliff: malen-raten.css:25 Der Hinweis zur Stiftführung hat 13 px.",
+          "stört: Nachprüfung zu 3.50.1: Namen in der Endrangliste kaum lesbar (1,04). → 14,98.",
+          "stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Fokus auf der gewählten Farbe nicht zu sehen. → Weißer Rahmen mit dunklem Saum.",
+          "stört: Nachprüfung zu 3.50.1: „… ist noch nicht richtig“ stand hell auf dem hellen Zettel (1,22). → Dunkle Schrift."
         ],
         "offen": [],
         "bewusst": []
@@ -4904,7 +4918,9 @@
             4
           ]
         },
-        "behoben": [],
+        "behoben": [
+          "stört: Langzeit-QA #20 (3.50.1): Kurzform „Black“ blieb auf Deutsch englisch, „Underground“ schob die Ticketzahl aus dem Bild. → „Schwarz“ und „Metro“."
+        ],
         "offen": [],
         "bewusst": [
           "feinschliff: scotland-yard.js:175 enthält in der bestehenden Lobby das im Textleitfaden genannte dramatische Satzpaar. Änderung mit dem Erhalt der abgenommenen Fassung abgleichen. → Vom Projektinhaber abgenommene Fassung bleibt unverändert."
@@ -5109,7 +5125,8 @@
           ]
         },
         "behoben": [
-          "stört: .wd-roster stapelt bei 390 px alle Lebensanzeigen untereinander. Die unteren Plätze liegen zunächst hinter den drei Angriffsknöpfen."
+          "stört: .wd-roster stapelt bei 390 px alle Lebensanzeigen untereinander. Die unteren Plätze liegen zunächst hinter den drei Angriffsknöpfen.",
+          "stört: Langzeit-QA #20 (3.50.1): Die abgedunkelte Zeile nahm „ausgeschieden“ den Kontrast (3,65). → 9,99, gestrichelter Rand statt Deckkraft. Auf schmalen Handys ragte der Text bis 71 px aus dem Schild. → Die Herzen stehen in eigener Zeile."
         ],
         "offen": [],
         "bewusst": []
@@ -6542,7 +6559,8 @@
         "behoben": [
           "stört: .ch-cell sinkt in der mobilen Messreihe auf 42 × 42 px.",
           "feinschliff: schach.js:20 beginnt die Lobby mit einem Werbesatz über die nächste gute Idee.",
-          "feinschliff: schach.css:4 setzt Koordinaten mobil in 11 px."
+          "feinschliff: schach.css:4 setzt Koordinaten mobil in 11 px.",
+          "stört: Langzeit-QA #20 (3.50.1): „Schwarz“ neben der Uhr war in drei Fenstergrößen verdeckt. → Uhrenzeile richtet sich nach ihrer eigenen Breite."
         ],
         "offen": [],
         "bewusst": [
@@ -7159,7 +7177,8 @@
         "behoben": [
           "stört: .gk-chip erreicht mit weißem Quadrat auf Gelb nur 1,96 zu 1 und mit Raute auf Grün 2,58 zu 1.",
           "stört: .gk-name bleibt auch im mobilen Zoomausschnitt sehr klein. Mehrere Gebietsnamen sind am Rand nur teilweise sichtbar.",
-          "feinschliff: gebietskampf.css:64–65 wiederholt die Ortsregeln."
+          "feinschliff: gebietskampf.css:64–65 wiederholt die Ortsregeln.",
+          "stört: Nachprüfung zu 3.50.1: Die abgedunkelte Zeile nahm „ausgeschieden“ den Kontrast (3,82). → Ohne Deckkraft."
         ],
         "offen": [],
         "bewusst": []
@@ -7261,7 +7280,8 @@
         "behoben": [
           "stört: .st-pchip erreicht auf Gelb nur 1,94 zu 1 und auf Grün 2,58 zu 1.",
           "stört: staedtehandel.js:68 setzt .st-pips sehr nah unter die Ertragszahlen. Die Textbereiche überlappen bei 360, 390 und 1920 px. Im Handybild lassen sich die Ziffern noch lesen.",
-          "feinschliff: staedtehandel.css:69–70 wiederholt die Ortsregeln."
+          "feinschliff: staedtehandel.css:69–70 wiederholt die Ortsregeln.",
+          "stört: Nachprüfung zu 3.50.1: „Ablehnen“ war durch Deckkraft zu blass (3,93). → 5,97, gestrichelter Rand."
         ],
         "offen": [],
         "bewusst": []
@@ -7467,11 +7487,13 @@
           "feinschliff: labyrinth-brett.css:28–29 wiederholt die Ortsregeln.",
           "stört: labyrinth-brett.css:13 lässt die Schatznummern mobil auf 8 px sinken. Die Ziffern liegen dicht an den Symbolen.",
           "stört: .ml-scroll zeigt bei 390 × 844 weder die unteren noch die rechten Einschubpfeile ohne Verschieben.",
-          "feinschliff: labyrinth-brett.css:20 gibt dem Link für Grafiknachweise am Desktop nur 24 px Trefferhöhe."
+          "feinschliff: labyrinth-brett.css:20 gibt dem Link für Grafiknachweise am Desktop nur 24 px Trefferhöhe.",
+          "stört: Langzeit-QA #20 (3.50.1): Sechs Pfeile waren am Handy 43 statt 44 px breit. → 46 px."
         ],
         "offen": [],
         "bewusst": [
-          "feinschliff: scripts/banner/brett.mjs:279–284 schneidet die Figur im Quadrat ab. → gerendert geprüft: Die Liste zeigt 72 × 54 px (4:3) am Handy und 112 × 63 px am Computer, nie ein Quadrat. Das Motiv ist erkennbar."
+          "feinschliff: scripts/banner/brett.mjs:279–284 schneidet die Figur im Quadrat ab. → gerendert geprüft: Die Liste zeigt 72 × 54 px (4:3) am Handy und 112 × 63 px am Computer, nie ein Quadrat. Das Motiv ist erkennbar.",
+          "stört: Beim ganzen Brett sind die Felder am Handy unter 44 px (390 px Breite: 43, 360 px: 39). „Große Felder“ schaltet um. → Bleibt, eine Änderung braucht eine eigene Entscheidung."
         ]
       }
     },
@@ -9992,7 +10014,8 @@
           ]
         },
         "behoben": [
-          "feinschliff: logic.css:104 setzt Restzahlen der Tasten auf 12 px."
+          "feinschliff: logic.css:104 setzt Restzahlen der Tasten auf 12 px.",
+          "stört: Langzeit-QA #20 (3.50.1): Kompakte Felder ohne Untergrenze (320 px: 32 px). → Mindestens 35 px, darunter beginnt die große Ansicht mit 44 px."
         ],
         "offen": [],
         "bewusst": [
@@ -10091,7 +10114,9 @@
             4
           ]
         },
-        "behoben": [],
+        "behoben": [
+          "stört: Langzeit-QA #20 (3.50.1): Levelkarten ragten bei 320 px über den Rand. → Der Name hat eine eigene Zeile."
+        ],
         "offen": [],
         "bewusst": [
           "stört: .ww-scroll schneidet bei 390 px die achte sichtbare Spalte auf 24 px an. Der Zielpunkt erfordert Verschieben. → Umschalter „Große Felder“ zeigt die ganze Wiese.",
@@ -10681,7 +10706,8 @@
           ]
         },
         "behoben": [
-          "feinschliff: .sp-metrics verteilt Schübe, Schritte und Zielanzahl auf dem Handy auf mehrere Zeilen mit 13 px Schrift."
+          "feinschliff: .sp-metrics verteilt Schübe, Schritte und Zielanzahl auf dem Handy auf mehrere Zeilen mit 13 px Schrift.",
+          "feinschliff: Nachprüfung zu 3.50.1: „Hafenspeicher“ ragte bei schmalen Fenstern über den Kapitelknopf. → 14 px Schrift, weniger Rand."
         ],
         "offen": [],
         "bewusst": []
@@ -10779,7 +10805,8 @@
         },
         "behoben": [
           "feinschliff: scripts/banner/solo.mjs:189 lässt in der kleinen Ansicht die Hautfarbe der Hand mit den orangefarbenen Steinen verschmelzen.",
-          "feinschliff: blockpuzzle.css:41 zeigt die Zusatzmarkierung mit 13 px."
+          "feinschliff: blockpuzzle.css:41 zeigt die Zusatzmarkierung mit 13 px.",
+          "feinschliff: Nachprüfung zu 3.50.1: Lange Kapitelnamen ragten bei schmalen Fenstern über den Kapitelknopf. → 14 px Schrift, weniger Rand."
         ],
         "offen": [],
         "bewusst": []
@@ -10874,7 +10901,8 @@
         },
         "behoben": [
           "fehler: scripts/banner/solo.mjs:198 legt Pik-Acht unter Kreuz-Neun. Die Folge verletzt den Farbwechsel aus public/singleplayer/solitaire-logic.js:40.",
-          "feinschliff: solitaire.css:25 verkleinert die Vorratszahl am Handy auf 12 px."
+          "feinschliff: solitaire.css:25 verkleinert die Vorratszahl am Handy auf 12 px.",
+          "feinschliff: Nachprüfung zu 3.50.1: Lange Kapitelnamen ragten bei schmalen Fenstern über den Kapitelknopf. → 14 px Schrift, weniger Rand."
         ],
         "offen": [],
         "bewusst": []

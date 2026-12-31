@@ -25,9 +25,9 @@
 .zt-wait { color: #EADBC3; }
 .zt-preview { font-weight: 700; color: #EADBC3; }
 .zt-preview.ok { color: #8BE0A4; }
-.zt-preview.bad { color: #FF8A80; }
+.zt-preview.bad { color: #FFB3AB; }
 .zt-banner { margin: 0; padding: 6px 14px; border-radius: 999px; background: rgba(201,154,69,.25); border: 1px solid var(--gold); font-weight: 700; text-align: center; }
-.zt-loss { margin: 0; color: #FF8A80; font-weight: 700; }
+.zt-loss { margin: 0; color: #FFB3AB; font-weight: 700; }
 @media (max-width: 640px) {
   body:not([data-theme-world]) .zt-stage { border-width: 12px; box-shadow: 5px 7px 0 #0000003d, inset 5px 6px 0 #164147; }
   .zt-dice { gap: 6px; }

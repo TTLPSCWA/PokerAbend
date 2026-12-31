@@ -12,6 +12,7 @@
 .kg-schlagfertig .pk-bar { border-radius: 0; background: #4a3d40; }
 .kg-schlagfertig .pk-nudges { padding: 6px 12px; background: #1f1a1c; color: #fbf6e6; }
 .kg-schlagfertig .pk-wait { padding: 8px 16px 12px; background: #1f1a1c; color: #fbf6e6; }
+.kg-schlagfertig .pk-table > .hint { margin: 0; padding: 10px 16px; text-align: center; background: #1f1a1c; color: #fbf6e6; font-size: 16px; }
 
 /* Karteikarte: rote Kopflinie, blaue Schreiblinien */
 .kg-schlagfertig .pk-q, .sl-task, .sl-ans, .sl-card { border: 0; border-radius: 3px; background: linear-gradient(#0000 0 32px, #c0392b99 32px 34px, #0000 34px), repeating-linear-gradient(#0000 0 27px, #2f6fd038 27px 28px), #fbf6e6; color: #26221c; box-shadow: inset -4px -4px 0 #dccfae, 9px 11px 0 #00000052; }
@@ -24,6 +25,8 @@
 .sl-task small { color: #54483a; font-size: 14px; font-weight: 600; }
 .sl-task span { overflow-wrap: anywhere; font-weight: 600; }
 .sl-task[aria-pressed='true'] { outline: 4px solid #ffd98a; outline-offset: 3px; }
+/* Fokus auf einer gewählten Karte: Goldring der Auswahl bleibt, außen kommt ein weißer Rahmen dazu */
+.kg-schlagfertig :is(.sl-task[aria-pressed='true'], .sl-ans.on):focus-visible { outline: 3px solid #fff; outline-offset: 7px; box-shadow: 0 0 0 4px #ffd98a; }
 
 /* Abstimmung: Kreidetafel im Holzrahmen, zwei Antworten nebeneinander (Handy: untereinander), Finale als Raster */
 .sl-stage { --wk-bg: #26302e; --wk-ink: #f6f1e2; --wk-accent: #ffd98a; --wk-edge: #c7ccb9; --wk-surface: #0000; --wk-max: 860px; border: 16px solid; border-color: #a9703f #6b4324 #55341b #8c5a31; border-radius: 4px; box-shadow: 12px 15px 0 #00000052, inset 6px 7px 0 #1a2220; }

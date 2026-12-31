@@ -61,8 +61,8 @@ ${view.noHelp?'':`<label class="sp-check lg-training"><input type="checkbox" dat
     const m=rate(state),level=currentLevel(),next=level&&nextOpen(chapterOf(level).levels,progress.levels,level.id),best=result?.entry?.best?.timeMs;
     return `<section class="sp-result lg-result" role="status"><h2>${view.solved(state)}</h2>${m?`<p class="lg-medal">${medalHTML(m)}<b>${medalName(m,tx)}</b></p>`:''}<p>${view.note?view.note(state,m):state.training?tx('Trainingsrunde, ohne Bewertung.','Training round, not rated.'):m===3?tx('Ganz ohne Hilfe.','Without any help.'):`${tx('Hinweise','Hints')}: ${state.hints} · ${words.used}: ${state.direct}${view.usage?.(state)||''}`}</p><p>${tx('Zeit','Time')} ${formatTime(state.elapsedMs)}${best===undefined?'':` · ${view.noHelp?tx('Bestzeit','best time'):tx('Bestzeit ohne Hilfe','best without help')} ${formatTime(best)}`}</p><div class="sp-actions">${view.extras?.(state,button)||''}${next?button('next',tx('Nächstes Level','Next level')):''}${level||view.again?button('retry',tx('Noch einmal','Play again')):''}${level&&level.id===draft.wish?`<a class="btn btn-brass" href="#spiele/einzelspieler">${tx('Zu den Herausforderungen','To the challenges')}</a>`:''}${button('new',tx('Zur Übersicht','Back to overview'))}</div></section>`;
   }
-  // Ohne eigene Wahl entscheidet das Spiel, ob das Brett am Handy ganz zu sehen ist
-  const fit=()=>draft.fit??!!view.fit;
+  // Ohne eigene Wahl steht das ganze Brett da, sobald es mit der Mindestbreite des Spiels hineinpasst
+  const fit=()=>draft.fit??q('[data-content]').clientWidth>=view.fit;
   const currentLevel=()=>levels.find((l)=>l.id===state?.level);
   function chapterOf(level){return view.chapters.find((c)=>c.levels.includes(level));}
   function gameHTML(){
@@ -70,10 +70,11 @@ ${view.noHelp?'':`<label class="sp-check lg-training"><input type="checkbox" dat
     return `<div class="sp-metrics"><span>${view.label(s)}</span><span data-clock${view.untimed?.(s)?' hidden':''}>${formatTime(s.elapsedMs)}</span>${view.metric(s,stats)}</div><div class="lg-layout"><div class="lg-board">${s.status==='playing'?`<label class="sp-check lg-fit"><input type="checkbox" data-fit ${fit()?'checked':''}>${tx('Ganzes Brett zeigen','Show the whole board')}</label>`:''}<div class="sp-board-wrap">${view.boardHTML(s,locked)}${s.paused&&s.status==='playing'?`<div class="sp-paused"><h2>${tx('Spiel pausiert','Game paused')}</h2><p>${tx('Dein Fortschritt wartet auf dich.','Your progress is waiting for you.')}</p>${button('pause',tx('Fortsetzen','Resume'))}</div>`:''}</div></div><div class="lg-tools">${s.status!=='playing'?resultHTML():`${view.toolsHTML(s,locked,button)}`}</div>${s.status!=='playing'?'':helpHTML()}</div>`;
   }
   function open(next){state=next;setup=false;message='';result=null;last=performance.now();ctx.recent();persist();render();q('.lg-board [tabindex="0"]')?.focus({preventScroll:true});
-    // Passt das Brett nicht auf den Schirm, beginnt der Blick beim gewählten Feld
-    const wrap=q('.sp-board-wrap'),at=q('.lg-board [data-cell][tabindex="0"]');if(at&&wrap.scrollWidth>wrap.clientWidth)wrap.scrollLeft+=at.getBoundingClientRect().left-wrap.getBoundingClientRect().left-wrap.clientWidth/2;
+    showSelected();
     // Wer weiter unten auf der Seite startet, soll das Brett sehen
     const box=q('.lg-board')?.getBoundingClientRect();if(box&&(box.top<0||box.bottom>innerHeight))q('.sp-metrics').scrollIntoView({block:'start',behavior:'instant'});}
+  // Passt das Brett nicht auf den Schirm, beginnt der Blick beim gewählten Feld
+  function showSelected(){const wrap=q('.sp-board-wrap'),at=q('.lg-board [data-cell][tabindex="0"]');if(at&&wrap.scrollWidth>wrap.clientWidth)wrap.scrollLeft+=at.getBoundingClientRect().left-wrap.getBoundingClientRect().left-wrap.clientWidth/2;}
   const training=()=>!!draft.training;
   // Schwere Rätsel brauchen einige Hundert Versuche. Gesucht wird in kurzen Stücken, damit der Browser bedienbar bleibt.
   function find(run,build){
@@ -121,7 +122,7 @@ ${view.noHelp?'':`<label class="sp-check lg-training"><input type="checkbox" dat
   on(root,'submit',(event)=>{if(!event.target.matches('[data-setup]'))return;event.preventDefault();const seed=crypto.getRandomValues(new Uint32Array(1))[0],plan=view.free(Object.fromEntries(new FormData(event.target)),seed,training());find(plan.run,plan.build);});
   on(root,'change',(event)=>{
     const t=event.target;if(t.matches('[data-training]'))draft.training=t.checked;
-    else if(t.matches('[data-fit]')){draft.fit=t.checked;render();}
+    else if(t.matches('[data-fit]')){draft.fit=t.checked;render();showSelected();}
     else if(t.matches('[data-filter]')){draft.filter=t.value;render();}
     else if(t.closest('[data-setup]')){draft[t.name]=t.value;if(t.name==='difficulty')draft.level=null;if(t.matches('select')){render();q(`[data-setup] [name="${t.name}"]`)?.focus();}}
     else if(state&&!setup&&view.changed?.(state,t)){persist();render();}
@@ -149,7 +150,7 @@ ${view.noHelp?'':`<label class="sp-check lg-training"><input type="checkbox" dat
     const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
     if(step&&focused&&state.selected!==undefined){
       event.preventDefault();if(view.busy?.())return;if(view.step)state.selected=view.step(state,...step);else{const n=view.width(state),x=Math.max(0,Math.min(n-1,state.selected%n+step[0])),y=Math.max(0,Math.min(n-1,Math.floor(state.selected/n)+step[1]));state.selected=y*n+x;}
-      persist();render();q(`[data-cell="${state.selected}"]`)?.focus({preventScroll:true});return;
+      persist();render();const at=q(`[data-cell="${state.selected}"]`);at?.focus({preventScroll:true});at?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});return;
     }
     if(event.key.toLowerCase()==='h'){event.preventDefault();if(!event.repeat)ACTIONS.hint();return;}
     const act=view.key(state,event);if(act){event.preventDefault();if(!event.repeat||act.repeat)change(act);}
@@ -191,6 +192,8 @@ ${view.noHelp?'':`<label class="sp-check lg-training"><input type="checkbox" dat
   on(document,'pointermove',(event)=>{if(hold&&event.pointerId===finger&&Math.hypot(event.clientX-tapAt[0],event.clientY-tapAt[1])>10)release();});
   on(document,'pointerup',(event)=>{if(event.pointerId!==finger)return;release();if(held)tapped=performance.now();held=false;});on(document,'pointercancel',release);
   on(document,'visibilitychange',()=>{if(document.hidden&&playing()){state.paused=true;persist();render();}else syncTimer();});
+  // Drehen oder Vergrößern kann ändern, ob das ganze Brett hineinpasst
+  on(window,'resize',()=>{if(view.fit&&!setup&&root.firstElementChild.classList.contains('fit')!==fit()){render();showSelected();}});
   on(window,'pagehide',()=>{if(state){state.paused=true;persist();}});
   // Die Uhr läuft nur, solange gespielt wird.
   // Meldet der Takt eine Änderung (Schritt, zuklappende Karten), wird gezeichnet: nur das Brett, solange das Spiel läuft, sonst alles.

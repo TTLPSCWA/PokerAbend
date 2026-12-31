@@ -3,6 +3,8 @@ import * as engine from './sudoku-logic.js';
 import {digits} from './sudoku-solver.js';
 import {LEVELS} from './sudoku-levels.js';
 import {dayKey,weekKey,seedOf} from './progress.js';
+// Ganzes Brett am Handy: neun Felder zu 35 px, acht Linien und der Rand. Auf schmaleren Schirmen beginnt es mit der verschiebbaren Ansicht.
+const WHOLE_BOARD=9*35+8+6;
 const WEEKDAYS=['expert','easy','medium','hard','medium','hard','expert'];
 
 export function createView({tx}){
@@ -63,7 +65,7 @@ export function createView({tx}){
   const fromLevel=(l)=>{const givens=[...l.givens].map(Number);return {givens,solution:engine.solve(givens).solution,difficulty:l.difficulty};};
   const challenge=(key,day)=>key[0]==='w'?'master':WEEKDAYS[day];
   return {
-    engine,chapters,tipText,boardHTML,toolsHTML,title:'Sudoku',fit:true,
+    engine,chapters,tipText,boardHTML,toolsHTML,title:'Sudoku',fit:WHOLE_BOARD,
     rules:tx('Fülle jede Zeile, Spalte und jeden 3×3-Block mit den Zahlen 1 bis 9. Jede Aufgabe hat genau eine Lösung und lässt sich ohne Raten lösen. Pfeiltasten bewegen die Auswahl, 1–9 trägt ein, Rücktaste löscht, N schaltet Notizen um, H fragt nach einem Denkanstoß. Die Stufe richtet sich nach dem schwersten Verfahren, das du brauchst.','Fill each row, column and 3×3 box with digits 1 to 9. Every puzzle has exactly one solution and never needs guessing. Arrow keys move the selection, 1–9 enters a digit, Backspace clears it, N toggles notes, H asks for a nudge. The level reflects the hardest technique you need.'),
     label:(s)=>{const l=LEVELS.find((x)=>x.id===s.level),name=NAMES[s.difficulty];return l?`${name} · ${tx('Level','Level')} ${l.number}`:s.level?`${s.level[0]==='w'?tx('Wochenrätsel','Weekly puzzle'):tx('Tagesrätsel','Daily puzzle')} · ${name}`:s.rated?name:`${name} (${tx('alte Einstufung','old rating')})`;},
     metric:(s)=>`<span>${s.values.filter(Boolean).length}/81</span>`,

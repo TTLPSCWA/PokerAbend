@@ -31,7 +31,8 @@ body:not([data-theme-world]) .wd-roster li { border-color:#fff6dc #c4a76d #b0935
 .wd-hearts { display:inline-flex; flex-wrap:wrap; gap:1px; grid-column:1/-1; }
 .wd-hearts i { font-style:normal; font-size:17px; line-height:1.1; color:#8a744c66; }
 .wd-hearts i.on { color:#f08a7c; } body:not([data-theme-world]) .wd-hearts i.on { color:#b52d22; }
-.wd-roster li.out { opacity:.7; text-decoration:none; }
+/* Ausgeschieden: leere Tafel mit gestricheltem Rand. Keine Deckkraft, sie nähme auch dem Schild den Kontrast. */
+.wd-stage .wd-roster li.out { opacity:1; border:3px dashed var(--wk-edge); background:none; color:var(--wk-muted); }
 .wd-targets { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px; width:100%; }
 @media (max-width:640px) {
   body:not([data-theme-world]) .wd-stage { padding:0; border-width:22px; border-image-width:28px; filter:drop-shadow(5px 7px 0 #00000038); }
@@ -45,6 +46,7 @@ body:not([data-theme-world]) .wd-roster li { border-color:#fff6dc #c4a76d #b0935
   .wd-side { gap:5px; padding:6px; } .wd-zeichen { display:none; } .wd-dice { gap:6px; } .wd-dice .die { --d:40px; } .wd-platz { width:40px; height:40px; } .wd-clash { min-width:84px; padding:4px; }
 }
 @media (max-width: 640px) and (orientation: portrait) {
+  .wd-roster li.out .wd-hearts { grid-column:1/-1; grid-row:2; } /* „ausgeschieden“ braucht die Breite, sonst ragt es über sein Schild */
   /* Ein Platz je Zeile, die Angriffe nebeneinander: Alle Lebensanzeigen stehen über der Aktionsleiste. */
   .wd-roster li { grid-template-columns:minmax(0,1fr) auto auto; padding:3px 9px; } .wd-roster .wd-hearts { grid-column:auto; flex-wrap:nowrap; } .wd-roster .wd-hearts i { font-size:13px; } .wd-roster .wk-chip:not(.bad) { display:none; }
   .wd-targets { grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:6px; } .wd-targets .btn { padding:6px; font-size:14px; white-space:normal; }
