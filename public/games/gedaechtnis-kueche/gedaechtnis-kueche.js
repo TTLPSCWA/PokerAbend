@@ -46,6 +46,9 @@
         const t = WorldKit.t;
         return `<div class="wk-stage gk-stage">${WorldKit.head({ eyebrow: t('Merken', 'Memorise'), title: t(`Zutat ${idx + 1} von ${c.round.seq.length}`, `Ingredient ${idx + 1} of ${c.round.seq.length}`), chips: [WorldKit.chip('👁', t('Rezeptkarte sichtbar', 'Recipe card visible'), 'warn')] })}<div class="gk-show" role="status"><div class="gk-card"><span class="gk-big" aria-label="${ing}">${gap ? '' : icon(c.round.seq[idx])}</span><b>${gap ? '' : ing}</b></div>${c.round.reverse ? `<small>${t('Später rückwärts nennen', 'Name them backwards later')}</small>` : ''}</div></div>`;
       }
+      // Die Aktionsleiste zeichnet sich erst mit dem nächsten Serverstand neu. Der Hinweis dort wechselt deshalb hier: von „Merk dir“ zu „Tipp … an“
+      const line = !c.local.cooking && c.canPlay && globalThis.document?.querySelector('#kg-dock .kg-hint');
+      if (line) { c.local.cooking = true; line.textContent = this.hint(c); }
       const taps = c.local.taps || [];
       const W = WorldKit, t = W.t;
       const row = `<div class="gk-taps" aria-label="${t('Bisher', 'So far')}: ${taps.length} / ${c.round.expected.length}">${c.round.expected.map((_, k) => `<i class="${k < taps.length ? 'on' : ''}"><small>${k + 1}</small>${k < taps.length ? icon(taps[k]) : ''}</i>`).join('')}</div>`;

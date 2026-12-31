@@ -1,22 +1,37 @@
 @import url('/games/world-kit.css');
-/* Gedächtnisküche: warme Rezeptküche – Papierkarte beim Merken, ruhiges Arbeitsbrett beim Wiedergeben */
-.gk-stage { --wk-bg: linear-gradient(170deg,#4a3422,#2a1d12); --wk-edge:#e2b97a55; --wk-accent:#f0c987; --wk-max:760px; }
-.gk-show { display:grid; justify-items:center; gap:8px; }
-.gk-card { display:grid; justify-items:center; gap:4px; width:min(100%,280px); padding:18px 18px 14px; border-radius:6px; background:#f4ead1; color:#2d2618; box-shadow:0 8px 18px #0007; border-top:8px solid #c4572c; }
-.gk-card b { font:600 20px Georgia,serif; min-height:26px; }
-.gk-big { display:grid; place-items:center; width:120px; height:120px; }
-.gk-big .gk-ico { width:100%; height:100%; }
-.gk-show small { color:var(--wk-muted); }
-.gk-recall { display:grid; justify-items:center; gap:12px; }
-.gk-recall small { color:var(--wk-muted); }
-.gk-taps { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:100%; }
-.gk-taps i { position:relative; font-style:normal; display:inline-grid; place-items:center; width:46px; height:46px; border-radius:10px; border:2px dashed #e2b97a66; background:#0002; }
-.gk-taps i small { position:absolute; top:-9px; left:-4px; font-size:10px; padding:0 4px; border-radius:6px; background:#2a1d12; color:#e2b97a; }
-.gk-taps i.on { border-style:solid; border-color:#f0c987; background:#f4ead1; }
-.gk-taps .gk-ico { width:32px; height:32px; }
-.gk-board { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; width:min(100%,520px); padding:12px; border-radius:12px; background:linear-gradient(180deg,#8a5a33,#6a4224); box-shadow:inset 0 0 0 4px #4e301a; }
-.gk-board .gk-ing { display:grid; justify-items:center; gap:2px; min-height:84px; padding:8px 4px; border-radius:10px; border:2px solid #e8d3a8; background:#f4ead1; color:#2d2618; }
-.gk-ing .gk-ico { width:44px; height:44px; } .gk-ing small { font-size:12px; color:#2d2618; }
-.gk-ing:active { transform:scale(.97); }
-.gk-recipe { display:inline-flex; flex-wrap:wrap; gap:4px; justify-content:center; } .gk-ico.mini { width:32px; height:32px; }
-@media (max-width:480px) { .gk-board { gap:8px; padding:8px; } .gk-board .gk-ing { min-height:78px; } .gk-big { width:96px; height:96px; } }
+/* Gedächtnisküche: Schneidebrett auf der gefliesten Arbeitsplatte. Merken: Rezeptkarte. Nachkochen: Mulden im Brett, Zutaten auf Tellern. */
+.kg[data-scene='gedaechtnis-kueche'] .kg-main { background: #c7d3d6 var(--ort) center / cover no-repeat; }
+.gk-stage { --wk-ink: #2b1a0c; --wk-muted: #4a3019; --wk-accent: #74290f; --wk-surface: #f6eedb; --wk-edge: #a8743f; --wk-max: 760px; --wk-bg: #dcb07a;
+  border: 0; border-radius: 30px; padding: 24px 30px 28px; box-shadow: inset 6px 6px 0 #ecc999, inset -7px -9px 0 #a8743f, 12px 16px 0 #0000003d; }
+/* Griff mit Loch, nur wo neben dem Brett Platz ist */
+@media (min-width: 1100px) { .gk-stage::after { content: ''; position: absolute; left: calc(100% - 9px); top: calc(50% - 48px); width: 92px; height: 96px; border-radius: 0 40px 40px 0; background: radial-gradient(circle at 54% 50%, #8a5a30 0 14px, #0000 15px), #dcb07a; box-shadow: inset 0 6px 0 #ecc999, inset -7px -9px 0 #a8743f, 12px 16px 0 #0000003d; } }
+.gk-stage .wk-chip.warn { border-color: #a8743f; background: #f6eedb; }
+.gk-show { display: grid; justify-items: center; gap: 8px; }
+.gk-card { display: grid; justify-items: center; gap: 4px; width: min(100%, 290px); padding: 20px 18px 16px; border-top: 12px solid #b8432f; background: #fbf3df; color: #2d2618; box-shadow: 7px 9px 0 #7a4f2a66; transform: rotate(-1.5deg); }
+.gk-card b { font: 600 22px Georgia, serif; min-height: 28px; }
+.gk-big { display: grid; place-items: center; width: 140px; height: 140px; }
+.gk-big .gk-ico { width: 100%; height: 100%; }
+.gk-show small, .gk-recall small { color: var(--wk-muted); font-size: 15px; }
+.gk-recall { display: grid; justify-items: center; gap: 16px; }
+/* Gemerkte Reihe: Mulden im Holz, darunter die Nummer. Eine gelegte Zutat liegt auf einem Teller. */
+.gk-taps { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; max-width: 100%; }
+.gk-taps i { display: grid; grid-template: 58px auto / 58px; place-items: center; gap: 2px; font-style: normal; }
+.gk-taps i::before { content: ''; grid-area: 1 / 1; width: 58px; height: 58px; border-radius: 50%; background: #b98449; box-shadow: inset 5px 6px 0 #92622f; }
+.gk-taps i.on::before { background: #fbf6e8; box-shadow: inset -4px -5px 0 #d9ccb0, 4px 5px 0 #7a4f2a66; }
+.gk-taps i small { grid-area: 2 / 1; color: #2b1a0c; font-size: 15px; font-weight: 700; }
+.gk-taps .gk-ico { grid-area: 1 / 1; position: relative; width: 40px; height: 40px; }
+.gk-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: min(100%, 580px); }
+.gk-board .gk-ing { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 92px; padding: 8px 4px; border: 0; border-radius: 12px; background: #fbf6e8; color: #2d2618; box-shadow: inset -4px -5px 0 #dccfb2, 4px 5px 0 #7a4f2a66; }
+.gk-board .gk-ing:hover { background: #fff; }
+.gk-stage .gk-ing:focus-visible { outline: 3px solid #1f4a63; outline-offset: 3px; }
+.gk-ing .gk-ico { width: 50px; height: 50px; } .gk-ing small { font-size: 15px; font-weight: 600; color: #2d2618; }
+.gk-ing:active { transform: translate(3px, 4px); }
+.gk-recipe { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: center; } .gk-ico.mini { width: 36px; height: 36px; }
+/* Fortschritt und Wertung als Emailleschild auf den hellen Fliesen */
+.kg-gedaechtnis-kueche .pk-progress { padding: 10px 16px; border-radius: 10px; background: #28445a; box-shadow: 5px 7px 0 #0000003d; }
+.kg-gedaechtnis-kueche .so-wait { border-radius: 10px; background: #28445a; }
+.kg-gedaechtnis-kueche .sm-answer { border-radius: 4px; background: #fbf3df; color: #2d2618; box-shadow: inset 0 10px 0 #b8432f, 6px 8px 0 #0000003d; padding-top: 20px; }
+.kg-gedaechtnis-kueche .sm-answer small { color: #574a30; font-size: 16px; }
+.kg-gedaechtnis-kueche .so-rank li { border-radius: 8px; background: #28445a; }
+@media (max-width: 480px) { .gk-stage { padding: 18px 14px 22px; border-radius: 22px; box-shadow: inset 4px 4px 0 #ecc999, inset -4px -6px 0 #a8743f, 5px 7px 0 #0000003d; } .gk-board { gap: 9px; } .gk-board .gk-ing { min-height: 84px; } .gk-ing .gk-ico { width: 42px; height: 42px; } .gk-ing small { font-size: 13px; } .gk-big { width: 110px; height: 110px; }
+  .gk-taps i { grid-template: 48px auto / 48px; } .gk-taps i::before { width: 48px; height: 48px; } .gk-taps .gk-ico { width: 34px; height: 34px; } }

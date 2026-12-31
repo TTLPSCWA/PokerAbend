@@ -42,7 +42,7 @@
       const chips = [W.chip('🎲', t('Zwei Würfel', 'Two dice')), tie ? W.chip('⚔', t('Stechrunde', 'Tie-break'), 'warn') : W.chip('◎', t('Treffer = Zielzahl', 'Hit = target'))];
       const current = lastDice
         ? `<div class="ch-roll"><span class="wk-label">${t('Aktueller Wurf', 'Current roll')} · ${esc(last.name)}</span><span class="ch-pair big">${lastDice.map((x) => dieHTML(x, { cls: 'big' })).join('')}</span><b class="ch-sum">${sum(lastDice)}</b>${tie ? '' : hit(lastDice) ? W.chip('✓', t('Treffer', 'Hit'), 'good') : W.chip('✗', t('Kein Treffer', 'No hit'), 'bad')}</div>`
-        : `<div class="ch-roll empty"><span class="wk-label">${t('Aktueller Wurf', 'Current roll')}</span><span class="ch-wait">${t('Noch niemand hat gewürfelt', 'Nobody has rolled yet')}</span></div>`;
+        : `<div class="ch-roll empty"><span class="wk-label">${t('Aktueller Wurf', 'Current roll')}</span><span class="ch-pair" aria-hidden="true"><i class="ch-platz"></i><i class="ch-platz"></i></span><span class="ch-wait">${t('Noch niemand hat gewürfelt', 'Nobody has rolled yet')}</span></div>`;
       const rows = players.map((p) => {
         const d = g.rolled[p.id];
         return `<li class="${d && hit(d) ? 'hit' : ''} ${p.id === S.turnId ? 'me' : ''}"><b class="wk-grow">${esc(p.name)}</b>${d ? `<span class="ch-pair">${d.map((x) => dieHTML(x, { cls: 'small' })).join('')}</span><span class="ch-n">${sum(d)}${hit(d) ? ' ✓' : ''}</span>` : `<span class="ch-n dim">${p.id === S.turnId ? t('am Zug', 'to roll') : '–'}</span>`}<span class="ch-pts" title="${t('Punkte', 'Points')}">${g.points[p.id] ?? 0}</span></li>`;

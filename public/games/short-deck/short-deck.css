@@ -1,2 +1,11 @@
 @import url('/games/omaha-hi-lo/poker-world.css');
-.kg-short-deck{--scene-accent:#efb5ad;--pw-accent:#e9bb8a;--pw-edge:#bb8c63;--pw-felt:#7a373e;--pw-dark:#351f2c}.kg-short-deck #kg-main{background:radial-gradient(ellipse at top,#86434555,transparent 80%)}.kg-short-deck .pw-table{border-radius:20px;border-width:9px;background:linear-gradient(135deg,#773a42,#3b2030)}.kg-short-deck .pw-heading small{letter-spacing:.3em}.kg-short-deck .pw-guide{padding:11px;border-top:1px solid #d7a08a;border-bottom:1px solid #d7a08a}.kg-short-deck .pw-pot{border:1px solid #c89b7077;border-radius:100%;width:190px;min-height:76px;margin:16px auto}.kg-short-deck .pw-seat{background:#281a2bcc;border-color:#c28c79}
+/* Eckiger Lacktisch im Klub: rubinrote Platte mit Goldkante, am Rand die Wertleiste des kurzen Blatts. */
+.kg-short-deck { --scene-accent: #efb5ad; --pw-accent: #f3cf83; --pw-edge: #c89a4a; --pw-felt: #861f35; --pw-line: #ffffff47; }
+.kg-short-deck .pw-table { border-width: 9px; border-radius: 4px; }
+.kg-short-deck .pw-ranks { display: flex; justify-content: center; gap: 4px; margin-top: 14px; }
+.kg-short-deck .pw-ranks i { width: 32px; padding: 5px 0; border-radius: 4px; background: #f6efdf; color: #22252a; font-style: normal; font-weight: 800; font-size: 15px; text-align: center; }
+.kg-short-deck .pw-ranks .pw-out { background: #5e1425; color: #f0c9c9; text-decoration: line-through; text-decoration-thickness: 2px; }
+.kg-short-deck .pw-ranks .pw-out + :not(.pw-out) { margin-left: 14px; }
+body:not([data-theme-world]) .kg-short-deck #kg-main { background-color: #33202f; }
+body:not([data-theme-world]) .kg-short-deck .pw-table { border-color: #ecc878 #b5863a #94692a #d6aa57; background: linear-gradient(118deg,#93263d 0 30%,#861f35 30% 36%,#93263d 36% 39%,#861f35 39%); box-shadow: 16px 20px 0 #00000059, inset 0 -10px 0 #6a1628; }
+@media (max-width: 600px) { .kg-short-deck .pw-table { border-width: 7px; } .kg-short-deck .pw-ranks { margin-top: 6px; } .kg-short-deck .pw-ranks { gap: 2px; } .kg-short-deck .pw-ranks i { flex: 0 1 26px; font-size: 14px; } .kg-short-deck .pw-ranks .pw-out + :not(.pw-out) { margin-left: 7px; } }

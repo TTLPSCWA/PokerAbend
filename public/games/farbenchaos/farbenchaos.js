@@ -3,10 +3,10 @@
 {
   const { tx } = BacklogKit;
   const THEMES = {
-    classic: ['Modern Card Table', 'Farbe bekennen.', 'Show your colours.', 'Gleiche Farbe oder Zahl. Deine Hausregeln, dein Spiel.', 'Match a colour or number. Your house rules, your game.'],
-    flip: ['Dual World', 'Zwei Seiten. Ein Spiel.', 'Two sides. One game.', 'Hell und dunkel. Jede Wendung verändert den Tisch.', 'Light and dark. Every flip changes the table.'],
-    'no-mercy': ['Extreme Edition', 'Jede Karte zählt.', 'Every card counts.', 'Strafketten, starke Aktionen. Bei 25 Karten scheidest du aus.', 'Draw chains, powerful actions. Reaching 25 cards eliminates you.'],
-    'all-wild': ['Wild Card Universe', 'Deine Aktion. Dein Universum.', 'Your action. Your universe.', 'Jede Karte passt. Entscheide, welche Aktion jetzt zählt.', 'Every card fits. Choose the action that matters now.'],
+    classic: ['Modern Card Table', 'Gleiche Farbe oder gleiche Zahl', 'Same colour or same number', 'Lege eine passende Karte auf den Stapel. Hausregeln stellt der Host ein.', 'Play a matching card onto the pile. The host sets the house rules.'],
+    flip: ['Dual World', 'Karten mit zwei Seiten', 'Cards with two sides', 'Eine Flip-Karte dreht alle Karten von der hellen auf die dunkle Seite und zurück.', 'A flip card turns every card from the light side to the dark side and back.'],
+    'no-mercy': ['Extreme Edition', 'Bei 25 Karten bist du raus', 'At 25 cards you are out', 'Strafkarten lassen sich zu Ketten stapeln. Wer sie nicht weitergibt, zieht alle.', 'Draw cards stack into chains. If you cannot pass the chain on, you draw them all.'],
+    'all-wild': ['Wild Card Universe', 'Jede Karte passt', 'Every card fits', 'Es gibt nur Aktionskarten. Du entscheidest, welche als Nächstes kommt.', 'There are only action cards. You decide which one comes next.'],
     'halloween-ghosthunt': ['Haunted Investigation', 'Die Geisterjagd beginnt.', 'The ghost hunt begins.', 'Halloween Special – Die Geisterjagd beginnt. Alle Classic-Regeln und wählbaren Hausregeln bleiben erhalten.', 'Halloween Special — the ghost hunt begins. All Classic rules and configurable house rules still apply.'],
   };
   const themeOf = (S) => Object.hasOwn(THEMES, S?.variant) ? S.variant : 'classic';
@@ -54,7 +54,7 @@
         : '<span class="kc kc-empty big" aria-hidden="true"></span>';
       return `<div class="fc-flip-deck" data-uno-back="flip">${face}<span class="fc-deck-count">${count}<small>${tx('Karten', 'cards')}</small></span></div>`;
     }
-    return `<div class="kc kc-back fc-back" data-uno-back="${theme}" role="img" aria-label="${esc(tx(`Nachziehstapel: ${I18n.count(count, 'Karten', 'card|cards')}`, `Draw pile: ${I18n.count(count, 'Karten', 'card|cards')}`))}"><span class="fc-back-grid" aria-hidden="true"></span><span class="fc-back-emblem" aria-hidden="true">${variant === 'halloween-ghosthunt' ? GHOST : variant === 'all-wild' ? SIGIL : variant === 'no-mercy' ? icon('<path d="m22 4-12 19h11l-3 13 13-20H20Z"/>') : WHEEL}</span><span class="fc-back-title">${variant === 'halloween-ghosthunt' ? tx('SPUKAKTE', 'CASE FILE') : variant === 'no-mercy' ? 'NO MERCY' : variant === 'all-wild' ? 'ALL WILD' : 'UNO'}</span><span class="fc-deck-count">${count}<small>${tx('Karten', 'cards')}</small></span></div>`;
+    return `<div class="kc kc-back fc-back" data-uno-back="${theme}" role="img" aria-label="${esc(tx(`Nachziehstapel: ${I18n.count(count, 'Karten', 'card|cards')}`, `Draw pile: ${I18n.count(count, 'Karten', 'card|cards')}`))}"><span class="fc-back-grid" aria-hidden="true"></span><span class="fc-back-emblem" aria-hidden="true">${variant === 'halloween-ghosthunt' ? GHOST : variant === 'all-wild' ? SIGIL : variant === 'no-mercy' ? icon('<path d="m22 4-12 19h11l-3 13 13-20H20Z"/>') : WHEEL}</span><span class="fc-back-title">${variant === 'halloween-ghosthunt' ? tx('Spukakte', 'Case file') : variant === 'no-mercy' ? 'NO MERCY' : variant === 'all-wild' ? 'ALL WILD' : 'UNO'}</span><span class="fc-deck-count">${count}<small>${tx('Karten', 'cards')}</small></span></div>`;
   };
   let pendingEffect = null, activeEffect = null;
   function observePresentation(S, prev) {
@@ -113,7 +113,7 @@
       const eliminated = S.players.filter((p) => p.eliminated);
       return `<header class="cw-table-head fc-table-head"><div><span class="cw-eyebrow">${haunted ? 'UNO: ' + tx('Spuknacht', 'Ghost Night') : 'UNO · ' + theme[0]}</span><h2>${tx(theme[1], theme[2])}</h2>${haunted ? `<p class="fc-subtitle">${tx('Halloween Special – Die Geisterjagd beginnt', 'Halloween Special — the ghost hunt begins')}</p>` : ''}</div><span class="cw-turn ${S.turnId === S.you?.id ? 'is-mine' : ''}">${S.phase === 'over' ? tx('Runde beendet', 'Round complete') : S.turnId === S.you?.id ? tx('Du bist am Zug', 'Your turn') : `${name} · ${tx('am Zug', 'on turn')}`}</span></header>
         <div class="fc-state-strip"><span class="fc-current-colour fc-${color || 'w'}">${colorMark(color || 'w')}<b>${variant === 'all-wild' ? tx('Alle Karten passen', 'Every card fits') : color ? CardInteraction.term(COLOR[color]) : tx('Freie Farbwahl', 'Open colour choice')}</b></span><span>${S.dir < 0 ? '↶' : '↷'} ${tx('Spielrichtung', 'Direction')}</span>${variant === 'flip' ? `<span class="fc-side-state">${g.side ? '◐' : '◒'} ${g.side ? tx('Dunkle Seite', 'Dark side') : tx('Helle Seite', 'Light side')}</span>` : ''}${g.pending && variant !== 'no-mercy' ? `<strong>+${g.pending} ${tx('ziehen', 'to draw')}</strong>` : ''}${haunted ? `<span class="fc-investigation-status">${S.phase === 'over' ? tx('Akte geschlossen', 'Case closed') : tx('Ermittlung läuft', 'Investigation active')}</span>` : ''}</div>
-        ${variant === 'no-mercy' && g.pending ? `<div class="fc-penalty-meter" role="status"><b>+${g.pending}</b><div><strong>${tx('STRAFKETTE', 'DRAW CHAIN')}</strong><span>${g.lastDraw ? tx(`Letzte Ziehkarte: +${g.lastDraw}`, `Last draw card: +${g.lastDraw}`) : tx('Offene Ziehstrafe', 'Pending draw penalty')}</span></div></div>` : ''}
+        ${variant === 'no-mercy' && g.pending ? `<div class="fc-penalty-meter" role="status"><b>+${g.pending}</b><div><strong>${tx('Strafkette', 'Draw chain')}</strong><span>${g.lastDraw ? tx(`Letzte Ziehkarte: +${g.lastDraw}`, `Last draw card: +${g.lastDraw}`) : tx('Offene Ziehstrafe', 'Pending draw penalty')}</span></div></div>` : ''}
         ${eliminated.length ? `<div class="fc-eliminated" role="status">${SKIP}<span>${tx('Ausgeschieden', 'Eliminated')}: ${eliminated.map((p) => esc(p.name)).join(', ')}</span></div>` : ''}`;
     },
     resultExtra(S) {

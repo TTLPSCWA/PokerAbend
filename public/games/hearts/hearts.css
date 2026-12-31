@@ -1,26 +1,28 @@
 @import url('/games/trick-table.css');
-/* Hearts: weinroter Salon mit Siegel für die Weitergabe */
+/* Hearts: runder Tisch aus weinrotem Samt. Der Stich liegt auf dem gestickten Herzen, Strafpunkte stehen auf Zetteln. */
 .kg-hearts { --scene-accent: #f0c6cb; }
-.kg-hearts #kg-main { background: radial-gradient(ellipse at top, #51313c88, #201e2700); }
-.hr-heading { text-align: center; color: #ffeddf; }
-.hr-heading small { letter-spacing: .24em; color: #f1bcc4; }
-.hr-heading h2 { font: 600 clamp(23px, 3vw, 36px) Georgia, serif; margin: 9px 0; }
-.hr-heading p { font-size: 13px; color: #edd6cb; }
-.hr-felt { padding: 25px; border-color: #735144; border-radius: 90px; background: radial-gradient(ellipse, #643540, #341d2d 75%); box-shadow: inset 0 0 50px #0005, 0 12px 24px #0003; color: #f7e6d6; }
-.hr-pass-seal { display: grid; place-items: center; gap: 6px; text-align: center; }
-.hr-pass-seal b { font: 700 44px Georgia, serif; border: 2px solid #c49b87; border-radius: 50%; width: 66px; height: 66px; }
-.hr-pass-seal small { color: #e9c4bd; }
-.hr-ledger li { gap: 5px 14px; padding: 13px 16px; background: #f1e7d5; color: #382431; }
-.hr-ledger small { font-size: 12px; color: #6d3a4b; }
-.hr-ledger strong { color: #7f3040; }
-.hr-hand { max-width: 820px; }
-.hr-hand .kc:disabled { filter: grayscale(.1); }
+.kg-hearts #kg-main { background-color: #6d2136; }
+body[data-theme-world] .hr-world { padding: 16px; background: #3a1622; }
+.hr-heading { text-align: center; color: #fff0e4; }
+.hr-heading h2 { font: 600 clamp(23px, 3vw, 34px)/1.2 Georgia, serif; margin: 0 0 6px; }
+.hr-heading p { margin: 0; font-size: 15px; color: #fbe3d8; }
+.hr-felt { position: relative; min-height: 240px; padding: 16px; border: 0 solid #0000; border-radius: 0; background: none; box-shadow: none; color: #fff0e4; font-size: 15px; }
+.hr-felt > :not(.hr-heart) { position: relative; }
+.hr-heart { position: absolute; left: 50%; top: 50%; height: 272px; transform: translate(-50%, -50%); fill: #a53a55; stroke: #d98a9b; stroke-width: 2.5; stroke-dasharray: 9 6; stroke-linejoin: round; }
+.hr-heart.broken .l { transform: translate(-9px, 3px) rotate(-5deg); } .hr-heart.broken .r { transform: translate(9px, -2px) rotate(5deg); }
+.hr-trick article { font-size: 14px; } .hr-trick article > span { padding: 0 8px; background: #7a2039; } .hr-trick .kc { box-shadow: 5px 7px 0 #00000045; }
+.hr-pass-seal { display: grid; place-items: center; gap: 5px; max-width: 170px; text-align: center; font-size: 16px; }
+.hr-pass-seal b { display: grid; place-items: center; width: 72px; height: 72px; border: 5px solid; border-color: #f0c777 #a87722 #8a5f1a #d9ab52; border-radius: 50%; background: #c08f35; color: #2b1a08; font: 700 42px/1 Georgia, serif; }
+.hr-pass-seal small, .kg-table .hr-pass-seal small { font-size: 14px; color: #ffe3d6; }
+.hr-ledger li { gap: 5px 14px; padding: 11px 16px; border-radius: 0; background: #f4ead8; color: #382431; box-shadow: 5px 6px 0 #00000040; }
+.hr-ledger span { font-size: 14px; } .kg-table .hr-ledger small { font-size: 14px; color: #6d2136; }
+.hr-ledger strong { color: #7f2038; font-variant-numeric: tabular-nums; }
+.hr-hand { max-width: 940px; }
 .hr-actions { gap: 15px; }
-.hr-moon { color: #f3d17c; font-size: 20px; }
+.hr-moon { color: #ffdc8c; font-size: 20px; text-align: center; }
+@media (min-width: 1300px) { .hr-hand:has(.kc:nth-child(12)) { flex-wrap: nowrap; } .hr-hand:has(.kc:nth-child(12)) .kc { flex: 0 1 58px; } }
 @media (max-width: 600px) {
-  .hr-heading h2 { font-size: 24px; }
-  .hr-heading p { font-size: 11px; }
-  .hr-felt { min-height: 170px; padding: 16px 9px; border-width: 6px; border-radius: 35px; }
-  .hr-ledger li { padding: 10px; }
-  .hr-hand { padding: 7px 2px; }
+  .hr-heading h2 { font-size: 24px; } .hr-heading p { font-size: 14px; }
+  .hr-felt { min-height: 190px; padding: 10px 4px; } .hr-heart { height: 190px; }
+  .hr-ledger li { padding: 9px 10px; } .hr-hand { padding: 7px 2px; }
 }

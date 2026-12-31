@@ -1037,8 +1037,32 @@
           "independent_review": "Zweite Claude-Instanz, vier Durchgänge, 79 von 100 Punkten, Stufe 3, Pflichtkriterien P1 bis P9 erfüllt",
           "implementation_commit": null,
           "release_version": "3.49.0",
-          "screenshots": ["docs/design/screenshots/scotland-yard/heritage-vorher-lobby.webp", "docs/design/screenshots/scotland-yard/heritage-lobby.webp", "docs/design/screenshots/scotland-yard/heritage-vorher-plan.webp", "docs/design/screenshots/scotland-yard/heritage-plan.webp", "docs/design/screenshots/scotland-yard/heritage-vorher-handy.webp", "docs/design/screenshots/scotland-yard/heritage-handy.webp"],
+          "screenshots": [
+            "docs/design/screenshots/scotland-yard/heritage-vorher-lobby.webp",
+            "docs/design/screenshots/scotland-yard/heritage-lobby.webp",
+            "docs/design/screenshots/scotland-yard/heritage-vorher-plan.webp",
+            "docs/design/screenshots/scotland-yard/heritage-plan.webp",
+            "docs/design/screenshots/scotland-yard/heritage-vorher-handy.webp",
+            "docs/design/screenshots/scotland-yard/heritage-handy.webp"
+          ],
           "note": "Umsetzung im produktiven Client. Eigener Eintrag, der Abschluss des Piloten VIS-001 bleibt unverändert."
+        },
+        {
+          "id": "VIS-001-R6",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Heller gedruckter Stadtplan im dunklen Holzrahmen auf nachtblauer Fläche. Zurückhaltende Schatten unter Papier und Figuren.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner umgesetzt, vorhandenes Design erhalten. Frühere Abnahme unverändert."
         }
       ]
     },
@@ -1190,7 +1214,26 @@
         "5f0ceba065d6f2f8fa21a535a024ab9b8e1ba503"
       ],
       "implementation_commit": "5f0ceba065d6f2f8fa21a535a024ab9b8e1ba503",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-002-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Dunkler Salon mit nach oben aufgehelltem grünem Filz, Holzring und gestapelten Chips.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner umgesetzt, vorhandenes Design erhalten. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-003",
@@ -1326,7 +1369,26 @@
         "6b1c7a8fb7085ab08a39d24ebfc8d9717e643f4f"
       ],
       "implementation_commit": "6b1c7a8fb7085ab08a39d24ebfc8d9717e643f4f",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-003-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Grün kariertes Tuch mit heller Platzmarkierung, Tasse und Brotkorb am Rand.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner umgesetzt, vorhandenes Design erhalten. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-004",
@@ -1753,7 +1815,26 @@
             "sha256": "9abb938113385ad9634b37a43f57266ced91849952e6aedd3c283a57797a66f0"
           }
         ]
-      }
+      },
+      "design_revisions": [
+        {
+          "id": "VIS-004-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Dunkelgrüner Kartentisch mit weich aufgehellter Mitte, goldenen Linien und vier kräftigen Kartenfarben.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner umgesetzt, vorhandenes Design erhalten. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-005",
@@ -1905,7 +1986,26 @@
         "e1e3dbec74cb40c483dfb4c3f6754081bccb5248"
       ],
       "implementation_commit": "e1e3dbec74cb40c483dfb4c3f6754081bccb5248",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-005-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Warmes Holz vor dem Flaschenregal. Die Naht im Leder und der Schatten des Bechers machen seine Lage deutlich.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-006",
@@ -2057,7 +2157,26 @@
         "6ac387c672b5b64db03fbafbed3e1d7e9f4ad519"
       ],
       "implementation_commit": "6ac387c672b5b64db03fbafbed3e1d7e9f4ad519",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-006-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Helles Wirtshaus mit türkisfarbener Vertäfelung, Holzbohlen und grüner Einlage im rot geränderten Tablett. Die Deckel werfen Schatten nach rechts.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-007",
@@ -2213,7 +2332,26 @@
         "5944bb2db3710597127c1808ff254f050acc9af7"
       ],
       "implementation_commit": "5944bb2db3710597127c1808ff254f050acc9af7",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-007-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Kaffeetafel mit blau kariertem Tuch, Holzbrett und Kuchenteller. Teller und Figurenkasten werfen Schatten nach rechts unten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-008",
@@ -2489,7 +2627,26 @@
             "sha256": "a827796c5b4ae08975c3a9ab5bc20e1049c85ed5b2faeb6df1ac8e2d749a63f1"
           }
         ]
-      }
+      },
+      "design_revisions": [
+        {
+          "id": "VIS-008-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Petrolfarbene Ablage mit hellen Kartenkanten, warm beleuchteter Fortschrittsmarke und dunklen Feldern für Gruppen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner umgesetzt, vorhandenes Design erhalten. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-009",
@@ -2763,7 +2920,26 @@
             "sha256": "a827796c5b4ae08975c3a9ab5bc20e1049c85ed5b2faeb6df1ac8e2d749a63f1"
           }
         ]
-      }
+      },
+      "design_revisions": [
+        {
+          "id": "VIS-009-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Helles Papier auf dunkelblauer Unterlage mit einem schwach beleuchteten eigenen Bereich und goldener Trennlinie.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner umgesetzt, vorhandenes Design erhalten. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-010",
@@ -2909,7 +3085,26 @@
         "9b555588dcfc11ef3b6dcfb11ce31adcfcfd723a"
       ],
       "implementation_commit": "9b555588dcfc11ef3b6dcfb11ce31adcfcfd723a",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-010-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Heller Holzsteg in türkisfarbenem Wasser mit kurzen Schatten unter den Pfosten und einer gestreiften Unterlage.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-011",
@@ -3061,7 +3256,26 @@
         "ef57a112e0199f39cecb015ac6f48646fc787ff4"
       ],
       "implementation_commit": "ef57a112e0199f39cecb015ac6f48646fc787ff4",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-011-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Grüner Halbkreis mit roter Polsterkante und goldener Naht. Die Chips werfen nach rechts unten kurze Schatten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-012",
@@ -3214,7 +3428,26 @@
         "a46ff63ac47691e04b8c6274c7069a2509f9aec5"
       ],
       "implementation_commit": "a46ff63ac47691e04b8c6274c7069a2509f9aec5",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-012-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Dunkelgrüner Filz mit hellem Papierbogen und beleuchteter Würfelschale über der Tabelle.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner umgesetzt, vorhandenes Design erhalten. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-013",
@@ -3439,6 +3672,25 @@
           ],
           "note": "Die source_audit-Prüfsummen oben beschreiben bewusst den Stand der ursprünglichen Umsetzung (2026-11-07) und wurden nicht verändert; spätere Änderungen an schiffe.js/schiffe.css (ART-013 Designs, Lobby) stehen unter extensions und in docs/design/art/ART-013/README.md."
         }
+      ],
+      "design_revisions": [
+        {
+          "id": "VIS-013-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Marineblaues Wasser mit Wellenlinien, Messingkante und kühlem Licht auf den Schiffsrümpfen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner umgesetzt, vorhandenes Design erhalten. Frühere Abnahme unverändert."
+        }
       ]
     },
     {
@@ -3594,7 +3846,26 @@
         "baa493a3e02c40c250093156d2f4d2bda2ac57df"
       ],
       "implementation_commit": "baa493a3e02c40c250093156d2f4d2bda2ac57df",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-014-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Helles Spielzimmer mit Wimpeln, Bauklötzen und blauem Kunststoffrahmen. Schräges Fensterlicht auf der Rückwand.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-015",
@@ -3807,7 +4078,26 @@
           }
         }
       },
-      "source_audit_commit": "dc2f59047c34582370bd4be502667832169ed947"
+      "source_audit_commit": "dc2f59047c34582370bd4be502667832169ed947",
+      "design_revisions": [
+        {
+          "id": "VIS-015-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Grüner Tisch mit seitlich beleuchtetem Holzkasten, dunklem Wurffach und hellem Rundenzettel. Kaffee und Brille liegen außerhalb des Kastens.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-016",
@@ -3959,7 +4249,26 @@
         "4bcd1752855e7510a1b40a2a876c45dcfd35f34e"
       ],
       "implementation_commit": "4bcd1752855e7510a1b40a2a876c45dcfd35f34e",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-016-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Holzdeck mit aufgewickeltem Seil, Kompass und Schatzkarte. Der gerahmte petrolfarbene Filz bleibt gleichmäßig dunkel.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-017",
@@ -4111,7 +4420,26 @@
         "63878bafe7dff9d310e0ab31a1d4ea74762f8848"
       ],
       "implementation_commit": "63878bafe7dff9d310e0ab31a1d4ea74762f8848",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-017-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Braunes Holzbrett auf hellem Stein zwischen Olivenzweig, Lavendel und Buch. Tageslicht lässt die Brettkanten hervortreten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-018",
@@ -4264,7 +4592,26 @@
         "8ec6299410e332b267f7411ec4ba72c02504bc9e"
       ],
       "implementation_commit": "8ec6299410e332b267f7411ec4ba72c02504bc9e",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-018-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Seitliches Licht fällt über das Murmelglas auf Holz vor einer grünen Wand.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-019",
@@ -4420,7 +4767,26 @@
         "00c0ee13310f7ba485b211cd8af7619e43de52ac"
       ],
       "implementation_commit": "00c0ee13310f7ba485b211cd8af7619e43de52ac",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-019-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Vor der roten Backsteinwand stehen zwei Mikrofone im Lichtkegel zwischen Vorhängen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-020",
@@ -4574,7 +4940,26 @@
         "47c69bea0917234e7e76c829498c41495efb22a4"
       ],
       "implementation_commit": "47c69bea0917234e7e76c829498c41495efb22a4",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-020-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Der runde Holztisch mit blauen Stühlen, Kaffee und Siegelbriefen wirft Schatten nach rechts unten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-021",
@@ -4717,7 +5102,26 @@
         "5c5def80cc767a05fdce41d71a1cfd7f8541ed70"
       ],
       "implementation_commit": "5c5def80cc767a05fdce41d71a1cfd7f8541ed70",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-021-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Weinrotes Tuch mit heller Mitte, Taschenuhr am Rand, schrägem Notizzettel und dunkler Manschette.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-022",
@@ -4858,7 +5262,26 @@
         "8bfb0311846bceb068df6ca3d1293b33588a7a2e"
       ],
       "implementation_commit": "8bfb0311846bceb068df6ca3d1293b33588a7a2e",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-022-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Blaugrüner Clubtisch mit Holzrahmen, Sesseln an den Ecken und vier unterschiedlich hohen Stufen. Helle Kanten liegen oben.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-023",
@@ -5004,7 +5427,26 @@
         "ae80fceb3452c55d3eb0733724b3b63b9f77967c"
       ],
       "implementation_commit": "ae80fceb3452c55d3eb0733724b3b63b9f77967c",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-023-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Hölzerner Klapptisch im Zug mit rotem Polster, hellem Fenster über dem Tisch und Teeglas im Metallhalter.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-024",
@@ -5154,7 +5596,26 @@
         "5f0ceba065d6f2f8fa21a535a024ab9b8e1ba503"
       ],
       "implementation_commit": "5f0ceba065d6f2f8fa21a535a024ab9b8e1ba503",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-024-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Blaues Tuch mit schmaler Holzleiste, Klaviertasten am Rand und schräg einfallendem Fensterlicht.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-025",
@@ -5300,7 +5761,26 @@
         "e273407a8c03126b5b974fc93bb410b99de2f9b5"
       ],
       "implementation_commit": "e273407a8c03126b5b974fc93bb410b99de2f9b5",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-025-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Blauer Spieltisch mit goldenen Einfassungen und unterschiedlich hohen Chipstapeln. Auf der dunklen Fläche heben sich die hellen Würfel ab.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-026",
@@ -5449,7 +5929,26 @@
         "97c47685dd42be0b83fd7d7ace45fd01954b7caa"
       ],
       "implementation_commit": "97c47685dd42be0b83fd7d7ace45fd01954b7caa",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-026-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Violetter Clubtisch mit gestepptem Rand und Kupfertablett. Lichtkanten liegen links an den Bechern.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-027",
@@ -5594,7 +6093,26 @@
         "a191c5dac26704e9ade536b65ce4969803c9f273"
       ],
       "implementation_commit": "a191c5dac26704e9ade536b65ce4969803c9f273",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-027-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Orangefarbener Abendhimmel hinter der Hochbahn, vorn eine genietete Stahltafel mit aufgestellten Messingmarken.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-028",
@@ -5743,7 +6261,26 @@
         "d5de30dc4563a0ad675e0fb0d7288c83ce6cf1b7"
       ],
       "implementation_commit": "d5de30dc4563a0ad675e0fb0d7288c83ce6cf1b7",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-028-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Grüner Filz auf einem grauen Turniertisch mit zwei Steinleisten und Bleistift. Lichtkanten liegen auf den hellen Steinen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-029",
@@ -5893,7 +6430,26 @@
         "688b8c81a904b2f21e802483fa1806ff8e9b6440"
       ],
       "implementation_commit": "688b8c81a904b2f21e802483fa1806ff8e9b6440",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-029-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Holzbrett auf grünen Parkbankbrettern. Herbstlaub und Thermoskanne werfen kurze Schatten nach rechts.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-030",
@@ -6041,7 +6597,26 @@
         "71301e0299da3ebb075addf89080347f667aa412"
       ],
       "implementation_commit": "71301e0299da3ebb075addf89080347f667aa412",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-030-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Zinnoberrotes Tuch mit Blattmuster am Rand, Kaffeetasse und hellen Steinen. Harte Schatten legen die Steine auf das Tuch.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-031",
@@ -6189,7 +6764,26 @@
         "07112dfca17c48bf5fc195b9200614c3d0de433e"
       ],
       "implementation_commit": "07112dfca17c48bf5fc195b9200614c3d0de433e",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-031-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Helles Tageslicht auf dem Weg zwischen Teich und Futtereimer, dahinter Bäume und ein Lattenzaun.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-032",
@@ -6339,7 +6933,26 @@
         "eb6e04342a3821f8b1d9856d5408e2da7cb44f9c"
       ],
       "implementation_commit": "eb6e04342a3821f8b1d9856d5408e2da7cb44f9c",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-032-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Blau gemusterte Fliesen, Holzbrett und Topf mit kurzen Schatten nach rechts unten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-033",
@@ -6489,7 +7102,26 @@
         "554f09491bcdfda38ec430a8bb12aa32a8203a0d"
       ],
       "implementation_commit": "554f09491bcdfda38ec430a8bb12aa32a8203a0d",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-033-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Ein dunkelblaues Stellwerk mit gelben Signallampen vor der untergehenden Sonne.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-034",
@@ -6642,7 +7274,26 @@
         "332faeb76eef6005cf3975f306df54f9ef844de4"
       ],
       "implementation_commit": "332faeb76eef6005cf3975f306df54f9ef844de4",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-034-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Hängelampen über grauem Förderband zwischen Kartons, Rolltor und Sackkarre.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-035",
@@ -6787,7 +7438,26 @@
         "ba4b7f49f57980bdfcee8ba0497db20ee1236f81"
       ],
       "implementation_commit": "ba4b7f49f57980bdfcee8ba0497db20ee1236f81",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-035-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Warmes Lampenlicht am Packtisch mit braunem Papier, Bindfaden und dunklen Brieffächern.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-036",
@@ -6939,7 +7609,26 @@
         "f970ff1a519a72de09840e5da7df5d7e7a89ca24"
       ],
       "implementation_commit": "f970ff1a519a72de09840e5da7df5d7e7a89ca24",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-036-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Fachwerkhäuser, warme Fenster und Brunnen im blauen Mondlicht. Ein Holzdach schützt die Dorftafel.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-037",
@@ -7091,7 +7780,26 @@
         "a4945075963c2a79ad47d89d84736f49e150e190"
       ],
       "implementation_commit": "a4945075963c2a79ad47d89d84736f49e150e190",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-037-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Die Stehlampe beleuchtet das rote Sofa vor blau gestreifter Tapete und gerahmten Bildern.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-038",
@@ -7226,7 +7934,26 @@
         "e3356377004c0e01aeae3044be78ec2154008115"
       ],
       "implementation_commit": "e3356377004c0e01aeae3044be78ec2154008115",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-038-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Hellblaue Umschläge mit rotem Stempel am grünen Schalter vor einem hölzernen Sortierregal. Die Schatten fallen nach rechts unten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-039",
@@ -7362,7 +8089,26 @@
         "0538cc9d6ac315146b6873b2d41a9f4f9587f0d7"
       ],
       "implementation_commit": "0538cc9d6ac315146b6873b2d41a9f4f9587f0d7",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-039-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Heller Lichtkegel an der Galeriewand, Goldschilder unter den Bildern und eine Vase auf dem Sockel.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-040",
@@ -7498,7 +8244,26 @@
         "16984f00f4d413a8c04890891ea19405f81675b0"
       ],
       "implementation_commit": "16984f00f4d413a8c04890891ea19405f81675b0",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-040-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Tageslicht vom linken Fenster trifft auf die Holzstaffelei vor einer rosafarbenen Wand mit Farben und Pinseln.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-041",
@@ -7634,7 +8399,26 @@
         "bdfe04d8eb8476fd646243006acc25e0c948d2fb"
       ],
       "implementation_commit": "bdfe04d8eb8476fd646243006acc25e0c948d2fb",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-041-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Moosige Steinplatten über einer dunklen Grube, Licht auf den Oberkanten und Schatten an den Felswänden.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-042",
@@ -7769,7 +8553,26 @@
         "979e6810259e30243881acf6438261c855c803e3"
       ],
       "implementation_commit": "979e6810259e30243881acf6438261c855c803e3",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-042-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Violetter Burghof mit vier Türmen, weinrotem Teppich, goldenen Säumen und seitlichen Schlagschatten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-043",
@@ -7905,7 +8708,26 @@
         "5adb77a14407d9f8c73e97a07e3a1c2b8ded3c04"
       ],
       "implementation_commit": "5adb77a14407d9f8c73e97a07e3a1c2b8ded3c04",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-043-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Graublaue Versuchshalle mit Stahlplatten, oben beleuchteten Schaltkästen, Kabeln und gelbschwarzen Sperrstreifen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-044",
@@ -8053,7 +8875,26 @@
         "f8dbca8e3cccf27336ff9f8f958ff5de234fba30"
       ],
       "implementation_commit": "f8dbca8e3cccf27336ff9f8f958ff5de234fba30",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-044-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Helle Weide mit grünem Hang, Zaunlatten und einem Ochsen am linken Rand. Die Schatten von Baum und Trog liegen rechts.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-045",
@@ -8211,7 +9052,26 @@
         "27ad06a31b5038faef848b5237c9914ebb12f0c8"
       ],
       "implementation_commit": "27ad06a31b5038faef848b5237c9914ebb12f0c8",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-045-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Brauner Schreibtisch mit violetter Schreibunterlage, cremefarbenen Aktenreitern und von links oben beleuchteter Tasse.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-046",
@@ -8379,7 +9239,26 @@
         "3a72df32e55be59435963f276af117e84ac950bd"
       ],
       "implementation_commit": "3a72df32e55be59435963f276af117e84ac950bd",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-046-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Hellblaues Zeichenpapier mit Bauplänen, Modellhäusern und Lineal. Helle Oberseiten und dunklere Seitenflächen der Gebäude.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-047",
@@ -8540,7 +9419,26 @@
         "df3d625d2bae004990850526384fef2d2f6bfba5"
       ],
       "implementation_commit": "df3d625d2bae004990850526384fef2d2f6bfba5",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-047-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Hellgrüne Hügellandschaft mit Fluss, kleiner Kirche und Universität. Flache Farbflächen und kurze Schatten auf der grünen Spielunterlage.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-048",
@@ -8688,7 +9586,26 @@
         "1ed9f2d5e2f4d3287ba9d8999070efba86449720"
       ],
       "implementation_commit": "1ed9f2d5e2f4d3287ba9d8999070efba86449720",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-048-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Ockergelber Zeichentisch mit Zirkel und Geodreieck. Die helle Wabenplatte steht durch eine dunkle Unterkante über dem Tisch.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-049",
@@ -8831,7 +9748,26 @@
         "c1720afed6adcaf3267192829f1cf0080b40b443"
       ],
       "implementation_commit": "c1720afed6adcaf3267192829f1cf0080b40b443",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-049-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Sandarena zwischen roten und blauen Bannern. Die hellen Steinkanten heben das Duell von den Rängen ab.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-050",
@@ -8979,7 +9915,26 @@
       "implementation_commit": "b4968176fa08a046a1aa34694bef919c5e8c50ba",
       "completed_at": "2026-11-01",
       "source_audit_commit": "b4968176fa08a046a1aa34694bef919c5e8c50ba",
-      "dependency_note": "Existing Poker engine and chips reused and regression-tested; separately planned VIS-002/VIS-024 redesigns are not prerequisites for these new worlds."
+      "dependency_note": "Existing Poker engine and chips reused and regression-tested; separately planned VIS-002/VIS-024 redesigns are not prerequisites for these new worlds.",
+      "design_revisions": [
+        {
+          "id": "VIS-050-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Zweifarbiger türkiser Tisch auf hellem Fliesenboden mit Pflanzen. Schräges Fensterlicht wirft lange Schatten über die Fliesen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-051",
@@ -9129,7 +10084,26 @@
       "implementation_commit": "8b6c982c53728b890750ec096b88d9a5d3687bf2",
       "completed_at": "2026-11-01",
       "source_audit_commit": "8b6c982c53728b890750ec096b88d9a5d3687bf2",
-      "dependency_note": "Existing Poker engine and chips reused and regression-tested; separately planned VIS-002/VIS-024 redesigns are not prerequisites for these new worlds."
+      "dependency_note": "Existing Poker engine and chips reused and regression-tested; separately planned VIS-002/VIS-024 redesigns are not prerequisites for these new worlds.",
+      "design_revisions": [
+        {
+          "id": "VIS-051-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Braunes Leder mit heller Steppnaht auf einem grünen Teppich. Licht von links oben trifft den Globus und die Bücher am Rand.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-052",
@@ -9279,7 +10253,26 @@
       "implementation_commit": "23c2dbf4cf91954716dfe96d173d5d1d028e923b",
       "completed_at": "2026-11-01",
       "source_audit_commit": "23c2dbf4cf91954716dfe96d173d5d1d028e923b",
-      "dependency_note": "Existing Poker engine and chips reused and regression-tested; separately planned VIS-002/VIS-024 redesigns are not prerequisites for these new worlds."
+      "dependency_note": "Existing Poker engine and chips reused and regression-tested; separately planned VIS-002/VIS-024 redesigns are not prerequisites for these new worlds.",
+      "design_revisions": [
+        {
+          "id": "VIS-052-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Bordeauxroter Tisch mit heller Metallkante im violetten Musikzimmer. Ein diagonaler Reflex liegt auf dem Tisch neben dem Plattenspieler.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-053",
@@ -9443,7 +10436,26 @@
         "3c145f833dba1be85f7d0a901f7e73da36a051cf"
       ],
       "implementation_commit": "187d9f937673e79b80b86df3c6ca7fce8b7b7f05",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-053-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Blauer Rundtisch mit goldener Kante, Papier, Tintenfass und Füller. Das Papier wirft einen harten Schatten nach rechts unten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-054",
@@ -9628,6 +10640,25 @@
         "9a4ed6b5c055aeba11de8b76e19c95618054bbab",
         "68c6ca46f08996c146e4e01d728c8c9223de818d",
         "67bae9724c7d88f76e0432b13b954f32c996fe4b"
+      ],
+      "design_revisions": [
+        {
+          "id": "VIS-054-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Hölzerne Werkbank mit blauem Lochblech, Ablagefach und gelbschwarzen Warnstreifen. Die Werkzeuge werfen kurze, harte Schatten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
       ]
     },
     {
@@ -9757,7 +10788,26 @@
         "ea83d4951c84ee6d5ecf05356a6de5a907b2c8ac"
       ],
       "implementation_commit": "ea83d4951c84ee6d5ecf05356a6de5a907b2c8ac",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-055-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Kühler Schließfachraum mit runder Stahltür, grünem Wurffeld und goldenen Münzen im Licht von links oben.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-056",
@@ -9886,7 +10936,26 @@
         "4026eb14960f9af91ad1cb58231007fc0df3ed04"
       ],
       "implementation_commit": "4026eb14960f9af91ad1cb58231007fc0df3ed04",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-056-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Helle Waldlichtung mit Pfotenabdrücken und Fliegenpilzen. Eine hängende Holztafel wirft ihren Schatten auf die Baumreihe.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-057",
@@ -10014,7 +11083,26 @@
         "7f17a415faf94b197f468687f87c4737afa32ea5"
       ],
       "implementation_commit": "7f17a415faf94b197f468687f87c4737afa32ea5",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-057-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Fackeln und Lagerfeuer vor einer violetten Berghöhle. Die Gruppe steht links im Licht, das Monster rechts im dunklen Felsbogen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-058",
@@ -10212,7 +11300,26 @@
           }
         ],
         "implementation_commit": "2a8de43cf799e0eaade1857a7d7fdc1decad3c96"
-      }
+      },
+      "design_revisions": [
+        {
+          "id": "VIS-058-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Graugrüner Steinboden mit Fackeln, Schlüssel und Kelch. An den erhabenen Mauern sind helle Oberkanten und dunkle Seiten erkennbar.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-059",
@@ -10339,7 +11446,26 @@
         "ce96e06b0b4be1b188db4c67e353b2e97f8e0e07"
       ],
       "implementation_commit": "ce96e06b0b4be1b188db4c67e353b2e97f8e0e07",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-059-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Rote Schreibtischlampe über blauem Tisch mit Feder, Schere und cremefarbenem Papier.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-060",
@@ -10511,7 +11637,26 @@
       ],
       "implementation_commit": "2eb4b136683f8c8d363540e02269108a71aa936d",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "2eb4b136683f8c8d363540e02269108a71aa936d"
+      "source_audit_commit": "2eb4b136683f8c8d363540e02269108a71aa936d",
+      "design_revisions": [
+        {
+          "id": "VIS-060-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Violettes Pult mit Zahnrädern und Schiebern. Das helle Schild wirft Schatten nach rechts unten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-061",
@@ -10684,7 +11829,26 @@
       ],
       "implementation_commit": "2eb4b136683f8c8d363540e02269108a71aa936d",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "2eb4b136683f8c8d363540e02269108a71aa936d"
+      "source_audit_commit": "2eb4b136683f8c8d363540e02269108a71aa936d",
+      "design_revisions": [
+        {
+          "id": "VIS-061-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Dunkelblauer Hof aus Stein, beleuchtete Laterne am Portal und lange Fensterschatten auf dem Pflaster.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-062",
@@ -10857,7 +12021,26 @@
       ],
       "implementation_commit": "2eb4b136683f8c8d363540e02269108a71aa936d",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "2eb4b136683f8c8d363540e02269108a71aa936d"
+      "source_audit_commit": "2eb4b136683f8c8d363540e02269108a71aa936d",
+      "design_revisions": [
+        {
+          "id": "VIS-062-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Hellgrüner Quarantäneraum mit beleuchteten Fliesen, gelben Warnstreifen und Schatten unter den Behältern.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-063",
@@ -11030,7 +12213,26 @@
       ],
       "implementation_commit": "2eb4b136683f8c8d363540e02269108a71aa936d",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "2eb4b136683f8c8d363540e02269108a71aa936d"
+      "source_audit_commit": "2eb4b136683f8c8d363540e02269108a71aa936d",
+      "design_revisions": [
+        {
+          "id": "VIS-063-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Gedämpftes Licht unter Sturmwolken, olivgrüne Wiese, gebogene Bäume und helle Steinringe um Bretter.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-064",
@@ -11239,7 +12441,26 @@
           "path": "public/game-design.js",
           "sha256": "ff22a3c1d56ee34a60361407d46b61ac3357daa283535f81067b2372e3768eb7"
         }
-      }
+      },
+      "design_revisions": [
+        {
+          "id": "VIS-064-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Grauer Frachthof mit Gabelstapler, Containern und gelbschwarzen Streifen. Holzlatten werfen kurze Schatten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-065",
@@ -11386,7 +12607,26 @@
       ],
       "implementation_commit": "9f0511779efc0ca03e759cb92b5b00605611fdaf",
       "completed_at": "2026-11-01",
-      "source_audit_commit": "9f0511779efc0ca03e759cb92b5b00605611fdaf"
+      "source_audit_commit": "9f0511779efc0ca03e759cb92b5b00605611fdaf",
+      "design_revisions": [
+        {
+          "id": "VIS-065-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Offener Holzkoffer auf petrolfarbenem Tuch mit Rautenborte und Teegeschirr. Dunkle Seitenkanten unter Spielsteinen und Schalen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-066",
@@ -11533,7 +12773,26 @@
       ],
       "implementation_commit": "bb962270a086a4edaf306db1d4f7e1fb987eabd8",
       "completed_at": "2026-11-01",
-      "source_audit_commit": "bb962270a086a4edaf306db1d4f7e1fb987eabd8"
+      "source_audit_commit": "bb962270a086a4edaf306db1d4f7e1fb987eabd8",
+      "design_revisions": [
+        {
+          "id": "VIS-066-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Blaue Werkbank einer Setzerei mit Setzkasten, Stoffbeutel, losen Buchstabensteinen und Punktezettel.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-067",
@@ -11690,7 +12949,26 @@
       ],
       "implementation_commit": "a79bcf41033d83c13925cabe274aa538244ef51f",
       "completed_at": "2026-11-01",
-      "source_audit_commit": "a79bcf41033d83c13925cabe274aa538244ef51f"
+      "source_audit_commit": "a79bcf41033d83c13925cabe274aa538244ef51f",
+      "design_revisions": [
+        {
+          "id": "VIS-067-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Runder Tisch mit weinrotem Tuch, Kerze, Glas, Rose und Fächer.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-068",
@@ -11857,7 +13135,26 @@
       "implementation_commit": "d29b2e0acf244438c9638aaebce6266970149aea",
       "completed_at": "2026-11-01",
       "source_audit_commit": "d29b2e0acf244438c9638aaebce6266970149aea",
-      "dependency_note": "Actual Poker engine and chip helpers reused and regression-tested; the separately planned VIS-002 redesign was not required or implemented."
+      "dependency_note": "Actual Poker engine and chip helpers reused and regression-tested; the separately planned VIS-002 redesign was not required or implemented.",
+      "design_revisions": [
+        {
+          "id": "VIS-068-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Grüner Filz mit kantigem Holzrahmen auf Saloonbrettern. Hut, Seil und Laterne haben dunkle Schlagschatten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-069",
@@ -12057,7 +13354,26 @@
           }
         ],
         "implementation_commit": "7a0698b65a36878898f0c85d50b4424c8bc922d0"
-      }
+      },
+      "design_revisions": [
+        {
+          "id": "VIS-069-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Sandfarbene Insel in türkisfarbenem Wasser. Wrack, Ruderboot und Palmen liegen am Rand. Die Holztafel wirft einen kurzen Schatten nach rechts unten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-070",
@@ -12264,7 +13580,26 @@
           "path": "public/game-design.js",
           "sha256": "ff22a3c1d56ee34a60361407d46b61ac3357daa283535f81067b2372e3768eb7"
         }
-      }
+      },
+      "design_revisions": [
+        {
+          "id": "VIS-070-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Warme Holzwerkbank mit Schraubstock, Zange und hellem Messbrett. Schatten unter den Werkzeugen zeigen Licht von links oben.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-071",
@@ -12425,7 +13760,26 @@
       ],
       "implementation_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873"
+      "source_audit_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873",
+      "design_revisions": [
+        {
+          "id": "VIS-071-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Rote Stoffvorhänge und warmer Holzrahmen vor blauen, vom Mond beleuchteten Dächern.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-072",
@@ -12586,7 +13940,26 @@
       ],
       "implementation_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873"
+      "source_audit_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873",
+      "design_revisions": [
+        {
+          "id": "VIS-072-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Violette Bühne mit Scheinwerfern über dem Spielfeld, Lautsprecherstapeln und dunklen Zuschauersilhouetten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-073",
@@ -12795,7 +14168,26 @@
           "path": "public/game-design.js",
           "sha256": "ff22a3c1d56ee34a60361407d46b61ac3357daa283535f81067b2372e3768eb7"
         }
-      }
+      },
+      "design_revisions": [
+        {
+          "id": "VIS-073-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Graublauer Werktisch mit Mosaikschälchen und Zange. Die Steine werfen kantige Schatten nach rechts unten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-074",
@@ -13002,7 +14394,26 @@
           "path": "public/game-design.js",
           "sha256": "ff22a3c1d56ee34a60361407d46b61ac3357daa283535f81067b2372e3768eb7"
         }
-      }
+      },
+      "design_revisions": [
+        {
+          "id": "VIS-074-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Grüner Setztisch mit beleuchteten Holzlettern, Druckwalze und Papierbögen im Seitenlicht.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-075",
@@ -13163,7 +14574,26 @@
       ],
       "implementation_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873"
+      "source_audit_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873",
+      "design_revisions": [
+        {
+          "id": "VIS-075-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Rotbraune Laufbahn auf grünem Rasen, Tribünen und Flutlicht über einer karierten Ziellinie.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-076",
@@ -13344,7 +14774,26 @@
       ],
       "implementation_commit": "9ed8c09c2f921acc8d37f848dfb2672a7b62dde3",
       "completed_at": "2026-11-08",
-      "source_audit_commit": "9ed8c09c2f921acc8d37f848dfb2672a7b62dde3"
+      "source_audit_commit": "9ed8c09c2f921acc8d37f848dfb2672a7b62dde3",
+      "design_revisions": [
+        {
+          "id": "VIS-076-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Sandige Ausgrabungsstätte mit Zelt und Schubkarre. Seitliches Licht hebt die Ränder der braunen Gruben hervor.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-077",
@@ -13511,7 +14960,26 @@
       ],
       "implementation_commit": "0051919ff99023bb0f4869e4e9d25f02b5574b9c",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "768abf69903dda45e372fb8b042abaf719963155"
+      "source_audit_commit": "768abf69903dda45e372fb8b042abaf719963155",
+      "design_revisions": [
+        {
+          "id": "VIS-077-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Fluss zwischen begrünten Ufern, flache Steine mit hellen Oberseiten und dunklen Kanten über blaugrünem Wasser.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-078",
@@ -13678,7 +15146,26 @@
       ],
       "implementation_commit": "0051919ff99023bb0f4869e4e9d25f02b5574b9c",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "768abf69903dda45e372fb8b042abaf719963155"
+      "source_audit_commit": "768abf69903dda45e372fb8b042abaf719963155",
+      "design_revisions": [
+        {
+          "id": "VIS-078-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Dunkles Steinpflaster im Maschinenraum mit bronzefarbenen Zahnrädern und hellen Mauern, deren Schatten nach rechts unten fallen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-079",
@@ -13845,7 +15332,26 @@
       ],
       "implementation_commit": "0051919ff99023bb0f4869e4e9d25f02b5574b9c",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "768abf69903dda45e372fb8b042abaf719963155"
+      "source_audit_commit": "768abf69903dda45e372fb8b042abaf719963155",
+      "design_revisions": [
+        {
+          "id": "VIS-079-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Dunkelblaues Meer mit Eisschollen, hellen Oberseiten und blauen Bruchkanten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-080",
@@ -14010,7 +15516,26 @@
       ],
       "implementation_commit": "0051919ff99023bb0f4869e4e9d25f02b5574b9c",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "768abf69903dda45e372fb8b042abaf719963155"
+      "source_audit_commit": "768abf69903dda45e372fb8b042abaf719963155",
+      "design_revisions": [
+        {
+          "id": "VIS-080-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Nachtblauer Gefängnishof mit Wachtturm und dunklen Bodenplatten. Eine einzelne Lampe beleuchtet den gelben Suchkreis.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-081",
@@ -14180,6 +15705,25 @@
       "source_audit_commit": "67bae9724c7d88f76e0432b13b954f32c996fe4b",
       "followup_commits": [
         "68c6ca46f08996c146e4e01d728c8c9223de818d"
+      ],
+      "design_revisions": [
+        {
+          "id": "VIS-081-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Dunkler Schreibtisch mit grüner Mappe, hellem Papier, Kaffeetasse und Lupe im Seitenlicht.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
       ]
     },
     {
@@ -14358,7 +15902,26 @@
         "31a7b2755c134e1b9e0a0f968edfb1d54d92cc95",
         "68c6ca46f08996c146e4e01d728c8c9223de818d"
       ],
-      "source_audit_commit": "67bae9724c7d88f76e0432b13b954f32c996fe4b"
+      "source_audit_commit": "67bae9724c7d88f76e0432b13b954f32c996fe4b",
+      "design_revisions": [
+        {
+          "id": "VIS-082-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Lesesalon mit roter Tapete, Bücherregal, grünem Sessel und Kerzenlicht am vergoldeten Rahmen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-083",
@@ -14533,7 +16096,26 @@
       ],
       "implementation_commit": "9ed8c09c2f921acc8d37f848dfb2672a7b62dde3",
       "completed_at": "2026-11-08",
-      "source_audit_commit": "9ed8c09c2f921acc8d37f848dfb2672a7b62dde3"
+      "source_audit_commit": "9ed8c09c2f921acc8d37f848dfb2672a7b62dde3",
+      "design_revisions": [
+        {
+          "id": "VIS-083-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Türkiser Fluss in einer sonnigen Felsenschlucht. Querbretter, Seile und genietete Pfosten tragen die Wahlmöglichkeiten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-084",
@@ -14662,7 +16244,26 @@
         "68b08dde3548a063093fd94184a5c9a77697d90e"
       ],
       "implementation_commit": "68b08dde3548a063093fd94184a5c9a77697d90e",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-084-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Rot beleuchteter Auktionssaal mit Bühnenvorhang, Pult und einer offenen Holzkiste im Vordergrund. Seitlich stehen Lampe und Hammer.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/wuerfel.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-085",
@@ -14790,7 +16391,26 @@
         "88573af7e9264a8c03038cfb591670117157541b"
       ],
       "implementation_commit": "88573af7e9264a8c03038cfb591670117157541b",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-085-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Helles Heft auf dunklem Holztisch mit Lineal und Bleistift. Die Zahlsteine werfen kurze Schatten nach rechts unten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-086",
@@ -14921,7 +16541,26 @@
         "ff5db5c28c9f81fab9911b0fb08a1226eb37d71b"
       ],
       "implementation_commit": "ff5db5c28c9f81fab9911b0fb08a1226eb37d71b",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-086-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Wirtshaustisch mit grüner Decke, Bierkrug, Nüssen, Spielkarte und Bierdeckel am Rand.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-087",
@@ -15052,7 +16691,26 @@
         "932d54011ca9717d70907bd9c25b9a6e1e405790"
       ],
       "implementation_commit": "932d54011ca9717d70907bd9c25b9a6e1e405790",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-087-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Holztisch mit rotem Läufer und Spitzenkante, Wimpel, Pokal, Brezel und Sternkarte.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/karten.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-088",
@@ -15225,6 +16883,25 @@
       "source_audit_commit": "67bae9724c7d88f76e0432b13b954f32c996fe4b",
       "followup_commits": [
         "68c6ca46f08996c146e4e01d728c8c9223de818d"
+      ],
+      "design_revisions": [
+        {
+          "id": "VIS-088-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Kaffeetisch aus dunklem Holz mit einem warmen Lichtkreis über dem Brett. Tasse und Schachuhr stehen am Rand.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
       ]
     },
     {
@@ -15475,7 +17152,26 @@
           "server_deployment": false
         }
       },
-      "source_audit_commit": "aef22f30ca7a26df93ba6b2511d90f482ecb59c2"
+      "source_audit_commit": "aef22f30ca7a26df93ba6b2511d90f482ecb59c2",
+      "design_revisions": [
+        {
+          "id": "VIS-089-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Blaue See mit Segelboot, leuchtend hellen Sandufern und grünen Waldflächen. Beschattete Holztafeln rahmen die Aufbauschritte.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-090",
@@ -15713,7 +17409,26 @@
           "server_deployment": false
         }
       },
-      "source_audit_commit": "4c22e08aae7ee4e0f8a25a1e7dafb610da5cb6f3"
+      "source_audit_commit": "4c22e08aae7ee4e0f8a25a1e7dafb610da5cb6f3",
+      "design_revisions": [
+        {
+          "id": "VIS-090-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Brauner Kartentisch mit Papierrollen, Fähnchen und Zirkel. Die Seekarte liegt in einem hellen Rahmen mit dunkler Unterkante.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/brett.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-091",
@@ -15920,7 +17635,26 @@
       ],
       "implementation_commit": "ecef056e5397a71ea5fd1c76bec00b34a2970828",
       "completed_at": "2026-11-08",
-      "source_audit_commit": "b5e0035d4f0a37ef4ee28dfa6ffba6848b67582d"
+      "source_audit_commit": "b5e0035d4f0a37ef4ee28dfa6ffba6848b67582d",
+      "design_revisions": [
+        {
+          "id": "VIS-091-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Himmel über einer Stadt aus Backstein, gelbes Stahlgerüst und heller Beton im Tageslicht.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-092",
@@ -16127,7 +17861,26 @@
       ],
       "implementation_commit": "ecef056e5397a71ea5fd1c76bec00b34a2970828",
       "completed_at": "2026-11-08",
-      "source_audit_commit": "b5e0035d4f0a37ef4ee28dfa6ffba6848b67582d"
+      "source_audit_commit": "b5e0035d4f0a37ef4ee28dfa6ffba6848b67582d",
+      "design_revisions": [
+        {
+          "id": "VIS-092-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Violetter Pflasterhof vor Schnee und Tannen. Die helle Schneekante und kurze Schatten grenzen den Hof ab.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-093",
@@ -16338,7 +18091,26 @@
       ],
       "implementation_commit": "ecef056e5397a71ea5fd1c76bec00b34a2970828",
       "completed_at": "2026-11-08",
-      "source_audit_commit": "b5e0035d4f0a37ef4ee28dfa6ffba6848b67582d"
+      "source_audit_commit": "b5e0035d4f0a37ef4ee28dfa6ffba6848b67582d",
+      "design_revisions": [
+        {
+          "id": "VIS-093-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Blaue Werkbank mit Säge und Zahnrädern. Das helle Holzraster hebt sich im Seitenlicht vom Tisch ab.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-094",
@@ -16513,7 +18285,26 @@
       ],
       "implementation_commit": "9ed8c09c2f921acc8d37f848dfb2672a7b62dde3",
       "completed_at": "2026-11-08",
-      "source_audit_commit": "9ed8c09c2f921acc8d37f848dfb2672a7b62dde3"
+      "source_audit_commit": "9ed8c09c2f921acc8d37f848dfb2672a7b62dde3",
+      "design_revisions": [
+        {
+          "id": "VIS-094-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Petrolfarbener Leitstand mit Kupferrohren, hell eingefassten Instrumenten, erhabenen Drehknöpfen und Licht von links oben.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-095",
@@ -16674,7 +18465,26 @@
       ],
       "implementation_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873",
       "completed_at": "2026-11-07",
-      "source_audit_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873"
+      "source_audit_commit": "da5befa00c4fd5d80ac0f7d25e9a3ca98963a873",
+      "design_revisions": [
+        {
+          "id": "VIS-095-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Sandiger Steinbruch mit Schubkarre und Warnschild. Helle Stirnflächen und dunkle Unterkanten gliedern die Steinquader.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-096",
@@ -16804,7 +18614,26 @@
       ],
       "implementation_commit": "904cd0751fd3c89d9ea2169de09edbb3197e58ad",
       "completed_at": "2026-10-31",
-      "source_audit_commit": "904cd0751fd3c89d9ea2169de09edbb3197e58ad"
+      "source_audit_commit": "904cd0751fd3c89d9ea2169de09edbb3197e58ad",
+      "design_revisions": [
+        {
+          "id": "VIS-096-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Hellblaues Papier auf nachtblauer Fläche mit kräftigen Linien. Die gleichmäßige Beleuchtung lässt Ziffern und Markierung hervortreten.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-097",
@@ -16937,7 +18766,26 @@
       ],
       "implementation_commit": "904cd0751fd3c89d9ea2169de09edbb3197e58ad",
       "completed_at": "2026-10-31",
-      "source_audit_commit": "904cd0751fd3c89d9ea2169de09edbb3197e58ad"
+      "source_audit_commit": "904cd0751fd3c89d9ea2169de09edbb3197e58ad",
+      "design_revisions": [
+        {
+          "id": "VIS-097-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Braunes, mattes Tablett mit vertieften Fächern. Cremefarbene Steine haben eine helle Oberseite und eine dunklere Unterkante.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-098",
@@ -17077,7 +18925,26 @@
       ],
       "implementation_commit": "904cd0751fd3c89d9ea2169de09edbb3197e58ad",
       "completed_at": "2026-10-31",
-      "source_audit_commit": "904cd0751fd3c89d9ea2169de09edbb3197e58ad"
+      "source_audit_commit": "904cd0751fd3c89d9ea2169de09edbb3197e58ad",
+      "design_revisions": [
+        {
+          "id": "VIS-098-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Die Kupferwiesen sind von oben zu sehen. Hellgrüne Felder und die Schatten grauer Felsen begrenzen den Weg vom violetten Portal.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-099",
@@ -17198,7 +19065,26 @@
         "dcd9a625d8911d0012b25da1da630a9c63c76b9c"
       ],
       "implementation_commit": "dcd9a625d8911d0012b25da1da630a9c63c76b9c",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-099-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Dunkles violettes Raster mit türkisfarbener Schlange und rotem Futterpunkt. Die Startabdeckung dämpft das Licht über dem Spielfeld.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-100",
@@ -17321,7 +19207,26 @@
         "dcd9a625d8911d0012b25da1da630a9c63c76b9c"
       ],
       "implementation_commit": "dcd9a625d8911d0012b25da1da630a9c63c76b9c",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-100-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Die Karten mit hellen Blüten liegen auf dunkelgrünem Grund. Schmale Lichtkanten und kurze Schatten trennen die vier Reihen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-101",
@@ -17442,7 +19347,26 @@
         "dcd9a625d8911d0012b25da1da630a9c63c76b9c"
       ],
       "implementation_commit": "dcd9a625d8911d0012b25da1da630a9c63c76b9c",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-101-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Olivgrüne Rasenstücke mit heller Kante liegen über einem cremefarbenen Zahlengrund. Flaches Licht betont die noch geschlossenen Felder.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-102",
@@ -17563,7 +19487,26 @@
         "dcd9a625d8911d0012b25da1da630a9c63c76b9c"
       ],
       "implementation_commit": "dcd9a625d8911d0012b25da1da630a9c63c76b9c",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-102-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Ein helles, lilafarbenes Blatt liegt auf einer dunklen Fläche. Kräftige Linien unterteilen das gleichmäßig helle Raster in Fünfergruppen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-103",
@@ -17684,7 +19627,26 @@
         "dcd9a625d8911d0012b25da1da630a9c63c76b9c"
       ],
       "implementation_commit": "dcd9a625d8911d0012b25da1da630a9c63c76b9c",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-103-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Blaugraue Wellblechwände umgeben den sandfarbenen Speicherboden. Der Schatten unter der Kiste hebt sie vom Raster ab.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-104",
@@ -17805,7 +19767,26 @@
         "e9b9de8b38ebebb36162e5b17d953edbf9d49112"
       ],
       "implementation_commit": "e9b9de8b38ebebb36162e5b17d953edbf9d49112",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-104-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Dunkelblaues Brett mit vertieften Feldern und hellen Kanten an den aufliegenden Fliesen. Die Vorlage liegt unterhalb des Brettes.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-105",
@@ -17926,7 +19907,26 @@
         "e9b9de8b38ebebb36162e5b17d953edbf9d49112"
       ],
       "implementation_commit": "e9b9de8b38ebebb36162e5b17d953edbf9d49112",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-105-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Grüner Filz mit hellem Zentrum und dunklem Holzrand. Helle Karten mit gemusterten roten Rücken stehen vor goldenen Ablagesymbolen.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-106",
@@ -18047,7 +20047,26 @@
         "e9b9de8b38ebebb36162e5b17d953edbf9d49112"
       ],
       "implementation_commit": "e9b9de8b38ebebb36162e5b17d953edbf9d49112",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-106-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Cremefarbene Steine stehen auf einem warmen Holztisch. Kanten und kräftigere Schatten an der Mitte zeigen die Höhe der Pyramide.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-107",
@@ -18168,7 +20187,26 @@
         "e9b9de8b38ebebb36162e5b17d953edbf9d49112"
       ],
       "implementation_commit": "e9b9de8b38ebebb36162e5b17d953edbf9d49112",
-      "completed_at": "2026-11-07"
+      "completed_at": "2026-11-07",
+      "design_revisions": [
+        {
+          "id": "VIS-107-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Ein braunes Beet liegt vor dunkelgrünem Grund. Gleichmäßig helle Blüten, Blätter, Beeren, Pilze und Eicheln trennen sich durch ihre Umrisse.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-112",
@@ -18256,7 +20294,26 @@
       "test_results": [],
       "commits": [],
       "implementation_commit": null,
-      "completed_at": null
+      "completed_at": null,
+      "design_revisions": [
+        {
+          "id": "VIS-112-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Von links erhellte Korkplatte mit Holzrahmen vor einer grünen Filzwand mit bunten Zetteln.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/party.webp"
+          ],
+          "note": "Banner, Ort und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     },
     {
       "id": "VIS-113",
@@ -18344,7 +20401,26 @@
       "test_results": [],
       "commits": [],
       "implementation_commit": null,
-      "completed_at": null
+      "completed_at": null,
+      "design_revisions": [
+        {
+          "id": "VIS-113-R2",
+          "order": "GAME-DESIGN-ROLLOUT-01",
+          "status": "implemented",
+          "created_at": "2026-12-31",
+          "document": "docs/design/DESIGN_BESTAND.md",
+          "preview": null,
+          "directions": [],
+          "selected_direction": "Weinrotes Gehäuse mit goldenen Kanten und einer Reihe heller Lampen. Die Walzen sind am Rand abgedunkelt.",
+          "independent_review": "Codex, Teilbewertung aus Aufnahmen von Lobby und Spiel ohne Vergabe einer SVQS-Stufe, Einzelwerte in design-bestand.json",
+          "implementation_commit": null,
+          "release_version": "3.50.0",
+          "screenshots": [
+            "docs/design/screenshots/rollout/einzelspieler.webp"
+          ],
+          "note": "Banner und Spielfläche umgesetzt. Frühere Abnahme unverändert."
+        }
+      ]
     }
   ],
   "order_history": [

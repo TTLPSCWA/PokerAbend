@@ -2,6 +2,8 @@
 // Alle Texte der Mitspieler laufen durch esc() – nie als HTML.
 'use strict';
 {
+  // Kleine Zeichen in den Zustandsmarken, Strich in Schriftfarbe
+  const ico = (d) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg> `;
   let activeTask = null; // Aufgabe, an der ich gerade schreibe (sonst die erste offene)
   let sel = [];          // Finale: meine gewählten Antworten (Positionen), bis ich abstimme
   let selKey = '';
@@ -64,7 +66,7 @@
           <small>${a.mine ? I18n.t('Deine Antwort') : on ? I18n.t('✓ Deine Stimme') : can ? I18n.t('Tippen zum Wählen') : ''}</small></button>`;
       }).join('');
       const W = WorldKit, t = W.t;
-      const chips = [G.final ? W.chip('★', t('Finale – bis zu drei Stimmen', 'Final – up to three votes'), 'warn') : W.chip('⚔', t('Duell – zwei Antworten', 'Duel – two answers')), G.canVote ? W.chip(picked.size ? '✔' : '?', picked.size ? I18n.count(picked.size, 'Stimmen vergeben', 'vote cast|votes cast') : t('Noch keine Stimme', 'No vote yet'), picked.size ? 'good' : 'warn') : W.chip(G.isAuthor ? '🔒' : '👁', G.isAuthor ? t('Du bist Autor – keine Stimme', 'You are an author – no vote') : t('Du schaust zu', 'You are watching'))];
+      const chips = [G.final ? W.chip('', ico('M8 2l1.8 3.9 4.2.5-3.1 2.9.8 4.2L8 11.4l-3.7 2.1.8-4.2L2 6.4l4.2-.5z') + t('Finale – bis zu drei Stimmen', 'Final – up to three votes'), 'warn') : W.chip('', ico('M3 3l10 10M13 3 3 13') + t('Duell – zwei Antworten', 'Duel – two answers')), G.canVote ? W.chip('', ico(picked.size ? 'M3 8.5 6.5 12 13 4.5' : 'M5.5 6a2.5 2.5 0 1 1 3.4 2.3Q8 8.7 8 10M8 13v.1') + (picked.size ? I18n.count(picked.size, 'Stimmen vergeben', 'vote cast|votes cast') : t('Noch keine Stimme', 'No vote yet')), picked.size ? 'good' : 'warn') : W.chip('', ico(G.isAuthor ? 'M3.5 7.5h9v6h-9zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5' : 'M1.5 8Q8 1.5 14.5 8 8 14.5 1.5 8zM8 7v2') + (G.isAuthor ? t('Du bist Autor – keine Stimme', 'You are an author – no vote') : t('Du schaust zu', 'You are watching')))];
       return I18n.html`<div class="wk-stage sl-stage">${W.head({ eyebrow: t('Comedy-Bühne', 'Comedy stage'), title: G.final ? t('Finale: Wähle deine Favoriten', 'Final: pick your favourites') : t('Wer ist schlagfertiger?', 'Who is wittier?'), chips })}<div class="sl-answers ${G.final ? 'final' : 'duel'}" role="group" aria-label="Antworten">${cards}</div>
         ${G.final && G.canVote ? I18n.html`<p class="pk-mine">${sel.length} von ${G.maxPicks} Stimmen vergeben</p>` : ''}</div>`;
     },
@@ -72,7 +74,7 @@
       const G = S.g;
       const cur = current(S);
       if (!G.canWrite || !cur) return '';
-      return pkForm({ kind: 'answer', label: I18n.t('Deine Antwort'), placeholder: I18n.t('Deine Antwort (höchstens 120 Zeichen)'), value: cur.mine || '', max: 120, counter: true, button: cur.mine === null ? I18n.t('Senden') : I18n.t('Ändern'), data: { task: cur.idx } });
+      return pkForm({ kind: 'answer', label: I18n.t('Deine Antwort'), placeholder: I18n.t('Deine Antwort'), value: cur.mine || '', max: 120, counter: true, button: cur.mine === null ? I18n.t('Senden') : I18n.t('Ändern'), data: { task: cur.idx } });
     },
     voteDock(S) {
       const G = S.g;

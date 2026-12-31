@@ -4,16 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 
 const root = new URL('../', import.meta.url);
+/** Führt das Client-Skript mit einem Ersatz für das Kit aus und liefert die Tabelle ohne die Zeichenfunktionen */
 const clientTable = (id) => {
-  const src = readFileSync(new URL(`public/games/${id}/${id}.js`, root), 'utf8');
-  const start = src.search(/(workshopGame|challengeGame)\(\{/);
-  if (start < 0) return null;
-  const open = src.indexOf('{', start);
-  let depth = 0, end = open;
-  for (; end < src.length; end++) { if (src[end] === '{') depth++; else if (src[end] === '}' && --depth === 0) break; }
-  return JSON.parse(src.slice(open, end + 1));
+  let table = null; const take = (def) => { table = def; };
+  runInNewContext(readFileSync(new URL(`public/games/${id}/${id}.js`, root), 'utf8'), { workshopGame: take, challengeGame: take });
+  return table && JSON.parse(JSON.stringify(table));
 };
 
 test('Inhaltstabellen von Server und Client sind identisch (keine Drift zwischen den Kopien)', async () => {

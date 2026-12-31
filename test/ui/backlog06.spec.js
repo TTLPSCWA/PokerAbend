@@ -13,7 +13,7 @@ for (const id of ids)
     test.setTimeout(120000);
     const press = (selector) => (info.project.name === 'mobil' ? page.locator(selector).first().tap() : page.locator(selector).first().click());
     await hostRoom(page, app, id, { sit: false });
-    await expect(page.locator('.scene-hero > svg')).toBeVisible();
+    await expect(page.locator(id === 'schatzinsel' ? '.scene-hero > *' : '.scene-hero > .game-banner').first()).toBeVisible();
     await shot(page, info, id, 'lobby');
     await emit(page, 'settings', { turnTime: 0, ...(id === 'stichmeister' ? { rounds: 1, maxCards: 1 } : id === 'labyrinth-brett' ? { tasks: 1 } : { treasures: 3 }) });
     await emit(page, 'sit');

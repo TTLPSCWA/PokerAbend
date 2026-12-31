@@ -22,6 +22,8 @@ const GameDesign = (() => {
   const scenes = Object.fromEntries(Object.entries(groups).flatMap(([family, ids]) => ids.split(' ').map((id, i) => [id, {
     family, ...families[family], accent: families[family].accents[i % 3], angle: 25 + i * 17, tone: families[family].tone + i * 13,
   }])));
+  // Spiele mit gezeichneter Umgebung (public/games/orte/<id>.svg). Das Bild lädt erst am Tisch und geht mit ihm.
+  const orte = new Set('bomben-duell broeckelboden fallenbauer geschenkdiebe geschenkfaenger gummiband-challenge infektionsjagd jaeger-schatten kistenchaos kronenjagd labyrinth-chaos laser-huepfer letzter-schutzplatz minenlauf puzzle-panik rhythmus-rausch schatzgraeber scheinwerfer-flucht schubsarena stillgestanden turmbauer wortjagd zehntausend chicago luegenwuerfel maexchen monsterwuerfel risiko-wuerfeln schocken shutthebox wuerfel-auktion wuerfelduell wuerfeljagd wuerfelpoker bildunterschrift brueckenroulette doppelagent gedaechtnis-kueche kritzelpost luegenbaron malen-raten meme-duell pfeilfieber reaktor-notfall regelwahnsinn schaetzmeister schlagfertig sortierstation story-chaos tickendes-paket wer-bin-ich werhatdasgesagt werwolf zahlenreihe zahlenzoo blackjack doppelkopf durak exploding-deck five-card-draw hearts mogeln monopoly-deal omaha omaha-hi-lo praesident schwimmen sechs-nimmt seven-card-stud short-deck skat stichmeister backgammon dame domino gebietskampf hex huetchen labyrinth-brett monopoly muehle reversi schach schatzinsel scrabble spiel-des-lebens staedtehandel viergewinnt'.split(' '));
   const scene = (id) => scenes[id] || { family: 'party', ...families.party, accent: families.party.accents[0], angle: 25 };
   const sizes = { normal: 1, large: 1.25, xl: 1.5 };
   const originals = new WeakMap();
@@ -34,6 +36,8 @@ const GameDesign = (() => {
       root.dataset.sceneLayout = ['cards', 'dice', 'board'].includes(s.family) ? 'table' : 'party';
       root.style.setProperty('--scene-accent', s.accent); root.style.setProperty('--scene-light', s.light);
       root.style.setProperty('--scene-dark', s.dark); root.style.setProperty('--scene-angle', s.angle + 'deg');
+      root.toggleAttribute('data-ort', orte.has(id));
+      if (orte.has(id)) root.style.setProperty('--ort', `url(/games/orte/${id}.svg)`); else root.style.removeProperty('--ort');
     }
     if (!Object.hasOwn(sizes, prefs.cardSize)) prefs.cardSize = 'normal';
     document.body.classList.toggle('cards-l', prefs.cardSize === 'large');
@@ -42,6 +46,7 @@ const GameDesign = (() => {
     if (motionOff()) effect?.cancel();
   }
   const art = (id) => account.games.find((g) => g.id === id)?.art || '';
+  const banner = (id) => `<img class="game-banner" src="/games/banners/${id}.svg" width="640" height="360" alt="" decoding="async">`;
   // V2-03: ehrliche Kennzeichnung, ob diese Runde in die gewertete Bestenliste zählt (der Server entscheidet und friert beim Start ein)
   const rankedNote = () => {
     const r = typeof lastState === 'object' && lastState?.ranked;
@@ -65,8 +70,8 @@ const GameDesign = (() => {
     if (shown.status !== status) shown.sub.innerHTML = shown.status = status;
   }
   const rankedHint = (cls = 'hint') => { const note = rankedNote(); return note ? `<p class="${cls}" data-ranked="${note.state}">${note.short} · ${note.why}</p>` : ''; };
-  const backdrop = (id) => `<div class="scene-backdrop" aria-hidden="true">${art(id)}</div>${rankedHint('sr-only')}`;
-  const hero = (id) => `<div class="scene-hero" aria-hidden="true">${art(id)}<span>${I18n.t(scene(id).label)}</span></div>`;
+  const backdrop = (id) => `<div class="scene-backdrop" aria-hidden="true">${orte.has(id) ? '' : art(id)}</div>${rankedHint('sr-only')}`;
+  const hero = (id) => `<div class="scene-hero" aria-hidden="true">${banner(id)}</div>`;
   const cardPreference = () => I18n.html`<label class="field scene-preference"><span>Kartengröße</span><select class="input" data-pref="cardSize" aria-label="Kartengröße">${[['normal', I18n.t('Normal')], ['large', I18n.t('Groß')], ['xl', I18n.t('Sehr groß')]].map(([v, label]) => `<option value="${v}" ${prefs.cardSize === v ? 'selected' : ''}>${label}</option>`).join('')}</select><small>Vergrößert deine Handkarten. Die Einstellung wird in diesem Browser für alle Kartenspiele gespeichert.</small></label>`;
   const soundPreference = () => I18n.html`<button type="button" class="btn btn-ghost" data-scene-sound ${prefs.sound ? '' : 'disabled'}>Ton ausprobieren</button>`;
   function scaleCards(root) {
@@ -135,5 +140,5 @@ const GameDesign = (() => {
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-scene-sound]')) sound(session?.game, 'done');
   });
-  return { head, rankedHint, scenes, scene, apply, backdrop, hero, cardPreference, soundPreference, scaleCards, fit, watch, cue, sound, pulse };
+  return { head, rankedHint, scenes, orte, scene, apply, backdrop, banner, hero, cardPreference, soundPreference, scaleCards, fit, watch, cue, sound, pulse };
 })();

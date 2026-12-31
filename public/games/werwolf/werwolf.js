@@ -63,10 +63,10 @@
         ${g.lovers ? I18n.html`<span class="ww-pack">❤ Verliebt: ${g.lovers.map((id) => nm(S, id)).join(tx(' und ', ' and '))}</span>` : ''}
         ${g.potions && g.role === 'hexe' ? I18n.html`<span class="ww-pack">Heiltrank: ${g.potions.heal ? tx('da', 'available') : tx('verbraucht', 'used')} · Gifttrank: ${g.potions.poison ? tx('da', 'available') : tx('verbraucht', 'used')}</span>` : ''}</div>` : '';
       const stageBox = {
-        night: I18n.html('<div class="ww-stage night"><b>🌙 Nacht</b><span>Das Dorf schläft. Wer eine Aufgabe hat, sieht sie unten.</span></div>'),
-        day: I18n.html`<div class="ww-stage day"><b>☀ Tag ${g.day}</b><span>Besprecht euch am Tisch. Danach wird abgestimmt.</span>${g.deadline ? '<span class="ww-timer" data-dl="' + g.deadline + '"></span>' : ''}</div>`,
-        vote: I18n.html`<div class="ww-stage vote"><b>🗳 Abstimmung</b><span>${g.voted} von ${g.voters} haben abgestimmt</span>${g.deadline ? '<span class="ww-timer" data-dl="' + g.deadline + '"></span>' : ''}</div>`,
-        hunter: I18n.html('<div class="ww-stage hunter"><b>🏹 Der Jäger schießt</b></div>'),
+        night: I18n.html('<div class="ww-stage night"><b>Nacht</b><span>Das Dorf schläft. Wer eine Aufgabe hat, sieht sie unten.</span></div>'),
+        day: I18n.html`<div class="ww-stage day"><b>Tag ${g.day}</b><span>Besprecht euch am Tisch. Danach wird abgestimmt.</span>${g.deadline ? '<span class="ww-timer" data-dl="' + g.deadline + '"></span>' : ''}</div>`,
+        vote: I18n.html`<div class="ww-stage vote"><b>Abstimmung</b><span>${g.voted} von ${g.voters} haben abgestimmt</span>${g.deadline ? '<span class="ww-timer" data-dl="' + g.deadline + '"></span>' : ''}</div>`,
+        hunter: I18n.html('<div class="ww-stage hunter"><b>Der Jäger schießt</b></div>'),
       }[g.stage] || '';
       const lv = g.lastVote && g.stage === 'night' || g.lastVote && g.stage === 'day' || g.lastVote && g.stage === 'hunter'
         ? I18n.html`<details class="ww-last"><summary>Letzte Abstimmung (Tag ${g.lastVote.day}): ${g.lastVote.executed ? I18n.html`${nm(S, g.lastVote.executed)} hingerichtet` : tx('niemand', 'nobody')}</summary><ul>${Object.entries(g.lastVote.votes).map(([a, b]) => `<li>${nm(S, a)} → ${b ? nm(S, b) : tx('Enthaltung', 'abstained')}</li>`).join('')}</ul></details>` : '';
@@ -76,7 +76,7 @@
       const seen = g.seen && g.seen.length ? I18n.html`<div class="ww-seen"><small>Deine Visionen:</small> ${g.seen.map((x) => `<i>${nm(S, x.id)}: ${role(x.role)}</i>`).join('')}</div>` : '';
       const alive = I18n.html`<div class="ww-alive" aria-label="Lebende Spieler"><small>Am Leben (${g.alive.length}):</small> ${g.alive.map((id) => `<i>${nm(S, id)}</i>`).join('')}</div>`;
       const W = WorldKit, t = W.t;
-      const chips = [W.chip(g.stage === 'night' ? '🌙' : g.stage === 'day' ? '☀' : g.stage === 'vote' ? '🗳' : '🏹', { night: t('Nacht', 'Night'), day: `${t('Tag', 'Day')} ${g.day}`, vote: t('Abstimmung', 'Vote'), hunter: t('Der Jäger schießt', 'The hunter fires') }[g.stage] || '', g.stage === 'night' ? '' : 'warn'), W.chip('♥', `${g.alive.length} ${t('am Leben', 'alive')}`), g.role ? W.chip('🔒', t('Deine Rolle ist privat', 'Your role is private'), 'good') : ''].filter(Boolean);
+      const chips = [W.chip('♥', `${g.alive.length} ${t('am Leben', 'alive')}`), g.role ? W.chip('🔒', t('Deine Rolle ist privat', 'Your role is private'), 'good') : ''].filter(Boolean);
       return `<div class="kg-table ww-wrap wk-stage ww-village">${W.head({ eyebrow: t('Dorfplatz', 'Village square'), title: g.stage === 'night' ? t('Das Dorf schläft', 'The village sleeps') : t('Das Dorf berät sich', 'The village deliberates'), chips })}${me}${stageBox}${seen}${alive}${deaths}${lv}${secret}</div>`;
     },
     dock(S, myTurn, ui) {

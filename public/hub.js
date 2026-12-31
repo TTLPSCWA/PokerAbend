@@ -255,7 +255,7 @@ function openHost(id) {
   const d = $('#host-dlg');
   d.innerHTML = I18n.html`<form id="host-form" autocomplete="off">
       <button type="button" class="host-close" data-host-close aria-label="Schließen">✕</button>
-      <div class="host-art cat-${esc(g.category)}">${g.art}</div>
+      <div class="host-art">${gameBanner(g, true)}</div>
       <div><h2 id="host-title">${uiText(g.name)} hosten</h2>
       <p class="host-meta">${uiText(catTitle(g.category))} · ${esc(playersText(g))} · ca. ${g.duration} Min.</p></div>
       <p>${uiText(g.description)}</p>
@@ -379,6 +379,8 @@ function filterGames(list) {
     return true;
   }).filter((g) => !q || [g.name, g.description || '', displayName(g), displayDescription(g)].some((text) => text.toLocaleLowerCase(I18n.locale).includes(q))));
 }
+// Breitbild des Spiels; der Browser lädt es erst, wenn es in die Nähe des Bildschirms kommt. Geplante Spiele haben nur ihr Symbol.
+const gameBanner = (g, now = false) => g.planned ? g.art : `<img class="game-banner" src="/games/banners/${esc(g.id)}.svg" width="640" height="360" alt="" decoding="async"${now ? '' : ' loading="lazy"'}>`;
 // favorites: einmal je Liste gelesen (favs() liest und prüft den Browserspeicher), nicht je Spiel
 function gameHTML(g, tiles, favorites) {
   const fav = favorites.has(g.id);
@@ -391,7 +393,7 @@ function gameHTML(g, tiles, favorites) {
     g.local ? `<button type="button" class="btn btn-brass" data-solo-start="${esc(g.id)}">${Singleplayer.hasSave(g.id) ? I18n.t('Fortsetzen') : I18n.t('Spielen')}</button>` :
     I18n.html`<button type="button" class="btn btn-brass" data-host="${esc(g.id)}" aria-label="${name} hosten">Hosten</button>`;
   return `<li class="game-${tiles ? 'tile' : 'row'} cat-${esc(g.category)}${g.planned ? ' planned' : ''}" data-id="${esc(g.id)}" ${g.planned ? 'aria-disabled="true"' : ''}>
-      <div class="ga">${g.art}</div>
+      <div class="ga">${gameBanner(g)}</div>
       <div class="gr-main">${g.planned ? `<b>${name}</b>` : I18n.html`<button type="button" class="game-title" data-game-open="${esc(g.id)}" aria-label="${name} auswählen"><b>${name}</b></button>`}<small>${uiText(catTitle(g.category))}</small>${meta}<span>${variantBadgesHTML(g)}</span><span class="gr-desc">${esc(displayDescription(g))}</span></div>
       <div class="gr-actions">${g.planned ? detail : star}${action}</div></li>`;
 }
@@ -431,7 +433,7 @@ function openPlan(id) {
   const d = $('#host-dlg');
   d.innerHTML = I18n.html`<div class="plan-detail">
       <button type="button" class="host-close" data-host-close aria-label="Schließen">✕</button>
-      <div class="host-art cat-${esc(g.category)}">${g.art}</div>
+      <div class="host-art${g.planned ? ` cat-${esc(g.category)}` : ''}">${gameBanner(g, true)}</div>
       <div><h2 id="host-title">${uiText(g.name)}</h2><p class="host-meta">${uiText(catTitle(g.category))} · ${esc(playersText(g))} · ca. ${g.duration} Min.</p></div>
       <p><span class="soon">${g.status === 'available' ? I18n.t('Erledigt') : g.status === 'next' ? I18n.t('Bald') : I18n.t('Geplant')}</span> ${g.status === 'available' ? I18n.t('Bereits spielbar.') : I18n.t('Noch nicht spielbar.')}</p>
       <p>${uiText(g.description)}</p>

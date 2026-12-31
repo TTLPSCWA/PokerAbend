@@ -7,6 +7,13 @@
   const rn = (r) => I18n.language === 'en' ? ({A:'aces',2:'twos',3:'threes',4:'fours',5:'fives',6:'sixes',7:'sevens',8:'eights',9:'nines',T:'tens',J:'jacks',Q:'queens',K:'kings'}[r] || r) : RANK_NAME[r] || I18n.html`${r}er`;
   const nameOf = BacklogKit.nameOf;
   const pw = (c) => ORDER.indexOf(c[0]);
+  const { tx } = BacklogKit;
+  // Rangtreppe: dieselben Titel wie auf dem Server (games/praesident/room.js, title)
+  const title = (i, n) => i === 0 ? tx('Präsident', 'President') : i === n - 1 ? tx('Schlusslicht', 'Last place') : i === 1 ? tx('Vizepräsident', 'Vice president') : i === n - 2 && n > 3 ? tx('Vize-Schlusslicht', 'Second to last') : tx('Bürger', 'Citizen');
+  const ranks = (S) => {
+    const n = S.players.filter((p) => p.inRound).length, places = S.g.places;
+    return `<ol class="pr-ranks" style="--n:${n}" aria-label="${tx('Ränge dieser Runde', 'Ranks this round')}">${Array.from({ length: n }, (_, i) => `<li class="${places[i] ? 'taken' : ''}" style="--i:${n - 1 - i}"><b>${places[i] ? nameOf(S, places[i]) : tx('frei', 'open')}</b><span class="pr-step"><i>${i + 1}</i><small>${title(i, n)}</small></span></li>`).join('')}</ol>`;
+  };
 
   const kit = kitGame({
     id: 'praesident',
@@ -39,20 +46,18 @@
       const g = S.g;
       const t = g.table;
       const table = t ? I18n.html`<div class="pr-table"><small>${nameOf(S, t.by)} hat gelegt</small><div class="pr-cards">${t.cards.map((c) => frenchCard(c, { cls: 'big', attrs: 'disabled tabindex="-1"' })).join('')}</div></div>`
-        : I18n.html('<div class="pr-table empty"><small>Der Tisch ist frei – wer dran ist, spielt aus</small></div>');
+        : `<div class="pr-table empty"><div class="pr-cards" aria-hidden="true"><span class="kc kc-empty big"></span></div><small>${nameOf(S, S.turnId)} ${tx('spielt aus', 'leads')}</small></div>`;
       const passed = g.passed.length ? I18n.html`<div class="kg-chip">Gepasst: ${g.passed.map((id) => nameOf(S, id)).join(', ')}</div>` : '';
-      const places = g.places.length ? I18n.html`<div class="kg-chip">Fertig: ${g.places.map((id, i) => `${i + 1}. ${nameOf(S, id)}`).join(' · ')}</div>` : '';
       const ex = g.exchange ? I18n.html`<div class="kg-chip">Kartentausch: ${nameOf(S, g.exchange.from)} → ${nameOf(S, g.exchange.to)} ${frenchCard(g.exchange.gave, { cls: 'mini', attrs: 'disabled tabindex="-1"' })}</div>` : '';
-      const W = WorldKit, tr = W.t, left = S.players.filter((p) => p.inRound && !g.places.includes(p.id)).length;
-      const chips = [t ? W.chip('♠', `${tr('Aktuell', 'Current')}: ${t.count} × ${t.rank}`, 'warn') : W.chip('✦', tr('Freie Ausspielrunde', 'Free lead')), g.passed.length ? W.chip('⏭', `${tr('Gepasst', 'Passed')}: ${g.passed.length}`) : '', W.chip('⚑', `${left} ${tr('Plätze offen', 'places open')}`)].filter(Boolean);
-      return `<div class="kg-table pr-wrap wk-stage pr-stage">${W.head({ eyebrow: tr('Clubtisch', 'Club table'), title: t ? tr('Kombination am Tisch', 'Combination on the table') : tr('Der Tisch ist frei', 'The table is free'), chips })}${table}<div class="kg-chips">${passed}${places}${ex}</div></div>`;
+      const W = WorldKit, tr = W.t;
+      return `<div class="kg-table pr-wrap wk-stage pr-stage">${W.head({ eyebrow: tr('Clubtisch', 'Club table'), title: t ? tr(`${t.count} × ${rn(t.rank)} überbieten`, `Beat ${t.count} × ${rn(t.rank)}`) : tr('Der Tisch ist frei', 'The table is free') })}${table}<div class="kg-chips">${passed}${ex}</div>${ranks(S)}</div>`;
     },
     dock(S, myTurn) {
       const g = S.g;
       const t = g.table;
       const counts = {};
       for (const c of g.hand || []) counts[c[0]] = (counts[c[0]] || 0) + 1;
-      const fits = (c) => myTurn && (!t || (counts[c[0]] >= t.count && pw(c) > ORDER.indexOf(t.rank)));
+      const fits = (c) => myTurn && t && counts[c[0]] >= t.count && pw(c) > ORDER.indexOf(t.rank); // bei freiem Tisch passt jede Karte, dann hebt der Rand nichts hervor
       const hand = (g.hand || []).map((c) => frenchCard(c, { cls: `${sel.has(c) ? 'sel' : ''} ${fits(c) ? 'can' : ''}`, attrs: myTurn ? `data-g="pick" data-c="${c}"` : 'disabled' })).join('');
       const n = sel.size;
       const ok = n && (!t || n === t.count);

@@ -7,6 +7,8 @@
     (c.local.inputs ||= []).push([arrow, Math.round(c.t)]);
     c.refresh();
   };
+  // Gezeichneter Pfeil statt Schriftzeichen, Reihenfolge wie ARROWS in logic.js: hoch, runter, links, rechts
+  const arrow = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 21 12.5H15.2V21H8.8V12.5H3z" fill="currentColor" transform="rotate(${[0, 180, 270, 90][k]} 12 12)"/></svg>`;
   const kit = soloGame({
     id: 'pfeilfieber',
     name: 'Pfeilfieber',
@@ -41,8 +43,8 @@
       const locked = c.t < st.lockUntil;
       const rev = !!c.S.settings.reverse;
       const W = WorldKit, t = W.t, names = [t('Hoch', 'Up'), t('Runter', 'Down'), t('Links', 'Left'), t('Rechts', 'Right')];
-      const seq = st.seq.map((a, k) => `<i class="${k < st.pos ? 'done' : ''} ${k === st.pos ? 'now' : ''}" aria-hidden="true"><span>${c.L.ARROWS[rev ? a ^ 1 : a]}</span><small>${k < st.pos ? '✓' : k === st.pos ? '▲' : ''}</small></i>`).join('');
-      const btn = (k, cls) => `<button type="button" class="pf-btn ${cls}" data-pf="${k}" ${locked ? 'disabled' : ''} aria-label="${names[k]}">${c.L.ARROWS[k]}</button>`;
+      const seq = st.seq.map((a, k) => `<i class="${k < st.pos ? 'done' : ''} ${k === st.pos ? 'now' : ''}" aria-hidden="true"><span>${arrow(rev ? a ^ 1 : a)}</span><small>${k < st.pos ? '✓' : k === st.pos ? '▲' : ''}</small></i>`).join('');
+      const btn = (k, cls) => `<button type="button" class="pf-btn ${cls}" data-pf="${k}" ${locked ? 'disabled' : ''} aria-label="${names[k]}">${arrow(k)}</button>`;
       const pad = `<div class="so-btns pf-pad" role="group" aria-label="${t('Richtungen', 'Directions')}">${btn(0, 'up')}${btn(2, 'left')}${btn(1, 'down')}${btn(3, 'right')}</div>`;
       const chips = [W.chip('✔', `${st.completed} ${t(st.completed === 1 ? 'Folge' : 'Folgen', st.completed === 1 ? 'sequence' : 'sequences')}`, st.completed ? 'good' : ''), W.chip('✕', `${st.errors} ${t('Fehler', st.errors === 1 ? 'error' : 'errors')}`, st.errors ? 'bad' : ''), W.chip('⏱', `${left} s`)];
       return `<div class="wk-stage pf-wrap"><div class="so-bar" role="progressbar" aria-label="${t('Zeit', 'Time')}" aria-valuemin="0" aria-valuemax="${Math.round(c.round.playMs / 1000)}" aria-valuenow="${left}"><i style="width:${Math.max(0, 100 - (c.t / c.round.playMs) * 100)}%"></i></div>

@@ -43,6 +43,7 @@ test('Release regression: enlarged phone boards retain horizontal position when 
   const game = page.locator('[data-solo="sudoku"]');
   await expect(game).toBeVisible();
   await game.locator('[data-setup] button[type=submit]').click();
+  await game.locator('[data-fit]').uncheck(); // am Handy steht zuerst das ganze Brett da, vergrößert rollt es
   const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('poker:singleplayer:sudoku')).state);
   const cell = (await save()).givens.findIndex((value, i) => !value && i % 9 >= 7);
   expect(cell).toBeGreaterThan(0);

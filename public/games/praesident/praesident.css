@@ -1,17 +1,32 @@
 @import url('/games/world-kit.css');
-/* Präsident: gelegte Karten offen in der Mitte */
-.kg-praesident .kg-main { background: radial-gradient(120% 90% at 50% 25%, #5A2A3A, #2A1220); }
-.pr-wrap { display: grid; justify-items: center; gap: 14px; }
-.pr-table { display: grid; justify-items: center; gap: 8px; padding: 14px 20px; border-radius: var(--r-l); background: rgba(0,0,0,.28); min-width: 220px; }
-.pr-table small { color: #F0D5DC; }
-.pr-cards { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.kg-praesident .kg-hand .kc { --w: 46px; }
-.kg-praesident .kg-hand .kc.can { outline: 2px solid rgba(240, 195, 90, .55); outline-offset: 1px; }
+/* Präsident: Clubraum mit Filztisch. Die Karten liegen offen auf dem Filz, darunter steht die Rangtreppe wie auf dem Banner. */
+.kg-praesident .kg-main { background: #1f625e; }
+.pr-stage { --wk-bg: #174a47; --wk-edge: #0e302e; --wk-accent: #f0c987; --wk-max: 760px; justify-items: center; }
+body:not([data-theme-world]) .pr-stage { border: 0; background: none; box-shadow: none; padding: 4px; }
+.pr-stage .wk-head { justify-content: center; text-align: center; }
+.pr-table { display: grid; justify-items: center; gap: 10px; }
+.kg-table .pr-table small { color: #f3e6cd; font-size: 14px; }
+.pr-cards { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.pr-cards .kc { box-shadow: 4px 6px 0 #00000045; }
+.pr-cards .kc-empty { border: 2px solid #f3e6cd70; box-shadow: none; }
+.pr-stage .kg-chips { align-items: center; } .pr-stage .kg-chip { display: flex; align-items: center; gap: 8px; border-radius: 3px; background: #0f3230; }
+.pr-stage .kg-chips:empty { display: none; }
+/* Rangtreppe: je höher die Stufe, desto höher der Rang. Name auf der Stufe, Messingschild davor. */
+.pr-ranks { display: flex; align-items: flex-end; width: 100%; max-width: 640px; margin: 4px 0 0; padding: 0; list-style: none; }
+.pr-ranks li { flex: 1 1 0; min-width: 0; text-align: center; }
+.pr-ranks li > b { display: block; padding: 0 4px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 400; color: #d5e6e0; }
+.pr-ranks li.taken > b { font-weight: 700; color: #fff3d6; }
+.pr-step { display: grid; align-content: start; justify-items: center; gap: 4px; height: calc(62px + var(--i) * 13px); padding: 8px 4px 6px; border-top: 9px solid #63b3aa; background: #2b7a74; box-shadow: inset -6px 0 0 #1c5551; }
+.pr-ranks li:first-child .pr-step { border-top-color: #e0b45a; }
+.pr-step i { display: grid; place-items: center; min-width: 28px; padding: 1px 6px; border: 2px solid; border-color: #f2d48c #94692a #7d5720 #e6c06c; background: #d3a549; color: #2b1c08; font: 700 16px/1.25 Georgia, serif; }
+.kg-table .pr-step small { font-size: 13px; line-height: 1.15; color: #fff; }
+.kg-praesident .kg-hand .kc { --w: 46px; min-height: 44px; }
+.kg-praesident .kg-hand .kc.can { outline: 0; box-shadow: 0 0 0 3px #e8b64c, 0 3px 0 3px #0006; }
 .kc.mini { --w: 30px; vertical-align: middle; box-shadow: none; }
-@media (max-width: 640px) { .kg-praesident .kg-hand .kc { --w: 42px; } }
-
-/* Spielwelt: zurückhaltender Clubtisch – dunkles Weinrot, Rangkarten statt Prunk; Kombination, Freigabe und Plätze getrennt */
-.pr-stage { --wk-bg: linear-gradient(170deg, #4a2433, #24101b); --wk-edge:#e8b9c866; --wk-accent:#f0c987; --wk-max:760px; justify-items: stretch; }
-.pr-stage .pr-table { justify-self: center; border: 1px solid #f0c98755; }
-.pr-stage .pr-table.empty { border-style: dashed; }
-.kg-praesident .kg-hand .kc { min-height: 44px; }
+@media (max-width: 640px) {
+  .kg-praesident .kg-hand .kc { --w: 42px; }
+  .pr-step { height: calc(66px + var(--i) * 10px); }
+  .pr-ranks:has(li:nth-child(6)) .pr-step small { display: none; }
+  .pr-ranks:has(li:nth-child(6)) .pr-step { height: calc(40px + var(--i) * 10px); }
+}
+@media (max-height: 560px) { .pr-step { height: calc(56px + var(--i) * 4px); } }

@@ -15,7 +15,10 @@
   let sel = null;          // { side: 'hand' | 'mid', i }
   let closedDeal = 0;      // „Letzter Durchgang“ zugeklappt bis zu diesem Durchgang
   const { tx, nameOf } = BacklogKit;
-  const lives = (p) => I18n.html`<span class="lives" aria-hidden="true">${'♥'.repeat(p.lives || 0)}</span><span class="sr-only">${p.lives} Leben</span>`;
+  // Leben als Rettungsringe: verlorene bleiben als leerer Umriss stehen
+  const RING = '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.500" fill="none" stroke="#f6eedd" stroke-width="5"/><circle cx="10" cy="10" r="6.500" fill="none" stroke="#e0523d" stroke-width="5" stroke-dasharray="5.105"/></svg>', LOST = '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#a9bcb9" stroke-width="1.500"/></svg>';
+  const lives = (p) => I18n.html`<span class="lives sw-lives" aria-hidden="true">${RING.repeat(p.lives || 0)}${LOST.repeat(Math.max(0, (kit.S?.settings?.lives || 0) - (p.lives || 0)))}</span><span class="sr-only">${p.lives} Leben</span>`;
+  const FIST = '<svg class="sw-fist" viewBox="0 0 64 56" aria-hidden="true"><path d="M2 16h16v32H2z" fill="#2f5d94"/><path d="M16 14h28c10 0 16 6 16 14v6c0 9-6 14-15 14H16z" fill="#e3ab80"/><path d="M30 14h8v14h-8zM42 15c5 1 8 2 11 5v9H42z" fill="#f0c29c"/><path d="M40 14v14M53 19v11M28 14v14M24 30h26a5 5 0 0 1 0 9H30" fill="none" stroke="#9c623c" stroke-width="2.500" stroke-linecap="round"/></svg>';
   const badges = (p) => `${p.swimming ? I18n.html('<b class="sw-badge swim">schwimmt</b>') : ''}${p.knocked ? I18n.html('<b class="sw-badge knock">klopft</b>') : ''}`;
 
   const kit = kitGame({
@@ -65,7 +68,7 @@
         cls: `big ${sel?.side === 'mid' && sel.i === i ? 'sel' : ''} ${myTurn && sel?.side === 'hand' ? 'can' : ''}`,
         attrs: myTurn ? `data-g="mid" data-i="${i}" data-drop="mid"` : 'disabled',
       })).join('');
-      const knock = g.knocker ? I18n.html`<div class="kg-chip warn">${nameOf(S, g.knocker)} hat geklopft – jeder hat noch einen Zug</div>` : '';
+      const knock = g.knocker ? I18n.html`<div class="sw-knock" role="status">${FIST}<b>${nameOf(S, g.knocker)} hat geklopft – jeder hat noch einen Zug</b></div>` : '';
       const passes = g.passStreak ? I18n.html`<div class="kg-chip">${g.passStreak} von ${S.players.filter((p) => p.inRound).length} haben geschoben</div>` : '';
       // Eigener Wert groß
       let mine = '';
@@ -90,13 +93,12 @@
           }).join('')}</ol></details>`;
       }
       const W = WorldKit, t = W.t;
-      const chips = [W.chip('♣', `${g.middle.length} ${t('Mittelkarten', 'middle cards')}`), g.knocker ? W.chip('✊', `${t('Geklopft', 'Knocked')}: ${nameOf(S, g.knocker)} – ${t('letzte Chance', 'last chance')}`, 'warn') : W.chip('…', t('Noch nicht geklopft', 'Nobody knocked yet')), g.hand ? W.chip('★', `${t('Dein Wert', 'Your value')} ${vText(value(g.hand, fire).v)}`, value(g.hand, fire).v >= 31 ? 'good' : '') : ''].filter(Boolean);
-      return I18n.html`<div class="kg-table sw-table wk-stage sw-stage">${W.head({ eyebrow: t('Bistrotisch', 'Bistro table'), title: myTurn ? t('Du bist dran', 'Your turn') : t('Drei Karten in der Mitte', 'Three cards in the middle'), chips })}
+      return I18n.html`<div class="kg-table sw-table wk-stage sw-stage">${W.head({ eyebrow: t('Badesteg', 'Jetty'), title: myTurn ? t('Du bist dran', 'Your turn') : t(`${nameOf(S, S.turnId)} ist dran`, `${nameOf(S, S.turnId)} to play`) })}
         <div class="sw-center">
           <div class="sw-mid" role="group" aria-label="Mitte">${mid}</div>
           ${mine}
         </div>
-        <div class="kg-chips">${knock}${passes}</div>
+        ${knock || passes ? `<div class="kg-chips">${knock}${passes}</div>` : ''}
         ${last}
       </div>`;
     },

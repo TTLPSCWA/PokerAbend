@@ -1,47 +1,58 @@
-/* Blackjack: Dealer oben, Hände aller Spieler am Tisch, Einsatz mit Chip-Knöpfen */
-.kg-blackjack .kg-main { background: radial-gradient(120% 90% at 50% 20%, #23704F, #0F3B2A); }
-.bj-table { gap: 14px; }
-.bj-dealer { display: grid; justify-items: center; gap: 6px; padding: 10px 18px 8px; border-radius: 0 0 50% 50% / 0 0 30% 30%; background: rgba(0,0,0,.18); min-width: min(100%, 360px); }
-.bj-dealer-head { display: flex; gap: 10px; align-items: baseline; }
-.bj-dealer-head b { text-transform: uppercase; letter-spacing: .08em; color: #D6EADF; }
-.bj-total { font-weight: 800; color: var(--gold-text); }
+/* VIS-011: halbrunder Casinotisch (public/games/orte/blackjack.svg). Dealer, Einsatzkreise und Hände liegen direkt auf dem Tuch,
+   die Bank oben, die Spieler auf dem Bogen darunter. */
+.kg-blackjack .kg-main { background-color: #2b7452; }
+.bj-table { gap: 18px; }
+.bj-dealer { display: grid; justify-items: center; gap: 8px; min-width: min(100%,580px); padding: 8px 24px 22px; border: 0; border-bottom: 3px solid #e6bf62; border-radius: 0 0 50% 50% / 0 0 54px 54px; color: #f4f1e2; }
+.bj-dealer-head { display: flex; gap: 10px; align-items: baseline; font-size: 17px; }
+.bj-total { font-weight: 800; color: #ffefc8; }
+.bj-sum::before { content: '= '; }
 .bj-cards { display: flex; gap: 6px; }
-.bj-cards.small .kc { --w: 40px; }
-.bj-cards .kc { cursor: default; }
-.bj-shoe { color: #CFE3D8; font-size: 12px; }
-.bj-seats { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
-.bj-seat { display: grid; gap: 6px; justify-items: center; padding: 8px 10px; border-radius: var(--r-m); background: rgba(0,0,0,.25); border: 2px solid transparent; min-width: 120px; }
-.bj-seat.me b { color: var(--gold-text); }
-.bj-seat.turn { border-color: var(--gold); }
-.bj-seat small { color: #CFE3D8; }
-.bj-seat .bj-res { color: #FFF3D6; font-weight: 700; text-align: center; max-width: 220px; }
-.bj-hand { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 10px; }
-.bj-hand.now { box-shadow: 0 0 0 2px var(--gold); }
-.bj-hand.bust { filter: saturate(.5) brightness(.82); }
-.bj-hand.bust .bj-total { color: #FFB3AB; }
-/* Einsatz als runder Chip mit Zahl */
-.bj-chip { display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #1B1306;
-  background: radial-gradient(circle, #F2D58F 0 55%, #C99A45 56% 70%, #F2D58F 71%); box-shadow: 0 2px 4px rgba(0,0,0,.4); }
+.bj-cards.small .kc { --w: 46px; }
+.bj-cards .kc { cursor: default; box-shadow: 3px 4px 0 #00000047; }
+.bj-dealer .kc-empty { border: 2px solid #ffffff59; box-shadow: none; }
+.kg-table .bj-shoe { color: #f4f1e2; font-size: 14px; text-align: center; }
+.bj-seats { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 18px; justify-content: center; width: 100%; }
+.bj-seat { display: grid; gap: 5px; justify-items: center; min-width: 116px; padding: 6px 8px; color: #f4f1e2; }
+.bj-seat.me > b { color: #ffefc8; }
+.bj-seat.turn { box-shadow: inset 0 -4px 0 #ffe3a0; background: #0000002e; }
+.bj-seat.turn > b::before { content: '▸ '; }
+.bj-seat small { color: #f4f1e2; font-size: 14px; }
+.bj-seat .bj-res { color: #fff3d6; font-weight: 700; text-align: center; max-width: 220px; }
+/* Aufgedruckter Einsatzkreis, darin der Einsatz als Chip */
+.bj-spot { display: grid; place-items: center; width: 76px; height: 76px; border: 3px solid #e6bf62; border-radius: 50%; }
+.bj-hand { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; padding: 5px 6px; border-radius: 6px; }
+.bj-seat .bj-cards { flex-basis: 100%; justify-content: center; }
+.bj-hand.now { box-shadow: 0 0 0 3px #e6bf62; }
+.bj-hand.bust .bj-cards { filter: saturate(.5) brightness(.82); }
+.bj-hand.bust .bj-total { color: #ffe9e5; }
+.bj-chip { display: inline-grid; place-items: center; min-width: 52px; height: 52px; padding: 0 3px; border: 6px dashed #f3ead6; border-radius: 999px; background: #a8362f; color: #fff; font-size: 14px; font-style: normal; font-weight: 800; box-shadow: 3px 5px 0 #0000004d; }
 /* Eigene Hand(e) groß im Dock */
 .bj-mine { gap: 16px; }
 .bj-hand.big .kc { --w: 64px; }
 .bj-hand.big .bj-total { font-size: 18px; }
-/* Einsatz wählen */
+/* Einsatz wählen: Knöpfe als Spielmarken, jede Farbe trägt ihre Zahl */
 .bj-bet { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: center; }
-.bj-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-.bj-c { border-radius: 999px; min-width: 64px; border-color: var(--gold); }
+.bj-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+.bj-chips .bj-c { width: 60px; min-width: 60px; height: 60px; padding: 0; border: 6px dashed #f3ead6; border-radius: 50%; background: #24548f; color: #fff; font-weight: 800; box-shadow: 2px 4px 0 #00000059; }
+.bj-chips .bj-c[data-v="25"] { background: #2a6b45; }.bj-chips .bj-c[data-v="50"] { background: #a8362f; }.bj-chips .bj-c[data-v="100"] { background: #24272c; }.bj-chips .bj-c[data-v="500"] { background: #63348a; }
 .bj-amount input { width: 110px; text-align: right; font-weight: 700; }
-@media (max-width: 640px) {
-  .bj-seat { min-width: 0; padding: 6px; }
-  .bj-cards.small .kc { --w: 32px; }
-  .bj-hand.big .kc { --w: 52px; }
-  .bj-dealer { border-radius: var(--r-l); }
-}
-
-/* VIS-011: eleganter Casinotisch – Filz mit goldener Linie, Dealer als Halbbogen oben, Hände und Einsatz klar getrennt, große Chip-Knöpfe */
-.kg-blackjack .kg-main { background: radial-gradient(120% 90% at 50% 0, #1f6b4b, #0b3023); }
-.kg-blackjack .bj-dealer { border: 2px solid #d9b45a66; border-top: 0; background: #0b2a1f99; }
-.kg-blackjack .bj-seat { border: 1px solid #ffffff2a; border-radius: 14px; background: #0b2a1f88; }
-.kg-blackjack .bj-seat.turn, .kg-blackjack .bj-seat.me { border-color: #d9b45a; box-shadow: 0 0 0 2px #d9b45a44; }
-.kg-blackjack .bj-total::before { content: '= '; }
 .kg-blackjack button { min-height: 44px; }
+@media (min-width: 641px) {
+  .bj-seats:has(.bj-hand) { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); }
+  .bj-cards.small:has(.kc:nth-child(5)) .kc + .kc { margin-left: -20px; }
+}
+@media (max-width: 640px) {
+  .bj-table { gap: 12px; }
+  /* Am Handy sitzt man dicht am Tisch: nur Tuch, unten die gerade Polsterkante. */
+  body:not([data-theme-world],[data-card-world]) .kg-blackjack[data-ort] #kg-main { background: #2b7452; box-shadow: inset 0 -13px 0 #8d2f3d, inset 0 -17px 0 #dcb14d; }
+  .bj-dealer { min-width: 0; width: 100%; padding: 4px 14px 14px; border-radius: 0 0 50% 50% / 0 0 22px 22px; }
+  .bj-seats { gap: 6px 4px; }
+  .bj-seat { min-width: 80px; padding: 4px; }
+  .bj-spot { width: 62px; height: 62px; }.bj-chip { min-width: 46px; height: 46px; border-width: 5px; }
+  .bj-seats:has(.bj-hand) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  /* Lange Hände überlappen, jede Ecke mit Wert und Farbe bleibt frei. */
+  #game-root .bj-cards.small .kc { --w: 42px; min-width: 0; }.bj-cards.small { gap: 0; }.bj-cards.small .kc + .kc { margin-left: -12px; }
+  .bj-hand.big .kc { --w: 52px; }
+  .bj-chips { display: contents; }.bj-stack { width: 100%; text-align: center; }.bj-bet { gap: 8px; }
+  .bj-chips .bj-c { width: 58px; min-width: 58px; height: 58px; }
+}

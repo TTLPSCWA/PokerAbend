@@ -2,35 +2,44 @@
 @import url('/games/trick-table.css');
 /* Doppelkopf: Vierersalon für das partnerschaftliche Stichspiel – Stich und öffentliche Ansagen getrennt, die eigene Partei nur in der eigenen Ansicht (VIS-087) */
 .kg-doppelkopf { --scene-accent: #e8b27c; }
-.kg-doppelkopf #kg-main { background: radial-gradient(ellipse at top, #5a2f2f99, #24161600); }
+.kg-doppelkopf #kg-main { background-color: #a62c2b; }
+body[data-theme-world] .dk-world { padding: 16px; background: #4a1a1a; }
 .dk-head, .dk-call, .dk-felt, .dk-result { color: #f6e6d0; }
 .dk-head small, .dk-result strong, .dk-breakdown strong { color: #e8b27c; }
-.dk-head p { color: #dcc8b0; }
-.dk-felt { border-color: #6f4a2b; background: radial-gradient(ellipse, #5f3030, #2c1717 78%); }
+.dk-head p { color: #fbeeda; }
+/* Das Tuch liegt im Bild (orte/doppelkopf.svg), die Mitte selbst hat keinen Rahmen. */
+.dk-felt { min-height: 170px; padding: 12px; border: 0 solid #0000; border-radius: 0; background: none; box-shadow: none; font-size: 15px; }
+.dk-trick article { font-size: 14px; }
+.dk-chips .wk-chip { min-height: 30px; border: 0; border-radius: 0; background: #6b1716; }
+.dk-lock { width: 12px; height: 14px; margin-right: 7px; vertical-align: -2px; }
 
 .dk-calls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
-.dk-call { padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; border: 1px solid #e8b27c; }
+.dk-call { padding: 4px 12px; border-radius: 3px; font-size: 14px; font-weight: 600; border: 2px solid #f6e6d0; }
 .dk-call.re { background: #7f2c2c; }
 .dk-call.kontra { background: #2c4a6f; }
-.dk-reserve { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-.dk-reserve span { padding: 10px 14px; border: 1px solid #e8b27c66; border-radius: 8px; font-size: 13px; }
-.dk-reserve span.now { border-color: #e8b27c; background: #e8b27c22; }
+/* Tischkärtchen für die Vorbehalte: gefaltete Pappe, wer dran ist, hat den grünen Streifen */
+.dk-reserve { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
+.dk-reserve span { display: grid; gap: 4px; min-width: 124px; padding: 16px 14px 14px; border-top: 9px solid #fffaf0; background: #f0e3c8; color: #33211a; font-size: 15px; box-shadow: 7px 9px 0 #00000045; }
+.dk-reserve span b { font: 700 18px/1.2 Georgia, serif; }
+.dk-reserve span.now { border-top-color: #2f7a4c; background: #fff6e2; } .dk-reserve span.now b::before { content: '▸ '; }
 .dk-trick { gap: 18px; }
-.dk-trick .kc { width: 62px; height: 86px; }
+.dk-trick .kc { width: 66px; height: 92px; box-shadow: 5px 7px 0 #00000045; }
 
-.dk-ledger li { border-color: #e8b9c844; background: #f3e8d6; color: #2f2018; }
+.dk-ledger li { padding: 10px 16px; border: 0; border-radius: 0; background: #f5ecda; color: #2f2018; box-shadow: 5px 6px 0 #00000040; }
+.dk-ledger span { font-size: 14px; }
+/* Vor dem Stichspiel und außerhalb des eigenen Zugs: gut lesbar, aber flach und gedämpft. Spielbare Karten haben einen Goldrand. */
 .dk-ledger strong { color: #7a2d2d; }
 .dk-result { max-width: 560px; }
-.dk-result p { font-size: 13px; }
-.dk-result strong { font-size: 20px; }
-.dk-breakdown { list-style: none; margin: 8px auto; padding: 0; display: grid; gap: 3px; max-width: 520px; text-align: left; font-size: 13px; }
-.dk-breakdown li { display: grid; grid-template-columns: 4.5em 1fr auto; gap: 8px; align-items: baseline; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,.18); }
+.dk-result p { font-size: 14px; }
+.dk-breakdown { list-style: none; margin: 8px auto; padding: 0; display: grid; gap: 3px; max-width: 520px; text-align: left; font-size: 14px; }
+.dk-breakdown li { display: grid; grid-template-columns: 4.5em 1fr auto; gap: 8px; align-items: baseline; padding: 2px 6px; background: #6b1716; }
 .dk-breakdown li.re span:first-child { color: #f2c88f; }
 .dk-breakdown li.kontra span:first-child { color: #bcd6f0; }
 .dk-breakdown strong { font-size: 14px; }
-.dk-pick select { min-height: 44px; }
+.dk-pick select { min-height: 44px; padding: 0 10px; border: 2px solid #b8862f; border-radius: 4px; background: #f5ecda; color: #2f2018; font-size: 16px; }
 .dk-actions .dk-skip { min-width: auto; padding-inline: 10px; }
 @media (max-width: 600px) {
+  .dk-felt { min-height: 130px; padding: 6px; } .dk-reserve { gap: 10px; } .dk-reserve span { min-width: 118px; padding: 8px 12px; }
   .dk-trick { gap: 8px; }
   .dk-trick .kc { width: 46px; height: 66px; }
 }

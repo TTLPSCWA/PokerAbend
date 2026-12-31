@@ -1,26 +1,38 @@
 'use strict';
 {
+  // Vorlagen: kleine gezeichnete Szenen (160 × 145) mit Figur und Missgeschick. Unten bleibt Platz für die Schrift.
+  // art: Wand, Boden und dieselben beiden Farben der Zweitfassung (-alt), danach die Szene.
+  const dunkel = '#2a2430';
+  const bahn = (d, farbe, breite = 4) => `<path d="${d}" fill="none" stroke="${farbe}" stroke-width="${breite}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const form = (d, farbe) => `<path d="${d}" fill="${farbe}"/>`;
+  const punkt = (x, y, r, farbe) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${farbe}"/>`;
+  const schatten = (d) => `<path d="${d}" fill="#000" opacity=".22"/>`;
+  const mund = { oh: punkt(1, 7, 2.8, '#6b1f1a'), froh: bahn('M-4 5q5 5 9 0', '#6b1f1a', 2), matt: bahn('M-3 7h7', '#6b1f1a', 2), weh: bahn('M-4 8q5-5 9 0', '#6b1f1a', 2) };
+  const figur = (x, y, hemd, haut, haar, miene, arme = '') => `<g transform="translate(${x} ${y})">${form('M-17 44C-19 19-12 13 0 13S19 19 17 44z', hemd)}${schatten('M5 14C15 17 19 24 17 44H8C11 30 10 20 5 14z')}${arme && bahn(arme, hemd, 8)}${punkt(0, 0, 13, haut)}${schatten('M4-12A13 13 0 0 1 4 12C11 4 11-6 4-12z')}${form('M-13-1C-16-20 16-20 13-1 9-9-6-10-13-1z', haar)}${punkt(-4, 0, 1.8, dunkel)}${punkt(6, 0, 1.8, dunkel)}${mund[miene]}</g>`;
+  const kiste = (x, y, k, w, farbe = '#c98a48') => `<g transform="translate(${x} ${y}) rotate(${w})"><path d="M0 0h${k}v${k}H0z" fill="${farbe}"/>${schatten(`M${k * .7} 0h${k * .3}v${k}h-${k * .3}z`)}<path d="M${k * .38} 0h${k * .2}v${k}h-${k * .2}z" fill="#f0dcae"/></g>`;
+  const blaetter = (x, n) => Array.from({ length: n }, (_, i) => form(`M${x + (i % 3) * 2} ${88 - i * 5}h26v4h-26z`, i % 2 ? '#fbf5e6' : '#ded3ba')).join('');
   const art = {
-    desk: ['#f5a760','#50356b','M26 62h108v52H26z M45 74h70v27H45z M75 116h10v14'],
-    door: ['#55b4aa','#173645','M41 25h78v106H41z M51 37h58v94 M98 83h3'],
-    coffee: ['#ffd885','#793841','M38 67h72v39a14 14 0 0 1-14 14H52a14 14 0 0 1-14-14z M110 71h11a11 11 0 0 1 0 22h-11 M56 51q-12-13 1-23 M76 51q-12-13 1-23'],
-    orbit: ['#f695ce','#292a67','M25 93c0-12 108-43 112-30s-109 45-112 30z M99 76a20 20 0 1 1-40 0 20 20 0 0 1 40 0z'],
-    crates: ['#ffe28e','#265060','M26 85h48v40H26z M90 85h48v40H90z M55 40h48v40H55z M26 85l48 40m16-40l48 40M55 40l48 40'],
-    laser: ['#76e5f1','#47317b','M25 100l29-61 27 67 25-23 29 21 M25 120h110'],
-    queue: ['#f6bb9d','#264364','M31 116V86a12 12 0 0 1 24 0v30 M68 116V78a12 12 0 0 1 24 0v38 M105 116V65a12 12 0 0 1 24 0v51'],
-    letter: ['#d6c4ff','#314575','M24 45h112v72H24z M24 45l56 49 56-49 M24 117l39-35m73 35l-39-35'],
-    laundry: ['#ffd883','#393268','M39 22h82v108H39z M39 48h82 M95 88a15 15 0 1 1-30 0 15 15 0 0 1 30 0z M48 35h13'],
-    moon: ['#ffd490','#2b2762','M115 105c-43 19-72-14-62-51 8-17 24-25 43-23-20 24-15 53 19 74z M105 49h14m-7-7v14'],
-    plant: ['#abe2af','#2b473f','M56 124h48l7-34H49z M81 91V54c0-19 15-27 34-27-1 24-14 37-34 41 M81 72C79 48 61 43 46 44c0 18 16 31 35 34'],
-    umbrella: ['#f0ab90','#71475e','M24 78c0-30 25-49 56-49s56 19 56 49H24z M80 29v82q0 17 14 17 M80 32q-20 12-23 46m23-46q20 12 23 46'],
-    party: ['#ffc778','#33416b','M60 44h59v65H60z M54 44h70v15H54z M89 44v65 M89 43Q54 15 69 17q18 2 20 26m0 0q35-28 20-26-18 2-20 26z M37 77h9m-5-5v10'],
-    cards: ['#efafc5','#27505e','M36 40l60-7 10 82-61 7z M67 42l59 7-9 79-59-7z M89 81l12-12 12 12-12 12z'],
-    coat: ['#88dcd2','#1d4059','M51 36l25 11 33-11 22 38-17 12-12-16v56H60V70L48 86 31 74z M79 50v74 M65 103h8m14 0h8'],
-    spark: ['#ffaf92','#493c79','M82 22l12 39 40 9-40 13-12 39-12-39-40-13 40-9z M121 31v19m-9-9h18'],
-    waves: ['#aae6e1','#305076','M23 70q15-24 30 0t30 0 30 0 30 0 M23 90q15-24 30 0t30 0 30 0 30 0 M23 110q15-24 30 0t30 0 30 0 30 0'],
-    signal: ['#ffe0a7','#593674','M39 110h16V93H39z M65 110h16V76H65z M91 110h16V58H91z M117 110h16V40h-16z M30 118h109'],
+    desk: ['#efb36c', '#8a4a5a', '#8fbcb4', '#3f5f73', `${punkt(26, 24, 14, '#fbf5e6')}${bahn('M26 24V14M26 24l-6-6', dunkel, 3)}${figur(80, 46, '#3a6f8f', '#e3ab80', '#33241c', 'weh', 'M-14 22C-26 14-20 0-12-6M14 22C26 14 20 0 12-6')}${form('M14 92h132v9H14z', '#7a4d2c')}${form('M22 101h8v24h-8zM130 101h8v24h-8z', '#5b3720')}${blaetter(20, 9)}${blaetter(112, 13)}${form('M64 80h32v12H64z', '#fbf5e6')}${bahn('M70 86h16', '#8a7f6a', 2)}`],
+    door: ['#5aa79b', '#6b4a3a', '#d9a05a', '#5b3b52', `${form('M92 16h50v96H92z', '#fbf5e6')}${form('M97 21h40v91H97z', '#8a3f2c')}${schatten('M128 21h9v91h-9z')}${form('M105 30h24v26h-24z', '#26304a')}${form('M108 56C108 46 111 47 113 44A6 6 0 0 1 121 44C123 47 126 46 126 56z', '#0f1526')}${punkt(104, 72, 3, '#e9b63c')}${bahn('M84 36q-6 8 0 16M77 32q-9 12 0 24', '#fbf5e6', 3)}${figur(44, 62, '#e0c04a', '#8a5a3c', '#17130f', 'oh', 'M12 24L26 34M-13 24L-24 36')}${bahn('M30 60V112', '#c9a06a', 4)}${form('M22 106h16l4 14H18z', '#d9654a')}${punkt(18, 22, 9, '#c8432f')}${punkt(34, 16, 8, '#efc64e')}${bahn('M18 31q-4 8 2 14M34 24q4 8-1 14', '#fbf5e6', 2)}`],
+    coffee: ['#efb0bd', '#8a4358', '#f0cf7a', '#5a7a5c', `${figur(112, 36, '#3f7f78', '#f0c5a0', '#a8452a', 'oh', 'M-13 22C-26 20-24 4-14 0M13 22C26 20 24 4 14 0')}${form('M8 88h144v9H8z', '#7a4d2c')}${schatten('M8 95h144v2H8z')}${form('M96 86l10-24h40l-10 24z', '#59626b')}${form('M100 83l8-18h32l-8 18z', '#bfe0e6')}${form('M50 88C70 80 100 84 104 90 92 97 58 96 50 88z', '#4a2618')}${form('M64 95v16q4 6 7 0V96zM82 96v10q3 5 6 0V95z', '#4a2618')}<g transform="rotate(97 40 72)">${form('M24 56h32l-3 30H27z', '#fbf5e6')}<ellipse cx="40" cy="56" rx="16" ry="5" fill="#4a2618"/>${schatten('M47 56h9l-3 30h-8z')}${bahn('M24 62q-13 0-11 10t13 6', '#fbf5e6', 5)}</g>`],
+    orbit: ['#2b2762', '#1d1a45', '#5a2f5c', '#33193c', `${[[14, 20], [36, 10], [144, 14], [148, 92], [22, 60], [60, 104]].map(([x, y]) => punkt(x, y, 1.8, '#fbf5e6')).join('')}${punkt(96, 56, 38, '#d9654a')}${schatten('M110 21A38 38 0 0 1 100 94C126 78 128 42 110 21z')}${bahn('M74 42l16 8M118 42l-14 8', dunkel, 5)}${punkt(84, 56, 5, '#fff3c9')}${punkt(108, 56, 5, '#fff3c9')}${punkt(84, 56, 2, dunkel)}${punkt(108, 56, 2, dunkel)}${form('M78 74h36l-5 8-6-6-6 8-7-8-6 6z', '#fbf5e6')}${bahn('M58 62C26 78 34 92 78 82M134 48c30-6 30 8-8 24', '#efc64e', 6)}<g transform="translate(30 90) rotate(48)">${form('M-7 12V-4Q0-20 7-4V12z', '#fbf5e6')}${punkt(0, -1, 3.5, '#3a6f8f')}${form('M-7 4l-6 10h6zM7 4l6 10H7z', '#3a6f8f')}${form('M-4 12H4L0 24z', '#efc64e')}</g>`],
+    crates: ['#f2cf62', '#6f8a3f', '#9fc3d6', '#4b5f8a', `${schatten('M34 110h94l14 8H48z')}${figur(56, 66, '#a5442f', '#d1946a', '#33241c', 'weh', 'M13 22L40 30M-12 24L30 38')}${form('M44 108h9v12h-9zM60 108h9v12h-9z', '#33405a')}${kiste(82, 72, 32, 0)}${kiste(80, 41, 31, 4, '#b5763a')}${kiste(90, 15, 26, 13)}${form('M93 14c0-9 14-9 13 0l5 1-6 6-13-2z', '#efc64e')}${punkt(103, 9, 1.6, dunkel)}${bahn('M126 30l8-5M128 42l10 0', '#fbf5e6', 3)}`],
+    laser: ['#8fd0c2', '#4b6b86', '#e59a86', '#5b3b6b', `${form('M128 12h6v102h-6z', '#5b3720')}${[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => form(`M${92 + c * 9} ${14 + r * 9}h9v9h-9z`, (r + c) % 2 ? dunkel : '#fbf5e6')).join('')).join('')}${form('M112 108h40v5h-40z', '#fbf5e6')}${figur(46, 58, '#c8432f', '#6b4430', '#17130f', 'weh', 'M13 22L32 14M-13 22L-26 32')}${bahn('M40 102L30 118M54 102l12 12', '#26304a', 8)}${bahn('M0 108C20 122 30 128 58 118 66 114 68 92 78 90', dunkel, 4)}${form('M76 82h14v14H76z', dunkel)}${bahn('M90 86h7M90 92h7', '#efc64e', 3)}${form('M106 80h12v20h-12z', '#fbf5e6')}${bahn('M99 74l4-7M103 104l6 7M100 90h2', '#c8432f', 3)}`],
+    queue: ['#e9b08f', '#4b5f7f', '#a9c7a0', '#6b4a3a', `${form('M4 72h30v40H4z', '#7a4d2c')}${form('M0 66h38v8H0z', '#a5713f')}${form('M8 24h24v18H8z', '#c8432f')}${bahn('M14 33h12', '#fbf5e6', 4)}${bahn('M20 14v10', dunkel, 2)}${figur(54, 66, '#3f7f78', '#f0c5a0', '#c98f3a', 'matt')}${figur(82, 58, '#efc64e', '#8a5a3c', '#17130f', 'weh')}${figur(110, 66, '#7a5a92', '#e3ab80', '#7a7672', 'matt', 'M-10 24L-2 32')}${figur(140, 52, '#c8432f', '#d1946a', '#a8452a', 'oh', 'M-12 24L-10 44')}`],
+    letter: ['#c9b8ee', '#4b4a7a', '#f2c98a', '#7a4358', `${figur(34, 60, '#2f6f86', '#e3ab80', '#33241c', 'oh', 'M12 24L36 26')}${schatten('M70 104h72l10 8H82z')}${form('M66 58h76v46H66z', '#ded3ba')}${form('M66 58L104 22l38 36z', '#c9bfa2')}${form('M72 58l32-28 32 28z', '#7a6d52')}${form('M66 58l38 26 38-26v46H66z', '#fbf5e6')}${bahn('M66 104l30-26M142 104l-30-26', '#c9bfa2', 2)}${form('M112 20c-8-12-18-4-8 3-10 4-3 12 5 5 6 8 14 0 5-5 9-6 2-14-2-3z', '#8a7f6a')}${bahn('M104 48q-6-8 2-14', '#8a7f6a', 2)}`],
+    laundry: ['#ffd883', '#5a7a92', '#c5d9c0', '#8a5a3c', `${schatten('M84 112h62l12 6H96z')}${form('M80 24h62v90H80z', '#fbf5e6')}${schatten('M132 24h10v90h-10z')}${form('M80 24h62v14H80z', '#c9d3d6')}${punkt(90, 31, 3.5, '#c8432f')}${bahn('M102 31h22', '#59626b', 3)}${punkt(111, 74, 25, '#59626b')}${punkt(111, 74, 19, '#9fd0dc')}${bahn('M99 66l8 3M123 66l-8 3', dunkel, 4)}${form('M98 80q13 14 26 0-13 5-26 0z', '#6b1f1a')}${form('M112 84h12v14l10 6q-2 8-10 6l-12-6z', '#c8432f')}${form('M112 88h12v4h-12z', '#fbf5e6')}${figur(42, 62, '#7a5a92', '#8a5a3c', '#17130f', 'weh', 'M13 24L30 18M-13 24L-20 38')}${form('M24 98h-10v14l-9 5q1 8 9 6l10-6z', '#c8432f')}`],
+    moon: ['#26305c', '#3f5f4a', '#7a4358', '#33304a', `${[[16, 16], [40, 34], [70, 12], [146, 80]].map(([x, y]) => punkt(x, y, 1.8, '#fbf5e6')).join('')}${form('M108 10a42 42 0 1 0 34 66A36 36 0 0 1 108 10z', '#f7dc96')}${schatten('M142 76a42 42 0 0 1-66 0 44 44 0 0 0 66 0z')}${bahn('M84 38l12 5', dunkel, 4)}${punkt(94, 50, 3, dunkel)}${bahn('M92 68q8-6 15-1', dunkel, 3)}${bahn('M80 74L62 82', '#f7dc96', 7)}<g transform="rotate(-10 52 74)">${form('M40 60h24v32H40z', '#fbf5e6')}${bahn('M45 68h14M45 75h14M45 82h8', '#8a7f6a', 2)}</g>${figur(24, 74, '#c8432f', '#e3ab80', '#33241c', 'weh', 'M-12 24L-16 36M12 24L22 20')}`],
+    plant: ['#a8dba8', '#4f7a64', '#f0b98a', '#6b3f4a', `${form('M62 84h40l-6 34H68z', '#7a4d2c')}${schatten('M90 84h12l-6 34h-10z')}${form('M56 76h52v9H56z', '#a5713f')}${form('M70 56h24l-4 20H74z', '#d9654a')}${bahn('M82 56V36', '#2f6f4a', 5)}${form('M82 40C60 44 48 32 50 18c18 0 32 8 32 22zM82 34c0-18 14-28 32-24 2 16-12 28-32 24z', '#3f8a5c')}${form('M82 30C70 22 70 8 80 0c12 8 12 22 2 30z', '#5fae74')}${punkt(76, 40, 5, '#fbf5e6')}${punkt(90, 40, 5, '#fbf5e6')}${punkt(77, 40, 2, dunkel)}${punkt(91, 40, 2, dunkel)}${bahn('M79 49q5 4 9 0', dunkel, 2)}${bahn('M52 74l8-12M112 74l-8-12M44 78l12-22', dunkel, 3)}${punkt(61, 60, 4, dunkel)}${punkt(103, 60, 4, dunkel)}${punkt(57, 54, 4, '#59626b')}${figur(18, 78, '#3a5f8f', '#d1946a', '#33241c', 'froh', 'M12 22L22 12')}${figur(142, 78, '#c98f3a', '#6b4430', '#17130f', 'oh', 'M-12 22L-22 12')}`],
+    umbrella: ['#7fb0c9', '#8a5a3c', '#e8c1a0', '#5b4a73', `${form('M34 70h96q10 0 10 12v30H24V82q0-12 10-12z', '#a5442f')}${form('M36 88h92v18H36z', '#c65c3d')}${schatten('M128 78h12v34h-12z')}${figur(72, 56, '#efc64e', '#f0c5a0', '#a8452a', 'matt', 'M13 24L28 16')}${bahn('M100 78V24', '#5b3720', 4)}${form('M46 34C48 4 152 4 154 34 146 27 138 27 132 34 124 27 112 27 100 34 92 27 82 27 72 34 64 27 54 27 46 34z', '#2f6f86')}${schatten('M100 11C142 10 153 20 154 34 146 27 138 27 132 34 128 20 118 14 100 11z')}${bahn('M22 14l-5 9M34 26l-5 9M14 40l-5 9M26 52l-4 8', '#fbf5e6', 3)}${form('M8 24h16v22H8z', '#fbf5e6')}${form('M11 27h10v16H11z', '#efc64e')}`],
+    party: ['#5b6fa8', '#8a4358', '#e9a99a', '#4a5f56', `${bahn('M0 14q40 20 80 0t80 0', '#fbf5e6', 2)}${[[16, '#efc64e'], [44, '#d9654a'], [98, '#5fa39c'], [128, '#efc64e']].map(([x, f]) => form(`M${x} 18h14l-7 13z`, f)).join('')}${figur(32, 56, '#5fa39c', '#e3ab80', '#33241c', 'weh')}${figur(80, 52, '#efc64e', '#6b4430', '#17130f', 'matt')}${figur(128, 56, '#c8432f', '#f0c5a0', '#c98f3a', 'oh')}${form('M6 92h148v10H6z', '#7a4d2c')}${[12, 42, 72, 102, 128].map((x) => `${form(`M${x} 80h22l-4 13h-14z`, '#fbf5e6')}${form(`M${x} 80q4-9 7-3 3-8 7-1 5-5 8 4z`, '#d98f2f')}`).join('')}`],
+    cards: ['#d98a9f', '#3f5f5a', '#9db9d6', '#6b4a2f', `${figur(28, 52, '#3a6f8f', '#8a5a3c', '#17130f', 'oh', 'M13 22L34 12')}${figur(132, 52, '#7a5a92', '#f0c5a0', '#7a7672', 'weh', 'M-13 22L-26 14')}${form('M16 88h128v10H16z', '#7a4d2c')}${form('M58 16h40v78l10 26H66l-8-22z', '#fbf5e6')}${schatten('M88 16h10v78l10 26H98l-10-24z')}${form('M54 10h48v9H54z', '#ded3ba')}${bahn('M64 28h22M64 37h22M64 46h16M64 55h22M64 64h20M64 73h22M64 82h14M70 104h22', '#8a7f6a', 3)}<g transform="rotate(-12 122 84)">${form('M112 76h14v12h-14z', '#fbf5e6')}${form('M119 79l4 4-4 4-4-4z', '#c8432f')}</g>`],
+    coat: ['#8fc4bc', '#5a4a5f', '#eac170', '#4b6b73', `${form('M20 112L28 52Q44 38 60 52L70 112z', '#b5562f')}${schatten('M52 46Q58 48 60 52L70 112H56z')}${bahn('M30 58L18 104M60 58L74 104', '#b5562f', 13)}${bahn('M44 54V110', '#7a3418', 3)}${punkt(49, 70, 2.5, '#fbf5e6')}${punkt(49, 86, 2.5, '#fbf5e6')}${punkt(44, 42, 11, '#e3ab80')}${form('M33 41C30 26 58 26 55 41 50 34 40 34 33 41z', '#33241c')}${punkt(40, 42, 1.7, dunkel)}${punkt(48, 42, 1.7, dunkel)}${figur(114, 38, '#f0c5a0', '#f0c5a0', '#a8452a', 'weh', 'M-14 24L-30 44M14 24L30 44')}${form('M98 60C98 52 106 51 114 51S130 52 130 60V74H98z', '#2f6f86')}${bahn('M100 58l-7 8M128 58l7 8', '#2f6f86', 9)}${bahn('M114 52v22', '#17414f', 3)}${form('M100 82h28v32h-10V94h-8v20h-10z', '#4a4152')}`],
+    spark: ['#f0a596', '#5b4a86', '#a5cfd9', '#7a5a3c', `${figur(38, 60, '#3f8a5c', '#d1946a', '#33241c', 'oh', 'M13 24L52 34M-13 24L-22 38')}${form('M84 18h54q6 0 6 6v80q0 6-6 6H84q-6 0-6-6V24q0-6 6-6z', dunkel)}${form('M84 26h54v72H84z', '#8fd0c2')}<g transform="translate(111 60) rotate(180)">${form('M-20-4C-20-28 20-28 20-4 20 24 0 28 0 28S-20 24-20-4z', '#d1946a')}${form('M-20-4C-24-32 24-32 20-4 10-16-10-16-20-4z', '#33241c')}${punkt(-9, 2, 7, '#fbf5e6')}${punkt(9, 2, 5, '#fbf5e6')}${punkt(-8, 3, 3, dunkel)}${punkt(9, 3, 2, dunkel)}${bahn('M-9 15q9 9 17-2', '#6b1f1a', 4)}</g>${form('M88 30l8 12 5-10zM134 30l-8 12-5-10z', '#efc64e')}${punkt(111, 104, 3, '#59626b')}`],
+    waves: ['#efd9a0', '#2f6f7a', '#c7b2e0', '#6b4a3a', `${[[18, 8], [62, 4], [106, 8]].map(([x, y]) => `${form(`M${x} ${y}h38v24H${x + 22}l-7 9-1-9H${x}z`, '#fbf5e6')}${bahn(`M${x + 8} ${y + 12}q4-8 8 0t8 0 7-3`, '#c8432f', 3)}`).join('')}${figur(32, 62, '#c8432f', '#6b4430', '#17130f', 'froh')}${figur(68, 58, '#3a5f8f', '#e3ab80', '#a8452a', 'froh', 'M12 24L22 12')}${figur(102, 64, '#7a5a92', '#8a5a3c', '#33241c', 'froh')}${figur(138, 74, '#8a8f6a', '#f0c5a0', '#c98f3a', 'matt')}${bahn('M132 47q0-7 6-7t6 6q0 4-6 7M138 58v.1', dunkel, 4)}`],
+    signal: ['#f7d58f', '#7a4a6b', '#9fc9b5', '#4b4a6b', `${form('M62 12h88v66H62z', '#fbf5e6')}${form('M58 8h96v7H58z', '#5b3720')}${bahn('M72 78l-8 34M140 78l8 34', '#5b3720', 5)}${bahn('M70 70L84 58 98 38 112 22 124 62 142 70', '#c8432f', 5)}${bahn('M70 74h72', '#b8ad95', 2)}${punkt(112, 22, 5, '#efc64e')}${figur(32, 60, '#3f7f78', '#8a5a3c', '#17130f', 'froh', 'M13 22L30 8M-13 24L-20 36')}${bahn('M62 80V64', '#5b3720', 1)}${form('M44 58l18-10v24l-18-6z', '#d9654a')}${form('M40 57h6v10h-6z', '#fbf5e6')}${bahn('M8 58H0M10 72H0M8 86H-2', '#fbf5e6', 3)}${bahn('M24 104l-8 14M40 104l8 14', '#33405a', 8)}`],
   };
   const t = I18n.content;
+  const ico = (d) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg> `;
   const translate = value => Array.isArray(value) ? t(...value) : '';
   const templateId = id => typeof id === 'string' && /-alt$/.test(id) ? id.slice(0, -4) : id;
   const pos = n => Math.max(5, Math.min(95, Number(n) || 50));
@@ -40,13 +52,9 @@
     if (typeof image === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(image)) {
       return `<img src="${image}" alt="">`;
     }
-    const [accent, shade, path] = art[templateId(id)] ?? art.spark;
-    const alt = id !== templateId(id);
+    const [wand, boden, wandAlt, bodenAlt, szene] = art[templateId(id)] ?? art.spark, alt = id !== templateId(id);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 145" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="160" height="145" fill="${alt ? accent : shade}"/>
-      <circle cx="36" cy="14" r="64" fill="#fff" opacity=".11"/><circle cx="150" cy="121" r="50" fill="#000" opacity=".10"/>
-      <path d="${path}" fill="none" stroke="${alt ? shade : accent}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-      <rect x="9" y="9" width="142" height="127" fill="none" stroke="#fff" stroke-width="1" opacity=".35" rx="7"/>
+      <rect width="160" height="145" fill="${alt ? wandAlt : wand}"/><path d="M0 106h160v39H0z" fill="${alt ? bodenAlt : boden}"/><path d="M0 106h160v3H0z" fill="#fff" opacity=".25"/>${szene}
     </svg>`;
   }
 
@@ -229,6 +237,9 @@
     </details>`;
   }
 
+  // Leere Kärtchen an der Tafel, eins je erwartetem Beitrag. Wer schon fertig ist, zeigt das Spiel wie bisher nicht.
+  const expected = S => Math.min(12, Math.max(1, S.players.filter(p => p.inRound).length - (S.g.judge ? 1 : 0)));
+
   function display(S) {
     const g = S.g;
     activeMedia = g?.media || {};
@@ -236,8 +247,8 @@
     const head = WorldKit.head({
       title: t(...modes[g.mode]),
       chips: [
-        WorldKit.chip('●', `${t('Runde', 'Round')} ${g.q}/${g.of}`),
-        ...(g.judge ? [WorldKit.chip('★', `${t('Jury', 'Judge')}: ${esc(g.judge)}`)] : []),
+        WorldKit.chip('', `${t('Runde', 'Round')} ${g.q}/${g.of}`),
+        ...(g.judge ? [WorldKit.chip('', `${ico('M8 2l1.8 3.9 4.2.5-3.1 2.9.8 4.2L8 11.4l-3.7 2.1.8-4.2L2 6.4l4.2-.5z')}${t('Jury', 'Judge')}: ${esc(g.judge)}`)] : []),
       ],
     });
     let body;
@@ -253,7 +264,8 @@
         const selected = g.canSubmit && g.mode === 'text' ? `<div class="meme-options">${g.hand.map((answer,i) => action('meme-card',esc(translate(answer)),i)).join('')}</div>`
           : g.canSubmit && g.mode === 'image' ? `<div class="meme-cards">${g.hand.map((template,i) => card({template},null,
             action('meme-card',`${t('Bild wählen', 'Choose image')} ${i+1}`,i))).join('')}</div>`
-            : `<p role="status">${g.submitted ? t('Beitrag eingereicht.', 'Entry submitted.') : t('Warten auf die Beiträge.', 'Waiting for entries.')}</p>`;
+            : `<div class="meme-wait"><p role="status">${g.submitted ? t('Beitrag eingereicht.', 'Entry submitted.') : t('Warten auf die Beiträge.', 'Waiting for entries.')}</p>
+              <div class="meme-slots" aria-hidden="true">${'<i></i>'.repeat(expected(S))}</div></div>`;
         const question = g.situation ? `<h3 class="meme-question">${esc(translate(g.situation))}</h3>` : preview(g.template);
         body = `<div class="meme-compose">${question}${selected}</div>`;
       }

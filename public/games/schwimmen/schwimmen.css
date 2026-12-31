@@ -1,46 +1,43 @@
 @import url('/games/world-kit.css');
-/* Schwimmen: Mitte mit drei offenen Karten, eigener Wert, aufgedeckter letzter Durchgang */
-.kg-schwimmen .kg-main { background: radial-gradient(120% 90% at 50% 25%, #1F6A73, #0F3A40); }
-.sw-table { gap: 12px; }
-.sw-center { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; justify-content: center; }
-.sw-mid { display: flex; gap: 10px; padding: 12px; border-radius: var(--r-l); background: rgba(0,0,0,.22); }
-.sw-value { display: grid; justify-items: center; padding: 10px 18px; border-radius: var(--r-l); background: rgba(0,0,0,.28); min-width: 120px; }
-.sw-value small { color: #CFE6E8; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
-.sw-value b { font-size: 40px; line-height: 1.05; color: var(--gold-text); }
-.sw-value span { color: #CFE6E8; font-size: 14px; }
-.sw-badge { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 11px; margin-left: 4px; }
-.sw-badge.swim { background: #22699c; color: #fff; }
-.sw-badge.knock { background: var(--gold); color: #1B1306; }
-/* Letzter Durchgang, aufgedeckt */
-.sw-last { width: min(100%, 560px); background: rgba(0,0,0,.25); border-radius: var(--r-m); padding: 6px 12px; }
+/* Schwimmen: Badesteg. Die drei offenen Karten liegen auf einem Handtuch, der eigene Wert steht auf der Schiefertafel, Leben sind Rettungsringe. */
+.kg-schwimmen .kg-main { background: #14555f; }
+.sw-stage { --wk-bg: #114049; --wk-edge: #0a2b31; --wk-accent: #f0d28a; --wk-max: 760px; justify-items: stretch; gap: 16px; }
+body:not([data-theme-world]) .sw-stage { --wk-ink: #2c1a0e; --wk-accent: #5c2f12; --wk-muted: #3d2614; border: 0; background: none; box-shadow: none; padding: 4px; }
+.sw-stage .wk-head { justify-content: center; text-align: center; }
+.sw-center { display: flex; flex-wrap: wrap; gap: 16px 34px; align-items: center; justify-content: center; }
+/* Handtuch: helle Bahn mit Streifen an beiden Enden und Fransen */
+.sw-mid { position: relative; display: flex; gap: 14px; padding: 18px 46px; background: linear-gradient(90deg, #0000 14px, #d5432f 14px 24px, #0000 24px 29px, #d5432f 29px 33px, #0000 33px calc(100% - 33px), #d5432f calc(100% - 33px) calc(100% - 29px), #0000 calc(100% - 29px) calc(100% - 24px), #d5432f calc(100% - 24px) calc(100% - 14px), #0000 calc(100% - 14px)) #f4e8cf; box-shadow: 7px 9px 0 #00000038; }
+.sw-mid::before, .sw-mid::after { content: ''; position: absolute; top: 0; bottom: 0; width: 8px; background: repeating-linear-gradient(#f4e8cf 0 5px, #0000 5px 9px); }
+.sw-mid::before { right: 100%; } .sw-mid::after { left: 100%; }
+.sw-mid .kc { box-shadow: 4px 5px 0 #00000033; } .sw-mid .kc.can { box-shadow: 0 0 0 4px #c2521f, 4px 7px 0 3px #00000033; } .sw-mid .kc.sel { box-shadow: 0 0 0 4px #1f5f9a, 4px 7px 0 3px #00000033; }
+.sw-value { display: grid; justify-items: center; align-content: center; min-width: 132px; padding: 10px 16px; border: 8px solid; border-color: #a8703f #74492b #5c381f #96633a; background: #26373b; box-shadow: 6px 8px 0 #00000038; }
+.kg-table .sw-value small, .sw-value span { font-size: 14px; color: #e2ecea; }
+.sw-value b { font-size: 40px; line-height: 1.05; color: #ffd98a; }
+/* Klopfen: Faust auf dem Steg */
+.sw-knock { display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 10px; background: #f4e8cf; color: #2c1a0e; box-shadow: 5px 6px 0 #00000038; font-size: 15px; } .sw-fist { width: 62px; flex: none; }
+.sw-stage .kg-chips { align-items: center; } .sw-stage .kg-chip { border-radius: 3px; background: #26373b; color: #fff; }
+.sw-lives { display: inline-flex; gap: 2px; vertical-align: -4px; } .sw-lives svg { width: 18px; height: 18px; }
+.sw-badge { display: inline-block; padding: 1px 7px; font-size: 13px; margin-left: 4px; }
+.sw-badge.swim { background: #22699c; color: #fff; } .sw-badge.knock { background: var(--gold); color: #1B1306; }
+/* Letzter Durchgang, aufgedeckt: Zettel */
+.sw-last { justify-self: center; width: min(100%, 560px); padding: 6px 14px; background: #f4ead6; color: #2c1a0e; box-shadow: 6px 8px 0 #00000038; }
 .sw-last summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
 .sw-last ol { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
-.sw-last li { display: grid; grid-template-columns: minmax(60px, 1fr) auto 44px minmax(0, 1.2fr); gap: 8px; align-items: center; padding: 3px 6px; border-radius: 8px; }
-.sw-last li.lost { background: rgba(184,67,63,.25); }
-.kg-schwimmen .help-btn { z-index: 12; }
-.kg-schwimmen .kg-table { padding-inline-end: max(52px, var(--rs-safe-right, 0px)); }
-@media (max-width: 520px) {
-  .kg-schwimmen .kg-table { padding-inline-end: 0; padding-block-start: 48px; }
-}
+.sw-last li { display: grid; grid-template-columns: minmax(60px, 1fr) auto 44px minmax(0, 1.2fr); gap: 8px; align-items: center; padding: 3px 6px; border-top: 1px solid #cdb98f; }
+.sw-last li.lost { background: #f1cdc2; }
 .sw-last li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sw-last small { color: #F3C9C6; }
-.sw-mini { display: flex; gap: 3px; }
-.sw-mini .kc { --w: 28px; cursor: default; box-shadow: none; }
-.sw-mini .kc .s { margin-top: 30%; }
+.kg-table .sw-last small { color: #8e2417; font-size: 13px; }
+.sw-mini { display: flex; gap: 3px; } .sw-mini .kc { --w: 28px; cursor: default; box-shadow: 0 0 0 1px #0003; } .sw-mini .kc .s { margin-top: 30%; }
 .sw-v { font-weight: 800; text-align: right; }
+.kg-schwimmen .help-btn { z-index: 12; }
+.kg-schwimmen .kg-table { padding-inline: max(52px, var(--rs-safe-right, 0px)); }
+body:not([data-theme-world]) .kg-schwimmen .fan i { background: repeating-linear-gradient(45deg, #a8382f 0 3px, #c25445 3px 6px); }
+.sw-stage button, .sw-stage summary { min-height: 44px; }
 @media (max-width: 640px) {
-  .sw-mid { gap: 6px; padding: 8px; }
-  .sw-value b { font-size: 30px; }
-  .sw-last li { grid-template-columns: minmax(50px, 1fr) auto 36px; }
-  .sw-last li small { grid-column: 1 / -1; }
+  .kg-schwimmen .kg-table { padding-inline: 0; }
+  .sw-mid { gap: 8px; padding: 12px 38px; } .sw-mid .kc.big { --w: 66px; } .sw-value b { font-size: 34px; }
+  .sw-last li { grid-template-columns: minmax(50px, 1fr) auto 36px; } .sw-last li small { grid-column: 1 / -1; }
 }
 @media (pointer: coarse) { .sw-last summary { min-height: 44px; } }
-
-/* Spielwelt: eleganter kleiner Bistrotisch – drei zentrale Auslageplätze, Mitte und Dreierhand getrennt */
-.sw-stage { --wk-bg: radial-gradient(110% 80% at 50% 0, #226c74, #0d3238); --wk-edge:#bfe3e666; --wk-accent:#f0d28a; --wk-max:760px; justify-items: stretch; }
-.sw-stage .sw-mid { gap: 12px; padding: 14px 16px; border: 2px dashed #bfe3e680; justify-self: center; }
-.sw-stage .sw-mid .kc { outline: 1px solid #ffffff33; outline-offset: 3px; border-radius: 8px; }
-.sw-stage .sw-mid .kc.sel { outline: 3px solid var(--gold); outline-offset: 3px; }
-.sw-stage .sw-center { align-items: stretch; }
-.sw-stage button, .sw-stage summary { min-height: 44px; }
-@media (max-width: 640px) { .sw-stage .sw-mid { gap: 8px; padding: 10px; } .sw-stage .sw-center { gap: 10px; } }
+/* Überschrift auf einem Schild: Die Fugen der Bretter laufen sonst durch die Schrift. */
+body:not([data-theme-world]) .sw-stage .wk-head { width: fit-content; margin-inline: auto; padding: 6px 24px 10px; background: #f6e8cd; box-shadow: 5px 6px 0 #00000038; }

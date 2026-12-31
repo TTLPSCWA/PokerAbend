@@ -24,10 +24,9 @@ export function inFront(pusher, other) {
 export function credit(push, fall, elapsed) { return push && push.victims.includes(fall.id) && elapsed - push.at <= WINDOW ? (push.count = (push.count || 0) + 1) : 0; }
 
 const sprite = spriteCache();
-// Wasser mit ruhigen Wellenlinien (einmal gemalt).
+// Ruhige Wellenlinien (einmal gemalt). Das Wasser selbst ist die Umgebung (orte/schubsarena.svg) und läuft unter dem Feld durch.
 const water = (a) => sprite(`water:${a.width}x${a.height}`, a.width, a.height, (c) => {
-  c.fillStyle = '#12384f'; c.fillRect(0, 0, a.width, a.height);
-  c.strokeStyle = '#7fc4e02b'; c.lineWidth = 3; c.lineCap = 'round';
+  c.strokeStyle = '#1f5672'; c.lineWidth = 3; c.lineCap = 'round';
   for (let y = 26; y < a.height; y += 46) for (let x = (y / 46) % 2 ? 20 : 70; x < a.width; x += 120) { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 18, y - 9, x + 36, y); c.quadraticCurveTo(x + 54, y + 9, x + 72, y); c.stroke(); }
 });
 // Eisscholle in voller Größe (einmal gemalt, pro Bild auf den aktuellen Radius skaliert).
@@ -102,7 +101,7 @@ export default {
     // Platsch: Ringe und Tropfen an der Stelle, an der jemand ins Wasser fiel.
     splashes = splashes.filter((s) => now - s.at < 900);
     for (const s of splashes) {
-      const k = animated ? (now - s.at) / 900 : 0.5;
+      const k = animated ? Math.max(0, (now - s.at) / 900) : 0.5; // die Bildzeit kann knapp vor dem Ereignis liegen
       ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#cdeaf5'; ctx.lineWidth = 4;
       for (const scale of [1, 0.6]) { ctx.beginPath(); ctx.ellipse(s.x, s.y, 16 + k * 46 * scale, 8 + k * 22 * scale, 0, 0, Math.PI * 2); ctx.stroke(); }
       ctx.fillStyle = '#cdeaf5'; for (let i = 0; i < 6; i++) { const ang = i / 6 * Math.PI * 2; ctx.beginPath(); ctx.arc(s.x + Math.cos(ang) * k * 40, s.y - Math.sin(k * Math.PI) * 34 + Math.sin(ang) * k * 12, 3.2, 0, Math.PI * 2); ctx.fill(); }

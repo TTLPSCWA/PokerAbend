@@ -19,7 +19,7 @@ for (const [id, cfg] of Object.entries(games)) {
     test.setTimeout(120000);
     const touchMode = info.project.name === 'mobil';
     await hostRoom(page, app, id, { sit: false });
-    await expect(page.locator('.arc-lobby svg')).toBeVisible();
+    await expect(page.locator('.arc-lobby .game-banner')).toBeVisible();
     await capture(page, info, id, 'lobby');
     await emit(page, 'settings', cfg.settings); await emit(page, 'sit'); for (let i = 0; i < 5; i++) await emit(page, 'addBot'); // sechs Spielende: Mensch + fünf Bots
     await page.evaluate(() => { window.arenaFrame = null; window.arenaPackets = []; socket.on('arena', (f) => { arenaFrame = f; arenaPackets.push(f); if (arenaPackets.length > 200) arenaPackets.shift(); }); });

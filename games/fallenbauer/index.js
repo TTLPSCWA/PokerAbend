@@ -12,12 +12,11 @@ export const CONTENT={
   "enDescription": "Take turns placing traps, then tackle the shared course simultaneously.",
   "bg": "#273e4c",
   "accent": "#e2c28a",
-  "tag": "02 / PARCOURSWERK",
+  "tag": "Parcourswerk",
   "hint": [
     "Im Bauzug ein Feld auswählen und bestätigen. Danach zum grünen Ziel laufen, rote Fallen meiden.",
     "On your build turn, select a cell and confirm. Then move to the green goal and avoid red traps."
   ],
-  "art": "<path d=\"M25 110h190M35 35h170v80H35z\" fill=\"#3b5666\" stroke=\"#adc4c1\" stroke-width=\"3\"/><path d=\"M70 35v80m35-80v80m35-80v80m35-80v80M35 75h170\" stroke=\"#adc4c177\" stroke-width=\"2\"/><path d=\"m111 46 22 21m0-21-22 21\" stroke=\"#e78c71\" stroke-width=\"6\"/><path d=\"m180 87 20 10-20 10\" fill=\"#a8d9ad\"/>",
   "rules": [
     [
       "Zuerst setzt jede Person reihum eine sichtbare Falle auf den gemeinsamen 11×9-Parcours. Start- und Zielspalte bleiben frei; der Server erlaubt nur Platzierungen mit einem sicheren Weg zum Ziel.",

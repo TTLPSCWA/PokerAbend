@@ -1,6 +1,6 @@
 @import url('/games/world-kit.css');
 /* Zehntausend: Punktestände zum Ziel, Zugpunkte, herausgelegte Würfel, aktueller Wurf mit Live-Wertung */
-.kg-zehntausend .kg-main { background: radial-gradient(120% 90% at 50% 20%, #6E3A3A, #331818); place-items: start center; }
+.kg-zehntausend .kg-main { background: #c79a62; place-items: start center; }
 .zt-table { gap: 12px; }
 .zt-track { display: grid; gap: 4px; width: min(100%, 560px); padding: 8px 12px; border-radius: var(--r-m); background: rgba(0,0,0,.25); }
 .zt-row { display: grid; grid-template-columns: minmax(80px, 1.2fr) 2fr 70px; gap: 10px; align-items: center; padding: 2px 6px; border-radius: 8px; }
@@ -9,7 +9,7 @@
 .zt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zt-name small { display: block; overflow: hidden; text-overflow: ellipsis; color: #E6C9C9; font-weight: 400; }
 .zt-bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.12); overflow: hidden; }
-.zt-bar i { display: block; height: 100%; background: linear-gradient(90deg, #C99A45, #F2D58F); }
+.zt-bar i { display: block; height: 100%; background: #e6b23c; }
 .zt-row b { text-align: right; font-variant-numeric: tabular-nums; }
 .zt-turn { display: grid; justify-items: center; gap: 10px; padding: 14px 18px; border-radius: 18px; width: min(100%, 560px);
   background: linear-gradient(180deg, #7A5534, #5E3F25); box-shadow: inset 0 0 0 4px #4A2F1B, inset 0 8px 18px rgba(0,0,0,.35); }
@@ -19,7 +19,7 @@
 .zt-aside { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .zt-group { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 8px; background: rgba(0,0,0,.25); }
 .zt-group .die.small { --d: 22px; box-shadow: none; }
-.zt-group b { margin-left: 4px; color: #F2D58F; font-size: 13px; }
+.zt-group b { margin-left: 4px; color: #F2D58F; font-size: 15px; }
 .zt-dice { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; min-height: 58px; align-items: center; }
 .zt-dice button.die { cursor: pointer; }
 .zt-wait { color: #EADBC3; }
@@ -29,14 +29,17 @@
 .zt-banner { margin: 0; padding: 6px 14px; border-radius: 999px; background: rgba(201,154,69,.25); border: 1px solid var(--gold); font-weight: 700; text-align: center; }
 .zt-loss { margin: 0; color: #FF8A80; font-weight: 700; }
 @media (max-width: 640px) {
+  body:not([data-theme-world]) .zt-stage { border-width: 12px; box-shadow: 5px 7px 0 #0000003d, inset 5px 6px 0 #164147; }
   .zt-dice { gap: 6px; }
   .zt-dice .die.big { --d: 46px; }
   .zt-row { grid-template-columns: minmax(60px, 1fr) 1fr 56px; gap: 6px; }
 }
 
-/* Spielwelt: Würfelarena – Risiko (Zugpunkte) klar von gesicherter Wertung getrennt, aktuelle Würfel zuerst, Rangliste nachrangig */
-.zt-stage { --wk-bg: radial-gradient(110% 80% at 50% 0, #3a2d52, #17112a); --wk-edge:#c9b6f066; --wk-accent:#ffd98a; --wk-max:760px; justify-items: stretch; }
-.zt-stage .zt-turn { border: 2px dashed #ffd98a88; border-radius: 14px; padding: 12px; background: #00000038; }
+/* Spielwelt: Wurfbrett aus Holz mit türkisem Tuch, eine Seekiste an Deck. Risiko (Zugpunkte) klar von gesicherter Wertung getrennt. */
+.zt-stage { --wk-bg: #1f565c; --wk-edge:#a9774a; --wk-accent:#ffd98a; --wk-max:760px; justify-items: stretch; }
+body:not([data-theme-world]) .zt-stage { border: 22px solid; border-color: #b57b4a #74492b #5c381f #96633a; border-radius: 6px; box-shadow: 14px 18px 0 #0000003d, inset 8px 10px 0 #164147; }
+.zt-stage .zt-turn { border: 0; border-radius: 0; padding: 12px; background: none; box-shadow: none; }
 .zt-stage .zt-points b { color: #ffd98a; } .zt-stage .zt-points small::before { content: '⚠ '; }
-.zt-stage .zt-track { border-top: 1px solid #ffffff22; padding-top: 8px; opacity: 1; }
+.zt-stage :is(.zt-track, .zt-turn) { width: 100%; }
+.zt-stage .zt-track { border-radius: 0; background: #164147; }
 .zt-stage button { min-height: 44px; }

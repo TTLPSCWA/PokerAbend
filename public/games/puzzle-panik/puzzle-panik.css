@@ -1,5 +1,5 @@
 @import url('/games/challenge.css');
-.kg-puzzle-panik{--ch-wash:#21364e}
+.kg-puzzle-panik .kg-main{background:#6f8a92}
 
 /* Preserve the scroll origin when the zoomed board is taller than the game area. */
 .kg-puzzle-panik .rt-wrap { align-self: safe center; }

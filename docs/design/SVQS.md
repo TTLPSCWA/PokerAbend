@@ -1,6 +1,6 @@
 # SVQS: Qualitätsstandard für Spieloberflächen
 
-SVQS steht für „Spieleabend Visual Quality Standard“. Stand: 30.12.2026, Fassung 1.2. Auftrag: GAME-DESIGN-MASTERPLAN-01, ergänzt durch SCOTLAND-YARD-DESIGN-R4 und SCOTLAND-YARD-DESIGN-FINAL-01.
+SVQS steht für „Spieleabend Visual Quality Standard“. Stand: 31.12.2026, Fassung 1.3. Auftrag: GAME-DESIGN-MASTERPLAN-01, ergänzt durch SCOTLAND-YARD-DESIGN-R4, SCOTLAND-YARD-DESIGN-FINAL-01 und GAME-DESIGN-ROLLOUT-01.
 
 Der Standard legt fest, wie die Gestaltung eines Spiels geplant, gemessen und abgenommen wird. Er ergänzt die [gemeinsamen Regeln](GAME_VISUAL_GUIDELINES.md) (G01 bis G10) um Bewertung und Verfahren. Planung und IDs bleiben in den bestehenden Roadmaps (VIS, EXP, ART). Ein Ergebnis nach SVQS gibt keine Umsetzung frei.
 
@@ -126,10 +126,10 @@ Eine Seite genügt. Jede Zeile muss für ein anderes Spiel falsch sein, sonst is
 
 Angelegt werden nur Formate, die eine vorhandene Ansicht wirklich nutzt.
 
-| Format | Verwendung | Stand 30.12.2026 |
+| Format | Verwendung | Stand 31.12.2026 |
 | --- | --- | --- |
-| 16:9 | Katalogkarte | Kein Bildplatz vorhanden. Der Katalog zeigt ein Zeichen mit 64×64 Pixeln aus `games/art-kit.js` |
-| 21:9 | Kopfbild der Lobby am Desktop | Erst mit eigener Lobby |
+| 16:9 | Spielkarte in „Alle Spiele“, Kopfbild der Lobby | Vorhanden für alle Spiele, als SVG mit 640×360 ([BANNER.md](BANNER.md)) |
+| 21:9 | Kopfbild der Lobby am Desktop | Nur bei eigener Lobby wie Scotland Yard. Sonst steht dort das 16:9-Bild |
 | 2:3 | Hochformat | Keine Ansicht nutzt es. Nicht auf Vorrat anlegen |
 | 1:1 | Zeichen in Katalog und Menü | Vorhanden, als SVG |
 | 9:16 | Lobby am Handy | Nur wenn der Ausschnitt aus dem breiten Bild nicht trägt |

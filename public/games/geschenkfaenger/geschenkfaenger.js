@@ -1,27 +1,43 @@
 'use strict';
-// Szene „Winterfenster“: Nachthimmel, Schnee, Fensterbrett als Fanglinie. Alles original mit Canvas/SVG gezeichnet.
+// Szene „Winterfenster“: großes Fenster zur verschneiten Stadt (orte/geschenkfaenger-feld.svg), gefangen wird über dem Fensterbrett.
 (() => {
   const tx = I18n.content;
-  const FLOOR = 545, KIND = { small: ['#d6453d', '#f1d78a', 22], big: ['#4a7fd1', '#fff2c8', 30], gold: ['#f0c23b', '#fff6c8', 28] };
+  const FLOOR = 545, KIND = { small: ['#d6453d', '#f1d78a', 24], big: ['#4a7fd1', '#fff2c8', 34], gold: ['#f0c23b', '#8c3b2e', 30] };
   const itemY = (i, t) => -30 + (t - i.t0) * i.speed / 1000;
-  function item(ctx, i, y) {
-    ctx.save(); ctx.translate(i.x, y);
-    if (i.kind === 'bomb') {
-      ctx.fillStyle = '#17171c'; ctx.strokeStyle = '#8a8a96'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#c99a45'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(10, -16); ctx.quadraticCurveTo(18, -28, 26, -24); ctx.stroke();
-      ctx.fillStyle = '#ff8a3d'; ctx.beginPath(); ctx.arc(27, -25, 5, 0, Math.PI * 2); ctx.fill();
-    } else {
-      const [box, ribbon, s] = KIND[i.kind];
-      if (i.kind === 'gold') { ctx.shadowColor = '#ffd75a'; ctx.shadowBlur = 18; }
-      ctx.fillStyle = box; ctx.fillRect(-s / 2, -s / 2, s, s); ctx.shadowBlur = 0;
-      ctx.fillStyle = ribbon; ctx.fillRect(-3, -s / 2, 6, s); ctx.fillRect(-s / 2, -3, s, 6);
-      ctx.beginPath(); ctx.arc(-6, -s / 2 - 3, 6, 0, Math.PI * 2); ctx.arc(6, -s / 2 - 3, 6, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
+  const sprites = new Map(); // einmal gemalt, danach kopiert
+  function sprite(key, w, h, draw) {
+    if (!sprites.has(key)) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); sprites.set(key, c); }
+    return sprites.get(key);
   }
+  const thing = (kind) => sprite(kind, 80, 80, (c) => {
+    c.translate(40, 42);
+    if (kind === 'bomb') {
+      c.fillStyle = '#e9edf5'; c.beginPath(); c.arc(0, 0, 24, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#16171d'; c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.fill(); c.fillStyle = '#4b5061'; c.beginPath(); c.ellipse(-8, -9, 7, 4, -.7, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#16171d'; c.save(); c.rotate(.6); c.fillRect(-7, -27, 14, 9); c.restore();
+      c.strokeStyle = '#d9a95c'; c.lineWidth = 4; c.beginPath(); c.moveTo(14, -21); c.quadraticCurveTo(20, -32, 28, -26); c.stroke();
+      c.fillStyle = '#ff8a3d'; star(c, 29, -26, 10, 5, 8); c.fillStyle = '#fff0b8'; c.beginPath(); c.arc(29, -26, 3, 0, Math.PI * 2); c.fill();
+      return;
+    }
+    const [box, ribbon, s] = KIND[kind], h = s / 2;
+    if (kind === 'gold') { c.fillStyle = '#ffe9a0'; star(c, 0, 0, 33, 24, 12); } // Strahlenkranz: Gold ist auch ohne Farbe zu erkennen
+    c.fillStyle = box; c.fillRect(-h, -h, s, s); c.fillStyle = '#ffffff4d'; c.fillRect(-h, -h, s, s * .3); c.fillStyle = '#0000002e'; c.fillRect(h - s * .16, -h + s * .3, s * .16, s * .7);
+    c.fillStyle = ribbon; c.fillRect(-3, -h, 6, s); c.fillRect(-h, 0, s, 5);
+    c.strokeStyle = ribbon; c.lineWidth = 4; c.beginPath(); c.ellipse(-7, -h - 4, 7, 4, .5, 0, Math.PI * 2); c.ellipse(7, -h - 4, 7, 4, -.5, 0, Math.PI * 2); c.stroke();
+  });
+  function star(c, x, y, outer, inner, n) { c.beginPath(); for (let k = 0; k < n * 2; k++) { const a = k / n * Math.PI, r = k % 2 ? inner : outer; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); }
+  // Weidenkorb mit Henkel; das Band trägt die Spielerfarbe, der eigene Korb einen weißen Rand.
+  const basket = (w, colour, self) => sprite(`basket:${w}:${colour}:${self}`, w + 20, 80, (c) => {
+    const l = 10, r = w + 10, body = () => { c.beginPath(); c.moveTo(l, 30); c.lineTo(r, 30); c.lineTo(r - 12, 66); c.lineTo(l + 12, 66); c.closePath(); };
+    c.strokeStyle = '#5f3f22'; c.lineWidth = 9; c.beginPath(); c.ellipse(w / 2 + 10, 30, w * .36, 24, 0, Math.PI, 0); c.stroke(); c.strokeStyle = '#c6965a'; c.lineWidth = 4; c.stroke();
+    c.fillStyle = '#b98549'; body(); c.fill(); c.save(); body(); c.clip();
+    for (let y = 40, k = 0; y < 68; y += 9, k++) for (let x = l - 6 + k % 2 * 9; x < r; x += 18) { c.fillStyle = '#d6a767'; c.fillRect(x, y, 11, 6); c.fillStyle = '#8d5f31'; c.fillRect(x + 11, y, 2, 6); }
+    c.fillStyle = colour; c.fillRect(0, 29, w + 20, 13); c.fillStyle = '#ffffff55'; c.fillRect(0, 29, w + 20, 4); c.restore();
+    c.lineJoin = 'round'; c.strokeStyle = self ? '#fff' : '#152523'; c.lineWidth = self ? 5 : 3; body(); c.stroke();
+  });
   arcadeGame({
-    id: 'geschenkfaenger', kind: 'gift', de: 'Geschenkfänger', en: 'Gift Catch', tag: 'WINTERFENSTER', colors: ['#1d2a4a', '#f1d78a'],
-    brief: ['Fang Geschenke, weich den Bomben aus – der Server zählt jeden Treffer.', 'Catch gifts, dodge the bombs – the server counts every catch.'],
+    id: 'geschenkfaenger', kind: 'gift', de: 'Geschenkfänger', en: 'Gift Catch', tag: 'Winterfenster', colors: ['#1d2a4a', '#f1d78a'],
+    brief: ['Fang die fallenden Geschenke und weich den Bomben aus.', 'Catch the falling gifts and dodge the bombs.'],
     alt: ['Gemeinsamer Geschenkfall. Dein Korb hat einen weißen Rand. Punkte stehen unter dem Feld.', 'Shared gift fall. Your basket has a white outline. Scores are below the field.'],
     hint: ['Korb bewegen: Pfeiltasten oder A/D, am Handy die Knöpfe halten.', 'Move the basket: arrow keys or A/D; hold the buttons on a phone.'],
     fair: ['Alle sehen denselben Fall (gleicher Seed), jede Person fängt für sich. Körbe, Fall und Treffer berechnet der Server nach seiner Uhr.', 'Everyone sees the same fall (same seed) and catches for themselves. The server computes baskets, fall and catches on its own clock.'],
@@ -32,29 +48,25 @@
       ['Optional wird der Korb mit jeder Bombe kleiner.', 'Optionally the basket shrinks with every bomb.'],
       ['Der Server berechnet Korb, Fall und Treffer; nach Ablauf der Spielzeit gewinnt die höchste Punktzahl, Gleichstand teilt den Sieg.', 'The server computes basket, fall and catches; when time is up the highest score wins and a tie shares the win.'],
     ],
-    scene: '<svg class="game-art" viewBox="0 0 240 140" aria-hidden="true"><rect x="5" y="5" width="230" height="130" rx="18" fill="#1d2a4a" stroke="#f1d78a"/><circle cx="190" cy="34" r="14" fill="#f4efd0"/><g fill="#fff" opacity=".8"><circle cx="30" cy="25" r="2"/><circle cx="70" cy="48" r="2"/><circle cx="120" cy="20" r="2"/><circle cx="160" cy="62" r="2"/><circle cx="210" cy="80" r="2"/></g><rect x="62" y="30" width="22" height="22" fill="#d6453d"/><path d="M73 30v22M62 41h22" stroke="#f1d78a" stroke-width="4"/><circle cx="140" cy="48" r="11" fill="#17171c" stroke="#8a8a96"/><path d="M146 38l6-8" stroke="#c99a45" stroke-width="3"/><path d="M86 98h68l-8 22H94z" fill="#c99a45"/><rect x="5" y="122" width="230" height="13" fill="#e9e5d6"/></svg>',
     state: (f, S) => { const m = f.bodies.find((p) => p.id === S.you?.id); return `${tx('Dein Stand', 'Your score')}: ${m?.points ?? 0}`; },
-    row: (p) => `${tx('Korb', 'Basket')} ${Math.round(p.w)}`,
-    background(c) {
-      const g = c.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, '#111a36'); g.addColorStop(1, '#2a3a63'); c.fillStyle = g; c.fillRect(0, 0, 900, 600);
-      c.fillStyle = '#f4efd0'; c.beginPath(); c.arc(790, 70, 28, 0, Math.PI * 2); c.fill(); c.fillStyle = '#1d2a4a'; c.beginPath(); c.arc(802, 62, 26, 0, Math.PI * 2); c.fill();
-      for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(255,255,255,${.25 + (i % 5) * .12})`; c.beginPath(); c.arc((i * 137) % 900, (i * 71) % 520, 1 + i % 3 * .6, 0, Math.PI * 2); c.fill(); }
-      c.fillStyle = '#e6e2d2'; c.fillRect(0, 578, 900, 22); c.fillStyle = '#b8a98a'; c.fillRect(0, 570, 900, 9);
-      c.strokeStyle = '#ffffff22'; c.setLineDash([10, 14]); c.beginPath(); c.moveTo(0, FLOOR); c.lineTo(900, FLOOR); c.stroke();
+    row: (p) => `${tx('Korb', 'Basket')} ${Math.round(p.w / 1.1)} %`,
+    background(c) { // einfacher Ersatz, bis der Boden geladen ist
+      c.fillStyle = '#1c2c54'; c.fillRect(0, 0, 900, 600); c.fillStyle = '#d7e2ef'; c.fillRect(0, 562, 900, 12); c.fillStyle = '#b9855a'; c.fillRect(0, 572, 900, 28);
     },
     paint(c, v) {
       const f = v.f, caught = new Set((f.fx || []).filter((x) => x.kind !== 'bomb').map((x) => x.id));
-      for (const i of f.items) { const y = itemY(i, v.t); if (y > 640 || y < -60 || (caught.has(i.id) && y >= FLOOR - 6)) continue; item(c, i, y); }
-      for (const p of v.bodies) {
+      c.save(); c.beginPath(); c.rect(16, 16, 868, 584); c.clip(); // hinter dem Fensterrahmen hervor
+      for (const i of f.items) { const y = itemY(i, v.t); if (y > 640 || y < -60 || (caught.has(i.id) && y >= FLOOR - 6)) continue; c.drawImage(thing(i.kind), i.x - 40, y - 42); }
+      c.restore();
+      for (const p of [...v.bodies].sort((a, b) => (a.id === v.self) - (b.id === v.self))) { // der eigene Korb liegt vorn
         const self = p.id === v.self, w = p.w || 110;
-        c.save(); c.globalAlpha = self ? 1 : .7; c.fillStyle = v.color(p.i); c.strokeStyle = self ? '#fff' : '#152523'; c.lineWidth = self ? 5 : 3;
-        c.beginPath(); c.moveTo(p.x - w / 2, FLOOR - 14); c.lineTo(p.x + w / 2, FLOOR - 14); c.lineTo(p.x + w / 2 - 12, FLOOR + 20); c.lineTo(p.x - w / 2 + 12, FLOOR + 20); c.closePath(); c.fill(); c.stroke();
-        c.restore(); ArcadeDraw.label(c, v.name(p.id), p.x, FLOOR + 46, self ? 22 : 17);
+        c.globalAlpha = self ? 1 : .8; c.drawImage(basket(Math.round(w), v.color(p.i), self), p.x - w / 2 - 10, FLOOR - 44); c.globalAlpha = 1;
+        const name = v.name(p.id), size = arenaText(self ? 22 : 17), half = name.length * size * .3; ArcadeDraw.label(c, name, Math.max(half + 6, Math.min(894 - half, p.x)), FLOOR + 46, size);
         if (p.hit && f.elapsed - p.hit < 500) { c.fillStyle = '#ff586d55'; c.beginPath(); c.arc(p.x, FLOOR, w / 2 + 12, 0, Math.PI * 2); c.fill(); }
       }
       const me = v.me;
-      for (const x of f.fx || []) { const age = f.elapsed - x.at; if (age > 800 || !me) continue; c.save(); c.globalAlpha = 1 - age / 800; ArcadeDraw.label(c, (x.gain > 0 ? '+' : '') + x.gain, me.x, FLOOR - 40 - age / 12, 30); c.restore(); }
-      c.textAlign = 'left'; c.font = 'bold 40px system-ui'; c.fillStyle = '#fff'; c.fillText(String(me?.points ?? 0), 24, 56);
+      for (const x of f.fx || []) { const age = f.elapsed - x.at; if (age > 800 || !me) continue; c.save(); c.globalAlpha = 1 - age / 800; ArcadeDraw.label(c, (x.gain > 0 ? '+' : '') + x.gain, me.x, FLOOR - 40 - (motionOff() ? 0 : age / 12), 30); c.restore(); }
+      ArcadeDraw.label(c, String(me?.points ?? 0), 62, 62, 38);
     },
   });
 })();

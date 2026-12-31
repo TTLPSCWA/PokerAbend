@@ -43,6 +43,20 @@
     return [...lower.slice(0, -1), ...upper.slice(0, -1)];
   }
 
+  // Küstenlinie um die Hülle: feste kleine Buchten je Landmasse, die Lage der Gebiete bleibt. Rein zeichnerisch, ohne Bezug zum Spielstand.
+  function coast(points, seed) {
+    const cx = points.reduce((n, p) => n + p[0], 0) / points.length, cy = points.reduce((n, p) => n + p[1], 0) / points.length, out = [];
+    points.forEach((a, i) => {
+      const b = points[(i + 1) % points.length], n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 24));
+      for (let k = 0; k < n; k++) {
+        const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n, d = Math.hypot(x - cx, y - cy) || 1, w = Math.sin((out.length + 1) * 2.4 + seed * 1.7) * 5 + Math.sin((out.length + 1) * 5.1 + seed) * 4;
+        out.push([x + (x - cx) / d * w, y + (y - cy) / d * w]);
+      }
+    });
+    const mid = (p, q) => `${((p[0] + q[0]) / 2).toFixed(1)} ${((p[1] + q[1]) / 2).toFixed(1)}`;
+    return `M${mid(out.at(-1), out[0])}${out.map((p, i) => `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${mid(p, out[(i + 1) % out.length])}`).join('')}Z`;
+  }
+
   const continentName = (c) => (I18n.language === 'en' ? c.nameEn : c.name);
 
   function clearSelection() { sel = { from: null, to: null }; }
@@ -72,13 +86,13 @@
     // Zuschnitt auf die tatsächlich genutzten Gebiete (kleine Karte: weniger Meer)
     const pad = 62, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad - 14, viewBox = [x0, y0, Math.max(...xs) + pad - x0, Math.max(...ys) + pad - y0].join(' ');
     const lands = continents.map((c) => ({ c, nodes: nodes.filter((n) => n.c === c.id) }));
-    const halos = lands.map((l) => {
-      const pts = hull(l.nodes.map((n) => [n.x, n.y]));
-      return `<polygon class="gk-halo" points="${pts.map((p) => p.join(',')).join(' ')}" fill="${l.c.color}" stroke="${l.c.color}" stroke-width="64" stroke-linejoin="round"/>`;
-    }).join('');
+    const shapes = lands.map((l, i) => ({ color: l.c.color, d: coast(hull(l.nodes.map((n) => [n.x, n.y])), i + 1) }));
+    const halos = ['shoal', 'beach', 'land'].map((layer) => shapes.map(({ color, d }) => `<path class="gk-halo ${layer}" d="${d}" style="--land:${color}"/>`).join('')).join('');
     const labels = lands.map((l) => {
       const cx = l.nodes.reduce((n, p) => n + p.x, 0) / l.nodes.length, cy = Math.min(...l.nodes.map((n) => n.y)) - 44;
-      return `<text class="gk-cont" x="${cx}" y="${cy}" text-anchor="middle">${esc(continentName(l.c))} +${l.c.bonus}</text>`;
+      // Läuft ein Seeweg durch den Namen, steht der Name daneben
+      const route = edges.map(([a, b]) => [terr(g, a), terr(g, b)]).filter(([A, B]) => A.c !== B.c && (A.y - cy) * (B.y - cy) < 0).map(([A, B]) => A.x + (B.x - A.x) * (cy - A.y) / (B.y - A.y)).find((x) => Math.abs(x - cx) < 75);
+      return `<text class="gk-cont" x="${route === undefined ? cx : Math.round(route + 12)}" y="${cy}" text-anchor="${route === undefined ? 'middle' : 'start'}">${esc(continentName(l.c))} +${l.c.bonus}</text>`;
     }).join('');
     const lines = edges.map(([a, b]) => {
       const A = terr(g, a), B = terr(g, b), sea = A.c !== B.c;
@@ -101,7 +115,7 @@
         <text class="gk-num" y="9" text-anchor="middle">${armies}</text>
         <text class="gk-name" y="44" text-anchor="middle">${esc(n.name)}</text></g>`;
     }).join('');
-    return `<svg class="gk-svg" viewBox="${viewBox}" role="group" aria-label="${tx('Weltkarte Meridia', 'World map of Meridia')}" style="width:${Math.round(zoom * 100)}%">${svg}${tokens}</svg>`;
+    return `<svg class="gk-svg" ${zoom === 1 ? 'data-fit' : ''} viewBox="${viewBox}" role="group" aria-label="${tx('Weltkarte Meridia', 'World map of Meridia')}" style="width:${Math.round(zoom * 100)}%">${svg}${tokens}</svg>`;
   }
 
   const stageName = (st) => ({ reinforce: tx('Verstärken', 'Reinforce'), attack: tx('Angreifen', 'Attack'), fortify: tx('Verschieben', 'Fortify') }[st]);
@@ -214,7 +228,7 @@
       }
       if (g.stage === 'attack') {
         const max = sel.from === null ? 0 : Math.min(3, g.armies[sel.from] - 1), d = Math.min(dice, max || 1);
-        const dieBtns = sel.to !== null ? `<span class="gk-amts" role="group" aria-label="${tx('Würfel', 'Dice')}">${[1, 2, 3].filter((x) => x <= max).map((x) => `<button type="button" class="btn ${d === x ? 'btn-brass' : ''}" data-g="gk-dice" data-d="${x}" aria-pressed="${d === x}">${x} 🎲</button>`).join('')}</span>${btn(`data-g="gk-attack" data-d="${d}"`, tx('Angreifen', 'Attack'), 'btn btn-brass')}${btn(`data-g="gk-attack" data-d="${d}" data-blitz="1"`, tx('Blitz', 'Blitz'))}` : '';
+        const dieBtns = sel.to !== null ? `<span class="gk-amts" role="group" aria-label="${tx('Würfel', 'Dice')}">${[1, 2, 3].filter((x) => x <= max).map((x) => `<button type="button" class="btn ${d === x ? 'btn-brass' : ''}" data-g="gk-dice" data-d="${x}" aria-pressed="${d === x}">${x} <span class="wk-i" data-i="🎲" aria-hidden="true"></span></button>`).join('')}</span>${btn(`data-g="gk-attack" data-d="${d}"`, tx('Angreifen', 'Attack'), 'btn btn-brass')}${btn(`data-g="gk-attack" data-d="${d}" data-blitz="1"`, tx('Blitz', 'Blitz'))}` : '';
         return row(`${dieBtns}${sel.from !== null ? btn('data-g="gk-clear"', tx('Auswahl aufheben', 'Clear'), 'btn btn-ghost') : ''}${btn('data-g="gk-next"', tx('Verschieben …', 'Fortify …'))}${btn('data-g="gk-end"', tx('Zug beenden', 'End turn'))}`);
       }
       const max = sel.from === null ? 0 : g.armies[sel.from] - 1;

@@ -44,7 +44,7 @@
   background: rgba(8, 20, 16, .72); border: 1px solid rgba(201,154,69,.55); box-shadow: var(--shadow-1);
 }
 .pot-box .pot-text { display: grid; line-height: 1.05; }
-.pot-box small { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); font-weight: 600; }
+.pot-box small { font-size: 13px; color: var(--text-2); font-weight: 600; }
 .pot-box b { font-size: clamp(18px, 2.6cqw, var(--fs-pot)); color: var(--gold-text); font-weight: 700; }
 /* Großer Pot in der Mitte mit hohem Chip-Stapel */
 .pot-box.main { padding: 8px 18px 8px 12px; border-width: 2px; }
@@ -241,7 +241,7 @@
 .act-main .btn .amt { font-size: var(--fs-value); font-weight: 800; }
 .raise-box { display: grid; gap: 6px; justify-items: stretch; width: min(420px, 100%); }
 .presets { display: flex; gap: 6px; }
-.presets .btn { flex: 1; min-height: 34px; padding: 4px 8px; font-size: var(--fs-label); box-shadow: none; background: var(--panel-2); border-color: var(--line); }
+.presets .btn { flex: 1; min-height: 40px; padding: 4px 8px; font-size: var(--fs-label); box-shadow: none; background: var(--panel-2); border-color: var(--line); }
 .presets .btn:hover { border-color: var(--gold); }
 .raise-line { display: flex; gap: var(--s-2); align-items: center; }
 .raise-line input[type='range'] { width: 0; min-width: 60px; }
@@ -606,6 +606,13 @@ body.cards-xl { --cs: 1.5; }
 /* VIS-002 / VIS-024: zurückhaltender dunkler Pokerraum – ruhigere Filz- und Randmaterialien, Omaha mit eigener blauer Filzfarbe; Layout und Sitzgeometrie unverändert */
 .felt { background-image: radial-gradient(ellipse at 50% 35%, #1f6a4d, #0f3b2b 70%); }
 [data-scene='omaha'] .felt { background-image: radial-gradient(ellipse at 50% 35%, #254b78, #112640 70%); }
+/* Omaha im Musikzimmer (public/games/orte/omaha.svg): nachtblaues Tuch mit Silberlinie und glatter Nussbaumrand. Gilt nur für Omaha und nur ohne
+   gewählte Kartenwelt; die 3D-Ansicht behält ihren dunklen Raum. */
+body:not([data-theme-world]) #game[data-scene='omaha']:not(.poker-3d-live) .rail { background: #5a3a2c; box-shadow: 16px 22px 0 #00000059, inset 5px 6px 0 #85594450, inset -5px -7px 0 #38221a, inset 0 0 0 1px #2a1812; }
+body:not([data-theme-world]) #game[data-scene='omaha']:not(.poker-3d-live) .felt { background: #1f3f6b; box-shadow: 0 0 0 3px #b9c4cf, inset 7px 9px 0 #16304f; }
+body:not([data-theme-world]) #game[data-scene='omaha']:not(.poker-3d-live) .felt::after { border: 2px solid #9fb4cc73; }
+body:not([data-theme-world]) #game[data-scene='omaha']:not(.poker-3d-live) .table::before { display: none; }
+body:not([data-theme-world],[data-card-world]) #game[data-scene='omaha'].poker-3d-live .scene-backdrop { opacity: .06; background: repeating-linear-gradient(var(--scene-angle), transparent 0 54px, #ffffff0b 54px 55px); }
 .seat .pot-box, .pot-box { border: 1px solid #e8c36a55; }
 
 /* ---------- B24: adaptive Größen ---------- */

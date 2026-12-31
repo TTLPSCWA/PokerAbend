@@ -43,8 +43,8 @@ test('EXP-079: Eisscholle und Wasser im Canvas, Stoß-Wumms und Rutschen, Doppel
   try {
     await expect(page.locator('#kg')).toHaveAttribute('data-xp-kit', 'schubsarena');
     await expectSound(page, { event: 'count', palette: 'schubsarena', game: 'schubsarena' });
-    // Kulisse: Wasser in der Ecke, Eis auf der Scholle.
-    await expect.poll(async () => { const [r, , b] = await pixel(page, 20, 20); return b > r + 30; }).toBe(true);
+    // Kulisse: Das Polarmeer der Umgebung läuft unter dem Feld durch, Eis auf der Scholle.
+    expect(await page.locator('#kg-main').evaluate((e) => getComputedStyle(e).backgroundImage)).toContain('/games/orte/schubsarena.svg');
     await expect.poll(async () => { const [r, g, b] = await pixel(page, 450, 150); return r > 190 && g > 215 && b > 225; }).toBe(true);
     await shove(page);
     await expectSound(page, 'shove'); await expectSound(page, 'slide');

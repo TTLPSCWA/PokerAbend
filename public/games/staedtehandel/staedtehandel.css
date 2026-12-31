@@ -64,3 +64,26 @@
 .st-building-illustration{opacity:0}
 .st-bld.art-ready .st-building-illustration{opacity:1}
 .st-bld.art-ready .st-building-fallback{visibility:hidden}
+
+/* Umgebung: offenes Meer rund um Aurelia. Die Karte hat keine eigene Wasserfläche mehr, die Anzeigen sind Planken vom Handelssteg. */
+.kg-staedtehandel[data-ort] .kg-main { background-color: #1f6f92; }
+.kg-staedtehandel .st-viewport { border-color: transparent; border-radius: 0; background: none; }
+.kg-staedtehandel .st-viewport:has(.st-svg:not(.fit)) { border-color: #a9d6dc; }
+@media (min-width: 901px) { .kg-staedtehandel .st-viewport { position: sticky; top: 0; } } /* Karte bleibt beim Rollen der Listen stehen */
+.st-sea { fill: none; }
+.st-coast { stroke-linejoin: round; }
+.st-coast.shoal { fill: #2a83a4; stroke: #2a83a4; stroke-width: 74; }
+.st-coast.surf { fill: #5bb5c6; stroke: #5bb5c6; stroke-width: 48; }
+.st-coast.sand { fill: #efd9a0; stroke: #efd9a0; stroke-width: 28; }
+.st-port line { stroke: #6d4526; stroke-width: 6; stroke-dasharray: none; opacity: 1; }
+.st-port text { font-size: 13px; }
+.kg-staedtehandel :is(.st-strip, .st-side section, .st-panel, .st-offer) { border: 5px solid; border-color: #a8764a #5a3820 #482b17 #8c5e39; border-radius: 4px; background: #633f26; box-shadow: 8px 10px 0 #0000003d; }
+.kg-staedtehandel .st-side { gap: 16px; }
+.kg-staedtehandel .st-side h3 { font: 700 16px Georgia, serif; letter-spacing: 0; text-transform: none; color: #ffd98a; }
+.kg-staedtehandel :is(.st-side small, .st-players li small) { color: #ecdcc0; }
+.kg-staedtehandel .st-side a { color: #ffd98a; }
+.kg-staedtehandel .st-steps li { color: #f2ead6; border-color: #c39a6c; }
+.kg-staedtehandel .st-steps li.on { color: #2a1b08; border-color: transparent; }
+.kg-staedtehandel .st-players li.turn { background: #7d5434; }
+.kg-staedtehandel .st-offer { border-color: #f0cc6d #b98a2c #a27620 #e0b349; }
+.kg-staedtehandel .st-chip.big small { font-size: 13px; }

@@ -9,14 +9,13 @@ export const CONTENT={
   "bauart": "B",
   "bg": "#294238",
   "accent": "#d4ba7d",
-  "tag": "02 / WORTGARTEN",
+  "tag": "Setzerei",
   "description": "Finde Wörter im gemeinsamen Buchstabenfeld; doppelte Funde zählen für niemanden.",
   "enDescription": "Find words in the shared letter field; words found by multiple players score for nobody.",
   "hint": [
     "Tippe benachbarte Buchstaben oder gib ein Wort ein. Die gewählte Wortsprache gilt für alle.",
     "Tap adjacent letters or type a word. The chosen dictionary language applies to everyone."
   ],
-  "art": "<g fill=\"#e7d9b9\" stroke=\"#294238\" stroke-width=\"4\"><rect x=\"39\" y=\"25\" width=\"52\" height=\"48\" rx=\"5\"/><rect x=\"94\" y=\"25\" width=\"52\" height=\"48\" rx=\"5\"/><rect x=\"149\" y=\"25\" width=\"52\" height=\"48\" rx=\"5\"/><rect x=\"67\" y=\"78\" width=\"52\" height=\"48\" rx=\"5\"/><rect x=\"122\" y=\"78\" width=\"52\" height=\"48\" rx=\"5\"/></g><g fill=\"#294238\" font-size=\"29\" text-anchor=\"middle\"><text x=\"65\" y=\"59\">W</text><text x=\"120\" y=\"59\">O</text><text x=\"175\" y=\"59\">R</text><text x=\"93\" y=\"111\">T</text><text x=\"148\" y=\"111\">?</text></g>",
   "rules": [
     [
       "Alle sehen dasselbe 4 × 4-Buchstabenfeld und haben genau 60 Sekunden. Der Host wählt vorab Deutsch oder Englisch als Wörterbuch. Die Oberflächensprache ändert das Wörterbuch nicht.",

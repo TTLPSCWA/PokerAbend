@@ -41,7 +41,7 @@
 .plain { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
 
 /* ---------- Hosten: Seitenpanel rechts (Desktop), Leiste von unten (Handy) ---------- */
-.host-dlg { inset: 0 0 0 auto; margin: 0; width: min(440px, 100vw); height: 100dvh; max-height: none; padding: 26px 24px 24px; border: 0; border-left: 1px solid var(--gold); background: var(--panel); color: var(--text); overflow-y: auto; box-shadow: var(--shadow-2); }
+.host-dlg { inset: 0 0 0 auto; margin: 0; width: min(440px, 100vw); height: 100dvh; max-height: none; --host-pad: 24px; padding: 26px 24px 24px; border: 0; border-left: 1px solid var(--gold); background: var(--panel); color: var(--text); overflow-y: auto; box-shadow: var(--shadow-2); }
 .host-dlg::backdrop { background: rgba(0,0,0,.55); }
 .host-dlg[open] { animation: host-in .25s ease both; }
 .host-dlg form { display: grid; gap: 14px; }
@@ -93,7 +93,7 @@
 .cat-wuerfel { background: linear-gradient(160deg, #7A5238, #4E3322); }
 .cat-brett { background: linear-gradient(160deg, #EDE3CC, #D9CAA6); color: #1A1A1A; border-color: rgba(0,0,0,.18); }
 .cat-party { background: linear-gradient(160deg, #5A468F, #382B66); }
-.table-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; opacity: .9; }
+.table-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; opacity: .9; }
 .tc-code { padding: 2px 9px; border-radius: 8px; background: rgba(0,0,0,.28); letter-spacing: .22em; font-weight: 800; }
 .cat-brett .tc-code { background: rgba(0,0,0,.12); }
 .table-card h3 { margin: 0; font-size: 22px; line-height: 1.15; overflow-wrap: anywhere; }
@@ -187,7 +187,7 @@ li.cat-party .ga { background: linear-gradient(160deg, #5A468F, #382B66); }
 .games > li.planned { cursor: pointer; }
 .plan-detail { display: grid; gap: 14px; }
 .plan-detail h2 { margin: 0; font-size: 26px; }
-.plan-detail h3 { margin: 4px 0 -6px; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.plan-detail h3 { margin: 4px 0 -6px; font-size: 14px; color: var(--text-2); }
 .plan-detail p { margin: 0; color: #D3E1DA; }
 .plan-detail .btn { min-height: 44px; justify-self: start; }
 .plan-rules { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: #D3E1DA; }
@@ -236,7 +236,7 @@ button.roadmap-point:hover { background: rgba(201,154,69,.12); }
 @media (max-width: 640px) {
   /* One row for every tab (up to seven since the settings tab), so the bar never wraps over the page. */
   .tab-item { font-size: 10px; padding: 6px 1px; }
-  .tab-item span { max-width: 100%; text-align: center; line-height: 1.1; hyphens: auto; overflow-wrap: anywhere; }
+  .tab-item span { max-width: 100%; text-align: center; line-height: 1.1; hyphens: auto; letter-spacing: -.02em; }
   .presence-desktop { display: none; }
   .presence-mobile { display: block; }
   .presence-mobile[open] > summary { margin-bottom: 8px; }
@@ -267,10 +267,8 @@ button.roadmap-point:hover { background: rgba(201,154,69,.12); }
 .pubroad-filters .chip:focus-visible, .pubroad-history a:focus-visible { outline: 2px solid var(--gold-text); outline-offset: 2px; }
 @media (max-width: 760px) { .pubroad-grid { grid-template-columns: minmax(0, 1fr); } }
 
-.host-dlg[data-game="kniffel"] .host-art { background:radial-gradient(ellipse at 50% 40%,#50604a,#233a2e 70%); border:1px solid #b69a66; }
 .host-dlg[data-game="kniffel"] .kn-setup { min-width:0; margin:0; border:1px solid #9e8257; border-radius:10px; padding:.65rem; }
 .host-dlg[data-game="kniffel"] .kn-setup legend { padding:.25rem; color:#f7dfac; font-weight:700; }
 .host-dlg[data-game="kniffel"] .kn-setup label { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.55rem; margin-top:.4rem; padding:.45rem .2rem; min-height:44px; cursor:pointer; }
 .host-dlg[data-game="kniffel"] .kn-setup input { inline-size:1.2rem; block-size:1.2rem; accent-color:#d1a75f; }
 .host-dlg[data-game="kniffel"] .kn-setup small { display:block; color:#e8ddc9; }
-.game-tile[data-id="kniffel"] .game-art { color:#eed19d; }

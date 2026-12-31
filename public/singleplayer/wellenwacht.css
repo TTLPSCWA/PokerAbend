@@ -53,14 +53,14 @@
 .ww-message { min-height:22px; margin:8px 2px; font-size:14px; color:#ffdf9e; }
 .solo-wellenwacht .ww-message:empty { display:block; }
 .ww-bar { display:flex; gap:12px; align-items:stretch; }
-.ww-towers { display:flex; flex:1; gap:6px; min-width:0; overflow-x:auto; padding:3px; }
+.ww-towers { display:flex; flex:1; gap:3px; min-width:0; overflow-x:auto; padding:3px; }
 .ww-towers button { flex:1 1 64px; display:grid; justify-items:center; align-content:center; gap:2px; min-width:64px; max-width:128px; min-height:98px; padding:6px 2px; color:var(--sp-ink); background:var(--lg-panel); border:1px solid var(--lg-line); border-radius:10px; }
 .ww-towers canvas { width:48px; height:50px; }
 .ww-towers b { font-size:clamp(10.5px,.8vw,13px); }
 .ww-towers small { font-size:13px; font-variant-numeric:tabular-nums; color:#ffd98a; }
 .ww-towers .poor canvas { opacity:.45; }
 .ww-towers .poor small { color:#ff9f8c; text-decoration:line-through; }
-.ww-run { display:grid; grid-template-columns:1fr 1fr; gap:6px; flex:0 0 216px; }
+.ww-run { display:grid; grid-template-columns:1fr 1fr; gap:6px; flex:0 0 180px; }
 .ww-run [data-action=speed]:last-child { grid-column:1/-1; }
 .ww-run .btn-brass { grid-column:1/-1; font-size:17px; }
 .ww-run .btn { padding-inline:8px; }

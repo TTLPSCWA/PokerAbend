@@ -39,7 +39,7 @@ socket.on('nudge', ({ from, text }) => {
     el.addEventListener('click', () => { el.hidden = true; });
     document.body.appendChild(el);
   }
-  el.innerHTML = '<span class="pk-nudge-hand" aria-hidden="true">👉</span><b></b><small></small>';
+  el.innerHTML = '<span class="pk-nudge-hand wk-i" data-i="👉" aria-hidden="true"></span><b></b><small></small>';
   el.querySelector('b').textContent = messageText({ text }); // immer als Text, nie als HTML
   el.querySelector('small').textContent = from ? I18n.html`${from} stupst dich an` : I18n.t('Die Zeit läuft gleich ab');
   el.hidden = false;
@@ -103,7 +103,7 @@ function partyGame(def) {
     if (!me?.inRound || !me.ready) return '';
     const slow = S.players.filter((p) => p.inRound && !p.ready && p.id !== me.id);
     if (!slow.length) return '';
-    return I18n.html`<div class="pk-nudges" role="group" aria-label="Trödler anstupsen"><span>Noch nicht fertig:</span>${slow.map((p) => I18n.html`<button type="button" class="pk-nudge-btn" data-g="pk-nudge" data-id="${esc(p.id)}" aria-label="${esc(p.name)} anstupsen"><span aria-hidden="true">👉</span> ${esc(p.name)}</button>`).join('')}</div>`;
+    return I18n.html`<div class="pk-nudges" role="group" aria-label="Trödler anstupsen"><span>Noch nicht fertig:</span>${slow.map((p) => I18n.html`<button type="button" class="pk-nudge-btn" data-g="pk-nudge" data-id="${esc(p.id)}" aria-label="${esc(p.name)} anstupsen"><span class="wk-i" data-i="👉" aria-hidden="true"></span> ${esc(p.name)}</button>`).join('')}</div>`;
   };
 
   // Ende der Partie: Rangliste mit den Punkten dieser Partie
@@ -182,7 +182,7 @@ function partyGame(def) {
         const text = $('#pk-custom')?.value ?? '';
         const r = await send('custom', { text });
         if (r?.ok) { customDraft = null; toast(r.count ? I18n.html`${r.count} ${r.count === 1 ? noun() : nouns()} gespeichert${r.skipped ? I18n.html` – ${r.skipped} Zeile${r.skipped === 1 ? '' : 'n'} nicht lesbar` : ''}` : I18n.html`Eigene ${nouns()} entfernt`); kit.render(); }
-      } else if (g === 'pk-nudge') send('nudge', { id: el.dataset.id }).then((r) => r?.ok && toast(I18n.t('Angestupst 👉')));
+      } else if (g === 'pk-nudge') send('nudge', { id: el.dataset.id }).then((r) => r?.ok && toast(I18n.t('Angestupst')));
       else def.onClick?.(el, S, e);
     },
   });

@@ -91,7 +91,7 @@ for (const size of [3, 4]) {
 }
 
 for(const id of ids)test(`BACKLOG-10 ${id}: original lobby and scene, DE/EN rules, keyboard/touch, private views, host pause, reload and real timed result`,async({page,app,browser},info)=>{
- test.setTimeout(150000);const touch=info.project.name==='mobil';await hostRoom(page, app, id, { sit: false });await expect(page.locator('.ch-lobby svg')).toBeVisible();await capture(page,info,id,'lobby');if(id!=='wortjagd')await emit(page,'settings',{playSecs:id==='gummiband-challenge'?10:15});else await emit(page,'settings',{language:touch?'en':'de'});await emit(page,'sit');await emit(page,'addBot');
+ test.setTimeout(150000);const touch=info.project.name==='mobil';await hostRoom(page, app, id, { sit: false });await expect(page.locator('.ch-lobby .game-banner')).toBeVisible();await capture(page,info,id,'lobby');if(id!=='wortjagd')await emit(page,'settings',{playSecs:id==='gummiband-challenge'?10:15});else await emit(page,'settings',{language:touch?'en':'de'});await emit(page,'sit');await emit(page,'addBot');
  const code=await page.evaluate(()=>lastState.code),{page:guest,context:guestContext}=await openRoomPeer(browser,app,{code,name:'Ben',contextOptions:{viewport:page.viewportSize()}});
  let observer;
  try{

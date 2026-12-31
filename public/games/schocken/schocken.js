@@ -69,7 +69,7 @@
           }).join('')}</div>
           <div class="sc-judge"><small>${name(id)} · ${g.throws[id]}. Wurf von ${g.maxThrows}</small><b>${esc(messageText({ text: g.judged[id] }))}</b></div>
         </div>`
-        : I18n.html`<div class="sc-tray empty"><small>${name(id)} ist dran – noch nicht gewürfelt. Höchstens ${g.maxThrows} ${I18n.t(g.maxThrows === 1 ? 'Wurf' : 'Würfe')}${g.first && g.first !== id ? I18n.html` (legt ${name(g.first)} fest)` : ''}.</small></div>`;
+        : I18n.html`<div class="sc-tray empty"><span class="sc-dice" aria-hidden="true"><i class="sc-platz"></i><i class="sc-platz"></i><i class="sc-platz"></i></span><small>${name(id)} ist dran – noch nicht gewürfelt. Höchstens ${g.maxThrows} ${I18n.t(g.maxThrows === 1 ? 'Wurf' : 'Würfe')}${g.first && g.first !== id ? I18n.html` (legt ${name(g.first)} fest)` : ''}.</small></div>`;
       // Übersicht aller Würfe dieses Durchgangs (oder des letzten, bis jemand würfelt), bester zuerst
       const current = (g.rank || []).length;
       const list = current

@@ -22,7 +22,7 @@
 [data-back=waves] .sol-pattern { background:radial-gradient(circle at 50% 100%,#0000 38%,#ffffff57 40% 46%,#0000 48%) 0 0/16px 10px; }
 [data-back=stars] .sol-pattern { background:radial-gradient(circle,#fff 0 1.3px,#0000 1.8px) 0 0/17px 17px,radial-gradient(circle,#ffe9a8 0 2px,#0000 2.6px) 8px 9px/17px 17px; }
 [data-back=leaves] .sol-pattern { background:radial-gradient(ellipse 3px 7px at 30% 50%,#ffffff70 95%,#0000) 0 0/16px 18px,radial-gradient(ellipse 7px 3px at 70% 40%,#ffffff45 95%,#0000) 0 0/16px 18px; }
-.sol-stock b { position:absolute; left:50%; bottom:6%; transform:translateX(-50%); padding:1px 8px; border-radius:20px; background:#101418; color:#fff; font-size:clamp(12px,1.9cqw,17px); }
+.sol-stock b { position:absolute; left:50%; bottom:6%; transform:translateX(-50%); padding:1px 8px; border-radius:20px; background:#101418; color:#fff; font-size:clamp(14px,1.9cqw,17px); }
 .sol-waste { grid-column:span 2; position:relative; }
 .solo-solitaire .sol-waste .sol-card { position:absolute; left:calc(var(--i)*var(--w)*.46); top:0; }
 .sol-col { position:relative; --up:min(var(--fan),(var(--cap) - var(--downs,0)*.1)/var(--ups,1)); height:calc(var(--h)*(1 + var(--downs,0)*.1 + var(--last,0)*var(--up))); }

@@ -94,7 +94,7 @@
       const preview = myTurn && g.rolled ? `<span class="zt-preview ${pick.length ? (score > 0 ? 'ok' : 'bad') : ''}">${pick.length ? (score > 0 ? I18n.html`Auswahl: +${fmt(score)}` : tx('Auswahl punktet nicht ganz', 'Not every selected die scores')) : tx('Würfel wählen', 'Choose dice')}</span>` : '';
       const W = WorldKit, tt = W.t, mineBank = g.banked[S.you?.id];
       const chips = [W.chip('⚠', `${tt('Riskiert', 'At risk')}: ${fmt(g.turnPoints)}`, g.turnPoints ? 'warn' : ''), mineBank !== undefined ? W.chip('🔒', `${tt('Gesichert', 'Banked')}: ${fmt(mineBank)}`, 'good') : '', W.chip('🎯', `${tt('Ziel', 'Target')} ${fmt(g.target)}`), g.final ? W.chip('⏳', tt('Letzte Runde', 'Final round'), 'bad') : ''].filter(Boolean);
-      return I18n.html`<div class="kg-table zt-table wk-stage zt-stage">${W.head({ eyebrow: tt('Würfelarena', 'Dice arena'), title: myTurn ? tt('Du bist dran', 'Your turn') : `${nameOf(S, S.turnId)} ${tt('würfelt', 'is rolling')}`, chips })}${final}
+      return I18n.html`<div class="kg-table zt-table wk-stage zt-stage">${W.head({ eyebrow: tt('Wurfbrett', 'Dice tray'), title: myTurn ? tt('Du bist dran', 'Your turn') : `${nameOf(S, S.turnId)} ${tt('würfelt', 'is rolling')}`, chips })}${final}
         <div class="zt-turn"><div class="zt-points"><small>${nameOf(S, S.turnId)} · ${tt('dieser Zug – noch nicht gesichert', 'this turn – not banked yet')}</small><b>${fmt(g.turnPoints)}</b></div>${aside}
           <div class="zt-dice">${dice}</div>${preview}</div>${loss}${track}</div>`;
     },

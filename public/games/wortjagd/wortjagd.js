@@ -7,14 +7,44 @@ challengeGame({
   "bauart": "B",
   "bg": "#294238",
   "accent": "#d4ba7d",
-  "tag": "02 / WORTGARTEN",
+  "tag": "Setzerei",
+  // Setzkasten und Papierstreifen liegen im Boden (orte/wortjagd-feld.svg). Fächer und Lettern richten sich nach 4 × 4 oder 5 × 5.
+  paint(ctx, g, { floor, sprite, selection }) {
+    const n = g.size, w = 900 / n, h = 500 / n, at = (i) => [(i % n + .5) * w, (Math.floor(i / n) + .5) * h];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (!floor) { ctx.fillStyle = '#3b2818'; ctx.fillRect(0, 0, 900, 500); ctx.fillStyle = '#e9dfc6'; ctx.fillRect(12, 508, 876, 80); }
+    if (!g.board.length) { ctx.fillStyle = '#f5e3ba'; ctx.font = 'bold 30px system-ui'; ctx.fillText(I18n.content('Privates Spielfeld', 'Private board'), 450, 250); ctx.textBaseline = 'alphabetic'; return; }
+    ctx.drawImage(sprite(`case-${n}`, 900, 500, (c) => {
+      c.fillStyle = '#7a5230'; for (let i = 1; i < n; i++) { c.fillRect(i * w - 4, 8, 8, 484); c.fillRect(8, i * h - 4, 884, 8); } c.fillStyle = '#a87a4c'; for (let i = 1; i < n; i++) { c.fillRect(i * w - 4, 8, 3, 484); c.fillRect(8, i * h - 4, 884, 3); }
+    }), 0, 0);
+    // Holzlettern: heller Kopf, sichtbare Vorderkante. Gewählte sind heller und angehoben.
+    const type = (name, face, light, side, lift) => sprite(`type-${name}-${n}`, Math.ceil(w), Math.ceil(h), (c) => {
+      const x = 13, y = 11 - lift, b = w - 26, t = h - 34, front = 11 + lift;
+      c.fillStyle = '#0007'; c.fillRect(x + 6, y + 8, b, t + front); c.fillStyle = side; c.fillRect(x, y + t, b, front); c.fillStyle = face; c.fillRect(x, y, b, t); c.fillStyle = light; c.fillRect(x, y, b, 4); c.fillRect(x, y, 4, t);
+      c.strokeStyle = side; c.globalAlpha = .28; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 14, y + t * .22); c.lineTo(x + b * .6, y + t * .2); c.moveTo(x + b * .3, y + t * .86); c.lineTo(x + b - 12, y + t * .84); c.moveTo(x + b * .7, y + t * .42); c.lineTo(x + b - 10, y + t * .41); c.stroke();
+    });
+    const plain = type('plain', '#eddcb4', '#fff6dc', '#a8834f', 0), chosen = type('chosen', '#ffd977', '#fff3c4', '#a9701c', 5);
+    g.board.forEach((v, i) => { const [x, y] = at(i); ctx.drawImage(selection.includes(i) ? chosen : plain, x - w / 2, y - h / 2); });
+    // Roter Faden durch die gewählten Lettern: Ring am Anfang, Punkte unterwegs
+    const lift = (i) => { const [x, y] = at(i); return [x, y - 11]; };
+    if (selection.length) {
+      ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#c23a2b'; ctx.lineWidth = 9; ctx.beginPath(); selection.forEach((i, k) => ctx[k ? 'lineTo' : 'moveTo'](...lift(i))); ctx.stroke();
+      selection.forEach((i, k) => { const [x, y] = lift(i), r = h * .33; ctx.fillStyle = '#ffe9ae'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = k ? 4 : 8; ctx.stroke(); });
+      ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    }
+    ctx.fillStyle = '#2b2622'; ctx.font = `bold ${n === 4 ? 66 : 50}px system-ui`; g.board.forEach((v, i) => { const [x, y] = at(i), up = selection.includes(i) ? 5 : 0; if (v) ctx.fillText(String(v), x, y - 7 - up); });
+    // Reihenfolge klein in der Ecke, damit der Weg auch ohne Farbe zu lesen ist
+    ctx.font = 'bold 19px system-ui'; selection.forEach((i, k) => { const [x, y] = at(i), u = x + w / 2 - 30, q = y - h / 2 + 22; ctx.fillStyle = '#7d2418'; ctx.beginPath(); ctx.arc(u, q, 14, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(String(k + 1), u, q + 1); });
+    const words = (g.accepted || []).slice(-4).join(' · '); ctx.fillStyle = '#33291c'; let size = 32; do ctx.font = `${words ? 'bold ' : ''}${size}px system-ui`; while (words && ctx.measureText(words).width > 830 && (size -= 3) > 14);
+    ctx.fillText(words || I18n.content('Wörter bleiben bis zum Ende privat', 'Words stay private until the end'), 450, 546);
+    ctx.textBaseline = 'alphabetic';
+  },
   "description": "Finde Wörter im gemeinsamen Buchstabenfeld; doppelte Funde zählen für niemanden.",
   "enDescription": "Find words in the shared letter field; words found by multiple players score for nobody.",
   "hint": [
     "Tippe benachbarte Buchstaben oder gib ein Wort ein. Die gewählte Wortsprache gilt für alle.",
     "Tap adjacent letters or type a word. The chosen dictionary language applies to everyone."
   ],
-  "art": "<g fill=\"#e7d9b9\" stroke=\"#294238\" stroke-width=\"4\"><rect x=\"39\" y=\"25\" width=\"52\" height=\"48\" rx=\"5\"/><rect x=\"94\" y=\"25\" width=\"52\" height=\"48\" rx=\"5\"/><rect x=\"149\" y=\"25\" width=\"52\" height=\"48\" rx=\"5\"/><rect x=\"67\" y=\"78\" width=\"52\" height=\"48\" rx=\"5\"/><rect x=\"122\" y=\"78\" width=\"52\" height=\"48\" rx=\"5\"/></g><g fill=\"#294238\" font-size=\"29\" text-anchor=\"middle\"><text x=\"65\" y=\"59\">W</text><text x=\"120\" y=\"59\">O</text><text x=\"175\" y=\"59\">R</text><text x=\"93\" y=\"111\">T</text><text x=\"148\" y=\"111\">?</text></g>",
   "rules": [
     [
       "Alle sehen dasselbe 4 × 4-Buchstabenfeld und haben genau 60 Sekunden. Der Host wählt vorab Deutsch oder Englisch als Wörterbuch. Die Oberflächensprache ändert das Wörterbuch nicht.",

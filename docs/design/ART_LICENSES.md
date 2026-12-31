@@ -181,3 +181,15 @@ Kein Bild stammt aus einem Bildmodell. Der Plan nutzt keine Grafik, keinen Stadt
 | `public/games/scotland-yard/city-map.svg` | Eigene Vektorzeichnung, erzeugt mit `node scripts/scotland-map/bauen.mjs`. Ersetzt die eigene Zeichnung `city-board.svg` | wie das Projekt |
 | Hüte, Stationen, Linien und Lobbyplan in `scotland-yard.js`, Spielzeichen `cityHunt()` in `games/art-kit.js` | Eigene Zeichnung | wie das Projekt |
 | `public/fonts/source-serif-4.woff2` | Google Fonts, The Source Serif 4 Project Authors, Teilmenge | SIL OFL 1.1, Text in `source-serif-4-OFL.txt` |
+
+## Spielbanner und Umgebungen (GAME-DESIGN-ROLLOUT-01)
+
+Eigene Grafiken, gleiche Lizenz wie das Projekt. Keine fremden Vorlagen, Schriften oder Bildmodelle; Geometrie und Farben stehen vollständig im Quelltext. Geprüft am 30.12.2026.
+
+| Dateien | Quelle im Repository | Inhalt |
+|---|---|---|
+| `public/games/banners/<spiel>.svg` | `scripts/banner/*.mjs` (Szene je Spiel-ID), geschrieben von `scripts/banner/bauen.mjs` | ein Breitbild je Spiel, 640 × 360 |
+| `public/games/zeichen.svg` | eigene Zeichnung, 17 Zeichen zu 24 × 24 in einer Datei | Würfel, Schloss, Uhr und weitere kleine Zeichen, gefärbt über `game-design.css` |
+| `public/games/orte/<spiel>.svg`, `public/games/orte/<spiel>-feld.svg` | `scripts/banner/ort-*.mjs`, geschrieben von `scripts/banner/bauen.mjs` | Umgebung am Tisch und Boden der Arena |
+
+`node scripts/banner/bauen.mjs --check` und `test/banner.test.js` belegen, dass jede ausgelieferte Datei aus diesen Quellen stammt.

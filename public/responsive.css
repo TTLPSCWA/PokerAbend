@@ -115,7 +115,7 @@
    an den äußersten Bildschirmrändern. Die Spielfläche bleibt höchstens 1,9 × so
    breit wie hoch und steht mittig. */
 @media (min-width: 1800px) and (min-aspect-ratio: 2/1) {
-  #game-root .kg-main.ring { justify-self: center; width: min(100%, calc(100dvh * 1.9)); }
+  #game-root .kg-main.ring { padding-inline: max(var(--s-4), calc((100vw - 190dvh) / 2)); }
 }
 
 /* Aktionsleiste: Braucht sie mehr als knapp zwei Drittel der Höhe (Handy quer,

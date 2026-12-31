@@ -40,7 +40,7 @@
 .sp-result { border:1px solid #f0d5a1; background:#ffffff0b; border-radius:12px; padding:16px; margin-top:18px; }
 .sp-check { display:flex; align-items:center; gap:10px; min-height:44px; margin-top:10px; }
 .sp-check input { width:22px; height:22px; accent-color:#d8c382; }
-@media(max-width:740px) { .sp-heading { gap:8px; }.sp-metrics { gap:6px; }.sp-metrics>span { font-size:13px; padding:6px 8px; }.singleplayer { padding:12px; }.sp-paused p { margin:0; }.sp-paused h2 { margin:0; } }
+@media(max-width:740px) { .sp-heading { gap:8px; }.sp-metrics { gap:6px; }.sp-metrics>span { font-size:14px; padding:5px 7px; }.singleplayer { padding:12px; }.sp-paused p { margin:0; }.sp-paused h2 { margin:0; } }
 [data-page=solo] #hub-search-slot { visibility:hidden; }
 .game-tile.cat-einzelspieler .gr-desc { display:block; font-size:13px; line-height:1.5; color:var(--hub-muted); white-space:normal; }
 @media(max-width:380px) { [data-page=solo] .hub-top .wordmark { font-size:23px; } }

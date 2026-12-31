@@ -12,12 +12,11 @@ export const CONTENT={
   "enDescription": "Collect gifts and swipe them from other players in a shared courtyard arena.",
   "bg": "#3b2e46",
   "accent": "#e8b88d",
-  "tag": "03 / PAKETHOF",
+  "tag": "Pakethof",
   "hint": [
-    "Mit Pfeiltasten/WASD oder Stick bewegen. In Blickrichtung nah heran und Stehlen oder Space drücken.",
+    "Mit Pfeiltasten/WASD oder Stick bewegen. In Blickrichtung nah heran und Stehlen oder die Leertaste drücken.",
     "Move with arrows/WASD or the stick. Get close facing a rival, then press Steal or Space."
   ],
-  "art": "<g fill=\"#d6ae72\" stroke=\"#f3d2a1\" stroke-width=\"3\"><rect x=\"44\" y=\"54\" width=\"64\" height=\"58\" rx=\"5\"/><rect x=\"132\" y=\"35\" width=\"60\" height=\"60\" rx=\"5\"/></g><path d=\"M76 54v58m-32-37h64m54-40v60m-30-38h60\" stroke=\"#ae6881\" stroke-width=\"8\"/><path d=\"m112 121 39-15m-9-3 9 3-4 10\" stroke=\"#f3d2a1\" stroke-width=\"4\" fill=\"none\"/>",
   "rules": [
     [
       "Alle bewegen sich gleichzeitig in derselben Arena. Lose Pakete werden bei höchstens 28 Einheiten Abstand eingesammelt. Bei gleichzeitigem Kontakt entscheidet erst der Abstand, dann Serverzufall.",
@@ -28,7 +27,7 @@ export const CONTENT={
       "Start with 18 loose gifts; one is added every two seconds while fewer than 24 loose gifts remain. Names and carried counts are public."
     ],
     [
-      "Stehlen oder Space nimmt dem nächsten Gegner in deiner Blickrichtung bei höchstens 65 Einheiten Abstand genau ein Geschenk ab. Der Gegner muss mindestens eines tragen.",
+      "Stehlen oder die Leertaste nimmt dem nächsten Gegner in deiner Blickrichtung bei höchstens 65 Einheiten Abstand genau ein Geschenk ab. Der Gegner muss mindestens eines tragen.",
       "Steal or Space takes exactly one gift from the nearest opponent you face within 65 units. The opponent must carry at least one."
     ],
     [

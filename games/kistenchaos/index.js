@@ -9,14 +9,13 @@ export const CONTENT={
   "bauart": "C",
   "bg": "#34434b",
   "accent": "#e1b475",
-  "tag": "03 / FRACHTHOF",
+  "tag": "Frachthof",
   "description": "Schiebe Kisten in der gemeinsamen Arena auf die nummerierten Ziele deiner Farbe.",
   "enDescription": "Push crates around the shared arena onto the numbered goals of your colour.",
   "hint": [
     "Richtung halten oder Nachbarfeld antippen. Kisten und passende Ziele tragen dieselbe Nummer.",
     "Hold a direction or tap an adjacent cell. Matching crates and goals carry the same number."
   ],
-  "art": "<path d=\"M25 115h190M35 85h170\" stroke=\"#b99870\" stroke-width=\"3\"/><g fill=\"#745239\" stroke=\"#e3bc79\" stroke-width=\"3\"><rect x=\"45\" y=\"35\" width=\"65\" height=\"60\" rx=\"4\"/><path d=\"m45 35 65 60m0-60L45 95\"/><rect x=\"123\" y=\"67\" width=\"55\" height=\"47\" rx=\"4\"/></g><path d=\"M147 21h55v38h-55z\" fill=\"none\" stroke=\"#85bcce\" stroke-width=\"4\"/><text x=\"174\" y=\"48\" font-size=\"24\" fill=\"#cbe6e9\">2</text>",
   "rules": [
     [
       "Alle bewegen sich gleichzeitig in einer gemeinsamen zufälligen Kistenarena. Jede Person hat zwei Kisten und passende nummerierte Ziele. Die Anfangsaufgabe ist immer lösbar.",

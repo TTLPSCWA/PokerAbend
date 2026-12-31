@@ -1,7 +1,7 @@
 /* Snake: Arcade-Rahmen um die Zeichenfläche. Farben der Welten stehen in snake-view.js */
 .singleplayer.solo-snake { --sp-ink:#eef6ff; --sp-muted:#b4c1de; --lg-accent:#46f0d0; background:#12102bf7; }
 .solo-snake .lg-fit { display:none; }
-.sn-field { --frame:#7a4fd0; display:block; width:min(100%,calc((100vh - 230px)*var(--ratio)),760px); min-width:min(100%,260px); aspect-ratio:var(--ratio); margin:auto; border:4px solid var(--frame); border-radius:14px; background:#0b0d18; box-shadow:0 0 0 3px #0006,0 0 34px color-mix(in srgb,var(--frame) 45%,transparent); touch-action:none; user-select:none; }
+.sn-field { --frame:#7a4fd0; display:block; width:min(100%,calc((100vh - 230px)*var(--ratio)),760px); min-width:min(100%,260px); aspect-ratio:var(--ratio); margin:auto; border:4px solid var(--frame); border-radius:14px; background:#0b0d18; box-shadow:0 0 0 3px #0006; touch-action:none; user-select:none; }
 .sn-field[data-look=chip] { --frame:#c79232; }
 .sn-field[data-look=tunnel] { --frame:#4f8fd0; }
 .sn-field[data-look=mine] { --frame:#a06a42; }

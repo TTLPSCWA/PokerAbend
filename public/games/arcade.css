@@ -1,7 +1,6 @@
 @import url('/games/realtime.css');
 /* Gemeinsame Oberfläche der Arcade-Spiele: große Halte- und Tippflächen, Lobby-Szene. */
 .arc-lobby { background:var(--arc-bg); color:#efe6cb; border:1px solid color-mix(in srgb, var(--arc-accent) 55%, transparent); border-radius:18px; padding:24px; text-align:center; }
-.arc-lobby .game-art { width:min(100%,340px); max-width:none; height:auto; }
 .arc-lobby h2 { font:700 clamp(24px,4vw,38px) Georgia,serif; margin:.2em 0; }
 .arc-tag { color:color-mix(in srgb, var(--arc-accent) 70%, #fff); letter-spacing:.12em; font-size:.72rem; }
 .arc-two { gap:16px; width:100%; }
@@ -17,3 +16,4 @@
   .arc-two .arc-big, .arc-pad, .arc-run { min-height:72px; }
 }
 @media (prefers-reduced-motion: reduce) { .arc-big.is-down, .arc-run.is-down, .arc-pad.is-down { transform:none; } }
+.arc-bomb { width:22px; height:22px; vertical-align:-5px; }

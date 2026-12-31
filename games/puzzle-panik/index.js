@@ -9,14 +9,13 @@ export const CONTENT={
   "bauart": "B",
   "bg": "#21364e",
   "accent": "#e3c48a",
-  "tag": "01 / MOSAIK",
+  "tag": "Mosaik",
   "description": "Dasselbe Schiebepuzzle für alle: verschiebe die Teile und sei zuerst fertig.",
   "enDescription": "The same sliding puzzle for everyone: shift the tiles and finish first.",
   "hint": [
     "Tippe ein Teil neben der Lücke oder verschiebe die Lücke mit Pfeiltasten/WASD.",
     "Tap a tile beside the blank or move the blank with arrows/WASD."
   ],
-  "art": "<g fill=\"#e6cc9a\" stroke=\"#21364e\" stroke-width=\"4\"><rect x=\"48\" y=\"22\" width=\"48\" height=\"48\" rx=\"7\"/><rect x=\"98\" y=\"22\" width=\"48\" height=\"48\" rx=\"7\"/><rect x=\"148\" y=\"22\" width=\"48\" height=\"48\" rx=\"7\"/><rect x=\"48\" y=\"73\" width=\"48\" height=\"48\" rx=\"7\"/><rect x=\"98\" y=\"73\" width=\"48\" height=\"48\" rx=\"7\"/></g><text x=\"71\" y=\"56\" font-size=\"26\" fill=\"#21364e\">1</text><path d=\"m163 96 24 0m-8-8 8 8-8 8\" fill=\"none\" stroke=\"#e6cc9a\" stroke-width=\"4\"/>",
   "rules": [
     [
       "Alle bekommen dasselbe zufällige, lösbare Schiebepuzzle. Standard: 3 × 3, optional 4 × 4.",

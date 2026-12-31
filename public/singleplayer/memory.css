@@ -1,5 +1,9 @@
 /* Memory: vier Motivwelten. Rückseite in der Farbe der Welt, Vorderseite immer hell, damit die Bilder gut zu erkennen sind */
 .singleplayer.solo-memory { --sp-ink:#f5f0fa; --sp-muted:#c9c0d8; --lg-accent:#ffcf5a; background:#2a2140f7; }
+/* Der Rahmen nimmt die Farbe der gewählten Motivwelt auf */
+.singleplayer.solo-memory:is(:has(.mm-field:not([data-world=space],[data-world=sea],[data-world=kitchen])),:has([data-chapter=garden][aria-pressed=true])) { background:#1a2a1ef7; }
+.singleplayer.solo-memory:has(.mm-field[data-world=sea],[data-chapter=sea][aria-pressed=true]) { background:#102b3cf7; }
+.singleplayer.solo-memory:has(.mm-field[data-world=kitchen],[data-chapter=kitchen][aria-pressed=true]) { background:#33211af7; }
 .solo-memory .lg-fit { display:none; }
 .mm-field { --back:#4f8a4a; --back2:#3f7440; --cloth:#24402a; display:grid; grid-template-columns:repeat(var(--w),minmax(0,1fr)); gap:clamp(6px,1vw,12px); width:min(100%,calc(var(--w)*124px)); margin:auto; padding:clamp(8px,1.2vw,14px); border-radius:18px; background:var(--cloth); box-shadow:inset 0 0 0 2px #ffffff14; }
 .mm-field[data-world=sea],.mm-plan[data-world=sea] { --back:#2683b0; --back2:#1b6a96; --cloth:#0f3a55; }

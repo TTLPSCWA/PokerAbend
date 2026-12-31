@@ -1,17 +1,27 @@
 @import url('/games/world-kit.css');
-/* Mogeln: geheimer Kartentisch in Bordeaux und Creme, schmale Messingkante */
-.kg-mogeln .kg-main { background: radial-gradient(120% 90% at 50% 15%, #4a1f2c, #1c0c13); }
-.mg-stage { --wk-bg: linear-gradient(165deg,#3b1722,#1a0b11); --wk-edge:#d4b06a66; --wk-accent:#e9c98b; --wk-paper:#f3e9d2; --wk-max:860px; border:2px solid #b8963f66; }
-.mg-board { display:grid; grid-template-columns:auto auto minmax(0,1fr); gap:16px; align-items:center; }
-.mg-need { display:grid; justify-items:center; padding:12px 24px; border-radius:14px; background:#0004; border:1px solid #d4b06a55; }
-.mg-need b { font:700 clamp(34px,6vw,48px)/1.1 var(--wk-font); color:#f0d48a; }
-.mg-pile { display:grid; justify-items:center; gap:6px; }
-.mg-pile small { color:var(--wk-muted); }
-.mg-claim { display:grid; gap:4px; }
-.mg-claim b { overflow-wrap:anywhere; } .mg-claim small { color:var(--wk-muted); }
-.mg-reveal { display:grid; justify-items:center; gap:8px; padding:12px 16px; border-radius:12px; background:#0004; border:2px solid #d4b06a; text-align:center; }
-.mg-reveal.lie { border-color:#e68f86; } .mg-reveal.true { border-color:#8fd3a2; }
-.mg-cards { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; } .mg-cards .kc { --w:44px; box-shadow:none; }
-.kg-mogeln .kg-hand .kc { --w:46px; }
-.mg-count { margin-right:8px; }
-@media (max-width:640px) { .mg-board { grid-template-columns:1fr 1fr; } .mg-claim { grid-column:1/-1; } .kg-mogeln .kg-hand .kc { --w:42px; } }
+/* Mogeln: Hinterzimmer. Ansage links, verdeckter Haufen in der Mitte im Licht, Behauptung rechts als Zettel. */
+.kg-mogeln .kg-main { background: #561a28; }
+.mg-stage { --wk-bg: #3b1520; --wk-edge: #240d14; --wk-accent: #f0d48a; --wk-max: 860px; gap: 18px; }
+body:not([data-theme-world]) .mg-stage { border: 0; background: none; box-shadow: none; padding: 4px; }
+.mg-stage .wk-head { justify-content: center; text-align: center; }
+.mg-board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px 30px; align-items: center; }
+.mg-need { display: grid; justify-items: end; text-align: right; } .mg-need .wk-label { margin: 0; font-size: 16px; color: #f6e4d2; }
+.mg-need b { font: 700 clamp(38px, 6vw, 60px)/1.1 var(--wk-font); color: #ffdc8c; }
+.mg-pile { display: grid; justify-items: center; gap: 12px; } .kg-table .mg-pile small { font-size: 15px; color: #f6e4d2; }
+.mg-stack { position: relative; display: block; width: 190px; height: 168px; }
+.mg-stack .kc { --w: 84px; position: absolute; left: 53px; top: 25px; transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg)); box-shadow: 4px 6px 0 #0000004a; }
+.mg-stack .kc-empty { border: 2px solid #f6e4d280; box-shadow: none; }
+body:not([data-theme-world]) .kg-mogeln :is(.kc-back, .fan i) { background: repeating-linear-gradient(45deg, #2d5575 0 5px, #3d6a8d 5px 10px); }
+.mg-claim.wk-panel { display: grid; gap: 6px; justify-self: start; max-width: 270px; border: 0; border-radius: 0; background: #f3e6cd; color: #2a1712; box-shadow: 6px 8px 0 #0000004a; transform: rotate(1.5deg); }
+.mg-claim .wk-label { margin: 0; } .mg-claim :is(.wk-label, small) { color: #6b2a34; font-size: 13px; } .mg-claim b { font-size: 18px; overflow-wrap: anywhere; }
+/* Urteil: aufgedeckte Karten, Rand und Zeichen je nach Ausgang */
+.mg-reveal { display: grid; justify-self: center; justify-items: center; gap: 10px; padding: 12px 22px; background: #2a0f17; border-left: 10px solid #d4b06a; text-align: center; box-shadow: 6px 8px 0 #0000004a; }
+.mg-reveal.lie { border-color: #e4705f; } .mg-reveal.true { border-color: #6fc48a; } .mg-reveal > b { font-size: 17px; }
+.mg-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; } .mg-cards .kc { --w: 48px; box-shadow: none; }
+.kg-mogeln .kg-hand .kc { --w: 46px; }
+.mg-count { margin-right: 8px; }
+@media (max-width: 640px) {
+  .mg-board { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; } .mg-need { justify-items: center; text-align: center; } .mg-claim.wk-panel { justify-self: center; }
+  .mg-stack { height: 140px; } .mg-stack .kc { --w: 74px; left: 58px; top: 18px; } .kg-mogeln .kg-hand .kc { --w: 42px; }
+}
+@media (max-height: 560px) and (orientation: landscape) { .mg-board { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; } .mg-stack { width: 120px; height: 100px; } .mg-stack .kc { --w: 50px; left: 35px; top: 14px; } }

@@ -1,18 +1,28 @@
 @import url('/games/world-kit.css');
-/* Pfeilfieber: präzise Signalstation in Blau, Creme und warmem Orange – statische Linientafel, keine blinkenden Flächen */
-.pf-wrap { --wk-bg: repeating-linear-gradient(0deg,#16294a 0 31px,#1b3158 31px 32px); --wk-edge:#b9cdf055; --wk-accent:#f0a766; --wk-max:760px; border:2px solid #f2ead2; }
-.pf-seq { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:14px; border-radius:14px; background:#0b1730aa; border:1px solid #b9cdf044; }
-.pf-seq i { font-style:normal; display:grid; justify-items:center; gap:2px; width:56px; opacity:.6; }
-.pf-seq i span { display:grid; place-items:center; width:52px; height:52px; font-size:34px; line-height:1; border:2px solid #f2ead2; border-radius:10px; color:#f2ead2; }
-.pf-seq i small { height:14px; font-size:12px; color:#f2ead2; }
-.pf-seq i.now { opacity:1; } .pf-seq i.now span { border-color:#f0a766; color:#f0a766; background:#f0a76622; box-shadow:0 0 0 3px #f0a76655; }
-.pf-seq i.done { opacity:1; } .pf-seq i.done span { background:#f2ead2; color:#16294a; }
-.pf-seq.locked { outline:3px solid #e68f86; filter:saturate(.4); }
-.pf-lock { margin:0; color:#f3b3ab; text-align:center; font-weight:600; }
-.pf-pad { display:grid; grid-template-columns:repeat(3,78px); grid-template-areas:". up ." "left down right"; gap:8px; justify-content:center; }
-.pf-pad .up { grid-area:up; } .pf-pad .left { grid-area:left; } .pf-pad .down { grid-area:down; } .pf-pad .right { grid-area:right; }
-.pf-pad button { width:78px; height:78px; font-size:38px; border:2px solid #f2ead2; border-radius:14px; background:#10213f; color:#f2ead2; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
-.pf-pad button:active:not(:disabled) { background:#f2ead2; color:#10213f; }
-.pf-pad button:disabled { opacity:.45; }
-.pf-first { font-size:34px; letter-spacing:.15em; }
-@media (max-width:480px) { .pf-pad { grid-template-columns:repeat(3,72px); } .pf-pad button { width:72px; height:72px; } .pf-seq i { width:46px; } .pf-seq i span { width:42px; height:42px; font-size:28px; } }
+/* Pfeilfieber: Signalkasten aus Stahl am Gleisfeld. Oben die Zeitskala, in der Mitte runde Signale, unten das Tastenkreuz. Nichts blinkt. */
+.kg[data-scene='pfeilfieber'] .kg-main { background: #2c2c33 var(--ort) center / cover no-repeat; }
+.pf-wrap { --wk-bg: #222d38; --wk-accent: #ffc163; --wk-surface: #11181f; --wk-edge: #5b7288; --wk-max: 740px; border: 12px solid; border-color: #64798c #1a232c #11181f #46596a; border-radius: 10px; box-shadow: 12px 15px 0 #00000059; }
+/* Zeitskala am oberen Rand: Teilstriche statt einer zweiten Leiste wie im Rundenfortschritt */
+.pf-wrap .so-bar { position: relative; width: 100%; height: 20px; border-radius: 0; background: #11181f; }
+.pf-wrap .so-bar i { background: #ffb02e; }
+.pf-wrap .so-bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 calc(10% - 3px), #222d38 calc(10% - 3px) 10%); }
+.pf-seq { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 16px 12px 12px; background: #11181f; }
+.pf-seq i { display: grid; justify-items: center; gap: 4px; width: 66px; font-style: normal; }
+.pf-seq i span { display: grid; place-items: center; width: 64px; height: 64px; border: 5px solid #05080b; border-top-color: #000; border-radius: 50%; background: #33475a; color: #dfe6ea; }
+.pf-seq svg { width: 40px; height: 40px; }
+.pf-seq i small { height: 18px; font-size: 15px; font-weight: 700; color: #f2ead2; }
+.pf-seq i.now span { background: #ffb02e; color: #22160a; } .pf-seq i.now small { color: #ffc163; }
+.pf-seq i.done span { background: #efe5cf; color: #222d38; }
+.pf-seq.locked { outline: 4px solid #e68f86; } .pf-seq.locked i.now span { background: #7a2f28; color: #fff; }
+.pf-lock { margin: 0; color: #ffc0b8; text-align: center; font-weight: 600; }
+.pf-pad { display: grid; grid-template-columns: repeat(3, 84px); grid-template-areas: ". up ." "left down right"; gap: 10px; justify-content: center; }
+.pf-pad .up { grid-area: up; } .pf-pad .left { grid-area: left; } .pf-pad .down { grid-area: down; } .pf-pad .right { grid-area: right; }
+.pf-pad button { display: grid; place-items: center; width: 84px; height: 80px; border: 0; border-radius: 10px; background: #e9dfc6; color: #222d38; box-shadow: inset 3px 3px 0 #fbf5e4, inset -4px -6px 0 #b5a98a, 4px 6px 0 #0b1015; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.pf-pad button svg { width: 44px; height: 44px; }
+.pf-pad button:active:not(:disabled) { transform: translate(3px, 5px); box-shadow: inset 4px 4px 0 #b5a98a; }
+.pf-pad button:disabled { opacity: .5; }
+.pf-wrap > .wk-sub { font-size: 15px; text-align: center; color: #d5dce0; }
+.pf-first { font-size: 34px; }
+.kg-pfeilfieber :is(.pk-progress, .so-wait, .sm-answer) { padding: 10px 16px; border-radius: 6px; background: #1b242d; }
+.kg-pfeilfieber .so-rank li { border-radius: 4px; background: #1b242d; }
+@media (max-width: 480px) { .pf-wrap { border-width: 8px; box-shadow: 5px 7px 0 #00000059; } .pf-pad { grid-template-columns: repeat(3, 76px); } .pf-pad button { width: 76px; height: 74px; } .pf-seq { gap: 6px; padding-inline: 4px; } .pf-seq i { width: 54px; } .pf-seq i span { width: 54px; height: 54px; } .pf-seq svg { width: 32px; height: 32px; } }

@@ -1,12 +1,39 @@
 @import url('/games/backlog-dice.css');
 
-/* VIS-056: grafische Würfel-Challenge – Zielkombination als Zielscheibe-Plakette, bleibt auf dem Handy sichtbar */
-.kg-wuerfeljagd .kg-main { background: radial-gradient(120% 90% at 50% 0, #4a2a52, #170f22); }
-.kg-wuerfeljagd .pk-q { border: 2px solid #f0b86a; border-radius: 16px; background: linear-gradient(160deg, #5a2f66, #2a1736); color: #f8eeff; position: relative; }
-.kg-wuerfeljagd .pk-q p { color: #e4d0ec; }
-.kg-wuerfeljagd .pk-q::before { content: '🎯 Ziel'; position: absolute; top: -12px; left: 16px; padding: 0 10px; border-radius: 99px; background: #f0b86a; color: #2a1736; font-size: 12px; font-weight: 800; }
-.kg-wuerfeljagd .dg-target .die { outline: 3px solid #f0b86a; outline-offset: 2px; }
-.kg-wuerfeljagd .dg-panel { border: 1px solid #ffffff2a; border-radius: 16px; background: #00000040; }
+/* VIS-056: Waldlichtung. Die Zieltafel hängt am Seil und bleibt auf dem Handy sichtbar, die eigenen Würfel liegen im gespaltenen Stamm. */
+.kg-wuerfeljagd .kg-main { background-color: #8fb562; }
+.kg-wuerfeljagd .pk-table { gap: 14px; }
+.kg-wuerfeljagd .pk-progress { width: auto; min-width: min(100%, 430px); box-sizing: border-box; padding: 8px 18px 10px; background: #24503f; color: #f4f8ec; }
+.kg-wuerfeljagd .pk-done { color: #d8e8d0; } .kg-wuerfeljagd .pk-bar { background: #16362a; } .kg-wuerfeljagd .pk-bar i { background: #ffd873; }
+.kg-wuerfeljagd .pk-stage { padding: 0; border: 0; color: #ffe39a; font-size: 15px; }
+.kg-wuerfeljagd .pk-q { position: relative; z-index: 0; width: min(100%, 640px); margin-top: 44px; padding: 26px 34px 28px; border-radius: 0; background: none; box-shadow: none; color: #2a1507; }
+.kg-wuerfeljagd .pk-q::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 28px solid transparent; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120'%3E%3Cpath d='M14 4 146 8 156 30 148 44 158 66 150 92 154 114 10 116 4 92 12 72 2 50 10 28z' fill='%236b3d1c'/%3E%3Cpath d='M14 4 146 8 154 27 146 44 153 66 146 90 148 106 14 108 6 90 13 72 4 50 12 28z' fill='%23d39a5c'/%3E%3Cpath d='M18 11 141 14 146 28 139 45 146 66 139 88 142 101 20 102 13 90 20 72 11 50 19 29z' fill='%23b97a40'/%3E%3C/svg%3E") 34 fill stretch; filter: drop-shadow(12px 15px 0 #00000038); }
+.kg-wuerfeljagd .pk-q::after { content: ''; position: absolute; z-index: -2; left: 13%; right: 13%; bottom: calc(100% - 20px); height: 80px; border: solid #ead9b4; border-width: 0 7px; }
+.kg-wuerfeljagd .pk-q h2 { font-size: clamp(21px, 3.2vw, 30px); }
+.kg-wuerfeljagd .dg-target { display: flex; gap: 30px; max-width: none; margin: 10px 0 0; padding: 12px; border: 0; }
+.kg-wuerfeljagd .dg-target .die { --d: 74px; box-shadow: inset 0 -4px 0 #0000001f, 0 0 0 10px #5b3416, -3px -3px 0 11px #3f220c, 3px 3px 0 11px #d9a568; }
+.kg-wuerfeljagd .dg-panel { box-sizing: border-box; display: grid; justify-items: center; gap: 4px; width: min(100%, 640px); margin-top: 8px; padding: 8px 26px 6px; border: 26px solid transparent; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='110'%3E%3Cpath d='M12 6H146Q158 12 156 54T146 104H12Q2 98 3 54T12 6z' fill='%234a4038'/%3E%3Cpath d='M12 6H146Q152 10 154 24L6 26Q7 10 12 6z' fill='%23f2eee4'/%3E%3Cpath d='M36 10h20l-4 5H34zM92 14h26l-6 6H94zM66 20h16v4H64z' fill='%234a4038'/%3E%3Cpath d='M10 26H150V88H10z' fill='%23ecd3a2'/%3E%3Cpath d='M10 88H150V94H10z' fill='%23c9a970'/%3E%3Cpath d='M8 94H150Q148 100 144 104H14Q10 100 8 94z' fill='%23d8d2c4'/%3E%3C/svg%3E") 30 24 24 fill / 30px 24px 24px stretch; border-radius: 0; background: none; color: #33210f; filter: drop-shadow(9px 11px 0 #00000033); }
+.kg-wuerfeljagd .dg-panel > h3 { margin: 0; color: #33210f; font-size: 18px; }
+.kg-wuerfeljagd .dg-panel .dg-dice { gap: 10px 30px; padding: 12px; } .kg-wuerfeljagd .dg-panel .dg-dice p { flex-basis: 100%; margin: 0; text-align: center; }
+.kg-wuerfeljagd .dg-panel .die.big { --d: 66px; } .kg-wuerfeljagd .dg-panel .die.big:not(.kept) { box-shadow: inset 0 -4px 0 #0000001f, 0 0 0 7px #a9834a; }
+.kg-wuerfeljagd .dg-panel .die.kept { box-shadow: 0 0 0 4px #ecd3a2, 0 0 0 10px #2f6b3f; }
+.wj-mulde { width: 66px; height: 66px; border-radius: 22%; background: #a9834a; box-shadow: inset 6px 7px 0 #7d5c2e, 2px 2px 0 #f8e6c0; }
 .kg-wuerfeljagd .dg-dice button { min-width: 56px; min-height: 56px; }
-@media (max-width: 640px) { .kg-wuerfeljagd .pk-q { position: sticky; top: 0; z-index: 2; } }
-html[lang='en'] .kg-wuerfeljagd .pk-q::before { content: '🎯 Target'; }
+.kg-wuerfeljagd .dg-feedback { margin: 0; color: #1f5a31; font-size: 17px; }
+.kg-wuerfeljagd .pk-table > p { padding: 10px 18px; background: #24503f; color: #f4f8ec; }
+.kg-wuerfeljagd .bg-score-list { gap: 0; margin: 4px 0; } .kg-wuerfeljagd .bg-score-list li { padding: 7px 2px; border: 0; border-top: 2px solid #c9a970; border-radius: 0; background: none; } .kg-wuerfeljagd .bg-score-list span { font-weight: 700; }
+.wj-wurf { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; } #game-root .wj-wurf .die { --d: 28px; min-width: 0; min-height: 0; }
+@media (max-width: 640px) {
+  .kg-wuerfeljagd .pk-q { position: sticky; top: 0; z-index: 2; margin-top: 18px; padding: 16px 16px 18px; } .kg-wuerfeljagd .pk-q::before { border-width: 18px; filter: drop-shadow(5px 6px 0 #00000038); } .kg-wuerfeljagd .pk-q::after { height: 50px; }
+  .kg-wuerfeljagd .dg-target { gap: 28px; margin-top: 4px; } .kg-wuerfeljagd .dg-target .die { --d: 52px; }
+  .kg-wuerfeljagd .dg-panel { padding: 4px 4px 2px; filter: drop-shadow(5px 6px 0 #00000033); } .kg-wuerfeljagd .dg-panel .dg-dice { gap: 10px 24px; padding: 10px 4px; } .kg-wuerfeljagd .dg-panel .die.big, .wj-mulde { --d: 56px; } .wj-mulde { width: 56px; height: 56px; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .kg-wuerfeljagd .pk-table { gap: 6px; } .kg-wuerfeljagd .pk-q { margin-top: 6px; padding: 12px 20px 16px; } .kg-wuerfeljagd .pk-q h2 { font-size: 18px; } .kg-wuerfeljagd .dg-target { margin: 0; padding: 12px; } .kg-wuerfeljagd .dg-target .die { --d: 46px; }
+  .kg-wuerfeljagd .dg-panel { margin: 0; padding-block: 0; } .kg-wuerfeljagd .dg-panel .die.big { --d: 50px; } .wj-mulde { width: 50px; height: 50px; }
+  /* Überschrift und Würfel nutzen die Breite der beiden Holztafeln. Die Auflösung bleibt einspaltig. */
+  .kg-wuerfeljagd .pk-q, .kg-wuerfeljagd .dg-panel:has(> .dg-dice) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; }
+  .kg-wuerfeljagd .dg-panel:has(> .dg-dice) { padding-inline: 8px; }
+  .kg-wuerfeljagd .dg-panel .dg-dice { flex: 0 1 258px; row-gap: 4px; }
+  .kg-wuerfeljagd .dg-feedback { flex-basis: 100%; }
+}

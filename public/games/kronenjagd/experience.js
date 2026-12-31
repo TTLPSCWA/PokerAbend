@@ -32,19 +32,34 @@ function banner(ctx, x, wave) {
   ctx.restore();
 }
 
+// Hof mit Bordstein: Platten, Teppichkreuz mit Fransen und in der Mitte der Thron auf einem runden Podest.
 function courtyard(ctx, a) {
-  const cx = a.width / 2, cy = a.height / 2;
-    ctx.fillStyle = '#2b2540'; ctx.fillRect(0, 0, a.width, a.height);
-  ctx.strokeStyle = '#ffffff12'; ctx.lineWidth = 1;
-  for (let y = 0, row = 0; y <= a.height; y += 50, row++) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(a.width, y); ctx.stroke(); for (let x = row % 2 ? 50 : 0; x <= a.width; x += 100) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 50); ctx.stroke(); } }
-  ctx.fillStyle = '#7a1f2b'; ctx.fillRect(cx - 46, 0, 92, a.height); ctx.fillRect(0, cy - 46, a.width, 92);
-  ctx.strokeStyle = '#d9a52099'; ctx.lineWidth = 3;
-  for (const d of [-40, 40]) { ctx.beginPath(); ctx.moveTo(cx + d, 0); ctx.lineTo(cx + d, a.height); ctx.moveTo(0, cy + d); ctx.lineTo(a.width, cy + d); ctx.stroke(); }
-  // Thron
-  ctx.fillStyle = '#3a2a52'; ctx.strokeStyle = '#d9a520'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.roundRect(cx - 30, cy - 52, 60, 70, 8); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#9b2b3a'; ctx.beginPath(); ctx.roundRect(cx - 22, cy - 4, 44, 24, 5); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = '#ffffff38'; ctx.lineWidth = 4; ctx.strokeRect(4, 4, a.width - 8, a.height - 8);
+  const { width: w, height: h } = a, cx = w / 2, cy = h / 2, box = (x, y, bw, bh, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, bw, bh, r); ctx.fill(); }, disc = (r, fill, dy = 0) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(cx, cy + dy, r, 0, Math.PI * 2); ctx.fill(); };
+  box(5, 8, w - 5, h - 8, 12, '#221c33'); box(0, 0, w - 4, h - 8, 12, '#958aa6');
+  ctx.strokeStyle = '#7a6f8e'; ctx.lineWidth = 3; ctx.beginPath();
+  for (let x = 70; x < w - 20; x += 76) { ctx.moveTo(x, 1); ctx.lineTo(x, 11); ctx.moveTo(x, h - 19); ctx.lineTo(x, h - 9); }
+  for (let y = 66; y < h - 20; y += 76) { ctx.moveTo(1, y); ctx.lineTo(11, y); ctx.moveTo(w - 15, y); ctx.lineTo(w - 5, y); }
+  ctx.stroke();
+  box(12, 12, w - 28, h - 32, 4, '#2a2340');
+  ctx.save(); ctx.beginPath(); ctx.roundRect(14, 17, w - 32, h - 38, 3); ctx.clip(); ctx.fillStyle = '#3b3354'; ctx.fillRect(0, 0, w, h);
+  for (let y = 17, row = 0; y < h; y += 50, row++) for (let x = row % 2 ? -36 : 14, i = 0; x < w; x += 100, i++) { ctx.fillStyle = ['#3b3354', '#3f375a', '#373050'][(i * 2 + row * 3 + (i * row) % 2) % 3]; ctx.fillRect(x + 1.5, y + 1.5, 97, 47); ctx.fillStyle = '#ffffff0a'; ctx.fillRect(x + 1.5, y + 1.5, 97, 3); }
+  ctx.restore();
+  // Teppich: ein Schatten, zwei Bahnen, dann die Borten bis zur Kreuzung
+  const L = 34, T = 34, r = w - 38, u = h - 42;
+  ctx.fillStyle = '#0003'; ctx.fillRect(cx - 41, T + 6, 92, u - T); ctx.fillRect(L + 5, cy - 41, r - L, 94);
+  ctx.strokeStyle = '#d9a520'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let d = -42; d <= 42; d += 12) { ctx.moveTo(cx + d, T - 9); ctx.lineTo(cx + d, u + 9); ctx.moveTo(L - 9, cy + d); ctx.lineTo(r + 9, cy + d); }
+  ctx.stroke();
+  ctx.fillStyle = '#7a1f2b'; ctx.fillRect(cx - 46, T, 92, u - T); ctx.fillRect(L, cy - 46, r - L, 92);
+  ctx.strokeStyle = '#c4952a'; ctx.lineWidth = 3; ctx.beginPath();
+  for (const s of [-38, 38]) { ctx.moveTo(cx + s, T + 8); ctx.lineTo(cx + s, cy - 38); ctx.moveTo(cx + s, cy + 38); ctx.lineTo(cx + s, u - 8); ctx.moveTo(L + 8, cy + s); ctx.lineTo(cx - 38, cy + s); ctx.moveTo(cx + 38, cy + s); ctx.lineTo(r - 8, cy + s); }
+  for (const y of [T + 8, u - 8]) { ctx.moveTo(cx - 38, y); ctx.lineTo(cx + 38, y); }
+  for (const x of [L + 8, r - 8]) { ctx.moveTo(x, cy - 38); ctx.lineTo(x, cy + 38); }
+  ctx.stroke();
+  // Podest und Thron
+  disc(76, '#0004', 10); disc(74, '#6b617f', 7); disc(74, '#958aa6'); disc(60, '#7a6f8e', 3); disc(60, '#a79cb8');
+  box(cx - 34, cy - 50, 76, 86, 8, '#0003'); box(cx - 38, cy - 58, 76, 88, 9, '#7a5410'); box(cx - 38, cy - 62, 76, 86, 9, '#d9a520'); box(cx - 31, cy - 55, 62, 52, 6, '#7a1f2b');
+  box(cx - 27, cy - 6, 54, 27, 6, '#9b2b3a'); box(cx - 27, cy - 6, 54, 8, 4, '#b8404f'); box(cx - 38, cy - 14, 11, 38, 4, '#f2c94c'); box(cx + 27, cy - 14, 11, 38, 4, '#c4952a');
 }
 // Vorgezeichnete Bilder: Kulisse, Krone, Banner und Zählerstand werden einmal gemalt und danach nur noch kopiert.
 // Das hält den Canvas pro Bild billiger als die bisherige Gitterkulisse.
@@ -59,7 +74,7 @@ export default {
   paints: { crown: true },
   key: (view) => [view.phase, view.roundNo, view.g?.runId, !!view.gamePaused].join(':'),
   still(view) { if (view.phase !== 'playing') { arc = null; streak = null; banners = 0; hailed = null; } },
-  // Burghof: Steinboden, roter Teppich im Kreuz, Thron in der Mitte.
+  // Burghof: Bordstein, Platten, roter Teppich im Kreuz, Thron in der Mitte. Mauern und Türme liegen in orte/kronenjagd.svg.
   backdrop(ctx, frame) {
     const size = frame.arena;
     ctx.drawImage(sprite(`yard:${size.width}x${size.height}`, size.width, size.height, (c) => courtyard(c, size)), 0, 0);

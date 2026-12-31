@@ -1,14 +1,50 @@
 @import url('/games/drawing.css');
 
-/* Spielwelt: Postatelier – Papierumschläge, große Zeichenfläche; nur für Kritzelpost (gemeinsame Zeichen-Bausteine bleiben unverändert) */
-.kg-kritzelpost { --wk-edge:#e8d9b866; }
-.kg-kritzelpost .kg-main { background: radial-gradient(120% 90% at 50% 0, #4b3a2a 0, #2a2018 60%, #17110c); }
-.kg-kritzelpost .pk-q { border: 2px solid #c9a46a; border-radius: 6px; background: #f3e7cc; color: #2e2a20; padding: 12px 16px; position: relative; box-shadow: 0 6px 16px #0006; }
-.kg-kritzelpost .pk-q::before { content: '✉'; position: absolute; top: -12px; right: 12px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #8a2f3a; color: #fbe9c9; font-size: 14px; }
-.kg-kritzelpost .pk-q h2 { color: #2e2a20; }
-.kg-kritzelpost .draw-editor { max-width: min(100%, 860px); padding: 10px; border-radius: 12px; background: #f3e7cc22; border: 1px solid #e8d9b855; }
-.kg-kritzelpost .draw-editor canvas { border: 4px solid #f3e7cc; box-shadow: 0 8px 20px #0007; }
+/* Kritzelpost: Postamt mit Sortierfächern (orte/kritzelpost.svg). Jeder Schritt ist ein Umschlag, gezeichnet wird auf einem Briefbogen,
+   am Ende liegt jede Kette als geöffnetes Bündel da. Die Umgebung bleibt beim Scrollen stehen. */
+.kg-kritzelpost .kg-main { container-type: size; align-content: safe center; background-color: #5a3d22; }
+.kg-kritzelpost .pk-table { --platz: 372px; gap: 14px; padding-bottom: 12px; }
+/* Fortschritt: Emailleschild am Schalter */
+.kg-kritzelpost .pk-progress { --text-2: #2c2417; --gold-text: #7a1f2b; --gold: #8a2f3a; padding: 8px 18px 11px; border-radius: 4px; background: #f3e7cc; color: #2c2417; box-shadow: inset 0 0 0 3px #f3e7cc, inset 0 0 0 5px #24564b, 6px 8px 0 #0000004d; }
+.kg-kritzelpost .pk-stage { border-radius: 3px; }
+.kg-kritzelpost .pk-bar { border-radius: 0; background: #cdbb93; }
+.kg-kritzelpost .pk-nudges, .kg-kritzelpost .pk-mine { margin: 0; padding: 8px 16px; background: #f3e7cc; color: #2c2417; box-shadow: 6px 8px 0 #0000004d; }
+
+/* Umschlag: Klappe oben, Anschrift in der Mitte, Marke rechts, Poststempel links */
+.kg-kritzelpost .pk-q { position: relative; display: grid; align-content: end; justify-items: center; gap: 8px; min-height: 300px; padding: 116px 34px 30px; border-radius: 4px; background: linear-gradient(to bottom left, #0000 49.6%, #93abb4 49.8% 50.2%, #0000 50.4%) 0 0 / 50% 104px no-repeat, linear-gradient(to bottom right, #0000 49.6%, #93abb4 49.8% 50.2%, #0000 50.4%) 100% 0 / 50% 104px no-repeat, #c3d7dd; color: #232c33; box-shadow: inset 5px 5px 0 #dceaee, inset -5px -6px 0 #9bb3bc, 10px 13px 0 #0000004d; }
+.kg-kritzelpost .pk-q h2 { padding-bottom: 6px; border-bottom: 3px solid #6e8792; font: 700 clamp(22px, 4vw, 32px)/1.2 Georgia, serif; }
+.kg-kritzelpost .pk-q p { margin: 0; color: #232c33; font: italic 600 clamp(20px, 3.4vw, 27px)/1.3 Georgia, serif; overflow-wrap: anywhere; }
+/* Briefmarke mit gezähntem Rand */
+.kg-kritzelpost .pk-q::before { content: ''; position: absolute; right: 26px; top: 24px; width: 66px; height: 80px; border: 5px dotted #c3d7dd; background: #8a2f3a var(--eule) center / 46px no-repeat; box-shadow: inset 0 0 0 3px #f3e7cc; }
+.kg-kritzelpost { --eule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3e7cc' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4l3 3h6l3-3v10a6 6 0 0 1-12 0z'/%3E%3Ccircle cx='9.5' cy='11' r='1.8'/%3E%3Ccircle cx='14.5' cy='11' r='1.8'/%3E%3Cpath d='M11 14.5l1 1.5 1-1.5M9 20v2m6-2v2'/%3E%3C/svg%3E"); }
+/* Liegt ein Bild oder die Zeichenfläche darunter, wird der Umschlag zum Streifband */
+.kg-kritzelpost .pk-table:has(.draw-editor, .draw-picture, .draw-chains) .pk-q { min-height: 84px; align-content: center; padding: 14px 84px; background: #c3d7dd; color: #232c33; }
+.kg-kritzelpost .pk-table:has(.draw-editor, .draw-picture, .draw-chains) .pk-q::before { right: 16px; top: 12px; width: 46px; height: 58px; background-size: 30px; }
+.kg-kritzelpost .pk-table:has(.draw-editor, .draw-picture, .draw-chains) .pk-q h2 { font-size: clamp(18px, 3vw, 24px); border: 0; padding: 0; }
+
+/* Briefbogen zum Zeichnen: so breit, dass er ganz über die Eingabe passt */
+.kg-kritzelpost .draw-editor { max-width: 780px; padding: 12px 14px; background: #ead9b4; color: #2c2417; box-shadow: inset 4px 4px 0 #f8edd2, inset -4px -5px 0 #c9b283, 8px 11px 0 #0000004d; }
+.kg-kritzelpost .draw-editor canvas, .kg-kritzelpost .draw-picture { width: min(100%, max(250px, (100cqh - var(--platz)) * 1.5385)); margin: 0 auto; border: 0; border-radius: 0; box-shadow: 0 0 0 2px #8a7448, 6px 7px 0 #00000030; }
+.kg-kritzelpost .draw-picture { max-width: 700px; box-shadow: 0 0 0 12px #f8edd2, 0 0 0 14px #c9b283, 14px 18px 0 #0000004d; margin: 14px auto; }
+.kg-kritzelpost .draw-editor small { color: #4c3f28; font-size: 13px; }
 .kg-kritzelpost .draw-tools { gap: 8px; }
-.kg-kritzelpost .draw-chains details { background: #f3e7cc14; border-color: #e8d9b844; border-left: 6px solid #c9a46a; }
-.kg-kritzelpost .draw-chains li { border-top: 1px dashed #e8d9b844; padding-top: 10px; }
-@media (max-width: 640px) { .kg-kritzelpost .draw-editor { padding: 6px; } .kg-kritzelpost .draw-tools .btn, .kg-kritzelpost .draw-tools select { min-height: 44px; } }
+.kg-kritzelpost .draw-tools .btn, .kg-kritzelpost .draw-tools select { background-color: #24564b; color: #f8edd2; border: 0; border-radius: 4px; }
+.kg-kritzelpost .draw-tools .draw-color { border-color: #8a7448; }
+.kg-kritzelpost .draw-tools .draw-color[aria-pressed=true] { border-color: #f8edd2; outline: 4px solid #2c2417; }
+
+/* Ketten: aufgeschnürte Briefbündel */
+.kg-kritzelpost .draw-chains details { padding: 12px 20px 18px; border: 0; border-radius: 0; background: #f3e7cc; color: #2c2417; box-shadow: inset 12px 0 0 #a5442f, 8px 11px 0 #0000004d; }
+.kg-kritzelpost .draw-chains summary { padding-left: 8px; font-size: 18px; }
+.kg-kritzelpost .draw-chains li { border-top: 2px dashed #bfa671; padding-top: 12px; }
+.kg-kritzelpost .draw-chains li p { font: 600 20px/1.35 Georgia, serif; }
+.kg-kritzelpost .draw-chains .draw-picture { width: min(100%, 520px); margin: 14px 12px; box-shadow: 0 0 0 2px #8a7448, 5px 6px 0 #00000030; }
+@media (max-width: 640px) {
+  .kg-kritzelpost .pk-table { --platz: 372px; gap: 10px; }
+  .kg-kritzelpost .draw-tools { gap: 6px 2px; justify-content: space-between; }
+  .kg-kritzelpost .draw-tools select { width: 58px; }
+  .kg-kritzelpost .draw-tools .btn { padding: 8px 9px; }
+  .kg-kritzelpost .pk-q { min-height: 250px; padding: 104px 16px 22px; }
+  .kg-kritzelpost .draw-editor { padding: 8px 6px; }
+  .kg-kritzelpost .draw-tools .btn, .kg-kritzelpost .draw-tools select { min-height: 44px; }
+  .kg-kritzelpost .draw-chains details { padding: 10px 10px 14px 20px; }
+}

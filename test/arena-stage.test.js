@@ -41,7 +41,7 @@ function arena({ kit = 'realtime', def = {}, frame = {} } = {}) {
     socket: { connected: true, on: (type, fn) => (sockets[type] ||= []).push(fn), emit: (type, data) => seen.sent.push([type, { ...data }]) },
     requestAnimationFrame: (fn) => { seen.frames.set(++raf, fn); return raf; }, cancelAnimationFrame: (id) => seen.frames.delete(id),
     Responsive: { observe: () => { seen.observed++; return () => { seen.observed--; }; } }, getComputedStyle: () => ({ paddingTop: '0', paddingBottom: '0', rowGap: '0' }),
-    GameDesign: { sound: (id, name) => seen.sounds.push(name), pulse() {} }, BacklogKit: { name: () => '' },
+    GameDesign: { orte: new Set(), sound: (id, name) => seen.sounds.push(name), pulse() {} }, BacklogKit: { name: () => '' },
     kitGame: (options) => { context.kit = { S: null, def: options }; return context.kit; },
   }, 'de');
   Object.assign(context.window, { addEventListener: window.addEventListener });

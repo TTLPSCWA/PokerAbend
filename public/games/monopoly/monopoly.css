@@ -33,3 +33,28 @@
 /* B24: Bei sehr wenig Höhe (Handy quer, 200 % Zoom) passt Werkzeugleiste plus Brett nicht
    in die Fläche. Dann scrollt die Spielfläche, statt Bedienelemente abzuschneiden. */
 @media (max-height:480px) { .kg-monopoly .kg-main { overflow:auto; } }
+
+/* Umgebung: Zeichentisch im Stadtplanungsamt. Gilt nur ohne Themenwelt und ohne Bildthema, die bringen ihren eigenen Tisch mit. */
+.kg-monopoly[data-mo-theme][data-ort] .kg-main .scene-backdrop { display: none; }
+.mo-br::after { content: '\00ad'; }
+.mo-zoom .btn { min-width: 44px; min-height: 44px; }
+.mo-board.mo-wide { grid-template-columns: 1.45fr repeat(9, minmax(0, 1fr)) 1.45fr; grid-template-rows: 1.45fr repeat(9, minmax(0, 1fr)) 1.45fr; }
+.mo-wide .mo-field { padding: 2px 1px; }
+.mo-wide .mo-field b { font-size: clamp(9.5px, calc(var(--mo-size, 500px) * .019), 19px); letter-spacing: -.02em; }
+.mo-wide .mo-field small { font-size: clamp(9.5px, calc(var(--mo-size, 500px) * .0195), 18px); }
+.mo-color svg { display: block; width: 100%; height: 100%; fill: #37474a; }
+.mo-field .mo-color:has(svg) { height: 27%; min-height: 13px; padding: 0; background: none; }
+.mo-field small > svg { width: 1em; height: 1em; margin-right: 2px; vertical-align: -.1em; fill: #37474a; }
+.mo-board.mo-junior .mo-field b, .mo-board.mo-junior .mo-field small { font-size: clamp(9.5px, calc(var(--mo-size, 500px) * .021), 19px); }
+.kg-monopoly:not([data-mo-theme]) .kg-main { background-color: #cfdde2; }
+body:not([data-theme-world]) .kg-monopoly:not([data-mo-theme]) .scene-backdrop { display: none; }
+body:not([data-theme-world]) .mo-toolbar { padding: 4px 6px 4px 14px; border: 2px solid; border-color: #5f7f8c #22363f #1b2b33 #4a6773; border-radius: 4px; background: #2c4550; color: #f3efe2; font-size: 13px; }
+body:not([data-theme-world]) .mo-board-viewport { border-radius: 0; background: none; }
+body:not([data-theme-world]) .mo-board { border: 3px solid; border-color: #f6f0dd #8c8468 #776f55 #d9d1b5; box-shadow: 9px 11px 0 #00000038; }
+body:not([data-theme-world]) .mo-board:not(.mo-classic) .mo-field { border-color: #57655a; background: #f4efdd; }
+body:not([data-theme-world]) .mo-board:not(.mo-classic) .mo-field.mo-mortgage { background: repeating-linear-gradient(45deg, #c4c0ae 0 4px, #e4dfcd 4px 8px); }
+body:not([data-theme-world]) .mo-board:not(.mo-classic) .mo-center { background: #e7dfc6 url('/games/orte/monopoly-feld.svg') center / cover no-repeat; }
+body:not([data-theme-world]) .mo-plaza { display: grid; justify-items: center; gap: 10px; max-width: 82%; padding: 14px 20px; border: 2px solid; border-color: #fffaf0 #b9ae8c #a59a78 #e6dcc0; background: #fbf6e6; color: #22302b; box-shadow: 6px 8px 0 #00000038; }
+body:not([data-theme-world]) .mo-classic .mo-plaza { border: 0; padding: 0; background: none; box-shadow: none; }
+body:not([data-theme-world]) .mo-center small { font-size: 13px; }
+@media (max-width: 640px) { body:not([data-theme-world]) .mo-toolbar { padding: 4px 6px; } }

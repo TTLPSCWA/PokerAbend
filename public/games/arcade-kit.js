@@ -87,11 +87,13 @@ function arcadeGame(def) {
       bg = document.createElement('canvas'); bg.width = a.width; bg.height = a.height; bgRun = bgKey;
       if (!X?.backdrop?.(bg.getContext('2d'), frame, kit.S)) def.background(bg.getContext('2d'));
     }
-    ctx.drawImage(bg, 0, 0);
+    const floor = X?.backdrop ? null : stage.floor();
+    if (floor) ctx.clearRect(0, 0, a.width, a.height);
+    ctx.drawImage(floor || bg, 0, 0);
     const v = view(now);
     def.paint(ctx, v);
     X?.paint?.(ctx, { frame, previous, bodies: v.bodies, now, S: kit.S, view: v });
-    stage.countdown(ctx, frame.total > 1 ? `${tx('Runde', 'Round')} ${frame.q + 1} / ${frame.total}` : '');
+    stage.countdown(ctx); // die Runde steht schon in der Kopfzeile
     const spent = performance.now() - t0; perf.frames++; perf.total += spent; perf.max = Math.max(perf.max, spent);
   }
   function bind() {
@@ -113,14 +115,14 @@ function arcadeGame(def) {
     if (kind === 'gift') return `<div class="rt-controls arc-two">${['left', 'right'].map((d) => `<button class="btn arc-big" type="button" data-arc-hold="${d}" aria-label="${esc(d === 'left' ? tx('Korb nach links', 'Basket left') : tx('Korb nach rechts', 'Basket right'))}">${d === 'left' ? '←' : '→'}</button>`).join('')}</div>`;
     if (kind === 'freeze') return `<div class="rt-controls"><button class="btn btn-brass arc-run" type="button" data-arc-hold="up" aria-label="${esc(tx('Laufen, gedrückt halten', 'Run, hold down'))}">▲ ${tx('Laufen', 'Run')}</button><p class="rt-keyhint">${tx('↑ / W / Leertaste halten', 'Hold ↑ / W / Space')}</p></div>`;
     if (kind === 'rhythm') return `<div class="rt-controls arc-lanes" style="--lanes:${lanes}">${Array.from({ length: lanes }, (_, i) => `<button class="btn arc-pad" type="button" data-arc-tap="${i}" aria-label="${esc(tx('Bahn', 'Lane'))} ${i + 1}"><b>${lanes === 1 ? '●' : 'DFJK'[i]}</b></button>`).join('')}</div>`;
-    return `<div class="rt-controls"><div class="rt-pad" role="group" aria-label="${esc(tx('Bewegungssteuerung', 'Movement controls'))}">${dirButton('up', '↑', 'Nach oben', 'Up')}${dirButton('left', '←', 'Nach links', 'Left')}${dirButton('down', '↓', 'Nach unten', 'Down')}${dirButton('right', '→', 'Nach rechts', 'Right')}</div><button class="btn btn-brass rt-jump" type="button" data-arc-act aria-label="${esc(tx('Bombe legen', 'Place bomb'))}">💣 ${tx('Bombe', 'Bomb')}</button></div>`;
+    return `<div class="rt-controls"><div class="rt-pad" role="group" aria-label="${esc(tx('Bewegungssteuerung', 'Movement controls'))}">${dirButton('up', '↑', 'Nach oben', 'Up')}${dirButton('left', '←', 'Nach links', 'Left')}${dirButton('down', '↓', 'Nach unten', 'Down')}${dirButton('right', '→', 'Nach rechts', 'Right')}</div><button class="btn btn-brass rt-jump" type="button" data-arc-act aria-label="${esc(tx('Bombe legen', 'Place bomb'))}"><svg class="arc-bomb" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="15" r="7.5" fill="#1a1d22" stroke="#fff" stroke-width="1.5"/><path d="M15 9l3-3" stroke="#e8c78a" stroke-width="2.5" stroke-linecap="round"/><circle cx="19.5" cy="4.5" r="2.5" fill="#ffb347"/></svg> ${tx('Bombe', 'Bomb')}</button></div>`;
   }
   const title = () => tx(def.de, def.en);
   const kit = kitGame({
     id: def.id, get name() { return title(); }, ring: false, direction: false, roundWord: tx('Runde', 'Round'),
     get short() { return def.rules.map((r) => tx(r[0], r[1])); },
     get rules() { return `<h3>${esc(title())}</h3><ul>${def.rules.map((r) => `<li>${esc(tx(r[0], r[1]))}</li>`).join('')}</ul><p>${esc(tx(def.fair[0], def.fair[1]))}</p>`; },
-    lobby() { return `<section class="arc-lobby" style="--arc-bg:${def.colors[0]};--arc-accent:${def.colors[1]}">${def.scene}<p class="arc-tag">${uiText(def.tag)}</p><h2>${esc(title())}</h2><p>${esc(tx(def.brief[0], def.brief[1]))}</p><p>${tx('Tastatur und Touch · optionale Bots · gemeinsame Pause', 'Keyboard and touch · optional bots · shared pause')}</p></section>`; },
+    lobby() { return `<section class="arc-lobby" style="--arc-bg:${def.colors[0]};--arc-accent:${def.colors[1]}">${GameDesign.banner(def.id)}<p class="arc-tag">${uiText(def.tag)}</p><h2>${esc(title())}</h2><p>${esc(tx(def.brief[0], def.brief[1]))}</p><p>${tx('Spielbar mit Tastatur oder Touch.','Play with keyboard or touch.')}</p></section>`; },
     onState(S) {
       seq = Math.max(seq, S.g?.inputSeq || 0);
       cmdSeq = Math.max(cmdSeq, S.g?.cmdSeq || 0);
@@ -154,6 +156,6 @@ const ArcadeDraw = {
     ctx.restore();
   },
   label(ctx, text, x, y, size = 22) {
-    ctx.save(); ctx.textAlign = 'center'; ctx.font = `bold ${size}px system-ui`; ctx.lineWidth = 6; ctx.strokeStyle = '#13201c'; ctx.strokeText(text, x, y); ctx.fillStyle = '#fff'; ctx.fillText(text, x, y); ctx.restore();
+    ctx.save(); ctx.textAlign = 'center'; ctx.font = `bold ${arenaText(size)}px system-ui`; ctx.lineWidth = 6; ctx.strokeStyle = '#13201c'; ctx.strokeText(text, x, y); ctx.fillStyle = '#fff'; ctx.fillText(text, x, y); ctx.restore();
   },
 };

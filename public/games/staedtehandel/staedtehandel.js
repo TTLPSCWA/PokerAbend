@@ -65,7 +65,7 @@
     const robberPick = myTurn && g.stage === 'robber' ? new Set(g.legal.robber) : new Set();
     const hexes = b.hexes.map((h) => {
       const hot = h.num === 6 || h.num === 8, blocked = g.robber === h.id, pick = robberPick.has(h.id);
-      const token = h.num ? `<g class="st-token ${hot ? 'hot' : ''} ${blocked ? 'dim' : ''}"><circle cx="${h.x}" cy="${h.y + 13}" r="17"/><text x="${h.x}" y="${h.y + 12}" text-anchor="middle" dominant-baseline="central">${h.num}</text><text class="st-pips" x="${h.x}" y="${h.y + 25}" text-anchor="middle">${'•'.repeat(pip(h.num))}</text></g>` : '';
+      const token = h.num ? `<g class="st-token ${hot ? 'hot' : ''} ${blocked ? 'dim' : ''}"><circle cx="${h.x}" cy="${h.y + 13}" r="17"/><text x="${h.x}" y="${h.y + 10}" text-anchor="middle" dominant-baseline="central">${h.num}</text><text class="st-pips" x="${h.x}" y="${h.y + 27}" text-anchor="middle">${'•'.repeat(pip(h.num))}</text></g>` : '';
       const label = `${tx(...TN[h.terrain])}${h.num ? ' ' + h.num : ''}`;
       return `<g class="st-hex ${pick ? 'pick' : ''}" ${pick ? `data-g="st-hex" data-h="${h.id}" role="button" tabindex="0" aria-label="${esc(label)}: ${tx('Räuber hierher', 'move robber here')}"` : ''}>
         <polygon class="st-land" points="${hex(h)}" fill="${TERRAIN[h.terrain]}"/>
@@ -85,7 +85,7 @@
     const spotIcon = (v, kind) => {
       const [x, y] = vsPts[v], city = kind === 'city';
       return `<g class="st-spot ${kind}" data-g="st-spot" data-kind="${kind}" data-at="${v}" role="button" tabindex="0" transform="translate(${x} ${y})" aria-label="${kind === 'city' ? tx('Stadt bauen', 'Build city') : tx('Siedlung bauen', 'Build settlement')}">
-        <circle class="hit" r="30"/><circle class="ring" r="${city ? 17 : 14}"/></g>`;
+        <circle class="hit" r="30"/><circle class="ring" r="${city ? 17 : 11}"/></g>`;
     };
     const edgeSpot = (e) => {
       const [a, c] = b.es[e], A = vsPts[a], C = vsPts[c], x = (A[0] + C[0]) / 2, y = (A[1] + C[1]) / 2;
@@ -104,8 +104,10 @@
     if (t === 'settlement') spots = g.legal.settlement.map((v) => spotIcon(v, 'settlement')).join('');
     else if (t === 'city') spots = g.legal.city.map((v) => spotIcon(Number(v), 'city')).join('');
     else if (t === 'road') spots = g.legal.road.map(edgeSpot).join('');
+    // Sandküste und flaches Wasser: alle Feldumrisse in einem Pfad, dreimal verschieden breit gezogen
+    const outline = b.hexes.map((h) => `M${h.vs.map((v) => vsPts[v].join(' ')).join('L')}Z`).join(''), coast = ['shoal', 'surf', 'sand'].map((layer) => `<path class="st-coast ${layer}" d="${outline}"/>`).join('');
     const [x0, y0, w, h] = b.box;
-    return `<svg class="st-svg ${zoom === 1 ? 'fit' : ''}" viewBox="${x0} ${y0} ${w} ${h}" role="group" aria-label="${tx('Inselkarte Aurelia', 'Island map of Aurelia')}" style="${zoom === 1 ? '' : `width:${Math.round(zoom * 100)}%`}"><rect class="st-sea" x="${x0}" y="${y0}" width="${w}" height="${h}"/>${ports}${hexes}${roads}${builds}${spots}</svg>`;
+    return `<svg class="st-svg ${zoom === 1 ? 'fit' : ''}" viewBox="${x0} ${y0} ${w} ${h}" role="group" aria-label="${tx('Inselkarte Aurelia', 'Island map of Aurelia')}" style="${zoom === 1 ? '' : `width:${Math.round(zoom * 100)}%`}"><rect class="st-sea" x="${x0}" y="${y0}" width="${w}" height="${h}"/>${coast}${ports}${hexes}${roads}${builds}${spots}</svg>`;
   }
 
   // ---------- Bauziele als zugängliche Liste (Alternative zur Karte; nur echte legale Plätze) ----------
@@ -127,13 +129,13 @@
       const i = g.colors[p.id];
       return `<li class="${p.out ? 'out' : ''} ${p.id === S.turnId ? 'turn' : ''}"><span class="st-pchip" style="background:${COLORS[i]}" aria-hidden="true">${GLYPH[i]}</span>
         <b>${esc(p.name)}${p.id === me ? ` (${tx('du', 'you')})` : ''}</b><span class="st-vp" title="${tx('Siegpunkte (sichtbar)', 'Victory points (visible)')}">${p.vp ?? 0} ${tx('P', 'VP')}</span>
-        <small>${p.out ? tx('ausgestiegen', 'left') : `${icon('wolle', 12)} ${I18n.count(p.cards ?? 0, 'Karten', 'card|cards')} · ${p.devCards ?? 0} ${tx('Entw.', 'dev')} · ${p.knights ?? 0} ${tx('Ritter', 'knights')}${p.longest ? ` · 🛣 ${p.roadLen}` : ` · ${tx('Straße', 'road')} ${p.roadLen ?? 0}`}${p.army ? ' · ⚔' : ''}`}</small></li>`;
+        <small>${p.out ? tx('ausgestiegen', 'left') : `${icon('wolle', 12)} ${I18n.count(p.cards ?? 0, 'Karten', 'card|cards')} · ${p.devCards ?? 0} ${tx('Entw.', 'dev')} · ${p.knights ?? 0} ${tx('Ritter', 'knights')}${p.longest ? ` · <span class="wk-i" data-i="🛣" aria-hidden="true"></span> ${p.roadLen}` : ` · ${tx('Straße', 'road')}\u00a0${p.roadLen ?? 0}`}${p.army ? ' · ⚔' : ''}`}</small></li>`;
     }).join('');
     const bank = RES.map((r) => `<li>${icon(r, 15)} <b>${g.bankCards[r]}</b></li>`).join('');
     const costs = [['road', tx('Straße', 'Road')], ['settlement', tx('Siedlung', 'Settlement')], ['city', tx('Stadt', 'City')], ['dev', tx('Entw.-Karte', 'Dev. card')]]
       .map(([k, n]) => `<li><b>${esc(n)}</b> ${RES.filter((r) => COST[k][r]).map((r) => `${COST[k][r] > 1 ? COST[k][r] : ''}${icon(r, 13)}`).join(' ')}</li>`).join('');
     const mine = g.hand ? `<p class="st-mine">${tx('Deine Punkte', 'Your points')}: <b>${g.myPoints}</b> / ${g.target}${g.myPoints !== g.points[me] ? ` <small>(${tx('inkl. geheimer Bauwerke', 'incl. hidden landmarks')})</small>` : ''}</p>` : '';
-    const awards = `<p class="st-awards">🛣 ${g.longest.holder ? `${name(S, g.longest.holder)} (${g.longest.len})` : tx('längste Handelsstraße: ab 5', 'longest road: from 5')}<br>⚔ ${g.army.holder ? `${name(S, g.army.holder)} (${g.army.n})` : tx('größte Rittermacht: ab 3', 'largest army: from 3')}</p>`;
+    const awards = `<p class="st-awards"><span class="wk-i" data-i="🛣" aria-hidden="true"></span> ${g.longest.holder ? `${name(S, g.longest.holder)} (${g.longest.len})` : tx('längste Handelsstraße: ab 5', 'longest road: from 5')}<br><span class="wk-i" data-i="⚔" aria-hidden="true"></span> ${g.army.holder ? `${name(S, g.army.holder)} (${g.army.n})` : tx('größte Rittermacht: ab 3', 'largest army: from 3')}</p>`;
     return `<aside class="st-side"><section><h3>${tx('Spieler', 'Players')}</h3><ul class="st-players">${rows}</ul>${mine}${awards}</section>${buildList(S)}
       <section><h3>${tx('Bank', 'Bank')}</h3><ul class="st-bank" aria-label="${tx('Vorrat der Bank', 'Bank stock')}">${bank}</ul><small>${tx('Entwicklungskarten im Stapel', 'Development cards left')}: ${g.deckLeft}</small></section>
       <section><h3>${tx('Baukosten', 'Costs')}</h3><ul class="st-costs">${costs}</ul><small><a href="/games/staedtehandel/credits.html" target="_blank" rel="noopener">${tx('Grafiknachweise', 'Artwork credits')}</a></small></section></aside>`;
@@ -277,7 +279,7 @@
       if (!mine) return out + offer;
       if (g.stage === 'roll') {
         const kn = g.devPlayable.ritter > 0 && !g.devPlayed;
-        return out + row(`${btn('data-g="st-roll"', `🎲 ${tx('Würfeln', 'Roll')}`, 'btn btn-brass')}${kn ? btn('data-g="st-play" data-card="ritter"', tx('Ritter spielen', 'Play knight')) : ''}`);
+        return out + row(`${btn('data-g="st-roll"', `<span class="wk-i" data-i="🎲" aria-hidden="true"></span> ${tx('Würfeln', 'Roll')}`, 'btn btn-brass')}${kn ? btn('data-g="st-play" data-card="ritter"', tx('Ritter spielen', 'Play knight')) : ''}`);
       }
       if (g.stage === 'steal') return out + row(g.legal.victims.map((v) => btn(`data-g="st-steal" data-v="${v}"`, tx(`Von ${name(S, v)} stehlen`, `Steal from ${name(S, v)}`), 'btn btn-brass')).join(''));
       if (g.stage === 'roadbuilding') return out + row(btn('data-g="st-endroads"', tx('Straßenbau beenden', 'Finish road building'), 'btn btn-brass'));

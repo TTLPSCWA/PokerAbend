@@ -45,8 +45,23 @@ const zoomLabel = (on) => 'Zoom ' + (on ? '−' : '+');
 const zoomButton = (action, on) => `<button class="btn" data-g="${action}" aria-pressed="${on}">${zoomLabel(on)}</button>`;
 function showZoom(button, on) { button.setAttribute('aria-pressed', String(on)); button.textContent = zoomLabel(on); }
 
+// Die Zeichenfläche ist 900 Einheiten breit, am Handy aber nur rund 370 Pixel. Namen und Zahlen wachsen dort mit, damit sie lesbar bleiben (mindestens 11 Pixel).
+let arenaWidth = 900;
+const arenaText = (size) => Math.max(size, Math.round(9900 / arenaWidth));
 const ARENA_COLORS = ['#f4c95b', '#5fc8ee', '#ef8196', '#9bdb8d', '#bc9af4', '#ffa86b', '#75ddc1', '#e8e1c8'];
 const ARENA_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', a: 'left', s: 'down', d: 'right' };
+
+// Gezeichneter Boden (public/games/orte/<id>-feld.svg): einmal gerastert, danach je Bild nur kopiert. Nur der letzte bleibt im Speicher.
+let arenaFloor = null;
+function loadFloor(id) {
+  if (arenaFloor?.id === id || !GameDesign.orte.has(id)) return;
+  const floor = arenaFloor = { id, canvas: null }, img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement('canvas'); canvas.width = 900; canvas.height = 600;
+    canvas.getContext('2d').drawImage(img, 0, 0, 900, 600); floor.canvas = canvas;
+  };
+  img.src = `/games/orte/${id}-feld.svg`;
+}
 
 /**
  * Bühne der Echtzeit-Arenen, gemeinsam für realtimeGame (unten) und arcadeGame (arcade-kit.js): nimmt Server-Frames an, zeichnet,
@@ -60,7 +75,7 @@ const ARENA_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowR
 function arenaStage({ id, getKit, draw, pump, release, reset, changed, state, row, key, keyUp, dropped, fit: ownFit }) {
   const keys = new Set(), held = new Map(); // gedrückte Richtungen: Tastatur und Halte-Knöpfe (je Finger)
   let frame = null, previous = null, received = 0, raf = 0, canvas = null, stopResize = null, observed = null, view = null, labels = null;
-  const parts = new Map();
+  const parts = new Map(), sprites = new Map();
   const table = () => getKit().S;
   const mine = () => !parked && session?.game === id && table()?.phase === 'playing';
   const active = () => mine() && !table().gamePaused && !document.hidden && $('#kg-panel')?.hidden !== false && !document.querySelector('dialog[open]');
@@ -131,20 +146,36 @@ function arenaStage({ id, getKit, draw, pump, release, reset, changed, state, ro
     if (canvas?.isConnected && frame) draw(canvas.getContext('2d'), now);
     if (table()?.phase === 'playing') schedule();
   }
+  const floor = () => (arenaFloor?.id === id ? arenaFloor.canvas : null);
+  // Wiederkehrende Gegenstände: einmal gemalt, danach kopiert. draw(ctx, breite, höhe)
+  function sprite(key, width, height, draw) {
+    if (!sprites.has(key)) { const c = document.createElement('canvas'); c.width = width; c.height = height; draw(c.getContext('2d'), width, height); sprites.set(key, c); }
+    return sprites.get(key);
+  }
   function countdown(ctx, title = '') {
     if (frame.elapsed >= 0) return;
     const { width, height } = frame.arena;
-    ctx.fillStyle = '#081a16ad'; ctx.fillRect(0, 0, width, height);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#ffe0a0'; ctx.font = 'bold 120px system-ui'; ctx.fillText(String(Math.ceil(-frame.elapsed / 1000)), width / 2, height / 2 + 40);
-    if (title) { ctx.font = 'bold 34px system-ui'; ctx.fillText(title, width / 2, height / 2 - 90); }
+    // Eine runde Marke in der Mitte statt eines Schleiers: Das Feld bleibt vor dem Start zu sehen
+    const x = width / 2, y = height / 2;
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#081a16e6'; ctx.beginPath(); ctx.arc(x, y, 88, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 6; ctx.strokeStyle = '#ffe0a0'; ctx.stroke();
+    ctx.fillStyle = '#ffe0a0'; ctx.font = 'bold 116px system-ui'; ctx.fillText(String(Math.ceil(-frame.elapsed / 1000)), x, y + 6);
+    if (title) {
+      ctx.font = 'bold 34px system-ui'; const w = ctx.measureText(title).width + 48;
+      ctx.fillStyle = '#081a16e6'; ctx.fillRect(x - w / 2, y - 160, w, 54); ctx.fillStyle = '#ffe0a0'; ctx.fillText(title, x, y - 132);
+    }
+    ctx.restore();
   }
   function fit() {
     const main = $('#kg-main'), wrap = main?.querySelector('.rt-wrap');
     if (!main || !wrap || !canvas?.isConnected) return;
-    if (ownFit && ownFit({ main, wrap, canvas, frame }) !== false) return;
+    if (ownFit && ownFit({ main, wrap, canvas, frame }) !== false) { arenaWidth = canvas.clientWidth || 900; return; }
     const style = getComputedStyle(main), gap = parseFloat(getComputedStyle(wrap).rowGap) || 0, banner = main.querySelector('.program-banner');
-    const height = main.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - wrap.querySelector('.rt-head').offsetHeight - wrap.querySelector('.rt-scores').offsetHeight - gap * 2 - (banner ? banner.offsetHeight + (parseFloat(style.rowGap) || 0) : 0);
-    canvas.style.width = `${Math.floor(Math.min(wrap.clientWidth, Math.max(90, height) * 1.5))}px`;
+    const scores = wrap.querySelector('.rt-scores'), beside = getComputedStyle(scores).flexDirection === 'column'; // breites Fenster: Punkte stehen neben dem Feld
+    const height = main.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - wrap.querySelector('.rt-head').offsetHeight - (beside ? 0 : scores.offsetHeight + gap) - gap - (banner ? banner.offsetHeight + (parseFloat(style.rowGap) || 0) : 0);
+    canvas.style.width = `${Math.floor(Math.min(wrap.clientWidth - (beside ? 2 * (scores.offsetWidth + gap) : 0), Math.max(90, height) * 1.5))}px`;
+    arenaWidth = canvas.clientWidth || 900;
   }
 
   // ----- Besitz: was nur läuft, solange die Arena zu sehen ist -----
@@ -160,12 +191,13 @@ function arenaStage({ id, getKit, draw, pump, release, reset, changed, state, ro
     view?.abort();
     cancelAnimationFrame(raf); raf = 0;
     stopResize?.();
-    view = stopResize = observed = canvas = labels = null; parts.clear();
+    view = stopResize = observed = canvas = labels = null; parts.clear(); sprites.clear();
     letGo();
   }
   function show() {
     canvas = $('#rt-canvas'); labels = null; parts.clear();
     if (!canvas) { hide(); return; } // Lobby und Ergebnis ohne Arena
+    loadFloor(id);
     const main = $('#kg-main');
     if (main !== observed) { stopResize?.(); observed = main; stopResize = Responsive.observe(main, fit); }
     if (!view) listen();
@@ -177,7 +209,7 @@ function arenaStage({ id, getKit, draw, pump, release, reset, changed, state, ro
   socket.on('arena', (next) => { if (!parked && session?.game === id) accept(next); });
   return {
     get frame() { return frame; }, get previous() { return previous; }, get canvas() { return canvas; }, get received() { return received; },
-    held, mine, active, me, letGo, pressing, direction, press, lift, alpha, countdown, input, accept, part, fit, show, hide,
+    held, mine, active, me, letGo, pressing, direction, press, lift, alpha, countdown, input, accept, part, floor, sprite, fit, show, hide,
     experience: () => globalThis.__experiences?.[id], // Erlebnis-Paket (EXP): hört Server-Frames mit und zeichnet; ohne Paket bleibt alles wie ohne
   };
 }
@@ -209,7 +241,7 @@ function realtimeGame(def) {
     },
     state(frame, S) {
       const button = stage.part('[data-rt-jump]');
-      if (button) { button.disabled = !stage.me()?.alive || frame.elapsed < 0; button.textContent = (stage.me()?.jumpReady || 0) > frame.elapsed ? I18n.content('Lädt …', 'Recharging …') : I18n.content('Springen', 'Jump'); }
+      if (button) { button.disabled = !stage.me()?.alive || frame.elapsed < 0; button.textContent = frame.elapsed >= 0 && (stage.me()?.jumpReady || 0) > frame.elapsed ? I18n.content('Lädt …', 'Recharging …') : I18n.content('Springen', 'Jump'); }
       def.update?.(frame, S, stage.part);
       return def.state ? def.state(frame, S) : frame.elapsed < 0 ? I18n.html`Start in ${Math.ceil(-frame.elapsed / 1000)} …` : S.phase !== 'playing' ? I18n.t('Runde beendet') : frame.kind === 'laser' && frame.hazards.some((h) => h.warning) ? I18n.content('Laser angekündigt – Sprung vorbereiten', 'Laser incoming – get ready to jump') : !stage.me()?.alive ? I18n.t('Du schaust zu') : I18n.content('Die Arena ist frei', 'The arena is clear');
     },
@@ -242,9 +274,11 @@ function realtimeGame(def) {
   function draw(ctx, now) {
     const { frame, previous } = stage, a = frame.arena, alpha = stage.alpha(now), X = stage.experience();
     ctx.clearRect(0, 0, a.width, a.height);
-    ctx.fillStyle = frame.kind === 'floor' ? '#291d22' : frame.kind === 'crown' ? '#231c3d' : '#0e2430'; ctx.fillRect(0, 0, a.width, a.height);
+    const floor = stage.floor();
+    if (floor) ctx.drawImage(floor, 0, 0);
+    else if (!GameDesign.orte.has(def.id)) { ctx.fillStyle = frame.kind === 'floor' ? '#291d22' : frame.kind === 'crown' ? '#231c3d' : '#0e2430'; ctx.fillRect(0, 0, a.width, a.height); }
     if (X?.backdrop?.(ctx, frame, kit.S)) { /* Kulisse aus dem Erlebnis-Paket */ }
-    else if (def.paint) def.paint(ctx,frame,kit.S);
+    else if (def.paint) def.paint(ctx, frame, kit.S, { floor: !!floor, sprite: stage.sprite, now, alpha, previous });
     else if (frame.kind === 'floor') {
       frame.tiles.forEach((time, i) => {
         const x = i % a.cols * a.tile, y = Math.floor(i / a.cols) * a.tile;
@@ -254,7 +288,7 @@ function realtimeGame(def) {
         ctx.strokeStyle = '#d0dfb936'; ctx.lineWidth = 1; ctx.strokeRect(x + 4, y + 4, a.tile - 8, a.tile - 8);
         if (time > 0) { ctx.strokeStyle = '#342b22'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 10, y + 2); ctx.lineTo(x + 33, y + 25); ctx.lineTo(x + 18, y + 45); ctx.lineTo(x + 44, y + 58); ctx.stroke(); }
       });
-    } else {
+    } else if (!floor) {
       ctx.strokeStyle = '#ffffff0e'; ctx.lineWidth = 1;
       for (let x = 0; x <= a.width; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, a.height); ctx.stroke(); }
       for (let y = 0; y <= a.height; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(a.width, y); ctx.stroke(); }
@@ -282,7 +316,7 @@ function realtimeGame(def) {
       ctx.fillStyle = ARENA_COLORS[i % ARENA_COLORS.length]; ctx.strokeStyle = p.id === kit.S.you?.id ? '#fff' : '#152523'; ctx.lineWidth = p.id === kit.S.you?.id ? 5 : 3;
       ctx.beginPath(); ctx.arc(p.x, p.y - height, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.textAlign = 'center'; ctx.font = '28px system-ui'; ctx.fillStyle = '#152523'; ctx.fillText(person?.avatar || String(i + 1), p.x, p.y + 10 - height);
-      ctx.font = 'bold 25px system-ui'; ctx.lineWidth = 7; ctx.strokeStyle = '#13201c'; ctx.strokeText(person?.name || '?', p.x, Math.max(26, p.y - 34 - height)); ctx.fillStyle = '#fff'; ctx.fillText(person?.name || '?', p.x, Math.max(26, p.y - 34 - height));
+      ctx.font = `bold ${arenaText(25)}px system-ui`; ctx.lineWidth = 7; ctx.strokeStyle = '#13201c'; ctx.strokeText(person?.name || '?', p.x, Math.max(26, p.y - 34 - height)); ctx.fillStyle = '#fff'; ctx.fillText(person?.name || '?', p.x, Math.max(26, p.y - 34 - height));
       if (frame.crown?.holder === p.id && !X?.paints?.crown) { ctx.font = '44px system-ui'; ctx.fillStyle = '#ffdb74'; ctx.fillText('♛', p.x, p.y - 58); }
       ctx.restore();
     });

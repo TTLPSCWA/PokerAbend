@@ -45,7 +45,7 @@ test('labyrinth-brett art: every ID, rotations, four pawns, five sizes, zoom, la
     });
     expect(geometry).toHaveLength(4);for(const g of geometry)expect(g.top).toBeGreaterThan(g.treasureBottom);
     const scroll=page.locator('.ml-scroll');await scroll.focus();await page.keyboard.press('ArrowRight');
-    if(width<=390)await expect.poll(()=>scroll.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);
+    if(width<=390)expect(await scroll.evaluate(e=>e.scrollWidth-e.clientWidth),'Das ganze Brett passt ohne seitliches Schieben').toBeLessThanOrEqual(1);
   }
   const zoom=page.locator('[data-g=ml-zoom]');await zoom.focus();await page.keyboard.press('Enter');
   await expect(page.locator('.ml-grid')).toHaveClass(/zoom/);

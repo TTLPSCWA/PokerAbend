@@ -130,7 +130,7 @@ function drawingGame({ id, name, short, intro }) {
       const G = S.g;
       if (G.draw && (!G.ready || isGuess)) return isGuess ? I18n.html('<span class="waiting">Deine Zeichnung wird automatisch geteilt.</span>') : I18n.html('<button class="btn btn-brass" data-g="draw-done">Zeichnung abgeben</button>');
       if (!G.canWrite || G.ready) return '';
-      return pkForm({ kind: isGuess ? 'keep' : 'answer', label: isGuess ? tx('Deine Vermutung', 'Your guess') : tx('Dein Text', 'Your text'), placeholder: isGuess ? tx('Welcher Begriff ist das?', 'Which word is this?') : tx('Dein Begriff oder deine Beschreibung', 'Your word or description'), value: isGuess ? '' : G.mine || '', button: isGuess ? tx('Raten', 'Guess') : tx('Abgeben', 'Submit'), counter: !isGuess });
+      return pkForm({ kind: isGuess ? 'keep' : 'answer', label: isGuess ? tx('Deine Vermutung', 'Your guess') : tx('Dein Text', 'Your text'), placeholder: isGuess ? tx('Welcher Begriff ist das?', 'Which word is this?') : tx('Begriff oder Satz', 'Word or phrase'), value: isGuess ? '' : G.mine || '', button: isGuess ? tx('Raten', 'Guess') : tx('Abgeben', 'Submit'), counter: !isGuess });
     },
     // Beim Raten bleibt das Feld stehen, sonst ginge am Handy nach jeder falschen Vermutung die Bildschirmtastatur zu
     dockState: (S) => { const G = S.g || {}; return `${G.key}|${G.canWrite}|${G.draw}|${G.ready}|${isGuess ? '' : G.mine || ''}`; },

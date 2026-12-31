@@ -7,11 +7,19 @@
 [data-scene-family='dice'] .scene-backdrop { background-image:radial-gradient(circle,#ffffff70 1.5px,transparent 2px); background-size:28px 28px; }
 [data-scene-family='drawing'] .scene-backdrop { background-image:repeating-linear-gradient(0deg,transparent 0 31px,#ffffff30 31px 32px); }
 [data-scene-family='arena'] .scene-backdrop { background-image:linear-gradient(#9bbddd22 1px,transparent 1px),linear-gradient(90deg,#9bbddd22 1px,transparent 1px); background-size:40px 40px; }
+/* Gezeichnete Umgebung statt Muster. Die Mitte des Bilds ist ruhig, dort liegt das Spielfeld. */
+body:not([data-theme-world],[data-card-world]) [data-ort] .scene-backdrop { opacity:1; background:var(--ort) center / cover no-repeat; } /* Gewählte Themenwelten bringen ihren eigenen Tisch mit. */
+/* In den Spieltischen liegt das Bild auf dem rollenden Rahmen selbst, damit es beim Scrollen stehen bleibt. */
+body:not([data-theme-world],[data-card-world]) .kg[data-ort]:not([data-mo-theme]) > .kg-main { background-image:var(--ort); background-position:center; background-size:cover; background-repeat:no-repeat; }
+body:not([data-theme-world],[data-card-world]) .kg[data-ort] .scene-backdrop { display:none; }
+[data-ort] #rt-canvas { border:0; box-shadow:none; border-radius:0; }
 [data-scene] .kg-main { isolation:isolate; background-color:var(--scene-dark); }
 .kg[data-scene] { --felt-light:var(--scene-light); --felt:var(--scene-dark); }
 .scene-hero { display:grid; justify-items:center; gap:10px; margin:0 0 18px; }
-.scene-hero > svg { width:104px; height:104px; max-width:none; max-height:none; filter:drop-shadow(0 10px 16px #0005); }
-.scene-hero > span { color:var(--scene-accent); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+/* Titelbild der Lobby: volle Breite des Kastens, im flachen Querformat klein neben dem Text. */
+.scene-hero > .game-banner { aspect-ratio:16/9; height:auto; border-radius:12px; }
+:is(.ch-lobby,.ex-lobby,.pa-lobby,.ws-lobby,.arc-lobby) > .game-banner { width:min(100%,480px); aspect-ratio:16/9; height:auto; margin:0 auto 16px; border-radius:12px; }
+@media(max-height:550px) and (orientation:landscape) { :is(.ch-lobby,.ex-lobby,.pa-lobby,.ws-lobby,.arc-lobby) > .game-banner { width:170px; margin-bottom:6px; } }
 [data-scene] .kg-lobby { max-width:520px; padding:24px; border:1px solid #ffffff1c; border-radius:24px; background:#0d1d17ba; box-shadow:0 12px 44px #0003; }
 [data-scene] .kg-lobby h2 { margin-top:0; }
 .scene-preference select { max-width:220px; }
@@ -40,9 +48,9 @@
   #kg :is(.rv-stage,.dm-stage,.vg-stage,.mu-stage,.sv-stage) .wk-eyebrow { display:none; }
   #kg :is(.rv-stage,.dm-stage,.vg-stage,.mu-stage,.sv-stage) .wk-title { font-size:22px; }
 }
-@media (prefers-reduced-motion:no-preference) { body:not(.calm) .scene-hero > svg { animation:scene-arrive .35s ease-out both; } }
+@media (prefers-reduced-motion:no-preference) { body:not(.calm) .scene-hero > .game-banner { animation:scene-arrive .35s ease-out both; } }
 @keyframes scene-arrive { from { opacity:0; transform:translateY(8px) rotate(-4deg); } to { opacity:1; transform:none; } }
-@media(max-width:640px) { .scene-hero > svg { width:76px; height:76px; } [data-scene] .kg-lobby { padding:20px; } }
+@media(max-width:640px) { [data-scene] .kg-lobby { padding:20px; } }
 /* Im Querformat liegen die Aktionen neben dem Tisch; sie bleiben beim Scrollen erreichbar.
    B24: ab 520 px Breite (vorher 641), damit auch Handys quer und 200 % Zoom profitieren. Gilt für alle Spiele: Über einer
    Aktionsleiste am unteren Rand blieben Partyspielen und Arenen quer am Handy nur 60 bis 110 px. */
@@ -63,8 +71,8 @@
   .kg[data-scene-layout] .kg-acts .btn { min-height:44px; }
   .kg[data-scene-layout] .kg-hand { padding-top:14px; }
   .kg[data-scene-layout] .kg-lobby { padding:14px; }
-  .kg[data-scene-layout] .scene-hero { grid-template-columns:50px auto; align-items:center; gap:12px; margin-bottom:10px; }
-  .kg[data-scene-layout] .scene-hero > svg { width:50px; height:50px; }
+  .kg[data-scene-layout] .scene-hero { margin-bottom:8px; }
+  .kg[data-scene-layout] .scene-hero > .game-banner { width:150px; }
   /* Gezielt wird im gegnerischen Meer: Es bekommt die Höhe, das eigene steht klein daneben oder darunter. */
   .kg-schiffe .sv-two { gap:10px; }
   .kg-schiffe .sv-sea { width:min(100%,420px,max(280px,100dvh - 90px)); }
@@ -76,3 +84,12 @@
   .kg-kniffel .kn-dice .die.big { --d:40px; }
   .kg-kniffel .kn-sheet-wrap { min-width:0; }
 }
+[data-ort] .kt-dir i { border:0; } /* Auf einem gezeichneten Tisch genügt der Richtungspfeil */
+/* Plätze und Pfeil liegen auf hellen wie dunklen Orten: dichter Grund und dunkler Rand halten die Schrift lesbar. */
+body:not([data-theme-world],[data-card-world]) [data-ort] .ks { background:#0b1310e6; }
+[data-ort] .kt-dir b { color:#fff; -webkit-text-stroke:3px #10160f; paint-order:stroke; }
+/* Kleine Zeichen als eigene Grafik (zeichen.svg) in der Schriftfarbe: Emojis sehen je Gerät anders aus. */
+.wk-i { display:inline-block; vertical-align:-.2em; }
+.wk-i::before,.wk-chip:is([data-i='🎲'],[data-i='⚔'],[data-i='🔒'],[data-i='⏱'],[data-i='👁'],[data-i='⬆'],[data-i='🎯'],[data-i='⚠'],[data-i='🔥'],[data-i='🐾'],[data-i='🐷'],[data-i='🏁'],[data-i='⚓'],[data-i='⏳'],[data-i='⏭'],[data-i='🛣'],[data-i='👉'])::before { content:''; display:block; flex:none; width:var(--zg,1.25em); height:var(--zg,1.25em); background:currentColor;
+  -webkit-mask:url('/games/zeichen.svg') calc(var(--z) * -1 * var(--zg,1.25em)) 0 / calc(17 * var(--zg,1.25em)) 100% no-repeat; mask:url('/games/zeichen.svg') calc(var(--z) * -1 * var(--zg,1.25em)) 0 / calc(17 * var(--zg,1.25em)) 100% no-repeat; }
+[data-i='🎲'] { --z:0; } [data-i='⚔'] { --z:1; } [data-i='🔒'] { --z:2; } [data-i='⏱'] { --z:3; } [data-i='👁'] { --z:4; } [data-i='⬆'] { --z:5; } [data-i='🎯'] { --z:6; } [data-i='⚠'] { --z:7; } [data-i='🔥'] { --z:8; } [data-i='🐾'] { --z:9; } [data-i='🐷'] { --z:10; } [data-i='🏁'] { --z:11; } [data-i='⚓'] { --z:12; } [data-i='⏳'] { --z:13; } [data-i='⏭'] { --z:14; } [data-i='🛣'] { --z:15; } [data-i='👉'] { --z:16; }

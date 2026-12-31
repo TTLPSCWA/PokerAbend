@@ -55,7 +55,7 @@ export function createView({tx}){
   const best=(s,stats)=>{const v=recordFor(stats,{difficulty:s.difficulty}).score;return Number.isSafeInteger(v)&&v>0?v:0;};
   const goalHTML=(s)=>{const g=engine.level(s)?.goal;if(!g)return '';const {have,need}=engine.toGoal(s);return `<span class="bp-target" data-goal><b>${goalText(g)}</b> ${have}/${need}<i class="cp-bar" aria-hidden="true"><i style="width:${100*have/need}%"></i></i></span>`;};
   const known=(v)=>engine.LOOKS.includes(v)?v:null,random=()=>crypto.getRandomValues(new Uint32Array(1))[0];
-  const lookSelect=(value)=>`<label class="bp-material">${tx('Material','Material')}<select name="look"><option value="">${tx('Passend zum Kapitel','Matching the chapter')}</option>${engine.LOOKS.map((k)=>`<option value="${k}" ${k===value?'selected':''}>${CHAPTER[k][0]}</option>`).join('')}</select></label>`;
+  const lookSelect=(value,shown=value)=>`<label class="bp-material">${tx('Material','Material')}<select name="look"><option value="">${tx('Passend zum Kapitel','Matching the chapter')}</option>${engine.LOOKS.map((k)=>`<option value="${k}" ${k===value?'selected':''}>${CHAPTER[k][0]}</option>`).join('')}</select>${shown?`<span class="bp-probe" data-look="${shown}" aria-hidden="true">${[1,2,3,4,5,6].map((c)=>`<i class="full" data-c="${c}"></i>`).join('')}</span>`:''}</label>`;
   const make=(options,style=chosen)=>{picked=at=null;return Object.assign(engine.create(options),{look:style});};
   const undoText=(s)=>`${tx('Zug zurück','Undo move')}${s.level&&!s.training?` (${engine.UNDOS-s.undone})`:''}`;
   function choose(s,i){if(s.pieces[i]===null)return false;picked=picked===i?null:i;at=picked===null?null:clamp(s,s.pieces[picked],Math.floor(s.selected/engine.size(s)),s.selected%engine.size(s));}
@@ -82,7 +82,7 @@ export function createView({tx}){
     formHTML:(draft,state,progress,stats)=>{const d=draft.difficulty||(state&&!state.level?state.difficulty:'normal');return `<label>${tx('Schwierigkeit','Difficulty')}<select name="difficulty">${Object.keys(NAMES).map((k)=>`<option value="${k}" ${k===d?'selected':''}>${NAMES[k]}</option>`).join('')}</select></label>${lookSelect(draft.look??state?.look)}<p>${tx('Endlos, bis nichts mehr passt.','Endless until nothing fits.')} ${tx('Bestwert','Personal best')}: <b>${best({difficulty:d},stats)}</b></p>`;},
     free:(form,seed,training)=>({build:()=>make({difficulty:form.difficulty,seed,training},known(form.look))}),
     level:(l,training)=>make({level:l.id,seed:random(),training}),
-    toolsHTML:(s,locked,button)=>`<div class="sp-actions">${button('undo',undoText(s),locked||!engine.undosLeft(s))}</div>${lookSelect(s.look)}`,
+    toolsHTML:(s,locked,button)=>`<div class="sp-actions">${button('undo',undoText(s),locked||!engine.undosLeft(s))}</div>${lookSelect(s.look,look(s))}`,
     changed:(s,t)=>t.name==='look'&&(s.look=known(t.value),true),
     press,action:(s,a)=>a.startsWith('piece-')?choose(s,Number(a.at(-1))):false,
     key(s,event){

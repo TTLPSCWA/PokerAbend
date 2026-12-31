@@ -25,7 +25,7 @@
     ],
     house: (S) => (S.settings.wild ? [I18n.t('Einsen zählen als Joker')] : []),
     playerInfo: (p) => (p.dice === undefined ? '' : I18n.html`${p.dice} Würfel`),
-    seat: (p) => `<span>${'●'.repeat(p.dice || 0)}</span>`,
+    seat: (p) => `<span class="lw-platz"><svg viewBox="0 0 18 20" aria-hidden="true"><path d="M4 1h10l3 18H1z" fill="#5b6f7f"/><path d="M10 1h4l3 18h-6z" fill="#3d4d5a"/><path d="M1.6 15h14.8l.6 4H1z" fill="#d98b50"/></svg>${'●'.repeat(p.dice || 0)}</span>`,
     sounds(S, prev) { return S.g && prev.g && S.g.deal !== prev.g.deal ? 'dice' : null; },
     onState(S) {
       const key = JSON.stringify(S.g?.bid) + ':' + S.g?.deal;
@@ -50,7 +50,7 @@
           <ul>${rows}</ul><span>${nameOf(S, R.loser)} verliert einen Würfel</span></div>`;
       }
       const W = WorldKit, t = W.t;
-      const mine = g.cup ? I18n.html`<div class="lw-mine" aria-label="Deine Würfel"><small>🔒 ${t('Nur du siehst das', 'Only you can see this')} · ${t('Deine Würfel', 'Your dice')}</small><div class="lw-cup">${g.cup.map((d) => dieHTML(d, { cls: 'big' })).join('')}</div></div>` : '';
+      const mine = g.cup ? I18n.html`<div class="lw-mine" aria-label="Deine Würfel"><small><span class="wk-i" data-i="🔒" aria-hidden="true"></span> ${t('Nur du siehst das', 'Only you can see this')} · ${t('Deine Würfel', 'Your dice')}</small><div class="lw-cup">${g.cup.map((d) => dieHTML(d, { cls: 'big' })).join('')}</div></div>` : '';
       const chips = [W.chip('🎲', `${I18n.count(g.total, 'Würfel am Tisch', 'die on the table|dice on the table')}`), g.bid ? W.chip('⬆', `${t('Gebot', 'Bid')} ${g.bid.n} × ${g.bid.face}`, 'warn') : W.chip('…', t('Noch kein Gebot', 'No bid yet')), g.wild ? W.chip('★', t('Einsen sind Joker', 'Ones are wild')) : ''].filter(Boolean);
       return `<div class="kg-table lw-wrap wk-stage lw-stage">${W.head({ eyebrow: t('Würfelclub', 'Dice club'), title: myTurn ? t('Du bist am Zug', 'Your move') : t('Gebot am Tisch', 'The bid on the table'), chips })}<div class="lw-center">${bid}</div>${reveal}${mine}</div>`;
     },

@@ -39,6 +39,7 @@ const KEEPS = [
 ];
 // Ein kleines Wort kann Kennung oder Text sein. Diese sind Kennungen: Seiten, Reiter, Klassen, Effekte, Klänge, Browserereignisse
 const IDS = new Set((`abend altstadt amor anklage anzeige auftauchen aussehen aussetzen auto bedienung bestenliste betrieb blindmode brett danach daten datenschutz eieruhr einstellungen einzelspieler erfindung erfolge favoriten fehler festnahme feuer
+  bauplatz dach falle flamme froh hieb kiste parcours schutz weh wolken
   frosch funktion funktionen gerettet ghosthunt grandhand grassblock hase hashchange hexe highpass hochzeit holz jahrmarkt jetzt kamin karten katze kneipe komfort korn kupfer lichtshow liebende matt monopol nacht oder plakette planung pointercancel
   pointerdown pointermove pyramide rausch regeln ritter ruhig schlaf schwall settingschange siegpunkt sonne spiel spiele stadtregen stammtisch stapel strassenbau stylesheet tabindex thronsaal tische ton touchstart verlauf vollmond voxel weg weiss wolle
   zeit zeitwechsel zugestellt`).split(/\s+/).concat(Object.keys(GAMES), Object.keys(SINGLEPLAYER_GAMES)));

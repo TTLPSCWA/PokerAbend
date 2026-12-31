@@ -20,7 +20,7 @@ test('Doppelkopf: Hosten, Bots, Vorbehalt, Ansage, Stichspiel, Abrechnung, Zusch
   test.setTimeout(300000);
   await hostRoom(page, app, 'doppelkopf', { sit: false });
   await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene', 'doppelkopf');
-  await expect(page.locator('.scene-hero > svg')).toBeVisible(); await expect(page.locator('.dk-lobby')).toBeVisible();
+  await expect(page.locator('.scene-hero > .game-banner')).toBeVisible(); await expect(page.locator('.dk-lobby')).toBeVisible();
   await shot(page, info, 'lobby');
   await emit(page, 'sit');
   for (const difficulty of ['easy', 'medium', 'hard']) expect((await page.evaluate((d) => send('addBot', { difficulty: d }), difficulty)).ok).toBe(true);

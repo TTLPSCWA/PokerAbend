@@ -4,6 +4,7 @@
   let selected = new Set(), key = '', stage = '', solo = 'queens';
   const commands = BacklogKit.commands('doppelkopf', () => kit, (S) => S.you?.inRound && (S.turnId === S.you.id || S.g?.announceLevels?.length > 0) || S.g?.stage === 'deal-over' && S.you?.isHost);
   const nextGame = (S) => (S.g?.stage === 'deal-over' ? commands.next(S, 'dk-next', tx('Nächstes Spiel', 'Next game')) : '');
+  const LOCK = '<svg class="dk-lock" viewBox="0 0 16 18" aria-hidden="true"><path d="M4 8V5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1" y="8" width="14" height="9" rx="1.500" fill="currentColor"/></svg>';
   const card = (c, attrs = '', cls = '') => deckCard(c, { attrs, cls });
   const SOLOS = () => [['queens', tx('Damensolo', 'Queens solo')], ['jacks', tx('Bubensolo', 'Jacks solo')], ['plain', tx('Fleischlos', 'Fleshless')], ['c', tx('Kreuzsolo', 'Clubs solo')], ['s', tx('Piksolo', 'Spades solo')], ['h', tx('Herzsolo', 'Hearts solo')], ['d', tx('Karosolo', 'Diamonds solo')]];
   const soloName = (s) => SOLOS().find(([k]) => k === s)?.[1] || s;
@@ -79,8 +80,8 @@
       } else felt = resultHTML(S, g.lastDeal);
       const calls = ['re', 'kontra'].filter((p) => g.levels[p]).map((p) => `<span class="dk-call ${p}">${LEVEL(p, 1)}${g.levels[p] > 1 ? ' · ' + [...Array(g.levels[p] - 1)].map((_, i) => LEVEL(p, i + 2)).join(' · ') : ''}</span>`).join('');
       const W = WorldKit, stageName = { reserve: tx('Vorbehalt', 'Reservation'), play: tx('Stichspiel', 'Trick play'), 'deal-over': tx('Abrechnung', 'Scoring') }[g.stage] || '';
-      const chips = [stageName ? W.chip('♦', stageName, g.stage === 'reserve' ? 'warn' : '') : '', g.myParty ? W.chip('🔒', `${tx('Nur du siehst: ', 'Only you see: ')}${partyName(g.myParty)}`, 'good') : '', g.schweine ? W.chip('🐷', tx('Schweinchen im Spiel', 'Pigs in play'), 'warn') : ''].filter(Boolean);
-      return `<div class="kg-table dk-world"><header class="dk-head"><small>DOPPELKOPF</small><h2>${headline(S)}</h2><p>${g.schweine ? tx('Schweinchen bei ', 'Pigs held by ') + name(S, g.schweine) + ' · ' : ''}${g.myParty ? tx('Du: ', 'You: ') + partyName(g.myParty) : ''}</p>${calls ? `<div class="dk-calls">${calls}</div>` : ''}</header><div class="wk-chips dk-chips">${chips.join('')}</div>
+      const chips = [stageName ? W.chip('♦', stageName, g.stage === 'reserve' ? 'warn' : '') : '', g.myParty ? W.chip('', `${LOCK}${tx('Nur du siehst: ', 'Only you see: ')}${partyName(g.myParty)}`, 'good') : '', g.schweine ? W.chip('🐷', tx('Schweinchen im Spiel', 'Pigs in play'), 'warn') : ''].filter(Boolean);
+      return `<div class="kg-table dk-world"><header class="dk-head"><h2>${headline(S)}</h2><p>${g.schweine ? tx('Schweinchen bei ', 'Pigs held by ') + name(S, g.schweine) : ''}</p>${calls ? `<div class="dk-calls">${calls}</div>` : ''}</header><div class="wk-chips dk-chips">${chips.join('')}</div>
         <section class="dk-felt" aria-label="${tx('Tischmitte', 'Table centre')}">${felt}</section>
         <ol class="dk-ledger">${inRound.map((p) => `<li class="${p.party || ''}"><b>${name(S, p.id)}</b><span>${{ Vorhand: tx('Vorhand', 'Forehand'), Mittelhand: tx('Mittelhand', 'Second'), Rückhand: tx('Rückhand', 'Third'), Geber: tx('Geber', 'Dealer') }[p.seatName] || ''}${p.party ? ' · ' + partyName(p.party) : ''}</span><span>${I18n.count(p.tricks || 0, 'Stiche', 'trick|tricks')}</span><strong>${p.matchPoints || 0}</strong></li>`).join('')}</ol></div>`;
     },

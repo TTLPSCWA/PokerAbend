@@ -14,9 +14,9 @@
 
   // Becher (selbst gezeichnet): Lederbecher mit Rand und Naht
   const CUP = `<svg class="mx-cup-svg" viewBox="0 0 120 110" aria-hidden="true">
-    <path d="M16 12h88l-10 88H26z" fill="#7A4A2A"/><path d="M16 12h88l-2 14H18z" fill="#5E3820"/>
-    <path d="M24 40h72M22 64h76" stroke="#94603A" stroke-width="2" stroke-dasharray="5 4"/>
-    <ellipse cx="60" cy="100" rx="34" ry="6" fill="#4A2C18"/></svg>`;
+    <path d="M30 10h60l18 88a48 9 0 0 1-96 0z" fill="#7a4022"/><path d="M72 10h18l18 88a48 9 0 0 1-30 8z" fill="#54290f"/>
+    <ellipse cx="60" cy="10" rx="30" ry="6" fill="#965434"/><path d="M15 84a47 9 0 0 0 90 0l3 14a48 9 0 0 1-96 0z" fill="#4a230d"/>
+    <path d="M27 26a34 6 0 0 0 66 0M18 72a43 8 0 0 0 84 0" fill="none" stroke="#e9c48c" stroke-width="2" stroke-dasharray="6 4"/></svg>`;
   // Bühne: Würfel auf dem Filz, Becher darüber – angehoben oder zu
   const stage = ({ dice = null, open = false, cls = '', label = '' }) => `<div class="mx-stage ${open ? 'open' : ''} ${cls}" role="img" aria-label="${esc(label)}">
       <div class="mx-felt"></div>
@@ -93,7 +93,7 @@
       const ranks = I18n.html`<details class="mx-ranks"><summary>Rangliste der Würfe</summary>
         <ol>${[...g.values].reverse().map((v) => `<li class="${special(v)} ${v === last ? 'now' : ''}">${vName(v)}${v === MAEXCHEN ? I18n.html(' <small>(2 und 1)</small>') : ''}${v === last ? I18n.html(' <small>← zuletzt angesagt</small>') : ''}</li>`).join('')}</ol></details>`;
       const W = WorldKit, t = W.t, mineTurn = S.turnId === S.you?.id;
-      const chips = [g.last ? W.chip('⬆', `${t('Angesagt', 'Announced')}: ${vName(g.last.value)}`, g.last.value === MAEXCHEN ? 'warn' : '') : W.chip('…', t('Noch nichts angesagt', 'Nothing announced yet')), g.cup ? W.chip('🔒', t('Dein Wurf ist privat', 'Your roll is private'), 'good') : W.chip('🥃', t('Becher zu', 'Cup closed')), g.reveal ? W.chip('👁', t('Aufgedeckt', 'Revealed'), g.reveal.loser === g.reveal.by ? 'bad' : 'good') : ''].filter(Boolean);
+      const chips = [g.last ? W.chip('⬆', `${t('Angesagt', 'Announced')}: ${vName(g.last.value)}`, g.last.value === MAEXCHEN ? 'warn' : '') : W.chip('…', t('Noch nichts angesagt', 'Nothing announced yet')), g.cup ? W.chip('🔒', t('Dein Wurf ist privat', 'Your roll is private'), 'good') : g.reveal ? '' : W.chip('', g.last ? t('Becher zu', 'Cup closed') : t('Becher leer', 'Cup empty'), 'mx-becher'), g.reveal ? W.chip('👁', t('Aufgedeckt', 'Revealed'), g.reveal.loser === g.reveal.by ? 'bad' : 'good') : ''].filter(Boolean);
       return `<div class="kg-table wk-stage mx-table">${W.head({ eyebrow: t('Kneipentisch', 'Pub table'), title: mineTurn ? t('Du bist dran', 'Your turn') : t('Becher am Tisch', 'The cup on the table'), chips })}<div class="mx-zone mx-public" aria-label="${t('Öffentlich', 'Public')}">${center}</div>${ranks}</div>`;
     },
     dock(S, myTurn) {

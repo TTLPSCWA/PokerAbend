@@ -6,6 +6,10 @@
   const nameOf = BacklogKit.nameOf;
   const mini = (dice) => `<span class="wp-mini">${dice.map((d) => dieHTML(d, { cls: 'small' })).join('')}</span>`;
 
+  // Rangfolge der Hände mit je einem Beispiel, solange noch niemand fertig ist
+  const HAENDE = [['Fünfling', 'Five of a kind', [6, 6, 6, 6, 6]], ['Vierling', 'Four of a kind', [5, 5, 5, 5, 2]], ['Full House', 'Full house', [4, 4, 4, 2, 2]], ['Große Straße', 'Large straight', [2, 3, 4, 5, 6]], ['Kleine Straße', 'Small straight', [1, 2, 3, 4, 5]], ['Drilling', 'Three of a kind', [3, 3, 3, 5, 1]], ['Zwei Paare', 'Two pair', [6, 6, 2, 2, 4]], ['Paar', 'Pair', [5, 5, 1, 3, 4]], ['Hohe Karte', 'High card', [6, 4, 3, 2, 1]]];
+  const rangfolge = (t) => `<div><span class="wk-label">${t('Hände von stark nach schwach', 'Hands from best to worst')}</span><ol class="wp-rang">${HAENDE.map(([de, en, d]) => `<li><b>${t(de, en)}</b><span aria-hidden="true">${mini(d)}</span></li>`).join('')}</ol></div>`;
+
   const kit = kitGame({
     id: 'wuerfelpoker',
     name: 'Würfelpoker',
@@ -46,13 +50,13 @@
       }).join('');
       const left = Math.max(0, g.maxThrows - g.throws);
       const chips = [W.chip('🎲', t(`Wurf ${g.throws} von ${g.maxThrows}`, `Roll ${g.throws} of ${g.maxThrows}`)), W.chip('↻', t(`${left} übrig`, `${left} left`), left ? '' : 'warn')];
-      const tray = `<div class="wp-tray"><span class="wk-label">${t('Aktueller Wurf', 'Current roll')} · ${nameOf(S, S.turnId)}${g.throws ? '' : ' · ' + t('noch nicht gewürfelt', 'not rolled yet')}</span><div class="wp-dice">${slots}</div>${g.current ? `<b class="wp-cat">${esc(messageText({ text: g.current }))}</b>` : `<span class="wp-cat dim">${t('Noch keine Hand', 'No hand yet')}</span>`}</div>`;
+      const tray = `<div class="wp-tray ${g.throws ? '' : 'wp-leer'}"><span class="wk-label">${t('Aktueller Wurf', 'Current roll')} · ${nameOf(S, S.turnId)}${g.throws ? '' : ' · ' + t('noch nicht gewürfelt', 'not rolled yet')}</span><div class="wp-dice">${slots}</div>${g.current ? `<b class="wp-cat">${esc(messageText({ text: g.current }))}</b>` : `<span class="wp-cat dim">${t('Noch keine Hand', 'No hand yet')}</span>`}</div>`;
       const rows = Object.entries(g.results).map(([id, r]) => `<li><b class="wk-grow">${nameOf(S, id)}</b>${mini(r.dice)}<span>${esc(messageText({ text: r.name }))}</span></li>`).join('');
       const L = g.last;
       const last = L ? `<details class="wp-last wk-panel" open><summary>${t(`Runde ${L.no} (abgeschlossen)`, `Round ${L.no} (finished)`)}: ${L.losers.length ? t('Strich für ', 'Strike for ') + L.losers.map((id) => nameOf(S, id)).join(', ') : t('kein Strich', 'no strike')}</summary>
         <ol>${Object.entries(L.results).map(([id, r]) => `<li class="${L.losers.includes(id) ? 'lost' : ''}"><b class="wk-grow">${nameOf(S, id)}</b>${mini(r.dice)}<span>${esc(messageText({ text: r.name }))}${L.losers.includes(id) ? ' ✗' : ''}</span></li>`).join('')}</ol></details>` : '';
       return `<div class="kg-table wk-stage wp-stage">${W.head({ eyebrow: t('Würfelpoker', 'Dice poker'), title: myTurn ? t('Du bist am Wurf', 'Your roll') : t(`${nameOf(S, S.turnId)} würfelt`, `${nameOf(S, S.turnId)} is rolling`), chips })}
-        <div class="wp-board">${tray}<aside class="wp-side">${rows ? `<div><span class="wk-label">${t('Fertig in dieser Runde', 'Done this round')}</span><ul class="wk-ledger wp-results" aria-label="${t('Fertig in dieser Runde', 'Done this round')}">${rows}</ul></div>` : `<p class="wk-sub">${t('Noch niemand ist fertig.', 'Nobody is done yet.')}</p>`}</aside></div>${last}</div>`;
+        <div class="wp-board">${tray}<aside class="wp-side">${rows ? `<div><span class="wk-label">${t('Fertig in dieser Runde', 'Done this round')}</span><ul class="wk-ledger wp-results" aria-label="${t('Fertig in dieser Runde', 'Done this round')}">${rows}</ul></div>` : rangfolge(t)}</aside></div>${last}</div>`;
     },
     dock(S, myTurn) {
       const g = S.g;

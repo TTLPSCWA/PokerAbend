@@ -5,7 +5,7 @@ import {recordFor,withRecord} from './storage.js';
 const {DIRECTIONS}=engine;
 // Boden, Gitter, Wand, Wandkante, Schlange, Schwanz, Punkt
 const LOOK={
-  neon:{bg:'#150d2e',grid:'#2b1c55',wall:'#5b2d9c',edge:'#c08bff',body:'#38f2d0',tail:'#1c7f93',food:'#ff5fa8'},
+  neon:{bg:'#150d2e',roofs:['#1b1239','#181033','#1f1541'],grid:'#2b1c55',wall:'#5b2d9c',edge:'#c08bff',body:'#38f2d0',tail:'#1c7f93',food:'#ff5fa8'},
   chip:{bg:'#0b2a22',grid:'#14443a',wall:'#a87a26',edge:'#ffd872',body:'#8dff7a',tail:'#2f8a4a',food:'#ffb03b'},
   tunnel:{bg:'#0b1f3a',grid:'#17365e',wall:'#2f5f96',edge:'#8fc7ff',body:'#ffd23b',tail:'#b0701f',food:'#ff6d5a'},
   mine:{bg:'#241812',grid:'#3b281d',wall:'#6b4a35',edge:'#b98b66',body:'#ff9d4a',tail:'#9c4322',food:'#6fe0ff'},
@@ -34,10 +34,12 @@ export function createView({tx}){
   // ---------- Zeichnen ----------
   let g=null,current=null,tailWas=null,tickAt=0,still=false;
   const center=(f,i,c)=>[(i%f.w+.5)*c,(Math.floor(i/f.w)+.5)*c],near=(f,a,b)=>Math.abs(a%f.w-b%f.w)+Math.abs(Math.floor(a/f.w)-Math.floor(b/f.w))===1;
+  // Neonstadt aus der Vogelschau: Jedes Feld ist ein dunkles Dach, die Gitterlinien sind die Straßen dazwischen
+  function roofs(x,f,c){for(let i=0;i<f.w*f.h;i++){const k=(i*2654435761>>>0)%97,px=i%f.w*c,py=Math.floor(i/f.w)*c;x.fillStyle=LOOK.neon.roofs[k%3];x.fillRect(px+c*.07,py+c*.07,c*.86,c*.86);x.fillStyle='#0d0820';if(k%4===0)x.fillRect(px+c*.2,py+c*.2,c*.24,c*.24);if(k%5===0)x.fillRect(px+c*.52,py+c*.6,c*.3,c*.14);if(k%11===0){x.fillStyle='#8a6a3c';x.fillRect(px+c*.68,py+c*.2,c*.1,c*.1);}}}
   function setup(canvas,s){
     const f=engine.field(s),L=LOOK[look(s)],dpr=Math.min(2,globalThis.devicePixelRatio||1),width=canvas.clientWidth||480,c=width*dpr/f.w,W=Math.round(c*f.w),H=Math.round(c*f.h);canvas.width=W;canvas.height=H;
     // Boden und Wände ändern sich nie und werden nur einmal gezeichnet
-    const back=document.createElement('canvas');back.width=W;back.height=H;const x=back.getContext('2d');x.fillStyle=L.bg;x.fillRect(0,0,W,H);x.strokeStyle=L.grid;x.lineWidth=Math.max(1,c*.05);x.beginPath();
+    const back=document.createElement('canvas');back.width=W;back.height=H;const x=back.getContext('2d');x.fillStyle=L.bg;x.fillRect(0,0,W,H);if(L.roofs)roofs(x,f,c);x.strokeStyle=L.grid;x.lineWidth=Math.max(1,c*.05);x.beginPath();
     for(let i=1;i<f.w;i++){x.moveTo(i*c,0);x.lineTo(i*c,H);}for(let i=1;i<f.h;i++){x.moveTo(0,i*c);x.lineTo(W,i*c);}x.stroke();
     f.wall.forEach((v,i)=>{if(!v)return;const px=i%f.w*c,py=Math.floor(i/f.w)*c,q=c*.08;x.fillStyle=L.edge;x.beginPath();x.roundRect(px+q,py+q,c-2*q,c-2*q,c*.2);x.fill();x.fillStyle=L.wall;x.beginPath();x.roundRect(px+q*1.8,py+q*2.8,c-q*3.6,c-q*4.6,c*.14);x.fill();});
     x.setLineDash([c*.18,c*.22]);x.lineWidth=c*.06;x.strokeStyle='#ff7b6b88';for(const d of f.drones){const [a,b]=[d.path[0],d.path.at(-1)].map((i)=>center(f,i,c));x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();}

@@ -1,7 +1,6 @@
-@import url('/games/world-kit.css');
+@import url('/games/brett-kit.css');
 /* Dame: Holzbrett, helle und dunkle Steine, Dame mit Krone */
 .kg-dame .kg-main { background: radial-gradient(120% 90% at 50% 25%, #5A4028, #22170B); }
-.dm-wrap { display: grid; justify-items: center; width: 100%; }
 .dm-board { display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); width: min(100%, 520px, 70vh); aspect-ratio: 1; border: 6px solid #3B2614; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
 .dm-cell { position: relative; display: grid; place-items: center; border: 0; padding: 0; }
 .dm-cell.light { background: #E8D5AE; }
@@ -23,15 +22,28 @@ body.marks .dm-1:not(.king) .cm { fill: #fff; stroke: rgba(0,0,0,.6); }
 @media (max-width: 640px) { .dm-piece { font-size: 16px; } }
 
 /* Spielwelt: klassisches Turnierbrett aus dunklem Nussbaum mit heller Einlage – Koordinaten im Rand, Auswahl/Ziel/letzter Zug unterscheidbar */
-.dm-stage { --wk-bg: linear-gradient(170deg, #4a3220, #1d140b); --wk-edge:#e8d2a866; --wk-accent:#f0d28a; --wk-max:640px; justify-items: center; }
-.dm-stage .wk-head { justify-self: stretch; }
+.dm-stage { --wk-bg: linear-gradient(170deg, #4a3220, #1d140b); --wk-edge:#e8d2a866; --wk-accent:#f0d28a; }
 .dm-stage .dm-board { border-width: 8px; border-color: #2e1c0e; box-shadow: 0 10px 26px #0007, inset 0 0 0 2px #e8d5ae33; }
-.dm-stage .dm-cell { min-height: 0; } /* world-kit.css macht jeden Knopf 44 px hoch. Am Handy sind die Felder kleiner, Reihen mit spielbaren Steinen würden sonst höher */
 .dm-stage .dm-piece.sel { outline: 4px solid #fff; }
 .dm-stage .dm-hint { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #00000066; }
 .dm-stage .dm-cell.last::after { content: ''; position: absolute; inset: 3px; border: 2px dashed #ffe9a8; pointer-events: none; }
 
 @media (max-width: 640px) and (orientation: portrait) { .dm-stage .dm-board { border: 0; border-radius: 0; box-shadow: 0 -6px 0 #2e1c0e, 0 6px 0 #2e1c0e; } }
 
-/* Kurzes Querformat: das Brett braucht die ganze Höhe – der Kopf mit den Chips entfällt (Status steht oben in der Leiste) */
-@media (max-height: 560px) { .dm-stage { padding: 6px; gap: 4px; } .dm-stage > .wk-head { display: none; } }
+/* Ohne gewählte Themenwelt: Nussbaumbrett mit gemaserten Feldern auf dem Parktisch, der Kopf ist die Spielkarte dazu. */
+body:not([data-theme-world]) #kg .dm-stage { --wk-bg: none; --wk-ink:#2f2413; --wk-muted:#5a4a2e; --wk-edge:#97845c; --wk-surface:#fffaf0; }
+body:not([data-theme-world]) .dm-stage > .wk-head { background: #f0e4c6; box-shadow: 6px 8px 0 #0000003d; }
+body:not([data-theme-world]) .dm-stage .wk-eyebrow { color: #7a3b1e; }
+body:not([data-theme-world]) .dm-stage .dm-board { border-color: #a9703f #5f3a1e #432510 #85552d; border-radius: 4px; box-shadow: 10px 14px 0 #0000003d; }
+body:not([data-theme-world]) .dm-stage .dm-cell.light { background: #ecd7a8; }
+body:not([data-theme-world]) .dm-stage .dm-cell.dark { background: #7c4a28 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%236b3e20' stroke-width='.8'%3E%3Cpath d='M0 12Q30 6 55 14T100 10M0 31Q40 38 70 29T100 34M0 52Q22 46 48 54T100 50M0 71Q36 78 62 69T100 74M0 90Q30 84 58 92T100 88'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100%; }
+body:not([data-theme-world]) .dm-stage .dm-cell.last { box-shadow: inset 0 0 0 4px #e8b44c; }
+body:not([data-theme-world]) .dm-stage .dm-piece { width: 76%; height: 76%; transform: translateY(-4%); box-shadow: 0 4px 0 #b3a47f, 4px 9px 0 #00000047, inset 0 0 0 5px #f4ebd6, inset 0 0 0 6.5px #cbbb95; }
+body:not([data-theme-world]) .dm-stage .dm-piece.dm-0 { background: #f4ebd6; } body:not([data-theme-world]) .dm-stage .dm-piece.dm-1 { background: #35292a; box-shadow: 0 4px 0 #130d0d, 4px 9px 0 #00000047, inset 0 0 0 5px #35292a, inset 0 0 0 6.5px #6f5d5a; }
+/* Dame: zwei Steine übereinander, Krone obenauf */
+body:not([data-theme-world]) .dm-stage .dm-piece.king { transform: translateY(-13%); box-shadow: 0 4px 0 #b3a47f, 0 6px 0 #f4ebd6, 0 10px 0 #b3a47f, 5px 15px 0 #00000047, inset 0 0 0 4px #c9a045; }
+body:not([data-theme-world]) .dm-stage .dm-piece.dm-1.king { box-shadow: 0 4px 0 #130d0d, 0 6px 0 #5a4744, 0 10px 0 #130d0d, 5px 15px 0 #00000047, inset 0 0 0 4px #e0b650; }
+/* Ziehbare Steine tragen einen Ring, der gewählte einen weißen */
+body:not([data-theme-world]) .dm-stage .dm-cell.can .dm-piece:not(.sel) { outline: 3px solid #ffd76a; outline-offset: 1px; }
+@media (min-width: 641px) and (min-height: 800px) { body:not([data-theme-world]) .dm-stage .dm-board { border-width: 14px; } }
+@media (max-width: 640px) and (orientation: portrait) { body:not([data-theme-world]) .dm-stage .dm-board { border: 0; border-radius: 0; box-shadow: 0 -8px 0 #a9703f, 0 8px 0 #5f3a1e, 0 18px 0 #0000003d; } }

@@ -24,10 +24,10 @@ export const judged = (next, prev) => (next?.last && next.last.at !== prev?.last
 
 let beat = 560, glow = [0, 0, 0, 0], pop = 0, show = 0, cheered = '', combo = 0;
 const sprite = spriteCache();
-// Lautsprecher: Gehäuse, zwei Membranen.
+// Lautsprecher: Gehäuse, zwei Membranen. Farben wie die Boxentürme der Umgebung (orte/rhythmus-rausch.svg).
 function speaker(c, x, y, w, h) {
-  c.fillStyle = '#17121f'; c.strokeStyle = '#3b3352'; c.lineWidth = 3; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill(); c.stroke();
-  for (const [cy, r] of [[y + h * 0.32, w * 0.34], [y + h * 0.74, w * 0.22]]) { const g = c.createRadialGradient(x + w / 2, cy, 2, x + w / 2, cy, r); g.addColorStop(0, '#4a4366'); g.addColorStop(0.55, '#221c30'); g.addColorStop(1, '#0d0a14'); c.fillStyle = g; c.beginPath(); c.arc(x + w / 2, cy, r, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#5b5280'; c.lineWidth = 2; c.stroke(); }
+  c.fillStyle = '#120d22'; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill(); c.fillStyle = '#3d3460'; c.fillRect(x + 3, y, w - 6, 4);
+  for (const [cy, r] of [[y + h * 0.36, w * 0.36], [y + h * 0.78, w * 0.2]]) for (const [colour, part] of [['#3d3460', 1], ['#241c3e', 0.8], ['#5b5280', 0.3]]) { c.fillStyle = colour; c.beginPath(); c.arc(x + w / 2, cy, r * part, 0, Math.PI * 2); c.fill(); }
 }
 
 export default {
@@ -36,16 +36,20 @@ export default {
   key: (view) => [view.phase, view.roundNo, view.g?.runId, !!view.gamePaused].join(':'),
   still(view) { if (view.phase === 'lobby') { glow = [0, 0, 0, 0]; pop = 0; show = 0; cheered = ''; combo = 0; } },
   // Konzertbühne: Lautsprecherwände links und rechts, Bühnenboden, Traversen mit Scheinwerfern.
+  // Der Grund hat die Farbe der Umgebung, damit die Bühne ohne Kasten in der Halle steht.
   backdrop(c, frame) {
-    const a = frame.arena, g = c.createLinearGradient(0, 0, 0, a.height); g.addColorStop(0, '#0d0a1c'); g.addColorStop(1, '#241a44'); c.fillStyle = g; c.fillRect(0, 0, a.width, a.height);
-    c.fillStyle = '#1a1430'; c.fillRect(0, a.height - 54, a.width, 54); c.strokeStyle = '#3b3352'; c.lineWidth = 2;
-    for (let x = 0; x < a.width; x += 60) { c.beginPath(); c.moveTo(x, a.height - 54); c.lineTo(x - 30, a.height); c.stroke(); }
-    c.strokeStyle = '#4a4366'; c.lineWidth = 6; c.beginPath(); c.moveTo(0, 14); c.lineTo(a.width, 14); c.stroke(); c.lineWidth = 2;
-    for (let x = 10; x < a.width; x += 24) { c.beginPath(); c.moveTo(x, 8); c.lineTo(x + 12, 20); c.stroke(); }
-    for (const x of [150, 330, 570, 750]) { c.fillStyle = '#2c2440'; c.fillRect(x - 10, 14, 20, 18); c.fillStyle = '#5b5280'; c.beginPath(); c.arc(x, 36, 9, 0, Math.PI * 2); c.fill(); }
-    // Lautsprecherwand: links 2 × 4, rechts Rangliste frei lassen (dort stehen nur zwei Boxen unten).
-    for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) speaker(c, 8 + k * 64, 60 + r * 118, 58, 110);
-    for (let k = 0; k < 2; k++) speaker(c, a.width - 132 + k * 64, 384, 58, 110);
+    const a = frame.arena, floor = a.height - 60; c.fillStyle = '#1a1335'; c.fillRect(0, 0, a.width, a.height);
+    c.fillStyle = '#130d27'; c.fillRect(0, floor, a.width, 60); c.fillStyle = '#3d3460'; c.fillRect(0, floor, a.width, 22); c.fillStyle = '#5b5280'; c.fillRect(0, floor, a.width, 6);
+    c.fillStyle = '#241c3e'; for (let x = 24; x < a.width; x += 76) c.fillRect(x, floor + 26, 4, 34);
+    // Traverse hängt an zwei Seilen und endet vor dem Rand.
+    c.strokeStyle = '#4d446c'; c.lineWidth = 3; c.beginPath(); for (const x of [40, a.width - 40]) { c.moveTo(x, 0); c.lineTo(x, 10); } c.stroke();
+    c.lineWidth = 3; c.strokeStyle = '#5b5280'; c.beginPath(); c.moveTo(12, 22); for (let x = 12, i = 0; x < a.width - 24; x += 21.9, i++) c.lineTo(x + 21.9, i % 2 ? 22 : 11); c.stroke();
+    c.lineWidth = 4; c.strokeStyle = '#6b6190'; c.beginPath(); c.moveTo(10, 10); c.lineTo(a.width - 10, 10); c.stroke(); c.strokeStyle = '#4d446c'; c.beginPath(); c.moveTo(10, 23); c.lineTo(a.width - 10, 23); c.stroke();
+    [150, 330, 570, 750].forEach((x, i) => { c.fillStyle = '#0f0b1f'; c.beginPath(); c.moveTo(x - 11, 24); c.lineTo(x + 11, 24); c.lineTo(x + 15, 44); c.lineTo(x - 15, 44); c.closePath(); c.fill(); c.fillStyle = ['#f1d78a', '#7ad7c1', '#ef8196', '#9ab4ff'][i]; c.beginPath(); c.ellipse(x, 44, 15, 5, 0, 0, Math.PI * 2); c.fill(); });
+    // Lautsprecherwand: links 2 × 4, rechts zwei Boxen unter der Anzeigetafel. Beide stehen auf Podesten.
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 2; k++) speaker(c, 8 + k * 64, 60 + r * 118, 58, 114);
+    for (let k = 0; k < 2; k++) speaker(c, a.width - 132 + k * 64, 414, 58, 114);
+    c.fillStyle = '#4d446c'; for (const x of [2, a.width - 138]) c.fillRect(x, floor - 11, 136, 11);
     return true;
   },
   frame(next, prev, x, cue) {

@@ -1,66 +1,66 @@
 @import url('/games/world-kit.css');
-/* Schocken: runder Bierdeckelstapel, Würfeltablett, Übersicht der Würfe */
-.kg-schocken .kg-main { background: radial-gradient(120% 90% at 50% 25%, #5A4632, #2C2217); }
+/* Schocken: Stammtisch. Die Runde liegt auf einem großen Bierdeckel aus Pappe: Stapel, Würfelschale, Übersicht der Würfe. */
+.kg-schocken .kg-main { background: #d59c45; }
 .sc-table { gap: 12px; }
-.sc-half { display: grid; justify-items: center; }
-.sc-half b { font-size: 20px; letter-spacing: .04em; text-transform: uppercase; color: var(--gold-text); }
-.sc-half small { color: #D9CBB5; }
-.sc-center { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; justify-content: center; }
+.sc-half { display: grid; justify-items: center; justify-self: center; padding: 2px 16px; border-block: 2px solid var(--wk-edge); }
+.sc-half b { font-size: 19px; color: var(--wk-accent); }
+.sc-half small { color: var(--wk-muted); font-size: 14px; }
+.sc-center { display: flex; flex-wrap: wrap; gap: 18px 36px; align-items: center; justify-content: center; }
 
 /* Bierdeckel: rund, von oben, mit Rand und Ring */
-.sc-deckel { display: block; width: 64px; height: 64px; border-radius: 50%;
-  background: radial-gradient(circle, #F4E6C8 0 30%, #C8322D 31% 37%, #F4E6C8 38% 62%, #D7C29A 63% 100%);
-  box-shadow: inset 0 0 0 3px #B79C6B, 0 2px 0 #8A6B3C, 0 3px 6px rgba(0,0,0,.35); }
+.sc-deckel { display: block; width: 84px; height: 84px; border-radius: 50%;
+  background: radial-gradient(circle, #b3342c 0 15%, #f7edd6 15.5% 37%, #b3342c 37.5% 46%, #f7edd6 46.5%); box-shadow: inset 0 0 0 2px #cdb88f, 0 3px 0 #a98a58; }
 .sc-deckel.mini { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; box-shadow: inset 0 0 0 1.5px #B79C6B; }
-.sc-stack { position: relative; display: grid; justify-items: center; padding-top: 30px; min-width: 90px; }
-.sc-stack .sc-deckel { position: absolute; top: calc(30px - var(--i) * 2.2px); left: 50%; margin-left: -32px; }
-.sc-stack .sc-deckel:last-of-type { position: relative; left: 0; margin-left: 0; top: calc(-1 * var(--i) * 2.2px); }
-.sc-stack b { font-size: 26px; margin-top: 4px; position: relative; }
-.sc-stack small { color: #D9CBB5; }
+.sc-stack { position: relative; display: grid; justify-items: center; padding-top: 44px; min-width: 110px; }
+.sc-stack .sc-deckel { position: absolute; top: calc(44px - var(--i) * 3.2px); left: 50%; margin-left: -42px; }
+.sc-stack .sc-deckel:first-of-type { box-shadow: inset 0 0 0 2px #cdb88f, 0 3px 0 #a98a58, 10px 12px 0 #0000002e; }
+.sc-stack .sc-deckel:last-of-type { position: relative; left: 0; margin-left: 0; top: calc(-1 * var(--i) * 3.2px); }
+.sc-stack b { font-size: 30px; line-height: 1.1; margin-top: 4px; position: relative; }
+.sc-stack small { color: var(--wk-muted); font-size: 15px; }
 .sc-seat-deckel b { color: var(--text); }
 /* Fliegende Deckel (Durchgang ausgewertet) */
 .sc-fly { position: fixed; z-index: 50; width: 44px; height: 44px; pointer-events: none; transition: transform .36s ease-in, opacity .36s ease-in; }
 
-/* Tablett mit den Würfeln des Aktiven. Liegen gelassen = rutscht nach vorne, Goldrand und „bleibt“ */
-.sc-tray { display: grid; gap: 8px; justify-items: center; padding: 14px 20px 10px; border-radius: 18px; min-width: 240px;
-  background: linear-gradient(180deg, #7A5534, #5E3F25); box-shadow: inset 0 0 0 4px #4A2F1B, inset 0 8px 18px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.35); }
-.sc-tray.empty { min-height: 90px; place-items: center; max-width: 280px; text-align: center; }
-.sc-tray.empty small { color: #EADBC3; }
+/* Schale mit den Würfeln des Aktiven. Liegen gelassen = rutscht nach vorne, Rand und „bleibt“ */
+.sc-tray { display: grid; gap: 6px; justify-items: center; box-sizing: border-box; min-width: 330px; padding: 24px 44px 20px; border-radius: 90px; background: #1f5145; border: 12px solid; border-color: #9a6236 #5a3418 #4d2c14 #83502a; color: #f7edd6; box-shadow: inset 7px 9px 0 #143a31; }
+body:not([data-theme-world]) .sc-tray { box-shadow: inset 7px 9px 0 #143a31, 8px 12px 0 #0000002e; }
+.sc-tray.empty { max-width: 380px; text-align: center; }
+.sc-tray.empty small { color: #f7edd6; font-size: 15px; }
 .sc-dice { display: flex; gap: 14px; }
-.sc-slot { display: grid; justify-items: center; gap: 4px; transition: transform .18s ease; }
-.sc-slot small { min-height: 16px; font-size: 12px; font-weight: 700; color: var(--gold-text); text-transform: uppercase; letter-spacing: .05em; }
-.sc-slot.kept { transform: translateY(12px); }
-.sc-slot .die.kept { transform: none; box-shadow: 0 0 0 4px var(--gold), 0 4px 8px rgba(0,0,0,.4); }
+.sc-platz { width: 58px; height: 58px; border-radius: 22%; background: #143a31; box-shadow: inset 4px 5px 0 #0d2a23; }
+.sc-slot { display: grid; justify-items: center; gap: 5px; transition: transform .18s ease; }
+.sc-slot small { min-height: 18px; font-size: 14px; font-weight: 700; color: #ffd873; }
+.sc-slot.kept { transform: translateY(9px); }
+.sc-slot .die.kept { transform: none; box-shadow: 0 0 0 4px #ffd873, 4px 8px 0 #0000003d; }
 .sc-tray.mine .sc-dice button.die { cursor: pointer; }
-.sc-judge { display: grid; justify-items: center; margin-top: 8px; }
-.sc-judge small { color: #EADBC3; }
-.sc-judge b { font-size: 26px; color: #FFF3D6; }
+.sc-judge { display: grid; justify-items: center; }
+.sc-judge small { color: #e6dcc2; font-size: 14px; }
+.sc-judge b { font-size: 25px; color: #fff3d6; }
 
 /* Übersicht aller Würfe, bester oben */
-.sc-overview { width: min(100%, 520px); background: rgba(0,0,0,.25); border-radius: var(--r-m); padding: 10px 14px; }
-.sc-overview h3 { margin: 0 0 6px; font-size: var(--fs-label); text-transform: uppercase; letter-spacing: .06em; color: #D9CBB5; }
-.sc-overview ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.sc-overview li { display: grid; grid-template-columns: 34px minmax(60px, 1fr) auto minmax(70px, auto) 70px; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 8px; }
-.sc-overview li.best { background: rgba(201,154,69,.18); }
-.sc-overview li.best .sc-pos::after { content: ' ★'; color: var(--gold-text); }
-.sc-overview li.worst { background: rgba(184,67,63,.22); }
+.sc-overview { box-sizing: border-box; width: min(100%, 580px); justify-self: center; padding-top: 8px; border-top: 3px solid var(--wk-edge); }
+.sc-overview h3 { margin: 0 0 4px; font-size: 16px; color: var(--wk-muted); }
+.sc-overview ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.sc-overview li { display: grid; grid-template-columns: 38px minmax(60px, 1fr) auto minmax(70px, auto) 128px; gap: 8px; align-items: center; padding: 4px 8px; }
+.sc-overview li.best { background: #3f7a4738; } .sc-overview li.worst { background: #b3342c33; }
+.sc-overview li.best .sc-pos::after { content: ' ★'; } .sc-overview li.worst .sc-pos::after { content: ' ▾'; }
 .sc-overview li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-overview .sc-name { font-weight: 700; }
-.sc-overview small { color: #D9CBB5; text-align: right; }
+.sc-overview small { color: var(--wk-muted); text-align: right; font-size: 14px; }
 .sc-mini { display: flex; gap: 3px; }
-.sc-mini .die { --d: 20px; box-shadow: none; }
+#game-root .sc-mini .die { --d: 22px; min-width: 0; min-height: 0; }
+body:not([data-theme-world]) .sc-overview .sc-mini .die { background: #fffaf0; box-shadow: 0 0 0 1px #a98a58; }
 .sc-result { margin: 8px 0 0; text-align: center; }
-@media (max-width: 640px) {
-  .sc-deckel { width: 50px; height: 50px; }
-  .sc-stack .sc-deckel { margin-left: -25px; }
-  .sc-overview li { grid-template-columns: 30px minmax(50px, 1fr) auto auto; }
-  .sc-overview li small { display: none; }
-  .sc-tray { min-width: 0; padding: 10px 14px 8px; }
-}
 
-/* Spielwelt: ruhiger Kneipentisch – patiniertes Holz, dunkle Würfelmatte; Deckelvorrat, aktive Schale und Halbzeitwertung abgesetzt */
-.sc-stage { --wk-bg: linear-gradient(165deg, #5a4128, #2b1d10); --wk-edge:#d9b27c66; --wk-accent:#f0c987; --wk-max:760px; justify-items: stretch; }
-.sc-stage .sc-tray { background: #14201bcc; border: 2px solid #3a2a18; box-shadow: inset 0 0 18px #000a; }
-.sc-stage .sc-half { border: 1px solid #f0c98766; border-radius: 10px; padding: 6px 12px; background: #0000003a; }
-.sc-stage .sc-overview { border-top: 1px solid #ffffff22; padding-top: 8px; }
+/* Spielwelt: Pappe mit rotem Druckring und sichtbarer Kante */
+.sc-stage { --wk-bg:#f3e7cd; --wk-edge:#c9b68e; --wk-accent:#9a241c; --wk-ink:#2b2018; --wk-muted:#5a4430; --wk-max:760px; justify-items: stretch; }
+body:not([data-theme-world]) .sc-stage { padding: 36px 44px; border: 0; border-radius: 84px; box-shadow: inset 0 0 0 13px #f3e7cd, inset 0 0 0 19px #b3342c, inset 0 0 0 23px #f3e7cd, inset 0 0 0 25px #b3342c, 0 9px 0 #b39763, 13px 23px 0 #0000003d; }
+body:not([data-theme-world]) .sc-stage .wk-chip { border: 0; border-radius: 0; background: none; padding: 2px 0; font-size: 15px; font-weight: 700; } body:not([data-theme-world]) .sc-stage .wk-chip.warn { color: #9a241c; } .sc-stage .wk-chips { gap: 4px 18px; }
 .sc-stage button { min-height: 44px; }
+@media (max-width: 640px) {
+  body:not([data-theme-world]) .sc-stage { padding: 34px 27px 32px; border-radius: 56px; box-shadow: inset 0 0 0 8px #f3e7cd, inset 0 0 0 13px #b3342c, inset 0 0 0 16px #f3e7cd, inset 0 0 0 18px #b3342c, 0 6px 0 #b39763, 5px 13px 0 #0000003d; }
+  .sc-overview li { grid-template-columns: 34px minmax(50px, 1fr) auto auto; padding: 4px 2px; }
+  .sc-overview li small { display: none; }
+  .sc-tray { min-width: 0; padding: 18px 26px 16px; border-width: 9px; border-radius: 70px; } .sc-platz { width: 46px; height: 46px; } .sc-center { gap: 12px 26px; }
+}
+@media (max-height:560px) and (orientation:landscape) { body:not([data-theme-world]) .sc-stage { padding: 26px 32px; border-radius: 50px; } .sc-stage .wk-eyebrow { display: none; } .sc-center { flex-wrap: nowrap; gap: 14px; } .sc-stack { min-width: 90px; } .sc-tray { min-width: 0; padding: 12px 24px; } .sc-platz { width: 44px; height: 44px; } }

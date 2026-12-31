@@ -70,7 +70,7 @@
       const d = g.dealer;
       const dealerText = !d.cards.length ? I18n.t('wartet auf die Einsätze') : d.cards[1] === null ? I18n.html`zeigt ${d.total}` : d.blackjack ? 'Blackjack!' : d.total > 21 ? I18n.html`${d.total} – über 21` : String(d.total);
       const shoePct = Math.round((g.shoe / g.shoeSize) * 100);
-      const dealer = I18n.html`<div class="bj-dealer"><div class="bj-dealer-head"><b>Dealer</b><span class="bj-total">${dealerText}</span></div>
+      const dealer = I18n.html`<div class="bj-dealer"><div class="bj-dealer-head"><b>Dealer</b><span class="bj-total ${d.cards.length && d.cards[1] !== null && !d.blackjack ? 'bj-sum' : ''}">${dealerText}</span></div>
         <div class="bj-cards">${d.cards.map((c) => card(c, 'big')).join('') || '<span class="kc kc-empty big"></span><span class="kc kc-empty big"></span>'}</div>
         <small class="bj-shoe">Schlitten: ${g.shoe} Karten (${shoePct} %) · Bank ${sign(g.bank)} · Einsatz ${fmt(g.minBet)}–${fmt(g.maxBet)}</small></div>`;
       // Alle Hände am Tisch (in Blackjack offen) – Einsatz, Summe, nach der Abrechnung das Ergebnis
@@ -79,11 +79,11 @@
         const hs = g.hands[id];
         const cur = g.step === 'play' && S.turnId === id;
         const bet = g.bets[id];
-        if (!hs) return `<div class="bj-seat ${id === S.you?.id ? 'me' : ''}"><b>${nameOf(S, id)}</b><small>${bet ? I18n.html`Einsatz ${fmt(bet)}` : S.players.find((p) => p.id === id)?.decided ? I18n.t('setzt aus') : I18n.t('setzt noch …')}</small></div>`;
+        if (!hs) return `<div class="bj-seat ${id === S.you?.id ? 'me' : ''}"><b>${nameOf(S, id)}</b><span class="bj-spot" aria-hidden="true">${bet ? `<i class="bj-chip">${fmt(bet)}</i>` : ''}</span><small>${bet ? I18n.html`Einsatz ${fmt(bet)}` : S.players.find((p) => p.id === id)?.decided ? I18n.t('setzt aus') : I18n.t('setzt noch …')}</small></div>`;
         return `<div class="bj-seat ${id === S.you?.id ? 'me' : ''} ${cur ? 'turn' : ''}"><b>${nameOf(S, id)}${id === S.you?.id ? I18n.html(' <small>(du)</small>') : ''}</b>
           ${hs.map((h, k) => I18n.html`<div class="bj-hand ${cur && k === g.handIdx ? 'now' : ''} ${h.total > 21 ? 'bust' : ''}">
             <div class="bj-cards small">${h.cards.map((c) => card(c)).join('')}</div>
-            <span class="bj-chip" aria-label="Einsatz ${fmt(h.bet)}">${fmt(h.bet)}${h.doubled ? ' ×2' : ''}</span><span class="bj-total">${handTotal(h)}</span></div>`).join('')}
+            <span class="bj-chip" aria-label="Einsatz ${fmt(h.bet)}">${fmt(h.bet)}${h.doubled ? ' ×2' : ''}</span><span class="bj-total ${h.natural ? '' : 'bj-sum'}">${handTotal(h)}</span></div>`).join('')}
           ${g.insured[id] ? I18n.html`<small>versichert ${fmt(g.insured[id])}</small>` : ''}
           ${g.detail?.[id] ? `<small class="bj-res">${esc(messageText({ text: g.detail[id], m: g.detailM?.[id] }))}</small>` : ''}</div>`;
       }).join('');
@@ -116,7 +116,7 @@
       }
       if (g.step === 'play') {
         const hs = g.hands[me] || [];
-        const mine = hs.map((h, k) => `<div class="bj-hand big ${myTurn && k === g.handIdx ? 'now' : ''}">${h.cards.map((c) => card(c)).join('')}<span class="bj-total">${handTotal(h)}</span></div>`).join('');
+        const mine = hs.map((h, k) => `<div class="bj-hand big ${myTurn && k === g.handIdx ? 'now' : ''}">${h.cards.map((c) => card(c)).join('')}<span class="bj-total ${h.natural ? '' : 'bj-sum'}">${handTotal(h)}</span></div>`).join('');
         const acts = myTurn ? I18n.html`<button class="btn btn-brass" data-g="hit">${I18n.content('Karte', 'Hit')}</button><button class="btn" data-g="stay">Stehen</button>
           ${g.canDouble ? I18n.html('<button class="btn" data-g="double">Verdoppeln</button>') : ''}${g.canSplit ? I18n.html('<button class="btn" data-g="split">Teilen</button>') : ''}` : '';
         return `<div class="kg-hand bj-mine">${mine}</div><div class="kg-acts">${acts}</div>`;

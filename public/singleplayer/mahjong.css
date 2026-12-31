@@ -17,7 +17,7 @@
   background:linear-gradient(150deg,#fffdf3,#efe3c4); box-shadow:calc(var(--d)*.5) calc(var(--d)*.5) 0 var(--side),var(--d) var(--d) 0 var(--back),calc(var(--d)*1.8) calc(var(--d)*2) calc(var(--u)*.35) #0009; }
 .mj-tile svg { width:100%; height:100%; pointer-events:none; }
 .mj-tile.free { cursor:pointer; }
-.mj-tile.blocked { background:repeating-linear-gradient(135deg,#0000 0 4px,#0000001c 4px 7px),linear-gradient(150deg,#b7ad92,#9b9074); cursor:default; }.mj-tile.blocked svg { opacity:.62; }
+.mj-tile.blocked { background:repeating-linear-gradient(135deg,#0000 0 4px,#0000001c 4px 7px),linear-gradient(150deg,#b7ad92,#9b9074); cursor:default; }.mj-tile.blocked svg { opacity:.8; }
 @media(hover:hover) { .mj-tile.free:hover { background:linear-gradient(150deg,#fff,#fff1c9); } }
 .solo-mahjong-solitaire .mj-tile.picked { background:linear-gradient(150deg,#ffe9a0,#f7c95b); outline:3px solid #fff; outline-offset:-1px; translate:calc(var(--d)*-.6) calc(var(--d)*-.6); }
 .solo-mahjong-solitaire .mj-tile.tip-cell { outline:4px solid #b3202a; outline-offset:-1px; background:linear-gradient(150deg,#fff,#ffe08a); }

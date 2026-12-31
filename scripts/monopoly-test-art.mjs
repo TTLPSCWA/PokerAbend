@@ -63,7 +63,10 @@ export function testArt() {
 
 export async function renderTestArt(out, channel = process.env.PLAYWRIGHT_CHANNEL || 'chrome') {
   const dir = resolve(out); mkdirSync(dir, { recursive: true });
-  const { files, spec } = testArt(), { chromium } = await import('@playwright/test'), browser = await chromium.launch({ channel });
+  // GPU-Kacheln können identische SVG-Kanten bei jedem Start anders runden.
+  // Die Testquellen müssen für den Bytevergleich reproduzierbar bleiben.
+  const { files, spec } = testArt(), { chromium } = await import('@playwright/test');
+  const browser = await chromium.launch({ channel, args: ['--disable-gpu-rasterization'] });
   try {
     for (const [file, markup] of Object.entries(files)) {
       if (!markup) continue; // Wiederverwendung derselben Quelle (Urkundenbild = Ortsbild)

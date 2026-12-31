@@ -1,1 +1,30 @@
-.kg-stichmeister .sm-world,.kg-stichmeister .sm-lobby{padding:clamp(14px,3vw,32px);background:#16343d;border:1px solid #d1b68065;border-radius:18px;color:#f1e6cc;min-width:0}.sm-lobby{text-align:center}.sm-kicker{letter-spacing:.14em;color:#dfbd7c}.sm-world h2,.sm-lobby h2{font:700 clamp(23px,4vw,36px) Georgia,serif}.sm-world header{text-align:center}.sm-world header p{display:flex;justify-content:center;gap:10px;align-items:center}.sm-trump{transform:scale(.7);margin:-15px}.sm-trick{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:16px;padding:20px 8px;min-height:180px;background:#0e242c;border-radius:40px;border:1px solid #a99f7e44}.sm-trick article{display:grid;justify-items:center;gap:6px;font-size:12px}.sm-ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:16px}.sm-ledger>div{display:flex;gap:7px;flex-direction:column;padding:10px;background:#e2d1ad0d;border:1px solid #c5ad8055;border-radius:8px}.sm-ledger span{font-size:12px}.sm-hand{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:8px 5px}.sm-hand .kc{flex-shrink:0}.sm-hand .sm-selected{outline:3px solid #ebcf8a;outline-offset:1px;transform:translateY(-3px)}.sm-bids{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.sm-bids .btn{min-width:44px;min-height:44px}.kg-stichmeister #kg-main,.kg-stichmeister #kg-dock{min-width:0}
+/* Stichmeister: blaues Kartentuch mit Messingkante. Trumpf und Stich liegen auf dem Tuch, die Ansagen stehen als Strichliste auf dem Zettel. */
+.kg-stichmeister .kg-main { background: #223f69; }
+.kg-stichmeister .sm-world { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); gap: 18px 44px; align-items: center; width: 100%; max-width: 1000px; min-width: 0; color: #f6efe0; }
+body[data-theme-world] .kg-stichmeister .sm-world { padding: 20px; background: #15263f; }
+.sm-world header { grid-column: 1 / -1; text-align: center; } .sm-world header small { font-size: 14px; color: #f0d596; }
+.sm-world h2, .sm-lobby h2 { margin: 4px 0 0; font: 700 clamp(23px, 3vw, 34px)/1.2 Georgia, serif; }
+.sm-play { display: flex; align-items: center; justify-content: center; gap: 26px; min-width: 0; }
+.sm-trump { display: grid; justify-items: center; gap: 8px; font-size: 15px; color: #f0d596; }
+.sm-trump .kc { --w: 74px; box-shadow: 0 0 0 3px #d9ab52, 5px 7px 0 2px #0000004d; } .sm-trump b { padding: 8px 14px; border: 2px solid #d9ab52; font-size: 17px; }
+.sm-trick { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; min-width: 0; min-height: 170px; border: 0 solid #0000; }
+body[data-theme-world] .kg-stichmeister .sm-trick { padding: 14px; }
+.sm-trick p { display: grid; justify-items: center; gap: 12px; max-width: 24ch; margin: 0; font-size: 15px; text-align: center; }
+.sm-trick .kc { --w: 74px; box-shadow: 4px 6px 0 #0000004d; } .sm-trick .kc-empty { border: 2px solid #f6efe06b; box-shadow: none; }
+.sm-trick article { display: grid; justify-items: center; gap: 7px; max-width: 100px; font-size: 14px; } .sm-trick article b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Ansagezettel: liniertes Papier */
+.sm-ledger { width: 100%; border-collapse: collapse; background: #f6efdd; color: #22303f; box-shadow: 8px 10px 0 #0000004d; font-size: 15px; font-variant-numeric: tabular-nums; }
+.sm-ledger :is(th, td) { height: 40px; padding: 4px 10px; border-bottom: 1px solid #9db4c9; text-align: left; font-weight: 400; }
+.sm-ledger thead th { height: 34px; border-bottom: 2px solid #a63a45; font-size: 14px; color: #7c2430; } .sm-ledger tbody th { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.sm-ledger :is(th, td):last-child { text-align: right; } .sm-ledger td:nth-child(n+2):not(:last-child) { white-space: nowrap; } .sm-ledger strong { font-size: 18px; }
+.sm-ledger tr.turn { background: #ecd9a6; } .sm-ledger tr.turn th::before { content: '▸ '; }
+.kg-table .sm-ledger small, .sm-ledger small { color: #1f6a3c; font-size: 14px; font-weight: 700; }
+.sm-tally { margin-left: 6px; vertical-align: -4px; fill: none; stroke: #234a86; stroke-width: 2.4; stroke-linecap: round; }
+.sm-hand { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding: 8px 5px; } .sm-hand .kc { flex-shrink: 0; }
+.sm-hand .kc:disabled { filter: brightness(.84) saturate(.85); } .sm-hand .kc:not(:disabled) { box-shadow: 0 0 0 2px #d9ab52; }
+.sm-hand .sm-selected { outline: 3px solid #ebcf8a; outline-offset: 1px; transform: translateY(-3px); }
+.sm-bids { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; } .sm-bids .btn { min-width: 44px; min-height: 44px; } .sm-bids .btn[aria-pressed=true] { background: #f0d596; color: #22303f; }
+.kg-stichmeister #kg-main, .kg-stichmeister #kg-dock { min-width: 0; }
+.kg-stichmeister .sm-lobby { min-width: 0; padding: clamp(14px, 3vw, 32px); background: #223f69; border: 1px solid #c99a40; color: #f6efe0; text-align: center; }
+@media (max-width: 900px) { .kg-stichmeister .sm-world { grid-template-columns: minmax(0, 1fr); gap: 16px; } .sm-ledger { max-width: 480px; justify-self: center; } }
+@media (max-width: 640px) { .sm-play { gap: 14px; } .sm-trick { min-height: 124px; gap: 10px; } .sm-trick .kc, .sm-trump .kc { --w: 54px; } .sm-trick article { max-width: 64px; } .sm-ledger :is(th, td) { padding: 4px 7px; } }

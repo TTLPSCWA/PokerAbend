@@ -1,29 +1,51 @@
 @import url('/games/world-kit.css');
 @import url('/games/backlog.css');
-/* Würfelduell: ruhige dunkle Arena, Angreifer links, Verteidiger rechts, Schaden als gemeinsames Ergebnis in der Mitte */
-.kg-wuerfelduell .kg-main { background: radial-gradient(120% 90% at 50% 15%, #2b3447, #10141d); }
-.wd-stage { --wk-bg: linear-gradient(165deg,#222a3b,#12161f); --wk-edge:#8fa4d055; --wk-accent:#e6a68f; --wk-max:900px; }
-.wd-arena { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:12px; align-items:stretch; }
-.wd-arena.empty { display:grid; place-items:center; min-height:140px; border:1px dashed var(--wk-edge); border-radius:14px; color:var(--wk-muted); }
-.wd-side { display:grid; gap:10px; justify-items:center; align-content:start; padding:14px; border-radius:14px; border:1px solid var(--wk-edge); }
-.wd-side.atk { background:linear-gradient(180deg,#5a2f2a66,#2b161455); border-color:#e6a68f77; }
-.wd-side.def { background:linear-gradient(180deg,#2a4a5a66,#13222b55); border-color:#8fc4e677; }
-.wd-dice { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
-.wd-die { display:grid; justify-items:center; gap:2px; }
-.wd-die small { font-size:13px; height:14px; color:var(--wk-muted); }
-.wd-dice .die { --d:46px; }
-.wd-side.atk .die.wd-on { outline:3px solid #e6a68f; outline-offset:2px; }
-.wd-side.def .die.wd-on { outline:3px solid #8fc4e6; outline-offset:2px; }
-.wd-count { font-size:15px; }
-.wd-clash { display:grid; align-content:center; justify-items:center; gap:4px; min-width:104px; padding:10px; text-align:center; }
-.wd-vs { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--wk-muted); }
-.wd-damage { font:700 34px/1 var(--wk-font); color:#f2b9a3; }
-.wd-clash small { color:var(--wk-muted); font-size:12px; }
-.wd-roster li { display:grid; grid-template-columns:minmax(0,1.4fr) auto auto; gap:8px 14px; align-items:center; }
-.wd-who { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-.wd-hearts { display:inline-flex; flex-wrap:wrap; gap:1px; }
-.wd-hearts i { font-style:normal; font-size:15px; color:#4a5268; }
-.wd-hearts i.on { color:#e87a6a; }
-.wd-roster li.out { opacity:.6; text-decoration:none; }
+/* Würfelduell: Kampfplatz in der Sandarena. Links die rote, rechts die blaue Seite, der Schaden in der Mitte, die Leben auf Steintafeln. */
+.kg-wuerfelduell .kg-main { background-color: #dcb878; }
+.wd-stage { --wk-bg:#e6c78d; --wk-edge:#927f65; --wk-accent:#7d2118; --wk-max:900px; --wk-ink:#33210f; --wk-muted:#4f3a22; border-radius:0; box-shadow:none; }
+body:not([data-theme-world]) .wd-stage { --wk-surface:#f5e4bd; padding:8px 14px 10px; border:36px solid transparent; border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M46 0H134L180 46V134L134 180H46L0 134V46z' fill='%235f5040'/%3E%3Cpath d='M48 4H132L176 48V132L132 176H48L4 132V48z' fill='%23b8a588'/%3E%3Cpath d='M4 132 48 176H132L176 132V48L158 56V124L124 158H56L22 124z' fill='%23927f65'/%3E%3Cpath d='M56 26H124L154 56V124L124 154H56L26 124V56z' fill='%236f5e49'/%3E%3Cpath d='M62 32H124L154 62V124L124 154H62L32 124V62z' fill='%23e6c78d'/%3E%3Cpath d='M48 4 56 26M132 4 124 26M176 48 154 56M176 132 154 124M132 176 124 154M48 176 56 154M4 132 26 124M4 48 26 56M90 4V26M90 154V176M4 90H26M154 90H176' stroke='%235f5040' stroke-width='3'/%3E%3C/svg%3E") 60 / 44px round; background:#e6c78d padding-box; filter:drop-shadow(12px 15px 0 #00000038); }
+.wd-stage .wk-chip { border:0; border-radius:3px; font-size:14px; font-weight:600; }
+.wd-stage .wk-chip.warn { background:#7d2118; color:#fff; }
+.wd-arena { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:stretch; }
+.wd-side { display:grid; gap:10px; justify-items:center; align-content:start; padding:14px 12px 16px; color:#fff; --wk-muted:#fff; }
+.wd-side .wk-label { font-size:15px; font-weight:700; margin:0; }
+.wd-side.atk { background:#a5352c; border-bottom:7px solid #6e1c16; } .wd-side.def { background:#2a5c96; border-bottom:7px solid #173a63; }
+.wd-dice { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+.wd-die { display:grid; justify-items:center; gap:4px; }
+.wd-die small { font-size:15px; height:17px; line-height:1; color:#fff; }
+.wd-dice .die { --d:58px; } .wd-die .die:not(.wd-on) { opacity:.62; }
+.wd-die .die.wd-on { box-shadow:0 0 0 4px #ffd873,4px 6px 0 #0000004d; }
+.wd-platz { width:58px; height:58px; margin-bottom:21px; border-radius:22%; background:#0000003d; box-shadow:inset 5px 6px 0 #0000002e; }
+.wd-zeichen { width:34px; height:34px; }
+.wd-count { font-size:17px; }
+.wd-clash { display:grid; align-content:center; justify-items:center; gap:4px; min-width:112px; padding:10px; text-align:center; }
+.wd-clash p { margin:0; max-width:112px; font-weight:700; }
+.wd-vs { font-size:15px; font-weight:700; color:var(--wk-muted); }
+.wd-damage { font:700 36px/1 var(--wk-font); color:var(--wk-accent); }
+.wd-clash small { color:var(--wk-muted); font-size:14px; }
+.wd-roster { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; }
+.wd-roster li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 12px; align-items:center; border-width:3px; border-radius:2px; }
+body:not([data-theme-world]) .wd-roster li { border-color:#fff6dc #c4a76d #b0935a #fff6dc; } body:not([data-theme-world]) .wd-roster li.me { border-color:#7d2118; }
+.wd-who { display:flex; gap:4px 8px; align-items:center; flex-wrap:wrap; }
+.wd-who .wk-chip { min-height:0; padding:2px 7px; background:#7d2118; color:#fff; }
+.wd-hearts { display:inline-flex; flex-wrap:wrap; gap:1px; grid-column:1/-1; }
+.wd-hearts i { font-style:normal; font-size:17px; line-height:1.1; color:#8a744c66; }
+.wd-hearts i.on { color:#f08a7c; } body:not([data-theme-world]) .wd-hearts i.on { color:#b52d22; }
+.wd-roster li.out { opacity:.7; text-decoration:none; }
 .wd-targets { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px; width:100%; }
-@media (max-width:640px) { .wd-arena { grid-template-columns:1fr; } .wd-clash { grid-auto-flow:column; justify-content:center; gap:12px; padding:4px; } .wd-roster li { grid-template-columns:1fr auto; } .wd-roster li .wd-hearts { grid-column:1/-1; } .wd-dice .die { --d:42px; } }
+@media (max-width:640px) {
+  body:not([data-theme-world]) .wd-stage { padding:0; border-width:22px; border-image-width:28px; filter:drop-shadow(5px 7px 0 #00000038); }
+  .wd-side { padding:8px 4px 10px; gap:6px; } .wd-side .wk-label { font-size:14px; text-align:center; } .wd-dice { gap:5px; } .wd-dice .die { --d:42px; min-width:0; min-height:0; } .wd-platz { width:34px; height:34px; margin-bottom:0; } .wd-zeichen { width:28px; height:28px; }
+  .wd-clash { grid-column:1/-1; grid-row:2; grid-auto-flow:column; justify-content:center; align-items:center; gap:12px; padding:8px 4px; } .wd-clash p { max-width:none; }
+  .wd-arena { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .wd-roster { grid-template-columns:minmax(0,1fr); gap:6px; } .wd-roster li { padding:5px 10px; } .wd-hearts i { font-size:15px; }
+}
+@media (max-height:560px) and (orientation:landscape) {
+  body:not([data-theme-world]) .wd-stage { padding:0; border-width:20px; border-image-width:26px; } .wd-stage .wk-eyebrow { display:none; } .wd-stage .wk-title { font-size:20px; } .wd-stage .wk-chip { min-height:26px; padding:2px 8px; }
+  .wd-side { gap:5px; padding:6px; } .wd-zeichen { display:none; } .wd-dice { gap:6px; } .wd-dice .die { --d:40px; } .wd-platz { width:40px; height:40px; } .wd-clash { min-width:84px; padding:4px; }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  /* Ein Platz je Zeile, die Angriffe nebeneinander: Alle Lebensanzeigen stehen über der Aktionsleiste. */
+  .wd-roster li { grid-template-columns:minmax(0,1fr) auto auto; padding:3px 9px; } .wd-roster .wd-hearts { grid-column:auto; flex-wrap:nowrap; } .wd-roster .wd-hearts i { font-size:13px; } .wd-roster .wk-chip:not(.bad) { display:none; }
+  .wd-targets { grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:6px; } .wd-targets .btn { padding:6px; font-size:14px; white-space:normal; }
+}

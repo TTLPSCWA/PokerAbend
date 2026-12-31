@@ -18,6 +18,7 @@
 .zz-target { display:grid; grid-template-columns:auto auto; gap:2px 6px; }
 .zz-target .cp-bar { grid-column:1/-1; display:block; }
 .zz-world { display:grid; gap:6px; }
+.zz-probe { display:flex; gap:4px; }.zz-probe i { display:grid; place-items:center; width:34px; height:30px; border-radius:6px; font:700 13px/1 sans-serif; box-shadow:inset 0 -3px 0 #0003; }
 .solo-2048 .cp-level small { display:none; }
 @media(max-width:600px) { .solo-2048 .cp-chapters b { font-size:14px; }.solo-2048 .cp-chapters button { padding-inline:8px; } }
 .zz-plan { height:52px; max-width:90%; }

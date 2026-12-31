@@ -55,3 +55,23 @@ body.marks .vg-dot .cm { display: block; }
 @media (min-width: 340px) and (min-height: 561px) {
   #kg .vg-stage .vg-board { min-width: min(100%, calc(7 * 44px + 6 * 3px + 12px)); }
 }
+
+/* Farbchip „Du“ in der eigenen Steinfarbe statt mit weißem Punkt */
+.vg-stage .wk-chip:is(.vg-ich-0, .vg-ich-1)::before { content: ''; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; background: #d8372f; border: 2px solid #8f1d17; }
+.vg-stage .wk-chip.vg-ich-1::before { background: #f2c200; border-color: #8a6d00; }
+/* Ohne gewählte Themenwelt: Der Steckrahmen steht auf dem Birkentisch, durch die leeren Löcher ist die helle Wand zu sehen. */
+body:not([data-theme-world]) #kg .vg-stage { --wk-bg: none; --wk-ink:#1c2b45; --wk-muted:#44546f; --wk-edge:#8b9bb8; --wk-surface:#ffffff; --wk-accent:#1c4a96; border-color: transparent; box-shadow: none; padding-top: 4px; }
+body:not([data-theme-world]) .vg-stage > .wk-head { box-sizing: border-box; justify-self: center; max-width: 100%; min-width: min(100%, 540px, calc(var(--board-space, 60vh) * 7 / 6)); padding: 7px 14px; background: #fffdf7; border-left: 8px solid #d8372f; box-shadow: 5px 7px 0 #00000026; }
+body:not([data-theme-world]) .vg-stage .wk-chip { border-radius: 4px; }
+body:not([data-theme-world]) .vg-board { border-radius: 12px 12px 4px 4px; background: #2159b8; box-shadow: inset 5px 5px 0 #4f86dc, inset -5px -5px 0 #15408a, 12px 10px 0 #0000002b; overflow: visible; }
+body:not([data-theme-world]) .vg-cell { background: #efe3ca; box-shadow: inset 4px 5px 0 #15408a; }
+body:not([data-theme-world]) .vg-disc { box-shadow: inset 0 -4px 0 #00000030, inset 0 0 0 5px #0000, 0 0 0 1px #0000004d; } body:not([data-theme-world]) .vg-disc.vg-0 { background: #d8372f; } body:not([data-theme-world]) .vg-disc.vg-1 { background: #f0bb1c; }
+body:not([data-theme-world]) .vg-disc::before { content: ''; position: absolute; inset: 14%; border-radius: 50%; border: 2px solid #0000002e; }
+body:not([data-theme-world]) .vg-disc.ghost { box-shadow: 0 0 0 1px #0000004d; }
+body:not([data-theme-world]) .vg-disc.win { box-shadow: 0 0 0 4px #fff, 0 0 0 6px #1c2b45; }
+body:not([data-theme-world]) .vg-foot { position: relative; width: min(100%, 540px, calc(var(--board-space, 60vh) * 7 / 6)); height: 24px; border-radius: 0; background: none; box-shadow: none; }
+body:not([data-theme-world]) .vg-foot::before, body:not([data-theme-world]) .vg-foot::after { content: ''; position: absolute; top: 0; left: 3%; width: 116px; height: 100%; clip-path: polygon(24% 0, 76% 0, 100% 74%, 100% 100%, 0 100%, 0 74%); background: linear-gradient(#15408a 0 5px, #2159b8 5px 18px, #15408a 18px); }
+body:not([data-theme-world]) .vg-foot::after { left: auto; right: 3%; }
+body:not([data-theme-world]) .vg-banner { justify-self: center; border-radius: 4px; background: #1c4a96; color: #fff; }
+@media (max-width: 640px) { body:not([data-theme-world]) .vg-stage > .wk-head { justify-self: stretch; min-width: 0; } body:not([data-theme-world]) .vg-foot::before, body:not([data-theme-world]) .vg-foot::after { width: 84px; } }
+@media (max-height: 560px) { body:not([data-theme-world]) .vg-foot { display: none; } }

@@ -1,11 +1,17 @@
-/* EXP-038 Kritzelpost: Poststempel, Eulen-Briefmarke, „Zugestellt!“. Bewegung nur über transform/opacity. */
+/* EXP-038 Kritzelpost: Poststempel, Eulen-Briefmarke, Weg der Kette, „Zugestellt!“. Bewegung nur über transform/opacity. */
 /* Poststempel mit der Schrittnummer auf dem Umschlag. */
-.kg-kritzelpost .pk-q[data-xp-mark]::after{content:attr(data-xp-mark);position:absolute;left:10px;top:-14px;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:2px solid #8a2f3a;box-shadow:inset 0 0 0 3px #f3e7cc,inset 0 0 0 4px #8a2f3a;background:#f3e7cc;color:#8a2f3a;font:800 11px/1 monospace;letter-spacing:.02em;transform:rotate(-12deg)}
-.kg-kritzelpost .pk-q[data-xp-mark]{padding-left:64px}
+.kg-kritzelpost .pk-q[data-xp-mark]::after{content:attr(data-xp-mark);position:absolute;left:26px;top:20px;display:grid;place-items:center;width:78px;height:78px;border-radius:50%;border:3px solid #7a1f2b;box-shadow:inset 0 0 0 4px #c3d7dd,inset 0 0 0 6px #7a1f2b;color:#7a1f2b;font:800 17px/1 monospace;transform:rotate(-12deg)}
+.kg-kritzelpost .pk-table:has(.draw-editor,.draw-picture,.draw-chains) .pk-q[data-xp-mark]::after{left:12px;top:12px;width:58px;height:58px;font-size:14px}
+/* Weg der Kette: ein kleiner Umschlag je Schritt, erledigte sind gestempelt, der aktuelle liegt höher. */
+.xp-kp-weg{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:10px}
+.xp-kp-weg i{width:34px;height:23px;background:linear-gradient(to bottom left,#0000 47%,#6e8792 47% 53%,#0000 53%) 0 0/50% 13px no-repeat,linear-gradient(to bottom right,#0000 47%,#6e8792 47% 53%,#0000 53%) 100% 0/50% 13px no-repeat,#e8f1f4;box-shadow:0 0 0 2px #6e8792}
+.xp-kp-weg i.xp-done{background:radial-gradient(circle at 26px 8px,#7a1f2b 0 4px,#0000 5px),#f3e7cc}
+.xp-kp-weg i.xp-now{transform:translateY(-5px) scale(1.15);background-color:#fffdf6;box-shadow:0 0 0 3px #7a1f2b,3px 6px 0 #00000040}
+.pk-table:has(.draw-editor,.draw-picture,.draw-chains) .xp-kp-weg{display:none}
 /* Jeder Beitrag trägt eine Briefmarke mit eigener Eule. */
 .kg-kritzelpost .draw-chains li>b{display:inline-flex;align-items:center;gap:8px}
-.kg-kritzelpost .draw-chains li>b::before{content:'';width:26px;height:30px;flex:none;border:2px dotted #f3e7cc;border-radius:2px;background:#8a2f3a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3e7cc' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4l3 3h6l3-3v10a6 6 0 0 1-12 0z'/%3E%3Ccircle cx='9.500' cy='11' r='1.800'/%3E%3Ccircle cx='14.500' cy='11' r='1.800'/%3E%3Cpath d='M11 14.500l1 1.500 1-1.500M9 20v2m6-2v2'/%3E%3C/svg%3E") center/20px no-repeat}
+.kg-kritzelpost .draw-chains li>b::before{content:'';width:30px;height:36px;flex:none;border:3px dotted #f3e7cc;background:#8a2f3a var(--eule) center/22px no-repeat}
 /* Zugestellt: Kette mit Stempel. */
-.kg-kritzelpost .draw-chains details.xp-delivered{border-left-color:#3d8a5a}
-.xp-kp-delivered{display:inline-block;margin-left:10px;padding:2px 9px;border:2px solid #3d8a5a;border-radius:4px;color:#8fd4a6;font:800 12px/1.2 monospace;letter-spacing:.08em;text-transform:uppercase;transform:rotate(-4deg)}
-.xp-plaque.xp-kp-stamp>b{margin-top:20px;padding:6px 16px;border:3px double #2f7a4c;border-radius:6px;background:#f3e7cce6;color:#2f7a4c;font:900 17px/1.1 Georgia,serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;transform:rotate(-8deg);box-shadow:none}
+.kg-kritzelpost .draw-chains details.xp-delivered{box-shadow:inset 12px 0 0 #2f7a4c,8px 11px 0 #0000004d}
+.xp-kp-delivered{display:inline-block;margin-left:10px;padding:2px 9px;border:3px solid #226039;color:#226039;font:800 14px/1.2 monospace;transform:rotate(-4deg)}
+.xp-plaque.xp-kp-stamp>b{margin-top:20px;padding:6px 16px;border:3px double #226039;border-radius:4px;background:#f3e7cc;color:#226039;font:900 19px/1.1 Georgia,serif;white-space:nowrap;transform:rotate(-8deg);box-shadow:none}

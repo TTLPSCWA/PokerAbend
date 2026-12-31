@@ -50,7 +50,7 @@ export function createView({tx}){
   function boardHTML(s){
     const wrong=new Set(s.showErrors||s.values.every(Boolean)?engine.marked(s):[]),same=s.values[s.selected],t=s.tip;
     return `<div class="sdk-grid" role="grid" aria-label="Sudoku" ${s.paused?'inert':''}>${s.values.map((v,i)=>{
-      const notes=!v&&s.notes[i]?digits(s.notes[i]):[],classes=['sdk-cell',s.givens[i]&&'given',engine.peers(i,s.selected)&&'peer',v&&v===same&&'same',wrong.has(i)&&'wrong',tipClass(i,t),i%9%3===2&&i%9<8&&'box-right',Math.floor(i/9)%3===2&&i<72&&'box-bottom'].filter(Boolean).join(' ');
+      const notes=!v&&s.notes[i]?digits(s.notes[i]):[],classes=['sdk-cell',s.givens[i]&&'given',engine.peers(i,s.selected)&&'peer',v&&v===same&&'same',wrong.has(i)&&'wrong',tipClass(i,t)].filter(Boolean).join(' ');
       return `<button type="button" role="gridcell" data-cell="${i}" tabindex="${s.selected===i?0:-1}" aria-selected="${s.selected===i}" aria-label="${cell(i)}: ${v||tx('leer','empty')}${s.givens[i]?`, ${tx('Vorgabe','given')}`:''}${wrong.has(i)?`, ${tx('Fehler','error')}`:''}${notes.length?`, ${tx('Notizen','notes')}: ${notes.join(', ')}`:''}" class="${classes}">${v||notesHTML(s,i,t)}</button>`;}).join('')}</div>`;
   }
   function toolsHTML(s,locked,button){
@@ -63,7 +63,7 @@ export function createView({tx}){
   const fromLevel=(l)=>{const givens=[...l.givens].map(Number);return {givens,solution:engine.solve(givens).solution,difficulty:l.difficulty};};
   const challenge=(key,day)=>key[0]==='w'?'master':WEEKDAYS[day];
   return {
-    engine,chapters,tipText,boardHTML,toolsHTML,title:'Sudoku',
+    engine,chapters,tipText,boardHTML,toolsHTML,title:'Sudoku',fit:true,
     rules:tx('Fülle jede Zeile, Spalte und jeden 3×3-Block mit den Zahlen 1 bis 9. Jede Aufgabe hat genau eine Lösung und lässt sich ohne Raten lösen. Pfeiltasten bewegen die Auswahl, 1–9 trägt ein, Rücktaste löscht, N schaltet Notizen um, H fragt nach einem Denkanstoß. Die Stufe richtet sich nach dem schwersten Verfahren, das du brauchst.','Fill each row, column and 3×3 box with digits 1 to 9. Every puzzle has exactly one solution and never needs guessing. Arrow keys move the selection, 1–9 enters a digit, Backspace clears it, N toggles notes, H asks for a nudge. The level reflects the hardest technique you need.'),
     label:(s)=>{const l=LEVELS.find((x)=>x.id===s.level),name=NAMES[s.difficulty];return l?`${name} · ${tx('Level','Level')} ${l.number}`:s.level?`${s.level[0]==='w'?tx('Wochenrätsel','Weekly puzzle'):tx('Tagesrätsel','Daily puzzle')} · ${name}`:s.rated?name:`${name} (${tx('alte Einstufung','old rating')})`;},
     metric:(s)=>`<span>${s.values.filter(Boolean).length}/81</span>`,

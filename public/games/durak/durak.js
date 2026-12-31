@@ -48,11 +48,11 @@
         return I18n.html`<div class="du-pair">
           <button type="button" class="du-atk" ${myDef && !p.d && sel ? `data-g="hit" data-i="${i}"` : 'disabled'} aria-label="Angriffskarte ${i + 1}">${frenchCard(p.a, { cls: canHit ? 'can' : '', attrs: 'tabindex="-1" disabled' })}</button>
           ${p.d ? `<span class="du-def">${frenchCard(p.d, { attrs: 'disabled tabindex="-1"' })}</span>` : ''}</div>`;
-      }).join('');
-      const trump = I18n.html`<div class="du-deck"><span class="du-trump-card">${g.trumpCard ? frenchCard(g.trumpCard, { cls: 'sideways', attrs: 'disabled tabindex="-1"' }) : ''}</span><span class="du-stack">${g.deck ? fanHTML(2) : ''}</span>
-        <small>Trumpf <b class="du-trump">${SIGN[g.trump]} ${suitName(g.trump)}</b> · Stapel ${g.deck} · abgelegt ${g.discard}</small></div>`;
-      const roles = I18n.html`<div class="kg-chips"><div class="kg-chip">${nameOf(S, g.attacker)} greift ${nameOf(S, g.defender)} an${g.taking ? tx(' – wird aufgenommen', ' – picking up') : ''}</div></div>`;
-      return I18n.html`<div class="kg-table du-wrap">${trump}<div class="du-table" role="group" aria-label="Tisch">${pairs || I18n.html('<p class="hint">Noch keine Angriffskarte</p>')}</div>${roles}</div>`;
+      }).join('') + '<div class="du-pair free" aria-hidden="true"></div>'.repeat(Math.max(0, 6 - g.table.length));
+      const trump = I18n.html`<div class="du-deck"><span class="du-pile"><span class="du-trump-card">${g.trumpCard ? frenchCard(g.trumpCard, { cls: 'sideways', attrs: 'disabled tabindex="-1"' }) : ''}</span><span class="du-stack" aria-hidden="true">${'<span class="kc kc-back"></span>'.repeat(Math.min(3, Math.max(0, g.deck - 1)))}</span></span>
+        <small>${tx('Trumpf', 'Trump')} <b class="du-trump">${SIGN[g.trump]} ${suitName(g.trump)}</b> ${tx(`Stapel ${g.deck} · abgelegt ${g.discard}`, `Deck ${g.deck} · discarded ${g.discard}`)}</small></div>`;
+      const roles = I18n.html`<h2 class="du-title">${nameOf(S, g.attacker)} greift ${nameOf(S, g.defender)} an${g.taking ? tx(' – wird aufgenommen', ' – picking up') : ''}</h2>`;
+      return I18n.html`<div class="kg-table du-wrap">${roles}<div class="du-duel">${trump}<div class="du-cloth"><p class="du-legend"><b class="atk">${tx('Angriff', 'Attack')}</b>${g.table.length ? '' : I18n.html('<span>Noch keine Angriffskarte</span>')}<b class="def">${tx('Abwehr', 'Defence')}</b></p><div class="du-table" role="group" aria-label="Tisch">${pairs}</div></div></div></div>`;
     },
     dock(S, myTurn) {
       const g = S.g;

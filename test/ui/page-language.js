@@ -34,7 +34,7 @@ export const read = (page, scope) => page.evaluate((scope) => {
   const found = new Map(), shown = (el) => el.getClientRects().length > 0 && !el.closest('.language-choice, [data-language], .xp-layer, script, style, template, [lang=de]:not(html)');
   const see = (value, el) => { const text = (value || '').replaceAll('\u00ad', '').replace(/\s+/g, ' ').trim(); if (/\p{L}{3}/u.test(text) && !found.has(text)) found.set(text, (el.closest('[id], [class]')?.id || el.closest('[class]')?.getAttribute('class') || el.tagName).slice(0, 40)); };
   for (const root of document.querySelectorAll(scope)) {
-    for (const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); walker.nextNode();) { const el = walker.currentNode.parentElement; if (shown(el.closest('option') ? el.closest('select') : el)) see(walker.currentNode.textContent, el); }
+    for (const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); walker.nextNode();) { const el = walker.currentNode.parentElement; if (shown(el.closest('option') ? el.closest('select') : el)) see((el.querySelector(':scope > .mo-br') ? el : walker.currentNode).textContent, el); } // .mo-br: Trennstelle mitten im Straßennamen
     for (const name of ['aria-label', 'title', 'placeholder', 'alt', 'aria-valuetext', 'aria-description']) for (const el of root.querySelectorAll(`[${name}]`)) if (shown(el)) see(el.getAttribute(name), el);
   }
   return [...found];

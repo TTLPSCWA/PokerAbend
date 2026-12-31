@@ -13,7 +13,8 @@ test('Scrabble: private racks, tap/drag drafts, server preview, recall, pause/re
     return peer;
   }
   try{const b=await add('Ben',true),w=await add('Watcher',false);await takeShot(page,info,'lobby',{...EVIDENCE,projectLast:true});await emit(page,'settings',{turnTime:0,challengeTime:60,voteTime:60});await emit(page,'start');await expect(page.locator('.sc-board')).toBeVisible();
-    // The replacement board retains its scroll immediately after zoom renders it.
+    // Bei 100 % ist das ganze Brett sichtbar. Erst vergrößert rollt es, und dann bleibt die Rollposition beim nächsten Zoom erhalten.
+    for (let i = 0; i < 2; i++) await page.locator('[data-g=sc-in]').click();
     const scroll = await page.evaluate(() => {
       const board = document.querySelector('.sc-scroll');
       board.scrollLeft = 100;
@@ -25,7 +26,7 @@ test('Scrabble: private racks, tap/drag drafts, server preview, recall, pause/re
     });
     expect(scroll.before.some((position) => position > 0)).toBe(true);
     expect(scroll.after).toEqual(scroll.before);
-    await page.locator('[data-g=sc-out]').click();
+    for (let i = 0; i < 3; i++) await page.locator('[data-g=sc-out]').click();
     const rack=await page.evaluate(()=>lastState.g.rack),foreign=await b.evaluate(()=>lastState.g.rack);for(const t of rack)expect(await w.evaluate(({id})=>JSON.stringify(lastState).includes(JSON.stringify(id)),t)).toBe(false);for(const t of foreign)expect(await page.evaluate(({id})=>JSON.stringify(lastState).includes(JSON.stringify(id)),t)).toBe(false);expect(await w.evaluate(()=>lastState.g.rack)).toBe(null);
     const lay=async()=>{for(let n=0;n<2;n++){const t=page.locator(`[data-g=sc-tile][data-id="${rack[n].id}"]`),square=page.locator(`[data-g=sc-square][data-pos="${112+n}"]`);if(n===0&&info.project.name==='desktop')await t.dragTo(square);else{await t.click();await square.click();}}await page.locator('[data-g=sc-preview]').click();await expect(page.locator('[data-g=sc-confirm]')).toBeEnabled();};
     await lay();await expect(page.locator('.sc-square.sc-draft')).toHaveCount(2);await page.locator('[data-g=sc-recall]').click();await expect(page.locator('.sc-square.sc-draft')).toHaveCount(0);await lay();await emit(page,'gamePause',{paused:true});await expect(page.locator('[data-g=sc-confirm]')).toBeDisabled();await emit(page,'gamePause',{paused:false});await page.evaluate(()=>{socket.disconnect();socket.connect();});await expect(page.locator('[data-g=sc-confirm]')).toBeEnabled();await expect(page.locator('.sc-square.sc-draft')).toHaveCount(2);await takeShot(page,info,'draft',{...EVIDENCE,projectLast:true});

@@ -240,7 +240,7 @@ button:disabled { cursor: default; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 12px var(--s-4); border-bottom: 1px solid var(--line); }
 .panel-head h2 { margin: 0; font-size: var(--fs-value); }
 .panel-body { overflow-y: auto; padding: var(--s-4) var(--s-4) var(--s-5); display: grid; gap: var(--s-4); align-content: start; }
-.panel h3 { margin: 4px 0 0; font-size: var(--fs-label); color: var(--text-2); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.panel h3 { margin: 4px 0 0; font-size: var(--fs-label); color: var(--text-2); font-weight: 700; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: var(--r-m); background: #0F1A17; border: 1px solid var(--line); }
 .seg button { min-height: 38px; border: 0; border-radius: var(--r-s); background: none; color: var(--text-2); font-weight: 600; }
 .seg button[aria-selected='true'] { background: var(--panel-2); color: var(--text); box-shadow: inset 0 -2px 0 var(--gold); }
@@ -361,7 +361,7 @@ details.lg > summary { display: flex; align-items: baseline; gap: 8px; cursor: p
 details.lg > summary::-webkit-details-marker { display: none; }
 details.lg > summary::before { content: '▸'; color: var(--text-2); width: 10px; flex: none; }
 details.lg[open] > summary::before { content: '▾'; }
-details.lg > summary b { font-size: var(--fs-label); text-transform: uppercase; letter-spacing: .05em; color: var(--text); white-space: nowrap; }
+details.lg > summary b { font-size: var(--fs-label); color: var(--text); white-space: nowrap; }
 details.lg > summary small { color: var(--text-2); font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lg-n { margin-left: auto; font-size: 11px; color: var(--text-2); background: var(--panel-2); border-radius: 999px; padding: 1px 7px; }
 details.lg .log { margin: 4px 0 4px 18px; }
@@ -385,7 +385,7 @@ details.lg .log { margin: 4px 0 4px 18px; }
 .kp-av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--panel-2); font-size: 18px; }
 .kp-txt { display: grid; line-height: 1.25; }
 .kp-txt b { font-size: 14px; white-space: nowrap; }
-.kp-txt small { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+.kp-txt small { font-size: 14px; line-height: 15px; color: var(--text-2); white-space: nowrap; }
 .kp-txt em { font-style: normal; color: var(--gold-text); font-weight: 700; }
 .kp-watch { background: none; border-style: dashed; padding: 5px 14px; }
 .kg-call { color: var(--gold-text); }
@@ -476,17 +476,25 @@ body.kg-myturn .kg-dock { box-shadow: inset 0 3px 0 var(--gold); }
 .kg-hand.overlap > :last-child { margin-right: auto; }
 .kg-hand.overlap > * + * { margin-left: var(--ov, 0); }
 .kg-hand.overlap > .kc { box-shadow: -3px 0 6px rgba(0,0,0,.35); }
+/* Am Handy liegen mittlere Hände in zwei Reihen statt eng übereinander: Jede Karte ist ganz zu sehen und gut zu treffen. */
+@media (max-width: 640px) and (orientation: portrait) {
+  :is(.kg-mogeln, .kg-praesident, .kg-sechs-nimmt) .kg-hand.overlap:not(:has(> :nth-child(18))) { flex-wrap: wrap; justify-content: center; gap: 6px 5px; overflow: visible; padding: 10px 4px 0; }
+  :is(.kg-mogeln, .kg-praesident, .kg-sechs-nimmt) .kg-hand.overlap:not(:has(> :nth-child(18))) > * { margin-inline: 0; }
+}
 .kg-hand.overlap > .kc.peek { z-index: 2; transform: translateY(-16px) scale(1.25); }
 /* Ziehen auf die Ablage */
 .drop-ok { outline: 2px dashed rgba(255,255,255,.45); outline-offset: 4px; border-radius: 12px; }
 .drag-over { outline: 3px solid var(--gold); }
 [draggable='true'] { cursor: grab; }
 
+/* Auf sehr schmalen Geräten bleibt der Platz einzeilig und die Leiste scrollt, sonst fehlt dem Brett die Höhe. */
+@media (min-width: 360px) and (max-width: 640px) and (orientation: portrait) { .kg-players .kp { max-width: calc(100vw - 104px); } }
+
 /* Rundenende: großes Ergebnisfenster über dem Tisch */
 .kg-over { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: 16px; background: rgba(4,9,8,.55); }
 .kg-over-card { width: min(100%, 540px); max-height: 100%; overflow: auto; display: grid; gap: 12px; padding: 22px; border-radius: var(--r-l);
   background: var(--panel); border: 1px solid var(--gold); box-shadow: var(--shadow-2); animation: over-in .25s ease-out; }
-.kg-over-kicker { color: var(--gold-text); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; font-size: 12px; }
+.kg-over-kicker { color: var(--gold-text); font-weight: 700; font-size: 12px; }
 .kg-over h2 { margin: 0; font-size: 22px; line-height: 1.3; }
 .kg-over tr.won td { font-weight: 700; color: var(--gold-text); }
 .kg-over td small { color: var(--text-2); font-weight: 400; }
@@ -534,6 +542,17 @@ body:not(.marks) .btn .cm { display: none; }
   .kg-players { padding: 6px 8px; }
   .kg-dock { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
   .kp-txt small { white-space: normal; }
+  /* Mit Meldungen immer zwei ganze Plätze zeigen. Beim Wischen rastet die Leiste
+     am Platz ein, damit rechts unter dem Hilfe-Knopf kein halber Satz endet. */
+  .kg-players:has(.kp-act) { scroll-snap-type: x mandatory; scroll-padding-inline: 8px; }
+  #kg .kg-players:has(.kp-act) .kp {
+    min-width: 0; flex: 0 0 calc(50% - 4px); align-items: flex-start; gap: 5px; padding: 4px 5px; border-radius: 9px;
+    scroll-snap-align: start;
+  }
+  .kg-players:has(.kp-act) .kp-av { flex: 0 0 24px; width: 24px; height: 24px; font-size: 15px; }
+  .kg-players:has(.kp-act) .kp-txt { min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+  .kg-players:has(.kp-act) .kp-txt b, .kp-act { white-space: normal; }
+  .kg-players:has(.kp-act) .kp-act { max-width: none; margin-left: -29px; font-size: 13px; line-height: 1.2; padding: 1px 4px; border-radius: 3px; } /* beginnt unter dem Bild: meist reichen dann zwei Zeilen */
 }
 
 /* Regel-Schalter im Host-Menü der Rundenspiele */
@@ -575,7 +594,7 @@ body:not(.marks) .btn .cm { display: none; }
 .help-dlg { width: min(480px, calc(100vw - 24px)); }
 .help-body { padding: var(--s-5); display: grid; gap: var(--s-3); }
 .help-body h2 { margin: 0; font-size: 20px; }
-.help-body h3 { margin: 4px 0 0; font-size: var(--fs-label); color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; }
+.help-body h3 { margin: 4px 0 0; font-size: var(--fs-label); color: var(--text-2); }
 .help-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .help-list.house li::marker { color: var(--gold-text); }
 
@@ -601,7 +620,7 @@ body:not(.marks) .btn .cm { display: none; }
 
 /* ---------- Erste Schritte (beim ersten Spiel einer Art) ---------- */
 .intro-dlg { width: min(460px, calc(100vw - 24px)); }
-.intro-step { color: var(--gold-text); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.intro-step { color: var(--gold-text); font-size: 12px; font-weight: 700; }
 .intro-text { margin: 0; font-size: 17px; line-height: 1.5; }
 .intro-dots { display: flex; gap: 6px; }
 .intro-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }

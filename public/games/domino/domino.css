@@ -1,37 +1,47 @@
 @import url('/games/world-kit.css');
 /* Domino: Kette aus Steinen mit Augen, Hand unten */
-.kg-domino .kg-main { background: radial-gradient(120% 90% at 50% 25%, #22443A, #0C1C17); }
+.kg-domino .kg-main { background: #b23b2a; }
 .dn-wrap { display: grid; justify-items: center; gap: 14px; width: 100%; }
 .dn-chain { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-width: 100%; padding: 8px; border-radius: var(--r-m); background: rgba(0,0,0,.22); min-width: min(100%, 280px); }
-.dn-tile { display: inline-flex; align-items: center; background: #F7F3E8; border-radius: 6px; padding: 3px; box-shadow: 0 2px 4px rgba(0,0,0,.45); border: 0; }
-.dn-tile.double { transform: rotate(0); }
-.dn-half { display: inline-grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 28px; height: 28px; padding: 3px; }
+/* Stein mit Unterkante und Messingstift in der Mitte */
+.dn-tile { position: relative; display: inline-flex; align-items: center; background: #F7F0DC; border-radius: 6px; padding: 3px; box-shadow: 0 4px 0 #c0b18a, 5px 9px 0 #0000003d; border: 0; }
+.dn-chain .dn-tile { flex: none; }
+.dn-half { display: inline-grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: var(--dn, 28px); height: var(--dn, 28px); padding: 3px; }
 .dn-half i { width: 70%; height: 70%; margin: auto; border-radius: 50%; }
 .dn-half i.on { background: #1A1A1A; }
-.dn-bar { width: 2px; align-self: stretch; background: #8A8470; margin: 2px 0; }
+.dn-bar { position: relative; width: 2px; align-self: stretch; background: #8A8470; margin: 2px 0; }
+.dn-bar::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #c08f34; }
 .dn-hand .dn-tile { cursor: default; opacity: .6; }
-.dn-hand .dn-tile.can { cursor: pointer; opacity: 1; outline: 2px solid rgba(240, 195, 90, .7); }
+.dn-hand .dn-tile.can { cursor: pointer; opacity: 1; outline: 3px solid #f0c35a; }
 .dn-hand .dn-tile.sel { outline: 3px solid var(--gold); transform: translateY(-6px); }
 .dn-hand .dn-tile .dn-half { width: 30px; height: 30px; }
-@media (max-width: 640px) { .dn-half { width: 22px; height: 22px; padding: 2px; } .dn-hand .dn-tile .dn-half { width: 26px; height: 26px; } }
+@media (max-width: 640px) { .dn-half { padding: 2px; } }
 /* Hand umbrechen statt überlappen: jeder Stein muss lesbar bleiben */
 .kg-domino .kg-hand.overlap { flex-wrap: wrap; justify-content: center; overflow: visible; padding: 8px 6px 0; gap: 6px; }
 .kg-domino .kg-hand.overlap > * + * { margin-left: 0; }
-.kg-domino .kg-hand.overlap > .dn-tile { box-shadow: 0 2px 4px rgba(0,0,0,.45); }
-@media (max-width: 640px) { .dn-hand .dn-tile .dn-half { width: 22px; height: 22px; } }
+.kg-domino .kg-hand.overlap > .dn-tile { box-shadow: 0 4px 0 #c0b18a; }
+/* Am Handy passen sieben Steine in eine Reihe. */
+@media (max-width: 640px) { .kg-domino .kg-hand.overlap { gap: 8px 4px; padding: 8px 2px 4px; } .dn-hand .dn-tile { padding: 2px; } .dn-hand .dn-tile .dn-half { width: 21px; height: 21px; } }
 
-/* Spielwelt: Elfenbein-Dominotisch auf dunklem Textil, Kette im eigenen Band, Vorrat getrennt */
-.dn-stage { --wk-bg: repeating-linear-gradient(45deg, #1d2634 0 6px, #1a2230 6px 12px); --wk-edge:#e8dcc066; --wk-accent:#e8d9b0; --wk-max:980px; }
+/* Spielwelt: Die Kette liegt direkt auf der roten Tischplatte im Café, der Kopf ist der Bestellzettel darüber. */
+.dn-stage { --wk-bg: none; --wk-ink:#2e2620; --wk-muted:#5f5245; --wk-edge:#a8977c; --wk-surface:#fffdf6; --wk-accent:#1f5c50; --wk-max:980px; justify-items: center; border-color: transparent; box-shadow: none; gap: 30px; }
+.dn-stage > .wk-head { box-sizing: border-box; max-width: 100%; padding: 12px 20px 14px; background: #f4efe2; border-block: 5px solid #2f6f63; box-shadow: 8px 10px 0 #00000033; }
+.dn-stage .wk-chip { border-radius: 4px; }
 .dn-board { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; }
-.dn-band { overflow-x: auto; padding: 6px; border-radius: 12px; background: #0000003d; border: 1px solid #ffffff1f; }
-.dn-stage .dn-chain { background: none; padding: 6px; min-width: 0; align-items: center; justify-content: center; }
-.dn-cap { display: inline-grid; justify-items: center; min-width: 44px; padding: 4px 6px; border-radius: 8px; border: 2px dashed #f0c35a; color: #f6e7b8; }
-.dn-cap b { font-size: 18px; line-height: 1; } .dn-cap small { font-size: 11px; }
+.dn-band { overflow-x: auto; padding: 6px; }
+.dn-stage .dn-chain { --dn: 40px; background: none; padding: 6px 10px 14px 6px; gap: 10px 4px; min-width: 0; align-items: center; justify-content: center; }
+.dn-stage .dn-chain:not(:has(> :nth-child(7))) { --dn: 54px; }
+.dn-stage .dn-chain .hint { color: #fff3e0; }
+.dn-cap { display: inline-grid; justify-items: center; min-width: 44px; padding: 4px 6px; border-radius: 3px; background: #7d2519; color: #ffeccb; }
+.dn-cap b { font-size: 20px; line-height: 1.1; } .dn-cap small { font-size: 13px; }
 .dn-stage .dn-tile.double { flex-direction: column; margin-inline: 4px; }
 .dn-stage .dn-tile.double .dn-bar { width: auto; height: 2px; align-self: stretch; margin: 0 2px; }
-.dn-stock { display: grid; justify-items: center; gap: 2px; position: relative; padding: 8px 10px; color: #f2ead6; }
-.dn-stock i { position: absolute; top: 4px; left: 8px; width: 34px; height: 54px; border-radius: 5px; background: #2b3a52; border: 2px solid #e8dcc0; }
-.dn-stock i:nth-child(2) { transform: translate(3px, -2px); } .dn-stock i:nth-child(3) { transform: translate(6px, -4px); }
-.dn-stock b { position: relative; z-index: 1; margin: 18px 0 0 6px; font-size: 20px; text-shadow: 0 1px 3px #000; } .dn-stock small { margin-top: 28px; }
+/* Verdeckter Vorrat als Stapel. Ist er leer, bleibt nur der Platz auf dem Tisch zu sehen. */
+.dn-stock { display: grid; justify-items: center; position: relative; min-width: 76px; padding: 0 8px 4px; color: #fff3e0; }
+.dn-stock i { position: absolute; top: 0; left: calc(50% - 26px); width: 48px; height: 84px; border-radius: 7px; background: #f4ead0; box-shadow: 0 4px 0 #c0b18a, 5px 9px 0 #0000003d, inset 0 0 0 5px #f4ead0, inset 0 0 0 7px #c9b98f; }
+.dn-stock i:nth-child(2) { transform: translate(4px, -5px); } .dn-stock i:nth-child(3) { transform: translate(8px, -10px); }
+.dn-stock b { position: relative; z-index: 1; display: grid; place-items: center; min-width: 36px; height: 36px; margin: 20px 0 0 12px; border-radius: 50%; background: #1f5c50; color: #fff; font-size: 18px; } .dn-stock small { margin-top: 40px; font-size: 14px; color: #fff; }
+.dn-stock.leer i { display: none; } .dn-stock.leer::before { content: ''; position: absolute; top: 0; left: calc(50% - 26px); width: 52px; height: 86px; border-radius: 7px; background: #8f2c1f; box-shadow: inset 4px 5px 0 #7d2519; } .dn-stock.leer b { margin-left: 0; background: none; }
 .dn-hand .dn-tile { min-height: 44px; }
-@media (max-width: 640px) { .dn-board { grid-template-columns: minmax(0, 1fr); } .dn-stock { grid-auto-flow: column; justify-content: center; padding: 4px; } .dn-stock i { display: none; } .dn-stock b, .dn-stock small { margin: 0; } .dn-band { white-space: nowrap; } .dn-stage .dn-chain { flex-wrap: nowrap; justify-content: flex-start; width: max-content; } }
+@media (max-width: 640px) { .dn-board { grid-template-columns: minmax(0, 1fr); } .dn-stock { grid-auto-flow: column; justify-content: center; padding: 4px; } .dn-stage { gap: 18px; } .dn-stage .dn-chain { --dn: 26px; } .dn-stock { gap: 8px; align-items: center; } .dn-stock i, .dn-stock.leer::before { display: none; } .dn-stock b, .dn-stock small, .dn-stock.leer b { margin: 0; } .dn-stock.leer b { background: #7d2519; } }
+@media (max-width: 640px) { .dn-stage .dn-chain:not(:has(> :nth-child(7))) { --dn: 36px; } }

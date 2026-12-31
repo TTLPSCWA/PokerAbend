@@ -1,7 +1,6 @@
-@import url('/games/world-kit.css');
+@import url('/games/brett-kit.css');
 /* Reversi: grünes Brett, schwarze und weiße Steine */
 .kg-reversi .kg-main { background: radial-gradient(120% 90% at 50% 25%, #1F5A3A, #0C2A1B); }
-.rv-wrap { display: grid; justify-items: center; width: 100%; }
 .rv-board { display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); width: min(100%, 520px, 70vh); aspect-ratio: 1; gap: 2px; padding: 6px; border-radius: var(--r-m); background: #0A2E1C; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
 .rv-cell { position: relative; display: grid; place-items: center; background: #2E8B57; border: 0; padding: 0; border-radius: 3px; }
 .rv-cell.can { cursor: pointer; background: #37A267; }
@@ -20,14 +19,26 @@ body.marks .rv-1 .cm { fill: #333; stroke: rgba(255,255,255,.6); }
 @media (prefers-reduced-motion: no-preference) { .rv-disc.flip { animation: rv-flip .35s ease-out; } @keyframes rv-flip { from { transform: scaleX(.1); } } }
 
 /* Spielwelt: reduziertes strategisches Turnierbrett in tiefem Grün – Zählung außerhalb des Rasters, letzter Stein und Umdreher auch ohne Animation erkennbar */
-.rv-stage { --wk-bg: linear-gradient(170deg, #1d5a3b, #0b2a1b); --wk-edge:#bfe8cf55; --wk-accent:#d8ecc4; --wk-max:640px; justify-items: center; }
-.rv-stage .wk-head { justify-self: stretch; }
+.rv-stage { --wk-bg: linear-gradient(170deg, #1d5a3b, #0b2a1b); --wk-edge:#bfe8cf55; --wk-accent:#d8ecc4; }
 .rv-stage .rv-board { border: 3px solid #0a1f14; box-shadow: 0 10px 26px #0006; }
-.rv-stage .rv-cell { min-height: 0; } /* world-kit.css macht jeden Knopf 44 px hoch. Am Handy sind die Felder kleiner, Reihen mit spielbaren Feldern würden sonst höher */
 .rv-disc.last::after { content: ''; position: absolute; width: 22%; height: 22%; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px #00000066; }
 .rv-disc.flip { outline: 2px dashed #ffe9a8; outline-offset: -3px; }
 
 @media (max-width: 640px) and (orientation: portrait) { .rv-stage .rv-board { gap: 1px; padding: 0; border: 0; border-radius: 0; box-shadow: 0 -4px 0 #0a1f14, 0 4px 0 #0a1f14; } }
 
-/* Kurzes Querformat: das Brett braucht die ganze Höhe – der Kopf mit den Chips entfällt (Status steht oben in der Leiste) */
-@media (max-height: 560px) { .rv-stage { padding: 6px; gap: 4px; } .rv-stage > .wk-head { display: none; } }
+/* Ohne gewählte Themenwelt: Filzbrett im schwarzen Rahmen auf dem Schiefertisch. */
+body:not([data-theme-world]) #kg .rv-stage { --wk-bg: none; --wk-ink:#f1efe8; --wk-muted:#c3cad0; --wk-edge:#7b8590; --wk-surface:#3b434c; }
+body:not([data-theme-world]) .rv-stage > .wk-head { padding-block: 4px; background: #262b31; border-bottom: 4px solid #2f8a5c; box-shadow: 6px 8px 0 #0000003d; }
+body:not([data-theme-world]) .rv-stage .wk-eyebrow { color: #a9dcc0; }
+body:not([data-theme-world]) .rv-stage .rv-board { padding: 1px; border: 8px solid; border-color: #59626c #22272d #16191d #3d454d; border-radius: 5px; background: #123d29; box-shadow: 10px 14px 0 #0000003d; }
+body:not([data-theme-world]) .rv-stage .rv-cell { background: #2b7f57; border-radius: 0; } body:not([data-theme-world]) .rv-stage .rv-cell.can { background: #3d9a6d; } body:not([data-theme-world]) .rv-stage .rv-cell.can:is(:hover, :focus-visible) { background: #55b487; }
+body:not([data-theme-world]) .rv-stage .rv-hint { background: #eafff2; }
+/* Steine: oben die eigene Farbe, an der Kante scheint die andere Seite hervor */
+body:not([data-theme-world]) .rv-stage .rv-disc { width: 78%; height: 78%; transform: translateY(-4%); }
+body:not([data-theme-world]) .rv-stage .rv-disc.rv-0 { background: #2a2829; box-shadow: 0 4px 0 #d9d2c1, 4px 9px 0 #00000047, inset 0 0 0 4px #2a2829, inset 0 0 0 5.5px #5d5a5b; }
+body:not([data-theme-world]) .rv-stage .rv-disc.rv-1 { background: #f5f0e3; box-shadow: 0 4px 0 #2a2829, 4px 9px 0 #00000047, inset 0 0 0 4px #f5f0e3, inset 0 0 0 5.5px #c9c0aa; }
+body:not([data-theme-world]) .rv-stage .rv-disc.flip { outline: 3px dashed #ffe08a; outline-offset: 0; } body:not([data-theme-world]) .rv-stage .rv-disc.last { outline: 3px solid #ffd76a; outline-offset: 1px; }
+body:not([data-theme-world]) .rv-dot.rv-0 { border: 2px solid #d8d4ca; }
+@media (max-width: 640px) and (orientation: portrait) { body:not([data-theme-world]) .rv-stage .rv-board { padding: 0; border: 0; border-radius: 0; box-shadow: 0 -8px 0 #59626c, 0 8px 0 #22272d, 0 18px 0 #0000003d; } }
+
+@media (max-height: 560px) { body:not([data-theme-world]) .rv-stage .rv-board { border-width: 4px; padding: 1px; box-shadow: none; } }

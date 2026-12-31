@@ -1,9 +1,32 @@
 @import url('/games/drawing.css');
 
-/* VIS-040: lebendige Zeichenbühne – große weiße Leinwand, Rateverlauf als stabile eigene Fläche darunter */
-.kg-malen-raten .kg-main { background: radial-gradient(120% 90% at 50% 0, #2f4d63, #131f29); }
-.kg-malen-raten .draw-editor { padding: 10px; border-radius: 14px; background: #ffffff14; border: 1px solid #ffffff2e; }
-.kg-malen-raten .draw-editor canvas, .kg-malen-raten .draw-picture { border: 4px solid #fff; box-shadow: 0 10px 26px #0007; }
-.kg-malen-raten .draw-answers { padding: 10px; border-radius: 12px; background: #00000040; min-height: 72px; }
-.kg-malen-raten .draw-tools .btn, .kg-malen-raten .draw-tools select { min-height: 44px; }
-@media (max-width: 640px) { .kg-malen-raten .draw-editor { padding: 6px; } .kg-malen-raten .draw-answers { position: sticky; bottom: 0; } }
+/* Malen & Raten: Dachatelier (orte/malen-raten.svg). Die Leinwand steht auf der Staffelei, der Begriff hängt als Zettel darüber.
+   Rahmen und Holzpalette kommen aus experience.css. Die Umgebung bleibt beim Scrollen stehen. */
+.kg-malen-raten .kg-main { container-type: size; align-content: safe center; background-color: #cf9480; }
+.kg-malen-raten .pk-table { --text: #2f1a12; --text-2: #2f1a12; --gold-text: #6a2010; --gold: #7d3a24; --muted: #2f1a12; --platz: 330px; width: min(100%, 880px); gap: 12px; padding-bottom: 14px; color: #2f1a12; }
+.kg-malen-raten .pk-stage { border-radius: 3px; background: #fffdf6; }
+.kg-malen-raten .pk-done { font-weight: 600; }
+.kg-malen-raten .pk-progress { padding: 7px 18px 10px; background: #fff3df; box-shadow: 5px 7px 0 #00000030; }
+.kg-malen-raten .pk-bar { border-radius: 0; background: #dcbfa6; }
+.kg-malen-raten .pk-bar i { background: #2f6f9f; }
+/* Zettel mit Reißzwecke */
+.kg-malen-raten .pk-q { position: relative; width: auto; min-width: min(100%, 320px); padding: 22px 34px 14px; border-radius: 0; background: #fff3c9; color: #2f1a12; box-shadow: inset -3px -4px 0 #e0c98a, 6px 8px 0 #00000038; transform: rotate(-.7deg); }
+.kg-malen-raten .pk-q::before { content: ''; position: absolute; left: 50%; top: 4px; width: 15px; height: 15px; margin-left: -7px; border-radius: 50%; background: #c8432f; box-shadow: inset 3px 3px 0 #ee7a63, inset -2px -2px 0 #8a2417, 4px 5px 0 #00000040; }
+.kg-malen-raten .pk-q h2 { font-size: clamp(20px, 3.6vw, 28px); }
+.kg-malen-raten .pk-q small { font-size: 14px; }
+.kg-malen-raten .pk-table > p { margin: 0; padding: 6px 14px; background: #fff3df; color: #2f1a12; }
+.kg-malen-raten .draw-solution { margin: 0; padding: 10px 26px 13px; background: #fff3c9; color: #2f1a12; box-shadow: inset -3px -4px 0 #e0c98a, 6px 8px 0 #00000038; }
+
+/* Leinwand: so breit, dass sie ganz über die Eingabe passt */
+.kg-malen-raten .draw-editor { max-width: 880px; grid-template-columns: 196px 1fr; gap: 6px 14px; }
+.kg-malen-raten .draw-editor > :is(.draw-tools, canvas) { grid-column: 1 / -1; }
+.kg-malen-raten .draw-editor canvas, .kg-malen-raten .draw-picture, .kg-malen-raten .draw-empty { width: calc(min(100%, max(260px, (100cqh - var(--platz)) * 1.5385)) - 30px); margin: 16px auto 22px; }
+.kg-malen-raten .draw-empty { display: grid; place-items: center; max-width: 750px; aspect-ratio: 1000 / 650; background: #fff; color: #54443c; text-align: center; }
+.kg-malen-raten .draw-editor small { padding: 1px 8px; background: #fff3df; color: #2f1a12; font-size: 14px; }
+.kg-malen-raten .draw-editor canvas + small { text-align: right; }
+.kg-malen-raten .draw-tools :is(.btn, select) { min-height: 44px; }
+@media (max-width: 640px) {
+  .kg-malen-raten .pk-table { --platz: 356px; gap: 8px; }
+  .kg-malen-raten .draw-editor { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .kg-malen-raten .draw-editor canvas + small { text-align: left; }
+}

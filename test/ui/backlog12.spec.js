@@ -22,7 +22,7 @@ const solve=(len,clues)=>{const out=[];for(let i=0;i<10**len;i++){const d=digits
 async function enterCode(p,codeValue){await p.locator('#pk-in').fill(codeValue);await p.locator('.pk-send').click();}
 for(const id of ids)test(`BACKLOG-12 ${id}: own scene, DE/EN, real touch/keyboard, private views, pause/reload and normal result`,async({page,app,browser},info)=>{
  test.setTimeout(240000);const touch=info.project.name==='mobil';await hostRoom(page, app, id, { sit: false });
- if(id==='schatzgraeber')await expect(page.locator('.ws-lobby svg')).toBeVisible();else await expect(page.locator(id==='brueckenroulette'?'.br-lobby svg':'.rn-lobby svg')).toBeVisible();
+ if(id==='schatzgraeber')await expect(page.locator('.ws-lobby .game-banner')).toBeVisible();else await expect(page.locator(id==='brueckenroulette'?'.br-lobby .game-banner':'.rn-lobby .game-banner')).toBeVisible();
  await capture(page,info,id,'lobby');
  await emit(page,'settings',id==='schatzgraeber'?{playSecs:20}:id==='brueckenroulette'?{rounds:2,writeSecs:30,revealSecs:3}:{rounds:2,heatSecs:180,penaltySecs:10,revealSecs:3});
  await emit(page,'sit');await emit(page,'addBot');

@@ -1,14 +1,15 @@
 import { test, expect, login } from './helpers.js';
 
-test('Referenz-Home: fünf echte Kategorien, großzügige SVG-Motive und getrennte Informationsspalte', async ({ page, app }, info) => {
+test('Referenz-Home: fünf echte Kategorien, großzügige Banner und getrennte Informationsspalte', async ({ page, app }, info) => {
   await login(page, app);
   await expect(page.locator('.welcome h1')).toHaveText('Spielebibliothek');
   const categories = await page.evaluate(() => [...new Set([...account.games,...account.singleplayerGames].map((g) => g.category))].sort());
   expect(await page.locator('.home-categories a').evaluateAll((links) => links.map((a) => a.hash.split('/')[1]).sort())).toEqual(categories);
   await expect(page.locator('.home-games > li')).toHaveCount(4);
-  const measurements = await page.locator('.home-games > li').evaluateAll((cards) => cards.map((card) => ({ height: card.getBoundingClientRect().height, art: card.querySelector('.game-art').getBoundingClientRect().width })));
+  const measurements = await page.locator('.home-games > li').evaluateAll((cards) => cards.map((card) => ({ height: card.getBoundingClientRect().height, art: card.querySelector('.game-banner').getBoundingClientRect().width })));
   expect(Math.max(...measurements.map((m) => m.height)) - Math.min(...measurements.map((m) => m.height))).toBeLessThan(2);
   expect(measurements.every((m) => m.art >= 82)).toBe(true);
+  await expect.poll(() => page.locator('.home-games .game-banner').evaluateAll((all) => all.every((img) => img.naturalWidth === 640))).toBe(true);
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#hub'), '::before').backgroundImage)).toContain('/assets/games-lounge');
   if (info.project.name === 'desktop') {
     const primary = await page.locator('.home-primary').boundingBox(), side = await page.locator('.home-secondary').boundingBox();

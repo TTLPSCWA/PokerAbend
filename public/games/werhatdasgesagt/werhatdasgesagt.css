@@ -1,41 +1,74 @@
 @import url('/games/world-kit.css');
 @import url('/games/voting.css');
-/* Wer hat das gesagt?: Antwort im Zitat, Spielerliste zum Tippen, Auflösung mit Autor und Tipps */
-.kg-werhatdasgesagt .kg-main { background: radial-gradient(120% 90% at 50% 15%, #4B3F82, #1D1A3A); }
-.wh-answer { margin: 0; width: 100%; padding: 18px 20px; border-radius: var(--r-l); background: var(--gold); color: #2A1B08; box-shadow: var(--shadow-1); position: relative; }
-.wh-answer::before { content: '„'; position: absolute; left: 12px; top: -6px; font-size: 56px; line-height: 1; opacity: .35; }
-.wh-answer p { margin: 0; text-align: center; font-size: clamp(20px, 4.4vw, 30px); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+/* Wer hat das gesagt?: runder Tisch am Abend (orte/werhatdasgesagt.svg). Frage und Antworten sind Zettel mit Siegel, für alle Autoren gleich.
+   Die Umgebung bleibt beim Scrollen stehen. */
+.kg-werhatdasgesagt .kg-main { align-content: safe center; row-gap: 22px; background-color: #b57840; }
+.kg-werhatdasgesagt .pk-table { --text: #2b1a0c; --text-2: #2b1a0c; --gold-text: #6a2010; --gold: #5a2a10; --line: #6b4420; --panel: #f4ead2; --panel-2: #dfcfa9;
+  --wk-edge: #5a2a10; --wk-surface: #f4ead2; --wk-ink: #2b1a0c; gap: 16px; color: #2b1a0c; }
+.kg-werhatdasgesagt .pk-stage { border-radius: 3px; background: #f4ead2; }
+.kg-werhatdasgesagt .pk-progress { padding: 7px 16px 10px; background: #dfcfa9; box-shadow: 5px 7px 0 #00000040; }
+.kg-werhatdasgesagt .pk-done { font-weight: 600; }
+.kg-werhatdasgesagt .pk-bar { border-radius: 0; background: #7d4d24; }
+.kg-werhatdasgesagt .pk-bar i { background: #f4ead2; }
+.kg-werhatdasgesagt .wk-chip { border-radius: 3px; font-size: 14px; font-weight: 600; }
+.kg-werhatdasgesagt .wk-chip::before { display: none; }
+
+/* Der Fragezettel: zweimal gefaltet, unten versiegelt */
+.kg-werhatdasgesagt .pk-q { position: relative; padding: 34px 30px 40px; border-radius: 2px; background: linear-gradient(90deg, #0000 33.3%, #00000009 33.3% 66.6%, #00000012 66.6%), #f4ead2; color: #2b1a0c; box-shadow: inset 4px 4px 0 #fdf7e6, inset -4px -5px 0 #d9c69c, 10px 13px 0 #00000047; }
+.kg-werhatdasgesagt .pk-q h2 { font: 600 clamp(22px, 4.4vw, 34px)/1.25 Georgia, serif; }
+.kg-werhatdasgesagt .pk-q::after { content: ''; position: absolute; left: 50%; bottom: -17px; width: 38px; height: 38px; margin-left: -19px; border-radius: 48% 52% 46% 54%; background: #8a2f3a; box-shadow: inset 4px 4px 0 #b34a52, inset -4px -4px 0 #651d28, inset 0 0 0 10px #8a2f3a, inset 0 0 0 12px #651d28, 4px 5px 0 #00000040; }
+/* Schale: so viele gleiche, namenlose Zettel wie fertige Mitspieler */
+.wh-bowl { display: block; width: 190px; height: auto; margin: 4px auto 0; }
+.wh-state { justify-content: center; margin-top: 8px; }
+
+/* Ratephase: Tablett mit dem Zettel, davor die Tischkarten */
+.wh-stage { --wk-bg: #2f6a6c; --wk-ink: #fdf7e6; --wk-accent: #f3dfae; --wk-max: 760px; padding: 20px 26px 26px; border: 12px solid; border-color: #7fb3b0 #24565a #1b464a #5d9695; border-radius: 34px; box-shadow: 12px 15px 0 #00000047; }
+.kg-werhatdasgesagt .wh-stage .wk-chip { border-color: #5a2a10; background: #f4ead2; color: #2b1a0c; }
+.kg-werhatdasgesagt .wh-stage .wk-chip.good { background: #cfe6c6; }
+.kg-werhatdasgesagt .wk-chip.warn { background: #f6d28f; }
+.wh-stage .pk-mine { color: #fdf7e6; }
+.wh-answer { position: relative; margin: 0; width: 100%; padding: 26px 34px 24px; border-radius: 2px; background: linear-gradient(90deg, #0000 50%, #0000000f 50%), #f4ead2; color: #2b1a0c; box-shadow: inset 4px 4px 0 #fdf7e6, inset -4px -5px 0 #d9c69c, 7px 9px 0 #00000047; }
+.wh-answer p { margin: 0; text-align: center; font: 700 clamp(21px, 4.4vw, 32px)/1.25 Georgia, serif; overflow-wrap: anywhere; }
 .wh-answer.empty p { font-weight: 400; font-style: italic; }
-.wh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; width: 100%; }
-.wh-pick { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 92px; padding: 10px 8px; border-radius: var(--r-m); background: rgba(0,0,0,.3); border: 2px solid rgba(255,255,255,.16); color: var(--text); }
+.wh-seal { position: absolute; right: -10px; top: -12px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 48% 52% 46% 54%; background: #8a2f3a; color: #fbe9c9; font: 700 21px Georgia, serif; box-shadow: inset 3px 3px 0 #b34a52, inset -3px -3px 0 #651d28, 3px 4px 0 #00000040; }
+.wh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: 14px 12px; width: 100%; }
+.wh-pick { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 96px; padding: 12px 8px 14px; border: 0; border-radius: 2px; background: #f4ead2; color: #2b1a0c; box-shadow: inset 0 5px 0 #fdf7e6, inset 0 -9px 0 #cdb98c, 5px 7px 0 #00000047; }
 .wh-pick .pk-av { width: 40px; height: 40px; font-size: 26px; }
 .wh-pick span { font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wh-pick small { color: var(--gold-text); font-weight: 700; }
-.wh-pick:hover { border-color: var(--gold-line); }
-.wh-pick.on { border-color: var(--gold); background: rgba(201,154,69,.2); }
+.wh-pick small { color: #7a1f2b; font-weight: 700; font-size: 13px; }
+.wh-pick:hover { background: #fdf7e6; }
+.wh-pick.on { outline: 4px solid #f0c04a; outline-offset: 2px; background: #fdf7e6; }
 
-.wh-card { width: 100%; display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r-l); background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.14); animation: wh-in .3s ease both; }
-.wh-card blockquote { margin: 0; padding: 10px 14px; border-radius: var(--r-m); background: var(--gold); color: #2A1B08; }
-.wh-card blockquote p { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+/* Auflösung: jeder Zettel wird aufgefaltet, darunter der Autor und die Tipps */
+.wh-card { width: 100%; display: grid; gap: 10px; padding: 20px 24px 22px; border-radius: 2px; background: #f4ead2; color: #2b1a0c; box-shadow: inset 4px 4px 0 #fdf7e6, inset -4px -5px 0 #d9c69c, 9px 12px 0 #00000047; animation: wh-in .3s ease both; }
+.wh-card blockquote { margin: 0; padding: 0 0 12px; border-bottom: 2px dashed #b39a68; }
+.wh-card blockquote p { margin: 0; font: 700 21px/1.3 Georgia, serif; overflow-wrap: anywhere; }
 .wh-author { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .wh-who { display: inline-flex; align-items: center; gap: 8px; }
-.wh-guesses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 6px; }
-.wh-guesses li { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 5px 10px 5px 5px; border-radius: var(--r-m); background: rgba(255,255,255,.07); }
-.wh-guesses li small { grid-column: 2; color: #D8CFF0; }
+.wh-guesses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 4px 16px; }
+.wh-guesses li { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 6px 0 6px 10px; border-left: 4px solid #a89060; }
+.wh-guesses li small { grid-column: 2; color: #54391c; font-size: 13px; }
 .wh-guesses li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.wh-guesses li.right { box-shadow: inset 3px 0 0 var(--ok); }
-.wh-guesses li.right small { color: var(--ok); font-weight: 700; }
-.wh-guesses li.wrong { box-shadow: inset 3px 0 0 var(--danger-text); }
-.wh-guesses li.spec { opacity: .75; }
-.wh-disguise { margin: 0; color: var(--gold-text); }
+.wh-guesses li.right { border-color: #2f7a4c; } .wh-guesses li.right small { color: #1f5c37; font-weight: 700; }
+.wh-guesses li.wrong { border-color: #a5342c; }
+.wh-guesses li.spec { border-left-style: dotted; }
+.wh-disguise { margin: 0; color: #6a2010; }
+.kg-werhatdasgesagt .sl-gains { padding: 16px 20px; background: #f4ead2; color: #2b1a0c; box-shadow: 8px 10px 0 #00000047; }
+.kg-werhatdasgesagt .sl-gains h3 { color: #2b1a0c; font-size: 17px; letter-spacing: 0; text-transform: none; }
+.kg-werhatdasgesagt .sl-gains li { padding: 6px 0; border-radius: 0; border-bottom: 1px solid #c4ae7c; background: none; }
 @keyframes wh-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (max-width: 640px) { .wh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* Spielwelt: Antwortzettel mit Siegel, für alle Autoren gleich anonym */
-.wh-stage { --wk-bg:linear-gradient(170deg,#4b3f82,#1d1a3a); --wk-edge:#c99a4566; --wk-accent:#e8c276; --wk-max:760px; }
-.wh-stage .wh-answer { padding:22px 22px 18px 26px; border-radius:4px; transform:none; border-left:8px solid #8a5cc7; }
-.wh-seal { position:absolute; right:-8px; top:-12px; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#8a2f3a; color:#fbe9c9; font:700 20px Georgia,serif; box-shadow:0 2px 6px #0006; }
-.wh-state { justify-content:center; }
-.wh-stage .wh-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr)); }
-.wh-pick { min-height:88px; }
-.wh-pick.on { box-shadow:0 0 0 2px var(--gold) inset; }
-@media (max-width:640px) { .wh-stage .wh-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* Zusatzregeln: gefalteter Zettel in einer Zeile, der erklärende Text klappt mit „Regeln“ auf */
+.kg-werhatdasgesagt .pm-world { align-items: center; gap: 10px; margin: 0; padding: 0 16px; border: 0; border-radius: 2px; background: #35565b; color: #fdf7e6; box-shadow: inset 0 4px 0 #5f878b, 5px 7px 0 #00000047; }
+.kg-werhatdasgesagt .pm-world .pm-emblem { font-size: 20px; color: #f3dfae; }
+.kg-werhatdasgesagt .pm-world > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+.kg-werhatdasgesagt .pm-world summary { display: flex; align-items: center; text-decoration: underline; cursor: pointer; }
+.kg-werhatdasgesagt .pm-world:not(:has(details[open])) p { display: none; }
+@media (max-width: 640px) {
+  .kg-werhatdasgesagt .kg-main { row-gap: 14px; }
+  .kg-werhatdasgesagt .pk-q { padding: 24px 18px 32px; }
+  .wh-stage { padding: 14px 14px 18px; border-width: 8px; border-radius: 24px; }
+  .wh-answer { padding: 22px 20px 20px; }
+  .wh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wh-bowl { width: 140px; }
+}

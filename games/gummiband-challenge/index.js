@@ -9,14 +9,13 @@ export const CONTENT={
   "bauart": "B",
   "bg": "#203e39",
   "accent": "#efcb85",
-  "tag": "04 / SPANNWERK",
+  "tag": "Spannwerk",
   "description": "Halte die Spannung im wandernden Zielbereich, ohne dein Band zu zerreißen.",
   "enDescription": "Keep tension inside the moving target zone without snapping your band.",
   "hint": [
     "Dehnen halten oder Leertaste drücken; loslassen entspannt das Band.",
     "Hold Stretch or Space; release to relax the band."
   ],
-  "art": "<rect x=\"34\" y=\"42\" width=\"172\" height=\"46\" rx=\"8\" fill=\"#315e4f\"/><rect x=\"96\" y=\"42\" width=\"49\" height=\"46\" fill=\"#89b48a\"/><path d=\"m34 119 88-53 84 53\" stroke=\"#f1cc83\" stroke-width=\"7\" fill=\"none\"/><circle cx=\"122\" cy=\"66\" r=\"10\" fill=\"#f2dfb4\"/>",
   "rules": [
     [
       "Alle spielen gleichzeitig mit einem eigenen Band. Die Zielzone bewegt sich nach derselben zufälligen Kurve für alle.",

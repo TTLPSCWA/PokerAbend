@@ -1,23 +1,30 @@
 @import url('/games/world-kit.css');
-/* Chicago: dunkle Würfelunterlage mit Messing-Zählrand, elf Rundenmarken, großer aktueller Wurf */
-.kg-chicago .kg-main { background: radial-gradient(120% 90% at 50% 20%, #3b2f17, #17120a); }
-.ch-stage { --wk-bg: linear-gradient(165deg,#2b2412,#15110a); --wk-edge:#c9a85a66; --wk-accent:#e8c777; --wk-max:760px; border:2px solid #b8963f; box-shadow: inset 0 0 0 5px #15110a, inset 0 0 0 6px #b8963f66, 0 14px 30px #0006; }
-.ch-markers { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); gap:4px; }
-.ch-mark { display:grid; justify-items:center; padding:5px 0; border-radius:8px; border:1px solid #c9a85a33; background:#0000003a; color:#cfc6ae; line-height:1.1; }
-.ch-mark b { font-size:15px; } .ch-mark small { font-size:11px; min-height:13px; }
-.ch-mark.now { background:#e8c777; color:#2b2412; border-color:#fff2bf; box-shadow:0 0 0 2px #e8c77766; }
-.ch-mark.now small { color:inherit; }
-.ch-mark.done { opacity:.7; }
-.ch-roll { display:grid; justify-items:center; gap:8px; padding:14px; border-radius:14px; background:radial-gradient(ellipse at 50% 30%,#2f5a3e,#1c3a29); border:1px solid #6fae8a55; box-shadow:inset 0 0 28px #0006; }
-.ch-roll.empty { min-height:120px; align-content:center; }
-.ch-wait { color:#d3caae; }
-.ch-pair { display:inline-flex; gap:8px; }
-.ch-pair .die.big { --d:64px; box-shadow:0 5px 10px #0006; }
-.ch-pair .die.small { --d:28px; }
-.ch-sum { font:700 34px/1 var(--wk-font); color:#f6efe0; }
-.ch-list li { display:grid; grid-template-columns:minmax(0,1fr) auto 44px 44px; gap:8px; }
-.ch-n { font-weight:700; text-align:right; } .ch-n.dim { font-weight:400; color:#cfc6ae; grid-column:2/4; }
-.ch-pts { text-align:center; padding:2px 0; border-radius:8px; background:#e8c77733; font-weight:700; }
-.ch-hist summary { cursor:pointer; min-height:44px; display:flex; align-items:center; }
-.ch-hist ol { margin:4px 0; padding-left:20px; display:grid; gap:4px; font-size:14px; }
-@media (max-width:600px) { .ch-pair .die.big { --d:54px; } .ch-mark b { font-size:13px; } .ch-list li { grid-template-columns:minmax(0,1fr) auto 36px 36px; padding:6px 8px; } }
+/* Chicago: Zählwerk aus genieteten Stahlträgern vor dem Fenster. Elf Messingplättchen zeigen die Zielzahlen, darunter liegt der Wurf. */
+.kg-chicago .kg-main { background: #34506a; }
+.ch-stage { --wk-bg:#22364a; --wk-edge:#5b7a94; --wk-accent:#ffbd8a; --wk-max:760px; }
+body:not([data-theme-world]) .ch-stage { gap:9px; padding:8px 24px 10px; border:solid transparent; border-width:28px 14px; border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M0 0H120V120H0z' fill='%235b7a94'/%3E%3Cpath d='M0 0H120V5H0z' fill='%2386a3b9'/%3E%3Cpath d='M0 25H120V95H0z' fill='%233d5870'/%3E%3Cpath d='M0 95H120V120H0z' fill='%234b687f'/%3E%3Cpath d='M0 95H120V100H0zM0 25H120V30H0z' fill='%231b2a3a'/%3E%3Cpath d='M0 115H120V120H0z' fill='%232a4054'/%3E%3Cpath d='M0 25H5V95H0z' fill='%236f8ea6'/%3E%3Cpath d='M115 25H120V95H115z' fill='%2322354a'/%3E%3Cg fill='%2322354a'%3E%3Ccircle cx='16' cy='16' r='5'/%3E%3Ccircle cx='46' cy='16' r='5'/%3E%3Ccircle cx='76' cy='16' r='5'/%3E%3Ccircle cx='106' cy='16' r='5'/%3E%3Ccircle cx='16' cy='109' r='5'/%3E%3Ccircle cx='46' cy='109' r='5'/%3E%3Ccircle cx='76' cy='109' r='5'/%3E%3Ccircle cx='106' cy='109' r='5'/%3E%3C/g%3E%3Cg fill='%23a9c0d1'%3E%3Ccircle cx='15' cy='15' r='4'/%3E%3Ccircle cx='45' cy='15' r='4'/%3E%3Ccircle cx='75' cy='15' r='4'/%3E%3Ccircle cx='105' cy='15' r='4'/%3E%3Ccircle cx='15' cy='108' r='4'/%3E%3Ccircle cx='45' cy='108' r='4'/%3E%3Ccircle cx='75' cy='108' r='4'/%3E%3Ccircle cx='105' cy='108' r='4'/%3E%3C/g%3E%3C/svg%3E") 30 30 / 28px 14px round; border-radius:0; background:#22364a padding-box; box-shadow:12px 16px 0 #00000042; }
+body:not([data-theme-world]) .ch-stage .wk-chip { border:0; padding:2px 0; background:none; font-size:15px; font-weight:600; } .ch-stage .wk-chips { gap:2px 18px; } body:not([data-theme-world]) .ch-stage .wk-chip.good { color:#a5e3b5; } body:not([data-theme-world]) .ch-stage .wk-chip.bad { color:#ffb3a6; }
+/* Messingplättchen auf der Zählleiste */
+.ch-markers { list-style:none; margin:0; padding:14px 0 0; display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); gap:5px; align-items:end; border-bottom:9px solid #a8741f; }
+.ch-mark { display:grid; justify-items:center; padding:6px 0 4px; border:3px solid; border-color:#f0cd7c #9a6a1c #a8741f #e3b557; border-bottom-width:0; background:#d3a445; color:#2b1c06; line-height:1.1; }
+.ch-mark b { font-size:18px; } .ch-mark small { color:inherit; font-size:14px; min-height:15px; font-weight:700; }
+.ch-mark.now { margin-top:-14px; padding:12px 0 10px; border-color:#fff6d2 #c99a3a #a8741f #fff1b8; background:#ffdf7e; color:#8a1f14; } .ch-mark.now b { font-size:24px; }
+.ch-mark.done { border-color:#8d7440 #463819 #a8741f #7d6636; background:#5f4d28; color:#f3e6c6; }
+.ch-roll { display:grid; justify-items:center; gap:6px; padding:10px; background:#142230; }
+body:not([data-theme-world]) .ch-roll { box-shadow:inset 7px 8px 0 #0b1520; }
+.ch-roll .wk-label { margin:0; font-size:15px; }
+.ch-roll.empty { min-height:108px; align-content:center; }
+.ch-wait { color:#e2ddcf; }
+.ch-platz { width:58px; height:58px; border-radius:22%; border:3px solid #5b7a94; box-sizing:border-box; }
+.ch-pair { display:inline-flex; gap:10px; }
+.ch-pair .die.big { --d:66px; } body:not([data-theme-world]) .ch-pair .die.big { box-shadow:inset 0 -4px 0 #00000024,6px 8px 0 #00000059; }
+#game-root .ch-pair .die.small { --d:26px; min-width:0; min-height:0; }
+.ch-sum { font:700 36px/1 var(--wk-font); color:#f6efe0; }
+.ch-list { gap:0; } .ch-list > li { display:grid; grid-template-columns:minmax(0,1fr) auto 44px 44px; gap:8px; padding:3px 8px; border:0; border-bottom:2px solid #3d5870; border-radius:0; background:none; }
+.ch-list > li.me { background:#3d5870; } .ch-list > li.me > b::before { content:'▸ '; color:#ffdf7e; } .ch-list > li.hit { background:#2c5f45; }
+.ch-n { font-weight:700; text-align:right; } .ch-n.dim { font-weight:400; color:#dbd6c8; grid-column:2/4; }
+.ch-pts { text-align:center; padding:2px 0; font-size:18px; font-weight:700; color:#ffdf7e; }
+.ch-hist { padding:0 12px; border:0; border-radius:0; } .ch-hist summary { cursor:pointer; min-height:44px; display:flex; align-items:center; }
+.ch-hist ol { margin:4px 0; padding:0 0 8px 20px; display:grid; gap:4px; font-size:15px; }
+@media (max-width:600px) { body:not([data-theme-world]) .ch-stage { padding:10px 12px 12px; border-width:22px 8px; border-image-width:22px 8px; box-shadow:5px 8px 0 #00000042; } .ch-markers { gap:2px; border-bottom-width:7px; } .ch-mark { border-width:2px; border-bottom-width:0; padding:5px 0 3px; } .ch-mark b { font-size:15px; } .ch-mark.now b { font-size:19px; } .ch-pair .die.big { --d:54px; } .ch-platz { width:46px; height:46px; } .ch-list > li { grid-template-columns:minmax(0,1fr) auto 36px 36px; padding:6px 4px; } }
+@media (max-height:560px) and (orientation:landscape) { body:not([data-theme-world]) .ch-stage { gap:8px; padding:6px 16px; border-width:18px 8px; border-image-width:18px 8px; } .ch-stage .wk-eyebrow { display:none; } .ch-roll.empty { min-height:0; padding:8px; } .ch-platz { width:36px; height:36px; } }

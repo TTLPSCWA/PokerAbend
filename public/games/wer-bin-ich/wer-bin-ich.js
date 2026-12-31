@@ -3,6 +3,12 @@
 'use strict';
 {
   PARTY_IDS.add('wer-bin-ich'); // Anstupser-Einblendung aus party-kit.js
+  // Kleine Zeichen in den Zustandsmarken, Strich in Schriftfarbe
+  const ico = (d) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg> `;
+  // Köpfe unter den Zetteln: nur Muster nach Sitzplatz, ohne Bezug zu Person oder Begriff
+  const HAUT = ['#e3ab80', '#8a5a3c', '#f0c5a0', '#6b4430', '#d1946a'], HAAR = ['#33241c', '#17130f', '#a8452a', '#241a14', '#c98f3a', '#7a7672'], HEMD = ['#2c6a58', '#75345c', '#8a4413', '#335b8a', '#5a4a86', '#5f5a1c'];
+  const FRISUR = ['M-49-6C-54-70 54-70 49-6 44-30 30-42 0-42S-44-30-49-6z', 'M-52 4C-66-20-52-70 0-68S66-20 52 4C48-24 40-40 0-40S-48-24-52 4z', 'M-50 50C-70 20-62-68 0-68S70 20 50 50C52 0 44-38 0-38S-52 0-50 50z', 'M-49-2C-52-40-38-66-6-64 34-74 52-40 49-2 46-22 40-30 30-38 6-30-24-32-38-40-44-28-48-20-49-2z', 'M-50 0C-58-50-30-72-4-62 6-86 44-82 34-58 52-46 54-22 50 0 46-26 30-40 0-40S-46-26-50 0z'];
+  const kopf = (i) => { const h = HAUT[i % 5]; return `<svg class="wb-kopf" viewBox="-80 -86 160 176" aria-hidden="true"><path d="M-20 40h40v50h-40z" fill="${h}"/><path d="M-20 52q22 20 40 0v16q-20 14-40 2z" opacity=".3"/><circle cx="-49" cy="8" r="11" fill="${h}"/><circle cx="49" cy="8" r="11" fill="${h}"/><path d="M-48-18C-48-68 48-68 48-18V14C48 48 20 66 0 66S-48 48-48 14z" fill="${h}"/><path d="M22-52C40-46 48-34 48-18V14C48 48 20 66 0 66 26 50 32 10 22-52z" opacity=".13"/><path d="${FRISUR[i % 5]}" fill="${HAAR[i % 6]}"/><circle cx="-19" cy="12" r="9" fill="#fbf6ea"/><circle cx="19" cy="12" r="9" fill="#fbf6ea"/><circle cx="-18" cy="8" r="5" fill="#221c18"/><circle cx="20" cy="8" r="5" fill="#221c18"/><path d="M-3 18q-7 13 5 14" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/><path d="${['M-14 44q14 12 28 0', 'M-12 46h24', 'M-12 43q12 16 24 0z', 'M-8 46a8 6 0 1 0 16 0 8 6 0 1 0-16 0'][i % 4]}" fill="${i % 4 > 1 ? '#5a2018' : 'none'}" stroke="#5a2018" stroke-width="4" stroke-linecap="round"/></svg>`; };
   let guessMode = false;
   let fresh = new Set();     // gerade erratene Zettel (Aufflug-Animation)
   let noteDraft = null;
@@ -42,8 +48,8 @@
       else if (turn) status = I18n.t('ist dran');
       else status = I18n.html`${g.qs[p.id] ?? 0} Fragen`;
       const ans = p.answered || p.writing ? ' ✓' : '';
-      return `<li class="wb-card ${me ? 'me' : ''} ${solved ? 'solved' : ''} ${turn ? 'turn' : ''} ${fresh.has(p.id) ? 'fly' : ''}">
-        <span class="wb-who"><span class="wb-av" aria-hidden="true">${avatarHTML(p)}</span><b>${esc(p.name)}${me ? I18n.html(' <small>(du)</small>') : ''}</b></span>
+      return `<li style="--hemd:${HEMD[i % 6]}" class="wb-card ${me ? 'me' : ''} ${solved ? 'solved' : ''} ${turn ? 'turn' : ''} ${fresh.has(p.id) ? 'fly' : ''}">
+        ${kopf(i)}<span class="wb-who"><span class="wb-av" aria-hidden="true">${avatarHTML(p)}</span><b>${esc(p.name)}${me ? I18n.html(' <small>(du)</small>') : ''}</b>${me ? ico('M3.5 7.5h9v6h-9zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5') : ''}</span>
         <span class="wb-note ${w ? '' : 'blank'} ${w && w.length > 14 ? 'long' : ''}" style="--rot:${rot}deg" aria-label="${w ? I18n.html`Zettel: ${esc(w)}` : I18n.t('Zettel: unbekannt')}">${text}</span>
         <small class="wb-status">${status}${ans}</small></li>`;
     }).join('')}</ul>`;
@@ -51,7 +57,7 @@
 
   function centre(S) {
     const g = S.g;
-    if (g.stage === 'words') return I18n.html`<div class="wb-centre"><b>Begriffe werden geschrieben …</b><span>${S.players.filter((p) => p.inRound && p.writing).length} von ${S.players.filter((p) => p.inRound).length} fertig</span></div>`;
+    if (g.stage === 'words') return I18n.html`<div class="wb-centre"><span>${S.players.filter((p) => p.inRound && p.writing).length} von ${S.players.filter((p) => p.inRound).length} fertig</span></div>`;
     const asker = nm(S, S.turnId);
     if (g.sub === 'vote' && g.q) {
       const n = S.players.filter((p) => p.inRound).length - 1;
@@ -124,7 +130,7 @@
       const notes = inGame(S) && g.stage === 'play' ? noteBox(S) : '';
       const hint = g.hints?.length ? I18n.html`<div class="wb-hints"><small>Tipps:</small> ${g.hints.map((h) => `<i>${nm(S, h.for)}: ${esc(h.text)}</i>`).join('')}</div>` : '';
       const W = WorldKit, t = W.t, solved = (g.solved || []).length, total = S.players.filter((p) => p.inRound).length;
-      const chips = [g.stage === 'words' ? W.chip('✎', t('Begriffe werden geschrieben', 'Writing the terms'), 'warn') : W.chip('❓', t('Fragerunde', 'Question round')), W.chip('✔', `${solved} / ${total} ${t('erraten', 'solved')}`, solved ? 'good' : ''), inGame(S) ? W.chip('🔒', t('Dein eigener Zettel bleibt verdeckt', 'Your own note stays hidden')) : ''].filter(Boolean);
+      const chips = [g.stage === 'words' ? '' : W.chip('', ico('M5.5 6a2.5 2.5 0 1 1 3.4 2.3Q8 8.7 8 10M8 13v.1') + t('Fragerunde', 'Question round')), W.chip('', `${ico('M3 8.5 6.5 12 13 4.5')}${solved} / ${total} ${t('erraten', 'solved')}`, solved ? 'good' : ''), inGame(S) ? W.chip('', ico('M3.5 7.5h9v6h-9zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5') + t('Dein eigener Zettel bleibt verdeckt', 'Your own note stays hidden')) : ''].filter(Boolean);
       return `<div class="kg-table wb-wrap wk-stage wb-stage">${W.head({ eyebrow: t('Ratesalon', 'Guessing salon'), title: g.stage === 'words' ? t('Begriffe für die Stirnzettel', 'Terms for the headbands') : t('Wer bin ich?', 'Who am I?'), chips })}${centre(S)}${hint}${cards(S)}${notes}</div>`;
     },
     dock(S, myTurn) {
@@ -149,7 +155,7 @@
           <div class="kg-acts"><button class="btn" data-g="wb-guess">Ich rate</button>${tip}${host}</div>`;
       }
       // Warten: den, auf den alle warten, anstupsen
-      const wait = g.sub === 'ask' && S.settings.nudge && S.turnId !== me ? I18n.html`<button class="btn btn-sm" data-g="wb-nudge" data-id="${esc(S.turnId)}">${nm(S, S.turnId)} anstupsen 👉</button>` : '';
+      const wait = g.sub === 'ask' && S.settings.nudge && S.turnId !== me ? I18n.html`<button class="btn btn-sm" data-g="wb-nudge" data-id="${esc(S.turnId)}">${nm(S, S.turnId)} anstupsen</button>` : '';
       return `<div class="kg-acts">${wait}${host}</div>`;
     },
     dockKey: (S) => `${S.g?.stage}|${S.g?.sub}|${S.turnId}|${S.g?.q?.by}|${S.g?.q?.mine}|${S.g?.gv?.by}|${S.g?.gv?.mine}|${S.g?.hintReq?.by}|${S.g?.canHint}|${guessMode}|${S.g?.myDraft ?? ''}|${S.g?.solved?.includes(S.you?.id)}`,
@@ -181,7 +187,7 @@
       else if (g === 'wb-noguess') { guessMode = false; kit.render(); }
       else if (g === 'wb-hint') send('wbHintAsk').then((r) => r?.ok && toast(I18n.content('Ein Mitspieler schreibt dir gleich einen Tipp', 'Another player is about to write you a hint')));
       else if (g === 'wb-skip') send('next');
-      else if (g === 'wb-nudge') send('nudge', { id: el.dataset.id }).then((r) => r?.ok && toast(I18n.t('Angestupst 👉')));
+      else if (g === 'wb-nudge') send('nudge', { id: el.dataset.id }).then((r) => r?.ok && toast(I18n.content('Angestupst', 'Nudged')));
       else if (g === 'wb-save') send('custom', { text: $('#wb-custom')?.value ?? '' }).then((r) => r?.ok && toast(I18n.html`${r.count} Begriffe gespeichert`));
       void S;
     },

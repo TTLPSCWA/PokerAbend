@@ -58,7 +58,7 @@ test('ART-T6: Musik-Schalter in Winterwelten, Standard aus, spielt und bleibt ge
     await btn.click();
     await expect(page.locator('body')).toHaveAttribute('data-cw-music', 'on');
     await expect.poll(() => page.evaluate(() => localStorage.getItem('cwMusic'))).toBe('on');
-    await expect.poll(async () => page.evaluate(() => performance.getEntriesByType('resource').some((e) => /\/games\/card-worlds\/music\/[a-z-]+\.mp3/.test(e.name)))).toBe(true);
+    await expect.poll(() => requests.some((url) => /\/games\/card-worlds\/music\/[a-z-]+\.mp3/.test(url))).toBe(true); // nicht über performance: der Browser merkt sich dort nur 250 Dateien
     // Es spielt wirklich (nicht pausiert), leise, mit einem Stück aus der Liste
     await expect.poll(() => page.evaluate(() => { const a = CardWorlds.audio(); return !!a && !a.paused && a.currentTime > 0; }), { timeout: 15000 }).toBe(true);
     const au = await page.evaluate(() => { const a = CardWorlds.audio(); return { vol: a.volume, src: a.src, loop: a.loop }; });
@@ -68,7 +68,7 @@ test('ART-T6: Musik-Schalter in Winterwelten, Standard aus, spielt und bleibt ge
     // Weltwechsel zwischen Winterwelten und Statusmeldungen starten das Stück nicht neu und schalten nichts aus
     await emit(page, 'setCardWorld', { world: winter[1].id });
     await expect(page.locator('body')).toHaveAttribute('data-cw-music', 'on');
-    const tracks = await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /\/music\/[a-z-]+\.mp3/.test(e.name)).map((e) => e.name));
+    const tracks = requests.filter((url) => /\/music\/[a-z-]+\.mp3/.test(url));
     expect(new Set(tracks).size).toBe(1);
     if (process.env.ART_CAPTURE === '1') { mkdirSync('test-results/art-t6', { recursive: true }); await page.screenshot({ path: `test-results/art-t6/musik-an-${info.project.name}.png` }); }
 

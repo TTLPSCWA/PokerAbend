@@ -1,34 +1,36 @@
-.sn-table { max-width:860px; gap:12px; }
-.sn-rows { width:100%; display:grid; gap:10px; }
-.sn-row { display:grid; grid-template-columns:44px repeat(5,minmax(32px,1fr)) 32px; gap:6px; position:relative; align-items:center; padding:6px; border:1px solid #ffffff25; border-radius:12px; }
-.sn-row .sn-card { --w:clamp(32px,7vw,74px); justify-self:center; }
-.sn-card { display:grid; align-content:center; justify-items:center; gap:4px; color:#40261d; background:#fff4dd; }
-.sn-card b { font-size:calc(var(--w)*.38); }
-.sn-card span { display:flex; align-items:center; gap:2px; font-size:calc(var(--w)*.23); color:#ad322b; }
-.sn-card svg { width:calc(var(--w)*.35); height:calc(var(--w)*.26); }
-.sn-row-no { font-weight:800; text-align:center; }
-.sn-row-no small { display:flex; align-items:center; justify-content:center; }
-.sn-row-no svg { width:16px; height:14px; }
-.sn-slot { height:40px; border:1px dashed #ffffff25; border-radius:5px; }
-.sn-six { display:grid; place-items:center; min-height:40px; border:1px dashed #df7969; border-radius:6px; color:#ffb8ac; }
-.sn-take { position:absolute; inset:0; border:2px solid var(--gold); border-radius:12px; background:#10251bd9; color:#ffe3a0; font-weight:bold; font-size:16px; cursor:pointer; }
-.sn-take:hover,.sn-take:focus-visible { background:#34462ce8; }
-.sn-reveal { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; min-height:32px; font-size:12px; color:#d5e7da; }
-.sn-choice { display:grid; justify-items:center; padding:4px 8px; border-radius:6px; background:#ffffff09; }
-.sn-choice b { font-size:18px; }.sn-choice.active { outline:2px solid var(--gold); }
-.sn-scores { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; }
-.sn-scores > div { display:grid; grid-template-columns:1fr auto; gap:4px; font-size:12px; }
-.sn-scores progress { grid-column:1/-1; width:100%; height:7px; accent-color:#d9ad69; }
-.sn-pool { font-size:12px; overflow-wrap:anywhere; }.sn-hand { --w:52px; }
-.sn-flight { position:fixed; z-index:100; pointer-events:none; display:flex; gap:3px; transform-origin:top left; }.sn-flight .kc { --w:36px; }
-@media(max-width:640px) { .sn-row { grid-template-columns:30px repeat(5,minmax(32px,1fr)) 24px; gap:3px; padding:4px; }.sn-row .sn-card { --w:clamp(32px,8.2vw,48px); }.sn-six { font-size:12px; }.sn-rows { gap:6px; }.sn-row-no { font-size:12px; }.sn-reveal { font-size:10px; }.sn-scores { grid-template-columns:repeat(2,minmax(0,1fr)); }.sn-hand .kc { --w:44px; } }
-
-/* VIS-044: präzise vierbahnige Kartenwerkbank – vier Reihen mit höchstens fünf Karten, Aufnahmeplatz („6!“) separat; auf dem Handy scrollt jede Reihe in ihrer Fläche */
-.kg-sechs-nimmt .kg-main { background: radial-gradient(120% 90% at 50% 0, #4a3322, #1c130c); }
-.sn-table .sn-rows { padding: 10px; border-radius: 16px; background: linear-gradient(180deg, #2b3a2e, #1b261f); border: 3px solid #5a3f27; box-shadow: inset 0 0 0 2px #00000040; }
-.sn-table .sn-row { background: #0000002e; border-color: #e8d4a855; }
-.sn-table .sn-row-no { color: #ffe3a0; }
-.sn-table .sn-six { border-style: solid; background: #5a1f1a55; font-weight: 800; }
-.sn-table .sn-take { min-height: 44px; }
-.sn-table .sn-choice.active { outline: 2px solid var(--gold); }
-@media (max-width: 560px) { .sn-table .sn-row { grid-template-columns: 40px repeat(5, 48px) 36px; overflow-x: auto; justify-content: start; } .sn-row .sn-card { --w: 44px; } .sn-hand .sn-card span { justify-self: start; margin-left: 3px; } /* sonst liegt die Zahl halb unter der nächsten Karte */ }
+/* 6 nimmt!: Weide mit vier Bahnen zwischen Holzstangen. Die Karten liegen im Gras, am Ende jeder Bahn sperrt das Gatter den sechsten Platz. */
+.kg-sechs-nimmt .kg-main { background: #8dbb62; }
+.sn-table { --cw: clamp(48px, 5vw, 66px); max-width: 820px; gap: 10px; color: #1c2b12; }
+.sn-rows { width: 100%; display: grid; border-bottom: 9px solid #7c5230; box-shadow: 0 6px 0 #0000002e; }
+.sn-row { position: relative; display: grid; grid-template-columns: 62px repeat(5, minmax(32px, 1fr)) 66px; gap: 6px; align-items: center; padding: 6px 0; border-top: 9px solid #a47444; background: #86b45b; box-shadow: inset 0 5px 0 #0000002e; }
+.sn-row .sn-card { --w: var(--cw); justify-self: center; box-shadow: 4px 5px 0 #00000038; }
+/* Kartenstufen: mehr Hornochsen, kräftigeres Papier und mehr Köpfe unter der Zahl */
+.sn-card { display: grid; align-content: center; justify-items: center; gap: 2px; color: #33211a; background: #fff6e2; }
+.sn-card.h2 { background: #d9e9f0; } .sn-card.h3 { background: #f8dc92; } .sn-card.h5 { background: #f2b08e; } .sn-card.h7 { background: #a8322e; color: #fff; }
+.sn-card b { font-size: calc(var(--w) * .38); line-height: 1; }
+.sn-card span { display: flex; align-items: center; gap: 2px; font-size: max(13px, calc(var(--w) * .24)); color: #8e2417; } .sn-card.h7 span { color: #fff; }
+.sn-card span svg { width: calc(var(--w) * .35); height: calc(var(--w) * .26); }
+.sn-herd { display: flex; gap: 2px; } .sn-herd i { width: 4px; height: 4px; background: currentColor; }
+.sn-row-no { display: grid; justify-items: center; gap: 2px; justify-self: center; min-width: 46px; padding: 6px; background: #c79a62; border: 3px solid; border-color: #e0bb88 #8a5f36 #74492b #d3a876; color: #2c1a0e; font-weight: 800; }
+.kg-table .sn-row-no small { display: flex; align-items: center; justify-content: center; gap: 3px; color: #2c1a0e; font-size: 14px; } .sn-row-no svg { width: 17px; height: 14px; }
+.sn-slot { justify-self: center; width: var(--cw); aspect-ratio: 5 / 7; border: 2px solid #4f7a36; border-radius: 8px; background: #7dab53; }
+/* Gatter vor dem sechsten Platz */
+.sn-six { display: grid; place-content: center; justify-items: center; align-self: stretch; margin-block: -6px; border: solid #7c5230; border-width: 0 8px; background: repeating-linear-gradient(#b98654 0 11px, #6b9a45 11px 19px); }
+.sn-six b { padding: 0 6px; background: #8e2417; color: #fff; font-size: 18px; } .kg-table .sn-six small { padding: 0 4px 1px; background: #8e2417; color: #fff; font-size: 13px; }
+.sn-take { position: absolute; inset: 0; min-height: 44px; display: grid; place-items: end center; padding: 0 0 4px; border: 4px solid #8e2417; background: linear-gradient(#8e2417 0 0) bottom / 100% 27px no-repeat; color: #fff; font-weight: bold; font-size: 16px; line-height: 20px; cursor: pointer; } /* Zahlen der Reihe bleiben darüber lesbar */
+.sn-take:hover, .sn-take:focus-visible { border-color: #5f1209; background-image: linear-gradient(#5f1209 0 0); }
+.sn-reveal { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; min-height: 32px; font-size: 14px; } .sn-reveal > span:not(.sn-choice) { padding: 3px 14px; background: #f3e6c8; }
+.sn-choice { display: grid; justify-items: center; padding: 4px 10px; background: #f3e6c8; box-shadow: 3px 4px 0 #00000038; } .sn-choice b { font-size: 18px; } .sn-choice.active { outline: 4px solid #8e2417; }
+.sn-scores { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sn-scores > div { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; flex: 0 1 178px; padding: 6px 12px; background: #f3e6c8; font-size: 14px; box-shadow: 4px 5px 0 #00000038; } .sn-scores b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sn-scores progress { grid-column: 1 / -1; width: 100%; height: 7px; appearance: none; border: 0; background: #cdb98f; } .sn-scores progress::-webkit-progress-bar { background: #cdb98f; } .sn-scores progress::-webkit-progress-value { background: #8e2417; } .sn-scores progress::-moz-progress-bar { background: #8e2417; }
+.sn-table details { padding: 4px 12px; background: #f3e6c8; } .sn-table summary { min-height: 32px; cursor: pointer; } .sn-pool { font-size: 14px; overflow-wrap: anywhere; }
+.sn-hand { --w: 52px; }
+.sn-flight { position: fixed; z-index: 100; pointer-events: none; display: flex; gap: 3px; transform-origin: top left; } .sn-flight .kc { --w: 36px; }
+@media (max-width: 640px) {
+  .sn-table { --cw: clamp(38px, 11vw, 48px); } .sn-row { grid-template-columns: 40px repeat(5, minmax(32px, 1fr)) 44px; gap: 4px; padding: 5px 0; }
+  .sn-row-no { min-width: 36px; padding: 3px; } .sn-row-no svg { width: 13px; } .sn-six { border-width: 0 3px; margin-block: -5px; } .sn-six b { font-size: 16px; padding: 0 3px; } .kg-table .sn-six small { padding: 0 1px; }
+  .sn-row .sn-card span svg { display: none; } .sn-hand .kc { --w: 44px; } .sn-scores > div { flex: 1 1 140px; }
+}
+@media (max-width: 560px) { .sn-hand .sn-card :is(span, .sn-herd) { justify-self: start; margin-left: 3px; } /* sonst liegt die Zahl halb unter der nächsten Karte */ }
+@media (max-height: 920px) and (min-width: 641px) { .sn-table { --cw: 54px; gap: 8px; } .sn-row { padding: 4px 0; border-top-width: 7px; } .sn-six { margin-block: -4px; } }

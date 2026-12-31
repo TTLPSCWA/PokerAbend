@@ -34,7 +34,7 @@ export function mount(root,id,memory,ctx){
     const selector=focus&&root.contains(focus)?['cell','action','chapter','filter'].filter((k)=>focus.dataset[k]!==undefined).map((k)=>`[data-${k}="${focus.dataset[k]}"]`)[0]:null;
     const pause=q('.sp-heading [data-action="pause"]');pause.disabled=setup||state?.status!=='playing';pause.textContent=!setup&&state?.paused?tx('Fortsetzen','Resume'):tx('Pause','Pause');
     q('.sp-heading [data-action="new"]').disabled=setup;
-    root.firstElementChild.classList.toggle('fit',!!draft.fit);q('[data-content]').innerHTML=setup?startHTML():gameHTML();
+    root.firstElementChild.classList.toggle('fit',fit());q('[data-content]').innerHTML=setup?startHTML():gameHTML();
     globalThis.Sound?.ambient(playing()&&view.scene?.(state)||null);
     const next=q('.sp-board-wrap');if(next&&scroll)[next.scrollLeft,next.scrollTop]=scroll;
     if(selector)q(selector)?.focus({preventScroll:true});
@@ -61,11 +61,13 @@ ${view.noHelp?'':`<label class="sp-check lg-training"><input type="checkbox" dat
     const m=rate(state),level=currentLevel(),next=level&&nextOpen(chapterOf(level).levels,progress.levels,level.id),best=result?.entry?.best?.timeMs;
     return `<section class="sp-result lg-result" role="status"><h2>${view.solved(state)}</h2>${m?`<p class="lg-medal">${medalHTML(m)}<b>${medalName(m,tx)}</b></p>`:''}<p>${view.note?view.note(state,m):state.training?tx('Trainingsrunde, ohne Bewertung.','Training round, not rated.'):m===3?tx('Ganz ohne Hilfe.','Without any help.'):`${tx('Hinweise','Hints')}: ${state.hints} · ${words.used}: ${state.direct}${view.usage?.(state)||''}`}</p><p>${tx('Zeit','Time')} ${formatTime(state.elapsedMs)}${best===undefined?'':` · ${view.noHelp?tx('Bestzeit','best time'):tx('Bestzeit ohne Hilfe','best without help')} ${formatTime(best)}`}</p><div class="sp-actions">${view.extras?.(state,button)||''}${next?button('next',tx('Nächstes Level','Next level')):''}${level||view.again?button('retry',tx('Noch einmal','Play again')):''}${level&&level.id===draft.wish?`<a class="btn btn-brass" href="#spiele/einzelspieler">${tx('Zu den Herausforderungen','To the challenges')}</a>`:''}${button('new',tx('Zur Übersicht','Back to overview'))}</div></section>`;
   }
+  // Ohne eigene Wahl entscheidet das Spiel, ob das Brett am Handy ganz zu sehen ist
+  const fit=()=>draft.fit??!!view.fit;
   const currentLevel=()=>levels.find((l)=>l.id===state?.level);
   function chapterOf(level){return view.chapters.find((c)=>c.levels.includes(level));}
   function gameHTML(){
     const s=state,locked=!playing();
-    return `<div class="sp-metrics"><span>${view.label(s)}</span><span data-clock${view.untimed?.(s)?' hidden':''}>${formatTime(s.elapsedMs)}</span>${view.metric(s,stats)}</div><div class="lg-layout"><div class="lg-board"><div class="sp-board-wrap">${view.boardHTML(s,locked)}${s.paused&&s.status==='playing'?`<div class="sp-paused"><h2>${tx('Spiel pausiert','Game paused')}</h2><p>${tx('Dein Fortschritt wartet auf dich.','Your progress is waiting for you.')}</p>${button('pause',tx('Fortsetzen','Resume'))}</div>`:''}</div></div><div class="lg-tools">${s.status!=='playing'?resultHTML():`${view.toolsHTML(s,locked,button)}<label class="sp-check lg-fit"><input type="checkbox" data-fit ${draft.fit?'checked':''}>${tx('Ganzes Brett zeigen (kleinere Felder)','Show the whole board (smaller cells)')}</label>`}</div>${s.status!=='playing'?'':helpHTML()}</div>`;
+    return `<div class="sp-metrics"><span>${view.label(s)}</span><span data-clock${view.untimed?.(s)?' hidden':''}>${formatTime(s.elapsedMs)}</span>${view.metric(s,stats)}</div><div class="lg-layout"><div class="lg-board">${s.status==='playing'?`<label class="sp-check lg-fit"><input type="checkbox" data-fit ${fit()?'checked':''}>${tx('Ganzes Brett zeigen','Show the whole board')}</label>`:''}<div class="sp-board-wrap">${view.boardHTML(s,locked)}${s.paused&&s.status==='playing'?`<div class="sp-paused"><h2>${tx('Spiel pausiert','Game paused')}</h2><p>${tx('Dein Fortschritt wartet auf dich.','Your progress is waiting for you.')}</p>${button('pause',tx('Fortsetzen','Resume'))}</div>`:''}</div></div><div class="lg-tools">${s.status!=='playing'?resultHTML():`${view.toolsHTML(s,locked,button)}`}</div>${s.status!=='playing'?'':helpHTML()}</div>`;
   }
   function open(next){state=next;setup=false;message='';result=null;last=performance.now();ctx.recent();persist();render();q('.lg-board [tabindex="0"]')?.focus({preventScroll:true});
     // Passt das Brett nicht auf den Schirm, beginnt der Blick beim gewählten Feld

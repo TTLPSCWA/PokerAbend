@@ -1,23 +1,38 @@
 @import url('/games/world-kit.css');
-/* Würfelpoker: Nachtblau und warmes Gold – Tablett mit fünf Würfeln, Kategorie darunter, Rundenergebnisse daneben */
-.kg-wuerfelpoker .kg-main { background: radial-gradient(120% 90% at 50% 15%, #1f2d52, #0c1222); }
-.wp-stage { --wk-bg: linear-gradient(165deg,#1d2a4a,#0e1428); --wk-edge:#d7b46a55; --wk-accent:#e8c777; --wk-max:940px; }
-.wp-board { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px; align-items:start; }
-.wp-tray { display:grid; justify-items:center; gap:12px; padding:18px 12px; border-radius:16px; background:radial-gradient(ellipse at 50% 20%,#2b3f6e,#17213f); border:2px solid #d7b46a66; box-shadow:inset 0 0 26px #0007; }
-.wp-dice { display:flex; flex-wrap:wrap; gap:10px 12px; justify-content:center; }
-.wp-slot { display:grid; justify-items:center; gap:4px; }
-.wp-slot small { font-size:12px; min-height:15px; color:#f1d48a; font-weight:600; }
-.wp-slot .die { --d:60px; box-shadow:0 5px 10px #0007; }
-.wp-slot.kept .die { transform:translateY(-8px); outline:3px solid #e8c777; outline-offset:2px; }
+/* Würfelpoker: nachtblauer Spieltisch mit eingelassener Messingrinne. Links die fünf Plätze, rechts die Rangfolge der Hände und fertige Ergebnisse. */
+.kg-wuerfelpoker .kg-main { background: #274684; }
+.wp-stage { --wk-bg:#152650; --wk-edge:#d9ab4a; --wk-accent:#f0c96a; --wk-max:940px; }
+body:not([data-theme-world]) .wp-stage { padding: 26px 46px 28px; border: 13px solid; border-color: #f0cd7c #a8741f #8a5a18 #dcae50; border-radius: 96px; box-shadow: 0 0 0 4px #0e1a36, inset 9px 11px 0 #0c1838, 12px 16px 0 4px #00000038; }
+body:not([data-theme-world]) .wp-stage .wk-chip { border: 0; padding: 0; background: none; font-size: 15px; font-weight: 700; color: #f0c96a; }
+.wp-board { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:10px 30px; align-items:center; }
+.wp-tray { display:grid; justify-items:center; gap:14px; }
+.wp-tray .wk-label { margin:0; font-size:15px; }
+.wp-dice { display:flex; flex-wrap:wrap; gap:10px 14px; justify-content:center; }
+.wp-slot { display:grid; justify-items:center; gap:6px; }
+.wp-slot small { font-size:14px; min-height:18px; color:#f0c96a; font-weight:600; }
+.wp-slot .die { --d:64px; } body:not([data-theme-world]) .wp-slot .die { box-shadow:inset 0 -4px 0 #00000024,5px 7px 0 #0000004d; }
+body:not([data-theme-world]) .wp-leer .wp-slot .die { background:#0a1530; box-shadow:inset 5px 6px 0 #050b1c,0 0 0 3px #a8741f; }
+.wp-leer .wp-slot .die { opacity:.5; } body:not([data-theme-world]) .wp-leer .wp-slot .die { opacity:1; }
+.wp-slot.kept .die { transform:translateY(-8px); outline:4px solid #f0c96a; outline-offset:2px; }
 .wp-slot button.die { cursor:pointer; }
-.wp-cat { font:700 22px/1.2 var(--wk-font); color:#f1d48a; text-align:center; }
-.wp-cat.dim { color:var(--wk-muted); font-weight:400; font-size:16px; }
-.wp-results li,.wp-last li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; align-items:center; }
-.wp-results li span,.wp-last li span { grid-column:1/-1; font-size:13px; color:var(--wk-muted); }
-.wp-last { padding:6px 12px; }
+.wp-cat { font:700 25px/1.2 var(--wk-font); color:#f0c96a; text-align:center; }
+.wp-cat.dim { color:var(--wk-muted); font-weight:400; font-size:17px; }
+.wp-side { padding-left:26px; border-left:3px solid #a8741f; }
+.wp-side .wk-label { color:#f0c96a; font-size:15px; font-weight:700; }
+.wp-rang { list-style:none; margin:0; padding:0; display:grid; gap:3px; }
+.wp-rang b { white-space:nowrap; }
+.wp-rang li { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:15px; }
+.wp-results > li { background:#0c1838; border-radius:0; }
+.wp-results li,.wp-last li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:center; }
+.wp-results li span:not(.die,.wp-mini),.wp-last li span:not(.die,.wp-mini) { grid-column:1/-1; font-size:14px; color:var(--wk-muted); }
+.wp-last { padding:0 14px 6px; border:0; border-radius:0; }
 .wp-last summary { cursor:pointer; font-weight:600; min-height:44px; display:flex; align-items:center; }
-.wp-last ol { list-style:none; margin:0 0 6px; padding:0; display:grid; gap:6px; }
-.wp-last li { padding:6px 10px; border-radius:8px; background:#0003; }
-.wp-last li.lost { background:#7a2f2866; outline:1px solid #e68f86; }
-.wp-mini { display:flex; gap:2px; } .wp-mini .die { --d:24px; }
-@media (max-width:700px) { .wp-board { grid-template-columns:1fr; } .wp-slot .die { --d:52px; } .wp-dice { gap:8px; } }
+.wp-last ol { list-style:none; margin:0 0 6px; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:6px; }
+.wp-last li { padding:6px 10px; background:#0c1838; }
+.wp-last li.lost { background:#7a2f28; }
+.wp-mini { display:flex; gap:2px; } #game-root .wp-mini .die { --d:22px; min-width:0; min-height:0; } body:not([data-theme-world]) .wp-mini .die { box-shadow:none; }
+@media (max-width:760px) {
+  body:not([data-theme-world]) .wp-stage { padding:20px 18px 24px; border-width:10px; border-radius:52px; box-shadow:0 0 0 3px #0e1a36,inset 6px 7px 0 #0c1838,5px 8px 0 3px #00000038; }
+  .wp-board { grid-template-columns:1fr; } .wp-slot .die { --d:48px; } .wp-dice { gap:8px; } .wp-side { padding:12px 0 0; border-left:0; border-top:3px solid #a8741f; }
+}
+@media (max-height:560px) and (orientation:landscape) { body:not([data-theme-world]) .wp-stage { padding:16px 26px; border-width:9px; border-radius:48px; } .wp-stage .wk-eyebrow { display:none; } .wp-board { grid-template-columns:1fr; } .wp-tray { gap:6px; } .wp-side { padding:8px 0 0; border-left:0; border-top:3px solid #a8741f; } }

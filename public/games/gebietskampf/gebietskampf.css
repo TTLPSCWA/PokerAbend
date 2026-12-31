@@ -52,10 +52,41 @@
 .gk-hand .gk-card{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:10px;min-height:52px;padding:6px 8px;border:1px solid #fff7;box-sizing:border-box}
 .gk-card>.gk-icon{width:36px;height:36px;font-size:25px}
 .gk-card-copy{display:grid;gap:2px;min-width:0;line-height:1.25;overflow-wrap:anywhere}
-.gk-card-type{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#4b4538}
+.gk-card-type{font-size:11px;color:#4b4538}
 .gk-hand .gk-card-note{font-size:11px;line-height:1.4;color:#cdd8d6;margin:6px 0 0}
 .gk-trade-icons,.gk-battle-label{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
 .gk-trade-icons .gk-icon,.gk-battle-label .gk-icon,.gk-steps .gk-icon{width:20px;height:20px;font-size:16px;border-radius:4px}
 .gk-trade-icons .gk-icon img,.gk-battle-label .gk-icon img,.gk-steps .gk-icon img{padding:2px}
 .gk-steps li{display:flex;align-items:center;gap:5px}
 .gk-acts .btn>.gk-icon{width:22px;height:22px;margin-right:5px;font-size:17px}
+
+/* Umgebung: Kartentisch im Feldherrenzelt. Die Karte ist eine Seekarte mit Papierrand, Anzeigen liegen als Meldezettel daneben. */
+.kg-gebietskampf[data-ort] .kg-main { background-color: #6e4830; }
+.kg-gebietskampf :is(.gk-strip, .gk-side section) { border: 2px solid; border-color: #f8ecca #c4ab72 #b3975c #e6d3a0; border-radius: 3px; background: #ecdcb2; box-shadow: 7px 9px 0 #00000047; color: #33261a; }
+.kg-gebietskampf .gk-board { gap: 18px; }
+.kg-gebietskampf .gk-side { gap: 16px; }
+.kg-gebietskampf .gk-side h3 { font: 700 16px Georgia, serif; letter-spacing: 0; text-transform: none; color: #7a2f22; }
+.kg-gebietskampf :is(.gk-side small, .gk-players li small, .gk-li small, .gk-dice span, .gk-hand .gk-card-note, .gk-hand > small) { color: #54452f; }
+.kg-gebietskampf .gk-side a { color: #7a2f22; }
+.kg-gebietskampf .gk-steps li { border-color: #9c8450; color: #4a3b27; font-weight: 600; }
+.kg-gebietskampf .gk-steps li.on { border-color: #7a2f22; background: #7a2f22; color: #fff4dc; }
+.kg-gebietskampf .gk-reserve { border: 0; border-radius: 3px; background: #3c5a42; color: #fff4dc; }
+.kg-gebietskampf .gk-players li.turn { outline: 2px solid #7a2f22; background: #f8ecca; }
+.kg-gebietskampf .gk-listbox details { border-color: #b3975c; }
+.kg-gebietskampf .gk-li { border-color: #b3975c; background: #f6e9c6; color: #33261a; }
+.kg-gebietskampf .gk-li.pick { border-color: #2f6a44; } .kg-gebietskampf .gk-li.hit { border-color: #b0332a; } .kg-gebietskampf :is(.gk-li.from, .gk-li.to) { border-color: #33261a; }
+.kg-gebietskampf .gk-hand li { background: #fbf3dc; border-color: #b3975c; }
+.kg-gebietskampf .gk-hand li.wild { background: #e3c27a; }
+.kg-gebietskampf .gk-hand .gk-card-type { color: #54452f; font-size: 13px; letter-spacing: 0; text-transform: none; }
+.kg-gebietskampf .gk-hand .gk-card-note { font-size: 13px; }
+.kg-gebietskampf .gk-side .gk-mission { border-color: #7a2f22; } .kg-gebietskampf .gk-side .gk-mission.done { border-color: #2f6a44; background: #cfe0b4; }
+.kg-gebietskampf .gk-viewport { border: 14px solid; border-color: #f4e6bf #d8c38e #cbb47c #ebdbae; border-radius: 3px; background: #174552; box-shadow: 9px 12px 0 #00000047; }
+.gk-svg { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='130' fill='none' stroke='%23296272' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M20 34q9-8 18 0t18 0M112 98q9-8 18 0t18 0M96 22q7-6 14 0t14 0M34 104q7-6 14 0'/%3E%3C/svg%3E"); }
+@media (min-width: 901px) { .gk-viewport { position: sticky; top: 0; } .gk-svg[data-fit] { min-height: 320px; max-height: calc(100dvh - var(--topbar, 57px) - var(--dock-h, 90px) - 212px); } } /* ganze Karte über der Aktionsleiste */
+.gk-halo { opacity: 1; stroke-linejoin: round; }
+.gk-halo.shoal { fill: #2a6b78; stroke: #2a6b78; stroke-width: 86; }
+.gk-halo.beach { fill: #d9c391; stroke: #d9c391; stroke-width: 68; }
+.gk-halo.land { --f: color-mix(in srgb, var(--land) 52%, #4f4a35); fill: var(--f); stroke: var(--f); stroke-width: 58; }
+.gk-cont { font-size: 17px; letter-spacing: .02em; opacity: 1; }
+.gk-edge { stroke-opacity: .6; } .gk-edge.sea { stroke-opacity: .9; }
+@media (max-width: 640px) { .kg-gebietskampf .gk-viewport { border-width: 8px; } .gk-name { font-size: 14px; } .gk-svg[data-fit] .gk-name { display: none; } } /* in der Gesamtansicht wären die Namen unlesbar klein, mit Zoom sind sie da */

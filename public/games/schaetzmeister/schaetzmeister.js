@@ -1,6 +1,8 @@
 // Schätzmeister im Browser (Regeln: games/schaetzmeister/room.js). Alle schätzen eine Zahl, danach zeigt ein Zahlenstrahl alle Schätzungen und die richtige Antwort.
 'use strict';
 {
+  // Kleine Zeichen in den Zustandsmarken, Strich in Schriftfarbe
+  const ico = (d) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg> `;
   const unitText = (u, en) => (u ? ` ${esc(I18n.content(u, en))}` : '');
 
   // Zahlenstrahl: Schätzungen als Avatar + Name, in Bahnen übereinander gelegt; bei sehr weit auseinanderliegenden Werten logarithmisch
@@ -48,18 +50,18 @@
     question(S) {
       const G = S.g;
       const t = WorldKit.t;
-      return `<div class="pk-q sm-card"><span class="wk-label">${t('Schätzfrage', 'Estimation question')} ${G.q}/${G.of}</span><h2>${esc(I18n.content(G.question, G.questionEn))}</h2>${G.unit ? `<p>${t('Antwort in', 'Answer in')}: <b>${esc(I18n.content(G.unit, G.unitEn))}</b></p>` : ''}<div class="sm-ruler" aria-hidden="true"></div></div>`;
+      return `<div class="pk-q sm-card"><h2>${esc(I18n.content(G.question, G.questionEn))}</h2>${G.unit ? `<p>${t('Antwort in', 'Answer in')}: <b>${esc(I18n.content(G.unit, G.unitEn))}</b></p>` : ''}<div class="sm-ruler" aria-hidden="true"></div></div>`;
     },
     board(S) {
       const G = S.g;
-      const W = WorldKit, t = W.t, state = G.mine !== null ? W.chip('✔', `${t('Abgegeben', 'Submitted')}: ${pkFmt(G.mine)}${unitText(G.unit, G.unitEn)}`, 'good') : G.canAnswer ? W.chip('✎', t('Entwurf – noch nicht abgegeben', 'Draft – not submitted yet'), 'warn') : W.chip('👁', t('Du schaust zu', 'You are watching'));
+      const W = WorldKit, t = W.t, state = G.mine !== null ? W.chip('', `${ico('M3 8.5 6.5 12 13 4.5')}${t('Abgegeben', 'Submitted')}: ${pkFmt(G.mine)}${unitText(G.unit, G.unitEn)}`, 'good') : G.canAnswer ? W.chip('', ico('M3 13l1-3.5 7-7 2.5 2.5-7 7z') + t('Entwurf – noch nicht abgegeben', 'Draft – not submitted yet'), 'warn') : W.chip('', ico('M1.5 8Q8 1.5 14.5 8 8 14.5 1.5 8zM8 7v2') + t('Du schaust zu', 'You are watching'));
       return I18n.html`<div class="pk-wait"><div class="wk-chips sm-state">${state}</div>
         <p>Die Schätzungen der anderen siehst du, sobald alle fertig sind oder die Zeit abläuft.</p></div>`;
     },
     writeForm(S) {
       const G = S.g;
       return pkForm({
-        kind: 'guess', label: I18n.t('Deine Schätzung als Zahl'), placeholder: G.unit ? I18n.html`Deine Schätzung in ${I18n.content(G.unit, G.unitEn)}` : I18n.t('Deine Schätzung'), inputmode: 'decimal', max: 30,
+        kind: 'guess', label: I18n.t('Deine Schätzung als Zahl'), placeholder: I18n.t('Deine Schätzung'), inputmode: 'decimal', max: 30,
         value: G.mine === null ? '' : I18n.language === 'en' ? String(G.mine) : String(G.mine).replace('.', ','), button: G.mine === null ? I18n.t('Schätzen') : I18n.t('Ändern'),
         note: G.mine === null ? I18n.t('Punkt = Tausendertrenner, Komma = Dezimalzeichen') : I18n.html`Abgegeben: <b>${pkFmt(G.mine)}</b>`,
       });

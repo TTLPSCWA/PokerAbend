@@ -36,7 +36,7 @@ export function createView({tx}){
   }
   const best=(s,stats)=>{const v=s.w===4?stats.highscore:recordFor(stats,{difficulty:`size${s.w}`}).score;return Number.isSafeInteger(v)&&v>0?v:0;};
   const goalHTML=(s)=>{const {have,need}=engine.toGoal(s),g=engine.goal(s);return `<span class="zz-target" data-goal>${tx('Ziel','Goal')}: <b>${goalText(g)}</b><i class="cp-bar" aria-hidden="true"><i style="width:${Math.min(100,g.tile&&g.count===1?100*Math.log2(have)/Math.log2(need):100*have/need)}%"></i></i></span>`;};
-  const worldSelect=(value)=>`<label class="zz-world">${tx('Farbwelt','Colour world')}<select name="world"><option value="">${tx('Passend zum Kapitel','Matching the chapter')}</option>${engine.WORLDS.map((k)=>`<option value="${k}" ${k===value?'selected':''}>${WORLD[k]}</option>`).join('')}</select></label>`;
+  const worldSelect=(value,shown=value)=>`<label class="zz-world">${tx('Farbwelt','Colour world')}<select name="world"><option value="">${tx('Passend zum Kapitel','Matching the chapter')}</option>${engine.WORLDS.map((k)=>`<option value="${k}" ${k===value?'selected':''}>${WORLD[k]}</option>`).join('')}</select>${shown?`<span class="zz-probe" aria-hidden="true">${[2,8,32,128,512].map((v)=>{const [bg,ink]=tone(v,shown);return `<i style="background:${bg};color:${ink}">${v}</i>`;}).join('')}</span>`:''}</label>`;
   const known=(v)=>engine.WORLDS.includes(v)?v:null;
   const random=()=>crypto.getRandomValues(new Uint32Array(1))[0];
   const make=(options,world=chosen)=>Object.assign(engine.create(options),{world});
@@ -58,7 +58,7 @@ export function createView({tx}){
     formHTML:(draft,state,progress,stats)=>{const size=Number(draft.size)||(!state?.level&&state?.w)||4;return `<label>${tx('Raster','Grid')}<select name="size">${Object.entries(engine.GRIDS).map(([n,g])=>`<option value="${n}" ${Number(n)===size?'selected':''}>${n} × ${n} · ${tx('Ziel','goal')} ${g}</option>`).join('')}</select></label>${worldSelect(draft.world??state?.world)}<p>${tx('Bestwert','Personal best')} 4 × 4: <b>${best({w:4},stats)}</b></p>`;},
     free:(form,seed)=>({build:()=>make({seed,size:Number(form.size)},known(form.world))}),
     level:(l)=>make({level:l.id,seed:random()}),
-    toolsHTML:(s,locked,button)=>`${padHTML(tx,button,locked)}<div class="sp-actions">${button('undo',`${tx('Zug zurück','Undo move')}${s.level?` (${engine.undosLeft(s)})`:''}`,locked||!s.undo.length||!engine.undosLeft(s))}${button('again',tx('Von vorn','Start over'),locked||!s.moves)}</div>${worldSelect(s.world)}`,
+    toolsHTML:(s,locked,button)=>`${padHTML(tx,button,locked)}<div class="sp-actions">${button('undo',`${tx('Zug zurück','Undo move')}${s.level?` (${engine.undosLeft(s)})`:''}`,locked||!s.undo.length||!engine.undosLeft(s))}${button('again',tx('Von vorn','Start over'),locked||!s.moves)}</div>${worldSelect(s.world,look(s))}`,
     changed:(s,t)=>t.name==='world'&&(s.world=known(t.value),true),
     press:()=>false,swipe:go,
     action(s,a){if(DIR[a])return go(s,a);last=null;return a==='continue'?engine.continueGame(s):a==='again'?!!Object.assign(s,make({level:s.level,size:s.w,seed:random()},s.world)):false;},

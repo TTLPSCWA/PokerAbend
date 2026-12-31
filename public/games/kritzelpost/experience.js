@@ -20,7 +20,11 @@ export default {
   still(view, x) {
     const g = view.g; if (!g) return;
     // Poststempel mit der Schrittnummer.
-    const head = x.$('.pk-q'); if (head && g.stage === 'write' && g.step) head.dataset.xpMark = `${t('Nr.', 'No.')} ${g.step}`;
+    const head = x.$('.pk-q'); if (head && g.stage === 'write' && g.step) {
+      head.dataset.xpMark = `${t('Nr.', 'No.')} ${g.step}`;
+      // Weg der Kette: dieselbe Angabe wie „Schritt 1 von 4“, als Reihe kleiner Umschläge.
+      if (!head.querySelector('.xp-kp-weg')) head.insertAdjacentHTML('beforeend', `<span class="xp-kp-weg" aria-hidden="true">${Array.from({ length: Math.min(12, g.steps || 1) }, (_, i) => `<i class="${i + 1 < g.step ? 'xp-done' : i + 1 === g.step ? 'xp-now' : ''}"></i>`).join('')}</span>`);
+    }
     if (g.stage === 'reveal') x.$$('.draw-chains details').forEach((el, i) => {
       if (!delivered(g.chains?.[i]) || el.querySelector('.xp-kp-delivered')) return;
       el.classList.add('xp-delivered');

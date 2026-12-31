@@ -119,7 +119,7 @@ test.describe('Spielmotive', () => {
       }, id);
       await page.goto(app.url + '/?t=' + reply.code);
       await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene', id);
-      await expect(page.locator('.scene-backdrop > svg')).toHaveCount(1);
+      if (!(await page.evaluate((game) => GameDesign.orte.has(game), id))) await expect(page.locator('.scene-backdrop > svg')).toHaveCount(1);
       if (id === 'scotland-yard') {
         await expect(page.locator('.sy-lobby')).toBeVisible();
         await expect(page.locator('.sy-lobby-art img')).toBeVisible();
@@ -133,7 +133,7 @@ test.describe('Spielmotive', () => {
         await expect(page.locator(lobbies[id]).locator('h2')).not.toHaveText('');
       } else if (!['poker', 'omaha'].includes(id)) {
         // Standard-Lobby mit Szenenbild – oder (neuere Spiele) eine eigene Lobby mit eigenem Aufbau; irgendeine davon muss sichtbar sein
-        await expect.poll(async () => (await page.locator('.scene-hero > svg').count()) + (await page.locator('#kg-main [class*="lobby"], .kg-lobby, [class*="-lobby"]').count()), { message: `${id}: weder Szenenbild noch eigene Lobby` }).toBeGreaterThan(0);
+        await expect.poll(async () => (await page.locator('.scene-hero > .game-banner').count()) + (await page.locator('#kg-main [class*="lobby"], .kg-lobby, [class*="-lobby"]').count()), { message: `${id}: weder Szenenbild noch eigene Lobby` }).toBeGreaterThan(0);
       }
       const closed=await page.evaluate(()=>send('closeTable'));
       expect(closed.ok,id).toBe(true);

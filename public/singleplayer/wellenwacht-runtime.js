@@ -87,7 +87,7 @@ ${e?`<p class="ww-best">${medalHTML(e.medal)} ${medalName(e.medal,tx)} · ${e.be
   const line=(label,now,next)=>`<li><span>${label}</span><b>${now}${next!==undefined&&next!==now?` <i>→ ${next}</i>`:''}</b></li>`;
   function statLines(a,b){
     const n=(f)=>[f(a),b?f(b):undefined];
-    return `<ul class="ww-stats">${a.damage?line(tx('Schaden','Damage'),...n((k)=>Math.round(k.damage))):''}${a.poison?line(tx('Gift je Sekunde','Poison per second'),...n((k)=>Math.round(k.poison))):''}${a.boost?line(tx('Schub','Boost'),...n((k)=>`${Math.round(k.boost*100)} %`)):line(tx('Alle … Sekunden','Every … seconds'),...n((k)=>I18n.formatNumber(+k.interval.toFixed(2))))}${line(tx('Reichweite','Range'),...n((k)=>I18n.formatNumber(+k.range.toFixed(1))))}</ul>`;
+    return `<ul class="ww-stats">${a.damage?line(tx('Schaden','Damage'),...n((k)=>Math.round(k.damage))):''}${a.poison?line(tx('Gift je Sekunde','Poison per second'),...n((k)=>Math.round(k.poison))):''}${a.boost?line(tx('Schub','Boost'),...n((k)=>`${Math.round(k.boost*100)} %`)):line(tx('Feuert alle','Fires every'),...n((k)=>`${I18n.formatNumber(+k.interval.toFixed(2))} s`))}${line(tx('Reichweite','Range'),...n((k)=>I18n.formatNumber(+k.range.toFixed(1))))}</ul>`;
   }
   function panelHTML(){
     const s=state,t=tower(),off=locked();

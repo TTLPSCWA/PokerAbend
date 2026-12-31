@@ -1,16 +1,27 @@
 @import url('/games/world-kit.css');
-/* Zahlenzoo: Bühne mit einer Zeile je Tierart */
-.zz-scene { display: grid; gap: 10px; width: min(100%, 520px); padding: 14px; border-radius: var(--r-l); background: rgba(0,0,0,.28); min-height: 160px; }
-.zz-row { min-height: 44px; display: flex; align-items: center; border-bottom: 1px dashed rgba(255,255,255,.12); }
-.zz-icons { display: flex; flex-wrap: wrap; gap: 2px; }
-.zz-icons i { font-style: normal; font-size: 30px; line-height: 1; animation: zz-pop .25s ease-out; }
-.zz-over { display: grid; justify-items: center; gap: 6px; padding: 30px; font-size: 22px; border-radius: var(--r-l); background: rgba(0,0,0,.3); min-width: 260px; }
-.zz-over span { color: var(--text-2); font-size: 16px; }
+/* Zahlenzoo: Schiefertafel im Holzrahmen vor dem Tierpark, darin das Sandgehege mit einer Zeile je Tierart.
+   Die Umgebung (orte/zahlenzoo.svg) zeigt mit Absicht keine Tiere, sonst zählte sie jemand mit. */
+.kg[data-scene='zahlenzoo'] .kg-main { background: #8fbf5a var(--ort) center / cover no-repeat; } /* bleibt beim Scrollen stehen */
+.zz-stage { --wk-bg: #2f4a45; --wk-accent: #ffe08a; --wk-surface: #1f3531; --wk-edge: #5d7d74; --wk-max: 640px; border: 14px solid; border-color: #c08a57 #7a5030 #67421f #a06d41; border-radius: 6px; box-shadow: 10px 13px 0 #0000003d; }
+.zz-scene { position: relative; display: grid; gap: 0; width: 100%; min-height: 160px; padding: 26px 14px 8px; border: 0; background: #edd9a4; color: #2d2414; overflow: hidden; }
+/* Lattenzaun hinter dem Gehege */
+.zz-scene::before { content: ''; position: absolute; inset: 0 0 auto; height: 20px; border-bottom: 4px solid #6b4526; background: repeating-linear-gradient(90deg, #a86f3e 0 18px, #7d4f2a 18px 23px, #8fbf5a 23px 28px); }
+.zz-row { display: flex; align-items: center; gap: 10px; min-height: 66px; border-bottom: 3px solid #d2b67c; }
+.zz-row:last-child { border-bottom: 0; }
+.zz-icons { display: flex; flex-wrap: wrap; gap: 2px 6px; padding: 5px 0; }
+.zz-icons i { width: 48px; height: 52px; }
+.zz-icons svg { display: block; width: 100%; height: 100%; }
+.zz-icons i.is-new { animation: zz-pop .25s ease-out; }
+.zz-name { flex: 0 0 5.6em; font-size: 15px; font-weight: 700; color: #4a3518; }
+.zz-over { position: relative; display: grid; place-items: center; width: 100%; min-height: 230px; color: #2d2414; }
+.zz-gate { position: absolute; inset: 0; width: 100%; height: 100%; }
+.zz-over p { position: relative; display: grid; justify-items: center; gap: 2px; margin: 0; padding: 14px 26px; background: #f4ecd6; box-shadow: 6px 8px 0 #00000045; text-align: center; }
+.zz-over b { font: 700 28px/1.2 Georgia, serif; }
+.zz-over span { font-size: 16px; color: #574a30; }
 @keyframes zz-pop { from { transform: scale(.2); } }
-
-/* Spielwelt: freundlicher illustrativer Tierpark – Gehege-Zeilen, Tiergruppen umbrechen, Text nie über bewegten Tieren */
-.zz-stage { --wk-bg: linear-gradient(180deg, #3b6b3f, #244a2c); --wk-edge:#d9e8b266; --wk-accent:#ffe08a; --wk-max:620px; }
-.zz-stage .zz-scene { width: 100%; background: #f4ecd0; color: #2d3a22; border: 3px solid #8a6a3a; box-shadow: inset 0 0 0 2px #f4ecd0; }
-.zz-stage .zz-row { border-bottom-color: #8a6a3a55; gap: 10px; }
-.zz-name { flex: 0 0 5.5em; font-size: 12px; font-weight: 700; color: #4f5a38; }
-@media (max-width: 480px) { .zz-name { flex-basis: 4.2em; } .zz-icons i { font-size: 26px; } }
+/* Frage, Fortschritt und Wertung hängen als Schilder im Park, sonst stünde helle Schrift im hellen Himmel. */
+.kg-zahlenzoo .pk-q { padding: 14px 22px; border-radius: 4px; background: #f4ecd6; color: #2d2414; box-shadow: 0 0 0 5px #8a5a30, 8px 12px 0 #0000003d; }
+.kg-zahlenzoo :is(.pk-progress, .so-wait, .sm-answer) { padding: 10px 16px; border-radius: 4px; background: #2f4a45; box-shadow: 6px 8px 0 #0000003d; }
+.kg-zahlenzoo .so-rank li { border-radius: 4px; background: #2f4a45; }
+.kg-zahlenzoo .so-area { padding: 4px 0 16px; }
+@media (max-width: 480px) { .zz-stage { border-width: 9px; box-shadow: 5px 7px 0 #0000003d; } .zz-scene { padding-inline: 8px; } .zz-name { flex-basis: 4.6em; } .zz-icons i { width: 40px; height: 43px; } .zz-row { min-height: 58px; } .zz-over p { padding: 12px 16px; } }

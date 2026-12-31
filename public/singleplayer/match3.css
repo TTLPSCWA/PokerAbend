@@ -61,5 +61,5 @@
 @keyframes m3-points { from { transform:translateY(20%); opacity:0; } 25% { opacity:1; } to { transform:translateY(-70%); opacity:0; } }
 @media(max-width:820px) { .m3-field { width:min(100%,560px); padding:4px; }.m3-show { inset:4px; }.m3-goals li { flex-basis:120px; padding-inline:8px; font-size:13px; }.solo-match-3 .lg-tools { grid-row:auto; } }
 /* Am Handy reicht das Beet bis an den Rand, damit jedes Feld gut 44 Pixel misst */
-@media(max-width:600px) { .solo-match-3 .sp-board-wrap { max-width:none; margin-inline:-12px; }.m3-goals { margin-inline:12px; }.m3-field { padding:2px; }.m3-show { inset:2px; } }
+@media(max-width:600px) { .solo-match-3 .sp-board-wrap { max-width:none; margin-inline:-7px; }.m3-goals { margin-inline:12px; }.m3-field { padding:2px; }.m3-show { inset:2px; } }
 .solo-match-3 .cp-chapters { grid-template-columns:repeat(auto-fit,minmax(118px,1fr)); }

@@ -48,3 +48,25 @@
 .si-lobby p:not(.si-eyebrow){max-width:48ch;margin:12px auto}
 .si-private-wait{text-align:center;padding:18px 0}
 @media(max-width:600px){.si-pan-hint{display:block}.si-world h2{font-size:23px}.si-targets .btn{flex:0 0 calc(50% - 4px);min-width:0;max-width:none}.si-scroll{padding:8px}.si-map{--si-shore:18px;min-width:388px}.si-key{font-size:11px}}
+
+/* Umgebung: Lagune. Die Insel liegt frei im Wasser, Überschrift und Inselwahl stehen auf einem Holzschild. */
+.kg-schatzinsel[data-ort] #kg-main{background-color:#8fd3df}
+.kg-schatzinsel .si-world{padding:0;border:0;border-radius:0;background:none;color:#0c3540}
+.kg-schatzinsel .si-world>header,.kg-schatzinsel .si-lobby{border:6px solid;border-color:#c08a55 #6d4526 #56351b #9c6a3e;border-radius:4px;background:#6b4326;color:#fff1d2;box-shadow:8px 10px 0 #0000002e}
+.kg-schatzinsel .si-world>header{width:fit-content;max-width:100%;margin:0 auto;padding:10px 26px}
+.kg-schatzinsel .si-lobby{max-width:580px}
+.si-eyebrow{font-size:14px;letter-spacing:0;color:#ffd98a}
+.si-world h2{margin:2px 0 6px}.si-ready{font-size:14px;margin:0}
+.si-targets .btn{border-color:#c08a55;background:#4a2d17}.si-targets .btn small{font-size:13px;color:#f3dfac}
+.si-targets .btn[aria-pressed=true]{border-color:#ffd98a;background:#2d6370;box-shadow:none}
+.si-map-caption{font-size:16px}.si-pan-hint{font-size:13px;color:#0c3540}
+.kg-schatzinsel .si-scroll{border:0;border-radius:0;background:none}
+.si-map{filter:none}
+.si-decor{display:none}
+.si-cell.dug .si-coord,.si-cell.treasure .si-coord,.si-cell.chosen .si-coord{font-size:12px}
+.si-key{font-size:14px;font-weight:600}.kg-schatzinsel .si-world>.si-credits{color:#0c3540;font-size:13px}.si-lobby .si-credits{color:#ffe7b5;font-size:13px}
+@media(min-width:900px){.si-decor{display:block;position:absolute;z-index:-2;top:0;left:-20%;width:140%;height:100%;pointer-events:none}}
+@media(max-width:600px){.si-key{font-size:13px}}
+/* Handy: Alle acht Spalten passen nebeneinander, sobald das Gerät 380 px breit ist. */
+@media (max-width: 640px) and (orientation: portrait){.kg-schatzinsel .kg-main{padding-inline:0}.kg-schatzinsel .si-scroll{padding:0}.si-map{--si-shore:12px;box-sizing:border-box;min-width:376px;width:min(100%,640px)}#game-root .si-grid{min-width:352px}}
+@media(min-width:376px) and (max-width:640px) and (orientation:portrait){.si-pan-hint{display:none}}

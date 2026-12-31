@@ -65,13 +65,15 @@ const ThemeWorlds = (() => {
   }
 
   // ---------- Lebenszyklus ----------
+  // Andere Kopfzeilen und Rahmen lassen dem Brett anders viel Platz: die Brettgröße gehört nach jedem Wechsel neu berechnet
+  const refit = () => { const root = document.getElementById('kg'); if (root && typeof GameDesign !== 'undefined') GameDesign.fit(root); };
   function activate(world, S, carried) {
     const scope = createScope('world:' + world.id);
     active = { world, scope, effects: carried || new Map(), kind: kinds.get(world.kind) };
     stats.activations++;
     scope.data(document.body, 'themeWorld', world.id);
     scope.data(document.body, 'themeKind', world.kind);
-    for (const href of world.assets.css) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; scope.el(l, document.head); }
+    for (const href of world.assets.css) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = refit; scope.el(l, document.head); }
     active.kind?.activate?.(ctxOf(world, S, scope));
     checkAssets(world);
   }
@@ -85,7 +87,7 @@ const ThemeWorlds = (() => {
     const a = active, carried = new Map();
     for (const [type, inst] of a.effects) { if (keep?.has(type)) carried.set(type, inst); else { try { inst.impl.deactivate?.(inst.ctx, inst.state); } finally { inst.ctx.scope.cleanup(); } } }
     try { a.kind?.deactivate?.(ctxOf(a.world, last, a.scope)); } finally { a.scope.cleanup(); }
-    active = null; stats.deactivations++;
+    active = null; stats.deactivations++; refit();
     return carried;
   }
   function apply(S) {

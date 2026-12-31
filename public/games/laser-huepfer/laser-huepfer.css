@@ -1,9 +1,8 @@
 @import url('/games/realtime.css');
 
-/* VIS-043: präzise futuristische Trainingsarena – kühles Raster, ruhiger Rahmen ohne Flackern, Sprungtaste nahe dem Richtungspad */
-.kg-laser-huepfer #rt-canvas { border-color: #5fb7d6; border-radius: 6px; box-shadow: 0 0 0 1px #0b1a24, 0 0 24px #2a7a9b55; background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 24px 24px; }
+/* VIS-043: Trainingshalle mit Laserschienen, Sprungtaste nahe dem Richtungspad */
+.kg-laser-huepfer .kg-main { background: #6d8792; }
 .kg-laser-huepfer .rt-controls { gap: 14px; justify-content: space-between; max-width: 420px; margin-inline: auto; }
 .kg-laser-huepfer .rt-jump { min-height: 84px; min-width: 110px; border: 2px solid #5fb7d6; }
 .kg-laser-huepfer .rt-pad .btn { min-width: 52px; min-height: 52px; border: 2px solid #5fb7d680; }
-@media (prefers-reduced-motion: reduce) { .kg-laser-huepfer #rt-canvas { box-shadow: none; } }
 @media (max-height: 560px) { .kg-laser-huepfer .rt-controls { max-width: none; } .kg-laser-huepfer .rt-jump { min-height: 76px; } .kg-laser-huepfer .rt-pad .btn { min-width: 44px; min-height: 44px; } }

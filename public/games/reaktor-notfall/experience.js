@@ -11,7 +11,7 @@ export const alarmLevel = (heat) => (heat >= 0.9 ? 3 : heat >= 0.75 ? 2 : heat >
 export const lastSecond = (g) => !!g?.result?.solved && heatOf(g) >= 0.99;
 /** Neue oder geänderte Vorschläge seit dem letzten Zustand. */
 export const proposed = (a, b) => Object.entries(b?.proposals || {}).filter(([id, code]) => a?.proposals?.[id] !== code).map(([id]) => id);
-const needle = (state) => `<svg class="xp-rn-gauge" data-state="${state}" viewBox="0 0 40 26" aria-hidden="true"><path d="M4 22a16 16 0 0 1 32 0" fill="none" stroke="#d6e8c4" stroke-width="2"/><path d="M4 22a16 16 0 0 1 8-13.900" fill="none" stroke="#7fd1b0" stroke-width="3"/><path d="M28 8.100A16 16 0 0 1 36 22" fill="none" stroke="#ff8a5c" stroke-width="3"/><g class="xp-rn-needle"><path d="M20 22 20 8" stroke="#f2c14e" stroke-width="2.500" stroke-linecap="round"/></g><circle cx="20" cy="22" r="2.500" fill="#f2c14e"/></svg>`;
+const needle = (state) => `<svg class="xp-rn-gauge" data-state="${state}" viewBox="0 0 40 26" aria-hidden="true"><path d="M4 22a16 16 0 0 1 32 0" fill="none" stroke="#6d6a58" stroke-width="2.5"/><path d="M4 22a16 16 0 0 1 8-13.900" fill="none" stroke="#3f8a5a" stroke-width="4"/><path d="M28 8.100A16 16 0 0 1 36 22" fill="none" stroke="#c8402a" stroke-width="4"/><g class="xp-rn-needle"><path d="M20 22 20 8" stroke="#22252a" stroke-width="2.5" stroke-linecap="round"/></g><circle cx="20" cy="22" r="3" fill="#22252a"/></svg>`;
 let seen = 0, lastLevel = 0, viewAt = 0;
 
 export default {

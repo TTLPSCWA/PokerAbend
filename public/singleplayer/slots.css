@@ -22,6 +22,19 @@
 .slot-marquee h2 { margin: .35rem 0 0; font: 800 clamp(1.7rem, 5cqi, 3.1rem)/1.05 'Palatino Linotype', Palatino, serif; color: var(--slot-accent); letter-spacing: .02em; text-shadow: 0 3px 0 #0008; }
 [data-machine="neon-nights"] .slot-marquee h2 { font-family: system-ui, sans-serif; color: #fff; letter-spacing: .08em; text-shadow: 0 0 8px #ff62c8, 0 0 22px #ff62c8; }
 [data-machine="dragons-fortune"] .slot-marquee h2 { font-variant: small-caps; }
+/* Am großen Bildschirm steht der Automat so flach, dass der Drehknopf ohne Schieben zu sehen ist */
+@container (min-width: 641px) {
+  .slot-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; margin-bottom: .7rem; }
+  .slot-header a { flex-basis: 100%; }
+  .slot-header h1 { margin: 0; font-size: 1.9rem; }
+  .slot-header p { margin: 0; }
+  .slot-console { grid-template-columns: minmax(0, 1fr); }
+  .slot-marquee { grid-template-columns: auto auto; justify-content: center; align-items: baseline; gap: 1rem; padding: .75rem 1rem .4rem; }
+  .slot-marquee h2 { margin: 0; font-size: 1.7rem; }
+  .slot-console .slot-symbol { block-size: clamp(3.4rem, min(13cqi, 8.6vh), 7rem); }
+  .slot-console .slot-symbol svg { max-width: clamp(2.6rem, min(11cqi, 7.4vh), 5.6rem); }
+  .slot-aside .slot-metrics { display: flex; justify-content: space-around; margin: 0; }
+}
 .slot-marquee span { color: #f2eeea; font-size: .9rem; }
 .slot-play { min-width: 0; }
 .slot-reels { display: grid; grid-template-columns: repeat(var(--slot-columns), minmax(0, 1fr)); padding: clamp(5px, 1.2cqi, 12px); border: 3px solid var(--slot-accent); border-radius: .9rem; background: var(--slot-slot); position: relative; overflow: clip; box-shadow: inset 0 0 0 3px #000a; }
@@ -45,7 +58,7 @@
 .slot-bet select, .slot-bet button { min-block-size: 48px; background: #151a20; color: #fff; border: 1px solid #a9adb2; border-radius: .5rem; font: inherit; font-weight: 700; }
 .slot-bet select { padding-inline: .5rem; }
 .slot-bet button { min-inline-size: 46px; font-size: 1.3rem; }
-.slot-spin { min-block-size: 64px; background: linear-gradient(#fff8, transparent 45%), var(--slot-accent); color: #1b1409; border: 1px solid #fff8; border-radius: 1rem; padding: .3rem .6rem; font: inherit; font-size: 1.2rem; font-weight: 800; box-shadow: 0 5px 0 color-mix(in srgb, var(--slot-accent) 45%, #000); }
+.slot-spin { min-block-size: 64px; background: var(--slot-accent); color: #1b1409; border: 1px solid #fff8; border-radius: 1rem; padding: .3rem .6rem; font: inherit; font-size: 1.2rem; font-weight: 800; box-shadow: 0 5px 0 color-mix(in srgb, var(--slot-accent) 45%, #000); }
 .slot-spin:active:not([aria-disabled=true]) { transform: translateY(4px); box-shadow: 0 1px 0 color-mix(in srgb, var(--slot-accent) 45%, #000); }
 .slot-spin[aria-disabled=true] { cursor: default; }
 .slot-message { margin-block: .55rem .2rem; overflow-wrap: anywhere; min-height: 1.4em; }
@@ -68,10 +81,15 @@
 .slot-setting input[type=range] { width: min(100%, 12rem); min-block-size: 44px; }
 .slot-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @container (max-width: 640px) {
-  .slot-console { grid-template-columns: minmax(0, 1fr); border-width: 2px; border-radius: 1rem; }
-  .slot-symbol { block-size: clamp(3.4rem, 19cqi, 6rem); }
-  .slot-actions { grid-template-columns: minmax(0, 1fr); }
-  .slot-bet { justify-content: center; }
+  .slot-console { grid-template-columns: minmax(0, 1fr); gap: .6rem; border-width: 2px; border-radius: 1rem; }
+  /* Walzen und Drehknopf sollen ohne Scrollen zu sehen sein. */
+  .slot-header p { margin: .2rem 0 .6rem; font-size: .9rem; }
+  .slot-marquee { padding: .5rem 1rem .4rem; }
+  .slot-marquee h2 { margin: 0; font-size: 1.35rem; }
+  .slot-choice > span { width: 26px; }
+  .slot-symbol { block-size: clamp(3rem, 14cqi, 6rem); }
+  .slot-actions { gap: .5rem; }
+  .slot-bet button { min-inline-size: 44px; }
   .slot-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
   .slot-choice { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: .4rem .25rem; font-size: .85rem; }
   .slot-choice small { display: none; }

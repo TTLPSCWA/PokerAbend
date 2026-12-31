@@ -58,7 +58,7 @@
 .welcome, .library-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .welcome > .btn, .library-head > .btn { flex: none; min-height: 56px; min-width: 210px; border-radius: 12px; font: 600 19px var(--heading); background: linear-gradient(#366d50b8, #17492eb8); border-color: #6cac8b; box-shadow: inset 0 1px 0 #d0f1d826, 0 3px 8px #0003; }
 .welcome > .btn > span { font: 28px var(--font); }
-.eyebrow { display: block; margin-bottom: 8px; color: var(--gold-text); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+.eyebrow { display: block; margin-bottom: 8px; color: var(--gold-text); font-size: 10px; }
 .hub-block { margin-top: 22px; min-width: 0; }
 .hub-block-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .hub-block > h2, .hub-block-head h2, .presence-desktop h2 { margin: 0; font: 600 clamp(21px, 1.7vw, 28px)/1.2 var(--heading); text-transform: none; letter-spacing: -.015em; color: #f0ece2; }
@@ -105,6 +105,10 @@
 .games > li .ga { background: none; border-radius: 0; }
 .game-tile { grid-template-rows: auto 1fr auto; gap: 6px; }
 .game-tile .ga { height: 104px; margin: 0; justify-items: center; }
+/* Breitbild: füllt den Kopf der Kachel bis an den Rand, in der Liste einen Ausschnitt in 4:3 (Handy) oder 16:9. */
+.game-banner { display: block; width: 100%; height: 100%; object-fit: cover; }
+.game-tile .ga:has(.game-banner) { height: auto; aspect-ratio: 16 / 9; margin: -14px -14px 4px; border-radius: 11px 11px 0 0; }
+.game-row .ga:has(.game-banner) { border-radius: 8px; }
 .game-tile .ga .game-art { width: 104px; height: 104px; max-width: 104px; max-height: 104px; filter: drop-shadow(0 6px 4px #0005); }
 .gr-main { gap: 4px; align-content: start; }
 .game-title { display: block; text-align: left; padding: 0; border: 0; background: none; color: inherit; min-height: 34px; }
@@ -121,22 +125,28 @@
 .home-games .gr-meta { gap: 5px 8px; font-size: 11px; }
 .games.home-games > li { padding: 12px; gap: 5px; }
 .home-games .ga { height: 88px; }
+.home-games .ga:has(.game-banner) { margin: -12px -12px 3px; }
 .home-games .ga .game-art { width: 88px; height: 88px; }
 .home-games .game-title { min-height: 28px; }
 .home-games .gr-main > span:has(.variant-badge) { display: none; }
 .game-tile .gr-actions { margin-top: 4px; padding-top: 8px; border-top: 1px solid #c7b79526; justify-content: flex-end; }
 .game-tile .gr-actions .star { position: absolute; top: 3px; right: 3px; }
+.game-tile:not(.planned) .star { isolation: isolate; }
+.game-tile:not(.planned) .star[aria-pressed='false'] svg { stroke: #fff; }
+.game-tile:not(.planned) .star::before { content: ''; position: absolute; inset: 6px; z-index: -1; border-radius: 50%; background: #10160fcc; }
 .star svg { width: 20px; height: 20px; }
 .gr-actions .btn { font-size: 12px; min-width: 0; min-height: 36px; padding: 6px 12px; background: #284a33aa; border-color: #88ad7866; }
-.game-row { grid-template-columns: 60px minmax(0, 1fr) auto; }
+.game-row { grid-template-columns: 112px minmax(0, 1fr) auto; }
 .game-row .game-title { min-height: 44px; }
-.game-row .ga { width: 60px; }
+.game-row .ga { width: 112px; height: 63px; }
 .game-row .gr-main { gap: 3px; }
 .game-row .gr-desc { -webkit-line-clamp: 1; }
 .library-count { font-size: 12px; color: var(--hub-muted); }
 .host-dlg { border-color: var(--glass-edge); padding-top: 38px; background: var(--panel); }
 .host-art[class] { background: transparent; height: 112px; justify-items: start; }
 .host-art .game-art { width: 88px; height: 88px; max-width: 88px; }
+.host-art[class]:has(.game-banner) { height: auto; aspect-ratio: 16 / 7; margin: -38px calc(-1 * var(--host-pad)) 0; overflow: hidden; border-radius: 0; }
+.host-dlg:has(.host-art .game-banner) .host-close { background: #10160fcc; }
 .host-dlg h2 { font: 400 34px/1.15 var(--heading); letter-spacing: -.025em; }
 .host-dlg .host-meta { color: var(--text-2); }
 .host-dlg p { line-height: 1.6; }
@@ -261,8 +271,8 @@
   .gr-main small { font-size: 11px; }
   .game-tile .gr-desc { display: none; }
   .gr-actions .btn { min-height: 44px; flex: 1; }
-  .game-row { grid-template-columns: 48px minmax(0, 1fr); }
-  .game-row .ga { width: 48px; height: 48px; }
+  .game-row { grid-template-columns: 72px minmax(0, 1fr); }
+  .game-row .ga { width: 72px; height: 54px; }
   .game-row .gr-actions { grid-column: 1 / -1; }
   .game-row .gr-actions .btn { flex: none; }
   .category-tabs, .category-tabs:has(.category-all) { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; margin-block: 20px; gap: 10px; }
@@ -274,11 +284,11 @@
   .chips { overflow-x: auto; padding-bottom: 6px; }
   .chip:where(button), .view-toggle button { min-height: 44px; }
   .view-toggle { margin-left: auto; }
-  .hub-tabbar { background: #111913f2; border-color: var(--hub-edge); backdrop-filter: none; }
+  .hub-tabbar { grid-auto-columns: minmax(44px, auto); background: #111913f2; border-color: var(--hub-edge); backdrop-filter: none; }
   .tab-item { min-height: 64px; font-size: 9px; }
   .tab-item .hub-ico { width: 20px; height: 20px; }
   .tab-item[aria-current='page'] { color: #e8d5a1; box-shadow: inset 0 2px 0 #9ac39c; }
-  .host-dlg { padding: 34px 20px calc(22px + env(safe-area-inset-bottom)); }
+  .host-dlg { --host-pad: 20px; padding: 34px 20px calc(22px + env(safe-area-inset-bottom)); }
   .home-panel .presence-mobile > summary { padding: 0; border: 0; }
   .home-panel .presence-avatars { margin-left: 8px; }
   .hub-main .board { padding: 12px; }
@@ -301,7 +311,7 @@
 .player-profile-dlg .profile-avatar { width: 56px; height: 56px; padding: 0; justify-content: center; border: 1px solid #c6b78a99; background: #284137; font-size: 30px; border-radius: 50%; }
 .player-profile-dlg .profile-head h2 { font-family: var(--heading); font-weight: 400; }
 .profile-section { border-top-color: var(--line); }
-.profile-section h3 { color: var(--text-2); opacity: 1; font-size: 12px; letter-spacing: .12em; }
+.profile-section h3 { color: var(--text-2); opacity: 1; font-size: 12px; }
 .profile-head h2 small, .profile-id, .profile-list li span, .profile-stat span, .profile-badges li small, .profile-hidden, .profile-error { color: var(--text-2); opacity: 1; }
 .profile-stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-m); }
 .profile-badges li { background: var(--glass-soft); }

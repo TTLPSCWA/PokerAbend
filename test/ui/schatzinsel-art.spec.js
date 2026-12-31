@@ -20,9 +20,10 @@ for(const n of [2,3,4])test(`schatzinsel art: ${n} human players / ${n+1} treasu
   for(let cell=2;cell<count;cell++)await press(page,`[data-cell="${cell}"]`);
   await expect(page.locator('.si-cell.chosen')).toHaveCount(count);const terrain=await page.locator('.si-terrain').innerHTML();
   if(info.project.name==='mobil'&&n===4){
+   const wide=page.viewportSize();await page.setViewportSize({width:360,height:800});await settle(page); // ab 376 px Breite passen alle Spalten, darunter wird geschoben
    await press(page,'[data-cell="0"]');const region=page.locator('.si-scroll');await region.evaluate(e=>e.scrollLeft=e.scrollWidth);const offset=await region.evaluate(e=>e.scrollLeft);expect(offset).toBeGreaterThan(0);
    await press(page,'[data-cell="7"]');expect(await region.evaluate(e=>e.scrollLeft),'Selecting a cell retains the panned map').toBeGreaterThanOrEqual(offset-1);
-   await press(page,'[data-cell="7"]');await region.evaluate(e=>e.scrollLeft=0);await press(page,'[data-cell="0"]');
+   await press(page,'[data-cell="7"]');await region.evaluate(e=>e.scrollLeft=0);await press(page,'[data-cell="0"]');await page.setViewportSize(wide);await settle(page);
   }
   await press(page,'[data-g=si-hide]');await expect.poll(()=>page.evaluate(()=>lastState.g.ready)).toBe(true);expect(await page.evaluate(()=>[...lastState.g.own].sort((a,b)=>a-b))).toEqual(Array.from({length:count},(_,i)=>i));
   expect(await watch.evaluate(()=>lastState.g.own)).toBe(null);await expect(watch.locator('[data-g=si-hide]')).toHaveCount(0);
@@ -39,10 +40,11 @@ for(const n of [2,3,4])test(`schatzinsel art: ${n} human players / ${n+1} treasu
    expect(await fitsWidth(page)).toBe(true);
    const dimensions=await page.locator('.si-cell').evaluateAll(a=>a.map(e=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));expect(dimensions).toHaveLength(64);expect(dimensions.every(r=>r.w>=43.5&&r.h>=43.5)).toBe(true);
    if(width>=768){const bottom=await page.locator('[data-cell="63"]').evaluate(e=>e.getBoundingClientRect().bottom),dock=await page.locator('#kg-dock').evaluate(e=>e.getBoundingClientRect().top);expect(bottom,'All eight search rows above the dock').toBeLessThanOrEqual(dock);}
-   if(width<=390){const region=page.locator('.si-scroll');await region.focus();await page.keyboard.press('ArrowRight');await expect.poll(()=>region.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);}
+   if(width<=390){const region=page.locator('.si-scroll');if(width>=376)expect(await region.evaluate(e=>e.scrollWidth-e.clientWidth),'Alle acht Spalten passen nebeneinander').toBeLessThanOrEqual(1);else{await region.focus();await page.keyboard.press('ArrowRight');await expect.poll(()=>region.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);}}
   }
   // A native touch pan must also reveal the right-hand search columns.
   if(info.project.name==='mobil'){
+   await page.setViewportSize({width:360,height:800});await settle(page);
    const region=page.locator('.si-scroll');await region.evaluate(e=>e.scrollLeft=0);await region.scrollIntoViewIfNeeded();const box=await region.boundingBox();
    await swipe(page,{x:Math.min(box.x+box.width-30,320),y:box.y+Math.min(box.height/2,100)},{dx:-120});await expect.poll(()=>region.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);
   }

@@ -1,16 +1,33 @@
 @import url('/games/party-kit.css');
-.kg-brueckenroulette .kg-main{background:radial-gradient(120% 90% at 50% 0,#3a4a55,#131d24)}
-.kg-brueckenroulette .br-lobby{max-width:640px;margin:auto;text-align:center;padding:clamp(16px,4vw,32px);border:1px solid #c9a46a;border-radius:20px;background:#2d3b45;color:#f2e3c4}.br-lobby .game-art{width:min(100%,320px);height:auto}.br-lobby h2{font:700 clamp(1.4rem,4vw,2.1rem) Georgia,serif}
-.br-scene{text-align:center;padding:10px 0}.br-scene small{letter-spacing:.14em;color:#e0c48a}.br-scene h2{font:700 clamp(1.2rem,3.4vw,1.8rem) Georgia,serif;margin:6px 0}
-.br-bridge{display:grid;gap:10px;max-width:640px;margin:14px auto;padding:14px;border-radius:14px;background:linear-gradient(#1e2d36,#162129);border:1px solid #6a5a43}
-.br-plank{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;min-height:52px;padding:10px 16px;border-radius:6px;background:repeating-linear-gradient(90deg,#a97b4a 0 38px,#9a6d3e 38px 40px);border:2px solid #ead2a2;color:#1d140b;box-shadow:0 3px 0 #0006}
-.br-plank b{font-size:1.05rem}.br-plank small{color:inherit;font-weight:700;overflow-wrap:anywhere}
-.br-mine{outline:4px solid #fff;outline-offset:2px}
-.br-broken{background:repeating-linear-gradient(120deg,#6b3f2a 0 14px,#412214 14px 18px);border:2px dashed #ff9a7a;color:#fff1de}.br-crack{font-weight:700;color:#ffd1bd}
-.br-private{text-align:center;color:#d6d9cf}
-.br-lost,.br-rows{list-style:none;padding:0;max-width:640px;margin:10px auto}
-.br-lost li,.br-rows li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:8px 10px;border-top:1px solid #8b99a255;overflow-wrap:anywhere}
-.br-lost-row strong{color:#ff9a7a}.br-rows strong{min-width:2ch;text-align:right}
-.br-choices{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.br-pick{min-height:48px;min-width:112px;touch-action:manipulation}
-.br-done{font-weight:700}
-@media(max-width:640px){.br-plank{padding:8px 12px}.br-pick{flex:1 1 40%}}
+/* Brückenroulette: drei oder vier Planken spannen sich nebeneinander von Fels zu Fels über die Schlucht (orte/brueckenroulette.svg), Seile an den Seiten. */
+.kg[data-scene='brueckenroulette'] .kg-main { background: #1f6b75 var(--ort) center / cover no-repeat; }
+.br-lobby { max-width: 640px; margin: auto; text-align: center; padding: clamp(16px, 4vw, 32px); border: 10px solid; border-color: #c08a57 #7a5030 #67421f #a06d41; background: #f0dcb4; color: #2b1a0c; box-shadow: 9px 12px 0 #00000045; }
+.br-lobby h2 { margin: 0 0 6px; font: 700 clamp(1.4rem, 4vw, 2.1rem) Georgia, serif; }
+.kg-brueckenroulette .pk-table { width: 100%; grid-template-columns: minmax(0, 1fr); }
+.kg-brueckenroulette .pk-table > :not(.br-bridge) { max-width: 760px; }
+.kg-brueckenroulette .pk-progress { padding: 10px 16px; background: #553420; box-shadow: 5px 7px 0 #00000045; }
+.br-scene { text-align: center; color: #fff; } .br-scene h2 { margin: 6px 0 0; font: 700 clamp(1.4rem, 3.4vw, 2rem) Georgia, serif; }
+/* Auf Breitbild wächst die Brücke mit der Schlucht, sonst endeten die Planken in der Luft. */
+.br-bridge { position: relative; display: grid; gap: 12px; width: min(100%, max(75vw, 640px)); padding: 22px 0 26px; border-block: 7px solid #e4cd9c; }
+.br-bridge::before, .br-bridge::after { content: ''; position: absolute; z-index: 1; top: -20px; bottom: -14px; left: 0; width: 20px; border-radius: 9px 9px 2px 2px; background: linear-gradient(90deg, #8a5a34 0 60%, #573619 60%); box-shadow: 6px 8px 0 #00000045; }
+.br-bridge::after { left: auto; right: 0; }
+.br-plank { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; min-height: 66px; padding: 10px 40px; color: #241404;
+  background: radial-gradient(circle at 30px 13px, #5d4630 0 4px, #0000 5px), radial-gradient(circle at 30px calc(100% - 17px), #5d4630 0 4px, #0000 5px), radial-gradient(circle at calc(100% - 30px) 13px, #5d4630 0 4px, #0000 5px), radial-gradient(circle at calc(100% - 30px) calc(100% - 17px), #5d4630 0 4px, #0000 5px),
+    linear-gradient(#0000 30%, #b98449 30% calc(30% + 3px), #0000 calc(30% + 3px) 66%, #b98449 66% calc(66% + 3px), #0000 calc(66% + 3px)), #d8a562; box-shadow: inset 0 5px 0 #eec48b, inset 0 -8px 0 #96642f, 9px 20px 0 #0000003d; }
+.br-plank b { font-size: 1.2rem; }
+.br-plank small { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; max-width: 58%; color: inherit; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.br-who { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border-radius: 18px; background: #fbf3df; } .br-who .pk-av { width: 32px; height: 32px; }
+.br-mine { outline: 4px solid #241404; outline-offset: -4px; }
+.br-broken b { transform: rotate(-2deg); } .br-broken small { max-width: 40%; transform: rotate(3deg); }
+.br-crack { margin-right: auto; padding: 3px 10px; background: #8a2a1d; color: #fff; font-weight: 700; }
+.br-gap { position: absolute; left: 50%; top: -1px; width: 90px; height: calc(100% + 2px); margin-left: -45px; }
+.br-private { margin: 0; padding: 6px 14px; background: #174f57; text-align: center; color: #fff; }
+/* Punkte auf einem Brett am Fels, in Spalten statt als lange Liste */
+.br-lost, .br-rows { list-style: none; display: grid; gap: 0 28px; width: 100%; margin: 0; padding: 8px 18px; background: #553420; color: #fbeed3; box-shadow: 5px 7px 0 #00000045; }
+.br-lost { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.br-lost li, .br-rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; padding: 7px 0; overflow-wrap: anywhere; }
+.br-rows li + li { border-top: 1px solid #8a6647; }
+.br-lost-row strong { color: #ffb59b; } .br-rows strong { min-width: 2ch; text-align: right; }
+.br-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .br-pick { min-height: 48px; min-width: 112px; touch-action: manipulation; }
+.br-done { font-weight: 700; }
+@media (max-width: 640px) { .kg-brueckenroulette .kp-act { display: none; } /* wiederholt nur „fertig“ und ragte aus dem Bild */ .br-plank { min-height: 62px; padding: 8px 30px; } .br-plank small { font-size: 14px; } .br-pick { flex: 1 1 28%; min-width: 92px; padding-inline: 4px; white-space: nowrap; } .br-bridge::before, .br-bridge::after { width: 13px; } .br-gap { left: 80%; width: 54px; margin-left: -27px; } .br-broken small { flex: 0 0 68%; max-width: 68%; justify-content: flex-start; } }

@@ -2,6 +2,18 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.50.0 – 31. Dezember 2026
+
+- **Jedes Spiel hat ein eigenes Bild:** Alle 109 Spiele zeigen in der Übersicht und in der Lobby eine gezeichnete Szene aus dem Spiel statt eines kleinen Symbols.
+- **Jedes Spiel hat seinen Ort:** 88 Spiele spielen jetzt an einem gezeichneten Schauplatz, zum Beispiel Skat am Wirtshaustisch, Domino im Café oder Schatzinsel in der Lagune. Gewählte Themen- und Kartenwelten sehen aus wie bisher. Scotland Yard, Schiffe versenken, Poker, UNO, Skip-Bo, Phase 10, Mau-Mau und Kniffel behalten ihre Gestaltung.
+- **Tische statt Kästen:** Spielflächen sind Tücher, Tafeln, Bretter oder Papier. Leuchtränder und Farbverläufe sind weg.
+- **Besser am Handy:** Punktezettel bei Skat, Doppelkopf und Hearts passen ohne Scrollen, Meldungen der Mitspieler sind ganz zu lesen, Namen in den Arenaspielen sind größer. Im Querformat sind die Würfel bei Monsterwürfel, Würfeljagd und Lügenwürfel vollständig zu sehen.
+- **Alle Karten im Blick:** Bei Mogeln, Präsident, 6 nimmt! und Phase 10 liegt die Hand am Handy in zwei Reihen. Pokertische, Monopoly Deal und Exploding-Deck zeigen am Handy mehr auf einmal.
+- **Ganzes Brett auf einen Blick:** Sudoku, Labyrinth und Schatzinsel am Handy sowie Scrabble am Computer zeigen zuerst alle Spalten. Bei Hex und Backgammon schaltet am Handy der Knopf „Ganzes Brett“ um. Vergrößern geht weiter.
+- **Klarere Texte:** Die Lobbys sagen, worum es im Spiel geht. Deutsche Hinweise nennen die „Leertaste“, und am Handy stehen keine Tastaturhinweise mehr.
+- **Eigene Zeichen statt Emojis:** Würfel, Schloss, Uhr und weitere kleine Zeichen in Schildern und den meisten Knöpfen sehen auf jedem Gerät gleich aus.
+- **Gleich geblieben:** Regeln, Bots, Spielstände, Kampagnen und die 801 Solo-Herausforderungen.
+
 ## 3.49.0 – 30. Dezember 2026
 
 - **Neuer Stadtplan für Scotland Yard:** Aure ist neu gezeichnet, mit rund 2.000 Häusern, Parks, Kais, Brücken und 14 Sehenswürdigkeiten. Stationen und Verbindungen sind dieselben.

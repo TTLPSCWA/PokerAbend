@@ -2,6 +2,11 @@
 // Alle Texte der Mitspieler laufen durch esc() – nie als HTML.
 'use strict';
 {
+  // Kleine Zeichen in den Zustandsmarken, Strich in Schriftfarbe
+  const ico = (d) => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg> `;
+  // Schale mit gleichen, namenlosen Zetteln: einer je fertiger Person, die Zahl steht auch im Fortschritt darüber
+  const NOTES = [[62, 40, -18], [104, 34, 12], [142, 42, 24], [84, 56, 8], [124, 58, -14], [48, 58, 30], [156, 60, -28], [102, 48, -40]];
+  const bowl = (n) => `<svg class="wh-bowl" viewBox="0 0 204 108" aria-hidden="true"><path d="M34 74q0 26 78 30 74 0 88-26z" fill="#000" opacity=".28"/><path d="M8 46a94 34 0 0 0 188 0c0 34-40 56-94 56S8 80 8 46z" fill="#35767a"/><path d="M130 77c34-5 62-16 66-31 0 34-40 56-88 56 20-6 28-14 22-25z" fill="#24565a"/><ellipse cx="102" cy="46" rx="94" ry="34" fill="#8fc0bc"/><ellipse cx="102" cy="48" rx="83" ry="27" fill="#24565a"/>${NOTES.slice(0, n).map(([x, y, w]) => `<g transform="translate(${x} ${y}) rotate(${w})"><path d="M-19-12h38v26h-38z" fill="#000" opacity=".25"/><path d="M-21-15h38v26h-38z" fill="#f4ead2"/><path d="M-2-15h19v26H-2z" fill="#d9c69c"/></g>`).join('')}</svg>`;
   const who = (S, id) => `<span class="wh-who">${pkAvatar(S, id)}<b>${esc(pkName(S, id))}</b></span>`;
 
   partyGame({
@@ -30,22 +35,22 @@
     board(S) {
       const G = S.g, W = WorldKit, t = W.t;
       if (G.stage === 'write') {
-        const state = G.mine !== null ? W.chip('✔', t('Antwort abgegeben', 'Answer submitted'), 'good') : G.canWrite ? W.chip('✎', t('Noch nicht geantwortet', 'Not answered yet'), 'warn') : W.chip('👁', t('Du schaust zu', 'You are watching'));
+        const state = G.mine !== null ? W.chip('', ico('M3 8.5 6.5 12 13 4.5') + t('Antwort abgegeben', 'Answer submitted'), 'good') : G.canWrite ? W.chip('', ico('M3 13l1-3.5 7-7 2.5 2.5-7 7z') + t('Noch nicht geantwortet', 'Not answered yet'), 'warn') : W.chip('', ico('M1.5 8Q8 1.5 14.5 8 8 14.5 1.5 8zM8 7v2') + t('Du schaust zu', 'You are watching'));
         return I18n.html`<div class="pk-wait"><div class="wk-chips wh-state">${state}</div>${G.mine !== null ? I18n.html`<p class="pk-mine">Deine Antwort: <b>${esc(G.mine)}</b></p>` : ''}
-          <p>Die Antworten werden gleich einzeln gezeigt – ohne Namen.</p></div>`;
+          <p>Die Antworten werden gleich einzeln gezeigt – ohne Namen.</p>${bowl(S.players.filter((p) => p.inRound && p.ready).length)}</div>`;
       }
       const grid = G.canGuess ? I18n.html`<div class="wh-grid" role="group" aria-label="Wer hat das geschrieben?">${G.candidates.map((id) => {
         const on = G.myGuess === id;
         return `<button type="button" class="wh-pick${on ? ' on' : ''}" data-g="wh-guess" data-id="${esc(id)}" aria-pressed="${on}">${pkAvatar(S, id)}<span>${esc(pkName(S, id))}</span>${on ? I18n.html('<small>✓ dein Tipp</small>') : ''}</button>`;
       }).join('')}</div>` : `<p class="pk-mine">${G.mine ? I18n.t('Das ist deine Antwort – du rätst hier nicht mit.') : I18n.t('Du schaust zu.')}</p>`;
-      const chips = [G.canGuess ? (G.myGuess ? W.chip('✔', t('Tipp gesetzt', 'Guess set'), 'good') : W.chip('?', t('Noch kein Tipp', 'No guess yet'), 'warn')) : G.mine ? W.chip('🔒', t('Deine Antwort – Autor verborgen', 'Your answer – author hidden')) : W.chip('👁', t('Du schaust zu', 'You are watching'))];
+      const chips = [G.canGuess ? (G.myGuess ? W.chip('', ico('M3 8.5 6.5 12 13 4.5') + t('Tipp gesetzt', 'Guess set'), 'good') : W.chip('', ico('M5.5 6a2.5 2.5 0 1 1 3.4 2.3Q8 8.7 8 10M8 13v.1') + t('Noch kein Tipp', 'No guess yet'), 'warn')) : G.mine ? W.chip('', ico('M3.5 7.5h9v6h-9zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5') + t('Deine Antwort – Autor verborgen', 'Your answer – author hidden')) : W.chip('', ico('M1.5 8Q8 1.5 14.5 8 8 14.5 1.5 8zM8 7v2') + t('Du schaust zu', 'You are watching'))];
       const nothing = G.text === '(keine Antwort)';
       return `<div class="wk-stage wh-stage">${W.head({ eyebrow: t('Anonyme Antwort', 'Anonymous answer'), title: t('Wer hat das geschrieben?', 'Who wrote this?'), chips })}<blockquote class="wh-answer ${nothing ? 'empty' : ''}"><span class="wh-seal" aria-hidden="true">?</span><p>${nothing ? I18n.t(G.text) : esc(G.text)}</p></blockquote>${grid}</div>`;
     },
     writeForm(S) {
       const G = S.g;
       if (!G.canWrite) return '';
-      return pkForm({ kind: 'answer', label: I18n.t('Deine Antwort'), placeholder: I18n.t('Deine Antwort (höchstens 120 Zeichen)'), value: G.mine || '', max: 120, counter: true, button: G.mine === null ? I18n.t('Senden') : I18n.t('Ändern') });
+      return pkForm({ kind: 'answer', label: I18n.t('Deine Antwort'), placeholder: I18n.t('Deine Antwort'), value: G.mine || '', max: 120, counter: true, button: G.mine === null ? I18n.t('Senden') : I18n.t('Ändern') });
     },
     dockState: (S) => `${S.g?.mine ?? ''}|${S.g?.step ?? ''}|${S.g?.myGuess ?? ''}`,
     submit: (kind, text) => send('answer', { text }),

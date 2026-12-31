@@ -1,29 +1,58 @@
 @import url('/games/party-kit.css');
-.kg-regelwahnsinn .rw-task small { color: #59465e; font-weight: 700; }
-.kg-regelwahnsinn .rw-lobby {
-  padding: 24px; text-align: center; background: #382c48; color: #f0e5d0; border: 1px solid #bb9564; border-radius: 18px;
-}
-.rw-lobby .game-art { width: min(100%,340px); height: auto; }
-.rw-lobby h2 { font: 700 clamp(24px,4vw,38px) Georgia,serif; }
-.rw-desk { display: grid; grid-template-columns: minmax(130px,.7fr) minmax(0,1.3fr); gap: 18px; max-width: 900px; margin: 20px auto; }
-.rw-task, .rw-rules { background: #f0e3c6; color: #352b42; padding: 20px; border: 1px solid #ae8d69; border-radius: 10px; min-width: 0; }
-.rw-task { text-align: center; align-self: start; }
-.rw-task strong { display: block; font: 700 clamp(60px,10vw,96px) Georgia,serif; }
-.rw-task p { font-weight: 700; }
-.rw-rules h2 { font: 700 24px Georgia,serif; }
-.rw-rules li { padding: 8px 0; }
-.rw-private { text-align: center; }
-.rw-reveal { padding: 18px; background: #2e3a36; border-radius: 10px; }
-.rw-reveal ul { list-style: none; padding: 0; }
-.rw-reveal li {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 10px; border-top: 1px solid #8c967555; overflow-wrap: anywhere;
-}
-.rw-reveal h2 { overflow-wrap: anywhere; }
-@media (max-width: 600px) {
-  .rw-desk { grid-template-columns: minmax(0,1fr); gap: 10px; }
-  .rw-task, .rw-rules { padding: 12px; }
-  .rw-task strong { font-size: 54px; }
-  .rw-task p { margin: 0; }
+/* Regelwahnsinn: Pult der Prüfstelle (orte/regelwahnsinn.svg). Links steckt die Grundzahl als Karte in ihrer Farbe, rechts wächst der Stapel
+   der Regelkarten. Die Umgebung bleibt beim Scrollen stehen. */
+.kg-regelwahnsinn .kg-main { align-content: safe center; background-color: #4b3470; }
+.kg-regelwahnsinn .rw-lobby { max-width: 620px; padding: 18px 22px 24px; text-align: center; background: #f0e3c6; color: #2f2340; box-shadow: inset 5px 5px 0 #fbf3df, inset -5px -6px 0 #cbb88f, 12px 14px 0 #0000004d; }
+.rw-lobby .game-banner { display: block; width: 100%; height: auto; }
+.rw-lobby h2 { margin: 4px 0 8px; font: 700 clamp(24px, 4vw, 36px)/1.15 Georgia, serif; }
+.rw-lobby p { margin: 12px 0 0; }
+
+/* Pultplatte mit Messingkante */
+.kg-regelwahnsinn .pk-table { --text: #fbf3df; --text-2: #e9def6; --gold-text: #ffdc8a; --gold: #e9b63c; --line: #8468b0; --panel: #382553; --panel-2: #4b3470;
+  gap: 16px; padding: 16px 22px 24px; background: #382553; color: #fbf3df; box-shadow: inset 0 6px 0 #c79a4a, inset 5px 0 0 #6d5394, inset -5px -7px 0 #21143a, 12px 15px 0 #0000004d; }
+.kg-regelwahnsinn .pk-stage { border-radius: 3px; }
+.kg-regelwahnsinn .pk-bar { border-radius: 0; background: #5e4685; }
+.rw-desk { display: grid; grid-template-columns: minmax(170px, .72fr) minmax(0, 1.3fr); gap: 26px; width: 100%; }
+
+/* Grundzahl: Karte in echter Farbe, Zeichen dahinter, Punkte darunter */
+.rw-task { align-self: start; padding: 14px 16px 18px; text-align: center; min-width: 0; box-shadow: inset 5px 5px 0 #ffffff40, inset -5px -6px 0 #00000038, 9px 11px 0 #0000005c; }
+.rw-task.rw-red { background: #b93a29; color: #fff6e2; } .rw-task.rw-blue { background: #2a6592; color: #fff6e2; } .rw-task.rw-gold { background: #e9b63c; color: #2f2005; }
+.rw-task small { color: inherit; font-size: 16px; font-weight: 700; }
+.rw-sign { position: relative; display: grid; place-items: center; width: min(100%, 178px); margin: 8px auto; }
+.rw-sign > * { grid-area: 1 / 1; }
+.rw-sign svg { width: 100%; height: auto; fill: #fbf3df; filter: drop-shadow(5px 6px 0 #00000038); }
+.rw-sign strong { position: relative; padding-top: 6px; color: #2f2340; font: 700 74px/1 Georgia, serif; font-variant-numeric: lining-nums; }
+.rw-task p { margin: 0; font-weight: 700; }
+.rw-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 10px; }
+.rw-dots i { width: 15px; height: 15px; border-radius: 50%; background: currentColor; }
+
+/* Regelstapel: jede Regel eine Karte mit nummeriertem Reiter, leicht versetzt */
+.rw-rules { min-width: 0; }
+.rw-rules h2 { margin: 0 0 10px; font: 700 24px/1.2 Georgia, serif; }
+.rw-rules ol { list-style: none; margin: 0; padding: 0; counter-reset: regel; }
+.rw-rules li, .rw-none { position: relative; counter-increment: regel; margin: 0 14px 0 0; padding: 13px 18px 15px 56px; background: #f0e3c6; color: #2f2340; font-weight: 600; overflow-wrap: anywhere; box-shadow: inset 0 3px 0 #fbf3df, inset -3px -4px 0 #cbb88f, 6px 7px 0 #0000005c; }
+.rw-rules li + li { margin-top: -2px; }
+.rw-rules li:nth-child(even) { margin: -2px 0 0 14px; background: #d8ebe4; box-shadow: inset 0 3px 0 #f0faf5, inset -3px -4px 0 #9cbcb2, 6px 7px 0 #0000005c; }
+.rw-rules li:nth-child(3n) { background: #f6d3a2; box-shadow: inset 0 3px 0 #fce7c8, inset -3px -4px 0 #cf9f63, 6px 7px 0 #0000005c; }
+.rw-rules li::before { content: counter(regel); position: absolute; left: 0; top: 0; bottom: 0; display: grid; place-items: center; width: 40px; background: #a5342c; color: #fff6e2; font: 700 20px Georgia, serif; font-variant-numeric: lining-nums; }
+.rw-none { padding-left: 18px; }
+.rw-rules .rw-order { margin: 14px 0 0; font-size: 15px; }
+.rw-private { margin: 0; text-align: center; }
+
+.rw-reveal { width: 100%; padding: 16px 20px 18px; background: #f0e3c6; color: #2f2340; box-shadow: inset 5px 5px 0 #fbf3df, inset -5px -6px 0 #cbb88f, 9px 11px 0 #0000005c; }
+.rw-reveal h2 { margin: 0; font: 700 25px/1.3 Georgia, serif; overflow-wrap: anywhere; }
+.rw-reveal h2 span { padding: 0 8px; background: #ffdc6a; }
+.rw-reveal ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.rw-reveal li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 10px 2px; border-top: 1px solid #a08f68; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  /* Die Sprechblase „hat seine Antwort verdeckt abgegeben“ sagt dasselbe wie „✓ fertig“ daneben und lief aus der Leiste */
+  .kg-regelwahnsinn .kp-act { display: none; }
+  .kg-regelwahnsinn .pk-table { gap: 10px; padding: 14px 12px 18px; box-shadow: inset 0 5px 0 #c79a4a, inset 4px 0 0 #6d5394, inset -4px -5px 0 #21143a, 5px 8px 0 #0000004d; }
+  .rw-desk { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .rw-task { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 0 16px; padding: 10px 14px 13px; text-align: left; }
+  .rw-task > .rw-sign { grid-area: 1 / 1 / 4 / 2; width: 100px; margin: 0; }
+  .rw-sign strong { font-size: 44px; padding-top: 4px; }
+  .rw-dots { justify-content: flex-start; margin-top: 6px; }
   .rw-rules h2 { font-size: 21px; }
-  .rw-rules li { padding: 4px 0; }
+  .rw-rules li { padding-block: 9px 12px; }
 }

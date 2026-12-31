@@ -1,0 +1,19 @@
+@import url('/games/world-kit.css');
+/* Gemeinsamer Rahmen der Schachbrett-Spiele Dame und Reversi: Kopf, Steinpunkte und Maße. Farben und Material setzt jedes Spiel selbst. */
+.dm-wrap, .rv-wrap { display: grid; justify-items: center; width: 100%; }
+:is(.dm-stage, .rv-stage) { --wk-max: 640px; justify-items: center; }
+:is(.dm-stage, .rv-stage) .wk-head { justify-self: stretch; }
+/* world-kit.css macht jeden Knopf 44 px hoch. Am Handy sind die Felder kleiner, Reihen mit spielbaren Feldern würden sonst höher. */
+:is(.dm-stage .dm-cell, .rv-stage .rv-cell) { min-height: 0; }
+/* Farbchips zeigen die Steine selbst: Ein weißer Punkt vor „Schwarz“ wäre falsch zu lesen. */
+:is(.dm-stage, .rv-stage) .wk-chip:is([data-i='○'], [data-i='●'])::before { content: ''; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; background: #f6eedb; border: 1px solid #6f5f45; box-shadow: inset 0 0 0 3px #f6eedb, inset 0 0 0 4px #b9a988; }
+:is(.dm-stage, .rv-stage) .wk-chip[data-i='●']::before { background: #211d1b; border: 2px solid #cfc3ad; box-shadow: none; }
+/* Ohne gewählte Themenwelt liegt das Brett frei auf dem Tisch, der Kopf ist ein eigenes Schild in Brettbreite. */
+body:not([data-theme-world]) #kg :is(.dm-stage, .rv-stage) { padding-top: 4px; padding-bottom: 14px; border-color: transparent; box-shadow: none; }
+body:not([data-theme-world]) :is(.dm-stage, .rv-stage) > .wk-head { box-sizing: border-box; justify-self: center; max-width: 100%; min-width: min(100%, 520px, var(--board-space, 70vh)); padding: 6px 14px; }
+body:not([data-theme-world]) :is(.dm-stage, .rv-stage) .wk-chip { border-radius: 4px; }
+@media (max-width: 640px) and (orientation: portrait) { body:not([data-theme-world]) :is(.dm-stage, .rv-stage) > .wk-head { justify-self: stretch; min-width: 0; margin-bottom: 8px; } }
+/* Kleine Handys: Das Schild wird schmal, sonst passt das Brett nicht ganz ins Fenster. */
+@media (max-width: 640px) and (max-height: 700px) and (orientation: portrait) { body:not([data-theme-world]) #kg :is(.dm-stage, .rv-stage) { padding-block: 0 8px; gap: 6px; } body:not([data-theme-world]) :is(.dm-stage, .rv-stage) > .wk-head { padding: 2px 10px; margin-bottom: 6px; align-items: center; } }
+/* Kurzes Querformat: das Brett braucht die ganze Höhe, der Kopf mit den Chips entfällt (Status steht oben in der Leiste). */
+@media (max-height: 560px) { :is(.dm-stage, .rv-stage) { padding: 6px; gap: 4px; } :is(.dm-stage, .rv-stage) > .wk-head { display: none; } body:not([data-theme-world]) #kg :is(.dm-stage, .rv-stage) { padding: 2px; } }

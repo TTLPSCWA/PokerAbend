@@ -100,7 +100,7 @@ for (const skin of SKIN_IDS) test(`VIS-013 Lobby ${skin}: Englisch ohne deutsche
   const text = await page.locator('.sv-lobby').innerText();
   const found = text.split(/\n+/).filter((l) => GERMAN.test(l));
   expect(found, 'deutsche Reste: ' + JSON.stringify(found)).toEqual([]);
-  expect(text).toMatch(/Two fleets/i);
+  expect(text).toMatch(/Place your fleet/i);
 });
 
 for (const [w, h] of SCREENS) for (const skin of SKIN_IDS) {
