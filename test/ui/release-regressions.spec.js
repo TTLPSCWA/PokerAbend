@@ -114,3 +114,16 @@ test('Release regression: Draw and guess shows a readable message after a wrong 
     expect(await contrastProblems(page, '.pk-q')).toEqual([]);
   } finally { await table.close(); }
 });
+// In 3.50.0 lag der Schein am Spielende als Fläche über dem ganzen Tisch und hellte auch die Knöpfe und Texte auf.
+for (const winner of ['dorf', 'wolf']) test(`Release regression: Werewolf ending (${winner}) tints the scene, not the buttons and texts`, async ({ page, app }) => {
+  await hostRoom(page, app, 'werwolf', { bots: 5, start: true });
+  await show(page, (winner) => { Object.assign(window.changed, { phase: 'over', turnId: null }); window.changed.g.winner = winner; }, winner);
+  const effect = winner === 'wolf' ? 'vollmond' : 'sonne', table = page.locator('#kg');
+  await expect(table).toHaveAttribute('data-xp', effect);
+  // Der Schein steht nur 2,5 s. Für die Messung bleibt er an, auch auf langsamen Rechnern.
+  await table.evaluate((e, effect) => new MutationObserver(() => { if (e.dataset.xp !== effect) e.dataset.xp = effect; }).observe(e, { attributes: true, attributeFilter: ['data-xp'] }), effect);
+  await expect(page.locator('#kg > .xp-layer')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('#kg-dock [data-kit=start]')).toBeVisible();
+  expect(await contrastProblems(page, '#kg-dock')).toEqual([]);
+  await expect(table).toHaveAttribute('data-xp', effect);
+});

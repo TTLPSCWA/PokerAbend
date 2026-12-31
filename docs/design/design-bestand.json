@@ -3605,7 +3605,8 @@
         },
         "behoben": [
           "stört: .ww-village und .ww-stage benötigen in der Nacht am Handy Scrollen, um den vollständigen Phasentext zu lesen.",
-          "feinschliff: .kp-txt small bleibt unter 14 px."
+          "feinschliff: .kp-txt small bleibt unter 14 px.",
+          "stört: Langzeit-QA #21 (3.50.2): Am Partieende lag der Schein von Sonne oder Mond über Knöpfen und Texten („Nochmal“ 4,35 statt 4,5). → Er färbt nur noch den Dorfplatz hinter der Tafel."
         ],
         "offen": [],
         "bewusst": []

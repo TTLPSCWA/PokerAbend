@@ -1622,7 +1622,7 @@ Vorher (3.49.0):
 - Neues Banner: Fachwerkdächer unter großem Vollmond, der Schatten eines Wolfs fällt auf den Brunnen, ein Fenster leuchtet noch.
 - **Umgesetzt:** Auf der Dorftafel die eigene Rolle lesen und darunter das Ziel der Nachtaktion auswählen. Ort: Fachwerkhäuser, warme Fenster und Brunnen im blauen Mondlicht. Ein Holzdach schützt die Dorftafel.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 58 von 70 (5 von 19 Kriterien nicht geprüft). Der Wolfsschatten im Banner kündigt die Nacht an. Im Spiel wechseln Tafel und Schaltflächen je nach eigener Rolle. Bei Hexe und Amor rutscht der Nachtzettel mobil unter den sichtbaren Bereich.
-- Danach behoben: stört: .ww-village und .ww-stage benötigen in der Nacht am Handy Scrollen, um den vollständigen Phasentext zu lesen.; feinschliff: .kp-txt small bleibt unter 14 px.
+- Danach behoben: stört: .ww-village und .ww-stage benötigen in der Nacht am Handy Scrollen, um den vollständigen Phasentext zu lesen.; feinschliff: .kp-txt small bleibt unter 14 px.; stört: Langzeit-QA #21 (3.50.2): Am Partieende lag der Schein von Sonne oder Mond über Knöpfen und Texten („Nochmal“ 4,35 statt 4,5). → Er färbt nur noch den Dorfplatz hinter der Tafel.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 

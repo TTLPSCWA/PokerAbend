@@ -2,6 +2,10 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.50.2 – 31. Dezember 2026
+
+- **Werwolf:** Am Ende der Partie bleiben Knöpfe und Texte klar lesbar. Mondnacht und Sonne färben nur noch den Dorfplatz hinter der Tafel, nicht mehr den ganzen Tisch.
+
 ## 3.50.1 – 31. Dezember 2026
 
 - **Besser lesbar:** Meldungen bei Zehntausend und Schlagfertig, „ausgeschieden“ bei Würfelduell und Gebietskampf, „Ablehnen“ bei Städtehandel, die Antwort auf einen falschen Tipp bei Malen & Raten und die Rangliste am Ende der Partyspiele heben sich klar vom Hintergrund ab.
