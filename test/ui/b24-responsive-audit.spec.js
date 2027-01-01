@@ -10,7 +10,7 @@ import { GAMES, SINGLEPLAYER_GAMES } from '../../games/index.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { VIEWPORTS, measureLayout, measureText, resize } from './responsive-measure.js';
 import { settled } from './exp-helpers.js';
-import { hostRoom } from './table.js';
+import { drawn, hostRoom } from './table.js';
 import { layoutProblems, selection } from './long-audit.js';
 
 test.skip(process.env.B24_AUDIT !== '1', 'Langer Responsive-Audit; mit B24_AUDIT=1 aktivieren.');
@@ -144,7 +144,7 @@ test('Performance: Größenwechsel am Pokertisch', async ({ page, app }) => {
   await expect.poll(() => page.evaluate(() => !!lastState?.hand)).toBe(true);
   await emit(page, 'gamePause', { paused: true }); // ruhiger Tisch, keine Bot-Züge während der Messung
   await expect.poll(() => page.evaluate(() => lastState?.gamePaused)).toBe(true);
-  await settled(page);
+  await drawn(page); await settled(page); // der Stand kommt an, bevor die Dateien des Spiels geladen sind
   const runs = [];
   for (let k = 0; k < 5; k++) {
     runs.push(await page.evaluate(() => new Promise((resolve) => {

@@ -129,7 +129,7 @@
       const i = g.colors[p.id];
       return `<li class="${p.out ? 'out' : ''} ${p.id === S.turnId ? 'turn' : ''}"><span class="st-pchip" style="background:${COLORS[i]}" aria-hidden="true">${GLYPH[i]}</span>
         <b>${esc(p.name)}${p.id === me ? ` (${tx('du', 'you')})` : ''}</b><span class="st-vp" title="${tx('Siegpunkte (sichtbar)', 'Victory points (visible)')}">${p.vp ?? 0} ${tx('P', 'VP')}</span>
-        <small>${p.out ? tx('ausgestiegen', 'left') : `${icon('wolle', 12)} ${I18n.count(p.cards ?? 0, 'Karten', 'card|cards')} · ${p.devCards ?? 0} ${tx('Entw.', 'dev')} · ${p.knights ?? 0} ${tx('Ritter', 'knights')}${p.longest ? ` · <span class="wk-i" data-i="🛣" aria-hidden="true"></span> ${p.roadLen}` : ` · ${tx('Straße', 'road')}\u00a0${p.roadLen ?? 0}`}${p.army ? ' · ⚔' : ''}`}</small></li>`;
+        <small>${p.out ? tx('ausgestiegen', 'left') : `${icon('wolle', 12)} ${I18n.count(p.cards ?? 0, 'Karten', 'card|cards')} · ${p.devCards ?? 0} ${tx('Entw.', 'dev')} · ${I18n.count(p.knights ?? 0, 'Ritter', 'knight|knights')}${p.longest ? ` · <span class="wk-i" data-i="🛣" aria-hidden="true"></span> ${p.roadLen}` : ` · ${tx('Straße', 'road')}\u00a0${p.roadLen ?? 0}`}${p.army ? ' · ⚔' : ''}`}</small></li>`;
     }).join('');
     const bank = RES.map((r) => `<li>${icon(r, 15)} <b>${g.bankCards[r]}</b></li>`).join('');
     const costs = [['road', tx('Straße', 'Road')], ['settlement', tx('Siedlung', 'Settlement')], ['city', tx('Stadt', 'City')], ['dev', tx('Entw.-Karte', 'Dev. card')]]
@@ -264,14 +264,14 @@
       if (g.stage === 'discard') return tx('Warte, bis alle abgeworfen haben.', 'Waiting for everyone to discard.');
       if (g.stage === 'robber') return tx('Tippe das Feld an, auf das der Räuber ziehen soll.', 'Tap the hex the robber should move to.');
       if (g.stage === 'steal') return tx('Wähle, von wem du eine Karte stiehlst.', 'Choose whom to steal a card from.');
-      if (g.stage === 'roadbuilding') return tx(`Straßenbau: noch ${g.roadsLeft} Straße(n) gratis.`, `Road building: ${g.roadsLeft} free road(s) left.`);
+      if (g.stage === 'roadbuilding') return tx(`Straßenbau: noch ${I18n.count(g.roadsLeft, 'Straßen', 'free road|free roads')} gratis.`, `Road building: ${I18n.count(g.roadsLeft, 'Straßen', 'free road|free roads')} left.`);
       if (tool) return tx('Tippe einen markierten Platz auf dem Brett an.', 'Tap a highlighted spot on the board.');
       return tx('Baue, handle oder beende deinen Zug.', 'Build, trade or end your turn.');
     },
     dock(S, mine) {
       const g = S.g, me = S.you?.id;
       if (!g.hand) return '';
-      const hand = `<div class="st-hand" role="group" aria-label="${tx('Deine Rohstoffe', 'Your resources')}">${RES.map((r) => `<span class="st-chip big ${g.hand[r] ? '' : 'zero'}">${icon(r, 20)}<b>${g.hand[r]}</b><small>${esc(rn(r))}</small></span>`).join('')}<span class="st-chip big dev">🂠<b>${g.dev.length}</b><small>${tx('Karten', 'Cards')}</small></span></div>`;
+      const hand = `<div class="st-hand" role="group" aria-label="${tx('Deine Rohstoffe', 'Your resources')}">${RES.map((r) => `<span class="st-chip big ${g.hand[r] ? '' : 'zero'}">${icon(r, 20)}<b>${g.hand[r]}</b><small>${esc(rn(r))}</small></span>`).join('')}<span class="st-chip big dev">🂠<b>${g.dev.length}</b><small>${g.dev.length === 1 ? tx('Karte', 'Card') : tx('Karten', 'Cards')}</small></span></div>`;
       const row = (inner) => `<div class="kg-acts st-acts">${inner}</div>`;
       let out = hand;
       if (g.discard?.[me]) return out + discardUI(S);

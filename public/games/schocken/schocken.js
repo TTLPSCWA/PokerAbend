@@ -33,7 +33,7 @@
     ],
     house: () => [tx('Schock aus beendet die Halbzeit sofort', 'Schock aus ends the half immediately'), tx('Gleichstand: weniger Würfe gewinnt, dann wer früher dran war', 'Ties: fewer rolls win, then whoever rolled earlier')],
     playerInfo: (p, S) => I18n.html`${p.deckel || 0} Deckel${S.phase === 'playing' && S.g?.done?.includes(p.id) ? ` · ${esc(messageText({ text: S.g.judged[p.id] }))}` : ''}`,
-    seat: (p, S) => I18n.html`<span class="sc-seat-deckel">${coaster('mini')}<b>${p.deckel || 0}</b> Deckel</span>${S.phase === 'playing' && S.g?.dice?.[p.id] ? `<span>${esc(messageText({ text: S.g.judged[p.id] }))}${S.g.done.includes(p.id) ? ' ✓' : ''}</span>` : ''}`,
+    seat: (p, S) => I18n.html`<span class="sc-seat-deckel">${coaster('mini')}<b>${p.deckel || 0}</b> ${tx('Deckel', p.deckel === 1 ? 'token' : 'tokens')}</span>${S.phase === 'playing' && S.g?.dice?.[p.id] ? `<span>${esc(messageText({ text: S.g.judged[p.id] }))}${S.g.done.includes(p.id) ? ' ✓' : ''}</span>` : ''}`,
     sounds: (S, prev) => { const n = (g) => Object.values(g?.throws || {}).reduce((x, y) => x + y, 0); return n(S.g) > n(prev.g) ? 'dice' : null; },
     onState(S) {
       // Neuer Wurf → Auswahl zurücksetzen
@@ -81,7 +81,7 @@
             <span class="sc-name">${esc(messageText({ text: r.name }))}</span><small>${r.throws}× ${r.done ? '' : tx('· würfelt noch', '· still rolling')}</small></li>`).join('')}
         </ol>${!current && g.lastPass ? I18n.html`<p class="sc-result">${name(g.lastPass.worst)} bekommt <b>${g.lastPass.deckel} Deckel</b> (${esc(messageText({ text: g.lastPass.name }))} von ${name(g.lastPass.best)})</p>` : ''}</div>` : '';
       const W = WorldKit, tt = W.t;
-      const chips = [W.chip('◎', `${g.stack} ${tt('Deckel in der Mitte', 'coasters in the middle')}`), half ? W.chip('½', half, g.finale ? 'warn' : '') : '', d ? W.chip('🎲', `${g.throws[id]} / ${g.maxThrows} ${tt('Würfe', 'throws')}`, g.throws[id] >= g.maxThrows ? 'warn' : '') : ''].filter(Boolean);
+      const chips = [W.chip('◎', I18n.count(g.stack, 'Deckel in der Mitte', 'coaster in the middle|coasters in the middle')), half ? W.chip('½', half, g.finale ? 'warn' : '') : '', d ? W.chip('🎲', `${g.throws[id]} / ${g.maxThrows} ${tt('Würfe', 'throws')}`, g.throws[id] >= g.maxThrows ? 'warn' : '') : ''].filter(Boolean);
       return I18n.html`<div class="kg-table sc-table wk-stage sc-stage">${W.head({ eyebrow: tt('Kneipentisch', 'Pub table'), title: myTurn ? tt('Du bist dran', 'Your turn') : tt('Würfelschale', 'The dice tray'), chips })}
         ${half ? `<div class="sc-half" role="status"><b>${half}</b>${halfNote}</div>` : ''}
         <div class="sc-center">

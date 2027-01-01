@@ -23,9 +23,10 @@ const collectTexts = ({ rootSelector, skip }) => {
     // Schmuck und Gesperrtes nimmt WCAG 1.4.3 aus
     if (box.closest('script, style, .sr-only, #toast, [aria-hidden=true], :disabled, [aria-disabled=true]') || skip && box.closest(skip)) continue;
     const svg = box instanceof SVGElement, s = getComputedStyle(box), color = rgba(svg ? s.fill : s.webkitTextFillColor || s.color);
-    let opacity = 1; const clip = { l: 0, t: 0, r: innerWidth, b: innerHeight };
+    let opacity = 1; const groups = [], clip = { l: 0, t: 0, r: innerWidth, b: innerHeight };
     for (let p = box; p; p = p.parentElement) {
       const c = getComputedStyle(p), dimmed = /brightness\(([\d.]+)\)/.exec(c.filter); opacity *= Number(c.opacity);
+      if (Number(c.opacity) < 1) groups.unshift([p, Number(c.opacity)]); // von außen nach innen
       if (dimmed) for (const k of [0, 1, 2]) color[k] = Math.min(255, Math.round(color[k] * dimmed[1])); // der Filter trifft auch die Schrift
       if (p === document.body || c.overflow === 'visible') continue;
       const b = p.getBoundingClientRect(), x = b.left + p.clientLeft, y = b.top + p.clientTop;
@@ -47,7 +48,8 @@ const collectTexts = ({ rootSelector, skip }) => {
       // Ein deutlicher Rand oder Schatten um die Zeichen zählt wie ihr Hintergrund
       const edge = svg ? (s.paintOrder.startsWith('stroke') && parseFloat(s.strokeWidth) >= 2 ? rgba(s.stroke) : null) : s.paintOrder.startsWith('stroke') && parseFloat(s.webkitTextStrokeWidth) >= 1 ? rgba(s.webkitTextStrokeColor) : ((shadow) => (shadow && +shadow[2] >= 1 ? rgba(shadow[1]) : null))(/^(rgba?\([^)]+\)) 0px 0px (\d+)px.*,.*,/.exec(s.textShadow));
       measured.push({ node, data: node.data, at: `${Math.round(r.left)} ${Math.round(r.top)}`, index: [...range.getClientRects()].findIndex((x) => x.left === r.left && x.top === r.top) });
-      texts.push({ text: text.slice(0, 30), where: `${name(box)} in ${name(box.parentElement)}`, rect: [l, t, right, b].map(Math.round), color, edge, opacity, large: parseFloat(s.fontSize) * scale >= (Number(s.fontWeight) >= 700 ? 18.66 : 24) });
+      groups.forEach(([e], i) => { e.dataset.a11yGroup = i + 1; });
+      texts.push({ groups: groups.map(([, share]) => share), text: text.slice(0, 30), where: `${name(box)} in ${name(box.parentElement)}`, rect: [l, t, right, b].map(Math.round), color, edge, opacity, large: parseFloat(s.fontSize) * scale >= (Number(s.fontWeight) >= 700 ? 18.66 : 24) });
     }
   }
   reveal.remove();
@@ -59,17 +61,21 @@ const unchangedTexts = () => window.measuredTexts.map(({ node, data, at, index }
   const range = document.createRange(); range.selectNodeContents(node); const r = range.getClientRects()[index];
   return !!r && `${Math.round(r.left)} ${Math.round(r.top)}` === at;
 });
-const judgeTexts = async ({ texts, image }) => {
-  const img = new Image(); img.src = 'data:image/png;base64,' + image; await img.decode();
-  const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
+/** images: das Bild ohne Schrift, danach je Ebene eines ohne die durchscheinenden Bauteile ab dieser Ebene */
+const judgeTexts = async ({ texts, images }) => {
+  const [ctx, ...behind] = await Promise.all(images.map(async (image) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + image; await img.decode();
+    const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0); return ctx;
+  })), img = ctx.canvas;
   const linear = Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
   const light = (r, g, b) => .2126 * linear[r] + .7152 * linear[g] + .0722 * linear[b], ratio = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05), found = new Map();
-  for (const { rect: [l, t, r, b], color, edge, opacity, large, text, where } of texts) {
+  for (const { rect: [l, t, r, b], color, edge, opacity, groups, large, text, where } of texts) {
     const w = Math.min(r, img.width) - l, h = Math.min(b, img.height) - t, need = large ? 3 : 4.5;
     if (w < 2 || h < 2) continue;
-    const { data } = ctx.getImageData(l, t, w, h), alpha = color[3] * opacity, all = [], step = 4 * Math.max(1, Math.floor(data.length / 6000));
-    for (let i = 0; i < data.length; i += step) { const mix = [0, 1, 2].map((k) => Math.round(color[k] * alpha + data[i + k] * (1 - alpha))); all.push(ratio(light(...mix), light(data[i], data[i + 1], data[i + 2]))); }
+    const { data } = ctx.getImageData(l, t, w, h), below = groups.map((_, j) => behind[j].getImageData(l, t, w, h).data), alpha = color[3], all = [], step = 4 * Math.max(1, Math.floor(data.length / 6000));
+    // Ein durchscheinendes Bauteil mischt seine Schrift mit dem, was hinter ihm liegt, nicht mit seiner eigenen Fläche
+    for (let i = 0; i < data.length; i += step) { const mix = [0, 1, 2].map((k) => Math.round(groups.reduce((c, share, j) => c * share + below[j][i + k] * (1 - share), color[k]) * alpha + data[i + k] * (1 - alpha))); all.push(ratio(light(...mix), light(data[i], data[i + 1], data[i + 2]))); }
     all.sort((x, y) => x - y);
     const best = Math.max(all[all.length >> 1], edge && edge[3] > .6 ? ratio(light(...color.slice(0, 3)), light(...edge.slice(0, 3))) : 0);
     if (best < need) found.set(where, `Kontrast ${best.toFixed(2)} statt ${need}: „${text}“ (${where}${opacity < 1 ? `, Deckkraft ${opacity.toFixed(2)}` : ''})`);
@@ -79,12 +85,16 @@ const judgeTexts = async ({ texts, image }) => {
 async function contrastOnce(page, rootSelector, skip) {
   const texts = await page.evaluate(collectTexts, { rootSelector, skip });
   const style = await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke-color:transparent!important;text-shadow:none!important}svg text,svg tspan{fill:transparent!important;stroke:transparent!important}#toast{visibility:hidden!important}' });
-  const image = (await page.screenshot({ animations: 'disabled', scale: 'css' })).toString('base64');
-  await style.evaluate((s) => s.remove());
+  const shot = async () => (await page.screenshot({ animations: 'disabled', scale: 'css' })).toString('base64'), images = [await shot()];
+  for (let j = 1; j <= Math.max(0, ...texts.map((t) => t.groups.length)); j++) { // clip-path statt opacity: keine weiche Rückkehr
+    const hidden = await page.addStyleTag({ content: `[data-a11y-group="${j}"]{clip-path:inset(100%)!important}` });
+    images.push(await shot()); await hidden.evaluate((s) => s.remove());
+  }
+  await style.evaluate((s) => { s.remove(); for (const e of document.querySelectorAll('[data-a11y-group]')) delete e.dataset.a11yGroup; });
   const still = await page.evaluate(unchangedTexts);
   // Die Bildpunkte wertet eine leere Seite aus, damit die Seite unter Prüfung davon nichts merkt
   const judge = await page.context().newPage();
-  try { return await judge.evaluate(judgeTexts, { texts: texts.filter((_, i) => still[i]), image }); } finally { await judge.close(); }
+  try { return await judge.evaluate(judgeTexts, { texts: texts.filter((_, i) => still[i]), images }); } finally { await judge.close(); }
 }
 /** Text, der sich zu wenig vom gezeichneten Hintergrund abhebt (WCAG 1.4.3). Gemessen am Bild ohne Schrift, also auch auf Verläufen und Bildern. */
 export async function contrastProblems(page, rootSelector, { skip = '' } = {}) {

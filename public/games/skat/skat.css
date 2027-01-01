@@ -35,7 +35,7 @@ body[data-theme-world] .sk-world { padding: 16px; background: #14382a; }
 .sk-games { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .sk-chip { min-height: 44px; }
 .sk-pick select { padding: 0 10px; border: 2px solid #b8862f; border-radius: 4px; background: #f3ead4; color: #2d2a1c; font-size: 16px; }
-.sk-chip.on { background: #e3c27a; color: #2d2a1c; border-color: #e3c27a; }
+.sk-chip.on, .sk-chip.on:hover:not(:disabled) { background: #e3c27a; color: #2d2a1c; border-color: #e3c27a; }
 .sk-flags { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: 13px; }
 .sk-flag { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
 .sk-pick select { min-height: 44px; min-width: 76px; }

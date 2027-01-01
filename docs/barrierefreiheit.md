@@ -65,10 +65,11 @@ Wer eigene Tasten abfragt, prüft `event.repeat` für alles, was nur einmal gelt
 | – Bedienelemente und Bilder haben einen Namen | 4.1.2, 1.1.1 | |
 | – Alles Anklickbare erreicht auch die Tastatur, niemand drängt sich in der Reihenfolge vor | 2.1.1, 2.4.3 | |
 | – Der Fokus ist zu sehen und nicht ganz verdeckt | 2.4.7, 2.4.11 | |
-| – Kontrast, gemessen am gezeichneten Bild | 1.4.3 | |
+| – Kontrast, gemessen am gezeichneten Bild. Ist ein Bauteil durchscheinend, zählt die gemischte Schriftfarbe (`test/ui/a11y-measure.spec.js`) | 1.4.3 | |
 | – Mit „Animationen reduzieren“ bewegt sich nichts von selbst | 2.2.2, 2.3.3 | |
 | – Kein Bereich meldet sich mehr als zweimal in drei Sekunden | 4.1.3 | |
 | – Rundgang: Ein Roboter spielt in jedem Spiel mit. Namen, Tastatur und Kontrast gelten auf jedem neuen Bildschirm, also auch in späteren Phasen | 1.1.1, 1.4.3, 2.1.1, 2.4.7, 2.4.11 | |
+| – Kontrast am Spielende und während kurzer Effekte (`test/ui/end-states.spec.js`) | 1.4.3 | Spiele mit Erlebnis-Paket: jede Browser-CI |
 | – Kontrast in allen 198 Themenwelten der 40 Spiele, die welche haben | 1.4.3 | |
 | Farben der Kartenwelten und Brettwelten (`test/card-worlds.test.js`, `test/art-w3-board-worlds.test.js`) | 1.4.3 | jeder Push |
 | Größe der Ziele, Zoom, schmale und flache Fenster ([RESPONSIVE.md](design/RESPONSIVE.md)) | 1.4.10, 2.5.8 | jede Browser-CI und wöchentlich |

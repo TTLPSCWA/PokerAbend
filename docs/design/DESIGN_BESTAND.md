@@ -69,7 +69,7 @@ Vorher (3.49.0):
 - Neues Banner: Blick über den ovalen Filztisch auf fünf offene Gemeinschaftskarten, davor zwei leicht angehobene Handkarten und ein geschobener Chipberg.
 - **Umgesetzt:** Blinds, Pot und Flop in der Mitte halten den Blick bei der Wette. Zwei eigene Karten und die Beträge stehen vor dem eigenen Platz. Ort: Dunkler Salon mit nach oben aufgehelltem grünem Filz, Holzring und gestapelten Chips.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 53 von 65 (6 von 19 Kriterien nicht geprüft). Das Banner zeigt zwei Asse vor drei offenen Karten. In der zweiten Tischaufnahme liegen drei Karten unter dem von 150 auf 300 gestiegenen Pot. Der Zughinweis steht mobil direkt über der Hand.
-- Danach behoben: feinschliff: poker.css:47 setzt die Potbeschriftung in kleine Versalien. Die Betragsvorgaben sind am Desktop nur 34 px hoch.
+- Danach behoben: feinschliff: poker.css:47 setzt die Potbeschriftung in kleine Versalien. Die Betragsvorgaben sind am Desktop nur 34 px hoch.; stört: Nachprüfung zu 3.50.3, gleiche Ursache wie Omaha: Schatten auf den äußeren Tischkarten, abgedunkeltes Kreuz bei vier Farben 3,97 statt 4,5. → Tischkarten liegen über dem Schatten, dunklere Kartenfarben.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -93,7 +93,7 @@ Vorher (3.49.0):
 - Neues Banner: Kariertes Wachstuch von oben: ein Bube liegt auf dem Ablagestapel, daneben Kaffeetasse mit Löffel und eine letzte verdeckte Karte in der Hand.
 - **Umgesetzt:** Farbe oder Rang der oberen Karte bestimmen den Zug. Die Hand markiert passende Karten neben dem genauen Ablegehinweis. Ort: Grün kariertes Tuch mit heller Platzmarkierung, Tasse und Brotkorb am Rand.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 53 von 65 (6 von 19 Kriterien nicht geprüft). Bube und Sieben liegen im Banner neben der Tasse. Die Spielmitte wechselt vom Pik-Ass zur Herz-Zehn. Auf dem Handy sind zwei passende Karo-Karten umrandet.
-- Danach behoben: feinschliff: maumau.css:10 setzt die Beschriftung von Stapel und Ablage auf 11 px.
+- Danach behoben: feinschliff: maumau.css:10 setzt die Beschriftung von Stapel und Ablage auf 11 px.; stört: 3.50.3: Name beim Aussetzen 2,05 bis 3,40. → Nur das Bild verblasst.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -117,7 +117,7 @@ Vorher (3.49.0):
 - Neues Banner: Vier Farbströme aus eigenen Zahlenkarten wirbeln im Kreis um einen Ablagestapel, eine Farbwahlkarte fällt gerade darauf.
 - **Umgesetzt:** Zahl und Farbe der Ablage mit der Hand vergleichen. Der Farbhinweis nennt auch den Farbnamen, die Ablage zeigt die Zahl. Ort: Dunkelgrüner Kartentisch mit weich aufgehellter Mitte, goldenen Linien und vier kräftigen Kartenfarben.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 42 von 60 (7 von 19 Kriterien nicht geprüft). Der bunte Kreis lässt die Farbwahlkarte auch im Quadrat stehen. Die eigene Lobby zeigt den Kartenfächer. Die Partie hebt am Handy eine gelbe Sieben und die spielbare Sechs hervor.
-- Danach behoben: feinschliff: farbenchaos.js:6 verwendet in der Lobby einen Werbesatz. .cw-table-head beansprucht Platz bei nur 53 % Spielfläche am Desktop.; stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus ging auf spielbaren und gewählten Karten im vorhandenen Rahmen unter. → Weißer Rahmen mit dunklem Saum.
+- Danach behoben: feinschliff: farbenchaos.js:6 verwendet in der Lobby einen Werbesatz. .cw-table-head beansprucht Platz bei nur 53 % Spielfläche am Desktop.; stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus ging auf spielbaren und gewählten Karten im vorhandenen Rahmen unter. → Weißer Rahmen mit dunklem Saum.; stört: 3.50.3: Nicht spielbare Zahlen 2,71 bis 2,89 (Grenze 3), Name beim Aussetzen 2,02. → Weniger durchscheinend, nur das Bild verblasst.
 - Bewusst so belassen: stört: Bei 390 px trifft man die rechte Wechselkarte in .kg-hand zunächst nur auf 40 px Breite. → Die angeschnittene Karte zeigt, dass die Hand sich schieben lässt; 40 px bleiben treffbar.
 - Noch offen: nichts
 
@@ -285,7 +285,7 @@ Vorher (3.49.0):
 - Neues Banner: Eine Karte schlägt schräg auf eine andere, roter Schein auf der Angreiferseite, blauer auf der Abwehrseite, dahinter der quer liegende Trumpf.
 - **Umgesetzt:** Angriffe und Antworten paarweise auf der Matte ablegen. Die querliegende Trumpfkarte bleibt neben den sechs Feldern sichtbar. Ort: Hölzerner Klapptisch im Zug mit rotem Polster, hellem Fenster über dem Tisch und Teeglas im Metallhalter.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 56 von 70 (5 von 19 Kriterien nicht geprüft). Die Karo-Sechs liegt im Banner auf dem Pik-König. Dieser trägt eine Bubenmütze. Die zweite Spielaufnahme zeigt eine Sechs im Angriffsfeld. Mobil wandert der Trumpf über die Matte.
-- Danach behoben: fehler: karten-stich.mjs:99 verwendet beim Pik-König das Bild des Buben.; feinschliff: karten-stich.mjs:98 verdeckt im Quadrat die Farbe des Trumpfs weitgehend mit dem Stapel.
+- Danach behoben: fehler: karten-stich.mjs:99 verwendet beim Pik-König das Bild des Buben.; feinschliff: karten-stich.mjs:98 verdeckt im Quadrat die Farbe des Trumpfs weitgehend mit dem Stapel.; stört: 3.50.3: Die Angriffskarte lag über ihrem Knopf und nahm keinen Tipp an. → Der Knopf deckt jetzt das ganze Feld.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -309,7 +309,7 @@ Vorher (3.49.0):
 - Neues Banner: Vier aufgefächerte Handkarten über blauem Filz, zwei davon herausgezogen und an drei Tischkarten angelegt.
 - **Umgesetzt:** Vier eigene Karten und fünf Gemeinschaftsfelder trennen. Die vier Rücken neben fremden Sitzplätzen spiegeln die Größe der eigenen Hand. Ort: Blaues Tuch mit schmaler Holzleiste, Klaviertasten am Rand und schräg einfallendem Fensterlicht.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 53 von 65 (6 von 19 Kriterien nicht geprüft). Im Banner ergänzen zwei Karten die Folge der drei Tischkarten, zwei bleiben in der Hand. Die Partie zeigt vier eigene Karten vor und nach dem Flop und den Pot über der Mitte.
-- Danach behoben: feinschliff: Die .pot-box und die Betragsvorgaben übernehmen die kleine Beschriftung des Pokertischs. Bei 1440 px sind die Vorwahltasten 34 px hoch.
+- Danach behoben: feinschliff: Die .pot-box und die Betragsvorgaben übernehmen die kleine Beschriftung des Pokertischs. Bei 1440 px sind die Vorwahltasten 34 px hoch.; stört: Langzeit-QA #22 (3.50.3): Der Schatten der Spielerschilder fiel auf die äußeren Tischkarten, abgedunkelte rote Zahlen hatten 4,40 statt 4,5. → Tischkarten liegen über dem Schatten, dunklere Kartenfarben.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -525,7 +525,7 @@ Vorher (3.49.0):
 - Neues Banner: Reizblock mit Bleistift neben zwei verdeckt liegenden Skatkarten, eine Hand klopft mit einem Buben auf den Tisch.
 - **Umgesetzt:** Beim Reizen das aktuelle Gebot halten oder passen. Das Gebot landet auf einer Notiz, nach dem Passen tritt der verdeckte Skat an ihre Stelle. Ort: Wirtshaustisch mit grüner Decke, Bierkrug, Nüssen, Spielkarte und Bierdeckel am Rand.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 49 von 65 (6 von 19 Kriterien nicht geprüft). Das Banner zeigt das Gebot 18 zwischen Bier und Karten. Auf dem Desktop steht die 18 auf dem Block, auf dem Handy nach dem Passen der verdeckte Skat. Die erste Zettelreihe bleibt nur teilweise sichtbar.
-- Danach behoben: fehler: skat.css:5 überschreibt mit background am #kg-main den gezeichneten Ort in Lobby und Spiel.; stört: .sk-ledger lässt nach dem Passen auf 390 px nur Teile der ersten beiden Zettel über der Hand stehen. Die restlichen Werte brauchen Scrollen.; Stammtischschild am Handy wieder sichtbar, kleiner als am Computer.
+- Danach behoben: fehler: skat.css:5 überschreibt mit background am #kg-main den gezeichneten Ort in Lobby und Spiel.; stört: .sk-ledger lässt nach dem Passen auf 390 px nur Teile der ersten beiden Zettel über der Hand stehen. Die restlichen Werte brauchen Scrollen.; Stammtischschild am Handy wieder sichtbar, kleiner als am Computer.; stört: 3.50.3: Gewählte Farbe unter der Maus 1,39. → „gewählt“ gilt auch unter der Maus.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -663,7 +663,7 @@ Vorher (3.49.0):
 - Neues Banner: Fünf gleiche Würfel rollen im Filztablett aus, daneben Papierblatt und Bleistift
 - **Umgesetzt:** Erst fünf Würfel prüfen, dann eine Wertung in der hervorgehobenen Spalte eintragen. Ort: Dunkelgrüner Filz mit hellem Papierbogen und beleuchteter Würfelschale über der Tabelle.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 54 von 70 (5 von 19 Kriterien nicht geprüft). Dem Becher mit fünf Würfeln folgt das leere Fünferfach. Nach dem Wurf erscheinen mögliche Werte in der eigenen Spalte. Unten reicht der Bogen über das Sichtfenster hinaus.
-- Danach behoben: feinschliff: kniffel.css:22 setzt Erläuterungen im Bogen auf 11 px.
+- Danach behoben: feinschliff: kniffel.css:22 setzt Erläuterungen im Bogen auf 11 px.; stört: 3.50.3: Gestrichenes Feld „0“ 4,46. → Dunklere Schrift.
 - Bewusst so belassen: stört: .kn-sheet erfordert am Handy Scrollen zu den unteren Wertungen. Die Leiste bleibt davor sichtbar. → 13 Wertungen passen neben der Aktionsleiste nicht auf 844 px. Der Bogen beginnt jetzt ohne eigene Überschrift und zeigt dadurch mehr Zeilen.
 - Noch offen: nichts
 
@@ -1142,7 +1142,7 @@ Vorher (3.49.0):
 - Neues Banner: Buntes Auto mit kleiner Familie an einer Weggabelung, links Universität, rechts Werkstatt, vorn das Drehrad
 - **Umgesetzt:** Mit dem Auto Lebensstationen auf einer Straße anfahren. Die erste Entscheidung stellt Studium mit Kredit und direkten Berufseinstieg gegenüber. Ort: Hellgrüne Hügellandschaft mit Fluss, kleiner Kirche und Universität. Flache Farbflächen und kurze Schatten auf der grünen Spielunterlage.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 53 von 65 (6 von 19 Kriterien nicht geprüft). Im Banner führt die Straße vom Auto zum Drehrad. Auf der Karte markieren rote Stopps Abschluss und Hochzeit. Mobil wandern Drehrad und persönliche Bilanz unter den Kartenausschnitt.
-- Danach behoben: stört: spiel-des-lebens.css:13 lässt die Ziffern am Drehrad mobil auf 9 px sinken.; stört: .life-viewport zeigt bei 390 × 844 nur den Straßenanfang. Drehrad und Bilanz verbrauchen darunter Platz.
+- Danach behoben: stört: spiel-des-lebens.css:13 lässt die Ziffern am Drehrad mobil auf 9 px sinken.; stört: .life-viewport zeigt bei 390 × 844 nur den Straßenanfang. Drehrad und Bilanz verbrauchen darunter Platz.; stört: 3.50.3: Am Handy ragte der Text aus den Spielerkarten. → Karten so hoch wie ihr Inhalt.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 
@@ -1166,7 +1166,7 @@ Vorher (3.49.0):
 - Neues Banner: Gefalteter Stadtplan von Aure mit Hutfigur am Fluss, drei Detektivfiguren rücken über die Linien an
 - **Umgesetzt:** Mit Fahrscheinen durch Aure fahren. Linienarten, Stationsnummern und Reiseverlauf trennen erlaubte Ziele von der öffentlichen Spur. Ort: Heller gedruckter Stadtplan im dunklen Holzrahmen auf nachtblauer Fläche. Zurückhaltende Schatten unter Papier und Figuren.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 61 von 65 (6 von 19 Kriterien nicht geprüft). Das Banner zeigt zwei Figuren an einem Linienknoten. Die Lobby öffnet den gefalteten Stadtplan. Im Spiel liegen Legende, markierte Ziele und Fahrscheine dicht an der Karte. Mobil bleibt der gewählte Kartenausschnitt zwischen Rolle und Tickets.
-- Danach behoben: stört: Langzeit-QA #20 (3.50.1): Kurzform „Black“ blieb auf Deutsch englisch, „Underground“ schob die Ticketzahl aus dem Bild. → „Schwarz“ und „Metro“.
+- Danach behoben: stört: Langzeit-QA #20 (3.50.1): Kurzform „Black“ blieb auf Deutsch englisch, „Underground“ schob die Ticketzahl aus dem Bild. → „Schwarz“ und „Metro“.; stört: 3.50.3: „Ganze Stadt“ unter der Maus 2,12. → „gewählt“ gilt auch unter der Maus.
 - Bewusst so belassen: feinschliff: scotland-yard.js:175 enthält in der bestehenden Lobby das im Textleitfaden genannte dramatische Satzpaar. Änderung mit dem Erhalt der abgenommenen Fassung abgleichen. → Vom Projektinhaber abgenommene Fassung bleibt unverändert.
 - Noch offen: nichts
 
@@ -1310,7 +1310,7 @@ Vorher (3.49.0):
 - Neues Banner: Insel Aurelia aus der Luft: Kornfeld, Wald und Lehmgrube, zwei Städte mit Straße, Handelsschiff am Steg
 - **Umgesetzt:** Siedlungen an den Knoten der Rohstoffinsel bauen. Zahlen und Punkte geben den Ertrag an, die eigenen Vorräte bleiben unten greifbar. Ort: Blaue See mit Segelboot, leuchtend hellen Sandufern und grünen Waldflächen. Beschattete Holztafeln rahmen die Aufbauschritte.
 - **Prüfung** (Codex, unabhängig von der Gestaltung, 2026-12-31): 50 von 65 (6 von 19 Kriterien nicht geprüft). Im Banner stehen zwei Städte zwischen Feldern und Wald. Im Spiel geht die Sechseckinsel in die See über. Die hervorgehobenen Bauplätze liegen an den Knoten. Auf dem Handy rücken die Zahlen eng an ihre Punkte.
-- Danach behoben: stört: .st-pchip erreicht auf Gelb nur 1,94 zu 1 und auf Grün 2,58 zu 1.; stört: staedtehandel.js:68 setzt .st-pips sehr nah unter die Ertragszahlen. Die Textbereiche überlappen bei 360, 390 und 1920 px. Im Handybild lassen sich die Ziffern noch lesen.; feinschliff: staedtehandel.css:69–70 wiederholt die Ortsregeln.; stört: Nachprüfung zu 3.50.1: „Ablehnen“ war durch Deckkraft zu blass (3,93). → 5,97, gestrichelter Rand.
+- Danach behoben: stört: .st-pchip erreicht auf Gelb nur 1,94 zu 1 und auf Grün 2,58 zu 1.; stört: staedtehandel.js:68 setzt .st-pips sehr nah unter die Ertragszahlen. Die Textbereiche überlappen bei 360, 390 und 1920 px. Im Handybild lassen sich die Ziffern noch lesen.; feinschliff: staedtehandel.css:69–70 wiederholt die Ortsregeln.; stört: Nachprüfung zu 3.50.1: „Ablehnen“ war durch Deckkraft zu blass (3,93). → 5,97, gestrichelter Rand.; stört: 3.50.3: Zahl unter dem Räuber durch Deckkraft nur 2,75 bis 2,85. → Grauer, deckender Chip.
 - Bewusst so belassen: nichts
 - Noch offen: nichts
 

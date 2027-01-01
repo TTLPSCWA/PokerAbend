@@ -5,8 +5,8 @@
 .xp-uno-disc{position:absolute;width:150px;height:150px;border-radius:50%;opacity:0;transform:translate(-50%,-50%);background:conic-gradient(var(--hue) 0 25%,#ffffff55 25% 27%,var(--hue) 27% 50%,#ffffff55 50% 52%,var(--hue) 52% 75%,#ffffff55 75% 77%,var(--hue) 77% 98%,#ffffff55 98%);box-shadow:0 0 0 4px #fff,0 6px 16px #0006}
 /* Zähler der Stapel-Schlacht. */
 .xp-plaque.xp-uno-count>b{margin-top:-74px;padding:4px 14px;border:3px solid #fff;border-radius:999px;background:#d9423a;color:#fff;font:900 26px/1.1 system-ui,sans-serif;box-shadow:0 4px 0 #7d1f1a;transform:rotate(-6deg)}
-/* Aussetzen: Der übersprungene Platz wird kurz blass. */
-.kg-farbenchaos [data-xp='aussetzen']{animation:xp-uno-skip .9s ease-out}
+/* Aussetzen: Das Bild am übersprungenen Platz wird kurz blass, Name und Stand bleiben lesbar. */
+.kg-farbenchaos [data-xp='aussetzen'] :is(.kp-av,.fan){animation:xp-uno-skip .9s ease-out}
 @keyframes xp-uno-skip{30%,70%{opacity:.35}}
 .kg-farbenchaos [data-xp='schwall']{animation:xp-uno-swell .5s ease-in-out 3}
 @keyframes xp-uno-swell{50%{transform:scale(1.06)}}

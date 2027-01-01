@@ -85,7 +85,7 @@ Fehler, die niemand am Tisch sieht, stehen mit Grund in der Liste `INTERNAL` in 
 | Straßen, Orte und Gebiete auf den Spielbrettern, Quellen der Fakten in Lügenbaron und Schätzmeister | Eigennamen |
 | Kurze Einblendungen und Hinweise am Rand | Behalten die Sprache, in der sie erschienen, und verschwinden nach wenigen Sekunden |
 
-Umgekehrt heißen die Aktionskarten bei Monopoly Deal, die Pokerbegriffe und die Namen einiger Spiele in beiden Sprachen gleich.
+Umgekehrt heißen die Aktionskarten bei Monopoly Deal, die Pokerbegriffe, der Ausruf „Kniffel!“, Schachzüge („Bxb7“) und die Namen einiger Spiele in beiden Sprachen gleich.
 
 ## Prüfungen
 
@@ -94,6 +94,7 @@ Umgekehrt heißen die Aktionskarten bei Monopoly Deal, die Pokerbegriffe und die
 | `test/ui-texts.test.js` | Liest den Quelltext aller Seiten: Jeder verfasste Text hat eine englische Fassung |
 | `test/messages.test.js` | Liest den Quelltext aller Räume und Dienste und spielt alle 96 Spiele: Jede Meldung steht in beiden Sprachen richtig da |
 | `test/number-forms.test.js`, `test/word-lists.test.js`, `test/i18n-loading.test.js`, `test/i18n.test.js` | Einzahl, Begriffe, Laden, Rückfall und Speicherung |
+| `test/page-language.test.js`, `test/ui/page-language.spec.js` | Meldungen, die in beiden Sprachen gleich lauten („Kniffel!“), sind einzeln beurteilt, ohne dass sie im Rundgang zufällig erscheinen müssen. Erlaubt ist nur der ganze Text und nur in diesem Spiel (`SAME_MESSAGE` in `test/ui/page-language.js`) |
 | `test/ui/language.spec.js` | Jedes Spiel auf Englisch im Browser, mit allen Leisten; Umschalten in der Runde, zwei Sprachen an einem Tisch, Zahleneingabe |
 | `test/ui/language-hub.spec.js` | Startseite mit echtem Ticket, Abend, Rückblick und Abzeichen; offene Fenster und Zeichenbrett beim Umschalten; gespeicherte Dateien |
 | `test/ui/admin-language.spec.js` | Verwaltung mit allen Bereichen und Rückfragen; zurück auf Deutsch steht alles wie vorher |

@@ -65,7 +65,7 @@ window.I18n = (() => {
     antworten: 'antwort', beiträge: 'beitrag', sätze: 'satz', begriffe: 'begriff', folgen: 'folge', felder: 'feld', feldern: 'feld', schiffe: 'schiff', klappen: 'klappe', striche: 'strich',
     strichen: 'strich', grundstücke: 'grundstück', häuser: 'haus', hotels: 'hotel', kredite: 'kredit', kinder: 'kind', truppen: 'truppe', gebiete: 'gebiet', phasen: 'phase', etappen: 'etappe',
     hornochsen: 'hornochse', widersprüche: 'widerspruch', wölfe: 'wolf', händen: 'hand', decks: 'deck', siege: 'sieg', siegen: 'sieg', plätze: 'platz', tische: 'tisch', stationen: 'station',
-    varianten: 'variante', vorschläge: 'vorschlag', einsprüche: 'einspruch', verstecke: 'versteck', minen: 'mine', hilfen: 'hilfe', linien: 'linie', formen: 'form', wege: 'weg', nachbarn: 'nachbar', schilde: 'schild', ziffern: 'ziffer', kommentare: 'kommentar', einträge: 'eintrag', konten: 'konto', erfolge: 'erfolg', sekunden: 'sekunde', minuten: 'minute', stunden: 'stunde' };
+    varianten: 'variante', vorschläge: 'vorschlag', einsprüche: 'einspruch', verstecke: 'versteck', minen: 'mine', straßen: 'straße', hilfen: 'hilfe', linien: 'linie', formen: 'form', wege: 'weg', nachbarn: 'nachbar', schilde: 'schild', ziffern: 'ziffer', kommentare: 'kommentar', einträge: 'eintrag', konten: 'konto', erfolge: 'erfolg', sekunden: 'sekunde', minuten: 'minute', stunden: 'stunde' };
   const FEMININE = /(?:e|antwort|station|hand|ziffer|form)$/i, NEUTER = /(?:spiel|haus|hotel|kind|gebiet|feld|grundstück|konto|deck|versteck|schiff)$/i;
   const PLURAL = new RegExp(`(?:${Object.keys(ONE).join('|')})$`, 'i');
   const single = (noun) => noun.replace(PLURAL, (many) => (many === noun ? many[0] + ONE[many.toLowerCase()].slice(1) : ONE[many]));

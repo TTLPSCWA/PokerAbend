@@ -75,7 +75,7 @@ function soloGame(def) {
     board(S) {
       const c = ctxOf(S);
       if (!c.round) return I18n.html('<div class="so-wait" role="status">Die Runde wird vorbereitet …</div>');
-      if (c.submitted) return I18n.html`<div class="so-wait" role="status"><p>${S.g.mine ? I18n.html`Deine Wertung: <b>${S.g.mine.pts}</b> Punkte` : I18n.content('Abgegeben.', 'Submitted.')}</p><p class="hint">Die Ergebnisse siehst du, sobald alle fertig sind oder die Zeit abläuft.</p></div>`;
+      if (c.submitted) return I18n.html`<div class="so-wait" role="status"><p>${S.g.mine ? I18n.html`Deine Wertung: <b>${I18n.count(S.g.mine.pts, 'Punkte', 'point|points')}</b>` : I18n.content('Abgegeben.', 'Submitted.')}</p><p class="hint">Die Ergebnisse siehst du, sobald alle fertig sind oder die Zeit abläuft.</p></div>`;
       if (!c.G.canAnswer) return I18n.html('<div class="so-wait" role="status"><p>Du schaust zu.</p></div>');
       return `<div id="so-area" class="so-area so-${def.id}" data-sig="${esc(def.sig(c))}">${def.render(c)}</div>`;
     },

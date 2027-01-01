@@ -26,6 +26,7 @@ export const STAYS_GERMAN = {
     .concat(['name', 'place', 'thing'].flatMap((type) => Array.from({ length: 30 }, (_, i) => decide({ stage: 'write', type }, 'bot', 'easy', () => 0, i).args[0])).filter(({ text, textEn }) => text === textEn).map(({ text }) => text)), // Lügen der Computer wie „Chile“
   'monopoly-deal': ['Deal Breaker', 'Just Say No', 'Sly Deal', 'Forced Deal', 'Debt Collector', 'It\'s My Birthday', 'Pass Go', 'Double the Rent'], // so heißen die Aktionskarten in jeder Sprache
   'omaha-hi-lo': ['8-or-better', 'High', 'Low'], // die beiden Pots
+  'tickendes-paket': [/(?<!\p{L})\p{Lu}(?:ba|ro|li|mu|ta|ne|so|ki|pe|du|la|ri){2,3}(?!\p{L})/gu], // ausgedachte Wörter der Computer wie „Slila“ (games/bots.js)
 };
 
 /** Sichtbare Texte unter scope, dazu die Attribute, die ein Bildschirmleser oder ein Tooltip zeigt. Ausgenommen: Sprachwahl, Stellen mit lang="de"
@@ -51,11 +52,19 @@ export async function germanTexts(page, scope, own = []) {
 // Heißt auf beiden Seiten gleich: Spiele, Kartenwelten, Pokerbegriffe, Marken. Dazu unten die Nummern von Rätseln
 const EVERYWHERE = new Set([...Object.values({ ...GAMES, ...SINGLEPLAYER_GAMES }).flatMap((game) => [game.name, game.name.toUpperCase()]), ...`Baker Street|Dungeon|Memes Against Humanity|Meme Creator|No Mercy|All Wild|Pop Out|Lucky Sevens|GitHub|UNO!|STOP|Max|
 Fold|Check|Call|Raise|Bet|All-in|Pot|Blinds|Preflop|Flop|Turn|River|Showdown|3rd Street|4th Street|5th Street|6th Street|7th Street|High|Low|Bring-in|Flush|Full House|Straight Flush|Royal Flush|Gebietskampf`.replace('\n', '').split('|')]);
-/** Was nach dem Umschalten auf Deutsch genauso dasteht wie vorher auf Englisch, obwohl kein Wort davon deutsch ist. before: read() der englischen Seite */
-export async function leftovers(page, scope, before, own = []) {
+// Meldungen, die auf Deutsch und Englisch Zeichen für Zeichen gleich lauten, je Spiel und mit Grund. Es zählt nur der ganze Text und nur in diesem Spiel:
+// „Kniffel!“ an einem anderen Tisch oder „Kniffel! Nice throw“ fällt weiter auf. Neue Fälle nennt page-language.test.js, ohne dass sie zufällig erscheinen müssen.
+export const SAME_MESSAGE = {
+  kniffel: ['Kniffel!'], // Ausruf beim Eintragen des Kniffels. Spiel und Feld heißen auch auf Englisch „Kniffel“
+  schach: [/^(?:\d+\. )?(?:[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|(?:[a-h]x)?[a-h][1-8](?:=[QRBN])?)[+#]?$/], // Zug in internationaler Notation wie „12. Bxb7“
+};
+/** Ist dieser Text für eine deutsche Seite auffällig, wenn er vorher genauso auf der englischen stand? game: Spiel am Tisch */
+export const staysEnglish = (text, own = [], game) => !EVERYWHERE.has(text) && !/^[a-z]+-\d+$/.test(text) && !SAME_MESSAGE[game]?.some((same) => (typeof same === 'string' ? same === text : same.test(text))) && foreign(plain(text, own));
+/** Was nach dem Umschalten auf Deutsch genauso dasteht wie vorher auf Englisch, obwohl kein Wort davon deutsch ist. before: read() der englischen Seite, game: Spiel am Tisch */
+export async function leftovers(page, scope, before, own = [], game) {
   const now = new Map(await read(page, scope));
   // Ein Anstupser verschwindet nach 3,5 Sekunden und behält bis dahin seine Sprache, wie jede kurze Einblendung (docs/languages.md)
-  return before.filter(([text, where]) => where !== 'nudge-message' && now.has(text) && !EVERYWHERE.has(text) && !/^[a-z]+-\d+$/.test(text) && foreign(plain(text, own))).map(([text, where]) => `„${text.slice(0, 160)}“ (${where}) bleibt auf Deutsch englisch`);
+  return before.filter(([text, where]) => where !== 'nudge-message' && now.has(text) && staysEnglish(text, own, game)).map(([text, where]) => `„${text.slice(0, 160)}“ (${where}) bleibt auf Deutsch englisch`);
 }
 
 const PLURALS = ['Karten|Punkten?|Chips|Spielen?|Partien|Runden|Zügen?|Stichen?|Steinen?|Augen|Würfen?|Stimmen|Fragen|Antworten|Beiträge|Sätze|Feldern?|Schiffe|Grundstücke|Häuser|Kredite|Kinder|Truppen|Gebiete|Hornochsen|Siegen?|Plätze|Sekunden|Minuten',

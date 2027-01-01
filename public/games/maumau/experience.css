@@ -14,8 +14,8 @@
 /* 7er-Kette: Zähler über der Ablage; gestapelt größer. */
 .xp-plaque.xp-mm-count>b{margin-top:-78px;padding:4px 14px;border:2px solid #f1e6c4;border-radius:999px;background:#7a2f2a;color:#fff7e0;font:900 22px/1.1 Georgia,serif;box-shadow:0 3px 0 #3a1512}
 .xp-plaque.xp-mm-count.is-stacked>b{font-size:30px;transform:rotate(-5deg)}
-/* Die 8: Platz schläft kurz ein. */
-.kg-maumau [data-xp='schlaf']{animation:xp-mm-sleep 1.5s ease-in-out}
+/* Die 8: Platz schläft kurz ein. Nur das Bild verblasst, Name und Stand bleiben lesbar. */
+.kg-maumau [data-xp='schlaf'] :is(.kp-av,.fan){animation:xp-mm-sleep 1.5s ease-in-out}
 @keyframes xp-mm-sleep{25%,75%{opacity:.4}}
 .xp-plaque.xp-mm-sleep>b{margin-top:30px;padding:2px 10px;border-radius:999px;background:#2f4a3bd9;color:#d9e2d6;font:italic 700 14px/1.2 Georgia,serif;letter-spacing:.2em;box-shadow:none}
 /* Mau-Mau!: Herz-Stempel. */

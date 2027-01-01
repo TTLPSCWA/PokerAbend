@@ -2,6 +2,14 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.50.3 – 1. Januar 2027
+
+- **Durak:** Wer verteidigt, kann die Angriffskarte jetzt antippen, die er schlagen will. Bisher reagierte sie nicht.
+- **Hold’em und Omaha:** Die Karten auf dem Tisch und an den Plätzen sind am Spielende auch am Handy klar lesbar. Der Schatten der Spielerschilder fällt nicht mehr darauf, abgedunkelte Karten haben kräftigere Farben. Mit vier Farben bleibt Karo auch abgedunkelt blau.
+- **Besser lesbar:** die Zahl unter dem Räuber bei Städtehandel, „schaut zu“ unten am Tisch, die gerade gewählte Farbe bei Skat, „Ganze Stadt“ bei Scotland Yard, gestrichene Felder bei Kniffel, nicht spielbare Karten bei UNO und der Name beim Aussetzen in UNO und Mau-Mau.
+- **Spiel des Lebens am Handy:** Die Texte der Mitspieler bleiben in ihren Karten.
+- **Einzahl:** Kniffel zeigt beim letzten Feld „1 Feld offen“. Auch bei Schocken, Städtehandel, Sortierstation, Zahlenzoo, Pfeilfieber und Gedächtnisküche stimmt die Einzahl, auf Deutsch und auf Englisch.
+
 ## 3.50.2 – 31. Dezember 2026
 
 - **Werwolf:** Am Ende der Partie bleiben Knöpfe und Texte klar lesbar. Mondnacht und Sonne färben nur noch den Dorfplatz hinter der Tafel, nicht mehr den ganzen Tisch.

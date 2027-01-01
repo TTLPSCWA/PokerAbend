@@ -56,7 +56,7 @@
 .pot.pulse .pot-box:first-child { animation: pulse .35s ease; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(201,154,69,.25), var(--shadow-1); } }
 /* Board-Karten wachsen mit dem Tisch mit – sonst schneidet der Filz sie bei wenig Fensterhöhe ab */
-.board { grid-row: 3; display: flex; gap: var(--s-2); z-index: 1; --card-w: min(56px, 12cqw); perspective: 600px; }
+.board { grid-row: 3; display: flex; gap: var(--s-2); z-index: 3; --card-w: min(56px, 12cqw); perspective: 600px; } /* über den Plätzen, sonst fällt der Schatten ihrer Schilder auf die äußeren Karten */
 .slot {
   width: var(--card-w); aspect-ratio: 5/7; border-radius: 7px;
   background: rgba(0,0,0,.14); box-shadow: inset 0 2px 5px rgba(0,0,0,.4), inset 0 -1px 0 rgba(255,255,255,.05);
@@ -87,7 +87,10 @@
 }
 .card.win { box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(224,188,116,.45), 0 6px 14px rgba(0,0,0,.3); transform: translateY(-5px); }
 .card.dim { filter: brightness(.75); }
-.card.red.dim { color: #A8261F; } /* sonst reicht der Kontrast auf der grauen Karte nicht */
+/* Dunklere Farben, sonst reicht der Kontrast auf der grauen Karte nicht. Angehalten wird der ganze Tisch noch einmal dunkler. */
+.card.red.dim { color: #73130F; }
+.four .card.d.dim { color: #12357A; }
+.four .card.c.dim { color: #0D4526; }
 .card.deal { animation: deal .3s ease-out both; }
 .board .card.deal { animation: flip .38s ease-out both; }
 @keyframes deal { from { opacity: 0; transform: translateY(-18px) rotate(-6deg); } }
@@ -112,6 +115,7 @@
   box-shadow: var(--shadow-2); transition: opacity .3s, filter .3s;
 }
 .seat.me .plate { border-color: #2F4A41; }
+.seat.showing .plate { box-shadow: var(--shadow-1); } /* kürzer, sonst fällt er am vollen kleinen Tisch auf die offenen Karten daneben */
 .av-wrap { position: relative; width: calc(var(--av) + 8px); height: calc(var(--av) + 8px); flex: none; display: grid; place-items: center; }
 .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 3; }
@@ -153,7 +157,9 @@
 .seat.turn.low .ring .ring-fg { stroke: var(--danger); }
 .seat.turn .avatar { box-shadow: 0 0 10px rgba(224,188,116,.35); }
 /* Gewinner: kurzer Goldschimmer */
-.seat.winner .plate { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 22px rgba(224,188,116,.4), var(--shadow-2); }
+/* Vor den Tischkarten: Auf sehr kleinen Tischen reicht das Schild bis zu ihnen und „Gewinnt“ muss zu lesen bleiben. Deshalb ohne den breiten Schatten. */
+.seat.winner { z-index: 3; }
+.seat.winner .plate { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 22px rgba(224,188,116,.4); }
 .seat.winner.shine .plate::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(110deg, transparent 30%, rgba(255,232,180,.28) 50%, transparent 70%) no-repeat;
@@ -262,6 +268,7 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 /* Der Filter liegt auf den Plätzen selbst: Auf #seats rechneten sie ihre Lage nicht mehr vom Tisch aus und rutschten in der Pause alle an den oberen Rand. */
 .frozen #seats > *, .frozen .board, .frozen .pot { filter: saturate(.5) brightness(.75); }
 .frozen .seat.turn .ring .ring-fg { stroke: var(--text-2); }
+.frozen .plaque.gold { color: #000; } /* das Gold wird mit dem Platz dunkler */
 /* Wie es weitergeht, steht schon im Pausenhinweis. Am kleinen Tisch schöbe der Satz den Pot unter das obere Schild. */
 @media (max-width: 900px), (max-height: 560px) { .frozen .felt-msg .sub { display: none; } }
 /* Vor der ersten Hand braucht in flachen Fenstern der Hinweis den Platz, nicht die fünf leeren Kartenfelder. */
@@ -572,9 +579,9 @@ body.cards-xl { --cs: 1.5; }
 .p-win.big { font-size: 30px; top: -40px; color: #FFE3A3; text-shadow: 0 0 12px rgba(224,188,116,.75), 0 1px 3px rgba(0,0,0,.85); }
 /* Neben den Chips statt über dem Schild, wenn dort Karten liegen oder kein Platz ist */
 .p-stack-line .p-win, .p-stack-line .p-win.big { position: static; font-size: inherit; }
-.seat.big-win .plate { box-shadow: 0 0 0 2px var(--gold), 0 0 36px rgba(224,188,116,.6), var(--shadow-2); }
+.seat.big-win .plate { box-shadow: 0 0 0 2px var(--gold), 0 0 36px rgba(224,188,116,.6); }
 .seat.big-win.shine .plate { animation: big-glow .8s ease-in-out 3; }
-@keyframes big-glow { 50% { box-shadow: 0 0 0 3px var(--gold), 0 0 56px rgba(224,188,116,.9), var(--shadow-2); } }
+@keyframes big-glow { 50% { box-shadow: 0 0 0 3px var(--gold), 0 0 56px rgba(224,188,116,.9); } }
 
 .field textarea { resize: vertical; min-height: 130px; font: inherit; line-height: 1.45; }
 

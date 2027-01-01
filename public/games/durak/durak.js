@@ -46,7 +46,7 @@
       const pairs = g.table.map((p, i) => {
         const canHit = myDef && !p.d && sel && beats(g, sel, p.a);
         return I18n.html`<div class="du-pair">
-          <button type="button" class="du-atk" ${myDef && !p.d && sel ? `data-g="hit" data-i="${i}"` : 'disabled'} aria-label="Angriffskarte ${i + 1}">${frenchCard(p.a, { cls: canHit ? 'can' : '', attrs: 'tabindex="-1" disabled' })}</button>
+          <button type="button" class="du-atk" ${myDef && !p.d && sel ? `data-g="hit" data-i="${i}"` : 'disabled'} aria-label="Angriffskarte ${i + 1}"></button>${frenchCard(p.a, { cls: canHit ? 'can' : '', attrs: 'tabindex="-1" disabled' })}
           ${p.d ? `<span class="du-def">${frenchCard(p.d, { attrs: 'disabled tabindex="-1"' })}</span>` : ''}</div>`;
       }).join('') + '<div class="du-pair free" aria-hidden="true"></div>'.repeat(Math.max(0, 6 - g.table.length));
       const trump = I18n.html`<div class="du-deck"><span class="du-pile"><span class="du-trump-card">${g.trumpCard ? frenchCard(g.trumpCard, { cls: 'sideways', attrs: 'disabled tabindex="-1"' }) : ''}</span><span class="du-stack" aria-hidden="true">${'<span class="kc kc-back"></span>'.repeat(Math.min(3, Math.max(0, g.deck - 1)))}</span></span>

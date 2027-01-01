@@ -32,11 +32,12 @@ async function sudokuViews(p,id){
  }
 }
 const position=s=>JSON.stringify([s.tableau,s.stock,s.waste,s.foundations]);
-function finishesItself(s){const preview=structuredClone(s);if(sol.canAutoFinish(s))sol.autoFinish(preview);return preview.status==='won';}
-/** Startwert und Zugfolge eines zufälligen Blatts, das nachweislich aufgeht */
-function winnable(){
+// Liegt alles offen und ist der Vorrat leer, legt die Seite von selbst ab, was passt. Das kann mittendrin aufhören, wenn auf der Ablage noch Karten liegen.
+const putsAway=s=>sol.canAutoFinish(s)&&!!sol.autoSource(s);
+/** Startwert und Zugfolge eines Blatts, das nachweislich aufgeht: das genannte oder ein zufälliges */
+function winnable(fixed){
  for(let tries=0;tries<200;tries++){
-  const seed=randomInt(2**32),way=run(sol.search(sol.create({difficulty:'easy',seed}),4000));if(way)return {seed,way};
+  const seed=fixed??randomInt(2**32),way=run(sol.search(sol.create({difficulty:'easy',seed}),4000));if(way)return {seed,way};
  }throw Error('kein Blatt gefunden');
 }
 async function solitaireMove(p,s,h){
@@ -46,7 +47,7 @@ async function solitaireMove(p,s,h){
  if(h.to.k==='found')await tap(p,`[data-sol=found][data-suit="${sol.SUITS.indexOf(sol.cardsAt(s,h.from)[0][1])}"]`);
  else await p.locator(`[data-sol=tab][data-col="${h.to.col}"],[data-sol=col][data-col="${h.to.col}"]`).last().click({position:{x:8,y:6}});
 }
-async function finish(p,id){
+async function finish(p,id,fixed){
  if(id==='snake'){await expect(p.locator('.sp-result')).toBeVisible({timeout:15000});return;}
  if(id==='sudoku'){
   const s=await saved(p,id);for(let i=0;i<81;i++)if(!s.givens[i]){await tap(p,`[data-cell="${i}"]`);await tap(p,`[data-action=digit-${s.solution[i]}]`);}return;
@@ -84,14 +85,17 @@ async function finish(p,id){
  }
  if(id==='solitaire'){
   // Nicht jedes gemischte Blatt geht auf. Die Seite teilt eines aus, für das der Löser einen Weg kennt.
-  const {seed,way}=winnable();await tap(p,'.sp-common [data-action=new]');
+  let {seed,way}=winnable(fixed),expected,searches=0;await tap(p,'.sp-common [data-action=new]');
   await p.evaluate(seed=>{const real=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=array=>{crypto.getRandomValues=real;array[0]=seed;return array;};},seed);
   await start(p,'easy');expect((await saved(p,id)).seed).toBe(seed);
   for(let n=0;n<=way.length;n++){
-   const s=await saved(p,id);if(s.status==='won')return;
-   // Sobald alles offen liegt, räumt die Seite den Rest selbst ab. Einen Knopf dafür gibt es dann vielleicht schon nicht mehr.
-   if(finishesItself(s)){await expect(p.locator('.sp-result')).toBeVisible({timeout:15000});return;}
-   await solitaireMove(p,s,way[n]);await expect.poll(async()=>position(await saved(p,id)),{message:'Zug ist angekommen'}).not.toBe(position(s));
+   // Erst weiterspielen, wenn die Seite nichts mehr von selbst ablegt. Vorher gilt der gelesene Stand nur bis zu ihrem nächsten Schritt.
+   let s;await expect.poll(async()=>putsAway(s=await saved(p,id)),{message:'Die Seite ist mit dem Abräumen fertig',timeout:15000}).toBe(false);
+   if(s.status==='won'){await expect(p.locator('.sp-result')).toBeVisible({timeout:15000});return searches;}
+   // Hat sie etwas abgelegt, passt die alte Zugfolge nicht mehr: neu suchen
+   if(expected&&position(s)!==expected){way=run(sol.search(structuredClone(s)));expect(way,'Auch nach dem Abräumen geht das Blatt auf').toBeTruthy();n=0;searches++;}
+   const h=way[n];await solitaireMove(p,s,h);await expect.poll(async()=>position(await saved(p,id)),{message:'Zug ist angekommen'}).not.toBe(position(s));
+   if(h.draw)sol.draw(s);else sol.move(s,h.from,h.to);expected=position(s);
   }throw Error('Das Blatt, das aufgehen sollte, ging nicht auf');
  }
 }
@@ -113,4 +117,10 @@ for(const id of ids)test(`Release solo ${id}: fresh game to natural end, pause, 
   r.resultText=await page.locator('[data-solo]').innerText();r.samples.push({stage:'result',...await measure(page)});await page.screenshot({path:dir+'/result.png',fullPage:true});
   expect(r.errors).toEqual([]);expect(r.samples.every(s=>!s.overflow)).toBe(true);
  }catch(e){r.failure=e.message;r.failureState=await saved(page,id).catch(()=>null);await page.screenshot({path:dir+'/failure.png',fullPage:true}).catch(()=>{});throw e;}finally{writeFileSync(dir+'/report.json',JSON.stringify(r,null,2));}
+});
+// Bei diesem Blatt legt die Seite mitten in der Partie genau eine Karte selbst ab. Ein zufälliges Blatt trifft das nur ungefähr bei jedem fünften Mal.
+if(ids.includes('solitaire'))test('Release solo solitaire: the page puts a card away by itself in the middle of a game',async({page,app},info)=>{
+ test.setTimeout(300000);page._releaseTouch=info.project.name==='mobil';
+ await login(page,app);await page.evaluate(()=>{location.hash='#solo/solitaire';});await start(page,'easy');
+ expect(await finish(page,'solitaire',1174990022),'Die Seite hat zwischendurch selbst abgelegt').toBeGreaterThan(0);expect((await saved(page,'solitaire')).status).toBe('won');
 });

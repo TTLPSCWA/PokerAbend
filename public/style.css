@@ -34,7 +34,7 @@
   --ink: #1A1A1A;
   --suit-red: #B3261E;
   --suit-blue: #1F57C3;
-  --suit-green: #1C7A43;
+  --suit-green: #135831;
 
   --r-s: 8px; --r-m: 12px; --r-l: 20px;
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
@@ -422,7 +422,7 @@ body.kg-myturn .kg-dock { box-shadow: inset 0 3px 0 var(--gold); }
 .kt-bottom { grid-area: bottom; }
 .kt-center { grid-area: center; position: relative; min-height: 0; min-width: 0; display: grid; }
 .kt-content { position: relative; z-index: 1; min-height: 0; min-width: 0; overflow: auto; display: grid; place-items: center; container-type: size; padding: 8px; }
-.kt-watch { font-size: 12px; color: var(--text-2); }
+.kt-watch { padding: 3px 10px; border-radius: 999px; background: var(--panel); font-size: 12px; color: var(--text-2); } /* eigener Grund, die Tische sind unterschiedlich hell */
 /* Zugrichtung: dezenter Kreis mit zwei Pfeilen, spiegelt sich beim Richtungswechsel */
 .kt-dir { position: absolute; inset: 3% 2%; pointer-events: none; transition: transform .3s ease; }
 .kt-dir i { position: absolute; inset: 0; border: 2px dashed rgba(255,255,255,.13); border-radius: 50%; }

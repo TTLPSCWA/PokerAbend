@@ -26,7 +26,7 @@ for (const id of Object.keys(GAMES).filter(only)) test(`Sprachen ${id}: Lobby, P
     note(await germanTexts(page, everything, own)); note(await wrongNumbers(page, everything));
     if (!german) return;
     const table = '#game-root, dialog[open]', before = await read(page, table); // ohne #toast: Er gehört zu dem Augenblick, in dem er kam
-    await speak(page, 'de'); note(await leftovers(page, table, before, own)); note(await wrongNumbers(page, table));
+    await speak(page, 'de'); note(await leftovers(page, table, before, own, id)); note(await wrongNumbers(page, table));
     await speak(page, 'en');
     await page.evaluate(() => { document.querySelector('#toast').textContent = ''; }); // Eine Meldung aus dem deutschen Augenblick bleibt deutsch. Sie kann bis zum Umschalten kommen
   };

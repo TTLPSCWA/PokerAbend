@@ -136,7 +136,8 @@
           ]
         },
         "behoben": [
-          "feinschliff: poker.css:47 setzt die Potbeschriftung in kleine Versalien. Die Betragsvorgaben sind am Desktop nur 34 px hoch."
+          "feinschliff: poker.css:47 setzt die Potbeschriftung in kleine Versalien. Die Betragsvorgaben sind am Desktop nur 34 px hoch.",
+          "stört: Nachprüfung zu 3.50.3, gleiche Ursache wie Omaha: Schatten auf den äußeren Tischkarten, abgedunkeltes Kreuz bei vier Farben 3,97 statt 4,5. → Tischkarten liegen über dem Schatten, dunklere Kartenfarben."
         ],
         "offen": [],
         "bewusst": []
@@ -237,7 +238,8 @@
           ]
         },
         "behoben": [
-          "feinschliff: maumau.css:10 setzt die Beschriftung von Stapel und Ablage auf 11 px."
+          "feinschliff: maumau.css:10 setzt die Beschriftung von Stapel und Ablage auf 11 px.",
+          "stört: 3.50.3: Name beim Aussetzen 2,05 bis 3,40. → Nur das Bild verblasst."
         ],
         "offen": [],
         "bewusst": []
@@ -344,7 +346,8 @@
         },
         "behoben": [
           "feinschliff: farbenchaos.js:6 verwendet in der Lobby einen Werbesatz. .cw-table-head beansprucht Platz bei nur 53 % Spielfläche am Desktop.",
-          "stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus ging auf spielbaren und gewählten Karten im vorhandenen Rahmen unter. → Weißer Rahmen mit dunklem Saum."
+          "stört: Nachprüfung zu 3.50.1, gleiche Ursache wie Präsident: Der Tastaturfokus ging auf spielbaren und gewählten Karten im vorhandenen Rahmen unter. → Weißer Rahmen mit dunklem Saum.",
+          "stört: 3.50.3: Nicht spielbare Zahlen 2,71 bis 2,89 (Grenze 3), Name beim Aussetzen 2,02. → Weniger durchscheinend, nur das Bild verblasst."
         ],
         "offen": [],
         "bewusst": [
@@ -1168,7 +1171,8 @@
           ]
         },
         "behoben": [
-          "feinschliff: kniffel.css:22 setzt Erläuterungen im Bogen auf 11 px."
+          "feinschliff: kniffel.css:22 setzt Erläuterungen im Bogen auf 11 px.",
+          "stört: 3.50.3: Gestrichenes Feld „0“ 4,46. → Dunklere Schrift."
         ],
         "offen": [],
         "bewusst": [
@@ -2290,7 +2294,8 @@
         },
         "behoben": [
           "fehler: karten-stich.mjs:99 verwendet beim Pik-König das Bild des Buben.",
-          "feinschliff: karten-stich.mjs:98 verdeckt im Quadrat die Farbe des Trumpfs weitgehend mit dem Stapel."
+          "feinschliff: karten-stich.mjs:98 verdeckt im Quadrat die Farbe des Trumpfs weitgehend mit dem Stapel.",
+          "stört: 3.50.3: Die Angriffskarte lag über ihrem Knopf und nahm keinen Tipp an. → Der Knopf deckt jetzt das ganze Feld."
         ],
         "offen": [],
         "bewusst": []
@@ -2390,7 +2395,8 @@
           ]
         },
         "behoben": [
-          "feinschliff: Die .pot-box und die Betragsvorgaben übernehmen die kleine Beschriftung des Pokertischs. Bei 1440 px sind die Vorwahltasten 34 px hoch."
+          "feinschliff: Die .pot-box und die Betragsvorgaben übernehmen die kleine Beschriftung des Pokertischs. Bei 1440 px sind die Vorwahltasten 34 px hoch.",
+          "stört: Langzeit-QA #22 (3.50.3): Der Schatten der Spielerschilder fiel auf die äußeren Tischkarten, abgedunkelte rote Zahlen hatten 4,40 statt 4,5. → Tischkarten liegen über dem Schatten, dunklere Kartenfarben."
         ],
         "offen": [],
         "bewusst": []
@@ -4825,7 +4831,8 @@
         },
         "behoben": [
           "stört: spiel-des-lebens.css:13 lässt die Ziffern am Drehrad mobil auf 9 px sinken.",
-          "stört: .life-viewport zeigt bei 390 × 844 nur den Straßenanfang. Drehrad und Bilanz verbrauchen darunter Platz."
+          "stört: .life-viewport zeigt bei 390 × 844 nur den Straßenanfang. Drehrad und Bilanz verbrauchen darunter Platz.",
+          "stört: 3.50.3: Am Handy ragte der Text aus den Spielerkarten. → Karten so hoch wie ihr Inhalt."
         ],
         "offen": [],
         "bewusst": []
@@ -4920,7 +4927,8 @@
           ]
         },
         "behoben": [
-          "stört: Langzeit-QA #20 (3.50.1): Kurzform „Black“ blieb auf Deutsch englisch, „Underground“ schob die Ticketzahl aus dem Bild. → „Schwarz“ und „Metro“."
+          "stört: Langzeit-QA #20 (3.50.1): Kurzform „Black“ blieb auf Deutsch englisch, „Underground“ schob die Ticketzahl aus dem Bild. → „Schwarz“ und „Metro“.",
+          "stört: 3.50.3: „Ganze Stadt“ unter der Maus 2,12. → „gewählt“ gilt auch unter der Maus."
         ],
         "offen": [],
         "bewusst": [
@@ -6972,7 +6980,8 @@
         "behoben": [
           "fehler: skat.css:5 überschreibt mit background am #kg-main den gezeichneten Ort in Lobby und Spiel.",
           "stört: .sk-ledger lässt nach dem Passen auf 390 px nur Teile der ersten beiden Zettel über der Hand stehen. Die restlichen Werte brauchen Scrollen.",
-          "Stammtischschild am Handy wieder sichtbar, kleiner als am Computer."
+          "Stammtischschild am Handy wieder sichtbar, kleiner als am Computer.",
+          "stört: 3.50.3: Gewählte Farbe unter der Maus 1,39. → „gewählt“ gilt auch unter der Maus."
         ],
         "offen": [],
         "bewusst": []
@@ -7282,7 +7291,8 @@
           "stört: .st-pchip erreicht auf Gelb nur 1,94 zu 1 und auf Grün 2,58 zu 1.",
           "stört: staedtehandel.js:68 setzt .st-pips sehr nah unter die Ertragszahlen. Die Textbereiche überlappen bei 360, 390 und 1920 px. Im Handybild lassen sich die Ziffern noch lesen.",
           "feinschliff: staedtehandel.css:69–70 wiederholt die Ortsregeln.",
-          "stört: Nachprüfung zu 3.50.1: „Ablehnen“ war durch Deckkraft zu blass (3,93). → 5,97, gestrichelter Rand."
+          "stört: Nachprüfung zu 3.50.1: „Ablehnen“ war durch Deckkraft zu blass (3,93). → 5,97, gestrichelter Rand.",
+          "stört: 3.50.3: Zahl unter dem Räuber durch Deckkraft nur 2,75 bis 2,85. → Grauer, deckender Chip."
         ],
         "offen": [],
         "bewusst": []

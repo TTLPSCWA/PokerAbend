@@ -13,7 +13,9 @@
 .st-token text { font: 800 19px system-ui, sans-serif; fill: #2d2618; }
 .st-token .st-pips { font-size: 11px; letter-spacing: 1px; }
 .st-token.hot text { fill: #c0281f; }
-.st-token.dim { opacity: .45; }
+/* Unter dem Räuber: grauer Chip, aber deckend, damit die Zahl lesbar bleibt */
+.st-token.dim circle { fill: #cfc6ad; }
+.st-token.dim.hot text { fill: #8e1a13; }
 .st-port line { stroke: #f4e8c4; stroke-width: 3; stroke-dasharray: 4 4; opacity: .85; }
 .st-port circle { fill: #123a50; stroke: #f4e8c4; stroke-width: 2; }
 .st-port text { fill: #fff; font: 800 12px system-ui, sans-serif; }

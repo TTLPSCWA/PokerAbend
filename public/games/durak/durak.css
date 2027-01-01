@@ -21,8 +21,8 @@
 .du-table { display: grid; grid-template-columns: repeat(3, 114px); gap: 12px; justify-content: center; }
 .du-pair { position: relative; height: 112px; border: 2px solid #e6dcc080; border-left: 5px solid #c4413b; border-right: 5px solid #4a84bd; }
 .du-pair .kc { --w: 64px; }
-.du-atk { position: absolute; left: 4px; top: 4px; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; }
-.du-atk[data-g] { cursor: pointer; } .du-atk .kc { pointer-events: none; box-shadow: 0 0 0 3px #a8322e, 4px 5px 0 2px #00000040; }
+.du-atk { position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; background: none; } /* liegt über der Karte und nimmt den Tipp an */
+.du-atk[data-g] { cursor: pointer; }
 .du-def { position: absolute; left: 42px; top: 10px; transform: rotate(8deg); } /* Wert und Farbe der Angriffskarte bleiben links daneben sichtbar */
 .du-def .kc { box-shadow: 0 0 0 3px #29598c, 4px 5px 0 2px #00000040; }
 .du-pair .kc.can { outline: 3px solid #ffd98a; outline-offset: 3px; }
