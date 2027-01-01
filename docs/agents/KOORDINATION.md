@@ -19,6 +19,8 @@ Bei einem Konflikt den betroffenen Schreibschritt unterbrechen. Mit `note … BL
 
 Zulässige Nachrichtenarten sind `START`, `INFO`, `QUESTION`, `BLOCKED`, `HANDOFF`, `WARN`, `DONE`. Nach dem einzeiligen Nachrichtentext können `--kind ENTSCHEIDUNG`, `--kind TEST`, `--kind COMMIT` oder `--kind OFFEN` und danach Dateipfade oder Commit-Hashes stehen. Bei `COMMIT` ist ein lokal vorhandener Commit-Hash erforderlich. Keine Zugangsdaten, personenbezogenen Geheimnisse oder privaten Rohdaten eintragen. Das Protokoll löst keine Benachrichtigung aus. Bei längerer Arbeit den Status regelmäßig und vor jedem neuen Schreibbereich erneut abrufen.
 
+Unteragenten eines Auftrags verwenden eigene IDs mit Endung, zum Beispiel `VIS-012-A1`, damit sich ihre Reservierungen gegenseitig schützen. Planung, Testbudget und Berichte stehen in [UNTERAGENTEN.md](UNTERAGENTEN.md).
+
 ## Gemeinsamer Git- und Release-Bereich
 
 Vor Paket-/Lockdateien, Versionszeilen, Changelog und gemeinsamen Roadmaps sowie vor Git-Operationen den Bereich `@git` beanspruchen. In der Windows PowerShell `'@git'` mit Anführungszeichen schreiben. Der Anspruch gelingt erst, wenn alle fremden Reservierungen freigegeben sind. Die andere Sitzung beendet dafür laufende Schreibschritte und gibt ihre Pfade gezielt frei. Während der Sperre sind Status, Nachrichten und lesende Arbeit weiterhin möglich. Release-Dateien zusammen mit `@git` oder vor ihm freigeben.

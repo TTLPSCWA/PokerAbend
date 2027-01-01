@@ -27,6 +27,15 @@ Diese Regel ersetzt frühere Feature-Branch-Anweisungen. Wenn direkte Änderunge
 - Nach Abschluss Ergebnisse, Tests, Commits und offene Übergaben protokollieren, eigene Reservierungen freigeben und den abgeschlossenen Auftrag archivieren. Befehle und Wiederherstellung bei Abbruch stehen in [Koordination](docs/agents/KOORDINATION.md).
 - Abschlussprüfung Wartungs-Prompts: Hat die Änderung Auswirkungen auf bestehende Audit-, Refactoring-, Wartungs- oder Vault-Bereinigungs-Prompts (z. B. `QC-FULL-AUDIT-REFACTOR-01`, `VAULT-CLEANUP-01`)? Falls ja: betroffenen Master-Prompt über das „Wartungs- und Audit-Register“ im Vault bestimmen, Anforderungen prüfen und ergänzen, überholte technische Angaben aktualisieren, die Prompt-Version erhöhen und die Änderung mit Datum, Softwareversion, Commit und Agent dokumentieren. Ohne Vault-Schreibfreigabe die Änderung per `note` an den zuständigen Vault-Agenten übergeben. Koordination und Main-Only-Workflow bleiben unverändert.
 
+## Unteragenten bei größeren Aufträgen
+
+Verbindlich nach [UNTERAGENTEN.md](docs/agents/UNTERAGENTEN.md):
+
+- Vor der ersten Änderung legt der Hauptagent je Unteragent ID, Rolle, Aufgaben, Dateien, Grenzen, Abhängigkeiten, Abnahme, Tests und Übergabe fest. Kleine Aufgaben bleiben ungeteilt. Unterstützt die Umgebung Unteragenten, werden sie wirklich gestartet.
+- Jede Datei hat einen schreibenden Agenten mit eigener Reservierung (`<AUFTRAG>-A1`). Gemeinsame Dateien und Git schreibt nur der dafür zuständige Agent.
+- Schwere Testläufe folgen einem gemeinsamen Budget. Größere Änderungen prüft ein unabhängiger Agent.
+- Unteragenten geben nichts frei. Commit und Push macht der Hauptagent nach Freigabe des Nutzers.
+
 ## Gemeinsame Komponenten, Sicherheitskorrekturen und Regelfehler
 
 Verbindlich nach [GEMEINSAME-KOMPONENTEN.md](docs/agents/GEMEINSAME-KOMPONENTEN.md):

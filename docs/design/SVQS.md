@@ -1,6 +1,6 @@
 # SVQS: Qualitätsstandard für Spieloberflächen
 
-SVQS steht für „Spieleabend Visual Quality Standard“. Stand: 31.12.2026, Fassung 1.3. Auftrag: GAME-DESIGN-MASTERPLAN-01, ergänzt durch SCOTLAND-YARD-DESIGN-R4, SCOTLAND-YARD-DESIGN-FINAL-01 und GAME-DESIGN-ROLLOUT-01.
+SVQS steht für „Spieleabend Visual Quality Standard“. Stand: 31.12.2026, Fassung 1.4. Auftrag: GAME-DESIGN-MASTERPLAN-01, ergänzt durch SCOTLAND-YARD-DESIGN-R4, SCOTLAND-YARD-DESIGN-FINAL-01, GAME-DESIGN-ROLLOUT-01 und MULTI-AGENT-ORCHESTRATION-01.
 
 Der Standard legt fest, wie die Gestaltung eines Spiels geplant, gemessen und abgenommen wird. Er ergänzt die [gemeinsamen Regeln](GAME_VISUAL_GUIDELINES.md) (G01 bis G10) um Bewertung und Verfahren. Planung und IDs bleiben in den bestehenden Roadmaps (VIS, EXP, ART). Ein Ergebnis nach SVQS gibt keine Umsetzung frei.
 
@@ -102,6 +102,8 @@ Jedes Teilkriterium zählt fünf Punkte. Vergeben werden nur 0, 2, 4 oder 5:
 8. **Abnahme** durch den Projektinhaber. Punkte ersetzen sie nicht.
 9. **Nachweis:** Punkte, Bilder, Commit und Datum als Revision am bestehenden VIS-Paket. Frühere Einträge bleiben stehen.
 10. **Aufräumen** nach Grundsatz 6.
+
+Gestaltungsaufträge für mehrere Spiele werden nach [UNTERAGENTEN.md](../agents/UNTERAGENTEN.md) aufgeteilt: nach Spielgruppen mit getrennten Dateien, gemeinsame Stylesheets bei einem Agenten, Prüfung nach Schritt 7 bei einem weiteren.
 
 ## Briefing je Spiel
 
