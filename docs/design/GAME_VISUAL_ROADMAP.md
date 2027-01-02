@@ -12,6 +12,10 @@ BACKLOG-04 ergänzt die ausdrücklich freigegebenen Spielwelten VIS-050, VIS-051
 
 Die zwei V4-Spiele bringen den Katalog auf 109. VIS-112 und VIS-113 sind neue Designnachweise. Die Nummern 109 bis 111 bleiben wegen bereits belegter EXP-IDs für Party-Funktionen frei. Die 107 früheren VIS-Nachweise bleiben historisch zugeordnet.
 
+## Gemeinsame Spieleranzeigen
+
+Der Projektinhaber hat F3 Compact Seat für die Mehrspieleranzeigen ausgewählt. Die Integration umfasst Leiste, Tischring und die Darstellung an vorhandenen eigenen Plätzen und HUDs. Der [Compact-Seat-Bericht](PLAYER_DISPLAY_COMPACT_SEAT.md) enthält die Zuordnung aller registrierten Spiele, Größen und Prüfnachweise zur lokalen Fassung.
+
 ## Verbindliche Arbeitsweise
 
 Nur ein ausdrücklich freigegebenes Spiel bzw. VIS-Paket umsetzen. Ein Designpaket ist keine Gameplay-Freigabe und kein V2-Paket. Ausschließlich main; keine Branches/PRs, kein Force-Push, kein eigenständiges Produktivdeployment. Nach Umsetzung Status, echte Tests, ausgewählte dauerhafte Screenshots und Implementierungscommit ergänzen und stoppen. Details: [Designstandard](GAME_VISUAL_GUIDELINES.md).

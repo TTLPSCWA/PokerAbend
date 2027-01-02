@@ -3,6 +3,7 @@
 // Aktionsleiste lässt; wird es zu eng, werden die Schilder flach.
 import { test, expect } from './helpers.js';
 import { hostRoom } from './table.js';
+import { holdStates, releaseStates } from './room-state.js';
 import { expectRoomAction as emit } from './room-action.js';
 import { measureText, resize } from './responsive-measure.js';
 
@@ -106,20 +107,22 @@ test('Poker am Handy: Wer Karten zeigt, behält auch zwischen flachen Schildern 
   expect(view).toEqual([{ cards: 2, below: true }, { cards: 2, below: true }]);
 });
 
-/** Als hätte jeder gerade gefoldet und davor gecallt: welche der beiden Plaketten dann unter einem fremden Schild oder einer fremden Plakette läge */
+/** Meldungen im echten Sitzrenderer prüfen, einschließlich ihrer Grenzen im eigenen Schild. */
 const coveredTags = () => {
-  const seats = [...document.querySelectorAll('.seat')].filter((e) => e.getClientRects().length), added = [];
-  for (const seat of seats) for (const [kind, text] of [['status', 'Fold'], ['act', 'Call']]) {
-    if (seat.querySelector(`.plaque.${kind}`)) continue;
-    const tag = document.createElement('span'); tag.className = `plaque ${kind}`; tag.textContent = text;
-    seat.querySelector('.plate').append(tag); added.push(tag);
-  }
+  const seats = [...document.querySelectorAll('.seat')].filter((e) => e.getClientRects().length);
   const lap = (a, b) => Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-  const found = seats.flatMap((seat) => [...seat.querySelectorAll('.plaque')].filter((tag) => seats.some((other) => other !== seat
-    && [...other.querySelectorAll('.plate, .plaque')].some((e) => lap(tag.getBoundingClientRect(), e.getBoundingClientRect()) > 2)))
-    .map((tag) => `${tag.textContent} an ${seat.querySelector('.p-name > span').textContent}`));
-  for (const tag of added) tag.remove();
-  return found;
+  const name = (seat) => seat.querySelector('.p-name > span').textContent;
+  const middle = [...document.querySelectorAll('.pot-box, #board > *')];
+  const obstacle = (label, element) => ({ label, rect: element.getBoundingClientRect() });
+  return seats.flatMap((seat) => [...seat.querySelectorAll('.p-notes :is(.plaque, .p-turn)')].flatMap((tag) => {
+    const rect = tag.getBoundingClientRect(), plate = seat.querySelector('.plate').getBoundingClientRect();
+    const overlaps = [
+      ...middle.map((e) => obstacle(e.className, e)),
+      ...seats.filter((other) => other !== seat).flatMap((other) => [...other.querySelectorAll('.plate, .plaque')].map((e) => obstacle(`${e.className} von ${name(other)}`, e))),
+    ].filter((item) => lap(rect, item.rect) > 2).map((item) => item.label);
+    if (rect.left < plate.left - 1 || rect.right > plate.right + 1 || rect.top < plate.top - 1 || rect.bottom > plate.bottom + 1) overlaps.unshift('außerhalb des eigenen Schildes');
+    return overlaps.map((label) => `${tag.textContent} an ${name(seat)} mit ${label}`);
+  }));
 };
 // In 3.37.0 lagen „Fold“ und „Call“ zu acht und zu neunt bis zu 17 px unter dem nächsten Schild, vor allem sobald „Heute noch?“ dem Tisch Höhe nahm.
 test('Poker am Handy zu neunt: „Fold“ und „Call“ bleiben zwischen den Schildern frei, mit und ohne Anstupser', async ({ page, app }) => {
@@ -127,13 +130,70 @@ test('Poker am Handy zu neunt: „Fold“ und „Call“ bleiben zwischen den Sc
   await page.setViewportSize({ width: 1280, height: 720 });
   await hostRoom(page, app, 'poker', { sit: { seat: 0 }, bots: 8, settings: { turnTime: 120, autoNext: false, nudge: false }, start: true });
   await expect(page.locator('#dock [data-act=fold]')).toBeVisible({ timeout: 30_000 });
-  for (const nudge of [false, true]) {
-    await page.locator('.nudge-pop').evaluate((e, on) => { e.hidden = !on; }, nudge);
-    for (const [width, height] of [[360, 640], [360, 800], [390, 664], [412, 780], [667, 375], [844, 390]]) {
-      await resize(page, { width, height });
-      await expect.poll(() => page.evaluate(coveredTags), { message: `${width} × ${height}, ${nudge ? 'mit' : 'ohne'} Anstupser` }).toEqual([]);
+  await holdStates(page);
+  try {
+    for (const swap of [0, 1]) {
+      // Auf denselben acht öffentlichen Gegnerplätzen abwechselnd Fold und Call darstellen.
+      await page.evaluate((swap) => {
+        const view = structuredClone(lastState);
+        for (const [i, seat] of view.seats.entries()) {
+          if (!seat || i === view.you.seat) continue;
+          seat.allIn = seat.sittingOut = seat.busted = false;
+          seat.connected = true;
+          seat.folded = i % 2 === swap;
+          seat.lastAction = seat.folded ? 'Fold' : 'Call';
+        }
+        current.onState(view);
+      }, swap);
+      await expect(page.locator('.seat:not(.me) .p-notes .plaque.status')).toHaveText(Array(4).fill('Fold'));
+      await expect(page.locator('.seat:not(.me) .p-notes .plaque.act')).toHaveText(Array(4).fill('Call'));
+      for (const nudge of [false, true]) {
+        await page.locator('.nudge-pop').evaluate((e, on) => { e.hidden = !on; }, nudge);
+        for (const [width, height] of [[360, 640], [360, 800], [390, 664], [412, 780], [667, 375], [844, 390]]) {
+          await resize(page, { width, height });
+          await expect.poll(() => page.evaluate(coveredTags), { message: `${width} × ${height}, ${nudge ? 'mit' : 'ohne'} Anstupser` }).toEqual([]);
+        }
+      }
     }
-  }
+    const activeAction = (own, action, flop = false) => page.evaluate(({ own, action, flop }) => {
+      const view = structuredClone(lastState);
+      const seat = own ? view.you.seat : view.seats.findIndex((player, index) => index !== view.you.seat && player?.inHand && !player.folded && !player.allIn);
+      if (seat < 0) throw new Error('Kein regulär aktiver Gegenspieler im öffentlichen Stand');
+      view.hand.toAct = seat;
+      if (!own) view.legal = null;
+      if (flop) {
+        const cards = new Set(view.seats[view.you.seat].cards);
+        view.hand.street = 'flop';
+        view.hand.board = ['Ah', 'Kd', '7s', '3c', '5d'].filter((card) => !cards.has(card)).slice(0, 3);
+      }
+      view.seats[seat].lastAction = action;
+      current.onState(view);
+    }, { own, action, flop });
+    for (const [width, height] of [[320, 568], [390, 844]]) {
+      await resize(page, { width, height });
+      await activeAction(true, 'Call');
+      const own = page.locator('.seat.me.turn');
+      await expect(own.locator('.p-notes')).toHaveText('Am ZugCallDu');
+      await expect(own).toBeHidden();
+      await expect(page.locator('#dock .turn-banner')).toBeVisible();
+
+      const notes = page.locator('.seat.turn:not(.me) .p-notes');
+      const panelHeight = () => notes.evaluate((el) => [el.offsetHeight, el.closest('.plate').offsetHeight]);
+      await activeAction(false, null);
+      await expect(notes).toHaveText('Am Zug');
+      const baseline = await panelHeight();
+      for (const action of ['Call', 'Raise']) {
+        await activeAction(false, action);
+        await expect(notes.locator('.plaque.act')).toHaveText(action);
+        expect(await panelHeight(), `${action}, ${width} × ${height}`).toEqual(baseline);
+        await expect.poll(() => page.evaluate(coveredTags), { message: `${action}, ${width} × ${height}` }).toEqual([]);
+      }
+      await activeAction(false, 'Call', true);
+      await expect(page.locator('#board .card')).toHaveCount(3);
+      await expect(page.locator('#pot .pot-box.main')).toBeVisible();
+      await expect.poll(() => page.evaluate(coveredTags), { message: `Call mit offenen Karten und Pot, ${width} × ${height}` }).toEqual([]);
+    }
+  } finally { await releaseStates(page); }
 });
 
 test('Poker am Tablet: Der Tisch bleibt gleich groß, egal wie hoch die Aktionsleiste gerade ist', async ({ page, app }) => {

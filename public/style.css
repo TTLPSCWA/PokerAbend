@@ -388,6 +388,7 @@ details.lg .log { margin: 4px 0 4px 18px; }
 .kp-txt small { font-size: 14px; line-height: 15px; color: var(--text-2); white-space: nowrap; }
 .kp-txt em { font-style: normal; color: var(--gold-text); font-weight: 700; }
 .kp-watch { background: none; border-style: dashed; padding: 5px 14px; }
+.kg-players[tabindex='0']:focus-visible { outline-offset: -2px; }
 .kg-call { color: var(--gold-text); }
 .kg-main { min-height: 0; overflow: auto; display: grid; place-items: center; padding: var(--s-4);
   background: radial-gradient(120% 90% at 50% 25%, var(--felt-light), var(--felt)); }
@@ -428,40 +429,82 @@ body.kg-myturn .kg-dock { box-shadow: inset 0 3px 0 var(--gold); }
 .kt-dir i { position: absolute; inset: 0; border: 2px dashed rgba(255,255,255,.13); border-radius: 50%; }
 .kt-dir b { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%) rotate(180deg); font-size: 26px; line-height: 1; color: rgba(255,255,255,.55); font-weight: 400; }
 .kt-dir.ccw { transform: scaleX(-1); }
-/* Platz am Tisch */
-.ks { position: relative; display: grid; gap: 4px; justify-items: center; min-width: 124px; max-width: 186px; padding: 8px 10px;
-  border-radius: 14px; background: rgba(8,14,12,.6); border: 1px solid rgba(255,255,255,.12); text-align: center; }
-.ks.turn { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(201,154,69,.35); }
-.ks.me .kp-txt > b { color: var(--gold-text); }
-.ks-head { display: flex; gap: 8px; align-items: center; text-align: left; min-width: 0; }
-.ks .kp-txt b { display: flex; align-items: center; max-width: 126px; }
-.ks .kp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ks .kp-name ~ * { flex: none; margin-left: 4px; }
-.kt-bottom .kp-txt b { max-width: 220px; }
-.ks .kp-txt b small { color: var(--text-2); font-weight: 400; }
-.ks-info { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; font-size: 12px; color: var(--text-2); }
-.ks-info:empty { display: none; }
-.kt-bottom .ks { grid-auto-flow: column; max-width: none; align-items: center; gap: 12px; }
-/* Sprechblase: letzte Aktion. Die neueste ist kräftig, ältere etwas blasser. */
-.ks-bubble { position: absolute; z-index: 4; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: 200px; overflow: hidden; text-overflow: ellipsis;
-  padding: 4px 10px; border-radius: 12px; background: #F3EEE2; color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 8px rgba(0,0,0,.4); opacity: .78; }
-.ks-bubble::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -6px; border: 6px solid transparent; border-top-color: #F3EEE2; }
-.ks-bubble.fresh { opacity: 1; animation: bubble-in .22s ease-out; }
-.kt-top .ks-bubble { bottom: auto; top: calc(100% + 8px); }
-.kt-top .ks-bubble::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: #F3EEE2; }
-.kt-left .ks-bubble, .kt-right .ks-bubble { bottom: auto; top: 50%; transform: translateY(-50%); }
-.kt-left .ks-bubble { left: calc(100% + 10px); }
-.kt-right .ks-bubble { left: auto; right: calc(100% + 10px); }
-.kt-left .ks-bubble::after { left: auto; right: 100%; top: 50%; margin: -6px 0 0; border-top-color: transparent; border-right-color: #F3EEE2; }
-.kt-right .ks-bubble::after { left: 100%; top: 50%; margin: -6px 0 0; border-top-color: transparent; border-left-color: #F3EEE2; }
-@keyframes bubble-in { from { opacity: 0; scale: .85; } }
+/* Compact Seat: ein Schild mit Tischkante für Leiste und Tischring. */
+#kg .kg-seat {
+  --seat-text: var(--cw-text, var(--text));
+  --seat-muted: var(--cw-muted, var(--text-2));
+  --seat-accent: var(--twk-turn, var(--cw-accent, var(--gold)));
+  --seat-action-lines: 1;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start;
+  gap: 2px; min-inline-size: 0; padding: 5px 7px 4px; border: 1px solid var(--cw-edge, var(--line));
+  border-block-end: 3px solid var(--kg-seat-edge, var(--twk-rail, color-mix(in srgb, var(--rail) 78%, var(--scene-accent, var(--rail)))));
+  border-radius: 3px 3px 0 0; color: var(--seat-text); line-height: 1.2;
+  background: var(--kg-seat-surface, var(--cw-panel, color-mix(in srgb, var(--panel) 76%, var(--twk-rail, var(--felt)))));
+}
+#kg .kg-seat:is(.turn, .won) { border-block-end-color: var(--seat-accent); box-shadow: none; }
+#kg .kg-seat:is(.is-offline, .out, .eliminated) { filter: none; opacity: 1; }
+#kg .kg-seat.eliminated { border-inline-style: dashed; }
+.kg-players:has(> .kg-seat) { gap: 6px; padding-block: 3px; background: var(--rail-dark); }
+#kg .kg-players > .kg-seat.kp:not(.kp-watch) {
+  flex: 1 0 148px; min-inline-size: 0; max-inline-size: min(208px, 100%);
+  row-gap: 1px; padding-block: 3px 1px;
+}
+.kg-players:has(> .kg-seat) .kp-watch { align-self: center; border-radius: 4px; padding: 4px 6px; }
+.kg-players .kp-dir > span { display: none; }
+.kt-rail:has(> .kg-seat) { gap: 6px; }
+.kt-top:has(> .kg-seat) { padding-inline: 8px; }
+#kg .kg-seat.ks { inline-size: 170px; max-inline-size: 100%; padding-block: 4px 3px; }
+#kg .kt-bottom .kg-seat.ks { inline-size: 222px; }
+.kg-seat .ks-head { display: flex; gap: 6px; align-items: center; min-inline-size: 0; }
+.kg-seat .kp-av { flex: none; width: 26px; height: 26px; font-size: 16px; }
+.kg-seat .kp-txt { flex: 1; min-inline-size: 0; line-height: inherit; }
+.kg-seat .kp-txt > b { display: flex; gap: 4px; align-items: center; min-inline-size: 0; }
+.kg-seat.me .kp-txt > b { color: var(--seat-text); }
+.kg-seat .kp-txt > b > :not(.kp-name) { flex: none; }
+.kg-seat .kp-txt > b .ico { width: 12px; height: 12px; }
+.kg-seat .kp-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kg-seat .kp-txt > b small { font-size: 12px; font-weight: 500; color: var(--seat-muted); }
+.kg-seat .kp-seat-no { margin-inline-start: auto; color: var(--seat-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.kg-seat .kp-info { min-inline-size: 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kg-seat .kp-info :is(b, [data-hand-count]) { font-size: 16px; }
+.kg-seat .kp-info small { font-size: inherit; white-space: normal; }
+.kg-seat .kp-info .cix-opponent { margin: 0; gap: 1px 5px; color: inherit; font-size: inherit; }
+.kg-seat .kp-info .cix-count { gap: 3px; padding: 0; border: 0; border-radius: 0; background: none; font-size: inherit; }
+.kg-seat .kp-info .cix-count svg { width: 12px; height: 14px; }
+.kg-seat .kp-uno { color: var(--cw-accent-text, var(--gold-text)); font-weight: 750; }
+.kg-seat .kp-status { min-block-size: 16px; color: var(--seat-muted); font-size: 14px; line-height: 16px; }
+.kg-seat .kp-status .ico { width: 12px; height: 12px; vertical-align: -2px; }
+.kg-seat .kp-turn, .kg-seat .kp-status > strong { color: var(--cw-accent-text, var(--twk-turn, var(--gold-text))); font-style: normal; font-weight: 750; white-space: nowrap; }
+.kg-seat .kp-turn::before {
+  content: ''; display: inline-block; margin-inline-end: 4px; border-block: 4px solid transparent;
+  border-inline-start: 5px solid currentColor; vertical-align: -1px;
+}
+.kg-seat .kp-status .bot-difficulty-badge { margin: 0; padding: 0; border: 0; font: inherit; opacity: 1; }
+#kg .kg-seat .bot-difficulty-badge > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+.kg-seat .kp-action-slot { min-inline-size: 0; block-size: calc(15px * var(--seat-action-lines)); }
+.kg-seat :is(.kp-act, .ks-bubble) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--seat-action-lines); overflow: hidden;
+  overflow-wrap: anywhere; color: var(--seat-muted); font-size: 13px; line-height: 15px;
+}
+.kg-seat :is(.kp-act, .ks-bubble).fresh { color: var(--seat-text); }
+/* Über der Spielfläche teilen sich Status und Meldung dieselbe Zeile. */
+.kg-seat .kp-footer { --seat-footer-line: 16px; display: flex; align-items: start; min-inline-size: 0; }
+.kg-seat .kp-footer .kp-status {
+  min-inline-size: min-content; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--seat-action-lines);
+  line-height: var(--seat-footer-line);
+}
+.kg-seat .kp-footer .bot-difficulty-badge { display: inline; white-space: normal; }
+.kg-seat .kp-footer .kp-action-slot { flex: 1 1 42%; block-size: calc(var(--seat-footer-line) * var(--seat-action-lines)); }
+.kg-seat .kp-footer .kp-action-slot:empty { flex: 0 0 0; }
+.kg-seat .kp-footer .kp-status + .kp-action-slot:not(:empty) {
+  margin-inline-start: 5px; padding-inline-start: 5px; border-inline-start: 1px solid var(--cw-edge, var(--line));
+}
+.kg-seat .kp-footer .kp-act { line-height: var(--seat-footer-line); }
 /* Verdeckter Kartenfächer: zeigt, wie viele Karten jemand hat */
 .fan { position: relative; display: inline-block; width: 40px; height: 26px; }
 .fan i { position: absolute; left: 50%; bottom: 0; width: 15px; height: 21px; margin-left: -7.5px; border-radius: 3px; transform-origin: 50% 100%; transform: rotate(var(--r));
   background: repeating-linear-gradient(45deg, #1F5A44 0 3px, #184836 3px 6px); border: 1.5px solid #E9DFC6; }
-/* Leiste (Handy): letzte Aktion klein unter dem Namen */
-.kp-act { justify-self: start; margin-top: 2px; padding: 0 6px; border-radius: 8px; background: #F3EEE2; color: var(--ink); font-size: 11px; font-weight: 700; white-space: nowrap; opacity: .8; }
-.kp-act.fresh { opacity: 1; }
 .kg-players[hidden] { display: none; }
 
 /* Über der Hand: was man gerade tun kann */
@@ -542,17 +585,18 @@ body:not(.marks) .btn .cm { display: none; }
   .kg-players { padding: 6px 8px; }
   .kg-dock { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
   .kp-txt small { white-space: normal; }
-  /* Mit Meldungen immer zwei ganze Plätze zeigen. Beim Wischen rastet die Leiste
-     am Platz ein, damit rechts unter dem Hilfe-Knopf kein halber Satz endet. */
-  .kg-players:has(.kp-act) { scroll-snap-type: x mandatory; scroll-padding-inline: 8px; }
-  #kg .kg-players:has(.kp-act) .kp {
-    min-width: 0; flex: 0 0 calc(50% - 4px); align-items: flex-start; gap: 5px; padding: 4px 5px; border-radius: 9px;
-    scroll-snap-align: start;
+  .kg-players:has(> .kp-dir) { --kp-direction-space: 26px; }
+  #kg .kg-players > .kg-seat.kp:not(.kp-watch) {
+    --seat-action-lines: 2;
+    flex: 0 0 clamp(106px, calc((100% - 6px - var(--kp-direction-space, 0px)) / 2), 208px);
+    padding: 2px 4px 1px;
   }
-  .kg-players:has(.kp-act) .kp-av { flex: 0 0 24px; width: 24px; height: 24px; font-size: 15px; }
-  .kg-players:has(.kp-act) .kp-txt { min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
-  .kg-players:has(.kp-act) .kp-txt b, .kp-act { white-space: normal; }
-  .kg-players:has(.kp-act) .kp-act { max-width: none; margin-left: -29px; font-size: 13px; line-height: 1.2; padding: 1px 4px; border-radius: 3px; } /* beginnt unter dem Bild: meist reichen dann zwei Zeilen */
+  .kg-seat .kp-footer { --seat-footer-line: 15px; }
+  .kg-players .kp-watch.kp-dir { position: relative; justify-content: center; inline-size: 20px; padding: 1px; border: 0; font-size: 17px; }
+  .kg-players .kp-dir > span { display: block; }
+  .kg-players .kp-dir > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .kg-seat .kp-av { width: 22px; height: 22px; font-size: 14px; }
+  .kg-seat .ks-head { gap: 5px; }
 }
 
 /* Regel-Schalter im Host-Menü der Rundenspiele */

@@ -193,3 +193,7 @@ Eigene Grafiken, gleiche Lizenz wie das Projekt. Keine fremden Vorlagen, Schrift
 | `public/games/orte/<spiel>.svg`, `public/games/orte/<spiel>-feld.svg` | `scripts/banner/ort-*.mjs`, geschrieben von `scripts/banner/bauen.mjs` | Umgebung am Tisch und Boden der Arena |
 
 `node scripts/banner/bauen.mjs --check` und `test/banner.test.js` belegen, dass jede ausgelieferte Datei aus diesen Quellen stammt.
+
+## Spieleranzeigen F3 Compact Seat
+
+Die Sitzkante, das Zugdreieck und die Farbfelder sind eigene CSS-Gestaltung mit der Projektlizenz. Avatare und Tischgrafiken stammen aus den vorhandenen Spielmaterialien.

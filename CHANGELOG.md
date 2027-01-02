@@ -2,6 +2,12 @@
 
 Hier steht, was sich im Spieleabend geändert hat, verständlich für alle, die ihn nutzen. Die technische Anleitung für den Server steht in [docs/betrieb.md](docs/betrieb.md).
 
+## 3.51.0 – 1. Januar 2027
+
+- **Kompakte Spieleranzeigen:** Name, Spielwert und Status stehen auf einem Schild in der Farbe des jeweiligen Tisches. Zugtext und Dreieck zeigen, wer dran ist. Öffentliche Aktionsmeldungen stehen direkt am Namen. Am Handy lassen sich lange Spielerleisten wischen und per Tastatur bedienen.
+- **Poker und Omaha:** Chips, Zugzeit und Status stehen an den räumlichen Tischplätzen. Feste Plätze tragen auf größeren Bildschirmen ihre Sitznummer.
+- **Brett und Arena:** Scotland Yard und Schach verwenden ihre eigenen Spielerfarben. Die Echtzeitwertung bleibt am Spielfeld, und die Leiste zeigt die laufenden Punkte dem jeweiligen Spieler zugeordnet.
+
 ## 3.50.3 – 1. Januar 2027
 
 - **Durak:** Wer verteidigt, kann die Angriffskarte jetzt antippen, die er schlagen will. Bisher reagierte sie nicht.

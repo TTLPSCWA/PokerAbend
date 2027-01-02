@@ -3,6 +3,7 @@
 @font-face { font-family: 'Source Serif 4'; src: url('/fonts/source-serif-4.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
 .kg[data-scene='scotland-yard'] {
   --sy-ink: #111c29; --sy-panel: #182532; --sy-edge: #c9ad7a38; --sy-gold: #dfc28b; --sy-muted: #bac3ca; --sy-paper: #f5eedd; --sy-frame: #4b4336;
+  --kg-seat-surface: var(--sy-panel); --kg-seat-edge: var(--sy-edge);
   --side: 304px;
   --sy-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --sy-can: #14694a; --sy-look: #0b3a27; --sy-ghost: #4b2e63; --sy-case: #fffaf0;
@@ -32,8 +33,7 @@
 @media (max-width: 640px) { [data-scene='scotland-yard'] .kg-over-acts { bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px 12px; } }
 [data-scene='scotland-yard'] .panel { background: #15212fee; border-color: var(--sy-edge); }
 [data-scene='scotland-yard'] .help-btn { z-index: 2; background: #162331; border-color: var(--sy-edge); }
-[data-scene='scotland-yard'] .kp-txt b { font-size: 14px; }
-[data-scene='scotland-yard'] .kp-txt small { font-size: 14px; }
+[data-scene='scotland-yard'] .kg-seat :is(.kp-name, .kp-info) { font-size: 14px; }
 .sy-player-role .sy-hat { display: inline-block; width: 19px; height: 21px; margin: -4px 5px -4px 1px; vertical-align: middle; }
 .sy-icon { width: 22px; height: 22px; flex: none; vertical-align: middle; }
 .sy-eyebrow { font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--sy-gold); }

@@ -338,11 +338,39 @@ function seatList() {
   const showEmpty = !iAmSeated && S.seats.filter(Boolean).length < S.settings.maxPlayers;
   return Array.from({ length: 9 }, (_, k) => ((iAmSeated ? mySeat : 0) + k) % 9).filter((i) => S.seats[i] || showEmpty);
 }
+/** Die beiden oberen Plätze und je drei am linken/rechten Rand, in derselben Tischreihenfolge. */
+function fitTightSeats(seats, center, room, middle, help) {
+  const [leftTop, rightTop] = seats.slice(3, 5);
+  const positions = [
+    { seat: leftTop, x: center - leftTop.w - 1, y: room.t + leftTop.h },
+    { seat: rightTop, x: center + rightTop.w + 1, y: room.t + rightTop.h },
+  ];
+  const topBottom = room.t + 2 * Math.max(leftTop.h, rightTop.h);
+  for (const side of ['left', 'right']) {
+    const column = side === 'left' ? seats.slice(0, 3).reverse() : seats.slice(5);
+    let y = Math.max(topBottom + 1, side === 'right' ? help.b + 1 : room.t);
+    const gap = (room.b - y - column.reduce((height, seat) => height + 2 * seat.h, 0)) / (column.length - 1);
+    if (gap < 0) return false;
+    for (const seat of column) {
+      positions.push({ seat, x: side === 'left' ? room.l + seat.w : room.r - seat.w, y: y + seat.h });
+      y += 2 * seat.h + gap;
+    }
+  }
+  const obstacles = [...middle, help];
+  const blocked = positions.some(({ seat, x, y }) => obstacles.some((r) =>
+    Math.min(x + seat.w, r.r) - Math.max(x - seat.w, r.l) > 1 && Math.min(y + seat.h, r.b) - Math.max(y - seat.h, r.t) > 1));
+  if (blocked) return false;
+  for (const { seat, x, y } of positions) { seat.x = x; seat.y = y; }
+  return true;
+}
 /** Plätze rund um den Tisch: auf einer Ellipse und von dort so weit verschoben, dass kein Schild über einem anderen, über dem „?“ oder über der Tischmitte liegt
  *  und jedes ganz im Tischbereich bleibt. Es zählt die gezeichnete Größe: Wer Karten zeigt, braucht mehr Platz. Liefert false, wenn es nicht passt. */
 function spreadSeats(message) {
   const t = $('#table'), T = t.getBoundingClientRect(), width = Math.max(1, t.offsetWidth), height = Math.max(1, t.offsetHeight), aspect = height / width;
-  const area = t.parentElement, room = { l: -t.offsetLeft, r: area.clientWidth - t.offsetLeft, t: -t.offsetTop, b: area.clientHeight - t.offsetTop - 10 }; // unten ragt noch „Fold“ oder „Gewinnt“ heraus
+  // Auf dem kleinsten Tisch liegen Meldungen und Gewinne im Schild. Seine Unterkante darf bis an die Tischfläche rücken.
+  const tight = $('#game').hasAttribute('data-crowded') && matchMedia('(max-width: 340px)').matches;
+  const seatGap = tight ? 2 : 18;
+  const area = t.parentElement, room = { l: -t.offsetLeft, r: area.clientWidth - t.offsetLeft, t: -t.offsetTop, b: area.clientHeight - t.offsetTop - (tight ? 0 : 10) };
   // Hochkant liegen die Schilder am Tablet auf dem Tisch. Je breiter er ist, desto weiter rücken sie an den Rand wie im Querformat.
   const upright = matchMedia(PORTRAIT).matches && !matchMedia(COMPACT).matches;
   const rx = width * (upright ? .42 + .08 * Math.min(1, Math.max(0, (1 - aspect) / .35)) : .5), ry = height * (upright ? .47 : .51);
@@ -357,15 +385,16 @@ function spreadSeats(message) {
   const around = (p, gap) => ({ l: p.x - p.w, r: p.x + p.w, t: p.y - p.h - gap, b: p.y + p.h + gap });
   const mark = $('.table-wrap > .help-btn'), rim = mark.clientLeft > 2 ? mark.clientLeft : 0, m = onTable(mark.getBoundingClientRect(), T), help = { l: m.l + rim, r: m.r - rim, t: m.t + rim, b: m.b - rim };
   for (const p of seats) put(p, p.x, p.y);
-  for (let round = 0; round < 10; round++) {
+  const packed = tight && S.you?.seat != null && all.length === 9 && seats.length === 8 && fitTightSeats(seats, width / 2, room, middle, help);
+  for (let round = 0; !packed && round < (tight ? 24 : 10); round++) {
     // Aus der Tischmitte: links und rechts nach außen, oben nach oben, unten nach unten, in den Ecken auf dem kürzeren Weg
     for (const p of seats) for (const m of middle) {
       const { x, y } = over(p, m); if (x <= 0 || y <= 0) continue;
       if (Math.abs(p.ux) > .3 && (x <= y || Math.abs(p.uy) <= .3)) put(p, p.ux < 0 ? m.l - p.w : m.r + p.w, p.y); else put(p, p.x, p.uy < 0 ? m.t - p.h : m.b + p.h);
     }
-    // Nachbarn rücken auf dem kürzeren Weg auseinander. Übereinander bleibt Platz für „Fold“ am unteren und „Call“ am oberen Rand der Schilder.
+    // Nachbarn rücken auf dem kürzeren Weg auseinander.
     for (const [a, b] of pairs) {
-      const { x, y } = over(a, around(b, 18)); if (x <= 0 || y <= 0) continue;
+      const { x, y } = over(a, around(b, seatGap)); if (x <= 0 || y <= 0) continue;
       const dx = x < y ? (x + 2) / 2 * (a.x < b.x ? 1 : -1) : 0, dy = x < y ? 0 : (y + 2) / 2 * (a.y < b.y ? 1 : -1);
       put(a, a.x - dx, a.y - dy); put(b, b.x + dx, b.y + dy);
     }
@@ -373,7 +402,7 @@ function spreadSeats(message) {
   }
   for (const p of all) { p.el.style.left = `${p.x / width * 100}%`; p.el.style.top = `${p.y / height * 100}%`; }
   const clash = (p, m) => { const { x, y } = over(p, m); return x > 4 && y > 4; };
-  return !pairs.some(([a, b]) => clash(a, around(b, 12))) && !seats.some((p) => middle.some((m) => clash(p, m)));
+  return !pairs.some(([a, b]) => clash(a, around(b, tight ? 0 : 12))) && !seats.some((p) => middle.some((m) => clash(p, m)));
 }
 
 // Einsätze, Blind-Chips und Dealer-Puck an den gemessenen Panels ausrichten – ohne Überlappung mit Board, Pot,
@@ -618,7 +647,7 @@ function renderTable() {
     const fx = (k) => (prev && prev.id === s.id && prev[k] !== s[k] ? 'fx' : '');
     const cls = ['seat', showing && 'showing', turn && 'turn', i === mySeat && 'me', s.folded && 'folded',
       (s.sittingOut || s.busted) && !s.inHand && 'out', s.sittingOut && 'break', !s.connected && 'is-offline',
-      s.allIn && 'allin', won && 'winner', won && justDone && 'shine', won && big && 'big-win'].filter(Boolean).join(' ');
+      s.allIn && 'allin', won && 'winner', won && justDone && 'shine'].filter(Boolean).join(' ');
     let cards = '';
     // Eigene Karten am eigenen Platz nur auf Wunsch (unter „Ich“) – sonst stehen sie unten in der Aktionsleiste
     if (s.cards && (i !== mySeat || prefs.seatCards)) {
@@ -635,24 +664,31 @@ function renderTable() {
     else if (s.sittingOut) status = I18n.html`<span class="plaque status blue ${fx('sittingOut')}" title="${I18n.t(h && !h.done && s.inHand && !s.folded ? 'Macht ab der nächsten Hand Pause' : 'Macht Pause')}">${ICON.pause}Pause</span>`;
     else if (s.folded) status = I18n.html`<span class="plaque status ${fx('folded')}">Fold</span>`;
     else if (s.busted) status = I18n.html('<span class="plaque status">pleite</span>');
-    // Letzte Aktion über dem Panel: Check/Call neutral, Bet/Raise Gold (All-in steht schon als Status da)
+    // Letzte Aktion auf dem Schild: Check/Call neutral, Bet/Raise Gold (All-in steht schon als Status da)
     let act = '';
     if (h && !h.done && !s.folded && !s.allIn && ['Check', 'Call', 'Bet', 'Raise'].includes(s.lastAction)) {
       act = `<span class="plaque act ${['Bet', 'Raise'].includes(s.lastAction) ? 'gold' : ''} ${fx('lastAction')}">${esc(s.lastAction)}</span>`;
     }
     const win = won ? `<span class="p-win ${justDone ? 'pop' : ''} ${big ? 'big' : ''}">+${amt(won)}</span>` : '', inPlate = compact || showing; // sonst groß über dem Schild; dort liegen aufgedeckte Karten, und am Handy ist kein Platz
     const handName = h?.done && h.result?.hands?.[i] ? `<div class="p-hand">${esc(handText(h.result.hands[i]))}</div>` : '';
+    const turnText = turn ? `<span class="p-turn"><span class="p-turn-label">${I18n.content('Am Zug', 'To act')}</span></span>` : '';
+    const self = i === mySeat ? `<span>${I18n.content('Du', 'You')}</span>` : '';
+    const seatNumber = i + 1, seatLabel = I18n.content('Sitzplatz', 'Seat');
     seatsHTML += `<div class="${cls}" data-seat="${i}" data-place="${i}">
       <div class="seat-cards">${cards}</div>
       <div class="plate">
         <div class="av-wrap">${ringSVG}<div class="avatar">${avatarHTML(s)}</div></div>
         <div class="p-info">
-          <div class="p-name"><span>${esc(s.name)}</span>${typeof botBadgeHTML==='function'?botBadgeHTML(S,s.id):''}${s.isHost ? I18n.html`${ICON.crown}<span class="sr-only">(Host)</span>` : ''}</div>
+          <div class="p-heading">
+            <div class="p-name"><span>${esc(s.name)}</span>${typeof botBadgeHTML==='function'?botBadgeHTML(S,s.id):''}${s.isHost ? I18n.html`${ICON.crown}<span class="sr-only">(Host)</span>` : ''}</div>
+            <div class="p-notes" ${h && !h.done ? 'data-live' : ''}>${turnText}${status}${act}${self}</div>
+          </div>
           <div class="p-stack-line"><div class="p-stack"><span class="chip c5" aria-hidden="true"></span>${amt(s.stack)}</div>${inPlate ? win : ''}${blindMarker(h, i)}</div>
-          ${compact && s.bet > 0 ? I18n.html`<div class="p-bet" aria-label="Einsatz ${amt(s.bet)}">↳ ${amt(s.bet)}</div>` : ''}
+          ${compact && s.bet > 0 ? I18n.html`<div class="p-bet" aria-label="Einsatz ${amt(s.bet)}"><span aria-hidden="true">↳ </span>${amt(s.bet)}</div>` : ''}
           ${handName}
         </div>
-        ${act}${status}${nudge}
+        <span class="p-seat-no" data-seat-number="${seatNumber}" title="${seatLabel} ${seatNumber}"><span class="sr-only">${seatLabel} </span>${seatNumber}</span>
+        ${nudge}
         ${inPlate ? '' : win}
       </div>
     </div>`;

@@ -18,7 +18,11 @@
   const kit=kitGame({id:'schach',get name(){return t('Schach','Chess');},direction:false,
     get short(){return [t('Schachmatt gewinnt; der eigene König darf nie angegriffen bleiben.','Checkmate wins; your own king must never remain attacked.'),t('Rochade, en passant und Umwandlung werden auf dem Server geprüft.','Castling, en passant and promotion are validated by the server.'),t('Dreifache Stellungswiederholung, 50 Züge ohne Bauernzug oder Schlag und ungenügendes Material ergeben Remis.','Threefold repetition, fifty moves without pawn moves or captures, and insufficient material draw.')];},
     lobby(S){return `<section class="ch-lobby">${GameDesign.hero("schach")}<h2>${t('Klassisch oder Chess960','Classic or Chess960')}</h2><p>${t('Spiele gegen Freunde oder einen Bot in drei Stärken. Bei Chess960 ist die Grundreihe gemischt.','Play against friends or a bot with three strengths. Chess960 shuffles the back rank.')}</p><p>${S.players.filter(p=>p.seated).length} / 2 ${t('Plätze belegt','seats occupied')}</p>${clockPick(S)}</section>`;},
-    playerInfo:p=>p.colour?t(p.colour==='w'?'Weiß':'Schwarz',p.colour==='w'?'White':'Black'):'',
+    playerInfo(p) {
+      if (!p.colour) return '';
+      const white = p.colour === 'w';
+      return `<span class="ch-seat-colour${white ? '' : ' black'}">${white ? t('Weiß', 'White') : t('Schwarz', 'Black')}</span>`;
+    },
     hint(S,myTurn){return S.g.check?t('Schach!','Check!')+' '+(myTurn?t('Du musst den König schützen.','Protect your king.'):name(S,S.turnId)):myTurn?t('Figur wählen, dann Zielfeld antippen.','Select a piece, then tap a destination.'):name(S,S.turnId)+' '+t('ist am Zug','to move');},
     onState(S){const key=S.g?.key+':'+S.g?.revision;if(context!==key){context=key;selected=null;promotion=null;}},
     main(S){const g=S.g,index=viewAt===null?g.history.length-1:Math.min(viewAt,g.history.length-1),board=g.history[index]?.board||g.board,legal=new Set(g.legal.filter(m=>m.from===selected).flatMap(m=>[m.to,...(m.castle?[m.rook]:[])]));

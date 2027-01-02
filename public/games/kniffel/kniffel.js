@@ -153,7 +153,14 @@
       'Nach 13 Runden gewinnt die höchste Summe.',
     ],
     house: () => [],
-    playerInfo: (p, S) => { const n = S.variant === 'triple' ? 39 : 13; return p.total === null || p.total === undefined ? '' : I18n.html`${p.total} Punkte · Runde ${Math.min(n, (p.filled || 0) + 1)}/${n}`; },
+    playerInfo(p, S) {
+      if (p.total == null) return '';
+      const boxes = S.variant === 'triple' ? 39 : 13;
+      const round = Math.min(boxes, (p.filled || 0) + 1);
+      const label = I18n.t('Runde');
+      const points = I18n.count(p.total, 'Punkte', 'point|points');
+      return `${points} · <span title="${label} ${round}/${boxes}"><span class="sr-only">${label} </span>${round}/${boxes}</span>`;
+    },
     onState(S) {
       const g = S.g;
       const key = g && S.turnId ? `${S.code}:${S.roundNo}:${S.turnId}:${g.rolls}` : '';

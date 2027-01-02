@@ -63,6 +63,15 @@ function loadFloor(id) {
   img.src = `/games/orte/${id}-feld.svg`;
 }
 
+function arenaScores(S) {
+  const title = I18n.content('Punktestand', 'Scores');
+  return `<ul class="rt-scores" role="list" aria-label="${esc(title)}">${S.g.bodies.map((p, i) => {
+    const name = BacklogKit.name(S, p.id);
+    const own = p.id === S.you?.id ? ` <small>${I18n.t('(du)')}</small>` : '';
+    return `<li style="--player:${ARENA_COLORS[i % ARENA_COLORS.length]}"><b title="${name}">${name}</b>${own}<span data-rt-player="${esc(p.id)}"></span></li>`;
+  }).join('')}</ul>`;
+}
+
 /**
  * Bühne der Echtzeit-Arenen, gemeinsam für realtimeGame (unten) und arcadeGame (arcade-kit.js): nimmt Server-Frames an, zeichnet,
  * passt die Fläche ein, hält die Statuszeilen aktuell und liest die Tastatur. show() läuft nach jedem Zeichnen der Ansicht, hide()
@@ -97,9 +106,11 @@ function arenaStage({ id, getKit, draw, pump, release, reset, changed, state, ro
   }
   // Die Zeilen werden einmal je Aufbau gesucht, nicht mit jedem Frame. Die Spielerleiste bleibt so auch ohne vollständigen Raumstand aktuell.
   function findLabels() {
-    const seated = table().players.filter((p) => p.seated), rows = new Map(), strip = new Map();
+    const rows = new Map(), strip = new Map();
     document.querySelectorAll('[data-rt-player]').forEach((el) => rows.set(el.dataset.rtPlayer, el));
-    document.querySelectorAll('#kg-players .kp').forEach((el, i) => strip.set(seated[i]?.id, el.querySelector('.kp-txt > small')));
+    document.querySelectorAll('#kg-players .kg-seat[data-pid]').forEach((seat) => {
+      strip.set(seat.dataset.pid, { info: seat.querySelector('.kp-info'), eliminated: seat.classList.contains('eliminated') });
+    });
     return { state: $('#rt-state'), clock: $('#rt-time'), rows, strip };
   }
   // Knöpfe und Felder, die ein Spiel mit jedem Frame anpasst: ebenfalls nur einmal je Aufbau suchen
@@ -114,7 +125,8 @@ function arenaStage({ id, getKit, draw, pump, release, reset, changed, state, ro
       const line = labels.rows.get(p.id), points = `${I18n.count(p.points, 'Pkt.', 'pt|pts')}`;
       put(line, `${p.alive ? row(p, frame) : I18n.content('aus', 'out')} · ${points}${frame.crown?.holder === p.id ? ' · ♛' : ''}`);
       line?.classList.toggle('rt-out', !p.alive);
-      put(labels.strip.get(p.id), points + (p.alive ? '' : ' · ' + I18n.content('ausgeschieden', 'eliminated')));
+      const seat = labels.strip.get(p.id);
+      if (seat) put(seat.info, p.alive || seat.eliminated ? points : points + ' · ' + I18n.content('ausgeschieden', 'eliminated'));
     }
   }
 
@@ -124,7 +136,7 @@ function arenaStage({ id, getKit, draw, pump, release, reset, changed, state, ro
   function lift(direction) { if (keys.delete(direction)) pump(true); }
   function keydown(e) {
     // Browser-Kürzel (Strg+W/S/D, Cmd+…, Alt+Pfeil) gehören dem Browser, nicht dem Spiel
-    if (!mine() || e.target.closest?.('input,textarea,select,dialog,.panel') || !active() || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!mine() || e.defaultPrevented || e.target.closest?.('input,textarea,select,dialog,.panel,#kg-players[tabindex="0"]') || !active() || e.ctrlKey || e.metaKey || e.altKey) return;
     const name = keyName(e);
     if (key?.(name, e)) return;
     if (ARENA_KEYS[name]) { e.preventDefault(); press(ARENA_KEYS[name]); }
@@ -340,7 +352,7 @@ function realtimeGame(def) {
   }
   const controls = (S) => I18n.html`<div class="rt-controls"><div class="rt-pad" role="group" aria-label="Bewegungssteuerung">${[['up', '↑', 'Nach oben bewegen'], ['left', '←', 'Nach links bewegen'], ['down', '↓', 'Nach unten bewegen'], ['right', '→', 'Nach rechts bewegen']].map(([dir, icon, label]) => `<button class="btn rt-dir rt-${dir}" type="button" data-rt-dir="${dir}" aria-label="${I18n.t(label)}">${icon}</button>`).join('')}<button class="btn rt-stop" type="button" data-rt-stop aria-label="Bewegung stoppen">●</button></div>${S.g?.jumping ? I18n.html('<button class="btn btn-brass rt-jump" type="button" data-rt-jump>Springen</button>') : I18n.html('<p class="rt-keyhint">Pfeiltasten / WASD<br>Richtung halten zum Bewegen</p>')}</div>`;
   const kit = kitGame({
-    id: def.id, get name(){return def.name;}, ring: false, direction: false, roundWord: I18n.t('Runde'), get short(){return def.short;}, intro: def.intro, lobby:def.lobby,
+    id: def.id, get name(){return def.name;}, ring: false, direction: false, playerActions: false, roundWord: I18n.t('Runde'), get short(){return def.short;}, intro: def.intro, lobby:def.lobby,
     get rules(){return def.rules || I18n.html`<h3>${uiText(def.name)}</h3><ul>${def.short.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><p>Pfeiltasten oder WASD zum Bewegen; Richtungsknöpfe am Handy halten. Leertaste oder Sprungknopf zum Springen. Bei Tabwechsel oder fehlenden Eingaben bleibt die Figur stehen; die Runde läuft weiter.</p>`;},
     onState(S) {
       seq = Math.max(seq, S.g?.inputSeq || 0);
@@ -349,12 +361,12 @@ function realtimeGame(def) {
       stage.input(stage.mine() && socket.connected && !S.gamePaused && S.you?.inRound);
     },
     status: () => I18n.t('Alle spielen gleichzeitig'),
-    playerInfo: (p) => I18n.html`${p.pts || 0} Pkt.${p.eliminated ? ` · ${I18n.t('ausgeschieden')}` : ''}`,
+    playerInfo: (p) => I18n.count(p.pts || 0, 'Pkt.', 'pt|pts'),
     hint: (S) => S.you?.inRound ? def.hint : I18n.t('Du schaust zu – beim nächsten Start kannst du mitspielen.'),
     keepMain: keepsArena,
     main(S) {
       const G = S.g;
-      return I18n.html`<section class="rt-wrap" aria-label="${uiText(def.name)} Arena"><div class="rt-head"><span class="rt-label">${uiText(def.tag)}</span><b id="rt-state">${I18n.t('Arena bereit')}</b><span id="rt-time"></span></div><canvas id="rt-canvas" lang="${I18n.language}" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="Gemeinsames Spielfeld. Deine Figur hat einen weißen Rand. Status und Punkte stehen unter dem Feld."></canvas><ul class="rt-scores">${G.bodies.map((p, i) => `<li style="--player:${ARENA_COLORS[i % ARENA_COLORS.length]}"><b>${BacklogKit.name(S, p.id)}${p.id === S.you?.id ? ' '+I18n.t('(du)') : ''}</b><span data-rt-player="${p.id}"></span></li>`).join('')}</ul></section>`;
+      return I18n.html`<section class="rt-wrap" aria-label="${uiText(def.name)} Arena"><div class="rt-head"><span class="rt-label">${uiText(def.tag)}</span><b id="rt-state">${I18n.t('Arena bereit')}</b><span id="rt-time"></span></div><canvas id="rt-canvas" lang="${I18n.language}" width="900" height="600" data-run="${esc(G.runId)}" role="img" aria-label="Gemeinsames Spielfeld. Deine Figur hat einen weißen Rand. Status und Punkte stehen unter dem Feld."></canvas>${arenaScores(S)}</section>`;
     },
     dock: (S) => def.dock ? def.dock(S,controls(S)) : controls(S),
     onClick: (el,S,e) => def.onClick?.(el,S,e),

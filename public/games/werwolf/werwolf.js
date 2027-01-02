@@ -34,11 +34,11 @@
       'Das Dorf gewinnt, wenn alle Werwölfe tot sind; die Werwölfe, wenn sie mindestens so viele sind wie alle anderen.',
     ],
     house: (S) => [S.settings.revealRole ? tx('Rolle wird beim Tod aufgedeckt', 'Roles are revealed on death') : tx('Rolle bleibt beim Tod geheim', 'Roles stay secret on death')],
-    playerInfo(p, S) {
-      if (S.phase !== 'playing') return '';
-      return p.dead ? I18n.html`tot${p.deadRole ? ` · ${role(p.deadRole)}` : ''}` : I18n.t(p.voted ? 'hat abgestimmt' : 'lebt');
+    playerInfo(p) {
+      if (p.dead) return I18n.html`tot${p.deadRole ? ` · ${role(p.deadRole)}` : ''}`;
+      if (!p.alive) return '';
+      return I18n.t(p.voted ? 'hat abgestimmt' : 'lebt');
     },
-    seat: (p) => `<span>${p.dead ? I18n.html`tot${p.deadRole ? ` · ${role(p.deadRole)}` : ''}` : I18n.t('lebt')}</span>`,
     sounds(S, prev) { return S.g?.stage !== prev.g?.stage && S.g?.stage === 'day' ? 'draw' : null; },
     onState(S, prev) { if (S.g?.stage !== prev?.g?.stage || S.g?.todo?.type !== prev?.g?.todo?.type) { pick = []; witchTarget = false; } },
     status(S) {

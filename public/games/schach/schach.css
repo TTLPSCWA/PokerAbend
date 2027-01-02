@@ -9,6 +9,19 @@
 @media(min-width:751px),(orientation:landscape){.ch-table{width:min(100%,max(336px,var(--board-space,560px)));justify-self:end;margin-inline:auto 0}}
 @media(max-height:560px) and (orientation:landscape){.ch-table{width:min(100%,var(--board-space,560px));justify-self:center;align-self:center;margin-inline:0}.ch-board{border-width:4px}.ch-clocks{margin-bottom:4px}.ch-clock{font-size:15px;min-width:80px;padding:2px 10px}.ch-note{display:none}}
 /* Uhrenzeile: Das Brett ist je nach Fensterhöhe schmal, deshalb zählt hier die Breite der Zeile und nicht die des Fensters. Steht nach den Regeln für Fensterhöhen, damit sie gewinnt. */
+/* F3-Schild und Uhr greifen die bereits sichtbare Figurfarbe auf. */
+[data-scene='schach'] {
+  --kg-seat-surface: color-mix(in srgb, #241c16 78%, var(--twb-frame, #583e27));
+  --kg-seat-edge: var(--twb-frame, #8e7556);
+}
+.ch-seat-colour::before {
+  content: ''; display: inline-block; vertical-align: middle; margin-inline-end: 4px;
+  inline-size: .75em; block-size: .75em; border-radius: 50%;
+  background: var(--twb-chess-a, #f7edcf); border: 1px solid var(--twb-chess-a-edge, #39281c);
+}
+.ch-seat-colour.black::before {
+  background: var(--twb-chess-b, #332c28); border-color: var(--twb-chess-b-edge, #e4bf82);
+}
 .ch-clocks{container-type:inline-size}.ch-clock{flex:none}.ch-side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @container (max-width:460px){.ch-side{gap:6px}.ch-clock{min-width:calc(5ch + 20px);padding-inline:8px}}
 @media(min-width:751px) and (min-height:561px){@container (max-width:400px){.ch-clock{font-size:20px}}}

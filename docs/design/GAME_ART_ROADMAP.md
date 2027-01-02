@@ -8,6 +8,10 @@ Mit den VIS-Paketen hat jedes Spiel ein eigenes Layout bekommen, mit den EXP-Pak
 
 Die IDs folgen den VIS-Nummern: **ART-002 gehört zu VIS-002 (Texas Hold'em)** usw. Spiele ohne eigenes ART-Paket bleiben unverändert. Scotland Yard hat kein ART-Paket: Der Stadtplan seit 3.49.0 läuft als Designrevision `VIS-001-R5` ([SCOTLAND_YARD_HERITAGE.md](SCOTLAND_YARD_HERITAGE.md)). Weitere Pakete werden mit derselben Nummernlogik ergänzt, wenn sie gebraucht werden.
 
+## Material der Spielerplätze
+
+Für [F3 Compact Seat](PLAYER_DISPLAY_COMPACT_SEAT.md) erhalten die Schilder je nach Spiel unterschiedliche deckende Farben und Kanten. Die Tisch-, Karten- und Brettthemen liefern die Materialfarben. Hold’em und Omaha behalten ihre 3D-Plätze. Avatare und vorhandenes Spielmaterial bleiben Teil der jeweiligen Welt. Der gemeinsame Feinschliff verwendet CSS sowie bestehende Grafiken und ist in der Spieltabelle des Berichts nachgewiesen.
+
 ## Leitplanken (gelten für jedes Paket)
 
 1. **Lizenz:** nur CC0 oder klar freie Lizenzen (MIT, ISC, SIL OFL; CC BY nur mit Eintrag auf der Credits-Liste). Nichts mit Weitergabe-Verbot: Das Repo ist öffentlich. Jede fremde Datei steht mit Quelle, Autor und Lizenz in `docs/design/ART_LICENSES.md`. Nur die tatsächlich benutzten Dateien kommen ins Repo, keine ganzen Pakete.

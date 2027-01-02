@@ -109,13 +109,14 @@
 /* Vier Karten bei Omaha sind so schmal, dass sie über das Schild passen. Bis 3.36.0 zogen sie es in die Breite. */
 @media (min-width: 641px) and (min-height: 561px), (min-width: 1101px) { .seat .seat-cards:has(.card:nth-child(4)) { --card-w: min(38px, (var(--seat-w) - 20px) / 4); } }
 .plate {
-  position: relative; width: 100%; display: flex; align-items: center; gap: 10px;
-  padding: 7px 12px 9px var(--pad); min-height: 58px; border-radius: 16px;
-  background: linear-gradient(180deg, #1A2A25, #121E1A); border: 1px solid var(--line);
-  box-shadow: var(--shadow-2); transition: opacity .3s, filter .3s;
+  --pad: 7px;
+  position: relative; width: 100%; display: flex; align-items: center; gap: 8px;
+  padding: 5px 10px 5px var(--pad); min-height: 56px; border-radius: 3px 3px 0 0;
+  background: var(--kg-seat-surface, var(--panel)); border: 1px solid var(--line);
+  border-block-end: 3px solid var(--kg-seat-edge, var(--gold-line));
 }
-.seat.me .plate { border-color: #2F4A41; }
-.seat.showing .plate { box-shadow: var(--shadow-1); } /* kürzer, sonst fällt er am vollen kleinen Tisch auf die offenen Karten daneben */
+#game[data-scene='poker'] { --kg-seat-surface: color-mix(in srgb, var(--panel) 90%, #4f3927); --kg-seat-edge: #806144; }
+#game[data-scene='omaha'] { --kg-seat-surface: color-mix(in srgb, var(--panel) 86%, #3b5f8c); --kg-seat-edge: #718ba7; }
 .av-wrap { position: relative; width: calc(var(--av) + 8px); height: calc(var(--av) + 8px); flex: none; display: grid; place-items: center; }
 .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 3; }
@@ -125,17 +126,17 @@
   width: var(--av); height: var(--av); border-radius: 50%; background: var(--panel-2); overflow: hidden;
   display: grid; place-items: center; font-size: calc(var(--av) * .5); line-height: 1;
 }
-.p-info { min-width: 0; display: grid; line-height: 1.2; }
+.p-info { min-width: 0; max-width: 100%; display: grid; line-height: 1.2; }
+.p-heading { display: contents; }
 .p-name { font-weight: 600; font-size: var(--fs-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
 .p-name > span { overflow: hidden; text-overflow: ellipsis; }
 /* Die Stärke eines Bots steht unten an seinem Bild. Neben dem Namen blieb dem oft nur ein Buchstabe. */
-.plate { --pad: 7px; }
 .plate .bot-difficulty-badge {
   position: absolute; left: calc(var(--pad) + var(--av) / 2 + 4px); top: calc(50% + var(--av) / 2 + 4px); transform: translate(-50%, -75%);
   margin: 0; padding: 1px 4px; background: #14211D; line-height: 1.2;
 }
 .p-name .crown { color: var(--gold-text); width: 14px; height: 14px; }
-.p-stack { display: flex; align-items: center; gap: 5px; font-size: var(--fs-text); color: var(--gold-text); font-weight: 600; }
+.p-stack { display: flex; align-items: center; gap: 5px; font-size: var(--fs-text); color: var(--gold-text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .p-stack .chip { width: 12px; height: 12px; }
 .p-stack-line { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 5px; }
 #game .p-blind {
@@ -145,21 +146,19 @@
 }
 #game .p-blind[data-blind="BB"] { background: #4b2f63; border-color: #b498cb; }
 .p-hand { font-size: 12px; color: var(--gold-text); font-weight: 600; line-height: 1.25; }
-.plate:has(.p-hand) { padding-bottom: 13px; } /* sonst liegt „Gewinnt“ auf der letzten Zeile */
 .p-win { position: absolute; right: 10px; top: -30px; font-weight: 800; font-size: 22px; color: var(--gold-text); text-shadow: 0 1px 3px rgba(0,0,0,.7); pointer-events: none; }
 .p-win.pop { animation: rise-win .4s ease-out both; }
 @keyframes rise-win { from { opacity: 0; transform: translateY(8px); } }
 
-/* Am Zug: goldener Ring mit sanftem Leuchten, Timer läuft im Ring */
-.seat.turn .plate { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(201,154,69,.35), var(--shadow-2); }
+/* Das Dreieck markiert den Zug auch ohne Farbe. Der Ring bleibt als Zugzeitmesser sichtbar. */
+.seat.turn .plate { border-block-end-color: var(--gold); }
 .seat.turn .ring .ring-bg { stroke: rgba(201,154,69,.25); }
 .seat.turn .ring .ring-fg { stroke: var(--gold); }
 .seat.turn.low .ring .ring-fg { stroke: var(--danger); }
-.seat.turn .avatar { box-shadow: 0 0 10px rgba(224,188,116,.35); }
 /* Gewinner: kurzer Goldschimmer */
 /* Vor den Tischkarten: Auf sehr kleinen Tischen reicht das Schild bis zu ihnen und „Gewinnt“ muss zu lesen bleiben. Deshalb ohne den breiten Schatten. */
 .seat.winner { z-index: 3; }
-.seat.winner .plate { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 22px rgba(224,188,116,.4); }
+.seat.winner .plate { border-block-end-color: var(--gold); }
 .seat.winner.shine .plate::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(110deg, transparent 30%, rgba(255,232,180,.28) 50%, transparent 70%) no-repeat;
@@ -167,27 +166,25 @@
 }
 @keyframes shine { from { background-position: 120% 0; } to { background-position: -40% 0; } }
 /* Status – nie nur über Farbe: jede Plakette hat Symbol und Text */
-.seat.folded .plate { filter: saturate(.35) brightness(.8); } /* nicht durchscheinend: Name und Chips bleiben zu lesen */
 .seat.folded .seat-cards { opacity: .4; }
-.seat.out .plate { filter: saturate(.2) brightness(.72); }
-.seat.break .plate { filter: saturate(.5) brightness(.84); border-style: dashed; border-color: #4C6A99; }
+.seat.break:not(.turn, .winner) .plate { border-inline-style: dashed; }
 .seat.break .ring .ring-bg { stroke: #4C6A99; }
 .seat.is-offline .avatar { filter: grayscale(1); opacity: .6; }
 .seat.is-offline .ring .ring-bg { stroke: #55605C; stroke-dasharray: 3 4; }
 .seat.allin .ring .ring-bg { stroke: var(--danger); }
-.plaque {
-  position: absolute; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-  font-size: 11px; font-weight: 700; line-height: 1; padding: 4px 8px; border-radius: 999px;
-  background: #22332E; color: #D5DCD8; border: 1px solid #33473F; box-shadow: 0 2px 6px rgba(0,0,0,.35);
-}
-.plaque .ico { width: 12px; height: 12px; vertical-align: 0; }
-.plaque.status { right: 8px; bottom: -10px; }
-.plaque.act { right: 8px; top: -11px; }
-.plaque.gold { background: var(--gold); color: #1B1306; border-color: var(--gold); }
-.plaque.red { background: var(--danger); color: #fff; border-color: var(--danger); }
-.plaque.blue { background: #2B3F63; color: #E3ECFF; border-color: #3E5788; }
-.plaque.fx { animation: fade-in .3s ease-out both; }
-@keyframes fade-in { from { opacity: 0; transform: translateY(3px); } }
+.p-notes { display: flex; order: 1; align-items: baseline; flex-wrap: wrap; column-gap: .5em; color: var(--text-2); font-size: 11px; line-height: 1.15; }
+.p-notes[data-live] { min-height: 1lh; }
+.p-notes > :is(.plaque, .p-turn) { display: inline-flex; align-items: center; gap: 3px; }
+.p-turn { color: var(--gold-text); font-weight: 700; }
+.p-turn::before { content: ''; width: 0; height: 0; border-block: 4px solid transparent; border-inline-start: 5px solid currentColor; }
+.p-seat-no { position: absolute; inset-block-end: 0; inset-inline-start: 4px; color: var(--text-2); font-size: 10px; font-variant-numeric: tabular-nums; }
+.plaque.status { color: var(--text); font-weight: 700; }
+.plaque .ico { width: 11px; height: 11px; flex: none; }
+.plaque.gold { color: var(--gold-text); }
+.plaque.red { color: #f6aca5; }
+.plaque.blue { color: #becffd; }
+.plaque.fx { animation: poker-seat-action .18s ease-out both; }
+@keyframes poker-seat-action { from { transform: translateY(2px); } }
 
 /* Dealer-Puck und Blind-Chips */
 .dealer {
@@ -268,7 +265,6 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 /* Der Filter liegt auf den Plätzen selbst: Auf #seats rechneten sie ihre Lage nicht mehr vom Tisch aus und rutschten in der Pause alle an den oberen Rand. */
 .frozen #seats > *, .frozen .board, .frozen .pot { filter: saturate(.5) brightness(.75); }
 .frozen .seat.turn .ring .ring-fg { stroke: var(--text-2); }
-.frozen .plaque.gold { color: #000; } /* das Gold wird mit dem Platz dunkler */
 /* Wie es weitergeht, steht schon im Pausenhinweis. Am kleinen Tisch schöbe der Satz den Pot unter das obere Schild. */
 @media (max-width: 900px), (max-height: 560px) { .frozen .felt-msg .sub { display: none; } }
 /* Vor der ersten Hand braucht in flachen Fenstern der Hinweis den Platz, nicht die fünf leeren Kartenfelder. */
@@ -375,7 +371,7 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
 @media (max-width: 900px) {
   :root { --seat-w: 136px; --av: 34px; --card-w: 44px; }
   .table-wrap { padding: 54px 70px 60px; }
-  .plate { --pad: 6px; gap: 8px; padding: 6px 10px 6px var(--pad); min-height: 50px; border-radius: 14px; }
+  .plate { --pad: 6px; gap: 6px; padding: 4px 8px 4px var(--pad); min-height: 50px; }
   .p-name, .p-stack { font-size: 14px; }
   .p-stack .chip { display: none; } /* dafür passt das Blind-Zeichen neben die Chips */
   .p-stack-line { gap: 3px; }
@@ -413,8 +409,7 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
   #game[data-crowded] .table-wrap { padding-top: 28px; }
   #game[data-crowded] .seat:not(.showing) .av-wrap { display: none; }
   #game[data-crowded] .plate .bot-difficulty-badge { width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
-  #game[data-crowded] .plate { padding-block: 3px 4px; }
-  #game[data-crowded] .plaque.status { bottom: -13px; }
+  #game[data-crowded] .plate { padding-block: 2px; }
   /* Das „?“ ist hier nur kleiner gezeichnet, zu treffen ist es weiter auf 44 × 44 px. */
   #game[data-crowded] .help-btn { top: 0; right: 0; border: 7px solid transparent; background-clip: padding-box; box-shadow: inset 0 0 0 2px var(--gold); font-size: 16px; }
   /* Verdeckte Karten der anderen weglassen, aufgedeckte liegen auf dem Avatar */
@@ -440,17 +435,21 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 18px; border-radius
   .felt-msg .big { font-size: 15px; }
   .felt-msg .sub { font-size: 13px; }
   /* Mitspieler kompakt: Avatar, Name, Chips */
-  .plate .bot-difficulty-badge { left: 50%; top: calc(var(--av) + 13px); }
-  .plate { flex-direction: column; gap: 2px; padding: 5px 6px 7px; min-height: 0; border-radius: 12px; text-align: center; }
+  .seat:not(.showing) .plate:has(.bot-difficulty-badge) .av-wrap { align-self: flex-start; }
+  .plate .bot-difficulty-badge { left: auto; right: 4px; top: calc((var(--av) + 8px) / 2 + 3px); transform: translateY(-50%); padding-inline: 2px; }
+  .seat.showing .plate .bot-difficulty-badge { width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  .plate { flex-direction: column; gap: 2px; padding: 3px 5px; min-height: 0; text-align: center; }
   .p-info { justify-items: center; }
   .p-stack-line { justify-content: center; }
   .p-name { font-size: 12px; max-width: 84px; }
   .p-stack { font-size: 12px; }
   .p-stack .chip { display: none; }
   .seat { justify-items: center; }
-  .plaque { font-size: 10px; padding: 3px 6px; }
-  .plaque.status { right: 50%; transform: translateX(50%); bottom: -10px; }
-  .plaque.act { right: -2px; top: -9px; }
+  .p-notes { justify-content: center; align-items: center; flex-wrap: nowrap; white-space: nowrap; font-size: 10px; }
+  .p-notes .plaque .ico { display: none; }
+  /* Bei einer zusätzlichen Meldung genügt das Zugdreieck. Der Zugtext bleibt vorlesbar. */
+  .p-notes:has(.plaque) .p-turn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .p-seat-no { display: none; }
   .bet { font-size: 12px; padding: 2px 8px 2px 3px; }
   .bet .chip { width: 14px; height: 14px; }
   .stack .chip + .chip { margin-bottom: -11px; }
@@ -579,9 +578,6 @@ body.cards-xl { --cs: 1.5; }
 .p-win.big { font-size: 30px; top: -40px; color: #FFE3A3; text-shadow: 0 0 12px rgba(224,188,116,.75), 0 1px 3px rgba(0,0,0,.85); }
 /* Neben den Chips statt über dem Schild, wenn dort Karten liegen oder kein Platz ist */
 .p-stack-line .p-win, .p-stack-line .p-win.big { position: static; font-size: inherit; }
-.seat.big-win .plate { box-shadow: 0 0 0 2px var(--gold), 0 0 36px rgba(224,188,116,.6); }
-.seat.big-win.shine .plate { animation: big-glow .8s ease-in-out 3; }
-@keyframes big-glow { 50% { box-shadow: 0 0 0 3px var(--gold), 0 0 56px rgba(224,188,116,.9); } }
 
 .field textarea { resize: vertical; min-height: 130px; font: inherit; line-height: 1.45; }
 
@@ -633,6 +629,26 @@ body:not([data-theme-world],[data-card-world]) #game[data-scene='omaha'].poker-3
   .act-main .btn { min-height: 48px; }
 }
 @media (max-width: 340px) { :root { --seat-w: 88px; } .felt-msg .big { font-size: 13px; } }
+@media (max-width: 340px) {
+  #game[data-crowded] .table-wrap { padding-block: 20px 14px; }
+  /* Vor dem Flop brauchen die leeren Kartenrahmen auf diesem Tisch keinen Platz. */
+  #game[data-crowded] .board:not(:has(.card)) { display: none; }
+  /* Am engsten Tisch steht der einzelne Pot einzeilig, damit über den Karten Platz für die oberen Schilder bleibt. */
+  #game[data-crowded] .pot:has(> .pot-box.main:only-child) { min-height: 0; margin-bottom: 4px; }
+  #game[data-crowded] .pot-box.main:only-child { padding: 3px 8px; }
+  #game[data-crowded] .pot-box.main:only-child .stack { display: none; }
+  #game[data-crowded] .pot-box.main:only-child .pot-text { display: flex; align-items: baseline; gap: 5px; }
+  #game[data-crowded] .plate { padding: 1px 3px; }
+  #game[data-crowded] .p-info { width: 100%; line-height: 1.05; }
+  #game[data-crowded] .p-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 3px; width: 100%; min-width: 0; grid-column: 1 / -1; }
+  #game[data-crowded] .p-name { min-width: 0; }
+  #game[data-crowded] .p-notes { flex: none; line-height: 1.05; }
+  #game[data-crowded] .p-stack-line { justify-self: start; gap: 2px; }
+  #game[data-crowded] .p-info:has(.p-bet) { grid-template-columns: minmax(0, 1fr) max-content; align-items: baseline; column-gap: 2px; }
+  #game[data-crowded] .p-blind { padding-inline: 1px; }
+  #game[data-crowded] .p-bet { border-inline-start: 1px solid var(--line); padding-inline-start: 2px; }
+  #game[data-crowded] .p-bet span { display: none; }
+}
 @media (max-width: 360px), (max-width: 1100px) and (max-height: 560px) and (orientation: landscape) { .pre-row { padding-inline: 4px; } .pre-row .btn { padding-inline: 3px; font-size: 12px; } }
 /* Unter 600 px Höhe entfallen die Schnelleinsätze (½ Pot …); jeder Betrag bleibt
    über Regler und Zahlenfeld einstellbar. */

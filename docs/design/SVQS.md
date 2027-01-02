@@ -1,6 +1,6 @@
 # SVQS: Qualitätsstandard für Spieloberflächen
 
-SVQS steht für „Spieleabend Visual Quality Standard“. Stand: 31.12.2026, Fassung 1.4. Auftrag: GAME-DESIGN-MASTERPLAN-01, ergänzt durch SCOTLAND-YARD-DESIGN-R4, SCOTLAND-YARD-DESIGN-FINAL-01, GAME-DESIGN-ROLLOUT-01 und MULTI-AGENT-ORCHESTRATION-01.
+SVQS steht für „Spieleabend Visual Quality Standard“. Stand: 01.01.2027, Fassung 1.5. Auftrag: GAME-DESIGN-MASTERPLAN-01, ergänzt durch SCOTLAND-YARD-DESIGN-R4, SCOTLAND-YARD-DESIGN-FINAL-01, GAME-DESIGN-ROLLOUT-01, MULTI-AGENT-ORCHESTRATION-01 und PLAYER-DISPLAY-COMPACT-FINAL-01.
 
 Der Standard legt fest, wie die Gestaltung eines Spiels geplant, gemessen und abgenommen wird. Er ergänzt die [gemeinsamen Regeln](GAME_VISUAL_GUIDELINES.md) (G01 bis G10) um Bewertung und Verfahren. Planung und IDs bleiben in den bestehenden Roadmaps (VIS, EXP, ART). Ein Ergebnis nach SVQS gibt keine Umsetzung frei.
 
@@ -50,6 +50,12 @@ Ist eines davon nicht erfüllt, gibt es keine Abnahme, unabhängig von der Punkt
 Pflichtgrößen: 1920×1080, 1440×900, 768×1024, 390×844, 360×800, 900×450 und 5120×1440.
 
 Ladebudget für ein Spiel beim ersten Öffnen, zusätzlich zur gemeinsamen Oberfläche: höchstens 700 KB am Desktop und 400 KB am Handy. Katalogbild höchstens 100 KB, Titelbild höchstens 220 KB. Vorhandene 3D-Spiele behalten ihre eigenen Grenzen. Eine Überschreitung braucht eine Begründung und die Zustimmung des Projektinhabers.
+
+### Gemeinsame Spieleranzeigen
+
+Die [Compact-Seat-Integration](PLAYER_DISPLAY_COMPACT_SEAT.md) nutzt ein gemeinsames Sitzschild mit spielabhängigen Materialien. Für Änderungen an Spieleranzeigen zusätzlich einfache und volle Tische, lange Namen, Fokus, Touch, Pause, Reconnect, Ausscheiden und Gewinnerstände prüfen. Der aktive Zug braucht ein eindeutiges Form- oder Textmerkmal. Sitznummern dürfen nur bereits vorhandene, öffentlich zugeteilte Plätze abbilden. Wechselnde Aktionen in der Leiste dürfen bei 390 Pixeln keine Höhenänderung auslösen. Kontraste auch während kurzer Effekte prüfen.
+
+Als Ergänzung zu den Pflichtgrößen die kleinen und breiten Grenzfälle erfassen. Der Compact-Seat-Test misst für UNO 320 × 568, 360 × 800, 390 × 844, 768 × 1024, 900 × 450, 1366 × 768, 1920 × 1080, 2560 × 1440, 3440 × 1440 und 5120 × 1440.
 
 ## Bewertungsmatrix
 

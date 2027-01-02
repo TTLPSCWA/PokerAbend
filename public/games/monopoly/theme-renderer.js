@@ -2,6 +2,7 @@ import {validateManifest,selectVariant,assetForField,assetUrl,imgHTML,loadPlan} 
 import {validateLayout,fieldRect,fieldCenter,project,piecePositions} from './theme-layout.js';
 export function createThemeRenderer({esc,redemption,dieHTML,onReady,tx=(de)=>de}){
  let state=null,loaded=null,key='',error='',selected=26,mode='board',overview=false,zoom=1,scale=1,room='',positions=[],previousPositions=[],seenMove=null,generation=0,focusTarget='own';
+ const seatPortraits = new WeakMap();
  const asset=id=>loaded?.manifest.assets.find(a=>a.id===id),mobile=()=>matchMedia('(max-width:799px), (max-height:550px)').matches;
  function translatedCard(S){const c=S.g?.card,english=S.monopolyTheme?.cardsEnglish?.[c?.deck]?.[c?.index];return tx(c?.text||'',english?.replace(/\{field:(\d{1,2})\}/g,(_,i)=>S.g.names[Number(i)]||'?'));}
  function image(a,opts={}){return a?imgHTML(loaded.manifest,a,{mobile:mobile(),...opts}):'';}
@@ -14,7 +15,24 @@ export function createThemeRenderer({esc,redemption,dieHTML,onReady,tx=(de)=>de}
   Promise.all([fetch(next,{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('Manifest '+r.status);return r.json()}),fetch(S.monopolyTheme.layout,{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('Layout '+r.status);return r.json()})]).then(([manifest,layout])=>{const errors=[...validateManifest(manifest),...validateLayout(layout)];if(errors.length)throw Error(errors.join('; '));if(manifest.themeId!==S.monopolyTheme.id)throw Error('Theme mismatch');if(current!==generation)return;loaded={manifest,layout};onReady();}).catch(e=>{if(current===generation){error=e.message;onReady()}});
  }
  const active=S=>!!loaded&&S.variant!=='junior'&&S.monopolyTheme?.manifest===key;
- function portrait(token,size=40){const f=loaded.layout.figures[token];return f?`<span class="mo-theme-portrait" style="width:${size}px;height:${size}px">${image(asset(f.portraitId),{eager:true})}</span>`:'';}
+ function portrait(token, size = 40) {
+   const figure = loaded.layout.figures[token];
+   const picture = figure && image(asset(figure.portraitId), { eager: true });
+   if (!picture) return '';
+   const dimensions = size ? ` style="width:${size}px;height:${size}px"` : '';
+   return `<span class="mo-theme-portrait"${dimensions}>${picture}</span>`;
+ }
+ function seatPortrait(avatar, markup) {
+   const previous = seatPortraits.get(avatar);
+   if (markup) {
+     if (previous?.markup === markup) return;
+     seatPortraits.set(avatar, { original: previous?.original ?? avatar.innerHTML, markup });
+     avatar.innerHTML = markup;
+   } else if (previous) {
+     avatar.innerHTML = previous.original;
+     seatPortraits.delete(avatar);
+   }
+ }
  function picker(S,standard){if(!active(S))return standard;return Object.entries(S.monopolyTheme.tokenNames||{}).map(([slot,label])=>{const taken=Object.entries(S.monopolyTokens||{}).some(([id,t])=>id!==S.you.id&&t===slot&&S.players.some(p=>p.id===id&&p.seated));return `<button class="btn" data-g="token" data-token="${esc(slot)}" aria-pressed="${S.monopolyTokens?.[S.you.id]===slot}" ${taken?'disabled':''}>${portrait(slot,66)}<span>${esc(label)}</span></button>`}).join('');}
  function imageFor(i,use){const a=assetForField(loaded.manifest,use==='board'?'location':'deed',i);if(!a)return '';const focus=a.focus?.[use]||a.focus?.deed||{x:50,y:50};return `<span class="mo-theme-picture" style="--focus:${focus.x}% ${focus.y}%">${image(a,{thumb:use==='board',eager:use==='board'})}</span>`;}
  const who=(S,id)=>esc(S.players.find(p=>p.id===id)?.name||tx('Bank','Bank'));
@@ -49,10 +67,52 @@ export function createThemeRenderer({esc,redemption,dieHTML,onReady,tx=(de)=>de}
   if(id==='focus'||id==='own'){focusTarget=id==='own'?'own':'field';if(id==='own')selected=state.g?.people[state.you.id]?.position??selected;overview=false;mode='board';onReady();focus(id==='own');}
   if(id==='select'){selected=Number(i);focusTarget='field';mode='deed';overview=false;onReady();}return true;
  }
- function after(S){const root=document.querySelector('#kg');if(!active(S)){if(root)delete root.dataset.moTheme;return;}if(seenMove===null)seenMove=S.g?.lastMove?.n||0;root.dataset.moTheme=S.monopolyTheme.id;const scene=root.querySelector('.mo-theme-scene');if(scene){fit();if(!overview&&mode==='board')focus(focusTarget==='own');}
-  root.querySelectorAll('img[data-fallback]').forEach(i=>{i.onerror=()=>{const fb=i.dataset.fallback;delete i.dataset.fallback;i.src=fb;}});root.querySelectorAll('.mo-theme-scene img,.mo-token-picker img').forEach(i=>{if(!i.onerror)i.onerror=()=>{i.classList.add('mo-image-failed');i.alt=tx('Bild nicht verfügbar','Image unavailable');};});
-  const strip=root.querySelector('#kg-players');if(strip){strip.classList.add('mo-theme-player-strip');const cards=new Map([...strip.querySelectorAll('[data-pid]')].map(el=>[el.dataset.pid,el]));for(const p of S.players){const el=cards.get(p.id);if(!el)continue;const token=S.g?.tokens[p.id]||S.monopolyTokens[p.id];if(token)el.querySelector('.kp-av').innerHTML=portrait(token,mobile()?40:66);el.classList.toggle('mo-active-player',p.id===S.g?.actor);}
-   if(mobile()&&!strip.querySelector('.mo-theme-scroll')){const b=document.createElement('button');b.className='btn mo-theme-scroll';b.textContent='›';b.setAttribute('aria-label',tx('Weitere Spieler anzeigen','Show more players'));b.onclick=()=>{strip.scrollLeft=strip.scrollLeft>=strip.scrollWidth-strip.clientWidth-4?0:strip.scrollLeft+strip.clientWidth*.65};strip.append(b);}}
+ function after(S) {
+   const root = document.querySelector('#kg');
+   if (!root) return;
+   const themed = active(S);
+   if (themed) {
+     if (seenMove === null) seenMove = S.g?.lastMove?.n || 0;
+     root.dataset.moTheme = S.monopolyTheme.id;
+     if (root.querySelector('.mo-theme-scene')) {
+       fit();
+       if (!overview && mode === 'board') focus(focusTarget === 'own');
+     }
+   } else delete root.dataset.moTheme;
+
+   const strip = root.querySelector('#kg-players');
+   if (strip) {
+     strip.classList.toggle('mo-theme-player-strip', themed);
+     for (const seat of strip.querySelectorAll('.kg-seat[data-pid]')) {
+       const id = seat.dataset.pid;
+       const token = S.g?.tokens[id] || S.monopolyTokens?.[id];
+       seatPortrait(seat.querySelector('.kp-av'), themed && token ? portrait(token, null) : '');
+       seat.classList.toggle('mo-active-player', themed && id === S.g?.actor);
+     }
+     let button = root.querySelector(':scope > .mo-theme-scroll');
+     if (themed) {
+       if (!button) {
+         button = document.createElement('button');
+         button.type = 'button';
+         button.className = 'btn mo-theme-scroll';
+         button.textContent = '›';
+         button.setAttribute('aria-controls', strip.id);
+         button.onclick = () => {
+           const end = strip.scrollWidth - strip.clientWidth;
+           strip.scrollLeft = strip.scrollLeft >= end - 4 ? 0 : strip.scrollLeft + strip.clientWidth * .65;
+         };
+         root.querySelector('.help-btn').after(button);
+       }
+       button.setAttribute('aria-label', tx('Weitere Spieler anzeigen', 'Show more players'));
+     } else button?.remove();
+   }
+   if (!themed) return;
+   root.querySelectorAll('img[data-fallback]').forEach(i => {
+     i.onerror = () => { const fb = i.dataset.fallback; delete i.dataset.fallback; i.src = fb; };
+   });
+   root.querySelectorAll('.mo-theme-scene img,.mo-token-picker img').forEach(i => {
+     if (!i.onerror) i.onerror = () => { i.classList.add('mo-image-failed'); i.alt = tx('Bild nicht verfügbar', 'Image unavailable'); };
+   });
  }
  function decorateDialog(S,k,html){if(!active(S))return html;const field=k.startsWith('property:')?Number(k.split(':')[1]):k.startsWith('pending:buy:')?Number(k.split(':').at(-1)):k.startsWith('pending:auction:')?Number(k.split(':').at(-1)):null;return `<div class="mo-theme-dialog-inner" style="--mo-parchment:url('${material('ui-parchment')}')">${field!==null?imageFor(field,'deed'):''}${html}</div>`;}
  function coordinates(i){const c=fieldCenter(loaded.layout,i);return {left:c.x/loaded.layout.width*100,top:c.y/loaded.layout.height*100};}

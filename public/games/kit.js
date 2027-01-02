@@ -9,6 +9,7 @@
 //   onDrop(quelle, ziel, S) → Karte per Ziehen abgelegt (Desktop; Ziele tragen data-drop),
 //   peek: true → bei überlappender Hand (Handy) erst vergrößern, zweites Tippen spielt,
 //   status(S, myTurn) → eigene Statuszeile oben, direction: false → keinen Richtungspfeil zeigen, afterRender(S) → nach dem Zeichnen (z. B. Animationen),
+//   playerActions: false → keine leere Aktionszeile am Spielerplatz reservieren
 //   Rückgabe: S, render(), command(…) und für alles, was am Dokument hängt oder tickt: on(ziel, ereignis, fn), every(ms, fn) – läuft nur in der sichtbaren Ansicht;
 //   imageFallback(selektor, fehlt, geladen) für Zierbilder über einem Zeichen,
 //   steadyMain: true → gleicher Tisch wird nicht neu aufgebaut (für große Bretter, deren Elemente niemand sonst verändert),
@@ -168,7 +169,8 @@ function kitGame(def) {
   let S = null;
   let panel = null;
   let fullLog = null; // ganzer Verlauf, wenn geladen
-  let turnShown = null; // für wen die Spielerleiste zuletzt gerückt ist (showTurn)
+  let turnShown = null;
+  let stripSource = null;
   const isMine = () => current === mod && S;
   const cardTracker = def.cardUX ? CardInteraction.tracker() : null;
   let reconnecting = false;
@@ -221,7 +223,10 @@ function kitGame(def) {
         <div class="panel-body" id="kg-panel-body"></div>
       </aside>
     </div>`;
-    fullLog = turnShown = null;
+    fullLog = turnShown = stripSource = null;
+    const strip = $('#kg-players');
+    stopObservingStrip?.();
+    stopObservingStrip = Responsive.observe(strip, () => { if (isMine() && !strip.hidden) showTurn(strip); });
     if (panel) openPanel(panel, true);
   }
 
@@ -230,6 +235,7 @@ function kitGame(def) {
   const gameOptions = () => variantMeta(def.id, S?.variant)?.options || account.games.find((g) => g.id === def.id)?.options || [];
   const optionLines = () => gameOptions().map((o) => `${uiText(o.label)}: <b>${o.type === 'bool' ? (S.settings[o.key] ? I18n.content('an', 'on') : I18n.content('aus', 'off')) : o.type === 'select' ? uiText(String(o.values.find((v) => v.value === S.settings[o.key])?.label ?? S.settings[o.key])) : esc(S.settings[o.key])}</b>`);
   const seatedCount = () => S.players.filter((p) => p.seated).length;
+  const directionLabel = () => I18n.t(S.dir < 0 ? 'Spielrichtung: gegen den Uhrzeigersinn' : 'Spielrichtung: im Uhrzeigersinn');
 
   // Globale Zuhörer und Takte gehören der sichtbaren Ansicht: on() und every() merken sie, show() schaltet sie ein, onHide() gibt sie frei.
   const resources = [];
@@ -249,6 +255,24 @@ function kitGame(def) {
   // Große Bildschirme: Gegner sitzen rund um den Tisch. Handy und kleine Fenster: kompakte Leiste oben.
   const WIDE = matchMedia('(min-width: 900px) and (min-height: 620px)');
   on(WIDE, 'change', () => { if (isMine()) render(); });
+  let stopObservingStrip = null;
+  own((signal) => {
+    signal.addEventListener('abort', () => { stopObservingStrip?.(); stopObservingStrip = null; });
+  });
+  on(document, 'keydown', (event) => {
+    const strip = event.target;
+    if (!isMine() || strip.id !== 'kg-players' || strip.tabIndex !== 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+    const chip = strip.querySelector('.kg-seat');
+    const step = chip ? chip.offsetWidth + parseFloat(getComputedStyle(strip).columnGap) : strip.clientWidth;
+    switch (event.key) {
+      case 'ArrowLeft': strip.scrollLeft -= step; break;
+      case 'ArrowRight': strip.scrollLeft += step; break;
+      case 'Home': strip.scrollLeft = 0; break;
+      case 'End': strip.scrollLeft = strip.scrollWidth; break;
+      default: return;
+    }
+    event.preventDefault();
+  });
   const FINE = matchMedia('(pointer: fine)');
   let dockKeyPrev = null, ownKeyPrev = null; // Schlüssel der zuletzt gezeichneten Aktionsleiste: ganz und nur der Teil des Spiels in dieser Runde (dockKey)
   let mainSource = null; // zuletzt gezeichneter Tisch (steadyMain)
@@ -264,26 +288,55 @@ function kitGame(def) {
   const infoOf = (p, seat) => (S.phase !== 'lobby' && p.inRound !== undefined ? (seat && def.seat && p.id !== S.you?.id ? def.seat(p, S) : def.playerInfo?.(p, S)) || '' : '');
   let RW = I18n.t(def.roundWord || 'Runde');
   const lastAct = () => Math.max(0, ...Object.values(S.acts || {}).map((a) => a.n));
-  const bubble = (p, cls) => {
-    const a = S.acts?.[p.id];
-    return a ? `<span class="${cls} ${a.n === lastAct() ? 'fresh' : ''}">${esc(messageText(a))}</span>` : '';
+  const actionHTML = (p, cls, latest) => {
+    const action = S.acts?.[p.id];
+    const reserve = def.playerActions !== false && !!S.acts && (S.phase === 'playing' || S.phase === 'over');
+    if (!reserve && !action) return '';
+    const text = action ? esc(messageText(action)) : '';
+    return `<div class="kp-action-slot">${text ? `<span class="${cls} ${action.n === latest ? 'fresh' : ''}" title="${text}">${text}</span>` : ''}</div>`;
   };
-  const nameHTML = (p) => `<span class="kp-name">${esc(p.name)}</span>${typeof botBadgeHTML==='function'?botBadgeHTML(S,p.id):''}${p.isHost ? I18n.html` ${ICON.crown}<span class="sr-only">(Host)</span>` : ''}`;
-  const statusText = (p) => [p.id === S.turnId && I18n.html('<em>am Zug</em>'), !p.connected && I18n.html`${ICON.offline} offline`,
-    S.phase === 'playing' && !p.inRound && I18n.t('ab nächster Runde')].filter(Boolean).join(' · ');
-  const pClass = (p) => `${p.id === S.turnId ? 'turn' : ''} ${p.id === S.you?.id ? 'me' : ''} ${p.connected ? '' : 'is-offline'} ${S.phase === 'playing' && !p.inRound ? 'out' : ''} ${def.cardUX && p.eliminated ? 'eliminated' : ''}`;
+  const wonRound = (p) => S.phase === 'over' && S.result?.winners?.includes(p.id);
+  const nameHTML = (p) => {
+    const name = esc(p.name);
+    return `<span class="kp-name" title="${name}">${name}</span>${p.id === S.you?.id ? I18n.html(' <small>(du)</small>') : ''}${p.isHost ? I18n.html` ${ICON.crown}<span class="sr-only">(Host)</span>` : ''}`;
+  };
+  const statusText = (p) => [
+    p.id === S.turnId && `<em class="kp-turn">${I18n.t(S.gamePaused ? 'Angehalten' : 'am Zug')}</em>`,
+    wonRound(p) && `<strong>${I18n.content('Gewonnen', 'Won')}</strong>`,
+    !p.connected && I18n.html`<span>${ICON.offline} offline</span>`,
+    p.eliminated && `<span>${I18n.content('Ausgeschieden', 'Eliminated')}</span>`,
+    S.phase === 'playing' && !p.inRound && !p.eliminated && `<span>${I18n.t('ab nächster Runde')}</span>`,
+  ].filter(Boolean).join(' · ');
+  const pClass = (p) => [
+    p.id === S.turnId && 'turn', p.id === S.you?.id && 'me', !p.connected && 'is-offline',
+    S.phase === 'playing' && !p.inRound && 'out', p.eliminated && 'eliminated', wonRound(p) && 'won',
+  ].filter(Boolean).join(' ');
   function cardPlayerInfo(p) {
     const tx=CardInteraction.tx, count=Number.isInteger(p.cards)?p.cards:0;
-    const extra=p.eliminated?tx('Ausgeschieden','Eliminated'):def.id==='stapelrennen'?`${tx('Spielstapel','Stock pile')}: <b>${p.stock ?? 0}</b>`:def.id==='zehnetappen'?`${tx('Phase','Phase')} ${p.phase ?? '–'} · ${p.laidDone?tx('✓ ausgelegt','✓ laid down'):tx('noch offen','not laid down')}`:'';
-    return `<span class="cix-opponent"><span class="cix-count ${def.id==='farbenchaos'&&count===1&&!p.eliminated?'last':''}" aria-label="${esc(p.name)} · ${count} ${count===1?tx('Handkarte','hand card'):tx('Handkarten','hand cards')}">${svg('<rect x="5" y="4" width="12" height="16" rx="2"/><path d="M9 2h10v15"/>')}<span data-hand-count="${esc(p.id)}">${count}</span> ${count===1?tx('Karte','card'):tx('Karten','cards')}${p.last&&def.id==='farbenchaos'?' · UNO!':''}</span>${extra?`<span>${extra}</span>`:''}</span>`;
+    const extra=p.eliminated?'':def.id==='stapelrennen'?`${tx('Spielstapel','Stock pile')}: <b>${p.stock ?? 0}</b>`:def.id==='zehnetappen'?`${tx('Phase','Phase')} ${p.phase ?? '–'} · ${p.laidDone?tx('✓ ausgelegt','✓ laid down'):tx('noch offen','not laid down')}`:'';
+    const uno = p.last && def.id === 'farbenchaos' ? '<span class="kp-uno">UNO!</span>' : '';
+    const partner = def.id === 'zehnetappen' && p.partner && S.players.find((other) => other.id === p.partner);
+    const team = partner ? `<span>${tx('Partner', 'Partner')}: ${esc(partner.name)}</span>` : '';
+    return `<span class="cix-opponent"><span class="cix-count ${def.id==='farbenchaos'&&count===1&&!p.eliminated?'last':''}" aria-label="${esc(p.name)} · ${count} ${count===1?tx('Handkarte','hand card'):tx('Handkarten','hand cards')}">${svg('<rect x="5" y="4" width="12" height="16" rx="2"/><path d="M9 2h10v15"/>')}<span data-hand-count="${esc(p.id)}">${count}</span> ${count===1?tx('Karte','card'):tx('Karten','cards')}</span>${uno}${extra?`<span>${extra}</span>`:''}${team}</span>`;
   }
 
-  function seatHTML(p) {
-    return `<div class="ks ${pClass(p)}" data-pid="${esc(p.id)}">
-      ${bubble(p, 'ks-bubble')}
+  function seatHTML(p, ring, latest) {
+    const value = !ring && def.cardUX && S.phase !== 'lobby' ? cardPlayerInfo(p) : infoOf(p, ring);
+    const info = value ? `<div class="kp-info${ring ? ' ks-info' : ''}">${value}</div>` : '';
+    const status = statusText(p);
+    const bot = typeof botBadgeHTML === 'function' ? botBadgeHTML(S, p.id) : '';
+    const state = [status, bot].filter(Boolean).join(' · ');
+    const action = actionHTML(p, ring ? 'ks-bubble' : 'kp-act', latest);
+    const statusLine = ring || state ? `<div class="kp-status">${state}</div>` : '';
+    const footer = ring ? statusLine + action : state || action ? `<div class="kp-footer">${statusLine}${action}</div>` : '';
+    // Nur der öffentliche, für diese Hand tatsächlich zugeteilte Sitz zählt.
+    const number = p.inRound && Number.isSafeInteger(p.seat) && p.seat >= 0 ? p.seat + 1 : null;
+    const seat = number === null ? '' : `<span class="kp-seat-no" data-seat-number="${number}" title="${I18n.content('Sitzplatz', 'Seat')} ${number}"><span class="sr-only">${I18n.content('Sitzplatz', 'Seat')} </span>${number}</span>`;
+    return `<div class="${ring ? 'ks' : 'kp'} kg-seat ${pClass(p)}" data-pid="${esc(p.id)}">
       <div class="ks-head"><span class="kp-av" aria-hidden="true">${avatarHTML(p)}</span>
-        <span class="kp-txt"><b>${nameHTML(p)}${p.id === S.you?.id ? I18n.html(' <small>(du)</small>') : ''}</b><small>${statusText(p)}</small></span></div>
-      <div class="ks-info">${infoOf(p, true)}</div>
+        <div class="kp-txt"><b>${nameHTML(p)}${seat}</b>${ring ? '' : info}</div></div>
+      ${ring ? info : ''}
+      ${footer}
     </div>`;
   }
 
@@ -291,6 +344,7 @@ function kitGame(def) {
   // so sitzt der Nächste in Spielrichtung links von dir, wie am echten Tisch. Du selbst unten.
   function ringHTML(center) {
     const seated = S.players.filter((p) => p.seated || p.inRound);
+    const latest = lastAct(), place = (p) => seatHTML(p, true, latest);
     const meI = seated.findIndex((p) => p.id === S.you?.id);
     const others = meI < 0 ? seated : [...seated.slice(meI + 1), ...seated.slice(0, meI)];
     const n = others.length;
@@ -299,16 +353,16 @@ function kitGame(def) {
     const me = meI < 0 ? null : seated[meI];
     const watchers = S.players.length - seated.length;
     const showDir = def.direction !== false && S.phase === 'playing' && seated.filter((p) => p.inRound).length > 2;
-    const dirText = S.dir < 0 ? I18n.t('Spielrichtung: gegen den Uhrzeigersinn') : I18n.t('Spielrichtung: im Uhrzeigersinn');
+    const dirText = directionLabel();
     return `<div class="kt">
-      <div class="kt-rail kt-left">${left.map(seatHTML).join('')}</div>
-      <div class="kt-rail kt-top">${top.map(seatHTML).join('')}</div>
-      <div class="kt-rail kt-right">${right.map(seatHTML).join('')}</div>
+      <div class="kt-rail kt-left">${left.map(place).join('')}</div>
+      <div class="kt-rail kt-top">${top.map(place).join('')}</div>
+      <div class="kt-rail kt-right">${right.map(place).join('')}</div>
       <div class="kt-center">
         ${showDir ? `<div class="kt-dir ${S.dir < 0 ? 'ccw' : ''}" role="img" aria-label="${dirText}" title="${dirText}"><i></i><b>➜</b></div>` : ''}
         <div class="kt-content">${center}</div>
       </div>
-      <div class="kt-rail kt-bottom">${me ? seatHTML(me) : ''}${watchers ? I18n.html`<span class="kt-watch">${watchers} schau${watchers === 1 ? 't' : 'en'} zu</span>` : ''}</div>
+      <div class="kt-rail kt-bottom">${me ? place(me) : ''}${watchers ? I18n.html`<span class="kt-watch">${watchers} schau${watchers === 1 ? 't' : 'en'} zu</span>` : ''}</div>
     </div>`;
   }
 
@@ -316,26 +370,30 @@ function kitGame(def) {
   function stripHTML() {
     const players = S.players.filter((p) => p.seated || p.inRound);
     const watchers = S.players.length - players.length;
+    const dirText = directionLabel();
     const dir = def.direction !== false && S.phase === 'playing' && players.filter((p) => p.inRound).length > 2
-      ? I18n.html`<div class="kp kp-watch" title="Spielrichtung"><small>${S.dir < 0 ? I18n.t('↺ andersherum') : I18n.t('↻ Richtung')}</small></div>` : '';
-    return dir + players.map((p) => {
-      const info = def.cardUX && S.phase !== 'lobby' ? cardPlayerInfo(p) : infoOf(p, false);
-      const st = statusText(p);
-      return `<div class="kp ${pClass(p)}" data-pid="${esc(p.id)}">
-        <span class="kp-av" aria-hidden="true">${avatarHTML(p)}</span>
-        <span class="kp-txt"><b>${nameHTML(p)}${def.cardUX&&p.id===S.you?.id?` <small>${CardInteraction.tx('(du)','(you)')}</small>`:''}</b>
-          <small>${st}${st && info && !def.cardUX ? ' · ' : ''}${def.cardUX?'':info}</small>${def.cardUX?info:''}${bubble(p, 'kp-act')}</span>
-      </div>`;
-    }).join('') + (watchers ? I18n.html`<div class="kp kp-watch"><small>${watchers} schau${watchers === 1 ? 't' : 'en'} zu</small></div>` : '')
+      ? `<div class="kp kp-watch kp-dir" role="img" aria-label="${dirText}" title="${dirText}">
+        <span aria-hidden="true">${S.dir < 0 ? '↺' : '↻'}</span><small>${I18n.t(S.dir < 0 ? '↺ andersherum' : '↻ Richtung')}</small>
+      </div>` : '';
+    const latest = lastAct();
+    return dir + players.map((p) => seatHTML(p, false, latest)).join('') + (watchers ? I18n.html`<div class="kp kp-watch"><small>${watchers} schau${watchers === 1 ? 't' : 'en'} zu</small></div>` : '')
       || I18n.html('<p class="hint" style="margin:0">Noch spielt niemand mit.</p>');
   }
 
   // Passt die Leiste nicht ganz ins Bild, rückt sie bei jedem Zugwechsel zu dem, der dran ist. Dazwischen bleibt sie, wie man sie geschoben hat.
-  function showTurn() {
-    const strip = $('#kg-players'), chip = strip.querySelector('.kp.turn'), key = chip && `${S.code}:${S.turnId}:${innerWidth}`;
-    if (!chip || key === turnShown) return;
+  function showTurn(strip) {
+    const chip = strip.querySelector('.kp.turn');
+    const overflowing = strip.scrollWidth > strip.clientWidth + 1;
+    if (overflowing) strip.tabIndex = 0;
+    else strip.removeAttribute('tabindex');
+    const key = chip && `${S.code}:${S.roundNo}:${S.turnId}:${strip.clientWidth}`;
+    if (key === turnShown) return;
     turnShown = key;
-    if (strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: chip.offsetLeft - Math.max(8, (strip.clientWidth - chip.offsetWidth) / 2), behavior: motionOff() ? 'auto' : 'smooth' });
+    if (!chip || !overflowing) return;
+    const start = strip.getBoundingClientRect().left + strip.clientLeft;
+    const rect = chip.getBoundingClientRect();
+    if (rect.left >= start && rect.right <= start + strip.clientWidth) return;
+    strip.scrollLeft += rect.left - start - Math.max(0, (strip.clientWidth - rect.width) / 2);
   }
 
   // Am Computer gleich ins Eingabefeld, einmal je Aufgabe (key). Danach bleibt die Tastatur, wo man sie hingestellt hat. Am Handy nicht, dort
@@ -389,8 +447,19 @@ function kitGame(def) {
     document.body.classList.toggle('kg-myturn', !!myTurn);
 
     const ring = WIDE.matches && def.ring !== false; // ring: false → immer die kompakte Spielerleiste (Partyspiele haben lange Auflösungen)
-    $('#kg-players').hidden = ring;
-    if (!ring) { $('#kg-players').innerHTML = stripHTML(); showTurn(); }
+    const strip = $('#kg-players');
+    strip.hidden = ring;
+    if (!ring) {
+      strip.setAttribute('aria-label', I18n.t('Mitspieler'));
+      const source = stripHTML();
+      if (source !== stripSource) {
+        const left = strip.scrollLeft;
+        strip.innerHTML = source;
+        if (left) strip.scrollLeft = left;
+        stripSource = source;
+      }
+      showTurn(strip);
+    } else turnShown = null;
 
     // Tisch
     const main = $('#kg-main');

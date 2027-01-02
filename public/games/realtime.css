@@ -5,11 +5,16 @@
 #rt-state { color:#f2ebdc; font-weight:600; }
 #rt-time { font-variant-numeric:tabular-nums; color:#f4d58c; }
 #rt-canvas { width:100%; max-width:100%; height:auto; aspect-ratio:3/2; display:block; justify-self:center; border-radius:16px; border:2px solid #aab5a540; box-shadow:0 16px 50px #0004; }
-.rt-scores { display:flex; flex-wrap:wrap; gap:8px; list-style:none; padding:0; margin:0; }
-.rt-scores li { flex:1 1 120px; padding:8px 12px; border:1px solid #ffffff21; border-left:4px solid var(--player); background:#0b1b17a6; border-radius:9px; display:grid; gap:3px; min-width:0; }
-.rt-scores b { font-size:.85rem; overflow-wrap:anywhere; }
-.rt-scores span { font-size:.8rem; color:#c8d6cd; }
-.rt-scores .rt-out { color:#b5a39a; }
+.rt-scores { display:flex; flex-wrap:wrap; gap:6px; list-style:none; padding:0; margin:0; }
+.rt-scores li {
+  flex:1 1 120px; min-inline-size:0; padding:4px 7px; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:1px 5px;
+  border:1px solid var(--line); border-block-end:3px solid var(--player); border-radius:3px 3px 0 0;
+  background:var(--kg-seat-surface,color-mix(in srgb,var(--panel) 90%,var(--player))); color:var(--text); line-height:1.2;
+}
+.rt-scores b { min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+.rt-scores small { color:var(--text-2); font-size:14px; }
+.rt-scores [data-rt-player] { grid-column:1/-1; overflow-wrap:anywhere; font-size:16px; font-variant-numeric:tabular-nums; }
+.rt-scores .rt-out { color:var(--text-2); }
 .rt-controls { display:flex; justify-content:center; gap:24px; align-items:center; width:100%; }
 .rt-pad { display:grid; grid-template-columns:repeat(3,52px); grid-template-rows:repeat(3,44px); gap:4px; }
 .rt-pad .btn { touch-action:none; user-select:none; -webkit-user-select:none; min-width:44px; min-height:44px; padding:0; font-size:1.4rem; }
@@ -39,7 +44,7 @@
   .rt-head #rt-state { grid-row:2; grid-column:1/-1; }
   .rt-head #rt-time { grid-row:1; grid-column:2; }
   .rt-label { font-size:.8rem; }
-  .rt-scores li { padding:6px 8px; flex-basis:100px; } .rt-scores:has(> :nth-child(4):last-child) li { flex-basis:calc(50% - 8px); } .rt-controls { gap:18px; }
+  .rt-scores li { flex-basis:100px; } .rt-scores:has(> :nth-child(4):last-child) li { flex-basis:calc(50% - 6px); } .rt-controls { gap:18px; }
   .ch-dock .rt-keyhint,.ws-dock .rt-keyhint { display:none; }
 }
 @media(max-width:640px) and (orientation:portrait) {
@@ -60,7 +65,6 @@
 /* Arenen mit gezeichneter Umgebung: Texte stehen auf ruhigen Flächen, das Feld liegt ohne Rahmen im Ort. */
 .kg[data-ort] .rt-head { padding:6px 12px; border-radius:10px; background:#0b1b17d9; }
 .kg[data-ort] .rt-label { letter-spacing:0; text-transform:none; font-size:.85rem; color:#f2ebdc; }
-.kg[data-ort] .rt-scores li { background:#0b1b17e0; border-color:#ffffff1f; }
 /* Breites Fenster: Feld in der Mitte, Punkte daneben, Steuerkreuz als Reihe. So bekommt das Feld die Höhe. */
 @media(min-width:1200px) and (min-height:561px) {
   .kg[data-ort] .rt-wrap { display:grid; width:100%; max-width:none; grid-template-columns:minmax(176px,1fr) auto minmax(176px,1fr); overflow:visible; }

@@ -25,6 +25,10 @@ function arena({ kit = 'realtime', def = {}, frame = {} } = {}) {
   const context2d = new Proxy({}, { get: (_, name) => (name === 'measureText' ? () => ({ width: 1 }) : typeof name === 'string' ? () => {} : undefined), set: () => true });
   const parts = { canvas: element({ getContext: () => context2d }), state: text(element()), clock: text(element()), jump: element(),
     rows: ['a', 'b'].map((id) => text(element({ dataset: { rtPlayer: id } }))), strip: ['a', 'b'].map(() => text(element())) };
+  const seats = ['a', 'b'].map((pid, i) => element({
+    dataset: { pid, eliminated: 'false' }, querySelector: (s) => s === '.kp-info' ? parts.strip[i] : null,
+  }));
+  for (const seat of seats) seat.classList.contains = (name) => name === 'eliminated' && seat.dataset.eliminated === 'true';
   const wrap = element({ querySelector: () => element() }), main = element({ querySelector: (s) => (s === '.rt-wrap' ? wrap : null) });
   const find = (selector) => {
     seen.lookups++;
@@ -34,7 +38,7 @@ function arena({ kit = 'realtime', def = {}, frame = {} } = {}) {
     return { '#rt-canvas': parts.canvas, '#kg-main': main, '#rt-state': parts.state, '#rt-time': parts.clock, '[data-rt-jump]': parts.jump, '#kg': {} }[selector] ?? null;
   };
   const document = target({ hidden: false, body: {}, querySelector: find, createElement: () => element({ getContext: () => context2d }),
-    querySelectorAll: (selector) => { seen.lookups++; return !arenaOpen ? [] : selector === '[data-rt-player]' ? parts.rows : selector === '#kg-players .kp' ? parts.strip.map((small) => ({ querySelector: () => small })) : []; } });
+    querySelectorAll: (selector) => { seen.lookups++; return !arenaOpen ? [] : selector === '[data-rt-player]' ? parts.rows : selector === '#kg-players .kg-seat[data-pid]' ? [...seats].reverse() : []; } });
   const window = target();
   const context = i18nContext({
     document, $: find, esc: String, uiText: String, parked: false, session: { game: 'arena' }, performance: { now: () => now }, AbortController, setInterval: () => 1, clearInterval() {},
@@ -54,7 +58,7 @@ function arena({ kit = 'realtime', def = {}, frame = {} } = {}) {
   const S = (g, more = {}) => ({ phase: 'playing', g, you: { id: 'a', inRound: true }, players: [{ id: 'a', seated: true }, { id: 'zuschauer' }, { id: 'b', seated: true }], ...more });
   const own = document.count() + window.count(); // Zuhörer von i18n.js, gehören nicht zur Arena
   const view = {
-    seen, parts, context, document, window, at, S, sockets,
+    seen, parts, context, document, window, at, S, sockets, seats,
     state(next) { context.kit.S = next; context.kit.def.onState(next); context.kit.def.afterRender(); },
     leave() { context.kit.def.onHide(); }, frame: (next) => sockets.arena.forEach((fn) => fn(next)),
     draw() { const [[id, fn]] = seen.frames; seen.frames.delete(id); fn(now); }, tick: (ms) => { now += ms; }, open: (value) => { arenaOpen = value; }, dialog: (value) => { dialog = value; },
@@ -90,6 +94,10 @@ for (const kit of ['realtime', 'arcade']) {
     const bodies = view.at(12).bodies; Object.assign(bodies[1], { alive: false, points: 300 });
     view.frame(view.at(12, { bodies }));
     assert.deepEqual([rows[1].textContent, strip[1].textContent], ['aus · 300 Pkt.', '300 Pkt. · ausgeschieden']); assert.equal(view.seen.writes, writes + 2);
+    assert.equal(strip[0].textContent, '0 Pkt.', 'die Spieler-ID entscheidet auch bei umgekehrter DOM-Reihenfolge');
+    view.seats[1].dataset.eliminated = 'true';
+    view.state(view.S(view.at(13, { bodies })));
+    assert.equal(strip[1].textContent, '300 Pkt.', 'der öffentliche Ausscheiden-Status am Platz wird nicht doppelt gezeigt');
   });
 
   test(`${kit}: verspätete und fremde Frames ändern nichts, ein neuer Lauf beginnt mit losgelassenen Tasten`, () => {
@@ -104,6 +112,8 @@ for (const kit of ['realtime', 'arcade']) {
     const view = arena({ kit });
     view.state(view.S(view.at(1)));
     for (const more of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { target: { closest: () => ({}) } }]) { assert.equal(view.key('keydown', 'w', more).prevented, undefined); }
+    const focusedStrip = { closest: (selector) => selector.includes('#kg-players[tabindex="0"]') ? {} : null };
+    assert.equal(view.key('keydown', 'ArrowLeft', { target: focusedStrip }).prevented, undefined, 'Pfeiltasten an der Spielerleiste bewegen keine Figur');
     view.dialog(true); view.key('keydown', 'w'); view.dialog(false); assert.equal(view.steer(), undefined);
     view.key('keydown', 'W'); assert.equal(view.steer(), '0:-1'); view.window.fire('blur'); assert.equal(view.steer(), '0:0');
     view.key('keydown', 'a'); assert.equal(view.steer(), '-1:0'); view.document.hidden = true; view.document.fire('visibilitychange'); assert.equal(view.steer(), '0:0'); view.document.hidden = false;
